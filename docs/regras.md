@@ -137,3 +137,34 @@ painel do sócio até alguém tratar. Nada falha em silêncio.
 
 **R-79 · WIP.** O limite WIP por coluna e por pessoa não impede a entrada do card, mas
 sinaliza a sobrecarga ao sócio.
+
+## Carga, revisões, valores e portal
+
+**R-80 · Sobrecarga é alerta, não bloqueio.** O sistema calcula a carga de cada pessoa por
+semana (prazos fatais, datas internas, compromissos, WIP). Quem cadastra ou redistribui algo
+que leva alguém acima do limite do escritório, ou empilha datas internas irreais (por
+exemplo, várias peças para o mesmo dia), recebe um alerta com os números. A ação não é
+impedida. O sócio vê os alertas no painel.
+
+**R-81 · Portal só mostra o que foi liberado.** Por padrão, nada do caso aparece ao cliente.
+Atualizações para o portal são rascunhadas (pela IA ou pela pessoa) e só aparecem depois da
+aprovação do advogado responsável. Casos sigilosos nunca aparecem a terceiros vinculados.
+
+**R-82 · Documento do cliente gera conferência.** Todo arquivo enviado pelo portal cria um
+`documento` em "recebido" e uma tarefa de conferência para o responsável do caso. O documento
+sai de "recebido" como "conferido" ou "recusado" (com motivo, que o cliente vê).
+
+**R-83 · Valores são sugeridos, não lançados.** Eventos do processo (alvará, sentença com
+sucumbência, acordo) geram sugestões de `valor`. Só uma pessoa muda um valor para "devido" ou
+"pago".
+
+**R-84 · Citação em diário vira publicação.** Toda ocorrência de termo monitorado encontrada
+por rotina vira `publicacao` com trecho e link e segue R-10 e R-11. Homônimo é descartado
+com motivo, e o termo guarda a exceção.
+
+**R-85 · Todo processo ativo tem revisão.** Processo ativo sem `proxima_revisao` não pode
+ser salvo como ativo. Revisão vencida aparece em "Hoje" do responsável e conta como
+pendência no painel do sócio.
+
+**R-86 · Com quem está.** Todo processo ativo indica com quem está a vez: juízo, parte
+contrária, escritório, cliente ou terceiro. "Escritório" sem tarefa ou prazo aberto gera alerta.

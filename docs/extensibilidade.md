@@ -98,7 +98,7 @@ O quadro é só uma **visão** de um workflow. Cada coluna é um ou mais estados
 |---|---|---|
 | **Kanban + WIP** | limitar o trabalho simultâneo, porque advogado com 15 peças abertas não termina nenhuma | quadros com limite por pessoa (seção 3) |
 | **Sistema puxado** | quem tem capacidade puxa a próxima tarefa | `proxima_tarefa` |
-| **Heijunka (nivelamento)** | evitar que um advogado tenha 6 prazos fatais na mesma semana e outro nenhum | relatório de carga por semana; na distribuição de prazos, a IA sugere o responsável com menos carga (a controladoria decide) |
+| **Heijunka (nivelamento)** | enxergar quando um advogado tem 6 prazos fatais na mesma semana e outro nenhum, ou quando alguém empilha datas internas irreais | **só indicador:** carga por pessoa e por semana. Nada é bloqueado; quem cria a sobrecarga é alertado, e o sócio vê no painel (R-80) |
 | **Jidoka + Andon** | parar e sinalizar o problema, em vez de deixar passar | qualquer pessoa, a IA ou uma rotina "puxa o andon" num caso: o caso fica bloqueado no painel do sócio até alguém tratar. Rotina que falha acende o andon e não falha em silêncio |
 | **Poka-yoke** | tornar o erro impossível | guardas dos workflows e regras R-xx (dupla conferência, destino obrigatório, evidência) |
 | **Trabalho padronizado** | o mesmo serviço feito do mesmo jeito | workflows com checklist por tipo de serviço |
@@ -113,7 +113,7 @@ O quadro é só uma **visão** de um workflow. Cada coluna é um ou mais estados
 - O relatório é uma **consulta SQL só de leitura** sobre as views seguras do caderno, com parâmetros.
 - O resultado pode ser **salvo como nota** do tipo `relatorio`, uma foto com data e
   parâmetros. Workflows, automações e rotinas podem usá-lo como entrada. Exemplo: o
-  relatório de carga da semana alimenta a sugestão de responsável (heijunka).
+  relatório de carga da semana alimenta o indicador de sobrecarga (heijunka).
 - Saídas: tabela em Markdown (para a IA), CSV/planilha e view para o sócio.
 
 Segurança com SQLite (sem dependência extra pesada):
@@ -251,20 +251,16 @@ VPS
 - **Sandbox:** contêiner Python mínimo chamado pelo app via HTTP interno. Alternativas open
   source, para endurecer depois: nsjail ou bubblewrap, ou WebAssembly (Pyodide/wasmtime).
 
-## 11. Como entra no plano (sem atrasar o piloto)
+## 11. Como entra no plano
 
 | Fase | O que entra | Por quê |
 |---|---|---|
-| **MVP (semanas 1–6, + 2 semanas)** | campos e tipos, workflows declarativos, kanban com WIP, relatórios só de leitura, ensaio, experimento pessoal, promoção e reversão, andon | é o que deixa cada advogado moldar o sistema; tudo declarativo, sem sandbox de código |
-| **Fase 2** | automações, rotinas de nível 1 e 2 com conectores públicos, retrospectiva semanal, heijunka | precisa de um mês de dados reais para calibrar |
-| **Fase 3** | scripts de nível 3 em sandbox, biblioteca de pacotes entre escritórios | maior risco; entra quando o resto estiver estável |
+| **MVP** | campos e tipos, workflows declarativos, kanban com WIP, relatórios só de leitura, ensaio, teste pessoal, promoção e reversão, andon, **sandbox com agendador e a rotina de diários oficiais** | deixa cada advogado moldar o sistema e já traz a rotina de maior valor (citações nos diários) |
+| **Fase 2** | rotinas criadas pela IA para outras APIs públicas, automações, retrospectiva semanal | o sandbox já existe; falta calibrar com um mês de dados reais |
+| **Fase 3** | biblioteca de pacotes entre escritórios | entra quando houver vários escritórios usando |
 
-Plano do MVP revisado: as semanas 1 a 6 da proposta continuam iguais, mais **2 semanas**:
-
-| Semana | Entrega | Pronto quando |
-|---|---|---|
-| 7 | Tabela `extensao`, campos e tipos, workflows declarativos, quadro kanban, `mover` com guardas | um advogado cria pela IA o workflow de cumprimento de sentença e usa o quadro |
-| 8 | Ensaio, experimento pessoal, promoção e reversão, relatórios seguros, andon | a extensão vai de rascunho a ativa no escritório sem desenvolvedor, com o ensaio mostrando o impacto |
+As semanas estão no [plano da proposta](proposta-mvp.md) (seção 16): sandbox e diários na
+semana 6, extensões nas semanas 9 e 10.
 
 ## 12. Métricas
 
