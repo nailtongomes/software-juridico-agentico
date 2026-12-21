@@ -28,8 +28,8 @@ o advogado responsável ou um sócio. Isso vale também quando quem cadastrou fo
 precisa ser outra pessoa que não o autor, se o escritório ligar essa opção (padrão: ligada
 para sócios revisarem associados).
 
-**R-05 · Fechamento com evidência.** `cumprido` exige um comprovante de protocolo, vindo do
-Alfred ou como link ou arquivo de referência. `dispensado` e `perdido` exigem justificativa
+**R-05 · Fechamento com evidência.** `cumprido` exige um comprovante de protocolo, vindo de
+uma extensão na porta `executor_tribunal` (por exemplo, o Alfred) ou anexado como link ou arquivo. `dispensado` e `perdido` exigem justificativa
 escrita. `perdido` gera alerta imediato aos sócios.
 
 **R-06 · Responsável obrigatório.** Prazo sem responsável não pode ser conferido. O sistema
@@ -72,8 +72,9 @@ do caso vão para o responsável, salvo indicação em contrário.
 **R-30 · Agenda tem dono.** Cada compromisso e cada prazo pertence à agenda de um advogado.
 
 **R-31 · A controladoria manda na agenda de prazos.** Prazos e compromissos cadastrados pela
-controladoria entram direto na agenda do advogado, sem aceite e sem aviso. Ficam registrados
-na auditoria, com "adicionado por".
+controladoria entram direto na agenda do advogado, sem aceite e sem aviso ativo (nenhuma
+notificação é disparada). Ficam registrados na auditoria, com "adicionado por", e aparecem de
+forma passiva na caixa de entrada e no "Hoje" do advogado.
 
 **R-32 · Secretaria adiciona compromissos.** Reuniões e atendimentos cadastrados pela
 secretaria também entram direto e registram "adicionado por".
@@ -192,3 +193,25 @@ extensão; ele conhece apenas as portas.
 **R-91 · Extensão declara o que faz.** Toda extensão de serviço tem um manifesto com as portas,
 os eventos, as ferramentas MCP, as permissões e os hosts. Instalar exige aprovação do sócio.
 A extensão grava com proveniência própria, e desligá-la não apaga o que ela criou.
+
+## Garantias do núcleo (revisão da v3)
+
+**R-92 · Estados protegidos.** As ferramentas genéricas (`registrar`, `atualizar`) não mudam
+os estados protegidos de prazo, publicação, pedido e passagem. Essas mudanças só passam pelas
+ferramentas específicas (`conferir_prazo`, `cumprir_prazo`, `publicacoes`, `responder_pedido`,
+`passar`), que aplicam as regras. Sem isso, uma IA contornaria a dupla conferência com um
+simples `atualizar`.
+
+**R-93 · Arquivar, salvo exigência da LGPD.** Em regra, nada se apaga, só se arquiva. Quando
+há pedido do titular ou fim do prazo de guarda, o sócio executa a **anonimização**: os dados
+pessoais da nota e do histórico são substituídos, e o evento registra quem fez, quando e por
+qual fundamento.
+
+**R-94 · Ninguém depende de abrir a IA.** Cada pessoa recebe, nos dias úteis, um resumo por
+e-mail: prazos com data interna e fatal da semana, revisões do dia, pedidos recebidos e
+vencidos, passagens recebidas e alertas. É a rede de segurança para quem não conversou com a
+IA naquele dia.
+
+**R-95 · Sigilo vale para tudo o que é derivado.** `contexto`, `quem_sabe`, a busca, o feed,
+os relatórios e as exportações respeitam R-40. Um caso sigiloso não aparece nem como
+contagem nem como experiência inferida para quem não pode vê-lo.

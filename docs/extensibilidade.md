@@ -255,8 +255,9 @@ VPS
 
 | Fase | O que entra |
 |---|---|
-| **Núcleo (semana 6)** | campos, tipos, workflows, kanban com WIP, relatórios só de leitura, ensaio, teste pessoal, promoção e reversão, andon |
-| **Núcleo (semana 7)** | contrato das portas (seção 12) com uma extensão de exemplo |
+| **Núcleo (semana 6)** | campos, tipos, relatórios só de leitura, kanban com WIP sobre os estados existentes |
+| **Núcleo (semana 7)** | workflows declarativos, ensaio, teste pessoal, promoção e reversão, andon manual |
+| **Núcleo (semanas 5 e 8)** | primeira porta (`fonte_publicacoes/v1`) na semana 5; demais portas e manifesto (seção 12) na semana 8 |
 | **Depois do núcleo** | sandbox + agendador de rotinas; monitor de diários; rotinas criadas pela IA para APIs públicas; automações; retrospectiva semanal |
 | **Mais adiante** | biblioteca de pacotes entre escritórios |
 
@@ -302,7 +303,7 @@ própria que você criar são extensões de serviço.
 | **Alfred** | `executor_tribunal` | `cumprir_prazo(protocolar=true)` cria o pedido; o comprovante fecha o prazo (R-05) |
 | **Monitor de diários** | `fonte_publicacoes` | rotina no sandbox: baixa os cadernos do dia, extrai o texto página a página (sem guardar o PDF), normaliza e procura todos os termos monitorados de uma vez (`pyahocorasick`) + regex de OAB, CPF/CNPJ e CNJ. Cada ocorrência vira publicação na triagem; homônimos são descartados com motivo (R-84) |
 | **Portal do cliente** | `canal_cliente` | acesso por link mágico; situação liberada pelo advogado (R-81); envio de documentos com conferência (R-82); formulários; agendamento nos horários liberados. Caminho separado, limite de requisições, arquivos fora da pasta pública, ClamAV opcional |
-| **Valores do processo** | (pacote de tipos e relatórios) | honorários, custas, depósitos, alvarás, RPV e precatórios por processo; a receber e a pagar pelo escritório e pelo cliente; sugestões a partir de publicações (R-83) |
+| **Pacote de valores do processo** | (relatórios e sugestões sobre o tipo `valor`, que é do núcleo) | honorários, custas, depósitos, alvarás, RPV e precatórios por processo; a receber e a pagar pelo escritório e pelo cliente; sugestões a partir de publicações (R-83) |
 
 ## 13. Métricas
 

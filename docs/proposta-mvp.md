@@ -4,7 +4,7 @@
 > consegue ler, escrever e evoluir dentro das permissões da pessoa. É pequeno, roda numa VPS e
 > atende até 10 usuários. Captura de dados, protocolo, diários e portal do cliente são **extensões**.
 
-Data: 21/12/2026 · Status: rascunho v3. O foco passa a ser o núcleo (conhecimento + conexão
+Data: 21/12/2026 · Status: rascunho v3.1 (revisada). O foco passa a ser o núcleo (conhecimento + conexão
 entre advogados). Alfred, Datalake e capturas próprias passam a ser extensões.
 
 Documentos relacionados: [regras de negócio](regras.md) · [extensibilidade](extensibilidade.md)
@@ -79,7 +79,7 @@ pela IA, sem migração de banco:
 | Trabalho jurídico | `caso`, `processo` (com quem está, próxima revisão, processo pai), `publicacao`, `prazo`, `compromisso`, `tarefa` |
 | Conexão | `pedido` (entre colegas), `passagem` (de bastão), `comentario` |
 | Conhecimento | `conhecimento` (tese, estratégia, modelo, aprendizado), `nota` (livre: ata, memória do cliente) |
-| Impacto | `valor` (honorários, custas, alvarás, RPV) |
+| Impacto | `valor` (honorários, custas, alvarás, RPV): o tipo é do núcleo; painéis e sugestões automáticas vêm como pacote |
 
 ### 3.2 O que faz disso um motor, e não só um banco
 
@@ -138,7 +138,10 @@ As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com o
 - Agenda: tem dono, e a controladoria adiciona direto (R-30 a R-32).
 - Carga: sobrecarga gera alerta, sem bloqueio (R-80).
 - Conexão: pedido com resposta, passagem com nota e cobertura em ausência (R-87 a R-89).
-- Tudo gera `evento`; nada se apaga, só se arquiva.
+- Estados protegidos só mudam pelas ferramentas específicas, nunca pelo `atualizar` genérico (R-92).
+- Tudo gera `evento`; nada se apaga, só se arquiva, salvo a anonimização exigida pela LGPD (R-93).
+- Resumo diário por e-mail para todos, como rede de segurança (R-94).
+- O sigilo vale também para o que é derivado: contexto, "quem sabe", busca e relatórios (R-95).
 
 ## 7. Ferramentas MCP do núcleo
 
@@ -177,17 +180,21 @@ mais fácil de ver do que de conversar, a IA gera views editáveis com link assi
 
 ## 10. Escopo e plano
 
-### Núcleo (MVP), ~7 semanas
+### Núcleo (MVP), ~8 semanas
 
 | Semana | Entrega | Pronto quando |
 |---|---|---|
-| 1 | Notas, tipos (JSON Schema), vínculos, eventos, pessoas e papéis, tokens; MCP `buscar/ler/registrar/atualizar/vincular` | a IA cadastra cliente, caso e processo, e a IA do sócio enxerga |
-| 2 | `contexto`, linha do tempo, proveniência, busca FTS5, backlinks, tipo `conhecimento` | "me contextualiza no caso X" responde certo em uma chamada |
+| 1 | Notas, tipos (JSON Schema), vínculos, eventos, pessoas e papéis, tokens; MCP `buscar/ler/registrar/atualizar/vincular`; estados protegidos (R-92) | a IA cadastra cliente, caso e processo, a IA do sócio enxerga e o `atualizar` recusa mudar estado protegido |
+| 2 | `contexto` (com teto de tamanho), linha do tempo, proveniência, busca FTS5, backlinks, tipo `conhecimento`, sigilo nos derivados (R-95) | "me contextualiza no caso X" responde certo em uma chamada, com menos de ~2 mil palavras |
 | 3 | Conexão: caixa de entrada, pedidos, menções, passagem de bastão com nota, ausência e cobertura | um advogado passa um caso para outro, e o outro começa a trabalhar só com o contexto da passagem |
 | 4 | Prazos (ciclo, dupla conferência, memória de cálculo), agenda com dono, `.ics`, revisões, "com quem está", alerta de sobrecarga | a controladoria distribui, a advogada vê no celular, e nenhum processo ativo fica sem revisão |
-| 5 | Publicações com lançamento manual ou via API + triagem; telas Hoje, Agenda, Casos, Conhecimento e Escritório | o escritório trabalha um dia inteiro só com o núcleo |
-| 6 | Extensões de configuração: campos, tipos, workflows, kanban, relatórios, ensaio, teste pessoal, promoção | um advogado cria pela IA o workflow dele, sem desenvolvedor |
-| 7 | **Contrato das portas** + importação de carteira + Litestream + exportação | uma extensão de exemplo se pluga e se despluga sem mexer no núcleo; começa o piloto |
+| 5 | Publicações: primeira porta (`fonte_publicacoes/v1`), lançamento manual e triagem; resumo diário por e-mail (R-94); telas Hoje, Agenda, Casos, Conhecimento e Escritório | o escritório trabalha um dia inteiro só com o núcleo |
+| 6 | Campos e tipos pela IA, relatórios só de leitura, kanban sobre os estados existentes | um advogado cria um campo e um relatório pela IA, sem desenvolvedor |
+| 7 | Workflows declarativos, ensaio, teste pessoal, promoção e reversão | um workflow vai de rascunho a ativo no escritório, com o ensaio mostrando o impacto |
+| 8 | Demais portas e manifesto (R-91), importação de carteira, Litestream, exportação, anonimização (R-93) | uma extensão de exemplo se pluga e se despluga sem mexer no núcleo; começa o piloto |
+
+A versão anterior concentrava workflows, kanban, relatórios, ensaio e teste pessoal numa só
+semana. Era o ponto mais arriscado do plano, por isso virou duas semanas.
 
 ### Extensões (depois do núcleo, na ordem do valor percebido no piloto)
 
@@ -197,7 +204,7 @@ mais fácil de ver do que de conversar, a IA gera views editáveis com link assi
 | Alfred | executor de tribunal | já existe; habilita `cumprir_prazo` com protocolo |
 | Monitor de diários oficiais | fonte de publicações | rotina própria no sandbox (Aho-Corasick + regex) |
 | Portal do cliente | canal com o cliente | situação liberada, documentos, formulários, agendamento (R-81, R-82) |
-| Valores do processo | — (pacote de tipos e relatórios) | honorários, custas, alvarás; indicadores por caso (R-83) |
+| Pacote de valores do processo | — (relatórios e sugestões sobre o tipo `valor`) | a receber e a pagar por caso, advogado e escritório; sugestões a partir de publicações (R-83) |
 | Captura ou API própria | fonte de processos e publicações | para quando o escritório quiser ter a própria fonte de dados |
 
 ## 11. Métricas do piloto
