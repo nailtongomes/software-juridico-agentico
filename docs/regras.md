@@ -4,7 +4,7 @@ Regras numeradas (R-xx), tiradas da experiência do especialista. Cada regra vir
 validação no servidor ou um teste. A IA não precisa lembrar delas: o servidor recusa o que
 as viola e explica o motivo em português.
 
-Origem: respostas de 21/12/2026 às perguntas da proposta (seção 16).
+Origem: respostas de 21/12/2026 às perguntas da proposta (seção 14 da v3).
 
 ## Prazos
 
@@ -168,3 +168,27 @@ pendência no painel do sócio.
 
 **R-86 · Com quem está.** Todo processo ativo indica com quem está a vez: juízo, parte
 contrária, escritório, cliente ou terceiro. "Escritório" sem tarefa ou prazo aberto gera alerta.
+
+## Conexão entre advogados
+
+**R-87 · Pedido tem resposta.** Um pedido entre colegas tem o quê, para quem, até quando e o
+caso. Ele termina como `atendido` (com resposta), `recusado` (com motivo) ou `cancelado`.
+Pedido vencido sem resposta aparece para quem pediu e no painel do sócio.
+
+**R-88 · Passagem de bastão com nota.** Transferir um caso, prazo ou tarefa para outra pessoa
+exige uma nota de passagem: situação, pendências, riscos e próximos passos. A IA pode
+rascunhar, mas quem passa confirma. A transferência só vale depois da confirmação, e quem
+recebe é avisado na caixa de entrada.
+
+**R-89 · Ausência tem cobertura.** Ausência registrada com prazos fatais ou revisões no
+período exige alguém que cubra. Sem cobertura, o sistema alerta a pessoa e a controladoria.
+
+## Núcleo e extensões de serviço
+
+**R-90 · Núcleo independente.** O núcleo funciona sem nenhuma extensão: tudo o que uma
+extensão traz pode ser lançado à mão ou pela IA. O núcleo nunca importa código de uma
+extensão; ele conhece apenas as portas.
+
+**R-91 · Extensão declara o que faz.** Toda extensão de serviço tem um manifesto com as portas,
+os eventos, as ferramentas MCP, as permissões e os hosts. Instalar exige aprovação do sócio.
+A extensão grava com proveniência própria, e desligá-la não apaga o que ela criou.

@@ -31,7 +31,7 @@ Por que declarativo:
 - **Seguro:** o servidor sabe o que cada extensão pode fazer antes de rodá-la.
 - **Ensaiável:** uma definição pode ser simulada sobre os dados de produção.
 - **Reversível:** cada versão fica guardada; reverter é ativar a versão anterior.
-- **Portável:** um workflow bom de um escritório vira um pacote para outro (seção 10).
+- **Portável:** um workflow bom de um escritório vira um pacote para outro (seção 15).
 - **Fácil para a IA:** gerar um JSON validado por schema é a tarefa em que os modelos mais acertam.
 
 ## 2. Workflows: você define o ciclo de vida da tarefa
@@ -156,8 +156,8 @@ ao_falhar: andon
 - **BrasilAPI**: CNPJ, CEP e **feriados nacionais**, que alimentam a tabela da memória de cálculo da R-07;
 - Receita/CNPJ via BrasilAPI.
 
-O que exige login de advogado ou certificado **não** roda aqui: vai para o **Alfred** (coleta
-e protocolo) ou para o **Datalake** (captura e limpeza). O Pauta só pede e recebe.
+O que exige login de advogado ou certificado **não** roda como rotina do núcleo: vai para uma
+extensão de serviço na porta certa (seção 12), seja o Alfred, o Datalake ou uma captura própria.
 
 O nível 3 reaproveita o modelo do Datalake: o script tem `reconhece()`/`extrai()`, exemplos
 fixos como testes e proposta com aprovação.
@@ -253,16 +253,58 @@ VPS
 
 ## 11. Como entra no plano
 
-| Fase | O que entra | Por quê |
+| Fase | O que entra |
+|---|---|
+| **Núcleo (semana 6)** | campos, tipos, workflows, kanban com WIP, relatórios só de leitura, ensaio, teste pessoal, promoção e reversão, andon |
+| **Núcleo (semana 7)** | contrato das portas (seção 12) com uma extensão de exemplo |
+| **Depois do núcleo** | sandbox + agendador de rotinas; monitor de diários; rotinas criadas pela IA para APIs públicas; automações; retrospectiva semanal |
+| **Mais adiante** | biblioteca de pacotes entre escritórios |
+
+## 12. Extensões de serviço e portas
+
+Há dois tipos de extensão:
+- **de configuração** (seções 1 a 9): dados declarativos dentro do núcleo;
+- **de serviço**: sistemas que rodam fora do núcleo e conversam com ele por uma **porta**.
+
+O Alfred, o Datalake, o monitor de diários, o portal do cliente e qualquer API ou captura
+própria que você criar são extensões de serviço.
+
+### 12.1 As portas
+
+| Porta | O núcleo recebe | O núcleo envia | Implementações possíveis |
+|---|---|---|---|
+| `fonte_publicacoes` | publicações (processo, data, teor, trecho, link, fonte) | termos monitorados e processos de interesse | Datalake, monitor de diários, API própria, lançamento manual |
+| `fonte_processos` | ficha e movimentos do processo, documentos (como referência) | lista de processos (CNJ) a acompanhar | Datalake, DataJud direto, captura própria |
+| `executor_tribunal` | situação do pedido e comprovante | pedido de protocolo ou de coleta (processo, arquivos, tipo) | Alfred, manual com comprovante |
+| `canal_cliente` | documentos, respostas a formulários, agendamentos | atualizações liberadas, pedidos de documentos, horários livres | portal do cliente, e-mail, WhatsApp (via gateway) |
+| `agenda_arquivos` | — (fase 1) | feeds `.ics`, links de arquivos | `.ics`, Google, Microsoft |
+
+### 12.2 O contrato
+
+- **Manifesto da extensão:** nome, versão, portas que implementa, eventos que consome e
+  produz, ferramentas MCP que acrescenta, permissões pedidas, hosts que acessa e a URL do
+  webhook. O sócio instala e vê exatamente o que a extensão pode fazer (R-91).
+- **Entrada:** a extensão envia para `POST /portas/{porta}` com o token dela. O núcleo valida
+  pelo schema da porta e grava as notas com `origem = extensão X` (proveniência).
+- **Saída:** o núcleo publica eventos na tabela `evento`. A extensão os recebe por webhook
+  assinado ou os consulta por `GET /portas/{porta}/eventos?desde=…`.
+- **Idempotência:** toda entrada traz uma chave da origem; repetir não duplica (padrão do Datalake).
+- **Versões:** cada porta tem versão (`fonte_publicacoes/v1`). Um teste de contrato roda no
+  CI do núcleo e no de cada extensão.
+- **Desligar não perde nada:** as notas criadas pela extensão continuam no caderno; só a
+  automação para.
+
+### 12.3 Extensões de primeira parte (o que já foi desenhado)
+
+| Extensão | Porta | Resumo |
 |---|---|---|
-| **MVP** | campos e tipos, workflows declarativos, kanban com WIP, relatórios só de leitura, ensaio, teste pessoal, promoção e reversão, andon, **sandbox com agendador e a rotina de diários oficiais** | deixa cada advogado moldar o sistema e já traz a rotina de maior valor (citações nos diários) |
-| **Fase 2** | rotinas criadas pela IA para outras APIs públicas, automações, retrospectiva semanal | o sandbox já existe; falta calibrar com um mês de dados reais |
-| **Fase 3** | biblioteca de pacotes entre escritórios | entra quando houver vários escritórios usando |
+| **Datalake** | `fonte_processos`, `fonte_publicacoes` | adapta `GET /v1/entidades`, publicações e `o_que_mudou` ao contrato; usa etiquetas do escritório |
+| **Alfred** | `executor_tribunal` | `cumprir_prazo(protocolar=true)` cria o pedido; o comprovante fecha o prazo (R-05) |
+| **Monitor de diários** | `fonte_publicacoes` | rotina no sandbox: baixa os cadernos do dia, extrai o texto página a página (sem guardar o PDF), normaliza e procura todos os termos monitorados de uma vez (`pyahocorasick`) + regex de OAB, CPF/CNPJ e CNJ. Cada ocorrência vira publicação na triagem; homônimos são descartados com motivo (R-84) |
+| **Portal do cliente** | `canal_cliente` | acesso por link mágico; situação liberada pelo advogado (R-81); envio de documentos com conferência (R-82); formulários; agendamento nos horários liberados. Caminho separado, limite de requisições, arquivos fora da pasta pública, ClamAV opcional |
+| **Valores do processo** | (pacote de tipos e relatórios) | honorários, custas, depósitos, alvarás, RPV e precatórios por processo; a receber e a pagar pelo escritório e pelo cliente; sugestões a partir de publicações (R-83) |
 
-As semanas estão no [plano da proposta](proposta-mvp.md) (seção 16): sandbox e diários na
-semana 6, extensões nas semanas 9 e 10.
-
-## 12. Métricas
+## 13. Métricas
 
 | Métrica | O que mostra |
 |---|---|
@@ -273,7 +315,7 @@ semana 6, extensões nas semanas 9 e 10.
 | WIP médio por advogado e cards acima do limite | sobrecarga |
 | Andons abertos e tempo até resolver | saúde da operação |
 
-## 13. Riscos e resistências
+## 14. Riscos e resistências
 
 | Risco | Mitigação |
 |---|---|
@@ -283,7 +325,7 @@ semana 6, extensões nas semanas 9 e 10.
 | Excesso de opções para quem tem pouca destreza em TI | a pessoa nunca edita YAML: ela conversa, a IA escreve, e o ensaio explica o impacto em português |
 | Custo de tokens para gerar extensões | gerar extensão é raro; rodar é determinístico e não gasta tokens |
 
-## 14. Monetização
+## 15. Monetização
 
 - **Biblioteca de trabalho padronizado:** pacotes de workflow, quadro, relatórios e rotinas
   por área (cumprimento de sentença, previdenciário, trabalhista, família, recuperação de

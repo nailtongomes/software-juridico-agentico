@@ -1,10 +1,13 @@
-# Proposta de MVP — "Pauta" (codinome provisório) · v2
+# Proposta de MVP — "Pauta" (codinome provisório) · v3
 
-> Um **caderno compartilhado do escritório**, pequeno, que roda numa VPS e que a IA de cada
-> advogado consegue ler, escrever e administrar, dentro das permissões da pessoa.
-> O advogado trabalha com a IA favorita dele; o Pauta é onde o trabalho do escritório se consolida.
+> Um **motor de conhecimento** do escritório que **conecta advogados**, e que a IA de cada um
+> consegue ler, escrever e evoluir dentro das permissões da pessoa. É pequeno, roda numa VPS e
+> atende até 10 usuários. Captura de dados, protocolo, diários e portal do cliente são **extensões**.
 
-Data: 21/12/2026 · Status: rascunho v2.2, com portal do cliente, valores do processo, rotinas e revisões
+Data: 21/12/2026 · Status: rascunho v3. O foco passa a ser o núcleo (conhecimento + conexão
+entre advogados). Alfred, Datalake e capturas próprias passam a ser extensões.
+
+Documentos relacionados: [regras de negócio](regras.md) · [extensibilidade](extensibilidade.md)
 
 ---
 
@@ -12,416 +15,235 @@ Data: 21/12/2026 · Status: rascunho v2.2, com portal do cliente, valores do pro
 
 | Sistema jurídico tradicional | Pauta |
 |---|---|
-| O advogado vai até a tela | A IA do advogado vai até o sistema (MCP) |
-| Quer ser o lugar de tudo (peças, financeiro, WhatsApp…) | Consolida o que importa e **se conecta** às ferramentas que o advogado já usa |
-| Cada advogado é uma ilha com sua planilha e sua agenda | Ilhas conectadas: cada um dono do seu trabalho, todos visíveis para quem precisa |
-| Tela é o produto | **MCP é o produto**; telas são fallback e "views editáveis" sob demanda |
-| Dados presos em formulários | Base de conhecimento: registros tipados + notas livres + vínculos, como um Obsidian com SQLite |
+| O advogado vai até a tela | A IA do advogado vai até o sistema (MCP); a tela é fallback |
+| Quer ser o lugar de tudo | Núcleo pequeno de **conhecimento e conexão**; o resto se pluga como extensão |
+| Cada advogado é uma ilha | Ilhas conectadas: cada um é dono do seu trabalho, e pedidos, passagens e conhecimento circulam |
+| Dados presos em formulários | Notas tipadas + texto livre + vínculos, como um Obsidian com SQLite compartilhado |
+| Mudar o sistema exige desenvolvedor | A IA propõe, o servidor simula, o advogado testa e o sócio aprova |
 
-**O fluxo que justifica o sistema:**
+## 2. Arquitetura em camadas
 
 ```text
-Advogado + IA (mesma conversa)
-  1. "Me mostra o prazo do processo X"            → Pauta: prazo, publicação de origem, caso
-  2. redige a petição com a IA
-  3. "Protocola e fecha o prazo"                  → Pauta pede o protocolo ao Alfred
-  4. Alfred protocola no tribunal                 → avisa o Pauta
-  5. Pauta fecha o prazo com o comprovante        → sócio e controladoria veem "cumprido"
+        IAs das pessoas (Claude, ChatGPT…) · agente do escritório · telas de fallback
+                                   │ MCP / API / views
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ NÚCLEO                                                                       │
+│  Motor de conhecimento        Conexão entre advogados       Regras (R-xx)    │
+│  notas, tipos, vínculos,      caixa de entrada, pedidos,    prazos, visibi-  │
+│  contexto para IA, busca,     passagem de bastão, menções,  lidade, auditoria│
+│  linha do tempo, conhecimento cobertura, "quem sabe"                         │
+│                                                                              │
+│  Extensões de configuração: campos, tipos, workflows, quadros, relatórios    │
+└──────────────────────────────┬───────────────────────────────────────────────┘
+                               │ PORTAS (contratos estáveis)
+      ┌───────────────┬────────┴────────┬────────────────┬──────────────────┐
+      ▼               ▼                 ▼                ▼                  ▼
+  fonte de        fonte de          executor de      canal com o        agenda e
+  publicações     processos         tribunal         cliente            arquivos
+  ──────────      ──────────        ──────────       ──────────         ──────────
+  Datalake        Datalake          Alfred           Portal do          .ics, Drive,
+  rotina de       DataJud direto    manual com       cliente            OneDrive
+  diários         captura própria   comprovante      (e-mail, outros)
+  API própria     API própria
+  manual          manual
 ```
 
-Sem trocar de tela, sem copiar e colar, sem avisar ninguém por WhatsApp.
+- **O núcleo funciona sem nenhuma extensão.** Tudo pode ser lançado à mão ou pela IA. Uma
+  extensão só automatiza a entrada ou a saída (R-90).
+- **O núcleo não conhece o Alfred nem o Datalake pelo nome.** Ele conhece portas. O Alfred é
+  um *executor de tribunal*, e o Datalake é uma *fonte de processos e publicações*. Uma captura
+  própria do escritório, ou uma API de dados que você venha a criar, se pluga na mesma porta.
+- Detalhes do contrato das portas: [extensibilidade, seção 12](extensibilidade.md).
 
-> **Evolução pela IA:** cada advogado pode, pela própria IA, criar campos, workflows, quadros
-> kanban, relatórios e rotinas, com ensaio sobre os dados reais e teste no próprio espaço
-> antes de promover para o escritório. Detalhes em [`extensibilidade.md`](extensibilidade.md).
+## 3. Motor de conhecimento
 
-## 2. O agente como coração do escritório
-
-O Pauta não tem IA dentro. Ele é o **ambiente** que torna as IAs do escritório úteis:
-
-| A IA faz | Porque o Pauta oferece |
-|---|---|
-| **Apoio estratégico** a cada advogado ("o que priorizo hoje?", "como está a carteira da Maria?", "onde estou exposto?") | o caderno consolidado: prazos, revisões, valores, publicações, histórico |
-| **Gestão do conhecimento** (registrar teses, estratégias, aprendizados de cada caso; achar o que já foi feito) | notas livres com vínculos, busca e o tipo `conhecimento` |
-| **Produtividade** (fecha prazo, protocola, agenda, cobra documento do cliente na mesma conversa) | ferramentas MCP com regras no servidor |
-| **Evolução do sistema** (cria campos, quadros, relatórios e rotinas) | extensões com ensaio e teste pessoal ([extensibilidade](extensibilidade.md)) |
-
-Além da IA de cada pessoa, o escritório pode ter um **agente do escritório**: uma IA com
-token próprio, papel `agente` e permissões limitadas. Ela roda em horários definidos (por
-exemplo, uma tarefa agendada no Claude ou um fluxo do n8n) para montar o resumo do dia,
-organizar o conhecimento e sugerir arquivamentos. O servidor continua determinístico: quem
-pensa é a IA, e quem garante as regras é o Pauta.
-
-## 3. Premissas (confirmadas)
-
-- Todo advogado tem uma IA (paga por ele ou pelo escritório). **MCP primeiro**; telas como fallback.
-- Escritórios de **até 10 usuários**, com permissões diferentes. Uma VPS pequena.
-- **Cada advogado é dono da sua agenda.** Controladoria e secretaria podem **adicionar** itens a ela.
-- O advogado já tem muitas ferramentas externas (Drive, e-mail, calendário, WhatsApp,
-  editores de peças). O Pauta **referencia e integra**, não substitui.
-- **A IA herda as permissões da pessoa.** A IA do sócio vê o que o sócio vê; a do estagiário, o que o estagiário vê.
-- O sistema é pequeno de propósito. O valor está no modelo de dados e nas conexões, não no tamanho.
-
-## 4. O que o Pauta consolida
-
-O sócio, ou a IA dele, precisa responder em uma pergunta:
-
-| Pergunta do sócio | Entidade |
-|---|---|
-| Quem são os leads e em que pé está cada um? | `lead` |
-| Quem são os clientes? | `cliente` |
-| Quais processos e desdobramentos existem (recurso, cumprimento, incidente, administrativo)? | `caso`, `processo`, vínculo pai/filho |
-| Quais publicações foram encontradas, quais foram tratadas e por quem? | `publicacao` |
-| Quais prazos foram cadastrados, para qual advogado, por quem e quais foram cumpridos? | `prazo` |
-| Quem é o controlador de cada carteira? | papel + `caso.controlador` |
-| Que compromissos cada um tem? | `compromisso` (agenda do dono) |
-| O que cada um fez esta semana? | `evento` (trilha de auditoria) |
-| Com quem está cada processo (juízo, parte contrária, nós, cliente) e quando revisar? | `processo.com_quem` + `processo.proxima_revisao` |
-| Quanto cada processo pode render ou custar ao escritório e ao cliente? | `valor` |
-| Que documentos e informações os clientes mandaram? | `documento`, portal do cliente |
-| Onde alguém do escritório ou um cliente foi citado nos diários oficiais? | `termo_monitorado` + rotina de diário |
-
-## 5. Modelo de conhecimento: "Obsidian com SQLite"
-
-Tudo é uma **nota**. Algumas notas têm **tipo** e campos estruturados; todas têm texto livre e vínculos.
+### 3.1 Tudo é nota
 
 ```text
 nota
-  id, tipo, titulo, corpo_md            -- texto livre em Markdown
-  campos_json                           -- campos do tipo, validados por JSON Schema
-  dono_id, visibilidade                 -- privado | caso | escritorio
-  criada_por, via (ia|tela|integracao), versao
-vinculo(origem_id, destino_id, rotulo)  -- [[links]]: cliente↔caso, caso↔processo, prazo↔publicacao…
-evento(quem, via, acao, nota_id, antes, depois, quando)   -- histórico e auditoria
-anexo_ref(nota_id, url, origem)         -- aponta para o Drive/Dropbox/Alfred; não guarda o arquivo
+  id, tipo, titulo, corpo_md          -- texto livre em Markdown
+  campos_json                         -- campos do tipo, validados por JSON Schema
+  dono_id, visibilidade               -- privado | caso | escritorio (+ sigiloso, R-40)
+  origem                              -- pessoa, IA de pessoa, extensão X
+  versao, criada_em, atualizada_em
+vinculo(origem_id, destino_id, rotulo)  -- [[links]] com rótulo: "cliente de", "desdobramento de", "fundamenta"
+evento(quem, via, acao, nota_id, antes, depois, quando)   -- linha do tempo e auditoria
 ```
 
-Tipos iniciais (cada um é um JSON Schema versionado, como os tipos do Datalake):
+Tipos que já vêm prontos. Cada um é um JSON Schema versionado, e o escritório adiciona outros
+pela IA, sem migração de banco:
 
-| Tipo | Campos essenciais |
+| Grupo | Tipos |
 |---|---|
-| `lead` | contato, origem, interesse, etapa (novo → conversa → proposta → virou cliente / perdido) |
-| `cliente` | nome, CPF/CNPJ, contatos, responsável |
-| `caso` | cliente, responsável, controlador, área, situação |
-| `processo` | CNJ ou número administrativo, órgão, sistema (PJe, eproc…), caso, **processo pai** (desdobramentos), **com quem está** (juízo, parte contrária, escritório, cliente, terceiro), **próxima revisão** |
-| `publicacao` | processo, data, teor/resumo, fonte (Datalake), destino: virou prazo / virou tarefa ou compromisso / ciência sem providência / descartada, triada por (R-10 a R-12) |
-| `prazo` | processo, publicação de origem, responsável, data fatal, data interna, situação (cadastrado → conferido → em elaboração → minuta em revisão → cumprido / dispensado / perdido), memória de cálculo, **evidência de cumprimento** (R-01 a R-07) |
-| `compromisso` | dono, quando, tipo (audiência, reunião, perícia), processo, **adicionado por** |
-| `tarefa` | o quê, quem, até quando, situação (a fazer, fazendo, aguardando, feito) |
-| `valor` | processo ou caso, natureza (honorário contratual, sucumbencial, de êxito; custas; depósito; condenação; alvará; RPV/precatório), quem recebe ou paga (escritório ou cliente), valor ou percentual, situação (previsto → devido → pago / perdido), data prevista |
-| `documento` | arquivo enviado pelo cliente ou pela equipe, caso, quem enviou, situação (recebido → conferido / recusado com motivo) |
-| `termo_monitorado` | texto a procurar nos diários (nome, OAB, CPF/CNPJ), de quem é (advogado, cliente), variações |
-| `conhecimento` | tese, estratégia, modelo ou aprendizado; vinculado aos casos de onde saiu |
-| `nota` | livre (ata de reunião, estratégia do caso, memória do cliente) |
+| Pessoas e relações | `pessoa` (equipe), `cliente`, `lead`, `parte`, `parceiro` (correspondente, perito) |
+| Trabalho jurídico | `caso`, `processo` (com quem está, próxima revisão, processo pai), `publicacao`, `prazo`, `compromisso`, `tarefa` |
+| Conexão | `pedido` (entre colegas), `passagem` (de bastão), `comentario` |
+| Conhecimento | `conhecimento` (tese, estratégia, modelo, aprendizado), `nota` (livre: ata, memória do cliente) |
+| Impacto | `valor` (honorários, custas, alvarás, RPV) |
 
-Por que esse desenho:
-- **Escala sem migração de banco:** um tipo novo (ex.: `contrato_honorarios`) é um JSON Schema novo, sem tabela nova.
-- **A IA entende Markdown + vínculos** muito melhor que tabelas normalizadas.
-- **Busca:** SQLite FTS5 no texto; filtros por `json_extract` nos campos.
-- **Saída para o Obsidian:** exportar o caderno (ou só a parte que a pessoa vê) como vault Markdown com frontmatter. Quem gosta de Obsidian usa; quem não gosta nem percebe.
+### 3.2 O que faz disso um motor, e não só um banco
 
-### Regras de negócio que ficam no servidor, não na IA
+| Capacidade | O que faz | Por que importa para a IA |
+|---|---|---|
+| **Contexto montado** | `contexto(caso)` devolve um dossiê em Markdown: resumo, partes, processos e desdobramentos, prazos abertos, com quem está, últimos eventos, conhecimento vinculado e pedidos pendentes | a IA começa a conversa sabendo do caso, em poucos tokens, sem 20 chamadas |
+| **Linha do tempo única** | eventos de todas as fontes (pessoas, IA, extensões) num só fio por caso | responde "o que aconteceu desde a última vez que olhei?" |
+| **Proveniência** | todo campo sabe de onde veio (pessoa, IA de pessoa, extensão) e quando | a IA distingue fato confirmado de sugestão (padrão do Datalake) |
+| **Busca** | SQLite FTS5 no texto + filtros por tipo e campos; depois, busca semântica com `sqlite-vec` (open source, no mesmo arquivo) | responde "já fizemos uma contestação assim?" |
+| **Backlinks** | toda nota mostra quem aponta para ela | uma tese mostra todos os casos em que foi usada |
+| **Conhecimento reaproveitável** | ao encerrar um caso ou uma peça, a IA propõe extrair aprendizados (`conhecimento`), e a pessoa aprova | a cada caso o escritório fica mais inteligente, não só mais cheio |
+| **Higiene** | rotina que sugere juntar duplicatas e aponta notas órfãs e campos nunca usados | a base continua confiável com o tempo |
+| **Exportação** | vault Markdown com frontmatter (Obsidian) e JSON completo | o escritório nunca fica preso (R-61) |
 
-As regras completas estão em [`regras.md`](regras.md). As principais:
+## 4. Conexão entre advogados
 
-- Prazo tem data fatal e data interna, e só vale depois da **dupla conferência** feita por uma segunda pessoa (R-02, R-03).
-- Prazo sem responsável não pode ser conferido (R-06).
-- Prazo só **fecha** com evidência: comprovante do Alfred, link de protocolo ou justificativa escrita (R-05).
-- Publicação só sai de "nova" com destino, e publicação sem tratamento no fim do dia vira alerta (R-10, R-11).
-- O que a controladoria cadastra entra direto na agenda do advogado, registrado como "adicionado por" (R-31).
-- Tudo gera `evento`; nada se apaga, só se arquiva.
+O problema real do escritório pequeno não é falta de software. É **informação presa na
+cabeça e na conversa de cada um**. O núcleo cria poucos mecanismos, bem definidos:
 
-## 6. Pessoas, papéis e a IA de cada um
+| Mecanismo | Como funciona | Regra |
+|---|---|---|
+| **Caixa de entrada por pessoa** | tudo o que chegou para mim: pedidos, menções, itens adicionados na minha agenda, prazos distribuídos, documentos de clientes | — |
+| **Pedido entre colegas** | "pede para o Bruno revisar a minuta até quinta" vira um `pedido` com o quê, para quem, até quando e o vínculo ao caso. O outro aceita, devolve com resposta ou recusa com motivo | R-87 |
+| **Passagem de bastão** | transferir um caso, prazo ou tarefa exige uma nota de passagem: situação, pendências, riscos e próximos passos. A IA rascunha a partir do caderno, e quem passa confirma | R-88 |
+| **Menção** | `@pessoa` numa nota ou num comentário avisa a pessoa e cria um vínculo | — |
+| **Cobertura** | com uma ausência registrada (férias, audiência fora), os prazos e as revisões do período mostram quem cobre, e a passagem é sugerida antes | R-89 |
+| **Quem sabe sobre isto?** | perfil de experiência inferido do caderno: áreas, tipos de peça, tribunais e teses que a pessoa escreveu | ajuda a pedir à pessoa certa |
+| **Feed do escritório** | o que aconteceu hoje, filtrável por caso, pessoa e tipo; o sócio enxerga o trabalho real | — |
+| **Parceiro convidado** (fase 2) | correspondente ou advogado de outro escritório com acesso a um único caso, usando a própria IA | R-40 vale igual |
+
+A IA de cada pessoa é quem mais usa isso: "o que me pediram?", "passa o caso da Maria para o
+Bruno, que eu entro de férias", "quem aqui já fez revisional de FIES?".
+
+## 5. Pessoas, papéis e as IAs
 
 | Papel | Vê | Pode |
 |---|---|---|
-| **Sócio/dono** | tudo | tudo; configura papéis e integrações |
-| **Advogado** | todos os casos, exceto os sigilosos de outros (R-40) + agenda própria | criar e editar nos seus casos; conferir prazos de outros; fechar os próprios prazos |
-| **Controladoria** | publicações, prazos e agendas de todos | triar publicações, cadastrar e confirmar prazos para qualquer advogado, adicionar compromissos |
-| **Secretaria** | clientes, leads, agendas | cadastrar leads e clientes, adicionar compromissos |
-| **Estagiário/assistente** | casos em que foi incluído | criar tarefas e notas; não confirma nem fecha prazo |
-| **Agente do escritório** | o que o sócio definir (padrão: leitura de tudo, exceto sigilosos) | criar notas, sugestões e relatórios; não confere nem fecha prazo |
-| **Cliente (portal)** | só os próprios casos e só o que foi liberado para ele | enviar documentos e informações, agendar atendimento |
+| **Sócio/dono** | tudo | tudo; aprova extensões; configura papéis |
+| **Advogado** | todos os casos, exceto os sigilosos de outros (R-40) | trabalhar nos seus casos, conferir prazos de outros, pedir e passar |
+| **Controladoria** | publicações, prazos e agendas de todos | triar, distribuir e conferir prazos; adicionar à agenda de qualquer um (R-31) |
+| **Secretaria** | clientes, leads, agendas | cadastrar e adicionar compromissos |
+| **Estagiário** | casos em que foi incluído | tarefas e notas; não confere nem fecha prazo |
+| **Agente do escritório** | definido pelo sócio | notas, sugestões, relatórios e higiene; não confere nem fecha prazo |
 
-- **Um token por pessoa**, e a IA usa o token da pessoa (depois, OAuth do Claude e do ChatGPT, como no Alfred).
-- Escopo opcional mais restrito para a IA (ex.: "só leitura" para um agente de relatório automático).
-- Toda ação registra **quem** e **por onde** ("Dra. Ana, via IA", "Carlos, via tela", "Datalake, integração").
+- Um token por pessoa. A IA usa o token da pessoa e **vê o que a pessoa vê** (R-41).
+- Toda ação registra quem e por onde ("Dra. Ana, via IA").
+- O núcleo não tem IA dentro. Quem pensa é a IA das pessoas; quem garante as regras é o servidor.
 
-## 7. Views editáveis (o fallback que vira recurso)
+## 6. Regras que moram no núcleo
 
-Quando conversar fica pior que olhar, a IA gera uma **view**: uma página curta, com link
-assinado e validade, que a pessoa abre, edita e salva. O que ela salva volta para o caderno
-com o nome dela na auditoria.
+As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com ou sem extensões:
 
-| View | Uso típico |
+- Prazo: data fatal e interna, dupla conferência, responsável obrigatório e fechamento com evidência (R-01 a R-07).
+- Publicação: destino obrigatório; sem tratamento no fim do dia, vira alerta (R-10 a R-12).
+- Processo ativo: com quem está e próxima revisão (R-85, R-86).
+- Agenda: tem dono, e a controladoria adiciona direto (R-30 a R-32).
+- Carga: sobrecarga gera alerta, sem bloqueio (R-80).
+- Conexão: pedido com resposta, passagem com nota e cobertura em ausência (R-87 a R-89).
+- Tudo gera `evento`; nada se apaga, só se arquiva.
+
+## 7. Ferramentas MCP do núcleo
+
+| Grupo | Ferramentas |
 |---|---|
-| **Triagem de publicações** | a controladoria vê as 23 publicações do dia, marca o destino de cada uma e já distribui prazos |
-| **Meu dia / minha semana** | prazos, compromissos e tarefas do advogado |
-| **Visão do escritório** | sócio: prazos por advogado, publicações não tratadas, leads por etapa, o que está parado |
-| **Ficha do caso** | cliente, processos e desdobramentos, prazos, notas, linha do tempo |
-| **Cadastro rápido** | a IA pré-preenche o lead ou o cliente a partir da conversa; a pessoa confere e salva |
-| **Página do cliente** | só leitura, para o cliente final, com validade e revogável |
+| Começo | `onde_estamos` (quem sou, minha caixa, o que mudou) |
+| Conhecimento | `buscar`, `ler`, `contexto`, `registrar`, `atualizar`, `vincular`, `linha_do_tempo` |
+| Conexão | `caixa`, `pedir`, `responder_pedido`, `passar`, `quem_sabe`, `ausencia` |
+| Trabalho | `prazos`, `conferir_prazo`, `cumprir_prazo`, `agenda`, `revisar`, `publicacoes` |
+| Visão | `painel`, `gerar_view` |
+| Evolução | `propor_extensao`, `ensaiar`, `ativar_para_mim`, `promover`, `reverter` ([extensibilidade](extensibilidade.md)) |
 
-Implementação: modelos Jinja2 do próprio servidor + um formulário gerado a partir do JSON
-Schema do tipo. A IA escolhe o modelo e os filtros; não gera HTML, o que mantém o
-resultado previsível, barato e seguro.
+As extensões de serviço trazem as próprias ferramentas quando são instaladas (ex.: `protocolar`
+pelo executor de tribunal, `portal` pelo canal com o cliente). Sem a extensão, as ferramentas
+não aparecem, e a IA não oferece o que o escritório não tem.
 
 ## 8. Telas de fallback (enxutas)
 
-A tela é para quem não quer conversar naquele momento. São poucas páginas, as mesmas para
-todos, mudando o que cada papel vê:
+**Hoje** (prazos, revisões, caixa de entrada, alertas) · **Agenda** · **Casos** (lista ou
+quadro; com quem está, próxima revisão) · **Conhecimento** (busca e backlinks) ·
+**Escritório** (sócio: carga, pedidos parados, o que está sem dono).
 
-| Menu | Conteúdo |
-|---|---|
-| **Hoje** | prazos (data interna e fatal), compromissos, revisões do dia, publicações a triar, documentos de clientes a conferir, alertas |
-| **Agenda** | a minha e, conforme o papel, a dos colegas |
-| **Casos** | lista ou quadro (kanban); filtros por cliente, responsável, "com quem está" e próxima revisão |
-| **Prazos e publicações** | triagem e ciclo do prazo |
-| **Clientes e leads** | ficha, funil e acesso ao portal |
-| **Escritório** (sócio) | carga por advogado, valores a receber, andons, o que está parado |
+Stack: Jinja2 + HTMX + Pico.css, sem framework JavaScript e sem etapa de build. Para o que é
+mais fácil de ver do que de conversar, a IA gera views editáveis com link assinado.
 
-Duas ideias simples que valem muito:
-- **"Com quem está"**: cada processo indica de quem é a vez (juízo, parte contrária,
-  escritório, cliente). A carteira deixa de ser uma lista e vira um mapa de quem precisa agir.
-- **Revisão agendada**: todo processo ativo tem uma data para alguém olhar de novo. Nenhum
-  processo fica esquecido só porque não chegou publicação (R-85).
-
-Stack: Jinja2 + HTMX + uma folha de estilo pequena (Pico.css ou similar). Sem framework
-JavaScript e sem etapa de build.
-
-## 9. Portal do cliente
-
-Uma área segura em que o cliente do advogado:
-
-| Função | Como funciona |
-|---|---|
-| **Se informa** | vê os casos dele em linguagem simples: situação, com quem está, próximos passos, próxima audiência. Só aparece o que o advogado liberou (R-81) |
-| **Envia documentos** | upload com limite de tamanho e de tipo; o arquivo vira `documento` e gera uma tarefa de conferência para o responsável (R-82) |
-| **Compartilha informações** | responde formulários que o advogado (ou a IA dele) pediu: checklist de documentos, questionário inicial, dados para cálculo |
-| **Agenda atendimento** | escolhe um horário entre os que o advogado liberou; o compromisso entra na agenda dele como "adicionado pelo cliente" |
-
-- **Acesso:** link mágico por e-mail com código de uso único. Sem senha para o cliente esquecer.
-- **A IA trabalha para o portal:** "atualiza a Maria sobre o processo" faz a IA rascunhar o texto em
-  linguagem simples. O advogado aprova, e só então o texto aparece no portal. "Pede os documentos
-  do INSS para o João" cria o formulário e manda o link.
-- **Segurança:** caminho separado (`/portal`), limite de requisições, arquivos guardados fora
-  da pasta pública e nunca executados, auditoria de cada acesso e consentimento LGPD no
-  primeiro acesso. Varredura de vírus (ClamAV) é opcional.
-- **Arquivos:** como o portal recebe arquivos, o Pauta passa a guardar os documentos enviados
-  pelos clientes num volume, identificados por hash. Os demais anexos continuam como
-  referências (Drive, OneDrive, Alfred).
-
-## 10. Valores do processo
-
-Não é o financeiro do escritório. Responde a duas perguntas: **quanto este processo pode
-render ou custar ao escritório** e **quanto ao cliente**.
-
-- Cada processo ou caso tem uma lista de `valor`: honorários (contratuais, de êxito,
-  sucumbenciais), custas, depósitos, condenação, alvarás, RPV e precatórios. Cada valor diz
-  quem recebe ou paga, a situação e a data prevista.
-- Indicadores: **a receber pelo escritório**, **a receber pelo cliente** e **a pagar** por caso,
-  por advogado e no escritório; valores vencidos ou parados.
-- Ligação com o resto: um alvará expedido (publicação) sugere mudar o valor para "devido";
-  uma sentença com sucumbência sugere criar o valor. É sempre uma sugestão; a pessoa confirma.
-- Dinheiro de verdade (emissão de boleto, conciliação) fica fora: o Pauta pode mandar um
-  webhook para o sistema financeiro que o escritório já usa.
-
-## 11. Rotinas em segundo plano: diários oficiais e APIs públicas
-
-A IA estuda uma API ou um site público, escreve uma **rotina** e a cadastra no servidor do
-escritório. A rotina roda sozinha, no horário definido, sem IA. Ela passa pelo ciclo de
-extensão: ensaio, teste pessoal e aprovação ([extensibilidade](extensibilidade.md), seção 6).
-
-**Primeira rotina pronta: monitor de diários oficiais.**
-
-```text
-cron (ex.: 06:00 dias úteis)
-  → baixa os cadernos do dia (DJEN, DJe estaduais, Diário Oficial)
-  → extrai o texto (pdftotext / pypdf), sem guardar o PDF
-  → normaliza (sem acentos, caixa baixa, espaços)
-  → procura todos os termos_monitorados de uma vez (Aho-Corasick) + regex de OAB, CPF/CNPJ e CNJ
-  → para cada ocorrência: cria `publicacao` (origem: rotina) com trecho e link
-  → entra no fluxo normal de triagem (R-10, R-11)
-```
-
-- **Termos monitorados gerados do caderno:** nomes e OABs dos advogados, nomes e CPF/CNPJ dos
-  clientes. A IA sugere variações (abreviações, nomes de solteira) e a pessoa confirma.
-- **Homônimos** caem na triagem como "possível". A controladoria descarta com o motivo
-  "homônimo", e o termo aprende a exceção.
-- **Gargalo de desempenho:** os diários têm milhares de páginas. O texto é processado página
-  a página, em streaming, e o Aho-Corasick (`pyahocorasick`) procura centenas de termos numa
-  única passada. Assim a rotina cabe numa VPS pequena, fora do horário de uso.
-- **Isolamento:** a rotina roda no contêiner `sandbox`, com acesso só aos hosts dos diários
-  permitidos, limite de tempo e memória, e devolve só JSON validado.
-
-Outras rotinas que a IA pode criar depois: consulta ao DataJud de processos sem movimento,
-CNPJ de clientes PJ (situação na Receita), feriados para a memória de cálculo (BrasilAPI).
-
-## 12. Conexões
-
-```text
-                 IA do advogado (Claude, ChatGPT, outra)
-                 ├── conectores dele (Drive, Gmail, Calendar…)
-                 └── MCP Pauta (token dele)
-                              │
-            ┌─────────────────┼──────────────────┬─────────────────────┐
-            ▼                 ▼                  ▼                     ▼
-      Datalake           Alfred             Calendário            Webhooks / n8n
-  publicações, ficha   protocolo, coleta   .ics por advogado     e-mail, WhatsApp,
-  do processo          e comprovante       (bidirecional depois)  outros sistemas
-```
-
-| Conexão | Direção | MVP |
-|---|---|---|
-| **Datalake** | entra: publicações novas e ficha do processo, por etiqueta do escritório | sim |
-| **Alfred** | sai: pedido de protocolo; entra: situação e comprovante, que fecham o prazo | sim |
-| **Calendário** | sai: feed `.ics` da agenda de cada advogado e do escritório (Google Calendar e Outlook) | sim (bidirecional depois) |
-| **Outros softwares jurídicos** | entra: importação da carteira por CSV ou planilha (Astrea, Projuris, ADVBOX, Legal One); sai: exportação completa | sim (R-61) |
-| **Webhooks de saída** | eventos (prazo confirmado, publicação nova, lead novo) para n8n/Make | sim |
-| **API de entrada** | outros sistemas criam leads e publicações (formulário do site, e-mail) | sim |
-| Arquivos | só referências (link do Drive, comprovante do Alfred) | sim |
-
-## 13. Ferramentas MCP (o contrato inicial)
-
-Poucas ferramentas, de verbos claros, com respostas em português e próximo passo sugerido
-(padrão do Alfred).
-
-| Ferramenta | O que faz |
-|---|---|
-| `onde_estamos` | quem sou, meu papel, novidades desde a última conversa, o que espera por mim |
-| `buscar` | busca em todo o caderno que posso ver (texto + filtros por tipo e campos) |
-| `ler` | uma nota com campos, vínculos e linha do tempo (Markdown) |
-| `registrar` | cria uma nota de qualquer tipo (lead, cliente, caso, processo, tarefa, nota…) |
-| `atualizar` | muda campos ou texto (com versão para evitar sobrescrever edição alheia) |
-| `vincular` | liga duas notas (ex.: processo filho ao pai) |
-| `agenda` | lista ou adiciona compromissos (na minha agenda ou na de outro, se meu papel permitir) |
-| `prazos` | lista prazos por pessoa, situação e período |
-| `conferir_prazo` | cadastrado → conferido, com a memória de cálculo; recusa se quem confere for quem cadastrou (R-03) |
-| `cumprir_prazo` | fecha com evidência; com `protocolar=true` e o PDF, pede ao Alfred e fecha quando o comprovante chegar |
-| `publicacoes` | lista e tria publicações (destino + motivo) |
-| `painel` | visão consolidada para o meu papel (escritório para o sócio, carteira para a controladoria) |
-| `gerar_view` | cria uma view editável ou de leitura e devolve o link |
-| `novidades` | o que mudou desde a última consulta deste app |
-| `revisar` | define com quem está o processo e a próxima revisão; lista as revisões do período |
-| `valores` | lista e registra valores do processo; totais por caso, advogado e escritório |
-| `portal` | libera ou rascunha uma atualização para o cliente, pede documentos ou informações (formulário), libera horários e lista o que o cliente enviou |
-| `rotinas` | lista rotinas, a última execução, o que encontraram e as falhas (as rotinas são criadas pelas ferramentas de extensão) |
-
-`registrar`, `atualizar` e `buscar` são genéricas por tipo, por isso a lista fica pequena
-mesmo com muitos tipos. A IA aprende os tipos lendo `/llms.txt` e o recurso MCP `pauta://tipos`.
-
-## 14. Arquitetura
+## 9. Stack
 
 | Uso | Escolha |
 |---|---|
-| App | Python 3.13, FastAPI, FastMCP em `/mcp` (mesmo padrão do Alfred e do Datalake) |
-| Banco | **SQLite** (WAL, FTS5, JSON1); um arquivo por escritório |
-| Backup | **Litestream** (open source) replicando o SQLite para S3/R2 continuamente |
+| App | Python 3.13, FastAPI, FastMCP em `/mcp`, Pydantic v2, `uv` |
+| Banco | SQLite (WAL, FTS5, JSON1), um arquivo por escritório; `sqlite-vec` depois |
 | Validação | JSON Schema por tipo (`jsonschema`) |
-| Views | Jinja2 + formulário gerado do schema; HTMX para salvar sem framework JS |
-| Agenda | `icalendar` para os feeds `.ics` |
-| Tarefas periódicas | APScheduler no processo (sincronizar o Datalake, avisos de prazo, disparar rotinas) |
-| Rotinas | contêiner `sandbox` (Python mínimo, rede só para hosts permitidos); `pypdf`/`pdftotext`, `pyahocorasick`, `regex` |
-| Telas e portal | Jinja2 + HTMX + Pico.css; link mágico por e-mail (SMTP do escritório) |
-| Arquivos do portal | volume local, nomes por hash, fora da pasta pública; ClamAV opcional |
-| Deploy | 2 contêineres (`app` e `sandbox`) + volume na VPS (2 vCPU, 2–4 GB); Caddy ou Cloudflare Tunnel |
+| Agendador | APScheduler no processo |
+| Backup | Litestream para S3/R2 |
+| Deploy | 1 contêiner + volume na VPS (1–2 vCPU, 2 GB); Caddy ou Cloudflare Tunnel. O contêiner `sandbox` só entra com as extensões de rotina |
 
-Uma instância por escritório. Para 10 usuários, SQLite sobra; o backup é um arquivo e a
-restauração cabe num comando. Nada de Redis, fila ou Postgres no MVP.
+## 10. Escopo e plano
 
-## 15. Escopo do MVP
-
-| Entra | Depois |
-|---|---|
-| Caderno: notas tipadas, vínculos, busca, histórico, tipo `conhecimento` | Busca semântica (embeddings) |
-| Pessoas, papéis (incluindo agente do escritório), token por pessoa, auditoria | OAuth dos apps de IA |
-| Prazos com ciclo completo, dupla conferência, evidência e memória de cálculo (R-07) | Contagem 100% automática; calendário forense de todos os tribunais |
-| Alerta de sobrecarga (indicador, sem bloqueio) (R-80) | Sugestão automática de responsável |
-| Agenda por dono + "adicionado por" + `.ics` | Google Calendar e Outlook bidirecionais |
-| "Com quem está" + revisão agendada (R-85) | — |
-| Publicações do Datalake + triagem | — |
-| **Rotina de diários oficiais** com termos monitorados, no sandbox | Rotinas de outros sistemas públicos criadas pela IA (fase 2) |
-| `cumprir_prazo` com protocolo via Alfred | Coleta de documentos via Alfred |
-| **Valores do processo** (honorários, custas, alvarás, RPV) com indicadores | Integração com financeiro do escritório, boletos |
-| **Portal do cliente:** situação liberada, envio de documentos, formulários, agendamento | Marca do escritório no portal, chat |
-| Telas de fallback enxutas + views editáveis | App mobile |
-| Extensões: campos, tipos, workflows, kanban, relatórios, ensaio, teste pessoal, andon | Automações em cadeia, biblioteca de pacotes |
-| Importação de carteira (R-61), webhooks, API de entrada, exportação Obsidian | Conectores prontos (WhatsApp, redes sociais) |
-
-## 16. Plano (~11 semanas até o piloto)
+### Núcleo (MVP), ~7 semanas
 
 | Semana | Entrega | Pronto quando |
 |---|---|---|
-| 1 | Caderno (nota, tipos, vínculos, evento), pessoas e papéis, MCP `buscar/ler/registrar/atualizar` | a IA cadastra um cliente com caso e processo e o sócio vê pela IA dele |
-| 2 | Prazos (ciclo, dupla conferência, memória de cálculo), agenda, `.ics`, alerta de sobrecarga | a controladoria cadastra o prazo na agenda da advogada, ela vê no celular e o sistema avisa se a semana está irreal |
-| 3 | Datalake → publicações, triagem, "com quem está" e revisões | as publicações do dia são triadas e nenhum processo ativo fica sem revisão |
-| 4 | `cumprir_prazo` + Alfred; valores do processo | petição → protocolo → prazo fechado na mesma conversa; o sócio vê quanto há a receber por caso |
-| 5 | Telas de fallback (Hoje, Agenda, Casos, Prazos, Clientes, Escritório) + views editáveis | um advogado sem IA aberta consegue trabalhar o dia pela tela |
-| 6 | Sandbox + agendador de rotinas + monitor de diários oficiais | os diários do dia são varridos antes das 7h e as citações aparecem na triagem |
-| 7 | Portal do cliente: acesso por link mágico, situação liberada, envio de documentos | um cliente real envia um documento e o advogado recebe a tarefa de conferência |
-| 8 | Portal: formulários e agendamento; atualizações rascunhadas pela IA | a IA pede documentos pelo portal e o cliente marca um atendimento sozinho |
-| 9 | Extensões: campos, tipos, workflows declarativos, kanban com WIP | um advogado cria pela IA o workflow dele e usa o quadro |
-| 10 | Ensaio, teste pessoal, promoção e reversão, relatórios seguros, andon | uma extensão vai de rascunho a ativa sem desenvolvedor |
-| 11 | Importação de carteira, Litestream, onboarding, segurança (revisão do portal) | o escritório piloto tem a carteira dentro; começa o piloto de 2 semanas |
+| 1 | Notas, tipos (JSON Schema), vínculos, eventos, pessoas e papéis, tokens; MCP `buscar/ler/registrar/atualizar/vincular` | a IA cadastra cliente, caso e processo, e a IA do sócio enxerga |
+| 2 | `contexto`, linha do tempo, proveniência, busca FTS5, backlinks, tipo `conhecimento` | "me contextualiza no caso X" responde certo em uma chamada |
+| 3 | Conexão: caixa de entrada, pedidos, menções, passagem de bastão com nota, ausência e cobertura | um advogado passa um caso para outro, e o outro começa a trabalhar só com o contexto da passagem |
+| 4 | Prazos (ciclo, dupla conferência, memória de cálculo), agenda com dono, `.ics`, revisões, "com quem está", alerta de sobrecarga | a controladoria distribui, a advogada vê no celular, e nenhum processo ativo fica sem revisão |
+| 5 | Publicações com lançamento manual ou via API + triagem; telas Hoje, Agenda, Casos, Conhecimento e Escritório | o escritório trabalha um dia inteiro só com o núcleo |
+| 6 | Extensões de configuração: campos, tipos, workflows, kanban, relatórios, ensaio, teste pessoal, promoção | um advogado cria pela IA o workflow dele, sem desenvolvedor |
+| 7 | **Contrato das portas** + importação de carteira + Litestream + exportação | uma extensão de exemplo se pluga e se despluga sem mexer no núcleo; começa o piloto |
 
-**Se for preciso encurtar:** o piloto pode começar na semana 8, com o núcleo, as rotinas e o
-portal, e as extensões (semanas 9 e 10) chegam durante o piloto, guiadas pelo que os advogados
-pedirem.
+### Extensões (depois do núcleo, na ordem do valor percebido no piloto)
 
-## 17. Métricas do piloto
+| Extensão | Porta | Observação |
+|---|---|---|
+| Datalake | fonte de processos e publicações | já existe; adaptar ao contrato |
+| Alfred | executor de tribunal | já existe; habilita `cumprir_prazo` com protocolo |
+| Monitor de diários oficiais | fonte de publicações | rotina própria no sandbox (Aho-Corasick + regex) |
+| Portal do cliente | canal com o cliente | situação liberada, documentos, formulários, agendamento (R-81, R-82) |
+| Valores do processo | — (pacote de tipos e relatórios) | honorários, custas, alvarás; indicadores por caso (R-83) |
+| Captura ou API própria | fonte de processos e publicações | para quando o escritório quiser ter a própria fonte de dados |
+
+## 11. Métricas do piloto
 
 | Métrica | Meta |
 |---|---|
 | Ações feitas via IA vs. via tela | ≥ 70% via IA |
-| Publicações tratadas no mesmo dia útil | ≥ 95% |
-| Prazos fechados com evidência | 100% |
-| Prazos perdidos | 0 |
-| Tempo entre "petição pronta" e "prazo fechado" | < 10 min |
-| Perguntas do sócio respondidas sem chamar ninguém | registrar caso a caso nas 2 semanas |
+| Passagens de bastão com nota completa | 100% |
+| Pedidos entre colegas respondidos no prazo | ≥ 90% |
+| Perguntas "como está o caso X?" resolvidas por `contexto`, sem chamar o colega | registrar caso a caso |
+| Notas de `conhecimento` criadas por mês e reusadas (backlinks) | crescendo mês a mês |
 | Processos ativos com revisão agendada | 100% |
-| Citações em diário encontradas pela rotina antes das 8h | ≥ 95% dos dias úteis |
-| Clientes que usaram o portal (abriram, enviaram ou agendaram) | ≥ 40% dos clientes ativos convidados |
-| Ligações e mensagens "como está meu processo" | −50% |
+| Prazos perdidos | 0 |
 
-## 18. Resistências e riscos
+## 12. Resistências e riscos
 
 | Ponto | Mitigação |
 |---|---|
-| Controladoria acostumada à planilha | a view de triagem precisa ser mais rápida que a planilha; importar a planilha atual no dia 1 |
-| "Minha agenda é minha" | dono explícito, "adicionado por" visível, e o advogado pode recusar o item |
-| Advogado esconde o que faz | visibilidade por caso é configurável, mas prazos e publicações são sempre visíveis ao sócio e à controladoria (regra do escritório, não da IA) |
-| A IA grava errado | versão por nota, histórico completo, desfazer pelo `evento` e confirmação humana nos estados críticos |
-| Respostas grandes demais | `buscar` devolve resumos paginados; `ler` sob demanda |
-| Edição simultânea | versão otimista: a segunda gravação recebe "mudou desde que você leu" |
+| "Não quero que vejam meu trabalho" | visibilidade por nota e casos sigilosos; prazos e publicações sempre visíveis à controladoria e ao sócio (regra do escritório) |
+| Passagem de bastão vista como burocracia | a IA rascunha a nota a partir do caderno, e a pessoa só confere |
+| Base de conhecimento que ninguém alimenta | a IA propõe a extração ao fechar a peça ou o caso, sem trabalho extra |
+| A IA grava errado | versão por nota, proveniência, histórico, desfazer pelo `evento` e confirmação humana nos estados críticos |
+| Respostas grandes demais | `contexto` e `buscar` devolvem resumos, com detalhe sob demanda |
+| Acoplamento com o Alfred e o Datalake | portas versionadas e teste de contrato; o núcleo nunca importa código das extensões |
 
-## 19. Monetização
+## 13. Monetização
 
-- **Núcleo aberto** (caderno + MCP), que atrai como o Rito.
-- **Instalação gerenciada por escritório** (VPS + backup + atualizações), preço fixo mensal.
-- **Pacote integrado:** Pauta + Datalake (publicações e processos) + Alfred (protocolo por entrega).
-- **Implantação e método:** importar a carteira, configurar papéis, treinar o escritório a trabalhar com IA. É aqui que entra a sua experiência.
+- **Núcleo aberto** (motor de conhecimento + conexão + MCP), que atrai como o Rito.
+- **Instalação gerenciada** por escritório (VPS, backup, atualizações), com preço fixo mensal.
+- **Extensões pagas:** Alfred (por entrega), Datalake (por processo monitorado), monitor de
+  diários e portal do cliente.
+- **Pacotes de trabalho padronizado** (workflows, tipos e relatórios por área) e **implantação
+  com método** (Lean jurídico, gestão do conhecimento). É aqui que entra a sua experiência.
 
-## 20. Transformar a sua experiência em produto
-
-Proposta: registrar o conhecimento como regras de negócio numeradas (`docs/regras.md`,
-D-01, D-02…), como já é feito no Datalake e no Alfred. Cada regra vira uma validação no
-servidor ou um teste, e não um texto que a IA pode esquecer.
-
-As primeiras regras estão em [`regras.md`](regras.md) (seção 21).
-
-## 21. Respostas do especialista (21/12/2026)
+## 14. Respostas do especialista (21/12/2026)
 
 | Tema | Decisão | Regras |
 |---|---|---|
-| Ciclo do prazo | data interna (D-2/D-5), revisão da minuta, dupla conferência e fechamento com protocolo | R-01 a R-05 |
-| Publicação tratada | quatro destinos: prazo, tarefa ou compromisso, ciência sem providência, descartada | R-10 a R-12 |
-| Desdobramentos | um caso com vários processos, ligados por pai e filho | R-20, R-21 |
-| Controladoria | cadastra direto na agenda do advogado, sem aceite e sem aviso | R-31 |
-| Leads | formulário do site, indicação e redes sociais | R-50, R-51 |
-| Visibilidade | todos veem tudo, exceto os casos sigilosos | R-40, R-41 |
+| Ciclo do prazo | data interna, revisão da minuta, dupla conferência, fechamento com protocolo | R-01 a R-05 |
+| Publicação tratada | quatro destinos, com motivo | R-10 a R-12 |
+| Desdobramentos | um caso, vários processos (pai e filho) | R-20, R-21 |
+| Controladoria | adiciona direto na agenda, sem aceite e sem aviso | R-31 |
+| Leads | site, indicação, redes sociais | R-50, R-51 |
+| Visibilidade | tudo, exceto os sigilosos | R-40, R-41 |
 | Falhas mais caras | publicação não lida, prazo contado errado, responsável indefinido | R-11, R-07, R-06 |
-| Integrações do dia 1 | Google Workspace, Microsoft 365 e importação de outros softwares jurídicos | R-60, R-61 |
-
-**O que mudou no plano:** a memória de cálculo do prazo (R-07) entra cedo, na semana 2, porque
-"prazo contado errado" é uma das falhas mais caras. A importação de carteira (R-61) entra na
-semana anterior ao piloto, porque sem ela não há piloto.
+| Integrações do dia 1 | Google, Microsoft, importação de outros softwares | R-60, R-61 |
+| Nivelamento de carga | só indicador; alerta quem empilha prazos irreais | R-80 |
+| Alfred e Datalake | são extensões; o sistema pode ter APIs e capturas próprias | R-90, R-91 |
+| Foco | motor de conhecimento e conexão entre advogados | R-87 a R-89 |
