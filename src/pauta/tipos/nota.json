@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "nota",
+  "description": "Nota livre: ata, memória do cliente, rascunho. O texto vai no corpo.",
+  "x-prefixo": "nota",
+  "x-titulo": "{titulo}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "título"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso relacionado (opcional)"
+    }
+  },
+  "required": [
+    "titulo"
+  ]
+}

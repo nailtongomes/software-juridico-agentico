@@ -1,0 +1,73 @@
+"""Escritório de teste: um sócio, dois advogados, controladoria, secretaria, estagiário e agente."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from pauta import caderno, db, pessoas
+from pauta.acesso import Ator
+
+
+@dataclass
+class Escritorio:
+    banco: Path
+    ana: Ator  # sócia
+    bruno: Ator  # advogado
+    carla: Ator  # advogada
+    dora: Ator  # controladoria
+    eva: Ator  # secretaria
+    caio: Ator  # estagiário
+    robo: Ator  # agente do escritório
+    tokens: dict[str, str]
+
+    def caso_completo(self, quem: Ator | None = None, sigiloso: bool = False, **extra):
+        """Cliente + caso + processo, registrados por Bruno (ou por quem for indicado)."""
+        quem = quem or self.bruno
+        cliente = caderno.registrar(self.banco, quem, "cliente", {"nome": "João da Silva"})
+        caso = caderno.registrar(
+            self.banco,
+            quem,
+            "caso",
+            {
+                "titulo": "Revisional FIES",
+                "cliente": cliente["id"],
+                "responsavel": quem.pessoa_id,
+                "controlador": self.dora.pessoa_id,
+                "sigiloso": sigiloso,
+                **extra,
+            },
+        )
+        processo = caderno.registrar(
+            self.banco,
+            quem,
+            "processo",
+            {"numero": "0801234-56.2025.8.20.0001", "caso": caso["id"]},
+        )
+        return cliente, caso, processo
+
+
+@pytest.fixture
+def banco(tmp_path: Path) -> Path:
+    caminho = tmp_path / "pauta.db"
+    db.migrar(caminho)
+    return caminho
+
+
+@pytest.fixture
+def esc(banco: Path) -> Escritorio:
+    gente = {
+        "ana": ("Ana Lima", "socio"),
+        "bruno": ("Bruno Costa", "advogado"),
+        "carla": ("Carla Dias", "advogado"),
+        "dora": ("Dora Melo", "controladoria"),
+        "eva": ("Eva Rocha", "secretaria"),
+        "caio": ("Caio Nunes", "estagiario"),
+        "robo": ("Agente do Escritório", "agente"),
+    }
+    atores, tokens = {}, {}
+    for chave, (nome, papel) in gente.items():
+        p = pessoas.criar_pessoa(banco, nome, papel, f"{chave}@teste.adv.br")
+        tokens[chave] = pessoas.criar_token(banco, p["id"])
+        atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
+    return Escritorio(banco=banco, tokens=tokens, **atores)

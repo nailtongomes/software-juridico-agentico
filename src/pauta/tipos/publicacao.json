@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "publicacao",
+  "description": "Publicação ou intimação. Só sai de 'nova' com destino (R-10).",
+  "x-prefixo": "pub",
+  "x-titulo": "Publicação de {data}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo, se identificado"
+    },
+    "data": {
+      "type": "string",
+      "format": "date",
+      "description": "data da publicação"
+    },
+    "teor": {
+      "type": "string",
+      "description": "texto ou resumo"
+    },
+    "fonte": {
+      "type": "string",
+      "description": "DJEN, DJe, diário oficial, lançamento manual…"
+    },
+    "link": {
+      "type": "string",
+      "description": "endereço da publicação"
+    },
+    "destino": {
+      "type": "string",
+      "enum": [
+        "nova",
+        "virou_prazo",
+        "virou_tarefa_ou_compromisso",
+        "ciencia_sem_providencia",
+        "descartada"
+      ],
+      "description": "destino da triagem (R-10)"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "motivo do destino, quando exigido"
+    }
+  },
+  "required": [
+    "data",
+    "teor"
+  ],
+  "x-protegidos": {
+    "destino": {
+      "inicial": "nova",
+      "ferramenta": "publicacoes",
+      "regra": "R-10"
+    }
+  }
+}

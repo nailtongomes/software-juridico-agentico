@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "caso",
+  "description": "Caso do cliente. Reúne os processos (principal e desdobramentos) e todo o trabalho (R-20, R-21).",
+  "x-prefixo": "caso",
+  "x-titulo": "{titulo}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "titulo": {
+      "type": "string",
+      "description": "nome curto do caso, como o escritório chama"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "cliente do caso"
+    },
+    "area": {
+      "type": "string",
+      "description": "área do direito"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "advogado responsável"
+    },
+    "controlador": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem controla prazos e publicações do caso"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "suspenso",
+        "encerrado"
+      ],
+      "description": "situação do caso",
+      "default": "ativo"
+    },
+    "sigiloso": {
+      "type": "boolean",
+      "description": "caso sigiloso: só responsável, participantes e sócios veem (R-40)",
+      "default": false
+    },
+    "participantes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-ref": "pessoa"
+      },
+      "uniqueItems": true,
+      "description": "pessoas incluídas no caso (veem o caso mesmo se for sigiloso; estagiários só veem casos em que estão incluídos)"
+    }
+  },
+  "required": [
+    "titulo",
+    "cliente",
+    "responsavel",
+    "controlador"
+  ],
+  "x-protegidos": {
+    "responsavel": {
+      "inicial": null,
+      "ferramenta": "passar",
+      "regra": "R-88"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+services:
+  pauta:
+    build: .
+    env_file: .env
+    environment:
+      PAUTA_BANCO: /dados/pauta.db
+    volumes:
+      - dados:/dados
+    ports:
+      - "127.0.0.1:8000:8000"  # exponha pelo Caddy ou Cloudflare Tunnel, com HTTPS
+    restart: unless-stopped
+
+volumes:
+  dados:

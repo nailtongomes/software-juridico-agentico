@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tarefa",
+  "description": "Trabalho a fazer: o quê, quem, até quando.",
+  "x-prefixo": "tar",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "description": "o que fazer"
+    },
+    "quem": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem faz"
+    },
+    "ate_quando": {
+      "type": "string",
+      "format": "date",
+      "description": "data limite"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "a_fazer",
+        "fazendo",
+        "aguardando",
+        "feito"
+      ],
+      "description": "situação",
+      "default": "a_fazer"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso relacionado"
+    },
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo relacionado"
+    }
+  },
+  "required": [
+    "o_que"
+  ],
+  "x-protegidos": {
+    "quem": {
+      "inicial": null,
+      "ferramenta": "passar",
+      "regra": "R-88"
+    }
+  }
+}

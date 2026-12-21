@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "compromisso",
+  "description": "Compromisso na agenda de uma pessoa (audiência, reunião, perícia). A agenda tem dono (R-30).",
+  "x-prefixo": "comp",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "description": "descrição"
+    },
+    "quando": {
+      "type": "string",
+      "format": "date-time",
+      "description": "data e hora (AAAA-MM-DDTHH:MM)"
+    },
+    "duracao_min": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "duração em minutos"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "audiencia",
+        "reuniao",
+        "pericia",
+        "atendimento",
+        "outro"
+      ],
+      "description": "tipo"
+    },
+    "dono": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "dono da agenda"
+    },
+    "local": {
+      "type": "string",
+      "description": "local ou link"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso relacionado"
+    },
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo relacionado"
+    }
+  },
+  "required": [
+    "o_que",
+    "quando",
+    "dono"
+  ]
+}

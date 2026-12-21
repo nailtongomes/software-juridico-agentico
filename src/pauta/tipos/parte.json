@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "parte",
+  "description": "Parte de um processo que não é cliente (parte contrária, terceiro).",
+  "x-prefixo": "parte",
+  "x-titulo": "{nome}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "nome"
+    },
+    "cpf_cnpj": {
+      "type": "string",
+      "pattern": "^\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}$|^\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}$",
+      "description": "CPF ou CNPJ"
+    },
+    "qualificacao": {
+      "type": "string",
+      "description": "autor, réu, terceiro interessado…"
+    }
+  },
+  "required": [
+    "nome"
+  ]
+}

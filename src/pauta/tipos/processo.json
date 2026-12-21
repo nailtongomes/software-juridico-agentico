@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "processo",
+  "description": "Processo judicial ou administrativo de um caso. Desdobramentos apontam para o processo pai.",
+  "x-prefixo": "proc",
+  "x-titulo": "{numero}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "numero": {
+      "type": "string",
+      "description": "número CNJ (0000000-00.0000.0.00.0000) ou número administrativo"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso a que pertence"
+    },
+    "orgao": {
+      "type": "string",
+      "description": "vara, tribunal ou órgão"
+    },
+    "sistema": {
+      "type": "string",
+      "description": "PJe, eproc, Projudi, SEI…"
+    },
+    "processo_pai": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo principal, se este for desdobramento"
+    },
+    "tipo_desdobramento": {
+      "type": "string",
+      "enum": [
+        "recurso",
+        "cumprimento_de_sentenca",
+        "incidente",
+        "cautelar",
+        "execucao",
+        "administrativo",
+        "outro"
+      ],
+      "description": "tipo do desdobramento"
+    },
+    "com_quem": {
+      "type": "string",
+      "enum": [
+        "juizo",
+        "parte_contraria",
+        "escritorio",
+        "cliente",
+        "terceiro"
+      ],
+      "description": "com quem está a vez (R-86)"
+    },
+    "proxima_revisao": {
+      "type": "string",
+      "format": "date",
+      "description": "quando alguém deve olhar este processo de novo (R-85)"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "suspenso",
+        "arquivado",
+        "encerrado"
+      ],
+      "description": "situação do processo",
+      "default": "ativo"
+    }
+  },
+  "required": [
+    "numero",
+    "caso"
+  ]
+}

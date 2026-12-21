@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "passagem",
+  "description": "Passagem de bastão: transferência com nota de situação, pendências e riscos (R-88).",
+  "x-prefixo": "pas",
+  "x-titulo": "Passagem: {item}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "item": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "o que está sendo passado (caso, prazo, tarefa)"
+    },
+    "de": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem passa"
+    },
+    "para": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem recebe"
+    },
+    "pendencias": {
+      "type": "string",
+      "description": "o que está pendente"
+    },
+    "riscos": {
+      "type": "string",
+      "description": "riscos conhecidos"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "confirmada",
+        "cancelada"
+      ],
+      "description": "situação"
+    }
+  },
+  "required": [
+    "item",
+    "de",
+    "para"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "rascunho",
+      "ferramenta": "passar",
+      "regra": "R-88"
+    }
+  }
+}

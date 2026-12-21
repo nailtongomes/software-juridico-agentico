@@ -1,0 +1,131 @@
+"""Equipe e tokens. Um token por conexão; a IA usa o token da pessoa (R-41).
+
+O token só aparece uma vez, na criação. No banco fica o sha256 dele e um prefixo para
+identificar e revogar.
+"""
+
+import hashlib
+import secrets
+import sqlite3
+import unicodedata
+from pathlib import Path
+from typing import Any
+
+from pauta import db
+from pauta.acesso import PAPEIS, VIAS, Ator
+from pauta.erros import Invalido, NaoAutenticado, NaoEncontrado
+from pauta.ids import novo_id
+from pauta.relogio import agora
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def normalizar(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+    return " ".join(sem_acento.lower().split())
+
+
+def criar_pessoa(
+    banco: Path, nome: str, papel: str, email: str | None = None, oab: str | None = None
+) -> dict[str, Any]:
+    if papel not in PAPEIS:
+        raise Invalido(f"Papel '{papel}' não existe.", f"Papéis: {', '.join(PAPEIS)}.")
+    if not nome.strip():
+        raise Invalido("A pessoa precisa de um nome.")
+    pessoa = {
+        "id": novo_id("pes"),
+        "nome": nome.strip(),
+        "email": (email or "").strip().lower() or None,
+        "oab": oab,
+        "papel": papel,
+    }
+    with db.transacao(banco) as con:
+        try:
+            con.execute(
+                "INSERT INTO pessoa (id, nome, email, oab, papel, criada_em) "
+                "VALUES (:id, :nome, :email, :oab, :papel, :agora)",
+                {**pessoa, "agora": agora()},
+            )
+        except sqlite3.IntegrityError:
+            raise Invalido(f"Já existe alguém com o e-mail {pessoa['email']}.") from None
+    return pessoa
+
+
+def criar_token(banco: Path, pessoa_id: str, escopo: str = "total", nome: str = "") -> str:
+    if escopo not in ("total", "leitura"):
+        raise Invalido("Escopo deve ser 'total' ou 'leitura'.")
+    token = "pauta_" + secrets.token_urlsafe(32)
+    with db.transacao(banco) as con:
+        if not con.execute("SELECT 1 FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone():
+            raise NaoEncontrado(f"Não encontrei a pessoa {pessoa_id}.")
+        con.execute(
+            "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (_hash(token), token[:12], pessoa_id, nome, escopo, agora()),
+        )
+    return token
+
+
+def revogar_token(banco: Path, prefixo: str) -> int:
+    with db.transacao(banco) as con:
+        cur = con.execute(
+            "UPDATE token SET revogado_em = ? WHERE prefixo = ? AND revogado_em IS NULL",
+            (agora(), prefixo),
+        )
+        return cur.rowcount
+
+
+def autenticar(banco: Path, token: str | None, via: str) -> Ator:
+    if via not in VIAS:
+        raise ValueError(via)
+    if not token:
+        raise NaoAutenticado(
+            "Falta o token.",
+            "Envie o cabeçalho 'Authorization: Bearer <token>'. O sócio gera o token com "
+            "'pauta token criar'.",
+        )
+    with db.transacao(banco) as con:
+        linha = con.execute(
+            "SELECT t.hash, t.escopo, p.id, p.nome, p.papel FROM token t "
+            "JOIN pessoa p ON p.id = t.pessoa_id "
+            "WHERE t.hash = ? AND t.revogado_em IS NULL AND p.ativo = 1",
+            (_hash(token),),
+        ).fetchone()
+        if not linha:
+            raise NaoAutenticado("Token inválido ou revogado.", "Peça um novo token ao sócio.")
+        con.execute("UPDATE token SET ultimo_uso = ? WHERE hash = ?", (agora(), linha["hash"]))
+    return Ator(linha["id"], linha["nome"], linha["papel"], linha["escopo"], via)
+
+
+def listar(con: sqlite3.Connection) -> list[dict[str, Any]]:
+    linhas = con.execute(
+        "SELECT id, nome, email, oab, papel FROM pessoa WHERE ativo = 1 ORDER BY nome"
+    ).fetchall()
+    return [dict(linha) for linha in linhas]
+
+
+def resolver(con: sqlite3.Connection, referencia: str) -> str:
+    """Aceita id, e-mail ou nome (sem acento e sem caixa) e devolve o id da pessoa ativa."""
+    ref = referencia.strip()
+    linha = con.execute(
+        "SELECT id FROM pessoa WHERE ativo = 1 AND (id = ? OR email = lower(?))", (ref, ref)
+    ).fetchone()
+    if linha:
+        return linha["id"]
+    alvo = normalizar(ref)
+    achados = [p for p in listar(con) if alvo and alvo in normalizar(p["nome"])]
+    if len(achados) == 1:
+        return achados[0]["id"]
+    if len(achados) > 1:
+        nomes = ", ".join(f"{p['nome']} ({p['id']})" for p in achados)
+        raise Invalido(f"'{referencia}' pode ser mais de uma pessoa: {nomes}.", "Use o id.")
+    raise NaoEncontrado(
+        f"Não encontrei ninguém da equipe como '{referencia}'.",
+        "Use a ferramenta `equipe` para ver os nomes e ids.",
+    )
+
+
+def nomes(con: sqlite3.Connection) -> dict[str, str]:
+    return {linha["id"]: linha["nome"] for linha in con.execute("SELECT id, nome FROM pessoa")}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "comentario",
+  "description": "Comentário sobre outra nota. O texto vai no corpo.",
+  "x-prefixo": "com",
+  "x-titulo": "Comentário sobre {sobre}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "sobre": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "nota comentada"
+    }
+  },
+  "required": [
+    "sobre"
+  ]
+}

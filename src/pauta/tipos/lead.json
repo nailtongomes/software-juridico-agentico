@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lead",
+  "description": "Possível cliente, antes de fechar contrato (R-50, R-51).",
+  "x-prefixo": "lead",
+  "x-titulo": "{nome}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "nome"
+    },
+    "contato": {
+      "type": "string",
+      "description": "telefone ou e-mail"
+    },
+    "canal": {
+      "type": "string",
+      "enum": [
+        "site",
+        "indicacao",
+        "redes_sociais",
+        "outro"
+      ],
+      "description": "por onde chegou"
+    },
+    "interesse": {
+      "type": "string",
+      "description": "o que a pessoa procura"
+    },
+    "etapa": {
+      "type": "string",
+      "enum": [
+        "novo",
+        "em_conversa",
+        "proposta_enviada",
+        "virou_cliente",
+        "perdido"
+      ],
+      "description": "etapa do funil",
+      "default": "novo"
+    },
+    "motivo_perda": {
+      "type": "string",
+      "description": "por que foi perdido"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem conduz a conversa"
+    }
+  },
+  "required": [
+    "nome"
+  ]
+}
