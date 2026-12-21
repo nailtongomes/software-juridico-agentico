@@ -31,6 +31,10 @@ Advogado + IA (mesma conversa)
 
 Sem trocar de tela, sem copiar e colar, sem avisar ninguém por WhatsApp.
 
+> **Evolução pela IA:** cada advogado pode, pela própria IA, criar campos, workflows, quadros
+> kanban, relatórios e rotinas, com ensaio sobre os dados reais e teste no próprio espaço
+> antes de promover para o escritório. Detalhes em [`extensibilidade.md`](extensibilidade.md).
+
 ## 2. Premissas (confirmadas)
 
 - Todo advogado tem uma IA (paga por ele ou pelo escritório). **MCP primeiro**; telas como fallback.
@@ -216,7 +220,7 @@ restauração cabe num comando. Nada de Redis, fila ou Postgres no MVP.
 | Webhooks de saída + API de entrada (formulário do site para leads) | Conectores prontos (WhatsApp, redes sociais) |
 | Exportação para vault Obsidian | Sincronização bidirecional com o Obsidian |
 
-## 11. Plano (~6 semanas)
+## 11. Plano (~8 semanas)
 
 | Semana | Entrega | Pronto quando |
 |---|---|---|
@@ -225,7 +229,9 @@ restauração cabe num comando. Nada de Redis, fila ou Postgres no MVP.
 | 3 | Datalake → publicações + view de triagem | as publicações do dia são triadas em uma tela, com a auditoria |
 | 4 | `cumprir_prazo` + Alfred | na mesma conversa: petição → protocolo → prazo fechado com comprovante |
 | 5 | Painel do sócio, views editáveis, webhooks, exportação Obsidian | o sócio responde "o que está pendente no escritório?" em uma pergunta |
-| 6 | Importação de carteira, Litestream, onboarding e piloto num escritório (3–10 pessoas) | 2 semanas de uso real |
+| 6 | Importação de carteira, Litestream, onboarding | o escritório piloto tem a carteira dentro |
+| 7 | Extensões: campos, tipos, workflows declarativos, kanban com WIP ([extensibilidade](extensibilidade.md)) | um advogado cria pela IA o workflow dele e usa o quadro |
+| 8 | Ensaio, experimento pessoal, promoção e reversão, relatórios seguros, andon | uma extensão vai de rascunho a ativa sem desenvolvedor; começa o piloto de 2 semanas |
 
 ## 12. Métricas do piloto
 

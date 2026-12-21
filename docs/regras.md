@@ -105,3 +105,35 @@ Google Calendar e Outlook. Anexos são referências a arquivos do Drive ou do On
 casos, processos, prazos abertos) por CSV ou planilha, com um mapeamento para os formatos
 mais comuns (Astrea, Projuris, ADVBOX, Legal One). Há também exportação completa a qualquer
 momento: o escritório nunca fica preso.
+
+## Extensões e evolução pela IA
+
+Detalhes em [`extensibilidade.md`](extensibilidade.md).
+
+**R-70 · Extensão é declarativa.** Campos, tipos, workflows, quadros, relatórios, automações,
+rotinas e views são definições validadas por schema. Código só roda no sandbox (rotina de nível 3).
+
+**R-71 · Ciclo da extensão.** As etapas são rascunho → ensaio → experimento pessoal →
+proposta → ativa → aposentada. Nada chega ao escritório sem ensaio e sem aprovação do guardião.
+
+**R-72 · Experimento pessoal.** Uma extensão em experimento afeta só quem a criou e expira em
+30 dias sem promoção.
+
+**R-73 · Núcleo protegido.** Nenhuma extensão remove ou afrouxa as regras R-03, R-05, R-06,
+R-10, R-11, R-40 e R-41.
+
+**R-74 · Sem escalada.** A extensão roda com as permissões de quem a ativou.
+
+**R-75 · Freios.** Automações em cadeia têm no máximo 3 níveis e um limite de execuções por
+hora. Ação em lote acima de 20 itens exige confirmação humana.
+
+**R-76 · Rede controlada.** Rotinas e scripts só acessam hosts da lista permitida. Dados
+externos são marcados como não confiáveis.
+
+**R-77 · Cartão kaizen.** Toda extensão tem problema, hipótese, métrica e dono.
+
+**R-78 · Andon.** Rotina que falha, SLA de estado vencido ou sinal manual bloqueia o caso no
+painel do sócio até alguém tratar. Nada falha em silêncio.
+
+**R-79 · WIP.** O limite WIP por coluna e por pessoa não impede a entrada do card, mas
+sinaliza a sobrecarga ao sócio.
