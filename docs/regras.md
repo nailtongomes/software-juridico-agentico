@@ -207,10 +207,19 @@ há pedido do titular ou fim do prazo de guarda, o sócio executa a **anonimiza�
 pessoais da nota e do histórico são substituídos, e o evento registra quem fez, quando e por
 qual fundamento.
 
-**R-94 · Ninguém depende de abrir a IA.** Cada pessoa recebe, nos dias úteis, um resumo por
-e-mail: prazos com data interna e fatal da semana, revisões do dia, pedidos recebidos e
-vencidos, passagens recebidas e alertas. É a rede de segurança para quem não conversou com a
-IA naquele dia.
+**R-94 · Ninguém depende de abrir a IA.** Cada pessoa tem uma **view fixa pessoal** ("Meu
+painel"), sempre atualizada, com os prazos da semana (data interna e fatal), as revisões do
+dia, os pedidos recebidos e vencidos, as passagens recebidas e os alertas. É um endereço
+permanente que a pessoa fixa no navegador, instala como atalho na tela do celular (PWA) ou
+deixa numa conversa de WhatsApp com ela mesma. Não há e-mail diário, para não virar lixo na
+caixa de entrada.
+
+Segurança do link fixo:
+- é pessoal, longo, só de leitura e **revogável** a qualquer momento (gera outro);
+- mostra o mínimo para agir (título, data, cliente abreviado);
+- o detalhe e qualquer edição exigem entrada com link mágico no aparelho;
+- casos sigilosos aparecem só como "1 item sigiloso", sem conteúdo;
+- todo acesso fica registrado.
 
 **R-95 · Sigilo vale para tudo o que é derivado.** `contexto`, `quem_sabe`, a busca, o feed,
 os relatórios e as exportações respeitam R-40. Um caso sigiloso não aparece nem como

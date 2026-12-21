@@ -140,7 +140,7 @@ As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com o
 - Conexão: pedido com resposta, passagem com nota e cobertura em ausência (R-87 a R-89).
 - Estados protegidos só mudam pelas ferramentas específicas, nunca pelo `atualizar` genérico (R-92).
 - Tudo gera `evento`; nada se apaga, só se arquiva, salvo a anonimização exigida pela LGPD (R-93).
-- Resumo diário por e-mail para todos, como rede de segurança (R-94).
+- Cada pessoa tem uma view fixa pessoal ("Meu painel"), para o navegador, o celular ou o WhatsApp, como rede de segurança. Sem e-mail diário (R-94).
 - O sigilo vale também para o que é derivado: contexto, "quem sabe", busca e relatórios (R-95).
 
 ## 7. Ferramentas MCP do núcleo
@@ -160,7 +160,7 @@ não aparecem, e a IA não oferece o que o escritório não tem.
 
 ## 8. Telas de fallback (enxutas)
 
-**Hoje** (prazos, revisões, caixa de entrada, alertas) · **Agenda** · **Casos** (lista ou
+**Hoje / Meu painel** (prazos, revisões, caixa de entrada, alertas; link fixo pessoal, R-94) · **Agenda** · **Casos** (lista ou
 quadro; com quem está, próxima revisão) · **Conhecimento** (busca e backlinks) ·
 **Escritório** (sócio: carga, pedidos parados, o que está sem dono).
 
@@ -188,7 +188,7 @@ mais fácil de ver do que de conversar, a IA gera views editáveis com link assi
 | 2 | `contexto` (com teto de tamanho), linha do tempo, proveniência, busca FTS5, backlinks, tipo `conhecimento`, sigilo nos derivados (R-95) | "me contextualiza no caso X" responde certo em uma chamada, com menos de ~2 mil palavras |
 | 3 | Conexão: caixa de entrada, pedidos, menções, passagem de bastão com nota, ausência e cobertura | um advogado passa um caso para outro, e o outro começa a trabalhar só com o contexto da passagem |
 | 4 | Prazos (ciclo, dupla conferência, memória de cálculo), agenda com dono, `.ics`, revisões, "com quem está", alerta de sobrecarga | a controladoria distribui, a advogada vê no celular, e nenhum processo ativo fica sem revisão |
-| 5 | Publicações: primeira porta (`fonte_publicacoes/v1`), lançamento manual e triagem; resumo diário por e-mail (R-94); telas Hoje, Agenda, Casos, Conhecimento e Escritório | o escritório trabalha um dia inteiro só com o núcleo |
+| 5 | Publicações: primeira porta (`fonte_publicacoes/v1`), lançamento manual e triagem; view fixa "Meu painel" com link revogável e atalho no celular (R-94); telas Hoje, Agenda, Casos, Conhecimento e Escritório | o escritório trabalha um dia inteiro só com o núcleo |
 | 6 | Campos e tipos pela IA, relatórios só de leitura, kanban sobre os estados existentes | um advogado cria um campo e um relatório pela IA, sem desenvolvedor |
 | 7 | Workflows declarativos, ensaio, teste pessoal, promoção e reversão | um workflow vai de rascunho a ativo no escritório, com o ensaio mostrando o impacto |
 | 8 | Demais portas e manifesto (R-91), importação de carteira, Litestream, exportação, anonimização (R-93) | uma extensão de exemplo se pluga e se despluga sem mexer no núcleo; começa o piloto |
@@ -254,3 +254,6 @@ semana. Era o ponto mais arriscado do plano, por isso virou duas semanas.
 | Nivelamento de carga | só indicador; alerta quem empilha prazos irreais | R-80 |
 | Alfred e Datalake | são extensões; o sistema pode ter APIs e capturas próprias | R-90, R-91 |
 | Foco | motor de conhecimento e conexão entre advogados | R-87 a R-89 |
+| Quem divide a instância | um escritório com sócios (não um coletivo de autônomos) | R-40 mantida |
+| Rede de segurança | view fixa pessoal, sem e-mail diário | R-94 |
+| Piloto | escritório definido, com 3 a 10 pessoas; os papéis e as regras dele entram nos dados de teste desde a semana 1 | — |
