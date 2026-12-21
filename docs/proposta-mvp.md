@@ -4,7 +4,7 @@
 > advogado consegue ler, escrever e administrar, dentro das permissões da pessoa.
 > O advogado trabalha com a IA favorita dele; o Pauta é onde o trabalho do escritório se consolida.
 
-Data: 21/12/2026 · Status: rascunho v2, após conversa sobre premissas
+Data: 21/12/2026 · Status: rascunho v2.1, com as respostas do especialista
 
 ---
 
@@ -79,8 +79,8 @@ Tipos iniciais (cada um é um JSON Schema versionado, como os tipos do Datalake)
 | `cliente` | nome, CPF/CNPJ, contatos, responsável |
 | `caso` | cliente, responsável, controlador, área, situação |
 | `processo` | CNJ ou número administrativo, órgão, caso, **processo pai** (desdobramentos) |
-| `publicacao` | processo, data, teor/resumo, fonte (Datalake), situação: nova → triada → virou prazo / sem providência, triada por |
-| `prazo` | processo, publicação de origem, responsável, data fatal, data interna, situação (sugerido → confirmado → cumprido / perdido / dispensado), **evidência de cumprimento** |
+| `publicacao` | processo, data, teor/resumo, fonte (Datalake), destino: virou prazo / virou tarefa ou compromisso / ciência sem providência / descartada, triada por (R-10 a R-12) |
+| `prazo` | processo, publicação de origem, responsável, data fatal, data interna, situação (cadastrado → conferido → em elaboração → minuta em revisão → cumprido / dispensado / perdido), memória de cálculo, **evidência de cumprimento** (R-01 a R-07) |
 | `compromisso` | dono, quando, tipo (audiência, reunião, perícia), processo, **adicionado por** |
 | `tarefa` | o quê, quem, até quando, situação (a fazer, fazendo, aguardando, feito) |
 | `nota` | livre (ata de reunião, estratégia do caso, memória do cliente) |
@@ -93,10 +93,13 @@ Por que esse desenho:
 
 ### Regras de negócio que ficam no servidor, não na IA
 
-- Prazo só passa a **confirmado** por pessoa com permissão (advogado responsável ou controladoria).
-- Prazo só **fecha** com evidência: comprovante do Alfred, link de protocolo ou justificativa escrita.
-- Publicação só sai de "nova" com destino: virou prazo, virou tarefa ou "sem providência" com motivo.
-- Item que outra pessoa adiciona na agenda do advogado fica marcado como "adicionado por" e aparece nas novidades dele.
+As regras completas estão em [`regras.md`](regras.md). As principais:
+
+- Prazo tem data fatal e data interna, e só vale depois da **dupla conferência** feita por uma segunda pessoa (R-02, R-03).
+- Prazo sem responsável não pode ser conferido (R-06).
+- Prazo só **fecha** com evidência: comprovante do Alfred, link de protocolo ou justificativa escrita (R-05).
+- Publicação só sai de "nova" com destino, e publicação sem tratamento no fim do dia vira alerta (R-10, R-11).
+- O que a controladoria cadastra entra direto na agenda do advogado, registrado como "adicionado por" (R-31).
 - Tudo gera `evento`; nada se apaga, só se arquiva.
 
 ## 5. Pessoas, papéis e a IA de cada um
@@ -104,7 +107,7 @@ Por que esse desenho:
 | Papel | Vê | Pode |
 |---|---|---|
 | **Sócio/dono** | tudo | tudo; configura papéis e integrações |
-| **Advogado** | seus casos + os compartilhados + agenda própria | criar e editar nos seus casos; confirmar e fechar os próprios prazos |
+| **Advogado** | todos os casos, exceto os sigilosos de outros (R-40) + agenda própria | criar e editar nos seus casos; conferir prazos de outros; fechar os próprios prazos |
 | **Controladoria** | publicações, prazos e agendas de todos | triar publicações, cadastrar e confirmar prazos para qualquer advogado, adicionar compromissos |
 | **Secretaria** | clientes, leads, agendas | cadastrar leads e clientes, adicionar compromissos |
 | **Estagiário/assistente** | casos em que foi incluído | criar tarefas e notas; não confirma nem fecha prazo |
@@ -150,7 +153,8 @@ resultado previsível, barato e seguro.
 |---|---|---|
 | **Datalake** | entra: publicações novas e ficha do processo, por etiqueta do escritório | sim |
 | **Alfred** | sai: pedido de protocolo; entra: situação e comprovante, que fecham o prazo | sim |
-| **Calendário** | sai: feed `.ics` da agenda de cada advogado e do escritório | sim (Google bidirecional depois) |
+| **Calendário** | sai: feed `.ics` da agenda de cada advogado e do escritório (Google Calendar e Outlook) | sim (bidirecional depois) |
+| **Outros softwares jurídicos** | entra: importação da carteira por CSV ou planilha (Astrea, Projuris, ADVBOX, Legal One); sai: exportação completa | sim (R-61) |
 | **Webhooks de saída** | eventos (prazo confirmado, publicação nova, lead novo) para n8n/Make | sim |
 | **API de entrada** | outros sistemas criam leads e publicações (formulário do site, e-mail) | sim |
 | Arquivos | só referências (link do Drive, comprovante do Alfred) | sim |
@@ -170,7 +174,7 @@ Poucas ferramentas, de verbos claros, com respostas em português e próximo pas
 | `vincular` | liga duas notas (ex.: processo filho ao pai) |
 | `agenda` | lista ou adiciona compromissos (na minha agenda ou na de outro, se meu papel permitir) |
 | `prazos` | lista prazos por pessoa, situação e período |
-| `confirmar_prazo` | sugerido → confirmado (regra de permissão no servidor) |
+| `conferir_prazo` | cadastrado → conferido, com a memória de cálculo; recusa se quem confere for quem cadastrou (R-03) |
 | `cumprir_prazo` | fecha com evidência; com `protocolar=true` e o PDF, pede ao Alfred e fecha quando o comprovante chegar |
 | `publicacoes` | lista e tria publicações (destino + motivo) |
 | `painel` | visão consolidada para o meu papel (escritório para o sócio, carteira para a controladoria) |
@@ -202,12 +206,14 @@ restauração cabe num comando. Nada de Redis, fila ou Postgres no MVP.
 |---|---|
 | Caderno: notas tipadas, vínculos, busca, histórico | Tipos de financeiro e contratos |
 | Pessoas, papéis, token por pessoa, auditoria | OAuth dos apps de IA |
-| Prazos com ciclo completo e evidência | Contagem automática com calendário forense |
+| Prazos com ciclo completo, dupla conferência e evidência | Contagem 100% automática |
+| Memória de cálculo com tabela de feriados editável (R-07) | Calendário forense de todos os tribunais |
+| Importação de carteira de outros softwares (R-61) | Sincronização contínua com outros softwares |
 | Agenda por dono + "adicionado por" + `.ics` | Google Calendar bidirecional |
 | Publicações do Datalake + triagem | Captura de publicações de outras fontes |
 | `cumprir_prazo` com protocolo via Alfred | Coleta de documentos via Alfred |
 | Views: triagem, meu dia, escritório, ficha do caso, cadastro rápido | Página do cliente com marca do escritório |
-| Webhooks de saída + API de entrada | Conectores prontos (WhatsApp, e-mail) |
+| Webhooks de saída + API de entrada (formulário do site para leads) | Conectores prontos (WhatsApp, redes sociais) |
 | Exportação para vault Obsidian | Sincronização bidirecional com o Obsidian |
 
 ## 11. Plano (~6 semanas)
@@ -215,11 +221,11 @@ restauração cabe num comando. Nada de Redis, fila ou Postgres no MVP.
 | Semana | Entrega | Pronto quando |
 |---|---|---|
 | 1 | Caderno (nota, tipos, vínculos, evento), pessoas e papéis, MCP `buscar/ler/registrar/atualizar` | a IA cadastra um cliente com caso e processo e o sócio vê pela IA dele |
-| 2 | Prazos e agenda com as regras do servidor, `.ics` | a controladoria cadastra o prazo na agenda da advogada e ela vê no celular |
+| 2 | Prazos (ciclo, dupla conferência, memória de cálculo) e agenda, `.ics` | a controladoria cadastra o prazo na agenda da advogada e ela vê no celular |
 | 3 | Datalake → publicações + view de triagem | as publicações do dia são triadas em uma tela, com a auditoria |
 | 4 | `cumprir_prazo` + Alfred | na mesma conversa: petição → protocolo → prazo fechado com comprovante |
 | 5 | Painel do sócio, views editáveis, webhooks, exportação Obsidian | o sócio responde "o que está pendente no escritório?" em uma pergunta |
-| 6 | Piloto num escritório (3–10 pessoas), Litestream, onboarding | 2 semanas de uso real |
+| 6 | Importação de carteira, Litestream, onboarding e piloto num escritório (3–10 pessoas) | 2 semanas de uso real |
 
 ## 12. Métricas do piloto
 
@@ -256,23 +262,21 @@ Proposta: registrar o conhecimento como regras de negócio numeradas (`docs/regr
 D-01, D-02…), como já é feito no Datalake e no Alfred. Cada regra vira uma validação no
 servidor ou um teste, e não um texto que a IA pode esquecer.
 
-Perguntas para começar (seção 16).
+As primeiras regras estão em [`regras.md`](regras.md) (seção 16).
 
-## 16. Perguntas para o especialista
+## 16. Respostas do especialista (21/12/2026)
 
-1. **Ciclo do prazo:** quais situações um prazo atravessa na prática? Existe prazo interno
-   (D-2, D-5) além do fatal? Quem define cada um?
-2. **Publicação "tratada":** qual o critério de que uma publicação foi tratada? Quais destinos
-   existem além de "virou prazo" e "sem providência"?
-3. **Desdobramentos:** como classificar processo pai/filho (recurso, cumprimento, incidente,
-   cautelar, administrativo)? O cliente enxerga isso como um caso só?
-4. **Controladoria:** é uma pessoa por escritório ou por carteira? Ela cadastra prazo
-   direto na agenda do advogado, ou o advogado precisa aceitar?
-5. **Leads:** quais etapas o funil tem num escritório pequeno? Onde o lead chega hoje
-   (WhatsApp, site, indicação)?
-6. **Visibilidade:** o advogado associado deve ver os casos dos outros? Há casos sigilosos
-   que nem a controladoria pode ver?
-7. **Falhas mais caras que você já viu:** quais erros (prazo perdido, publicação ignorada,
-   audiência esquecida) mais aconteceram e por quê? Isso define as primeiras regras do servidor.
-8. **Ferramentas externas mais comuns** nos escritórios que você atende: com quais o Pauta
-   precisa conversar no dia 1?
+| Tema | Decisão | Regras |
+|---|---|---|
+| Ciclo do prazo | data interna (D-2/D-5), revisão da minuta, dupla conferência e fechamento com protocolo | R-01 a R-05 |
+| Publicação tratada | quatro destinos: prazo, tarefa ou compromisso, ciência sem providência, descartada | R-10 a R-12 |
+| Desdobramentos | um caso com vários processos, ligados por pai e filho | R-20, R-21 |
+| Controladoria | cadastra direto na agenda do advogado, sem aceite e sem aviso | R-31 |
+| Leads | formulário do site, indicação e redes sociais | R-50, R-51 |
+| Visibilidade | todos veem tudo, exceto os casos sigilosos | R-40, R-41 |
+| Falhas mais caras | publicação não lida, prazo contado errado, responsável indefinido | R-11, R-07, R-06 |
+| Integrações do dia 1 | Google Workspace, Microsoft 365 e importação de outros softwares jurídicos | R-60, R-61 |
+
+**O que mudou no plano:** a memória de cálculo do prazo (R-07) entra na semana 2, porque
+"prazo contado errado" é uma das falhas mais caras. A importação de carteira (R-61) entra na
+semana 6, porque sem ela não há piloto.
