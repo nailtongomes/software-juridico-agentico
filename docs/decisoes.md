@@ -347,3 +347,14 @@ simples, sem custo e explicável. Se errar muito no piloto, o próximo passo é 
 
 **D-83 · Erro de parâmetro em português e para a IA.** A recusa da biblioteca vinha em inglês, com um endereço de
 documentação. Agora diz o que falta e o que a ferramenta aceita, e a IA corrige sem incomodar a pessoa.
+
+**D-84 · Notícia é uma nota, sem ferramenta nova.** `registrar`, `conferir`, `atualizar` e `gerar_view` já davam
+conta. A lista de ferramentas ficou menor do que antes, e o agente que já sabe conferir uma peça sabe aprovar uma
+notícia.
+
+**D-85 · O escritório manda, o Pauta prepara.** O recado abre no WhatsApp da pessoa, com o número do cliente. Enviar
+sozinho pediria conta comercial, custo por mensagem e autorização da Meta, e tiraria a pessoa da conversa. O preço:
+alguém precisa dizer "já mandei", e por isso a notícia fica à vista até lá.
+
+**D-86 · Sem dizer se o cliente leu.** O WhatsApp abre o link sozinho para montar a prévia, e isso contaria como
+leitura. Um "lido" errado é pior do que nenhum.

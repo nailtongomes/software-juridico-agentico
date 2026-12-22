@@ -169,7 +169,7 @@ impedida. O sócio vê os alertas no painel.
 
 **R-81 · Portal só mostra o que foi liberado.** Por padrão, nada do caso aparece ao cliente.
 Atualizações para o portal são rascunhadas (pela IA ou pela pessoa) e só aparecem depois da
-aprovação do advogado responsável. Casos sigilosos nunca aparecem a terceiros vinculados.
+aprovação de um advogado (R-171). Casos sigilosos nunca aparecem (R-172).
 
 **R-82 · Documento do cliente gera conferência.** Todo arquivo enviado pelo portal cria um
 `documento` em "recebido" e uma tarefa de conferência para o responsável do caso. O documento
@@ -612,3 +612,22 @@ cliente e no caso, `link` em modelo, contrato e documento. O link precisa ser um
 abrir o arquivo é decidido no Drive, não no Pauta: a IA é orientada a nunca usar "qualquer pessoa com o link".
 Enviar o arquivo continua possível para quem não usa Drive. Comprovante por link encerra o prazo com um aviso,
 porque o Pauta não o abre para conferir.
+
+## Notícias ao cliente
+
+**R-171 · O cliente lê o que um advogado aprovou.** Qualquer pessoa da equipe, ou a IA dela, rascunha. Só advogado
+ou sócio aprova, e o texto aprovado não muda mais: corrige-se com outra notícia ou tirando aquela da página. Pela
+tela, vale exatamente o texto que estava na frente de quem aprovou. Um rascunho por cliente e caso de cada vez.
+
+**R-172 · Caso sigiloso não entra na página do cliente.** O link pode ser encaminhado. Se o caso vira sigiloso
+depois, as notícias dele saem da página na hora.
+
+**R-173 · Notícia vencida aparece até ser mandada.** O cadastro do cliente diz o ritmo: quinzenal (15 dias) ou mensal
+(30). A conta corre do dia em que o link foi mandado, não do dia em que foi aprovada. Falta escrever, falta o ok e
+falta mandar aparecem para o advogado do caso ou do cliente; sem ele, para o sócio. A secretaria também vê o que
+falta mandar. Com 7 dias de atraso, ou se o cliente nunca recebeu nenhuma, o sócio é avisado. Cliente só com casos
+encerrados ou suspensos não entra na conta, e o painel diz quantos têm caso ativo e nada combinado.
+
+**R-174 · A página do cliente é um link dele.** Mostra as notícias aprovadas e o que falta ele fazer, e recebe
+documento ou dúvida, que viram tarefa para quem cuida do cliente. Vale 120 dias e 20 envios, e cada notícia leva um
+link novo. O sócio ou quem gerou pode cortar. Quem tem o link lê a página: por isso nada de sigiloso ali.

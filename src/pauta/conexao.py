@@ -23,6 +23,7 @@ from pauta import (
     diario,
     escritorio,
     ias,
+    noticias,
     pessoas,
     protocolos,
     roteiros,
@@ -181,7 +182,9 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         listadas = {t["id"] for t in minhas_tarefas}
         novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
         alertas, cobrindo = _ausencias(con, ator, quem)
+        para_clientes = noticias.do_ator(con, ator)
         if ator.papel == "socio":
+            alertas += noticias.alertas(con, ator)
             alertas += scripts.alertas(con, ator)
             vencidos = notas(
                 con,
@@ -226,6 +229,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "passagens_para_confirmar": passagens,
         "chegou": chegaram,
         "para_conferir": conferir,
+        "noticias": para_clientes,
         "meus_prazos": meus_prazos,
         "minhas_tarefas": minhas_tarefas,
         "novidades": novidades,

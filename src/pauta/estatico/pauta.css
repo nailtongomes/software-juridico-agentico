@@ -126,6 +126,12 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .botao.menor { font-size: 15px; padding: 10px; text-align: center; margin-top: 8px; }
 .botao:disabled { opacity: .5; }
 .item textarea { margin-top: 6px; }
+/* notícias e página do cliente */
+.corrido, .recado { white-space: pre-line; } .recado { background: var(--marca-clara); border-radius: 12px; padding: 12px; overflow-wrap: anywhere; }
+.item > label textarea { font-weight: 400; font-size: 17px; line-height: 1.45; } .item > details summary { padding: 8px 0; color: var(--marca); }
+.chamada span { display: block; } .destaque { border-left: 5px solid var(--marca); } .destaque h2 { margin-top: 0; }
+.caixa-entrada section > .botao + .item, .caixa-entrada > .item:first-child, .caixa-entrada > .destaque { margin-top: 12px; }
+.atencao.certo { background: var(--marca-clara); }
 .atencao { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
 .lista-simples { list-style: none; margin: 0 0 10px; padding: 0; background: var(--cartao);
   border: 1px solid var(--linha); border-radius: var(--raio); }

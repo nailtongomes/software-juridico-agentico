@@ -14,7 +14,7 @@ from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
-from pauta.relogio import agora
+from pauta.relogio import agora, hoje
 
 _NOME_CAMPO = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -344,6 +344,8 @@ def _regras_do_tipo(
                 "Inclua a pessoa como participante do caso ou faça o pedido sem citar o caso.",
                 regra="R-40, R-95",
             )
+    elif tipo.nome == "noticia":
+        _regras_da_noticia(con, ator, campos, antigos)
     elif tipo.nome == "ausencia":
         dono = (antigos or campos).get("pessoa")
         if dono != ator.pessoa_id and ator.papel not in AGENDA_DE_OUTROS:
@@ -356,6 +358,63 @@ def _regras_do_tipo(
             raise Invalido("A ausência termina antes de começar.", "Confira `inicio` e `fim`.")
         if campos.get("cobre") == campos["pessoa"]:
             raise Invalido("Quem está fora não cobre a si mesmo.", "Indique outra pessoa.")
+
+
+def _regras_da_noticia(
+    con: sqlite3.Connection,
+    ator: Ator,
+    campos: dict[str, Any],
+    antigos: dict[str, Any] | None,
+) -> None:
+    """O que o cliente lê é o que o advogado aprovou, e nada de caso sigiloso (R-171, R-172)."""
+    if campos.get("caso"):
+        caso = nota_visivel(con, ator, campos["caso"])
+        if caso["sigiloso"]:
+            raise Invalido(
+                "Caso sigiloso não entra na página do cliente.",
+                "Dê a notícia direto a ele, por telefone ou pessoalmente.",
+                regra="R-172",
+            )
+        dele = json.loads(caso["campos_json"])["cliente"]
+        if campos.get("cliente", dele) != dele:
+            raise Invalido("Este caso é de outro cliente.", "Mande só o `caso`.", regra="R-172")
+        campos["cliente"] = dele
+    if not campos.get("cliente"):
+        raise Invalido("Para quem é a notícia?", "Informe `cliente` ou `caso`.")
+    if antigos is None:
+        clausula, p = clausula_visivel(ator)
+        aberta = con.execute(
+            f"SELECT n.id FROM nota n WHERE {clausula} AND n.tipo = 'noticia' "
+            "AND json_extract(n.campos_json, '$.cliente') = :cliente AND n.caso_id IS :caso "
+            "AND json_extract(n.campos_json, '$.situacao') IN ('rascunho', 'devolvida')",
+            {**p, "cliente": campos["cliente"], "caso": campos.get("caso")},
+        ).fetchone()
+        if aberta:
+            raise Conflito(
+                f"Já há um rascunho para este cliente: {aberta['id']}.",
+                "Leia com `ler` e mude com `atualizar`.",
+                regra="R-171",
+            )
+    else:
+        mexeu = any(campos.get(c) != antigos.get(c) for c in ("texto", "falta", "cliente", "caso"))
+        if mexeu and antigos["situacao"] in ("aprovada", "retirada"):
+            raise Conflito(
+                "O texto aprovado não muda: o cliente pode já ter lido.",
+                "Registre outra notícia. Para tirar esta da página, `conferir` com certo=false.",
+                regra="R-171",
+            )
+        if mexeu and campos["situacao"] == antigos["situacao"] == "devolvida":
+            campos["situacao"] = "rascunho"  # corrigida: volta para o ok
+            campos.pop("motivo", None)
+    if campos.get("enviada_em"):
+        if campos["situacao"] != "aprovada":
+            raise Invalido(
+                "Só se manda ao cliente a notícia aprovada.",
+                "Peça o ok de um advogado com `conferir`.",
+                regra="R-171",
+            )
+        if campos["enviada_em"] > hoje().isoformat():
+            raise Invalido("`enviada_em` é o dia em que foi mandada, não um dia futuro.")
 
 
 # ---------------------------------------------------------------- escrita
@@ -424,6 +483,8 @@ def registrar_em(
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
+    if t.nome == "noticia" and visibilidade == "privado":
+        raise Invalido("Notícia privada ninguém aprova.", "Registre sem `visibilidade`.")
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})
 

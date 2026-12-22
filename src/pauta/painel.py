@@ -20,6 +20,7 @@ from pauta import (
     db,
     diario,
     ias,
+    noticias,
     pessoas,
     protocolos,
     roteiros,
@@ -62,6 +63,7 @@ def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r += protocolos.alertas(con, ator)
     r += [*roteiros.alertas(con), *ias.alertas(con, ator, todas=True)]
     r += arrumacao.alertas(con, ator)
+    r += noticias.alertas(con, ator, todas=True)
     return r + (
         [*scripts.alertas(con, ator), *copia.alerta_fora(con)] if ator.papel == "socio" else []
     )
@@ -251,7 +253,18 @@ def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
             "valor": f"{de_primeira} de {len(das_ias)}",
             "nota": "",
         },
+        _noticias(con, ator),
     ]
+
+
+def _noticias(con: sqlite3.Connection, ator: Ator) -> dict[str, str]:
+    s = noticias.situacao(con, ator)
+    sem = s["sem_ritmo"]
+    return {
+        "nome": "Clientes com a notícia em dia",
+        "valor": f"{s['em_dia']} de {s['total']}",
+        "nota": f"{sem} com caso ativo e sem combinar de quanto em quanto tempo" if sem else "",
+    }
 
 
 def _horas(a: str, b: str) -> float:

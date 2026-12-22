@@ -14,7 +14,7 @@ from typing import Any
 
 from pauta import db, diario, scripts
 from pauta.acesso import Ator
-from pauta.caderno import nota_visivel
+from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import agora
 
@@ -26,6 +26,7 @@ MODELOS = {
     "painel": "/v/{token}/painel",  # idem; sócio e controladoria
     "calendario": "/calendario/{token}",  # assinar a agenda no celular
     "envio_documentos": "/enviar/{token}",
+    "cliente": "/cliente/{token}",  # a página do cliente: notícias, documentos e dúvidas
     "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
     "convite": "/convite/{token}",  # o primeiro acesso de uma pessoa (nasce em `convites`)
@@ -70,7 +71,7 @@ def gerar(
         scripts.exigir_liberado(banco, ator)
     if modelo == "diario":
         diario.exigir_papel(ator)
-    if modelo == "envio_documentos":
+    if modelo in ("envio_documentos", "cliente"):
         if ator.escopo != "total":
             raise SemPermissao("Conexão só de leitura não gera link de envio.")
         if ator.papel not in ("socio", "advogado", "secretaria"):
@@ -80,18 +81,21 @@ def gerar(
         alvo = parametros.pop("caso", None) or parametros.pop("cliente", None)
         if not alvo:
             raise Invalido(
-                "O link de envio precisa de um `cliente` ou de um `caso`.",
-                "Busque o cliente ou o caso e passe o id.",
+                "Este link precisa de um `cliente` ou de um `caso`.",
+                "Mande o nome ou o id dele.",
             )
         with db.leitura(banco) as con:
-            nota = nota_visivel(con, ator, alvo)
+            nota = achar(con, ator, alvo, ("cliente", "caso"))
             if nota["tipo"] not in ("cliente", "caso"):
                 raise Invalido(f"{alvo} não é cliente nem caso.")
-            if nota["tipo"] == "caso":
-                parametros["caso"] = alvo
+            if modelo == "cliente":
+                do_caso = json.loads(nota["campos_json"]).get("cliente")
+                parametros = {"cliente": do_caso if nota["tipo"] == "caso" else nota["id"]}
+            elif nota["tipo"] == "caso":
+                parametros["caso"] = nota["id"]
                 parametros["cliente"] = json.loads(nota["campos_json"]).get("cliente")
             else:
-                parametros["cliente"] = alvo
+                parametros["cliente"] = nota["id"]
             parametros["titulo"] = nota["titulo"]
         max_usos = max_usos or MAX_ENVIOS
     if modelo == "trabalho":
@@ -102,8 +106,10 @@ def gerar(
         max_usos = max_usos or MAX_ENVIOS
     # o do diário pode ficar numa tarefa agendada; vencido, o alerta de diário não lido avisa.
     # o do calendário não vence: pararia em silêncio. A pessoa troca quando quiser (R-145)
-    teto = 24 * {"diario": 90, "calendario": 3650}.get(modelo, 30)
-    validade_horas = teto if modelo == "calendario" else max(1, min(int(validade_horas), teto))
+    teto = 24 * {"diario": 90, "calendario": 3650, "cliente": 120}.get(modelo, 30)
+    # o do cliente cobre alguns meses: cada notícia leva um novo
+    fixo = modelo in ("calendario", "cliente")
+    validade_horas = teto if fixo else max(1, min(int(validade_horas), teto))
     if modelo == "calendario" and ator.papel == "agente":
         raise SemPermissao("Calendário é de pessoa.", regra="R-145")
     if modelo == "painel" and ator.papel not in diario.PAPEIS:

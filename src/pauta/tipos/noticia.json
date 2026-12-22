@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "noticia",
+  "description": "Notícia para o cliente ler na página dele, em linguagem simples. Nasce rascunho; só aparece depois do ok de um advogado (R-171).",
+  "x-prefixo": "ntc",
+  "x-titulo": "Notícia para {cliente}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "para quem é; com `caso`, sai dele"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "de que caso se fala, se for de um só"
+    },
+    "texto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "o que o cliente vai ler: o que houve, o que vem depois. Sem jargão nem promessa de resultado"
+    },
+    "falta": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "o que o cliente precisa mandar ou fazer, se houver"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "rascunho",
+        "aprovada",
+        "devolvida",
+        "retirada"
+      ],
+      "description": "situação"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "por que foi devolvida ou retirada"
+    },
+    "aprovada_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem deu o ok"
+    },
+    "aprovada_em": {
+      "type": "string",
+      "format": "date",
+      "description": "quando"
+    },
+    "enviada_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia em que o link foi mandado ao cliente; preencha quando a pessoa disser que mandou"
+    }
+  },
+  "required": [
+    "texto"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "rascunho",
+      "ferramenta": "conferir",
+      "regra": "R-171"
+    },
+    "motivo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-171"
+    },
+    "aprovada_por": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-171"
+    },
+    "aprovada_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-171"
+    }
+  }
+}

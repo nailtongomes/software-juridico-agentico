@@ -37,6 +37,7 @@
     <li><div class="numero"><span>{{ n.nome }}</span><b>{{ n.valor }}</b></div>{% if n.nota %}<small>{{ n.nota }}</small>{% endif %}</li>
     {% endfor %}
   </ul>
+  {% if not demo %}<p><a href="{{ base }}/noticias">Notícias para clientes</a></p>{% endif %}
   {% if arrumar %}<p><a href="{{ arrumar }}">Cadastros repetidos{{ ' e scripts' if d.usa_scripts }}</a></p>{% endif %}
 </main>
 {% endblock %}

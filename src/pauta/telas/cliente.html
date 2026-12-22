@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Notícias · {{ escritorio }}{% endblock %}
+{% macro noticia(n) %}
+<article class="item">
+  <div class="linha"><span>{{ dia_curto(n.quando) }}</span></div>
+  {% if n.caso %}<h3>{{ n.caso }}</h3>{% endif %}
+  <p class="corrido">{{ n.texto }}</p>
+  {% if n.por %}<p class="meta">{{ n.por }}</p>{% endif %}
+</article>
+{% endmacro %}
+{% block corpo %}
+<header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Página de {{ d.nome }}</div></header>
+<main class="caixa-entrada">
+  {% if recebido %}<p class="atencao certo" role="status"><b>✓</b> {{ recebido }}</p>{% endif %}
+  {% if d.falta %}
+  <section class="item destaque">
+    <h2>O que falta você fazer</h2>
+    <p class="corrido">{{ d.falta }}</p>
+    <a class="botao" href="#form">Mandar por aqui</a>
+  </section>
+  {% endif %}
+  <section>
+    <h2>Notícias</h2>
+    {% for n in d.noticias[:3] %}{{ noticia(n) }}{% else %}<p>Ainda não há notícias aqui. O escritório avisa você quando houver.</p>{% endfor %}
+    {% if d.noticias|length > 3 %}
+    <details class="depois"><summary>Notícias anteriores ({{ d.noticias|length - 3 }})</summary>
+      {% for n in d.noticias[3:] %}{{ noticia(n) }}{% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  <section>
+    <h2>Fale com o escritório</h2>
+    <form class="caixa" method="post" enctype="multipart/form-data" action="{{ acao }}" id="form">
+      <label for="recado">Sua dúvida ou recado</label>
+      <textarea id="recado" name="recado" rows="3" maxlength="2000" placeholder="Ex.: preciso levar algum documento?"></textarea>
+      <label>Documentos, se tiver</label>
+      <label class="soltar" for="arquivos">Toque para escolher fotos ou arquivos
+        <input type="file" id="arquivos" name="arquivos" multiple accept="{{ aceitos }}">
+      </label>
+      <ul class="arquivos" id="lista"></ul>
+      <button class="botao primario" type="submit" id="enviar">Enviar</button>
+    </form>
+  </section>
+  <p class="pe">Este link é só seu: quem tiver ele vê estas notícias. Vale até {{ expira }}; cada notícia nova traz outro.
+  Urgente? Ligue para o escritório.</p>
+</main>
+<script>
+  (function () {
+    const entrada = document.getElementById("arquivos"), lista = document.getElementById("lista");
+    entrada.addEventListener("change", () => {
+      lista.replaceChildren(...Array.from(entrada.files, (f) => {
+        const li = document.createElement("li"); li.textContent = f.name; return li;
+      }));
+    });
+    document.getElementById("form").addEventListener("submit", (ev) => {
+      if (!entrada.files.length && !document.getElementById("recado").value.trim()) {
+        ev.preventDefault(); alert("Escreva a sua dúvida ou escolha um arquivo."); return;
+      }
+      {% if demo %}ev.preventDefault(); alert("Demonstração: nada foi enviado."); return;{% endif %}
+      const b = document.getElementById("enviar"); b.textContent = "Enviando…"; b.disabled = true;
+    });
+  })();
+</script>
+{% endblock %}

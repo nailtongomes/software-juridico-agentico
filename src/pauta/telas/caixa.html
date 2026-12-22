@@ -38,6 +38,12 @@
     <span class="ir">Ver e dar destino ›</span>
   </a>
   {% endif %}
+  {% if noticias %}
+  <a class="item chamada" href="{{ base_noticias }}">
+    <b>Notícias para clientes</b><span>{{ noticias }}</span>
+    <span class="ir">Ver as notícias ›</span>
+  </a>
+  {% endif %}
   {% for a in d.alertas %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
   {% if d.diario_parado and buscar %}<a class="item chamada" href="{{ buscar }}"><b>Falta ler o diário</b><span class="ir">Buscar publicações ›</span></a>{% endif %}
 
@@ -92,7 +98,8 @@
       <h3>{{ c.trabalho|replace('Prazo: ', '') }}</h3>
       {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
       {% if c.recado %}<p>“{{ c.recado }}”</p>{% endif %}
-      <a class="botao menor" href="{{ base_arquivo }}/{{ c.id }}" download>Baixar {{ c.titulo }}</a>
+      {% if c.link %}<a class="botao menor" href="{{ c.link }}" target="_blank" rel="noopener noreferrer">Abrir {{ c.titulo }}</a>
+      {% else %}<a class="botao menor" href="{{ base_arquivo }}/{{ c.id }}" download>Baixar {{ c.titulo }}</a>{% endif %}
       {% endif %}
       {% if pode %}
       <div class="escolhas">
