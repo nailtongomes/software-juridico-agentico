@@ -39,6 +39,7 @@
   </a>
   {% endif %}
   {% for a in d.alertas %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
+  {% if d.diario_parado and buscar %}<a class="item chamada" href="{{ buscar }}"><b>Falta ler o diário</b><span class="ir">Buscar publicações ›</span></a>{% endif %}
 
   {% if esperando %}
   <section>

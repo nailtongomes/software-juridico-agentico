@@ -33,7 +33,7 @@ services:
     logging: *registro
     restart: unless-stopped
 
-  diario:  # lê o DJEN todo dia; o CNJ só atende endereços do Brasil
+  diario:  # tenta ler o DJEN; o CNJ costuma recusar hospedagem, e aí um computador do escritório lê
     image: pauta:local
     pull_policy: never
     command: ["pauta", "diario", "--repetir"]

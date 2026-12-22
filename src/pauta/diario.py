@@ -5,16 +5,19 @@ Dois caminhos independentes, para um cobrir o outro:
 - pelo caderno do dia de cada tribunal da carteira: baixa uma vez e procura aqui, por OAB, número
   de processo e padrões do escritório (regex). Não depende de como o tribunal cadastrou o advogado.
 
-O CNJ só atende endereços do Brasil: o servidor (ou quem roda `pauta diario`) precisa estar aqui.
+O CNJ recusa endereço de fora do Brasil e também de hospedagem (datacenter) daqui. O esperado,
+então, é a leitura sair de um computador do escritório (`captura`, `coletor.py`). O servidor tenta
+porque custa pouco, e em algumas redes consegue (R-161).
 """
 
 import json
+import re
 import sqlite3
 import tempfile
 import time
 from collections import Counter
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +49,9 @@ class Falhou(Exception):
 
 class Bloqueado(Falhou):
     """O CNJ recusou este endereço: não adianta tentar as outras fontes."""
+
+
+RECUSA = "o CNJ recusa servidor de hospedagem, mesmo no Brasil"
 
 
 # ---------------------------------------------------------------- o CNJ
@@ -80,10 +86,7 @@ class Cnj:
             except httpx.HTTPError:
                 r = None
             if r is not None and r.status_code == 403:
-                raise Bloqueado(
-                    "O CNJ recusou este servidor. Ele só atende endereços do Brasil: confira onde "
-                    "o servidor está"
-                )
+                raise Bloqueado(RECUSA)
             if r is not None and r.status_code != 429 and r.status_code < 500:
                 return r
             if tentativa < 2:
@@ -312,9 +315,21 @@ def coletar(
             fonte(f"OAB {oab}", lambda oab=oab: por_oab(oab))
         for sigla in procura["tribunais"] if com_cadernos else ():
             fonte(f"caderno {sigla}", lambda sigla=sigla: por_caderno(sigla))
-    except Bloqueado:
+    except Bloqueado as erro:
         r["bloqueado"] = True
+        # as que nem foram tentadas também não foram lidas: sem marca, ninguém saberia (R-162)
+        for chave in _chaves(procura, com_cadernos):
+            if chave not in r["fontes"]:
+                marcar(banco, chave, erro=str(erro))
+            # de onde retomar: sem isto, os dias até a primeira leitura ficariam de fora
+            if chave.startswith("caderno ") and chave not in cobertas:
+                cobrir(banco, chave, hoje() - timedelta(days=2))
     return r
+
+
+def _chaves(procura: dict[str, Any], com_cadernos: bool = True) -> list[str]:
+    cadernos = procura["tribunais"] if com_cadernos else []
+    return [f"OAB {o}" for o in procura["oabs"]] + [f"caderno {t}" for t in cadernos]
 
 
 def _peneirar(arquivo: Path, alvos: dict[str, Any]) -> dict[str, Any]:
@@ -378,10 +393,6 @@ def _guardar_uma(
         teor = _teor(item)
     except (KeyError, ValueError, TypeError, AttributeError):
         return False
-    with db.leitura(banco) as con:
-        if con.execute("SELECT 1 FROM publicacao_externa WHERE codigo = ?", (codigo,)).fetchone():
-            r["repetidas"] += 1
-            return True
     link = str(item.get("link") or "")
     campos = {
         "disponibilizada_em": dia,
@@ -390,19 +401,27 @@ def _guardar_uma(
         "link": link if link.startswith(("https://", "http://")) else None,
         "achada_por": motivo,
     }
+    anotar = "INSERT OR IGNORE INTO publicacao_externa VALUES (?, ?, ?, ?)"
+    ja = "SELECT 1 FROM publicacao_externa WHERE codigo = ?"
+    with db.leitura(banco) as con:  # o comum é já estar: não segura o banco por isso
+        if con.execute(ja, (codigo,)).fetchone():
+            r["repetidas"] += 1
+            return True
     try:
-        nota = chegou.registrar_publicacao(
-            banco, ator, campos, numero=diario_leitor.numero_do_item(item)
-        )["id"]
+        # conferir e registrar juntos: dois computadores podem entregar a mesma ao mesmo tempo
+        with db.transacao(banco) as con:
+            if con.execute(ja, (codigo,)).fetchone():
+                r["repetidas"] += 1
+                return True
+            nota = chegou.registrar_publicacao_em(
+                con, ator, campos, diario_leitor.numero_do_item(item)
+            )["id"]
+            con.execute(anotar, (codigo, nota, motivo, agora()))
         r["novas"] += 1
     except Conflito:  # alguém já lançou à mão
-        nota = None
+        with db.transacao(banco) as con:
+            con.execute(anotar, (codigo, None, motivo, agora()))
         r["repetidas"] += 1
-    with db.transacao(banco) as con:
-        con.execute(
-            "INSERT OR IGNORE INTO publicacao_externa VALUES (?, ?, ?, ?)",
-            (codigo, nota, motivo, agora()),
-        )
     return True
 
 
@@ -424,25 +443,91 @@ def _teor(item: dict[str, Any]) -> str:
 # ---------------------------------------------------------------- situação e alerta
 
 
-def alertas(con: sqlite3.Connection) -> list[str]:
-    """Diário que não foi lido é o erro mais caro: aparece até alguém resolver (R-127)."""
+FAZER = (
+    "Toque em “Buscar publicações” ou diga à sua IA: “lê o diário pelo meu computador”. Até lá, "
+    "confira no site do DJEN: comunica.pje.jus.br."
+)
+HISTORICO_PARADO = timedelta(days=2)
+
+
+def _atrasada(x: sqlite3.Row) -> bool:
+    """Leu até o último dia útil? Sem erro conhecido, dá um dia de folga ao robô."""
     limite = hoje() - timedelta(days=1)
     while contagem.nao_util(limite, []):
         limite -= timedelta(days=1)
+    ate = x["coberta_ate"]
+    return not ate or date.fromisoformat(ate) < limite - timedelta(days=0 if x["erro"] else 1)
+
+
+def alertas(con: sqlite3.Connection) -> list[str]:
+    """Diário que não foi lido é o erro mais caro: aparece até alguém resolver (R-127, R-162)."""
+    fontes = con.execute("SELECT * FROM diario_fonte ORDER BY chave").fetchall()
+    oabs = [x for x in fontes if x["chave"].startswith("OAB ")]
+    cadernos = [x for x in fontes if not x["chave"].startswith("OAB ")]
     r = []
-    for x in con.execute("SELECT * FROM diario_fonte ORDER BY chave"):
-        ate = x["coberta_ate"]
-        if ate and date.fromisoformat(ate) >= limite - timedelta(days=0 if x["erro"] else 1):
-            continue
-        quando = f"desde {date.fromisoformat(ate):%d/%m}" if ate else "ainda"
-        porque = f" ({x['erro']})" if x["erro"] else ""
+    atrasadas = [x for x in oabs if _atrasada(x)]
+    parados = [x for x in cadernos if _atrasada(x)]
+    if atrasadas:  # um alerta só: a causa e o conserto são os mesmos
+        desde = min(x["coberta_ate"] or "" for x in atrasadas)
+        quando = f"desde {date.fromisoformat(desde):%d/%m}" if desde else "ainda"
+        quais = ", ".join(x["chave"] for x in atrasadas[:3])
+        quais += f" e mais {len(atrasadas) - 3}" if len(atrasadas) > 3 else ""
+        porque = next((f" ({x['erro']})" for x in atrasadas if x["erro"]), "")
+        cadernos_tambem = " Os cadernos dos tribunais também não." if parados else ""
+        r.append(f"Diário não lido {quando}: {quais}{porque}.{cadernos_tambem} {FAZER}")
+    de_hoje = [x for x in oabs if x["erro"] and (x["coberta_ate"] or "") < hoje().isoformat()]
+    if de_hoje and not atrasadas and not contagem.nao_util(hoje(), []):
+        r.append(f"O diário de hoje ainda não foi lido ({de_hoje[0]['erro']}). {FAZER}")
+    if parados and not atrasadas:
+        siglas = ", ".join(x["chave"].removeprefix("caderno ") for x in parados)
+        porque = next((f" ({x['erro']})" for x in parados if x["erro"]), "")
         r.append(
-            f"Diário não lido {quando}: {x['chave']}{porque}. Dá para buscar pelo computador de "
-            'alguém no Brasil: `diario` com acao="local". Até lá, confira no site do DJEN.'
+            f"A segunda busca, no caderno inteiro de {siglas}, está parada{porque}. Ela acha o que "
+            "saiu sem a OAB certa. Só o programa no computador do escritório faz: peça à sua IA "
+            "“deixa o diário buscando sozinho pelo meu computador”."
         )
-    if len(r) > 3:
-        r = [*r[:2], f"E mais {len(r) - 2} fontes do diário sem leitura."]
+    return r + _rotinas_paradas(con)
+
+
+def anotar_rotina(banco: Path, nome: str, erro: str = "") -> None:
+    """O que o robô não conseguiu fica à vista, e não só no registro do servidor (R-162)."""
+    with db.transacao(banco) as con:
+        if not erro:
+            con.execute("DELETE FROM rotina WHERE nome = ?", (nome,))
+            return
+        con.execute(
+            "INSERT INTO rotina VALUES (?, ?, ?) ON CONFLICT (nome) DO UPDATE SET "
+            "erro = excluded.erro",
+            (nome, erro[:300], agora()),
+        )
+
+
+def _rotinas_paradas(con: sqlite3.Connection) -> list[str]:
+    r = []
+    paradas = {x["nome"]: x for x in con.execute("SELECT * FROM rotina")}
+    if x := paradas.get("diário"):
+        r.append(f"A busca automática do diário não rodou: {x['erro'].rstrip('.')}.")
+    if x := paradas.get("histórico"):
+        h = con.execute(
+            "SELECT count(*) - count(lida_em) AS faltam, max(lida_em) AS ultima "
+            "FROM diario_historico"
+        ).fetchone()
+        parado = datetime.fromisoformat(agora()) - HISTORICO_PARADO
+        if h["faltam"] and datetime.fromisoformat(max(h["ultima"] or "", x["desde"])) < parado:
+            r.append(
+                f"A leitura dos últimos 5 anos parou: faltam {h['faltam']} períodos "
+                f"({x['erro'].rstrip('.')}). Quem lê o diário pelo computador também lê estes."
+            )
     return r
+
+
+def ultima_entrega(con: sqlite3.Connection) -> dict[str, str] | None:
+    """Quem leu o diário por fora do servidor pela última vez, e quando."""
+    x = con.execute(
+        "SELECT e.quando, p.nome FROM evento e JOIN pessoa p ON p.id = e.pessoa_id "
+        "WHERE e.acao = 'entregou o diário' ORDER BY e.id DESC LIMIT 1"
+    ).fetchone()
+    return dict(x) if x else None
 
 
 def exigir_papel(ator: Ator) -> None:
@@ -470,6 +555,7 @@ def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
                 if p["papel"] in ("socio", "advogado") and not p["oab"]
             ],
             "alertas": alertas(con),
+            "entrega": ultima_entrega(con),
         }
 
 
@@ -510,6 +596,11 @@ def vigiar(banco: Path, ator: Ator, nome: str, padrao: str, exemplo: str) -> dic
         raise Invalido(
             f"Padrão inválido: {erro}.", "Use a sintaxe do RE2: sem lookahead nem referência."
         ) from None
+
+    try:
+        re.compile(padrao, re.I)  # o programa do computador do escritório usa o do Python
+    except re.error as erro:
+        raise Invalido(f"Padrão inválido: {erro}.", "Use só a sintaxe comum de regex.") from None
 
     def acha(texto: str) -> bool:
         return bool(expressao.search(texto) or expressao.search(diario_leitor.sem_acento(texto)))

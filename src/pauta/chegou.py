@@ -36,29 +36,40 @@ def registrar_publicacao(
     """Acha o processo pelo número no texto, recusa repetida e não deixa sigilosa sem dono.
 
     `numero`: o processo que o próprio diário informa; vale mais que os citados no texto."""
+    with db.transacao(banco) as con:
+        return registrar_publicacao_em(con, ator, campos, numero, **dados)
+
+
+def registrar_publicacao_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    campos: dict[str, Any] | None = None,
+    numero: str = "",
+    **dados: Any,
+) -> dict[str, Any]:
+    """O mesmo, dentro de uma transação que já existe."""
     campos = {k: v for k, v in (campos or {}).items() if v is not None}
     alertas = []
-    with db.transacao(banco) as con:
-        achado = None if campos.get("processo") else _processo_citado(con, campos, numero)
-        processo = campos.get("processo") or (achado["id"] if achado else None)
-        if campos.get("disponibilizada_em") and not campos.get("data"):
-            campos["data"] = _publicada_em(con, campos, processo)
-        _recusar_repetida(con, ator, campos, processo)
-        visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
-        if visivel:
-            campos["processo"] = achado["id"]
-        r = caderno.registrar_em(con, ator, "publicacao", campos, servico=False, **dados)
-        if achado and not visivel:
-            _encaminhar(con, ator, r["id"], achado)
-            alertas.append("É de um caso restrito: a equipe dele foi avisada e dá o destino.")
-        elif not campos.get("processo"):
-            alertas.append(
-                "Não achei o processo pelo número. Confira antes de descartar: pode ser um "
-                "processo ainda não cadastrado."
-            )
-        pedidos = roteiros.disparar(con, ator, r["id"])
-        if visivel or not achado:  # de caso restrito, nem o nome de quem recebeu
-            alertas += pedidos
+    achado = None if campos.get("processo") else _processo_citado(con, campos, numero)
+    processo = campos.get("processo") or (achado["id"] if achado else None)
+    if campos.get("disponibilizada_em") and not campos.get("data"):
+        campos["data"] = _publicada_em(con, campos, processo)
+    _recusar_repetida(con, ator, campos, processo)
+    visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
+    if visivel:
+        campos["processo"] = achado["id"]
+    r = caderno.registrar_em(con, ator, "publicacao", campos, servico=False, **dados)
+    if achado and not visivel:
+        _encaminhar(con, ator, r["id"], achado)
+        alertas.append("É de um caso restrito: a equipe dele foi avisada e dá o destino.")
+    elif not campos.get("processo"):
+        alertas.append(
+            "Não achei o processo pelo número. Confira antes de descartar: pode ser um "
+            "processo ainda não cadastrado."
+        )
+    pedidos = roteiros.disparar(con, ator, r["id"])
+    if visivel or not achado:  # de caso restrito, nem o nome de quem recebeu
+        alertas += pedidos
     if alertas:
         r["alertas"] = [*r.get("alertas", []), *alertas]
     return r

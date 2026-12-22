@@ -10,7 +10,7 @@
   {% if janelas %}
   <article class="item" id="automatico">
     <h3>Pelo seu navegador</h3>
-    <p>O site do CNJ só atende quem está no Brasil. Daqui, com um toque, este aparelho busca as publicações e entrega ao Pauta.</p>
+    <p>O CNJ não atende o servidor, mas atende você. Com um toque, este aparelho busca as publicações e entrega ao Pauta.</p>
     <button class="botao forte" type="button" id="buscar">Buscar agora</button>
     <p class="meta" id="andamento" role="status"></p>
   </article>
@@ -27,10 +27,26 @@
       <p class="meta" data-diz role="status"></p>
     </div>
     {% endfor %}
-    <p class="meta">Se nem a lista abrir, desligue a VPN e tente de novo.</p>
+    <p class="meta">Se nem a lista abrir, desligue a VPN e tente de novo. Ainda assim, não? Confira hoje direto em <a target="_blank" rel="noopener noreferrer" href="https://comunica.pje.jus.br">comunica.pje.jus.br</a>.</p>
   </article>
   {% endif %}
-  <p class="meta">Para isso acontecer todo dia sem ninguém lembrar, diga à IA que roda no seu computador: “deixa o diário buscando sozinho pelo meu computador”.</p>
+  <article class="item" id="sozinho">
+    <h3>Todo dia, sem ninguém lembrar</h3>
+    <p>Um computador do escritório pode buscar sozinho. Se ele falhar, o Pauta avisa.</p>
+    {% if entrega %}<p class="meta">Última leitura por aqui: {{ entrega }}.</p>{% endif %}
+    <details>
+      <summary>Preparar um computador com Windows</summary>
+      <p>É para quem cuida dos computadores do escritório. Leva uns cinco minutos, uma vez só, e não pede senha de administrador.</p>
+      <ol>
+        <li>No computador que fica ligado de manhã, abra o menu Iniciar e digite <strong>PowerShell</strong>.</li>
+        <li><button class="botao" type="button" id="preparar">Copiar o comando</button></li>
+        <li>Cole na janela que abriu e aperte Enter. No fim aparece “Pronto”.</li>
+      </ol>
+      <textarea class="comando" id="comando" rows="3" readonly hidden aria-label="Comando"></textarea>
+      <p class="meta">O comando é deste escritório. Só cole comandos que saíram desta página, e não mande este a ninguém.</p>
+    </details>
+    <p class="meta">Usa uma IA instalada no computador? Diga a ela: “deixa o diário buscando sozinho pelo meu computador”.</p>
+  </article>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, cnj: {{ cnj|tojson }} };</script>

@@ -84,7 +84,7 @@
     },
     "andamento": {
       "type": "string",
-      "description": "último andamento no DataJud"
+      "description": "andamento no DataJud, base histórica e atrasada: não diz o que há de novo"
     },
     "andamento_em": {
       "type": "string",

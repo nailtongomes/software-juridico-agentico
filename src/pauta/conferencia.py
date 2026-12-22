@@ -116,11 +116,19 @@ def _cnj(cfg: Config, transporte: httpx.BaseTransport | None) -> Item:
     try:
         cnj.responde()
     except diario.Bloqueado:
+        with db.leitura(Path(cfg.banco)) as con:
+            entrega, parado = diario.ultima_entrega(con), diario.alertas(con)
+        if entrega and not parado:
+            return Item(
+                "ok",
+                f"O diário chega pelo computador de {entrega['nome']}, lido até ontem "
+                "(o CNJ recusa servidor de hospedagem)",
+            )
         return Item(
             "aviso",
-            "O CNJ recusa este servidor: ele está fora do Brasil",
-            "O diário será lido por um computador de vocês. Diga à sua IA: “o servidor está fora "
-            "do Brasil, me ajuda a ler o diário por aqui”.",
+            "O CNJ recusa este servidor, como recusa hospedagem em geral, mesmo no Brasil",
+            "É o esperado. Deixe um computador do escritório lendo todo dia: docs/instalacao.md, "
+            "“O diário”.",
         )
     except diario.Falhou as erro:
         return Item("aviso", f"Diário: {erro}", "Rode de novo daqui a pouco.")
@@ -134,7 +142,9 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         ligados = convites.conectados(con)
         guardada = copia.situacao(con)
         diario_falhou = diario.alertas(con)
-        lido = con.execute("SELECT 1 FROM diario_fonte WHERE coberta_ate IS NOT NULL").fetchone()
+        lido = con.execute(
+            "SELECT 1 FROM diario_fonte WHERE coberta_ate IS NOT NULL AND chave LIKE 'OAB %'"
+        ).fetchone()
 
         def quantos(onde: str) -> int:
             return con.execute(
@@ -183,7 +193,14 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         lido and not diario_falhou,
         "Diário lido até ontem",
         diario_falhou[0] if diario_falhou else "O diário ainda não foi lido nenhuma vez",
-        "Rode " + _comando("diario") + " e procure uma publicação que vocês já conhecem.",
+        "Leia por um computador do escritório (docs/instalacao.md, “O diário”) e procure uma "
+        "publicação que vocês já conhecem.",
+    )
+    ver(
+        cfg.aviso_url,
+        "Aviso de falha sai do Pauta para o celular ou o grupo",
+        "Se algo falhar, só fica sabendo quem abrir o Pauta",
+        "Preencha PAUTA_AVISO_URL e teste com " + _comando("avisar") + " (docs/entrada-no-ar.md).",
     )
     ver(
         processos,

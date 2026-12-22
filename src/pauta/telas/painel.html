@@ -9,6 +9,7 @@
 <main class="caixa-entrada">
   <p class="resumo">{{ resumo }}</p>
   {% for a in d.alertas %}<p class="atencao">{{ a }}</p>{% endfor %}
+  {% if d.diario_parado and buscar %}<a class="item chamada" href="{{ buscar }}"><b>Falta ler o diário</b><span class="ir">Buscar publicações ›</span></a>{% endif %}
   {% for g in d.atencao %}
   <h2>{{ g.titulo }}</h2>
   <ul class="lista-simples">

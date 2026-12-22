@@ -1,21 +1,24 @@
 """A captura das publicações não pode falhar: quem lê, quando e por onde (R-130 a R-133).
 
-O trabalho é dividido em janelas (uma OAB, de uma data a outra). Quem lê uma janela tanto faz: o
-robô do servidor, um script no computador do advogado ou o navegador dele. O CNJ só atende
-endereços do Brasil, então os dois últimos são o plano B de um servidor recusado.
+O trabalho é dividido em janelas (uma OAB, de uma data a outra) e em cadernos (um tribunal, um dia).
+Quem lê tanto faz: um programa no computador do escritório, o navegador de alguém ou o servidor. O
+CNJ recusa servidor de hospedagem, mesmo no Brasil: o computador do escritório é o caminho normal, e
+o que ele não consegue ler ele conta aqui (R-161, R-162).
 """
 
 import csv
+import hashlib
 import io
 import json
 import re
+import secrets
 import sqlite3
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, db, diario, documentos, importacao, pessoas
+from pauta import caderno, contagem, db, diario, diario_leitor, documentos, importacao, pessoas
 from pauta.acesso import Ator
 from pauta.diario_leitor import limpar, numero_do_item, oabs_do_item
 from pauta.erros import Invalido
@@ -27,7 +30,10 @@ JANELAS_POR_VEZ = 24
 MAX_ITENS = 10_000
 ATIVO_HA_DIAS = 730  # processo sem publicação há mais tempo fica fora da importação
 ESPERA = timedelta(hours=1)  # depois de uma falha
+DE_NOVO = timedelta(days=1)  # depois de recusado, o histórico só tenta no dia seguinte
 COLETOR = Path(__file__).parent / "coletor.py"
+INSTALADOR = Path(__file__).parent / "coletor.ps1"
+MAX_ESQUECIDOS = 60  # dias de caderno por tribunal, de uma vez
 
 
 # ---------------------------------------------------------------- o que falta ler
@@ -52,6 +58,35 @@ def janelas(con: sqlite3.Connection) -> list[dict[str, str]]:
         )
     ]
     return r
+
+
+def cadernos(con: sqlite3.Connection, tribunais: str = "") -> list[dict[str, str]]:
+    """Os cadernos que faltam, do mais antigo ao mais novo: a marca só anda sem buraco."""
+    r = []
+    cobertas = {x["chave"]: x["coberta_ate"] for x in con.execute("SELECT * FROM diario_fonte")}
+    for sigla in diario.alvos(con, tribunais)["tribunais"]:
+        ate = cobertas.get(f"caderno {sigla}")
+        dia = date.fromisoformat(ate) if ate else hoje() - timedelta(days=2)
+        dias = []
+        while (dia := dia + timedelta(days=1)) <= hoje():
+            if not contagem.nao_util(dia, []):
+                dias.append({"tribunal": sigla, "dia": dia.isoformat()})
+        r += dias[:MAX_ESQUECIDOS]
+    return r
+
+
+def procura(con: sqlite3.Connection, tribunais: str = "") -> dict[str, Any]:
+    """O que o programa do computador procura nos cadernos. Quem entrega pode não ver todos os
+    casos: os números vão embaralhados, só servem para comparar (R-40)."""
+    alvos, sal = diario.alvos(con, tribunais), secrets.token_hex(8)
+    return {
+        "cadernos": cadernos(con, tribunais),
+        "oabs": alvos["oabs"],
+        "sal": sal,
+        "processos": [hashlib.sha256((sal + n).encode()).hexdigest() for n in alvos["processos"]],
+        "textos": [diario_leitor.padrao_da_oab(o) for o in alvos["oabs"]],
+        "padroes": [x["padrao"] for x in alvos["padroes"]],
+    }
 
 
 def pedir_historico(banco: Path, ator: Ator) -> dict[str, Any]:
@@ -151,6 +186,73 @@ def receber(
             con, ator, "entregou o diário", None, None, {"oab": oab, "de": de, "ate": ate}
         )
     return r
+
+
+def receber_caderno(
+    banco: Path,
+    ator: Ator,
+    tribunal: str,
+    dia: str,
+    itens: list[Any],
+    publicado: bool = True,
+    tribunais: str = "",
+) -> dict[str, Any]:
+    """O que o computador do escritório achou num caderno. O servidor confere de novo o motivo."""
+    diario.exigir_papel(ator)
+    try:
+        quando = date.fromisoformat(dia)
+    except ValueError:
+        raise Invalido("A data deve ser AAAA-MM-DD.") from None
+    if quando > hoje():
+        raise Invalido("Este dia ainda não chegou.")
+    if len(itens) > MAX_ITENS:
+        raise Invalido("São publicações demais de uma vez.")
+    chave, r = f"caderno {tribunal}", {"novas": 0, "repetidas": 0, "falhas": []}
+    with db.leitura(banco) as con:
+        alvos = diario.alvos(con, tribunais)
+        if tribunal not in alvos["tribunais"]:
+            raise Invalido(f"O caderno de {tribunal} não está na lista do escritório.")
+        faltam = [x["dia"] for x in cadernos(con, tribunais) if x["tribunal"] == tribunal]
+        quem = diario.quem_registra(con)
+    peneira = diario_leitor.Peneira(alvos)
+    estranhas, certos = 0, []
+    for x in itens:
+        try:
+            if motivo := peneira.motivo(x):
+                certos.append((x, motivo))
+        except (AttributeError, TypeError, ValueError):
+            estranhas += 1
+    try:
+        diario.guardar(banco, quem, certos, r)
+        if estranhas:
+            raise diario.Falhou(f"{estranhas} publicação(ões) num formato que não conheço")
+    except diario.Falhou as erro:
+        diario.marcar(banco, chave, erro=str(erro))
+        r["falhas"].append(f"{chave}: {erro}.")
+        return r
+    if faltam and dia == faltam[0] and (publicado or quando < hoje()):
+        diario.cobrir(banco, chave, quando)
+    amplos = [n for n, q in peneira.achados.items() if q > diario_leitor.MAX_POR_PADRAO]
+    avisos = [] if publicado or quando == hoje() else [f"sem caderno em {quando:%d/%m}"]
+    avisos += [f"a busca “{n}” acha demais: deixe mais específica" for n in sorted(amplos)]
+    diario.marcar(banco, chave, aviso="; ".join(avisos))
+    return r
+
+
+def falhou(banco: Path, ator: Ator, motivo: str, tribunais: str = "") -> dict[str, Any]:
+    """O computador do escritório não conseguiu ler: o Pauta fica sabendo na hora (R-162)."""
+    diario.exigir_papel(ator)
+    motivo = " ".join(str(motivo).split())[:200].rstrip(". ") or "sem explicação"
+    motivo = f"o computador de {ator.nome.split()[0]} não conseguiu: {motivo}"
+    with db.leitura(banco) as con:
+        chaves = {f"OAB {j['oab']}" for j in janelas(con) if j["tipo"] == "dia"}
+        chaves |= {f"caderno {c['tribunal']}" for c in cadernos(con, tribunais)}
+        historico = any(j["tipo"] == "historico" for j in janelas(con))
+    for chave in sorted(chaves):
+        diario.marcar(banco, chave, erro=motivo)
+    if historico:
+        diario.anotar_rotina(banco, "histórico", motivo)
+    return {"anotado": len(chaves)}
 
 
 _SEGREDO = re.compile(r"(?i)segredo\s+de\s+justi[çc]a")
@@ -337,24 +439,51 @@ class Robo:
             try:
                 r = diario.coletar(self.banco, self.cnj, None, self.tribunais)
             except Exception as erro:  # o robô não pode morrer: tenta de novo e o alerta aparece
-                self.dizer(f"diário: {erro}")
+                self._anotar("diário", erro)
             else:
+                self._anotar("diário")
                 self.dizer(f"diário: {r['novas']} novas. {' '.join(r['falhas'])}".strip())
-                if not r["falhas"]:
+                # recusado: insistir de hora em hora não adianta; tenta no próximo horário
+                if not r["falhas"] or r["bloqueado"]:
                     self.lido, self.diario_apos = momento, None
         if self.historico_apos is None or momento >= self.historico_apos:
             try:
                 if n := coletar_historico(self.banco, self.cnj):
                     self.dizer(f"histórico: {n} períodos lidos")
+                    self._anotar("histórico")
                 self.historico_apos = None
             except Exception as erro:
-                self.dizer(f"histórico: {erro}")
-                self.historico_apos = momento + ESPERA
+                self._anotar("histórico", erro)
+                recusado = isinstance(erro, diario.Bloqueado)
+                self.historico_apos = momento + (DE_NOVO if recusado else ESPERA)
+
+    def _anotar(self, rotina: str, erro: Exception | None = None) -> None:
+        """No registro do servidor e no banco, de onde vira alerta para as pessoas (R-162)."""
+        if erro:
+            self.dizer(f"{rotina}: {erro}")
+        try:
+            texto = getattr(erro, "mensagem", None) or str(erro) or type(erro).__name__
+            diario.anotar_rotina(self.banco, rotina, texto if erro else "")
+        except sqlite3.Error as outro:  # sem banco não há alerta: resta o registro e o /saude
+            self.dizer(f"{rotina}: não consegui anotar a falha: {outro}")
 
 
-# ---------------------------------------------------------------- o plano B
+# ---------------------------------------------------------------- o computador do escritório
 
 
 def script(url: str) -> str:
     """O coletor, já com o endereço de quem pediu."""
-    return COLETOR.read_text().replace('"__PAUTA__"', json.dumps(url))
+    return COLETOR.read_text(encoding="utf-8").replace('"__PAUTA__"', json.dumps(url))
+
+
+def comando(url: str) -> str:
+    """Uma linha para colar no PowerShell."""
+    return (
+        'powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-RestMethod '
+        f"'{url}/instalar.ps1' | Invoke-Expression\""
+    )
+
+
+def instalador(url: str) -> str:
+    """Deixa o coletor rodando todo dia num Windows, sem senha de administrador."""
+    return INSTALADOR.read_text(encoding="utf-8").replace("__PAUTA__", url.replace("'", "''"))

@@ -7,7 +7,7 @@ from typing import Any
 from pauta import catalogo, glossario, ias
 from pauta.coleta import FORMATO
 from pauta.escritorio import PAPEIS
-from pauta.relogio import dizer_dia
+from pauta.relogio import dizer_dia, local
 
 
 def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
@@ -244,6 +244,8 @@ def quem_sabe(dados: dict[str, Any]) -> str:
 
 
 def tipos(nome: str | None = None) -> str:
+    if nome == "fontes":
+        return glossario.FONTES
     if nome:
         t = catalogo.tipo(nome)
         linhas = [f"# {t.nome}", "", t.descricao, "", "Campos (* obrigatório):"]
@@ -277,7 +279,11 @@ def tipos(nome: str | None = None) -> str:
         return "\n".join(linhas)
     linhas = ["# Tipos do caderno", ""]
     linhas += [f"- **{t.nome}**: {t.descricao}" for t in catalogo.tipos().values()]
-    linhas += ["", "_Peça `tipos` com o nome do tipo para ver os campos._"]
+    linhas += [
+        "",
+        "_Peça `tipos` com o nome do tipo para ver os campos, ou “fontes” para saber o que é "
+        "DJEN, Domicílio (DJE), DataJud, PDPJ e painel do tribunal._",
+    ]
     return "\n".join(linhas)
 
 
@@ -402,7 +408,7 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                 extra.append(f"desdobramento: {p['tipo_desdobramento']}")
             if p.get("andamento"):
                 quando = f" em {_data_br(p['andamento_em'])}" if p.get("andamento_em") else ""
-                extra.append(f"último andamento no DataJud{quando}: {p['andamento']}")
+                extra.append(f"no DataJud, base atrasada{quando}: {p['andamento']}")
             onde = ", ".join(filter(None, (p.get("classe"), p.get("orgao"))))
             desc = f"- {p.get('numero') or p['id']} ({onde or 'órgão não informado'})"
             linhas.append(desc + (" — " + ", ".join(extra) if extra else ""))
@@ -595,6 +601,9 @@ def diario(d: dict[str, Any]) -> str:
     )
     if d["sem_oab"]:
         linhas.append(f"Sem OAB cadastrada: {', '.join(d['sem_oab'])}.")
+    if d["entrega"]:
+        dia = _data_br(local(d["entrega"]["quando"])[:10])
+        linhas.append(f"Último computador do escritório a ler: o de {d['entrega']['nome']}, {dia}.")
     if (h := d["historico"])["total"]:
         linhas += [
             "",
@@ -627,8 +636,8 @@ def coleta(d: dict[str, Any]) -> str:
         texto += "\nNÃO FORAM LIDAS: " + " ".join(d["falhas"]) + "\nAvise a pessoa agora."
     if d.get("bloqueado"):
         texto += (
-            '\nO servidor não alcança o CNJ. Use já o plano B: `diario` com acao="local", para ler '
-            "pelo computador de alguém no Brasil."
+            "\nÉ o esperado: o CNJ recusa servidor de hospedagem. Leia já pelo computador da "
+            'pessoa: `diario` com acao="local".'
         )
     if d["novas"]:
         texto += "\nEstão em “Chegou”, esperando destino: ofereça ver uma a uma (`triar`)."
@@ -640,10 +649,10 @@ def historico(d: dict[str, Any]) -> str:
     if not falta:
         return processos_achados(d)
     return (
-        f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos. O servidor lê sozinho, aos "
-        f'poucos; já achou {d["processos"]} processos. Acompanhe com acao="processos". Se ele '
-        'estiver fora do Brasil, use acao="local". Publicação antiga não vira pendência: '
-        "serve só para achar os processos."
+        f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos; já achei {d['processos']} "
+        'processos. Quem lê é o computador do escritório: acao="local". Só se o CNJ atender este '
+        'servidor ele lê sozinho. Acompanhe com acao="processos". Publicação antiga não vira '
+        "pendência: serve só para achar os processos."
     )
 
 
@@ -667,24 +676,69 @@ def processos_achados(d: dict[str, Any]) -> str:
 
 def plano_local(url: str) -> str:
     return f"""\
-# Ler o diário por um computador no Brasil
+# Ler o diário por um computador do escritório
 
-O CNJ recusa endereços de fora do país. Se você roda na nuvem, os seus comandos também saem de \
-fora: vá direto para o caminho 2.
+É o caminho normal: o CNJ recusa servidor de hospedagem, mesmo no Brasil, e atende o computador da \
+pessoa. Se você roda na nuvem, os seus comandos também serão recusados: vá direto para o caminho 2.
 
 **1. Você roda comandos no computador da pessoa** (Claude Code, Codex, aplicativo com terminal)
 - Baixe {url}/coletor.py numa pasta dela, leia o arquivo e diga em uma frase o que ele faz.
 - Com o ok, rode com Python 3.9 ou mais novo. Sem Python e sem poder instalar: caminho 2.
-- Deu certo? Ofereça deixar uma vez por dia, às 8h: Agendador de Tarefas no Windows, launchd no \
-Mac, cron no Linux. Só crie a tarefa com o ok, e mostre como desligar.
+- Deu certo? Ofereça deixar todo dia às 8h e às 13h (a segunda só age se a primeira falhou): \
+no Windows, {url}/instalar.ps1 faz tudo; no Mac, launchd; no Linux, cron. Só crie a tarefa com \
+o ok, e mostre como desligar.
+- Falhou? O programa conta o motivo ao Pauta. Diga à pessoa em uma frase e passe ao caminho 2: \
+ninguém fica sem ler o dia.
 
 **2. A pessoa faz pelo navegador**
 - Entregue {url} e peça para tocar em “Buscar agora”.
 - Se o navegador não deixar, a própria página mostra o passo a passo: abrir a lista, salvar, enviar.
+- A mesma página prepara um Windows para ler todo dia, sem IA.
 - Acompanhe um passo por vez e, no fim, confira com `diario`.
+- Nem assim? Leiam juntos em comunica.pje.jus.br e use `registrar` tipo publicacao.
 
-O link é pessoal, vale 90 dias e só serve para isto. Vencido ou parado, o alerta de diário não \
-lido aparece aqui."""
+O link é pessoal e só serve para isto. Vale enquanto for usado; parado por 90 dias, vence."""
+
+
+def chamado(d: dict[str, Any]) -> str:
+    return (
+        f"Rascunho {d['id']}, ainda não enviado. Mostre à pessoa exatamente isto, que ficará "
+        f"público em github.com/{d['repo']}:\n\n**{d['titulo']}**\n\n{d['corpo']}\n\n"
+        "Pode ter escapado algum nome ou caso: confira com ela. Com o ok, `chamado` com "
+        f'enviar="{d["id"]}". Para mudar, mande de novo com o mesmo título.'
+    )
+
+
+def chamado_enviado(d: dict[str, Any]) -> str:
+    if d["enviado"]:
+        return f"Enviado. Dá para acompanhar em {d['url']}"
+    porque = f"Não saiu daqui: {d['erro']}. " if d.get("erro") else ""
+    return (
+        f"{porque}Falta um passo da pessoa: abrir este link, já preenchido, entrar no GitHub e "
+        f"tocar em “Create”. Sem conta lá, mande o texto a quem cuida do sistema.\n\n{d['url']}"
+    )
+
+
+def chamados(itens: list[dict[str, Any]]) -> str:
+    linhas = ["# Chamados sobre o Pauta", ""]
+    for x in itens:
+        onde = x["url"] or (
+            f"NÃO SAIU: {x['erro']}"
+            if x["erro"]
+            else "link entregue à pessoa"
+            if x["enviado_em"]
+            else "rascunho"
+        )
+        linhas.append(f"- {x['titulo']} (`{x['id']}`, {x['quem']}): {onde}")
+    return "\n".join(
+        [
+            *linhas,
+            *([] if itens else ["Nenhum."]),
+            "",
+            "Para abrir: `tipo`, `titulo` e `texto` (o que tentou, o que aconteceu, a mensagem de "
+            "erro, o que esperava). Sem nome, número de processo, telefone ou link: é público.",
+        ]
+    )
 
 
 def scripts(d: dict[str, Any], link: str) -> str:

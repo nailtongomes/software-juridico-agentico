@@ -9,6 +9,7 @@ from pauta import __version__, db, vitrine
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
+from pauta.glossario import FONTES
 from pauta.portas import rotas_da_porta
 from pauta.servidor_mcp import INSTRUCOES, criar_mcp
 from pauta.web import CODIGO_FONTE, montar_estatico, rotas_web
@@ -28,6 +29,7 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
 
 ## Como trabalhar
 {instrucoes}
+{fontes}
 """
 
 
@@ -58,7 +60,10 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
     @app.get("/llms.txt", response_class=PlainTextResponse)
     def llms() -> str:
         return LLMS_TXT.format(
-            url=cfg.url_publica.rstrip("/"), instrucoes=INSTRUCOES, codigo=CODIGO_FONTE
+            url=cfg.url_publica.rstrip("/"),
+            instrucoes=INSTRUCOES,
+            codigo=CODIGO_FONTE,
+            fontes=FONTES.replace("# ", "## ", 1),
         )
 
     app.include_router(rotas)

@@ -25,6 +25,7 @@ from pauta import (
     roteiros,
     scripts,
     trabalho,
+    vigia,
 )
 from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import SemPermissao
@@ -49,6 +50,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         return {
             "usa_scripts": scripts.liberado(con, ator),
             "alertas": _alertas(con, ator),
+            "diario_parado": bool(diario.alertas(con)),
             "atencao": _atencao(con, ator),
             "carga": _carga(con, ator),
             "semana": _semana(con, ator),
@@ -56,7 +58,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 
 
 def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
-    r = [*copia.alertas(con), *diario.alertas(con), *protocolos.alertas(con, ator)]
+    r = [*copia.alertas(con), *diario.alertas(con), *vigia.alertas(con)]
+    r += protocolos.alertas(con, ator)
     r += [*roteiros.alertas(con), *ias.alertas(con, ator, todas=True)]
     r += arrumacao.alertas(con, ator)
     return r + (

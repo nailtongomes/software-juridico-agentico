@@ -28,6 +28,7 @@ from pauta import (
     roteiros,
     scripts,
     trabalho,
+    vigia,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
@@ -196,8 +197,16 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 f"({dizer_dia(n['campos']['ate_quando'])})"
                 for n in vencidos
             ]
+        do_diario: list[str] = []
         if ator.papel in diario.PAPEIS:
-            alertas = [*diario.alertas(con), *roteiros.alertas(con), *copia.alertas(con), *alertas]
+            do_diario = diario.alertas(con)
+            alertas = [
+                *do_diario,
+                *vigia.alertas(con),
+                *roteiros.alertas(con),
+                *copia.alertas(con),
+                *alertas,
+            ]
         alertas = [*protocolos.alertas(con, ator), *alertas]
         alertas += ias.alertas(con, ator)
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
@@ -223,6 +232,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "pedidos_que_fiz": pedidos_meus,
         "cobrindo": cobrindo,
         "alertas": alertas,
+        "diario_parado": bool(do_diario),
         "meus_casos": meus_casos,
     }
 

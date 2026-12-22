@@ -138,7 +138,7 @@ def test_conferir_diz_o_que_fazer(tmp_path):
 
     assert "não responde" in conferir(cfg, fora_do_ar)
     assert "não é o Pauta" in conferir(cfg, lambda _: httpx.Response(200))
-    assert "fora do Brasil" in conferir(cfg, cnj=403)
+    assert "computador do escritório lendo todo dia" in conferir(cfg, cnj=403)
     inseguro = cfg.model_copy(update={"url_publica": "http://pauta.exemplo"})
     assert "não usa HTTPS" in conferir(inseguro)
     local = cfg.model_copy(update={"url_publica": "http://localhost:8000"})
@@ -241,7 +241,7 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
     b, copias = esc.banco, tmp_path / "copias"
     cfg = Config(banco=b, url_publica="https://pauta.1-2-3-4.sslip.io")
     falta = {x.texto for x in conferencia.primeiro_dia(cfg) if x.situacao != "ok"}
-    assert len(falta) == 6 and "O endereço ainda é o provisório" in falta
+    assert len(falta) == 7 and "O endereço ainda é o provisório" in falta
     assert "Sem OAB: Ana Lima, Bruno Costa, Carla Dias" in falta
     with pytest.raises(Invalido):  # não há cópia para ensaiar
         copia.ensaiar(b, copias)
@@ -268,7 +268,9 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
         "conectados",
         lambda con: dict.fromkeys(x["id"] for x in con.execute("SELECT id FROM pessoa")),
     )
-    itens = conferencia.primeiro_dia(cfg.model_copy(update={"url_publica": "https://p.adv.br"}))
+    itens = conferencia.primeiro_dia(
+        cfg.model_copy(update={"url_publica": "https://p.adv.br", "aviso_url": "https://ntfy.sh/x"})
+    )
     assert {x.situacao for x in itens} == {"ok"}, conferencia.como_texto(itens)
 
     # um arquivo estragado na cópia não passa por ensaio bom

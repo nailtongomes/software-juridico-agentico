@@ -23,6 +23,7 @@ from pauta import (
     arrumacao,
     caderno,
     captura,
+    chamados,
     chegou,
     conexao,
     conferencia,
@@ -87,7 +88,12 @@ confirme com o ok da pessoa.
 controladoria).
 - "O que a gente fez da outra vez?" → `buscar` com `parecida_com`.
 - "Quando sair sentença, quero…" → `roteiros` (sócio ou controladoria).
-- O servidor não alcança o DJEN → `diario` acao="local": leia pelo computador da pessoa ou a guie.
+- Diário não lido → o CNJ recusa servidor de hospedagem: `diario` acao="local" lê pelo \
+computador da pessoa ou a guia. Resolva antes de seguir.
+- DJEN, DJE, Domicílio, DataJud, PDPJ, painel do tribunal → `tipos` "fontes" diz o que cada um \
+tem. Não achar não é não haver: diga onde procurou.
+- "Isto não funcionou" / "seria bom se o Pauta…" → `chamado`: rascunhe sem dado de cliente, mostre \
+e só envie com o ok.
 - "Sincroniza meu e-mail, agenda ou Drive" → se você tem acesso, olhe o período pedido, separe só \
 o que é do escritório, mostre a lista e, com o ok, `registrar`: reunião ou audiência é \
 compromisso; mensagem ou documento é chegada. Mande `id_externo` (o id na origem), que evita \
@@ -200,9 +206,11 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def tipos(
-        tipo: Annotated[str | None, Field(description="vazio lista todos")] = None,
+        tipo: Annotated[
+            str | None, Field(description="vazio: todos; fontes: DJEN, DJE, DataJud, PDPJ")
+        ] = None,
     ) -> str:
-        """Tipos de nota do caderno e os campos de cada um."""
+        """Tipos de nota e seus campos; fontes judiciais."""
         ator()
         try:
             return markdown.tipos(tipo)
@@ -277,8 +285,8 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             Field(description="só os que mudam; null remove"),
         ] = None,
         titulo: str | None = None,
-        corpo_md: Annotated[str | None, Field(description="substitui o texto inteiro")] = None,
-        acrescentar_ao_corpo: Annotated[str | None, Field(description="vai para o fim")] = None,
+        corpo_md: Annotated[str | None, Field(description="troca tudo")] = None,
+        acrescentar_ao_corpo: str | None = None,
     ) -> dict[str, Any]:
         """Altera campos, título ou texto de uma nota. Não muda campos de estado protegidos."""
         return await rodar(
@@ -350,11 +358,11 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def passar(
         item: str | None = None,
-        para: Annotated[str | None, Field(description="quem recebe")] = None,
-        quadro: Annotated[str, Field(description="como está hoje")] = "",
+        para: str | None = None,
+        quadro: str = "",
         pendencias: str = "",
         riscos: Annotated[str, Field(description="ou 'nenhum'")] = "",
-        proximos_passos: Annotated[str, Field(description="o que fazer primeiro")] = "",
+        proximos_passos: str = "",
         confirmar: Annotated[
             str | None, Field(description="id do rascunho, com o ok da pessoa")
         ] = None,
@@ -448,8 +456,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         padrao: Annotated[str, Field(description="vigiar: regex")] = "",
         exemplo: Annotated[str, Field(description="vigiar: trecho que ele acha")] = "",
     ) -> str:
-        """Publicações do DJEN: situação, busca, histórico de 5 anos, processos achados, leitura
-        por um computador no Brasil (local)."""
+        """Publicações do DJEN. local: ler pelo computador da pessoa; historico: 5 anos."""
         if acao == "buscar":
             return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
         if acao == "historico":
@@ -464,6 +471,23 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         if acao == "parar":
             return (await rodar(diario.parar, nome))["mensagem"]
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def chamado(
+        tipo: Literal["erro", "ideia"] = "erro",
+        titulo: str = "",
+        texto: str = "",
+        enviar: Annotated[str, Field(description="id do rascunho, com o ok da pessoa")] = "",
+    ) -> str:
+        """Erro ou ideia sobre o Pauta, para quem o mantém. É público: sem dado de cliente."""
+        casa = {"repo": cfg.chamados_repo, "escritorio": cfg.escritorio}
+        if enviar:
+            return markdown.chamado_enviado(
+                await rodar(chamados.enviar, enviar, token=cfg.chamados_token, **casa)
+            )
+        if titulo or texto:
+            return markdown.chamado(await rodar(chamados.abrir, tipo, titulo, texto, **casa))
+        return markdown.chamados(await rodar(chamados.listar))
 
     @mcp.tool(name="roteiros", annotations=ESCRITA, output_schema=None)
     async def dos_roteiros(
@@ -494,7 +518,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         mapa: dict[str, str] | None = None,
         ajustes: dict[str, Any] | None = None,
         tabela: Annotated[str, Field(description="CSV do print ou página")] = "",
-        sistema: Annotated[str, Field(description="de onde veio")] = "",
+        sistema: str = "",
     ) -> str:
         """Traz dados de outro sistema. `ver` explica."""
         if acao == "trazer" and not tabela and sistema.strip().upper() == "DJEN":
@@ -522,8 +546,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         para_que: str = "",
         mudou: str = "",
     ) -> str:
-        """Scripts no computador da pessoa: atualizar processos pelo CNJ, conferir. Ofereça
-        quando um trabalho se repete."""
+        """Scripts no computador da pessoa. Ofereça quando um trabalho se repete."""
         if acao == "ler":
             return markdown.script(await rodar(scripts.obter, nome))
         if acao == "rodar":
@@ -547,9 +570,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         trocar: Annotated[
             dict[str, Any] | None, Field(description='{"caso.area": {"atual": "certo"}}')
         ] = None,
-        diferentes: Annotated[
-            list[list[str]] | None, Field(description="pares que não são o mesmo")
-        ] = None,
+        diferentes: list[list[str]] | None = None,
         confirmar: Annotated[str, Field(description="id, com o ok da pessoa")] = "",
         desfazer: Annotated[str, Field(description="id")] = "",
     ) -> str:
@@ -688,8 +709,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             ],
             Field(
                 description="caixa: o que espera a pessoa (não encaminhar); chegou: publicações e "
-                "avulsos; trabalho: arquivos de um prazo ou tarefa; envio_documentos: para o "
-                "cliente; equipe: convites (sócio); calendario: a agenda no celular"
+                "avulsos; envio_documentos: do cliente; equipe: convites (sócio)"
             ),
         ],
         pessoa: Annotated[str | None, Field(description="agenda: 'escritorio' ou alguém")] = None,
