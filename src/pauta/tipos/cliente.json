@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cliente",
+  "description": "Cliente do escritório (pessoa física ou jurídica).",
+  "x-prefixo": "cli",
+  "x-titulo": "{nome}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "nome completo ou razão social"
+    },
+    "tipo_pessoa": {
+      "type": "string",
+      "enum": [
+        "fisica",
+        "juridica"
+      ],
+      "description": "pessoa física ou jurídica"
+    },
+    "cpf_cnpj": {
+      "type": "string",
+      "pattern": "^\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}$|^\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}$",
+      "description": "CPF ou CNPJ"
+    },
+    "email": {
+      "type": "string",
+      "description": "e-mail"
+    },
+    "telefone": {
+      "type": "string",
+      "description": "telefone"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "pessoa do escritório que cuida do relacionamento"
+    },
+    "lead_origem": {
+      "type": "string",
+      "x-ref": "lead",
+      "description": "lead que virou este cliente"
+    }
+  },
+  "required": [
+    "nome"
+  ]
+}

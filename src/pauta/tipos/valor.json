@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "valor",
+  "description": "Valor que o processo pode render ou custar ao escritório ou ao cliente (não é o financeiro do escritório).",
+  "x-prefixo": "val",
+  "x-titulo": "{descricao}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "descricao": {
+      "type": "string",
+      "description": "descrição"
+    },
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso, se não houver processo"
+    },
+    "natureza": {
+      "type": "string",
+      "enum": [
+        "honorario_contratual",
+        "honorario_exito",
+        "honorario_sucumbencial",
+        "custas",
+        "deposito",
+        "condenacao",
+        "alvara",
+        "rpv",
+        "precatorio",
+        "outro"
+      ],
+      "description": "natureza"
+    },
+    "recebe": {
+      "type": "string",
+      "enum": [
+        "escritorio",
+        "cliente",
+        "parte_contraria",
+        "terceiro"
+      ],
+      "description": "quem recebe"
+    },
+    "paga": {
+      "type": "string",
+      "enum": [
+        "escritorio",
+        "cliente",
+        "parte_contraria",
+        "terceiro"
+      ],
+      "description": "quem paga"
+    },
+    "valor": {
+      "type": "number",
+      "minimum": 0,
+      "description": "valor em reais"
+    },
+    "percentual": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "percentual, se for de êxito"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "previsto",
+        "devido",
+        "pago",
+        "perdido"
+      ],
+      "description": "situação",
+      "default": "previsto"
+    },
+    "data_prevista": {
+      "type": "string",
+      "format": "date",
+      "description": "data prevista"
+    }
+  },
+  "required": [
+    "descricao",
+    "natureza"
+  ]
+}

@@ -1,0 +1,63 @@
+"""Aplicativo: API em /v1, MCP em /mcp, guia da IA em /llms.txt."""
+
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+
+from pauta import __version__, db
+from pauta.api import rotas
+from pauta.config import Config, config
+from pauta.erros import ErroPauta
+from pauta.servidor_mcp import INSTRUCOES, criar_mcp
+from pauta.web import montar_estatico, rotas_web
+
+LLMS_TXT = """# Pauta
+
+> Caderno compartilhado do escritório de advocacia, operado pela IA de cada pessoa.
+
+## Como conectar
+- MCP (Streamable HTTP): {url}/mcp
+- Cabeçalho: Authorization: Bearer <token da pessoa> (o sócio gera com `pauta token criar`)
+- API HTTP: {url}/v1 (documentação em {url}/docs)
+
+## Como trabalhar
+{instrucoes}
+"""
+
+
+def criar_app(cfg: Config | None = None) -> FastAPI:
+    cfg = cfg or config()
+    banco = Path(cfg.banco)
+    db.migrar(banco)
+    mcp_app = criar_mcp(banco, cfg).http_app(path="/mcp", stateless_http=True)
+
+    app = FastAPI(
+        title="Pauta",
+        version=__version__,
+        description="Caderno compartilhado do escritório, operado pela IA de cada pessoa.",
+        lifespan=mcp_app.lifespan,
+    )
+    app.state.banco = banco
+
+    @app.exception_handler(ErroPauta)
+    async def _erro(_: Request, erro: ErroPauta) -> JSONResponse:
+        return JSONResponse(erro.como_dict(), status_code=erro.status_http)
+
+    @app.get("/saude")
+    def saude() -> dict[str, str]:
+        return {"situacao": "ok", "versao": __version__}
+
+    @app.get("/llms.txt", response_class=PlainTextResponse)
+    def llms() -> str:
+        return LLMS_TXT.format(url=cfg.url_publica.rstrip("/"), instrucoes=INSTRUCOES)
+
+    app.include_router(rotas)
+    app.include_router(rotas_web(cfg))
+    montar_estatico(app)
+    app.mount("/", mcp_app)
+    return app
+
+
+def app() -> FastAPI:  # para `uvicorn pauta.main:app --factory`
+    return criar_app()

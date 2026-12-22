@@ -1,0 +1,304 @@
+"""Gera as capturas de tela e o site de acompanhamento (GitHub Pages).
+
+    uv run --group telas python scripts/telas.py              # PNGs em docs/telas
+    uv run --group telas python scripts/telas.py --site site  # e o site estático em ./site
+
+Sobe um escritório fictício num banco temporário, com o dia fixo (PAUTA_HOJE), gera os links
+como a IA faria e fotografa as telas num celular emulado (iPhone 13). O site leva as fotos e as
+telas em modo demonstração (arrastar funciona, nada é gravado).
+"""
+
+import argparse
+import contextlib
+import html
+import os
+import shutil
+import socket
+import sys
+import tempfile
+import threading
+import time
+from datetime import date
+from pathlib import Path
+
+DIA_FIXO = "2026-03-10"  # uma terça: as fotos só mudam quando a tela muda
+os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
+
+import uvicorn  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+from pauta import contexto, demonstracao, markdown, views, web  # noqa: E402
+from pauta.config import Config  # noqa: E402
+from pauta.main import criar_app  # noqa: E402
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+@contextlib.contextmanager
+def servidor(cfg: Config):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        porta = s.getsockname()[1]
+    srv = uvicorn.Server(
+        uvicorn.Config(criar_app(cfg), host="127.0.0.1", port=porta, log_level="warning")
+    )
+    t = threading.Thread(target=srv.run, daemon=True)
+    t.start()
+    limite = time.time() + 15
+    while not srv.started:
+        if time.time() > limite:
+            raise RuntimeError("servidor não subiu")
+        time.sleep(0.05)
+    try:
+        yield f"http://127.0.0.1:{porta}"
+    finally:
+        srv.should_exit = True
+        t.join(timeout=10)
+
+
+PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{estatico}/pauta.css"><title>{titulo}</title>
+<style>
+.balao {{ background:#fff; border:1px solid var(--linha); border-radius:16px; padding:12px 14px;
+  margin:10px 0; font-size:14px; }}
+.balao.eu {{ background:var(--marca); color:#fff; margin-left:48px; border:0; }}
+.balao.ferramenta {{ background:#eef3f1; font-family:ui-monospace,monospace; font-size:12px;
+  white-space:pre-wrap; max-height:none; }}
+.rotulo {{ font-size:11px; color:var(--suave); text-transform:uppercase; letter-spacing:.05em; }}
+</style></head><body>
+<header class="topo"><h1>{titulo}</h1><div class="sub">{sub}</div></header>
+<div class="pagina">{corpo}</div></body></html>"""
+
+
+def pagina_conversa(estatico: str, pedido: str, ferramenta: str, saida: str, sub: str) -> str:
+    corpo = (
+        f'<div class="balao eu">{html.escape(pedido)}</div>'
+        f'<div class="rotulo">a IA chama o Pauta: {html.escape(ferramenta)}</div>'
+        f'<div class="balao ferramenta">{html.escape(saida)}</div>'
+        '<p class="pe">Isto é o que o Pauta devolve à IA. A IA escreve a resposta final '
+        "em linguagem simples a partir daqui.</p>"
+    )
+    return PAGINA_TEXTO.format(estatico=estatico, titulo="Agente de IA", sub=sub, corpo=corpo)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--telas", default=str(RAIZ / "docs" / "telas"))
+    ap.add_argument("--site", default=None, help="pasta do site estático (GitHub Pages)")
+    args = ap.parse_args()
+    destino = Path(args.telas)
+    destino.mkdir(parents=True, exist_ok=True)
+
+    tmp = Path(tempfile.mkdtemp(prefix="pauta-telas-"))
+    cfg = Config(
+        banco=tmp / "pauta.db",
+        arquivos=tmp / "arquivos",
+        escritorio="Lima & Costa Advogados",
+        url_publica="http://localhost",
+    )
+    from pauta import db
+
+    db.migrar(cfg.banco)
+    gente, _ = demonstracao.criar_equipe(cfg.banco)
+    dados = demonstracao.popular(cfg.banco, gente)
+    ana, bruno, eva = gente["ana"], gente["bruno"], gente["eva"]
+    fies = dados["casos"]["fies"]["id"]
+
+    link_escritorio = views.gerar(cfg.banco, ana, "agenda", {"pessoa": "escritorio"})["caminho"]
+    link_bruno = views.gerar(cfg.banco, bruno, "agenda", {"pessoa": "eu"})["caminho"]
+    link_envio = views.gerar(
+        cfg.banco,
+        eva,
+        "envio_documentos",
+        {"caso": fies, "pedido": "Precisamos do contrato do FIES e dos boletos de 2025."},
+        validade_horas=24 * 7,
+    )["caminho"]
+    ctx_cliente = markdown.contexto(contexto.contexto(cfg.banco, bruno, fies, para="cliente"))
+
+    fotos: list[tuple[str, str]] = []
+
+    with servidor(cfg) as base, sync_playwright() as pw:
+        navegador = pw.chromium.launch()
+        celular = pw.devices["iPhone 13"]
+
+        def nova_pagina(modo: str | None = None):
+            ctx = navegador.new_context(**celular, locale="pt-BR")
+            if modo:
+                ctx.add_init_script(f"localStorage.setItem('pauta-modo', '{modo}')")
+            return ctx, ctx.new_page()
+
+        def foto(pagina, nome: str, legenda: str, inteira: bool = False) -> None:
+            pagina.wait_for_timeout(250)
+            pagina.screenshot(path=str(destino / f"{nome}.png"), full_page=inteira)
+            fotos.append((nome, legenda))
+            print(f"  {nome}.png — {legenda}")
+
+        ctx, p = nova_pagina("semana")
+        p.goto(base + link_escritorio)
+        foto(
+            p,
+            "01-agenda-socia-semana",
+            "Sócia: semana do escritório inteiro, com filtro por pessoa",
+        )
+        ctx.close()
+
+        ctx, p = nova_pagina("dia")
+        p.goto(base + link_bruno)
+        foto(p, "02-agenda-advogado-dia", "Advogado: o dia, com prazo fatal e data interna no topo")
+        p.locator(".dia.sel .cartao").first.click()
+        p.wait_for_selector("#folha.aberta")
+        foto(p, "03-agenda-opcoes", "Toque no compromisso: empurrar, remarcar, transferir, copiar")
+        p.locator("[data-acao=transferir]").click()
+        foto(p, "04-agenda-transferir", "Transferir para outro advogado com um toque")
+        p.locator("[data-acao=fechar]").click()
+        p.locator(".dia.sel .cartao").first.click()
+        p.locator("[data-acao=amanha]").click()
+        p.wait_for_selector("#aviso", state="visible")
+        foto(
+            p, "05-agenda-empurrado", "Empurrado para amanhã: salvo e registrado na linha do tempo"
+        )
+        ctx.close()
+
+        ctx, p = nova_pagina()
+        p.goto(base + link_envio)
+        foto(
+            p, "06-envio-documentos", "Cliente: link para subir documentos direto para a pasta dele"
+        )
+        p.fill("#nome", "João Batista")
+        amostras = tmp / "amostras"
+        amostras.mkdir()
+        (amostras / "contrato-fies.pdf").write_bytes(b"%PDF-1.4 demo")
+        (amostras / "boleto-janeiro.jpg").write_bytes(b"\xff\xd8\xff demo")
+        p.set_input_files("#arquivos", [str(x) for x in sorted(amostras.iterdir())])
+        p.fill("#recado", "Segue o contrato e o boleto de janeiro.")
+        foto(p, "07-envio-preenchido", "Fotos e PDFs escolhidos no celular")
+        p.locator("#enviar").click()
+        p.wait_for_selector(".ok")
+        foto(p, "08-envio-recebido", "Recebido: vira documento + tarefa de conferência (R-82)")
+        ctx.close()
+
+        conversa = tmp / "conversa.html"
+        conversa.write_text(
+            pagina_conversa(
+                base + "/estatico",
+                "O João do FIES mandou mensagem perguntando como está o processo dele. "
+                "Me dá um resumo para eu responder.",
+                'contexto_do_caso(id, para="cliente")',
+                ctx_cliente,
+                "Resumo para o cliente, vindo da base de conhecimento",
+            ),
+            encoding="utf-8",
+        )
+        ctx, p = nova_pagina()
+        p.goto(conversa.as_uri())
+        foto(
+            p,
+            "09-ia-resumo-para-cliente",
+            "IA: resumo do caso para o cliente, sem dado interno",
+            True,
+        )
+        ctx.close()
+        navegador.close()
+
+    if args.site:
+        montar_site(Path(args.site), destino, fotos, cfg, gente)
+    shutil.rmtree(tmp, ignore_errors=True)
+    return 0
+
+
+def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
+    """Galeria + telas em modo demonstração, tudo estático."""
+    if site.exists():
+        shutil.rmtree(site)
+    (site / "telas").mkdir(parents=True)
+    (site / "demo").mkdir()
+    shutil.copytree(web.PASTA_ESTATICA, site / "estatico")
+    for nome, _ in fotos:
+        shutil.copy(telas / f"{nome}.png", site / "telas" / f"{nome}.png")
+
+    # telas vivas em modo demonstração (sem servidor)
+    demo_db = Path(tempfile.mkdtemp()) / "demo.db"
+    from pauta import db
+
+    db.migrar(demo_db)
+    g, _ = demonstracao.criar_equipe(demo_db)
+    d = demonstracao.popular(demo_db, g)
+    rotas = {"escritorio": "agenda-escritorio.html"}
+    for p in g.values():
+        if p.papel in ("socio", "advogado"):
+            rotas[p.pessoa_id] = f"agenda-{p.nome.split()[0].lower()}.html"
+    for alvo, arquivo in rotas.items():
+        (site / "demo" / arquivo).write_text(
+            web.renderizar_agenda(
+                demo_db,
+                g["ana"],
+                cfg.escritorio,
+                base="#",
+                pessoa=alvo,
+                estatico="../estatico",
+                demo=True,
+                links=rotas,
+            ),
+            encoding="utf-8",
+        )
+    (site / "demo" / "envio.html").write_text(
+        web.renderizar_envio(
+            {
+                "titulo": d["casos"]["fies"]["titulo"],
+                "pedido": "Precisamos do contrato do FIES e dos boletos de 2025.",
+            },
+            "Eva Rocha",
+            cfg.escritorio,
+            "#",
+            f"{DIA_FIXO}T23:59:00+00:00",
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
+    cartoes = "\n".join(
+        f'<figure><a href="telas/{n}.png"><img src="telas/{n}.png" alt="{html.escape(leg)}" '
+        f'loading="lazy"></a><figcaption>{html.escape(leg)}</figcaption></figure>'
+        for n, leg in fotos
+    )
+    (site / "index.html").write_text(
+        INDEX.format(
+            cartoes=cartoes,
+            gerado=date.today().strftime("%d/%m/%Y"),
+            commit=os.environ.get("GITHUB_SHA", "")[:7] or "local",
+        ),
+        encoding="utf-8",
+    )
+    (site / ".nojekyll").write_text("")
+    print(f"site em {site}")
+
+
+INDEX = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Pauta — acompanhamento</title>
+<link rel="stylesheet" href="estatico/pauta.css">
+<style>
+.pagina {{ max-width: 1100px; }}
+.grade {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; }}
+figure {{ margin:0; background:#fff; border:1px solid var(--linha); border-radius:16px;
+  padding:10px; }}
+figure img {{ width:100%; border-radius:10px; display:block; border:1px solid var(--linha); }}
+figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
+.vivas a {{ display:inline-block; margin:4px 8px 4px 0; }}
+</style></head><body>
+<header class="topo"><h1>Pauta — o que já dá para ver</h1>
+<div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
+<div class="pagina">
+<div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
+<a href="demo/agenda-escritorio.html">Agenda do escritório</a>
+<a href="demo/agenda-bruno.html">Agenda do Bruno</a>
+<a href="demo/envio.html">Envio de documentos pelo cliente</a></div>
+<h2>Telas</h2>
+<div class="grade">{cartoes}</div>
+<p class="pe">As fotos são tiradas por <code>scripts/telas.py</code> num iPhone 13 emulado.</p>
+</div></body></html>"""
+
+
+if __name__ == "__main__":
+    sys.exit(main())

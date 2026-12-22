@@ -1,0 +1,105 @@
+"""API HTTP (/v1) para integrações e telas. Mesmas regras do MCP: chama o caderno."""
+
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Header, Request
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
+
+from pauta import caderno, markdown, pessoas
+from pauta.acesso import Ator
+
+
+def _banco(request: Request) -> Path:
+    return request.app.state.banco
+
+
+def ator_api(request: Request, authorization: Annotated[str | None, Header()] = None) -> Ator:
+    token = None
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+    return pessoas.autenticar(_banco(request), token, "api")
+
+
+Banco = Annotated[Path, Depends(_banco)]
+Quem = Annotated[Ator, Depends(ator_api)]
+
+
+class NovaNota(BaseModel):
+    tipo: str
+    campos: dict[str, Any] = Field(default_factory=dict)
+    titulo: str | None = None
+    corpo_md: str = ""
+    visibilidade: str = "escritorio"
+
+
+class Alteracao(BaseModel):
+    versao: int
+    campos: dict[str, Any] | None = None
+    titulo: str | None = None
+    corpo_md: str | None = None
+    acrescentar_ao_corpo: str | None = None
+
+
+class NovoVinculo(BaseModel):
+    origem: str
+    destino: str
+    rotulo: str = "relacionado"
+
+
+rotas = APIRouter(prefix="/v1")
+
+
+@rotas.get("/eu")
+def eu(banco: Banco, quem: Quem) -> dict[str, Any]:
+    return caderno.onde_estamos(banco, quem)
+
+
+@rotas.get("/equipe")
+def equipe(banco: Banco, quem: Quem) -> list[dict[str, Any]]:
+    return caderno.equipe(banco, quem)
+
+
+@rotas.get("/tipos", response_class=PlainTextResponse)
+def tipos(quem: Quem, tipo: str | None = None) -> str:
+    return markdown.tipos(tipo)
+
+
+@rotas.get("/notas")
+def buscar(
+    banco: Banco,
+    quem: Quem,
+    texto: str | None = None,
+    tipo: str | None = None,
+    caso: str | None = None,
+    limite: int = 20,
+    pagina: int = 1,
+) -> dict[str, Any]:
+    return caderno.buscar(
+        banco, quem, texto=texto, tipo=tipo, caso=caso, limite=limite, pagina=pagina
+    )
+
+
+@rotas.get("/notas/{nota_id}")
+def ler(banco: Banco, quem: Quem, nota_id: str, formato: str = "json") -> Any:
+    dados = caderno.ler(banco, quem, nota_id)
+    if formato == "md":
+        return PlainTextResponse(markdown.nota(dados))
+    dados.pop("_nomes", None)
+    return dados
+
+
+@rotas.post("/notas", status_code=201)
+def registrar(banco: Banco, quem: Quem, nova: NovaNota) -> dict[str, Any]:
+    return caderno.registrar(banco, quem, **nova.model_dump())
+
+
+@rotas.patch("/notas/{nota_id}")
+def atualizar(banco: Banco, quem: Quem, nota_id: str, alt: Alteracao) -> dict[str, Any]:
+    return caderno.atualizar(banco, quem, nota_id, **alt.model_dump())
+
+
+@rotas.post("/vinculos", status_code=201)
+def vincular(banco: Banco, quem: Quem, v: NovoVinculo) -> dict[str, Any]:
+    return caderno.vincular(banco, quem, v.origem, v.destino, v.rotulo)

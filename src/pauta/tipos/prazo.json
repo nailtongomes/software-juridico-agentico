@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prazo",
+  "description": "Prazo processual. Tem data fatal e interna, dupla conferência e fechamento com evidência (R-01 a R-07).",
+  "x-prefixo": "prz",
+  "x-titulo": "Prazo: {descricao}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "descricao": {
+      "type": "string",
+      "description": "o que precisa ser feito (ex.: contestação)"
+    },
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo do prazo"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "advogado responsável (R-06)"
+    },
+    "data_fatal": {
+      "type": "string",
+      "format": "date",
+      "description": "data fatal"
+    },
+    "data_interna": {
+      "type": "string",
+      "format": "date",
+      "description": "data interna, para revisão (R-02)"
+    },
+    "publicacao": {
+      "type": "string",
+      "x-ref": "publicacao",
+      "description": "publicação de origem"
+    },
+    "memoria_calculo": {
+      "type": "string",
+      "description": "como a data foi contada (R-07)"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "cadastrado",
+        "conferido",
+        "em_elaboracao",
+        "minuta_em_revisao",
+        "cumprido",
+        "dispensado",
+        "perdido"
+      ],
+      "description": "situação (R-01)"
+    }
+  },
+  "required": [
+    "descricao",
+    "processo",
+    "responsavel",
+    "data_fatal"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "cadastrado",
+      "ferramenta": "conferir_prazo / cumprir_prazo",
+      "regra": "R-01, R-03, R-05"
+    },
+    "responsavel": {
+      "inicial": null,
+      "ferramenta": "passar",
+      "regra": "R-88"
+    }
+  }
+}

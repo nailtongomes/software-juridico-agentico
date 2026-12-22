@@ -1,1 +1,115 @@
-# software-juridico-agentico
+# Pauta (codinome)
+
+Motor de conhecimento do escritório de advocacia, operado pela IA de cada advogado via MCP.
+É pequeno, roda numa VPS, atende até 10 pessoas e funciona com a IA que cada uma já usa
+(Claude, ChatGPT ou outra com MCP).
+
+- Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
+- Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)
+- Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
+- Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
+
+## Estado: semana 2 do núcleo
+
+| Pronto | Ainda não |
+|---|---|
+| Notas tipadas (17 tipos em JSON Schema), vínculos, histórico, proveniência por campo | caixa de entrada, pedidos, passagem de bastão (semana 3) |
+| Equipe com 6 papéis, token por pessoa, escopo total ou leitura | ciclo do prazo: `conferir_prazo`, `cumprir_prazo`, `.ics` (semana 4) |
+| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | triagem de publicações, "Meu painel" fixo (semana 5) |
+| Estados protegidos (R-92), agenda com dono (R-30, R-96) | conhecimento extraído, `quem_sabe` (semana 3) |
+| `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | Google Drive / OneDrive na porta de arquivos (semana 8) |
+| **Agenda no celular**: dia e semana, arrastar, empurrar, transferir, copiar | extensões, portas (semanas 6 a 8) |
+| **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
+| Links de view com validade e revogação (R-98) | |
+| Fotos de tela automáticas + site no GitHub Pages | |
+
+### Como fica no dia a dia
+
+| A pessoa diz à IA | A IA chama | Resultado |
+|---|---|---|
+| "Me manda a agenda do escritório" | `gerar_view(modelo="agenda", pessoa="escritorio")` | link para abrir no celular |
+| "O João quer saber como está o caso" | `contexto_do_caso(id, para="cliente")` | resumo sem dado interno |
+| "Manda um link pro João subir os documentos" | `gerar_view(modelo="envio_documentos", cliente_ou_caso=id)` | link de 7 dias para o cliente |
+| "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=...)` | remarcado, com evento |
+
+Telas em [`docs/telas/`](docs/telas). Para gerar de novo:
+
+```bash
+uv run --group telas python scripts/telas.py --site site
+```
+
+## Rodar no computador
+
+Requer [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+```
+
+```bash
+uv run pauta demo
+```
+
+O `demo` cria um escritório fictício (sócia, dois advogados, controladoria, secretaria e
+estagiário) e mostra um token para cada pessoa. Guarde os tokens: eles não aparecem de novo.
+
+```bash
+uv run pauta servir
+```
+
+O MCP fica em `http://localhost:8000/mcp`, a API em `/v1` (documentação em `/docs`) e o guia
+da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com `PAUTA_BANCO`).
+
+## Conectar a IA
+
+Qualquer cliente MCP com Streamable HTTP e cabeçalho de autorização. No Claude Code:
+
+```bash
+claude mcp add --transport http pauta http://localhost:8000/mcp --header "Authorization: Bearer <token da pessoa>"
+```
+
+Depois, é só conversar: "onde estamos?", "cadastra o cliente João da Silva e abre o caso da
+revisional do FIES comigo como responsável", "o que temos sobre prescrição?".
+
+## Equipe e tokens
+
+```bash
+uv run pauta pessoa criar --nome "Ana Lima" --papel socio --email ana@escritorio.adv.br
+```
+
+```bash
+uv run pauta token criar --pessoa pes_xxxxxxxx --nome "Claude da Ana"
+```
+
+```bash
+uv run pauta token revogar --prefixo pauta_AbCdEf
+```
+
+Papéis: `socio`, `advogado`, `controladoria`, `secretaria`, `estagiario`, `agente`. Um token
+com `--escopo leitura` só consulta.
+
+## Na VPS
+
+```bash
+cp .env.example .env
+```
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose exec pauta pauta pessoa criar --nome "Ana Lima" --papel socio
+```
+
+Exponha a porta 8000 só por HTTPS (Caddy ou Cloudflare Tunnel). O banco fica no volume `dados`.
+
+## Testes
+
+```bash
+uv run pytest -q
+```
+
+```bash
+uv run ruff check src tests
+```

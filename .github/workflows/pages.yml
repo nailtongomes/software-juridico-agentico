@@ -1,0 +1,47 @@
+name: telas
+
+# Gera as capturas de tela (iPhone emulado) e publica o site de acompanhamento.
+# Em qualquer branch: as fotos ficam como artefato da execução ("telas").
+# Na main: além disso, publica no GitHub Pages (ative em Settings → Pages → GitHub Actions).
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: telas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --group telas
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run python scripts/telas.py --telas site-telas --site site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telas
+          path: site-telas
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    needs: gerar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

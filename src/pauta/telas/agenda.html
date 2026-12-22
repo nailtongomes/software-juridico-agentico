@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda · {{ agenda.dono_nome }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Agenda · {{ agenda.dono_nome }}</h1>
+  <div class="sub">{{ escritorio }} · {{ periodo }}</div>
+  <nav class="navega">
+    <a href="{{ link_semana_anterior }}" aria-label="Semana anterior">‹</a>
+    <a href="{{ link_hoje }}">Hoje</a>
+    <a href="{{ link_semana_seguinte }}" aria-label="Próxima semana">›</a>
+    <div class="modo" role="tablist">
+      <button type="button" data-modo="dia">Dia</button>
+      <button type="button" data-modo="semana">Semana</button>
+    </div>
+  </nav>
+</header>
+
+{% if filtros %}
+<nav class="pessoas">
+  {% for f in filtros %}<a href="{{ f.link }}" class="{{ 'ativo' if f.ativo }}">{{ f.rotulo }}</a>{% endfor %}
+</nav>
+{% endif %}
+
+<div class="faixa" id="faixa">
+  {% for d in agenda.dias %}
+  <div class="chip-dia {{ 'hoje' if d.hoje }}" data-data="{{ d.data }}">
+    {{ d.rotulo.split(',')[0][:3] }}<b>{{ d.data[8:10] }}</b>
+    {% if d.compromissos|length + d.prazos|length %}<span class="qtd">{{ d.compromissos|length + d.prazos|length }}</span>{% endif %}
+    <div class="alvo lista-dia" data-data="{{ d.data }}"></div>
+  </div>
+  {% endfor %}
+</div>
+<p class="dica">Segure e arraste para reorganizar. Solte num dia acima para empurrar. Toque para mais opções.</p>
+
+<main class="dias" id="dias">
+  {% for d in agenda.dias %}
+  <section class="dia {{ 'hoje' if d.hoje }} {{ 'fds' if d.fim_de_semana }}" data-data="{{ d.data }}">
+    <h2><span>{{ d.rotulo }}{% if d.hoje %} · hoje{% endif %}</span><span>{{ d.compromissos|length }}</span></h2>
+    {% for p in d.prazos %}
+    <div class="prazo {{ p.marca }}"><b>{{ 'Prazo fatal' if p.marca == 'fatal' else 'Data interna' }}</b>
+      {{ p.o_que }}{% if p.processo %} · {{ p.processo }}{% endif %}{% if not agenda.dono %} · {{ p.responsavel }}{% endif %}</div>
+    {% endfor %}
+    <div class="lista {{ 'vazia' if not d.compromissos }}" data-data="{{ d.data }}">
+      {% for c in d.compromissos %}
+      <article class="cartao {{ '' if c.pode_mover else 'travado' }}" data-id="{{ c.id }}"
+        data-mover="{{ 1 if c.pode_mover else 0 }}" data-titulo="{{ c.o_que }}" data-hora="{{ c.hora }}"
+        data-data="{{ c.data }}" data-dono="{{ c.dono }}" data-texto="{{ c.texto }}" data-resumo="{{ c.resumo }}">
+        <div class="hora">{{ c.hora }}</div>
+        <div class="corpo">
+          <div class="titulo"><span class="tag tipo-{{ c.tipo }}">{{ c.tipo_rotulo }}</span>{{ c.o_que }}</div>
+          <div class="meta">{{ [c.local, c.caso or c.processo]|select|join(" · ") }}</div>
+        </div>
+        {% if not agenda.dono %}<div class="av" title="{{ c.dono_nome }}">{{ c.dono_iniciais }}</div>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+</main>
+
+<div class="fundo-folha" id="fundo"></div>
+<section class="folha" id="folha" aria-modal="true" role="dialog">
+  <h3 id="f-titulo"></h3>
+  <div class="meta" id="f-meta"></div>
+  <div class="acoes" id="f-acoes">
+    <button class="botao" data-acao="amanha">Empurrar para amanhã</button>
+    <button class="botao" data-acao="semana">Empurrar uma semana</button>
+    <div class="linha-hora"><input type="datetime-local" id="f-quando"><button class="botao" style="width:auto" data-acao="remarcar">Mudar</button></div>
+    <button class="botao" data-acao="transferir">Transferir para outro advogado…</button>
+    <div class="equipe" id="f-equipe" hidden>
+      {% for p in agenda.equipe %}<button class="botao" data-acao="para" data-pessoa="{{ p.id }}">{{ p.nome }}</button>{% endfor %}
+    </div>
+    <button class="botao" data-acao="copiar">Copiar texto para enviar</button>
+    <button class="botao primario" data-acao="fechar">Fechar</button>
+  </div>
+</section>
+<div class="aviso" id="aviso" role="status"></div>
+
+<script>
+  window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, podeMover: {{ 'true' if pode_mover else 'false' }} };
+</script>
+<script src="{{ estatico }}/sortable.min.js"></script>
+<script src="{{ estatico }}/agenda.js"></script>
+{% endblock %}

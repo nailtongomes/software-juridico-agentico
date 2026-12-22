@@ -1,0 +1,133 @@
+"""Links das views: a IA gera, a pessoa (ou o cliente) abre no navegador do celular.
+
+O link é uma chave de acesso (R-98): aleatório, guardado como hash, com validade, revogável e
+preso ao modelo. As ações feitas pelo link valem em nome de quem o gerou, com as permissões
+dela, e ficam registradas com a via "link".
+"""
+
+import hashlib
+import json
+import secrets
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from pauta import db
+from pauta.acesso import Ator, exigir_escrita
+from pauta.caderno import nota_visivel
+from pauta.erros import Invalido, NaoEncontrado, SemPermissao
+from pauta.relogio import agora
+
+MODELOS = {
+    "agenda": "/v/{token}",
+    "envio_documentos": "/enviar/{token}",
+}
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def gerar(
+    banco: Path,
+    ator: Ator,
+    modelo: str,
+    parametros: dict[str, Any] | None = None,
+    validade_horas: int = 24,
+    max_usos: int | None = None,
+    url_publica: str = "",
+) -> dict[str, Any]:
+    if modelo not in MODELOS:
+        raise Invalido(f"Não existe a view '{modelo}'.", f"Views: {', '.join(MODELOS)}.")
+    parametros = dict(parametros or {})
+    if modelo == "envio_documentos":
+        if ator.escopo != "total":
+            raise SemPermissao("Conexão só de leitura não gera link de envio.")
+        exigir_escrita(ator, "documento")
+        alvo = parametros.pop("caso", None) or parametros.pop("cliente", None)
+        if not alvo:
+            raise Invalido(
+                "O link de envio precisa de um `cliente` ou de um `caso`.",
+                "Busque o cliente ou o caso e passe o id.",
+            )
+        with db.leitura(banco) as con:
+            nota = nota_visivel(con, ator, alvo)
+            if nota["tipo"] not in ("cliente", "caso"):
+                raise Invalido(f"{alvo} não é cliente nem caso.")
+            if nota["tipo"] == "caso":
+                parametros["caso"] = alvo
+                parametros["cliente"] = json.loads(nota["campos_json"]).get("cliente")
+            else:
+                parametros["cliente"] = alvo
+            parametros["titulo"] = nota["titulo"]
+    validade_horas = max(1, min(int(validade_horas), 24 * 30))
+    token = secrets.token_urlsafe(24)
+    expira = datetime.now(UTC) + timedelta(hours=validade_horas)
+    with db.transacao(banco) as con:
+        con.execute(
+            "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
+            "expira_em, max_usos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                _hash(token),
+                token[:8],
+                modelo,
+                ator.pessoa_id,
+                ator.escopo,
+                json.dumps(parametros, ensure_ascii=False),
+                agora(),
+                expira.isoformat(timespec="seconds"),
+                max_usos,
+            ),
+        )
+    caminho = MODELOS[modelo].format(token=token)
+    return {
+        "modelo": modelo,
+        "url": url_publica.rstrip("/") + caminho,
+        "caminho": caminho,
+        "expira_em": expira.isoformat(timespec="seconds"),
+        "prefixo": token[:8],
+    }
+
+
+def abrir(banco: Path, token: str, modelo: str) -> tuple[Ator, dict[str, Any]]:
+    """Confere o link e devolve quem o gerou (como ator, via 'link') e os parâmetros."""
+    with db.leitura(banco) as con:
+        linha = con.execute(
+            "SELECT l.*, p.nome, p.papel, p.ativo FROM link l JOIN pessoa p ON p.id = l.pessoa_id "
+            "WHERE l.hash = ? AND l.modelo = ?",
+            (_hash(token), modelo),
+        ).fetchone()
+    invalido = NaoEncontrado(
+        "Este link não vale mais (expirou, foi revogado ou nunca existiu).",
+        "Peça um link novo a quem enviou.",
+    )
+    if not linha or linha["revogado_em"] or not linha["ativo"]:
+        raise invalido
+    if datetime.fromisoformat(linha["expira_em"]) < datetime.now(UTC):
+        raise invalido
+    if linha["max_usos"] is not None and linha["usos"] >= linha["max_usos"]:
+        raise invalido
+    ator = Ator(linha["pessoa_id"], linha["nome"], linha["papel"], linha["escopo"], "link")
+    return ator, json.loads(linha["parametros"])
+
+
+def contar_uso(banco: Path, token: str) -> None:
+    with db.transacao(banco) as con:
+        con.execute("UPDATE link SET usos = usos + 1 WHERE hash = ?", (_hash(token),))
+
+
+def revogar(banco: Path, ator: Ator, prefixo: str) -> int:
+    with db.transacao(banco) as con:
+        filtro = "" if ator.papel == "socio" else "AND pessoa_id = :eu"
+        cur = con.execute(
+            f"UPDATE link SET revogado_em = :agora WHERE prefixo = :p AND revogado_em IS NULL "
+            f"{filtro}",
+            {"agora": agora(), "p": prefixo, "eu": ator.pessoa_id},
+        )
+        return cur.rowcount
+
+
+def expira_em(banco: Path, token: str) -> str:
+    with db.leitura(banco) as con:
+        linha = con.execute("SELECT expira_em FROM link WHERE hash = ?", (_hash(token),)).fetchone()
+    return linha["expira_em"] if linha else agora()

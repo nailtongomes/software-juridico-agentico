@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pedido",
+  "description": "Pedido entre colegas: o quê, para quem, até quando. Termina com resposta (R-87).",
+  "x-prefixo": "ped",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "description": "o que se pede"
+    },
+    "para": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "a quem se pede"
+    },
+    "ate_quando": {
+      "type": "string",
+      "format": "date",
+      "description": "até quando"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso relacionado"
+    },
+    "resposta": {
+      "type": "string",
+      "description": "resposta de quem recebeu"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "aberto",
+        "aceito",
+        "atendido",
+        "recusado",
+        "cancelado"
+      ],
+      "description": "situação"
+    }
+  },
+  "required": [
+    "o_que",
+    "para"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "aberto",
+      "ferramenta": "responder_pedido",
+      "regra": "R-87"
+    }
+  }
+}
