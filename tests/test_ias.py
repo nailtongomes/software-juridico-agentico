@@ -1,0 +1,406 @@
+"""IAs que trabalham: acesso mínimo, fila, roteiros e precedentes da casa (R-134 a R-140)."""
+
+from datetime import timedelta
+
+import pytest
+from conftest import Escritorio
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
+from test_mcp import servir
+
+from pauta import (
+    caderno,
+    chegou,
+    conexao,
+    convites,
+    db,
+    documentos,
+    escritorio,
+    precedentes,
+    roteiros,
+    trabalho,
+)
+from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from pauta.relogio import hoje
+
+NUMERO = "0801234-56.2025.8.20.0001"
+SENTENCA = (
+    f"Processo {NUMERO}. SENTENÇA. Ante o exposto, JULGO IMPROCEDENTE o pedido de indenização "
+    "por danos morais decorrentes de negativação indevida, com resolução do mérito."
+)
+PADRAO = r"julgo (improcedente|parcialmente)"
+OUTRO = {"titulo": "Outro caso", "responsavel": "Bruno", "controlador": "Dora"}
+INSTRUCOES = "Análise do recurso e mensagem ao cliente, com estes dois títulos."
+
+
+@pytest.fixture
+def guarda(tmp_path) -> documentos.GuardaLocal:
+    return documentos.GuardaLocal(tmp_path / "documentos")
+
+
+def ia(esc: Escritorio, **campos) -> dict:
+    dados = {"nome": esc.robo.nome, "papel": "ia", **campos}
+    return escritorio.montar_equipe(esc.banco, esc.ana, [dados], confirmar=True)["ias"][0]
+
+
+def roteiro(esc: Escritorio, quem: str | None = "Agente do Escritório", **mais) -> dict:
+    return roteiros.salvar(
+        esc.banco,
+        esc.dora,
+        mais.pop("nome", "Sentença desfavorável"),
+        mais.pop("padrao", PADRAO),
+        INSTRUCOES,
+        quem,
+        confirmar=mais.pop("confirmar", True),
+        **mais,
+    )
+
+
+def publicar(esc: Escritorio, teor: str = SENTENCA, dias: int = 0, quem=None) -> dict:
+    dia = (hoje() - timedelta(days=dias)).isoformat()
+    return chegou.registrar_publicacao(esc.banco, quem or esc.dora, {"teor": teor, "data": dia})
+
+
+def tarefas(esc: Escritorio, quem=None) -> list[dict]:
+    return conexao.onde_estamos(esc.banco, quem or esc.robo)["minhas_tarefas"]
+
+
+def dar_tarefa(esc: Escritorio, caso: str, o_que: str = "Minutar") -> dict:
+    return caderno.registrar(
+        esc.banco, esc.bruno, "tarefa", {"o_que": o_que, "quem": esc.robo.pessoa_id, "caso": caso}
+    )
+
+
+# ---------------------------------------------------------------- o critério da semana
+
+
+async def test_cenario_b_do_comeco_ao_fim(esc: Escritorio):
+    """A controladora cria o roteiro, a sentença chega, a IA faz e o advogado aprova."""
+    _, caso, _ = esc.caso_completo()
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["dora"]) as dora:
+            pedido = {
+                "acao": "salvar",
+                "nome": "Sentença desfavorável",
+                "padrao": PADRAO,
+                "instrucoes": INSTRUCOES,
+                "quem": "Agente do Escritório",
+            }
+            ensaio = (await dora.call_tool("roteiros", pedido)).content[0].text
+            assert "Nada foi gravado" in ensaio
+            await dora.call_tool("roteiros", {**pedido, "confirmar": True})
+            r = await dora.call_tool(
+                "registrar",
+                {"tipo": "publicacao", "campos": {"teor": SENTENCA, "data": hoje().isoformat()}},
+            )
+            assert "pedido a Agente do Escritório" in r.content[0].text
+            assert "Usado 1 vez" in (await dora.call_tool("roteiros", {})).content[0].text
+
+        # o prazo do recurso continua por fora: a publicação ainda espera uma pessoa
+        assert len(conexao.onde_estamos(esc.banco, esc.dora)["chegou"]) == 1
+
+        async with Client(url, auth=esc.tokens["robo"]) as robo:
+            caixa = (await robo.call_tool("onde_estamos", {})).content[0].text
+            assert "trabalha sozinha" in caixa and "Bruno Costa" in caixa
+            tarefa = tarefas(esc)[0]["id"]
+            assert tarefa in caixa
+            pego = (await robo.call_tool("pegar_trabalho", {"id": tarefa})).content[0].text
+            assert INSTRUCOES in pego and "JULGO IMPROCEDENTE" in pego
+            await robo.call_tool(
+                "entregar",
+                {"id": tarefa, "texto": "# Análise do recurso\n\n# Mensagem ao cliente\n\nOi."},
+            )
+            assert tarefas(esc) == []  # espera uma pessoa: não é mais fila
+
+    conferir = conexao.onde_estamos(esc.banco, esc.bruno)["para_conferir"]
+    assert len(conferir) == 1
+    feito = trabalho.conferir(esc.banco, esc.bruno, conferir[0]["id"], True)
+    assert "quem envia é uma pessoa" in feito["mensagem"]
+    with pytest.raises(NaoEncontrado):  # aprovou, o acesso ao caso acabou
+        caderno.ler(esc.banco, esc.robo, caso["id"])
+
+
+# ---------------------------------------------------------------- cadastro (R-134)
+
+
+def test_ia_tem_quem_responda_por_ela(esc: Escritorio):
+    novo = {"nome": "Triadora", "papel": "ia", "faz": "Organiza o que chega"}
+    with pytest.raises(Invalido, match="Quem responde"):
+        ia(esc, **novo)
+    for quem in ("Caio", "Agente do Escritório"):
+        with pytest.raises(Invalido, match="não pode responder"):
+            ia(esc, **novo, responsavel=quem)
+    with pytest.raises(Invalido, match="chamada"):
+        ia(esc, nome="Bruno Costa", responsavel="Ana", faz="x")
+    with pytest.raises(SemPermissao):
+        escritorio.montar_equipe(esc.banco, esc.bruno, [{**novo, "responsavel": "Bruno"}], True)
+    assert ia(esc, **novo, responsavel="Bruno")["situacao"] == "nova"
+    assert ia(esc, **novo, responsavel="Bruno")["situacao"] == "igual"
+
+
+def test_ensaia_ia_junto_com_quem_responde_por_ela(esc: Escritorio):
+    equipe = [
+        {"nome": "Gil Souza", "papel": "advogado"},
+        {"nome": "Triadora", "papel": "ia", "responsavel": "Gil Souza", "faz": "Organiza"},
+    ]
+    r = escritorio.montar_equipe(esc.banco, esc.ana, equipe)
+    assert r["ias"][0]["responsavel"] == "Gil Souza" and not r["confirmado"]
+    escritorio.montar_equipe(esc.banco, esc.ana, equipe, confirmar=True)
+    nomes = {p["nome"]: p for p in convites.equipe(esc.banco, esc.ana)}
+    assert nomes["Triadora"]["ia"]["responsavel"] == "Gil Souza"
+
+
+def test_ia_sem_responsavel_nao_recebe_trabalho(esc: Escritorio):
+    _, caso, _ = esc.caso_completo()
+    with db.transacao(esc.banco) as con:
+        con.execute("DELETE FROM ia")
+    with pytest.raises(Invalido, match="Ninguém responde"):
+        dar_tarefa(esc, caso["id"])
+    with pytest.raises(Invalido, match="Ninguém responde"):
+        convites.convidar(esc.banco, esc.ana, esc.robo.pessoa_id)
+
+
+def test_convite_da_ia_vai_a_quem_responde_e_cai_junto(esc: Escritorio):
+    c = convites.convidar(esc.banco, esc.ana, esc.robo.pessoa_id)
+    assert "Oi, Bruno" in c["mensagem"] and "Agente do Escritório" in c["mensagem"]
+    r = convites.tirar_acesso(esc.banco, esc.ana, esc.bruno.pessoa_id)
+    assert "Agente do Escritório" in r["mensagem"]
+    with db.leitura(esc.banco) as con:
+        vivos = con.execute(
+            "SELECT count(*) AS n FROM token WHERE pessoa_id = ? AND revogado_em IS NULL",
+            (esc.robo.pessoa_id,),
+        ).fetchone()
+    assert vivos["n"] == 0
+
+
+# ---------------------------------------------------------------- acesso mínimo (R-135)
+
+
+def test_ia_so_ve_os_casos_das_tarefas_abertas(esc: Escritorio, guarda):
+    cliente, caso, processo = esc.caso_completo()
+    outro = caderno.registrar(
+        esc.banco,
+        esc.bruno,
+        "caso",
+        {**OUTRO, "cliente": cliente["id"]},
+    )
+    for nota in (cliente, caso, processo, outro):
+        with pytest.raises(NaoEncontrado):
+            caderno.ler(esc.banco, esc.robo, nota["id"])
+    assert caderno.buscar(esc.banco, esc.robo, tipo="caso")["itens"] == []
+
+    t = dar_tarefa(esc, caso["id"])
+    for nota in (cliente, caso, processo):
+        assert caderno.ler(esc.banco, esc.robo, nota["id"])
+    with pytest.raises(NaoEncontrado):
+        caderno.ler(esc.banco, esc.robo, outro["id"])
+
+    r = trabalho.entregar(esc.banco, esc.robo, guarda, t["id"], texto="Minuta.")
+    trabalho.conferir(esc.banco, esc.bruno, r["id"], True)
+    for nota in (cliente, caso, processo):
+        with pytest.raises(NaoEncontrado):
+            caderno.ler(esc.banco, esc.robo, nota["id"])
+
+
+def test_ia_nao_amplia_o_proprio_acesso(esc: Escritorio, guarda):
+    cliente, caso, _ = esc.caso_completo()
+    outro = caderno.registrar(
+        esc.banco,
+        esc.bruno,
+        "caso",
+        {**OUTRO, "cliente": cliente["id"]},
+    )
+    ia(esc, triagem=True)  # com a triagem ela conhece os casos, o que facilitaria o desvio
+    t = dar_tarefa(esc, caso["id"])
+    eu = {"o_que": "x", "quem": esc.robo.pessoa_id, "caso": outro["id"]}
+    with pytest.raises(SemPermissao, match="a si mesma"):
+        caderno.registrar(esc.banco, esc.robo, "tarefa", eu)
+    with pytest.raises(SemPermissao, match="próprias tarefas"):
+        caderno.atualizar(esc.banco, esc.robo, t["id"], 1, {"caso": outro["id"]})
+    r = trabalho.entregar(esc.banco, esc.robo, guarda, t["id"], texto="Minuta.")
+    trabalho.conferir(esc.banco, esc.bruno, r["id"], True)
+    versao = caderno.ler(esc.banco, esc.robo, t["id"])["versao"]
+    with pytest.raises(SemPermissao, match="próprias tarefas"):
+        caderno.atualizar(esc.banco, esc.robo, t["id"], versao, {"situacao": "fazendo"})
+
+
+def test_ia_nunca_entra_em_caso_sigiloso(esc: Escritorio):
+    _, caso, _ = esc.caso_completo(sigiloso=True)
+    with pytest.raises(Invalido, match="não enxergaria"):
+        dar_tarefa(esc, caso["id"])
+    roteiro(esc)
+    publicar(esc, quem=esc.bruno)
+    # o pedido não se perde: fica com quem responde pelo caso
+    assert tarefas(esc) == [] and len(tarefas(esc, esc.bruno)) == 1
+
+
+# ---------------------------------------------------------------- fila (R-136)
+
+
+def test_tarefa_volta_a_fila_quando_respondem(esc: Escritorio):
+    _, caso, _ = esc.caso_completo()
+    t = dar_tarefa(esc, caso["id"])
+    trabalho.pegar(esc.banco, esc.robo, t["id"])
+    caderno.registrar(
+        esc.banco,
+        esc.robo,
+        "comentario",
+        {"sobre": t["id"]},
+        corpo_md="@Bruno Costa falta o contrato.",
+    )
+    versao = caderno.ler(esc.banco, esc.robo, t["id"])["versao"]
+    caderno.atualizar(esc.banco, esc.robo, t["id"], versao, {"situacao": "aguardando"})
+    assert tarefas(esc) == []
+    assert any(
+        x["motivo"] == "mencao" for x in conexao.onde_estamos(esc.banco, esc.bruno)["novidades"]
+    )
+    caderno.registrar(
+        esc.banco, esc.bruno, "comentario", {"sobre": t["id"]}, corpo_md="Anexei agora."
+    )
+    assert [x["id"] for x in tarefas(esc)] == [t["id"]]
+
+
+def test_avisa_quando_a_ia_para(esc: Escritorio, monkeypatch):
+    def avisos_de(quem):
+        return [a for a in conexao.onde_estamos(esc.banco, quem)["alertas"] if "A IA " in a]
+
+    _, caso, _ = esc.caso_completo()
+    dar_tarefa(esc, caso["id"])
+    assert avisos_de(esc.bruno) == []  # acabou de receber
+    monkeypatch.setenv("PAUTA_HOJE", (hoje() + timedelta(days=3)).isoformat())
+    assert "1 tarefa na fila" in avisos_de(esc.bruno)[0]
+    assert avisos_de(esc.carla) == []
+
+
+# ---------------------------------------------------------------- roteiros (R-137 a R-139)
+
+
+def test_roteiro_ensaia_antes_e_recusa_o_que_nao_serve(esc: Escritorio):
+    esc.caso_completo()
+    publicar(esc)
+    publicar(esc, f"Processo {NUMERO}. Intime-se para réplica.")
+    ensaio = roteiro(esc, confirmar=False)
+    assert (ensaio["olhadas"], ensaio["pegaria"]) == (2, 1)
+    assert roteiros.listar(esc.banco, esc.dora)["roteiros"] == []
+    for ruim in ("(", ".*", ""):
+        with pytest.raises(Invalido):
+            roteiro(esc, padrao=ruim)
+    with pytest.raises(Invalido, match="pessoa"):
+        roteiro(esc, quem_confere=esc.robo.pessoa_id)
+    with pytest.raises(SemPermissao):
+        roteiros.salvar(esc.banco, esc.bruno, "x", "y", "z")
+    with pytest.raises(SemPermissao):
+        roteiros.listar(esc.banco, esc.robo)
+    # criar depois não pede nada sobre o que já tinha chegado
+    roteiro(esc)
+    assert tarefas(esc) == []
+
+
+def test_roteiro_dispara_uma_vez_e_para_quando_pausado(esc: Escritorio):
+    esc.caso_completo()
+    roteiro(esc)
+    publicar(esc)
+    with pytest.raises(Conflito):
+        publicar(esc)
+    assert len(tarefas(esc)) == 1
+    publicar(esc, SENTENCA + " Custas pelo autor.", dias=40)  # carga antiga não vira trabalho
+    assert len(tarefas(esc)) == 1
+    roteiros.ligar(esc.banco, esc.dora, "Sentença desfavorável", False)
+    publicar(esc, SENTENCA + " Publique-se.")
+    assert len(tarefas(esc)) == 1
+    roteiros.ligar(esc.banco, esc.dora, "Sentença desfavorável", True)
+    publicar(esc, SENTENCA + " Registre-se.")
+    assert len(tarefas(esc)) == 2
+
+
+def test_roteiro_sem_acento_e_sem_quem_vai_ao_responsavel(esc: Escritorio):
+    esc.caso_completo()
+    roteiro(esc, None, padrao="sentenca", quem_confere="Dora")
+    publicar(esc)
+    assert len(tarefas(esc, esc.bruno)) == 1
+
+
+def test_roteiro_espera_a_publicacao_ganhar_caso(esc: Escritorio):
+    _, caso, processo = esc.caso_completo()
+    roteiro(esc)
+    r = publicar(esc, "SENTENÇA sem número. Julgo improcedente o pedido.")
+    assert tarefas(esc) == []
+    chegou.triar(esc.banco, esc.dora, r["id"], "ciencia", {"processo": processo["id"]}, "Ciente.")
+    assert len(tarefas(esc)) == 1
+
+
+def test_roteiro_com_defeito_nao_impede_a_publicacao(esc: Escritorio, monkeypatch):
+    esc.caso_completo()
+    roteiro(esc)
+
+    def quebra(*_):
+        raise RuntimeError("defeito")
+
+    monkeypatch.setattr(roteiros, "_pedir", quebra)
+    r = publicar(esc)
+    assert any("não rodou" in a for a in r["alertas"])
+    assert caderno.ler(esc.banco, esc.dora, r["id"])
+    assert any("deixou de pedir" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
+
+
+def test_roteiro_amplo_demais_para_e_avisa(esc: Escritorio, monkeypatch):
+    monkeypatch.setattr(roteiros, "MAX_POR_DIA", 2)
+    esc.caso_completo()
+    roteiro(esc)
+    for i in range(3):
+        publicar(esc, f"{SENTENCA} Evento {i}.")
+    assert len(tarefas(esc)) == 2
+    assert any("mais específico" in a for a in conexao.onde_estamos(esc.banco, esc.ana)["alertas"])
+
+
+# ---------------------------------------------------------------- parecidas (R-140)
+
+
+def test_parecidas_mostram_no_que_deu(esc: Escritorio, guarda):
+    _, _, processo = esc.caso_completo()
+    antiga = publicar(esc, dias=20)
+    prazo = chegou.triar(
+        esc.banco,
+        esc.dora,
+        antiga["id"],
+        "prazo",
+        {
+            "descricao": "Apelação",
+            "data_fatal": (hoje() + timedelta(days=5)).isoformat(),
+            "processo": processo["id"],
+        },
+    )
+    trabalho.entregar(
+        esc.banco,
+        esc.bruno,
+        guarda,
+        prazo["id"],
+        comprovante=True,
+        link="https://pje.exemplo.jus.br/1",
+        protocolado_em=(hoje() - timedelta(days=11)).isoformat(),
+    )
+    publicar(esc, f"Processo {NUMERO}. Designada audiência de conciliação para março.", dias=5)
+    nova = publicar(esc, SENTENCA + " Sem custas.")
+    r = precedentes.parecidas(esc.banco, esc.carla, nova["id"])
+    assert [x["id"] for x in r["itens"]] == [antiga["id"]]
+    assert r["itens"][0]["virou"] == "prazo de Apelação" and r["itens"][0]["levou"] == 9
+    with pytest.raises(Invalido):
+        precedentes.parecidas(esc.banco, esc.ana, processo["id"])
+
+
+def test_parecidas_respeitam_o_sigilo(esc: Escritorio):
+    _, _, processo = esc.caso_completo(sigiloso=True)
+    antiga = publicar(esc, dias=20, quem=esc.bruno)
+    chegou.triar(esc.banco, esc.bruno, antiga["id"], "ciencia", {}, "Cliente não quis recorrer.")
+    nova = publicar(esc, SENTENCA.replace(NUMERO, "0809999-11.2025.8.20.0001"))
+    assert precedentes.parecidas(esc.banco, esc.carla, nova["id"])["itens"] == []
+    itens = precedentes.parecidas(esc.banco, esc.ana, nova["id"])["itens"]
+    assert itens[0]["virou"] == "só ciência"
+
+
+async def test_ferramentas_novas_respeitam_o_papel(esc: Escritorio):
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as bruno:
+            assert "roteiros" not in {f.name for f in await bruno.list_tools()}
+            with pytest.raises(ToolError, match="controladoria"):
+                await bruno.call_tool("roteiros", {})

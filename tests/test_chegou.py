@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from pauta import caderno, chegou, conexao, db, documentos, fio, trabalho, views
+from pauta import caderno, chegou, conexao, db, documentos, escritorio, fio, trabalho, views
 from pauta.config import Config
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.main import criar_app
@@ -253,6 +253,11 @@ def test_avulso_vira_tarefa_e_guarda_o_fio(esc: Escritorio, guarda):
 def test_ia_do_escritorio_so_sugere(esc: Escritorio, guarda):
     _, caso, _ = esc.caso_completo()
     r = chegou.guardar(esc.banco, esc.eva, guarda, "Boleto do João")
+    with pytest.raises(NaoEncontrado):  # sem a triagem ligada, não vê o que chega
+        chegou.triar(esc.banco, esc.robo, r["id"], "guardar", {}, "Chute.")
+    ia = {"nome": esc.robo.nome, "papel": "ia", "triagem": True}
+    escritorio.montar_equipe(esc.banco, esc.ana, [ia], confirmar=True)
+    assert [x["id"] for x in conexao.onde_estamos(esc.banco, esc.robo)["chegou"]] == [r["id"]]
     chegou.triar(
         esc.banco, esc.robo, r["id"], "guardar", {"caso": caso["id"]}, "O nome bate com o cliente."
     )

@@ -22,6 +22,7 @@ FERRAMENTAS = {
     "montar_escritorio",
     "diario",
     "importar",
+    "roteiros",
     "triar",
     "contar_prazo",
     "pegar_trabalho",
@@ -208,7 +209,7 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
 
 async def test_mcp_enxuto(esc: Escritorio, url: str):
     """A lista de ferramentas entra em toda conversa: tem teto. E texto não vai duplicado."""
-    for quem, teto in (("bruno", 10_000), ("ana", 11_500)):
+    for quem, teto in (("bruno", 10_000), ("ana", 12_000)):
         async with Client(url, auth=esc.tokens[quem]) as cliente:
             # o que o modelo lê: nome, descrição e parâmetros
             tamanho = sum(
@@ -230,6 +231,7 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "alertas",
             "dias",
             "id_externo",
+            "parecida_com",
         }
         assert citadas <= FERRAMENTAS
 

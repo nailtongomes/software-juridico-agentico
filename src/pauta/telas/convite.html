@@ -2,13 +2,14 @@
 {% block titulo %}Seu acesso · {{ escritorio }}{% endblock %}
 {% block corpo %}
 <header class="topo">
-  <h1>Olá, {{ nome }}</h1>
+  <h1>{{ "Ligar a IA " ~ nome if ia else "Olá, " ~ nome }}</h1>
   <div class="sub">{{ escritorio }}{% if por %} · convite de {{ por }}{% endif %}</div>
 </header>
 <main class="caixa-entrada">
   <section class="item">
     <h3>O que é</h3>
-    <p>O Pauta é o caderno do escritório. Você conversa com a sua IA de sempre, e ela lê e anota aqui.</p>
+    {% if ia %}<p>Esta IA trabalha sozinha: olha a fila dela no Pauta, faz e entrega para uma pessoa conferir. Ligue-a em um programa separado da sua IA do dia a dia, para uma não usar o acesso da outra.</p>
+    {% else %}<p>O Pauta é o caderno do escritório. Você conversa com a sua IA de sempre, e ela lê e anota aqui.</p>{% endif %}
     <p class="meta">{{ papel.nome }}{% if leitura %} · só leitura{% endif %}. {{ papel.pode }}</p>
   </section>
 
@@ -51,7 +52,8 @@
 
   <section class="item">
     <h3>4. Experimente</h3>
-    <p>Comece uma conversa nova e diga:</p>
+    {% if ia %}<p>Uma vez na mão, para ver funcionar. Depois, crie nesse programa uma tarefa agendada, de hora em hora ou duas vezes ao dia, com este pedido. O Pauta não acorda a IA: sem o agendamento, ela não trabalha.</p>
+    {% else %}<p>Comece uma conversa nova e diga:</p>{% endif %}
     <ul class="frases">{% for f in papel.frases %}<li>“{{ f }}”</li>{% endfor %}</ul>
   </section>
 </main>

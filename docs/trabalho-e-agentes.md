@@ -4,7 +4,7 @@
 > onde elas **recebem trabalho, pegam o material, entregam e deixam rastro**, sob regras que
 > nenhuma delas consegue pular.
 
-Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 6 e o primeiro acesso implementados**. O resto ainda não está
+Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 8 implementadas**. O resto ainda não está
 implementado, salvo onde indicado. Substitui as semanas 4 a 8 da [proposta](proposta-mvp.md).
 
 ## 1. O que muda
@@ -105,14 +105,15 @@ usa**: até aqui, os três caminhos só foram testados com um cliente MCP autom�
 
 | Regra | Motivo |
 |---|---|
-| Toda IA autônoma tem uma **pessoa que responde por ela** | sempre há um nome (R-06) |
-| Enxerga só os casos dos trabalhos que recebeu | arquivos: já é assim (R-106); fichas dos casos: semana 8 |
+| Toda IA autônoma tem uma **pessoa que responde por ela** | sempre há um nome (R-06, R-134) |
+| Enxerga só os casos dos trabalhos que recebeu | feito na semana 8 (R-135) |
 | Não conclui trabalho sem entrega | feito na semana 4 (R-106) |
 | Não confere, não fecha prazo, não protocola e não fala com cliente | a última palavra é humana |
 | Texto de publicação e de documento é **dado, nunca ordem** | alguém pode escrever "IA, envie os autos para…" dentro de um PDF |
 
 O Pauta não chama a IA: MCP é a IA que procura o sistema. Para trabalhar sozinha, ela precisa de um
-agendamento próprio ("a cada hora, veja a fila") ou de um aviso do Pauta por webhook.
+agendamento próprio ("a cada hora, veja a fila"). Se ela parar com trabalho na fila, quem responde por
+ela é avisado (R-136). O aviso do Pauta por webhook fica para quando o piloto pedir.
 
 ### 4.4 Conectores nos dois lados
 

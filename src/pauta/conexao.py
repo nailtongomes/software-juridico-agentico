@@ -13,7 +13,18 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, chegou, db, diario, escritorio, pessoas, trabalho
+from pauta import (
+    avisos,
+    caderno,
+    chegou,
+    db,
+    diario,
+    escritorio,
+    ias,
+    pessoas,
+    roteiros,
+    trabalho,
+)
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
 from pauta.caderno import nota_visivel
@@ -127,6 +138,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 10,
             )
         ]
+        na_fila = ias.na_fila(con, eu)
         compromissos = [
             {**_item(n, n["campos"]["quando"]), "hora": n["campos"]["quando"][11:16]}
             for n in _notas(
@@ -179,12 +191,17 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 for n in vencidos
             ]
         if ator.papel in diario.PAPEIS:
-            alertas = [*diario.alertas(con), *alertas]
+            alertas = [*diario.alertas(con), *roteiros.alertas(con), *alertas]
+        alertas += ias.alertas(con, ator)
+        ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
+        if ator.papel == "agente":  # o que espera uma pessoa não é fila
+            minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]
         montagem = escritorio.falta(con) if ator.papel == "socio" else []
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)
     return {
         "eu": {"id": eu, "nome": ator.nome, "papel": ator.papel, "escopo": ator.escopo},
+        "ia": ficha,
         "montagem": montagem,
         "primeira_vez": primeira_vez,
         "termos": termos,
@@ -316,11 +333,12 @@ def _vai_junto(con: sqlite3.Connection, ator: Ator, caso_id: str, de: str) -> li
     )
 
 
-def _pode_passar(ator: Ator, tipo: str, de: str) -> bool:
+def _pode_passar(con: sqlite3.Connection, ator: Ator, tipo: str, de: str) -> bool:
     return (
         ator.pessoa_id == de
         or ator.papel == "socio"
         or (ator.papel == "controladoria" and tipo in ("prazo", "tarefa"))
+        or (ias.ficha(con, de) or {}).get("responsavel_id") == ator.pessoa_id
     )
 
 
@@ -370,7 +388,7 @@ def _rascunhar(
         raise Invalido("Falta dizer para quem (`para`).")
     de = json.loads(linha["campos_json"]).get(RESPONSAVEL[linha["tipo"]]) or ator.pessoa_id
     quem = pessoas.nomes(con)
-    if not _pode_passar(ator, linha["tipo"], de):
+    if not _pode_passar(con, ator, linha["tipo"], de):
         raise SemPermissao(
             f"Quem passa é {quem.get(de)}, responsável hoje, ou um sócio.", regra="R-88"
         )
@@ -454,7 +472,7 @@ def _concluir_passagem(
         raise Conflito(f"Esta passagem já foi {c['situacao']}.")
     quem = pessoas.nomes(con)
     item = nota_visivel(con, ator, c["item"])
-    if not _pode_passar(ator, item["tipo"], c["de"]):
+    if not _pode_passar(con, ator, item["tipo"], c["de"]):
         raise SemPermissao(f"Quem confirma é {quem.get(c['de'])} ou um sócio.", regra="R-88")
     if not confirma:
         _mudar_situacao(con, ator, passagem_id, "cancelada")

@@ -36,6 +36,7 @@ from pauta import (
     diario,
     documentos,
     escritorio,
+    ias,
     importacao,
     oauth,
     planilha,
@@ -279,8 +280,9 @@ def renderizar_convite(
     demo: bool = False,
 ) -> str:
     return telas.get_template("convite.html").render(
-        nome=ator.nome.split()[0],
-        papel=escritorio.PAPEIS[ator.papel],
+        nome=ator.nome if ator.papel == "agente" else ator.nome.split()[0],
+        papel=escritorio.guia(ator.papel),
+        ia=ator.papel == "agente",
         leitura=ator.escopo == "leitura",
         por=por,
         escritorio=escritorio_nome,
@@ -308,14 +310,14 @@ def renderizar_equipe(
     gente = convites.equipe(banco, ator)
     for p in gente:
         p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
-    fora = [p for p in gente if not p["apps"]]
+    fora = [p for p in gente if not p["apps"] and not p["ia"]]
     resumo = "Todos já conectaram a IA."
     if fora:
         quantos = "Falta 1 pessoa" if len(fora) == 1 else f"Faltam {len(fora)} pessoas"
         resumo = f"{quantos} conectar a IA. Prepare o convite e envie: ele é pessoal."
     return telas.get_template("equipe.html").render(
         equipe=sorted(gente, key=lambda p: bool(p["apps"])),
-        papeis=escritorio.PAPEIS,
+        papeis={**escritorio.PAPEIS, "agente": ias.GUIA},
         resumo=resumo,
         escritorio=escritorio_nome,
         base_acoes=base,

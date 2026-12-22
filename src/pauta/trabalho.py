@@ -24,9 +24,11 @@ from pauta import (
     db,
     documentos,
     fio,
+    ias,
     leitura,
     minuta,
     pessoas,
+    roteiros,
     views,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -159,6 +161,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "tipo": "documento",
                 "titulo": x["titulo"],
                 "de": quem.get(x["dono_id"], ""),
+                "de_ia": ias.ficha(con, x["dono_id"]) is not None,
                 "trabalho": t["titulo"],
                 "trabalho_id": c["trabalho"],
                 "recado": c.get("mensagem"),
@@ -201,6 +204,12 @@ def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         linha, campos = _trabalho(con, ator, nota_id)
         _aberto(linha, campos)
         exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
+        if ator.papel == "agente" and not ias.ficha(con, ator.pessoa_id):
+            raise SemPermissao(
+                "Esta IA não tem uma pessoa que responda por ela.",
+                "Um sócio informa o responsável em `montar_escritorio`.",
+                regra="R-134",
+            )
         chave = EXECUTOR[linha["tipo"]]
         dono = campos.get(chave)
         nomes = pessoas.nomes(con)
@@ -371,9 +380,15 @@ def _escolher_revisor(
     if linha["tipo"] == "prazo":
         ordem = [campos["responsavel"], responsavel]
     elif ator.papel == "agente":  # peça de IA vai a quem responde pelo caso
-        ordem = [responsavel, linha["dono_id"]]
+        dela = ias.ficha(con, ator.pessoa_id)
+        ordem = [
+            roteiros.revisor(con, linha["id"]),
+            responsavel,
+            linha["dono_id"],
+            dela and dela["responsavel_id"],
+        ]
     else:
-        ordem = [linha["dono_id"], responsavel]
+        ordem = [roteiros.revisor(con, linha["id"]), linha["dono_id"], responsavel]
     revisor = next((x for x in ordem if serve(x)), None)
     if not revisor and ator.papel == "agente":
         raise Invalido("Falta dizer quem vai conferir.", "Informe `revisor`.", regra="R-106")
@@ -680,6 +695,9 @@ def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: s
         fim = "Aprovado. Falta protocolar e enviar o comprovante."
     else:
         fim = "Aprovado, e a tarefa está concluída."
+        autor = avisos.como_ator(con, doc["dono_id"])
+        if autor and autor.papel == "agente":
+            fim += " Se há mensagem para o cliente, quem envia é uma pessoa."
     return {"id": doc["id"], "trabalho": trabalho["id"], "situacao": situacao, "mensagem": fim}
 
 

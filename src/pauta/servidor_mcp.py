@@ -32,6 +32,8 @@ from pauta import (
     importacao,
     markdown,
     pessoas,
+    precedentes,
+    roteiros,
     trabalho,
     views,
 )
@@ -76,6 +78,8 @@ confirme com o ok da pessoa.
 `montar_escritorio` (só sócio).
 - "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `diario` (sócio ou \
 controladoria).
+- "O que a gente fez da outra vez?" → `buscar` com `parecida_com`.
+- "Quando sair sentença, quero…" → `roteiros` (sócio ou controladoria).
 - O servidor não alcança o DJEN → `diario` acao="local": leia pelo computador da pessoa ou a guie.
 - "Sincroniza meu e-mail, agenda ou Drive" → se você tem acesso, olhe o período pedido, separe só \
 o que é do escritório, mostre a lista e, com o ok, `registrar`: reunião ou audiência é \
@@ -117,6 +121,7 @@ SO_DE = {
     "importar": ("socio",),
     "montar_escritorio": ("socio",),
     "diario": diario.PAPEIS,
+    "roteiros": roteiros.PAPEIS,
 }
 
 
@@ -198,10 +203,15 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             dict[str, Any] | None,
             Field(description='ex.: {"situacao": "ativo"}'),
         ] = None,
+        parecida_com: Annotated[
+            str | None, Field(description="publicação: as iguais e no que deram")
+        ] = None,
         limite: int = 20,
         pagina: int = 1,
     ) -> str:
-        """Busca no caderno o que a pessoa pode ver: por texto, tipo, caso e campos."""
+        """Busca no que a pessoa pode ver: por texto, tipo, caso e campos."""
+        if parecida_com:
+            return markdown.parecidas(await rodar(precedentes.parecidas, parecida_com))
         resultado = await rodar(
             caderno.buscar,
             texto=texto,
@@ -393,7 +403,8 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def montar_escritorio(
         equipe: Annotated[
-            list[dict[str, Any]] | None, Field(description="nome, papel, email, oab")
+            list[dict[str, Any]] | None,
+            Field(description="nome, papel, email, oab; ia: responsavel, faz"),
         ] = None,
         confirmar: bool = False,
         pular: Annotated[str | None, Field(description="etapa")] = None,
@@ -436,6 +447,28 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         if acao == "parar":
             return (await rodar(diario.parar, nome))["mensagem"]
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
+
+    @mcp.tool(name="roteiros", annotations=ESCRITA, output_schema=None)
+    async def dos_roteiros(
+        acao: Literal["ver", "salvar", "pausar", "religar"] = "ver",
+        nome: str = "",
+        padrao: Annotated[str, Field(description="regex")] = "",
+        instrucoes: str = "",
+        quem: Annotated[str | None, Field(description="pessoa ou IA")] = None,
+        quem_confere: str | None = None,
+        dias: int = 2,
+        confirmar: bool = False,
+    ) -> str:
+        """Quando sair publicação assim, pedir isto a alguém. `ver` explica como criar."""
+        if acao == "salvar":
+            return markdown.ensaio_do_roteiro(
+                await rodar(
+                    roteiros.salvar, nome, padrao, instrucoes, quem, quem_confere, dias, confirmar
+                )
+            )
+        if acao != "ver":
+            return (await rodar(roteiros.ligar, nome, acao == "religar"))["mensagem"]
+        return markdown.roteiros(await rodar(roteiros.listar))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def importar(

@@ -78,7 +78,7 @@
     </article>
     {% endfor %}
     {% for c in d.para_conferir %}
-    <article class="item" data-id="{{ c.id }}" data-de="{{ c.de.split()[0] }}">
+    <article class="item" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}">
       {% if c.tipo == 'prazo' %}
       <div class="linha"><span>{{ c.de.split()[0] }} cadastrou um prazo</span></div>
       <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
@@ -87,7 +87,7 @@
       <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
       {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
       {% else %}
-      <div class="linha"><span>{{ c.de.split()[0] }} terminou. Confira</span></div>
+      <div class="linha"><span>{{ 'A IA ' ~ c.de ~ ' terminou. Confira antes de usar' if c.de_ia else c.de.split()[0] ~ ' terminou. Confira' }}</span></div>
       <h3>{{ c.trabalho|replace('Prazo: ', '') }}</h3>
       {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
       {% if c.recado %}<p>“{{ c.recado }}”</p>{% endif %}
@@ -101,7 +101,7 @@
       <form hidden>
         <label>O que está errado?<textarea rows="3" maxlength="2000"></textarea></label>
         <div class="escolhas">
-          <button class="botao forte" type="submit">Enviar para {{ c.de.split()[0] }}</button>
+          <button class="botao forte" type="submit">Enviar para {{ c.de if c.de_ia else c.de.split()[0] }}</button>
           <button class="botao" type="button" data-acao="voltar">Voltar</button>
         </div>
       </form>
