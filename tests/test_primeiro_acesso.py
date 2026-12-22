@@ -286,11 +286,12 @@ def test_o_que_falta_montar(esc: Escritorio):
     abertura = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.ana), "Lima")
     assert "em montagem" in abertura and "Primeira conversa" in abertura
     d = escritorio.situacao(esc.banco, esc.ana)
-    assert [e["pronta"] for e in d["etapas"]] == [True, False, False]
+    assert [e["pronta"] for e in d["etapas"]] == [True, False, False, False]
     conexao.registrar(
         esc.banco, esc.ana, "termo", campos={"termo": "push", "significa": "publicação do DJEN"}
     )
     escritorio.pular(esc.banco, esc.ana, "carteira")
+    escritorio.pular(esc.banco, esc.ana, "publicacoes")
     d = conexao.onde_estamos(esc.banco, esc.ana)
     assert d["montagem"] == [] and not d["primeira_vez"]
     # a palavra da casa chega à IA de todos; a montagem, só à do sócio

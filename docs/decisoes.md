@@ -199,3 +199,17 @@ devolve o que falta e como conduzir a conversa. Só pesa em quem está montando.
 
 **D-44 · Página salva é lida sem IA.** O leitor de .html acha a maior tabela, inclusive dentro de outra.
 Sem tabela, a saída é a IA transcrever o print (R-125).
+
+**D-45 · O coletor precisa estar no Brasil.** O CNJ recusa endereços de fora (403 do CloudFront,
+conferido em 22/12/2026). Por isso o serviço `diario` do compose tem de rodar numa VPS brasileira. Não
+contornamos a restrição.
+
+**D-46 · Caderno lido em fluxo, em processo separado, e descartado.** Medido com 60 mil comunicações
+inventadas: 16 s e 70 MB de memória. O caderno não é guardado: fica só o que é do escritório.
+
+**D-47 · RE2 para as buscas do escritório (BSD).** Tempo linear: um padrão ruim não trava a leitura do
+dia. O preço é não ter lookahead nem referência.
+
+**D-48 · Formato do DJEN confirmado por código, não pela API.** Daqui o CNJ não responde. Os campos vêm do
+que o Datalake e o rpa-worker já leem; a resposta do caderno (`url` do zip) ainda precisa ser conferida
+de uma máquina no Brasil, com `pauta diario`.

@@ -413,3 +413,21 @@ IA de todos passa a entender. Os 15 mais recentes vão na abertura da conversa.
 **R-125 · Print é informação a conferir.** O que a IA transcreve de print, foto ou página passa pela
 mesma área de espera das planilhas (R-115), com aviso. Se o dígito verificador do processo não bate, a
 linha fica de fora: provavelmente foi lida errado.
+
+## Publicações do DJEN (semana 7)
+
+**R-126 · O diário é lido todo dia, por dois caminhos.** Pela OAB de cada advogado, na consulta do CNJ, e
+pelo caderno do dia de cada tribunal da carteira, onde se procura por OAB, número de processo e as
+buscas do escritório. A mesma publicação entra uma vez. Tudo cai em “Chegou”, sem destino (R-10).
+Quem cuida é a controladoria ou um sócio.
+
+**R-127 · Diário não lido aparece.** Fonte que falhou, ou robô parado, vira alerta para a controladoria e
+os sócios, com o último dia lido e a orientação de conferir no site. O alerta só sai quando a leitura
+volta. Resposta em formato desconhecido também é falha: o que dá para ler entra, e o alerta fica.
+
+**R-128 · Busca do escritório traz o próprio teste.** Quem cria um padrão (regex) dá um exemplo que ele
+tem de achar. Padrão que não acha o exemplo, ou que acharia qualquer intimação, é recusado. Acima de 40
+achados num caderno, o excesso não entra e o aviso pede um padrão mais específico.
+
+**R-129 · A IA escreve a busca; quem roda é o sistema.** A leitura diária não usa IA: dá sempre o mesmo
+resultado e não custa nada por publicação. Cada publicação diz por que foi achada.

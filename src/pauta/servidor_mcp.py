@@ -25,6 +25,7 @@ from pauta import (
     conexao,
     contagem,
     contexto,
+    diario,
     documentos,
     escritorio,
     importacao,
@@ -72,6 +73,8 @@ confirme com o ok da pessoa.
 - "Link para o cliente mandar documentos" → `gerar_view` "envio_documentos".
 - "Me ajuda a montar o escritório" / "inclui a Maria na equipe" / "manda o convite do Bruno" → \
 `montar_escritorio` (só sócio).
+- "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `diario` (sócio ou \
+controladoria).
 - A pessoa usa uma palavra da casa que você não conhece → pergunte e guarde: `registrar` tipo termo.
 - "Trazer os dados do outro sistema" → `importar`. Proponha o que falta, explique os números em \
 português simples e só grave com o ok da pessoa.
@@ -104,7 +107,11 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
     return {**{k: v for k, v in esquema.items() if k not in fora}, "properties": campos}
 
 
-SO_SOCIO = {"importar", "montar_escritorio"}
+SO_DE = {
+    "importar": ("socio",),
+    "montar_escritorio": ("socio",),
+    "diario": diario.PAPEIS,
+}
 
 
 class ListaEnxuta(Middleware):
@@ -116,11 +123,11 @@ class ListaEnxuta(Middleware):
         self.ator = ator
 
     async def on_list_tools(self, context, call_next):
-        socio = (await anyio.to_thread.run_sync(self.ator)).papel == "socio"
+        papel = (await anyio.to_thread.run_sync(self.ator)).papel
         return [
             f.model_copy(update={"parameters": _enxugar(f.parameters)})
             for f in await call_next(context)
-            if socio or f.name not in SO_SOCIO
+            if papel in SO_DE.get(f.name, (papel,))
         ]
 
 
@@ -396,6 +403,23 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         if confirmar:
             link = (await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica))["url"]
         return markdown.equipe_montada(d, link)
+
+    @mcp.tool(name="diario", output_schema=None)
+    async def do_diario(
+        acao: Literal["ver", "buscar", "vigiar", "parar"] = "ver",
+        desde: Annotated[str | None, Field(description="buscar: AAAA-MM-DD")] = None,
+        nome: str = "",
+        padrao: Annotated[str, Field(description="vigiar: regex")] = "",
+        exemplo: Annotated[str, Field(description="vigiar: trecho que ele acha")] = "",
+    ) -> str:
+        """Publicações no DJEN: o que é lido todo dia, buscar agora pela OAB, vigiar um texto."""
+        if acao == "buscar":
+            return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+        if acao == "vigiar":
+            return (await rodar(diario.vigiar, nome, padrao, exemplo))["mensagem"]
+        if acao == "parar":
+            return (await rodar(diario.parar, nome))["mensagem"]
+        return markdown.diario(await rodar(diario.situacao, cfg.diario_tribunais))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def importar(

@@ -27,13 +27,19 @@ QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
 
 
 def registrar_publicacao(
-    banco: Path, ator: Ator, campos: dict[str, Any] | None = None, **dados: Any
+    banco: Path,
+    ator: Ator,
+    campos: dict[str, Any] | None = None,
+    numero: str = "",
+    **dados: Any,
 ) -> dict[str, Any]:
-    """Acha o processo pelo número no texto, recusa repetida e não deixa sigilosa sem dono."""
+    """Acha o processo pelo número no texto, recusa repetida e não deixa sigilosa sem dono.
+
+    `numero`: o processo que o próprio diário informa; vale mais que os citados no texto."""
     campos = {k: v for k, v in (campos or {}).items() if v is not None}
     alertas = []
     with db.transacao(banco) as con:
-        achado = None if campos.get("processo") else _processo_citado(con, campos)
+        achado = None if campos.get("processo") else _processo_citado(con, campos, numero)
         processo = campos.get("processo") or (achado["id"] if achado else None)
         if campos.get("disponibilizada_em") and not campos.get("data"):
             campos["data"] = _publicada_em(con, campos, processo)
@@ -91,8 +97,16 @@ def _recusar_repetida(
             raise Conflito(f"Esta publicação já foi registrada{qual}.", regra="R-110")
 
 
-def _processo_citado(con: sqlite3.Connection, campos: dict[str, Any]) -> sqlite3.Row | None:
+def _processo_citado(
+    con: sqlite3.Connection, campos: dict[str, Any], numero: str = ""
+) -> sqlite3.Row | None:
+    if numero and (certo := _com_numeros(con, {re.sub(r"\D", "", numero)})):
+        return certo
     citados = {re.sub(r"\D", "", n) for n in contagem.CNJ.findall(campos.get("teor", ""))}
+    return _com_numeros(con, citados)
+
+
+def _com_numeros(con: sqlite3.Connection, citados: set[str]) -> sqlite3.Row | None:
     if not citados:
         return None
     achados = [

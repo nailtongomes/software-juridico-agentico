@@ -70,6 +70,7 @@ ETAPAS = {
     "equipe": "Equipe: quem trabalha aí, o papel e a OAB de cada um, e quem controla os prazos",
     "termos": "Jeito da casa: como o escritório chama as coisas",
     "carteira": "Carteira: clientes, processos e prazos que já existem",
+    "publicacoes": "Publicações: o DJEN lido todo dia, pela OAB e pelos cadernos dos tribunais",
 }
 
 
@@ -236,6 +237,9 @@ def _situacao(con: sqlite3.Connection) -> dict[str, Any]:
             "SELECT count(*) AS n FROM nota WHERE tipo = ? AND arquivada = 0", (tipo,)
         ).fetchone()["n"]
 
+    lidas = con.execute(
+        "SELECT count(*) AS n FROM diario_fonte WHERE lida_em IS NOT NULL"
+    ).fetchone()["n"]
     termos, processos = quantos("termo"), quantos("processo")
     equipe = f"{len(gente)} na equipe"
     if fora:
@@ -244,6 +248,7 @@ def _situacao(con: sqlite3.Connection) -> dict[str, Any]:
         "equipe": (len(gente) > 1 and not fora, equipe),
         "termos": (termos > 0, f"{termos} guardados"),
         "carteira": (processos > 0, f"{processos} processos"),
+        "publicacoes": (lidas > 0, f"{lidas} fontes lidas"),
     }
     return {
         "etapas": [
@@ -276,7 +281,8 @@ def pular(banco: Path, ator: Ator, etapa: str) -> None:
 def primeira_vez(con: sqlite3.Connection, ator: Ator) -> bool:
     """A pessoa nunca fez nada além de conectar: a IA dá as boas-vindas."""
     return not con.execute(
-        "SELECT 1 FROM evento WHERE pessoa_id = ? AND acao != 'conectou a IA' LIMIT 1",
+        "SELECT 1 FROM evento WHERE pessoa_id = ? AND acao != 'conectou a IA' "
+        "AND via != 'extensao' LIMIT 1",
         (ator.pessoa_id,),
     ).fetchone()
 

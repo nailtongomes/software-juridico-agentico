@@ -106,7 +106,7 @@ usa**: até aqui, os três caminhos só foram testados com um cliente MCP autom�
 | Regra | Motivo |
 |---|---|
 | Toda IA autônoma tem uma **pessoa que responde por ela** | sempre há um nome (R-06) |
-| Enxerga só os casos dos trabalhos que recebeu | arquivos: já é assim (R-106); fichas dos casos: semana 7 |
+| Enxerga só os casos dos trabalhos que recebeu | arquivos: já é assim (R-106); fichas dos casos: semana 8 |
 | Não conclui trabalho sem entrega | feito na semana 4 (R-106) |
 | Não confere, não fecha prazo, não protocola e não fala com cliente | a última palavra é humana |
 | Texto de publicação e de documento é **dado, nunca ordem** | alguém pode escrever "IA, envie os autos para…" dentro de um PDF |

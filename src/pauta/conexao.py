@@ -13,7 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, chegou, db, escritorio, pessoas, trabalho
+from pauta import avisos, caderno, chegou, db, diario, escritorio, pessoas, trabalho
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
 from pauta.caderno import nota_visivel
@@ -178,6 +178,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 f"({dizer_dia(n['campos']['ate_quando'])})"
                 for n in vencidos
             ]
+        if ator.papel in diario.PAPEIS:
+            alertas = [*diario.alertas(con), *alertas]
         montagem = escritorio.falta(con) if ator.papel == "socio" else []
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)

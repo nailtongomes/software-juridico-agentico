@@ -523,6 +523,10 @@ por item, só o que está escrito, e envie em `importar` com acao="trazer". Díg
 branco: nunca complete número, data ou nome.
 - Nada disso: `registrar` os casos mais urgentes primeiro.
 
+**publicacoes** — Com as OABs cadastradas, ofereça buscar os últimos dias: `diario` com \
+acao="buscar". Depois o sistema lê sozinho, todo dia. Pergunte o que mais vigiar no texto (nome de \
+cliente, empresa do grupo, assunto) e crie a busca com "vigiar".
+
 Etapa que não interessa: `pular`."""
 
 
@@ -536,6 +540,42 @@ def montagem(d: dict[str, Any]) -> str:
         "{glossario}", "\n".join(f"- {a} → {b}" for a, b in glossario.COMUNS)
     )
     return "\n".join([*linhas, "", "## Como conduzir", guia])
+
+
+def diario(d: dict[str, Any]) -> str:
+    linhas = ["# Diário (DJEN)", *(f"**Atenção:** {a}" for a in d["alertas"]), ""]
+    linhas.append(f"Procura por: {', '.join(f'OAB {o}' for o in d['oabs']) or 'nenhuma OAB'}")
+    linhas.append(
+        f"e por {d['processos']} processos da carteira, nos cadernos de: "
+        f"{', '.join(d['tribunais']) or 'nenhum tribunal'}."
+    )
+    if d["sem_oab"]:
+        linhas.append(f"Sem OAB cadastrada: {', '.join(d['sem_oab'])}.")
+    linhas += ["", "## Buscas do escritório"]
+    linhas += [f"- {p['nome']}: `{p['padrao']}`" for p in d["padroes"]] or ["Nenhuma."]
+    linhas += ["", "## Última leitura"]
+    linhas += [
+        f"- {f['chave']}: lida até {_data_br(f['coberta_ate']) if f['coberta_ate'] else 'nunca'}"
+        + (f", ERRO: {f['erro']}" if f["erro"] else f" ({f['aviso']})" if f["aviso"] else "")
+        for f in d["fontes"]
+    ] or ["Ainda não rodou."]
+    linhas += [
+        "",
+        'Para vigiar algo no texto dos cadernos: acao="vigiar" com `nome`, `padrao` (regex do RE2, '
+        "sem diferença de maiúscula ou acento) e `exemplo` (um trecho que ele tem de achar). Use "
+        "bordas \\b, aceite variações de pontuação e espaço, e explique à pessoa em português o "
+        "que vai achar. Só grave com o ok dela.",
+    ]
+    return "\n".join(linhas)
+
+
+def coleta(d: dict[str, Any]) -> str:
+    texto = f"{d['novas']} publicações novas, {d['repetidas']} já estavam no Pauta."
+    if d["falhas"]:
+        texto += "\nNÃO FORAM LIDAS: " + " ".join(d["falhas"]) + "\nAvise a pessoa agora."
+    if d["novas"]:
+        texto += "\nEstão em “Chegou”, esperando destino: ofereça ver uma a uma (`triar`)."
+    return texto
 
 
 def equipe_montada(d: dict[str, Any], link: str = "") -> str:

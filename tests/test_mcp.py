@@ -16,10 +16,11 @@ from fastmcp.exceptions import ToolError
 
 from pauta.config import Config
 from pauta.main import criar_app
-from pauta.servidor_mcp import SO_SOCIO
+from pauta.servidor_mcp import SO_DE
 
 FERRAMENTAS = {
     "montar_escritorio",
+    "diario",
     "importar",
     "triar",
     "contar_prazo",
@@ -82,7 +83,7 @@ def texto(resultado) -> str:
 async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["bruno"]) as cliente:
         nomes = {f.name for f in await cliente.list_tools()}
-        assert nomes == FERRAMENTAS - SO_SOCIO
+        assert nomes == FERRAMENTAS - set(SO_DE)
         # some da lista, e o serviço recusa mesmo assim
         with pytest.raises(ToolError, match="sócio"):
             await cliente.call_tool("montar_escritorio")

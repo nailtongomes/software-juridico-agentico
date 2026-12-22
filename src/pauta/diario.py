@@ -1,0 +1,539 @@
+"""Publicações do DJEN, buscadas sem IA, sempre do mesmo jeito (R-126 a R-129).
+
+Dois caminhos independentes, para um cobrir o outro:
+- por OAB, na consulta do CNJ: exato e leve; serve também para o histórico;
+- pelo caderno do dia de cada tribunal da carteira: baixa uma vez e procura aqui, por OAB, número
+  de processo e padrões do escritório (regex). Não depende de como o tribunal cadastrou o advogado.
+
+O CNJ só atende endereços do Brasil: o servidor (ou quem roda `pauta diario`) precisa estar aqui.
+"""
+
+import json
+import sqlite3
+import tempfile
+import time
+from collections import Counter
+from collections.abc import Callable, Iterator
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import httpx
+import re2
+
+from pauta import caderno, chegou, contagem, db, diario_leitor, pessoas
+from pauta.acesso import Ator
+from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from pauta.leitura import isolado
+from pauta.relogio import agora, hoje
+
+PAPEIS = ("socio", "controladoria")
+POR_PAGINA = 100
+MAX_PAGINAS = 100
+PAUSA = 1.0  # segundos entre pedidos: o serviço é público e tem limite por endereço
+CASTIGO = 61.0  # o CNJ pede um minuto depois de recusar por excesso
+MAX_CADERNO = 1_500_000_000
+MAX_TRIBUNAIS = 6
+MAX_PADROES = 30
+DIAS_DO_COMECO = 10  # na primeira busca por OAB
+DIAS_DE_FOLGA = 2  # relê os últimos dias: há tribunal que publica com atraso
+MAX_DIAS = 90
+
+
+class Falhou(Exception):
+    """Uma fonte não foi lida. Vira alerta; as outras seguem."""
+
+
+class Bloqueado(Falhou):
+    """O CNJ recusou este endereço: não adianta tentar as outras fontes."""
+
+
+# ---------------------------------------------------------------- o CNJ
+
+
+class Cnj:
+    def __init__(
+        self,
+        url: str,
+        transporte: httpx.BaseTransport | None = None,
+        esperar: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.http = httpx.Client(
+            base_url=url.rstrip("/") + "/",
+            transport=transporte,
+            timeout=httpx.Timeout(60, connect=15),
+            headers={"Accept": "application/json", "User-Agent": "pauta"},
+        )
+        self.esperar = esperar
+        self.primeira = True
+
+    def _pedir(self, caminho: str, params: dict[str, Any] | None = None) -> httpx.Response:
+        if not self.primeira:
+            self.esperar(PAUSA)
+        self.primeira = False
+        for tentativa in range(3):
+            try:
+                r = self.http.get(caminho, params=params)
+            except httpx.HTTPError:
+                r = None
+            if r is not None and r.status_code == 403:
+                raise Bloqueado(
+                    "O CNJ recusou este servidor. Ele só atende endereços do Brasil: confira onde "
+                    "o servidor está"
+                )
+            if r is not None and r.status_code != 429 and r.status_code < 500:
+                return r
+            if tentativa < 2:
+                cheio = r is not None and r.status_code == 429
+                self.esperar(CASTIGO if cheio else 5.0 * (tentativa + 1))
+        raise Falhou("O site do CNJ não respondeu")
+
+    def por_oab(self, oab: str, de: date, ate: date) -> list[dict[str, Any]]:
+        uf, numero = oab.split()
+        itens: list[dict[str, Any]] = []
+        for pagina in range(1, MAX_PAGINAS + 1):
+            r = self._pedir(
+                "api/v1/comunicacao",
+                {
+                    "numeroOab": numero,
+                    "ufOab": uf,
+                    "dataDisponibilizacaoInicio": de.isoformat(),
+                    "dataDisponibilizacaoFim": ate.isoformat(),
+                    "itensPorPagina": POR_PAGINA,
+                    "pagina": pagina,
+                },
+            )
+            dados = _json(r)
+            novos = dados.get("items")
+            if r.status_code != 200 or dados.get("status") != "success" or novos is None:
+                raise Falhou("O CNJ respondeu de um jeito que não entendi")
+            itens += novos
+            total = dados.get("count") or 0
+            if not novos or (len(novos) < POR_PAGINA and len(itens) >= total):
+                if len(itens) < total:
+                    raise Falhou(f"O CNJ disse ter {total} publicações e entregou {len(itens)}")
+                return itens
+        raise Falhou("São publicações demais para uma busca: escolha um período menor")
+
+    def caderno(self, tribunal: str, dia: date, pasta: Path) -> Path | None:
+        """Baixa o caderno do dia. None: o tribunal não publicou (ou ainda não)."""
+        r = self._pedir(f"api/v1/caderno/{tribunal}/{dia.isoformat()}/D")
+        if r.status_code == 404:
+            return None
+        dados = _json(r)
+        if r.status_code != 200:
+            raise Falhou("O CNJ respondeu de um jeito que não entendi")
+        url = str(dados.get("url") or "")
+        if not url:
+            return None
+        if not url.startswith("https://"):
+            raise Falhou("O endereço do caderno não é seguro")
+        destino = pasta / f"{tribunal}-{dia}.zip"
+        tamanho = 0
+        try:
+            with self.http.stream("GET", url) as resposta, destino.open("wb") as f:
+                if resposta.status_code != 200:
+                    raise Falhou("Não consegui baixar o caderno")
+                for bloco in resposta.iter_bytes(1 << 20):
+                    tamanho += len(bloco)
+                    if tamanho > MAX_CADERNO:
+                        raise Falhou("O caderno é grande demais")
+                    f.write(bloco)
+        except httpx.HTTPError:
+            raise Falhou("A internet caiu ao baixar o caderno") from None
+        return destino
+
+
+def _json(r: httpx.Response) -> dict[str, Any]:
+    try:
+        dados = r.json()
+    except ValueError:
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+# ---------------------------------------------------------------- o que procurar
+
+
+def _alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
+    oabs = sorted(
+        {p["oab"] for p in pessoas.listar(con) if p["oab"] and len(p["oab"].split()) == 2}
+    )
+    processos, tribunais = set(), Counter()
+    for x in con.execute(
+        "SELECT json_extract(campos_json, '$.numero') AS numero FROM nota "
+        "WHERE tipo = 'processo' AND arquivada = 0"
+    ):
+        digitos = "".join(c for c in x["numero"] or "" if c.isdigit())
+        if len(digitos) == 20:
+            processos.add(digitos)
+            sigla = contagem.tribunal_do(digitos)
+            if sigla and not sigla.startswith(("TRE", "STF")):  # publicam em diário próprio
+                tribunais[sigla] += 1
+    lista = [t.strip().upper() for t in escolhidos.split(",") if t.strip()]
+    if lista == ["NENHUM"]:
+        lista = []
+    elif not lista:
+        lista = [t for t, _ in tribunais.most_common(MAX_TRIBUNAIS)]
+    return {
+        "oabs": oabs,
+        "processos": sorted(processos),
+        "tribunais": lista,
+        "padroes": [
+            {"nome": x["nome"], "padrao": x["padrao"]}
+            for x in con.execute("SELECT nome, padrao FROM diario_padrao ORDER BY nome")
+        ],
+    }
+
+
+def _quem_registra(con: sqlite3.Connection) -> Ator:
+    """Em nome da controladoria ou, sem ela, de um sócio. Quem dá destino é outra conta (R-10)."""
+    gente = pessoas.listar(con)
+    for papel in ("controladoria", "socio"):
+        for p in gente:
+            if p["papel"] == papel:
+                return Ator(p["id"], p["nome"], papel, "total", "extensao")
+    raise Invalido("Ninguém da controladoria nem sócio na equipe.", "Monte a equipe antes.")
+
+
+# ---------------------------------------------------------------- a coleta
+
+
+def coletar(
+    banco: Path,
+    cnj: Cnj,
+    desde: date | None = None,
+    tribunais: str = "",
+    com_cadernos: bool = True,
+) -> dict[str, Any]:
+    """Lê todas as fontes. Uma que falhe não impede as outras, e fica marcada."""
+    if desde and not hoje() - timedelta(days=MAX_DIAS) <= desde <= hoje():
+        raise Invalido(f"Busco publicações de até {MAX_DIAS} dias atrás.")
+    with db.leitura(banco) as con:
+        alvos = _alvos(con, tribunais)
+        ator = _quem_registra(con)
+        cobertas = {
+            x["chave"]: date.fromisoformat(x["coberta_ate"])
+            for x in con.execute("SELECT * FROM diario_fonte WHERE coberta_ate IS NOT NULL")
+        }
+    r: dict[str, Any] = {"novas": 0, "repetidas": 0, "lidos": 0, "fontes": [], "falhas": []}
+    if not alvos["oabs"] and not alvos["processos"]:
+        raise Invalido(
+            "Não sei o que procurar: ninguém da equipe tem OAB cadastrada.",
+            "Informe a OAB dos advogados em `montar_escritorio`.",
+        )
+
+    _esquecer_antigas(banco, alvos, com_cadernos)
+
+    def fonte(chave: str, ler: Callable[[], str]) -> None:
+        r["fontes"].append(chave)
+        try:
+            aviso = ler()
+        except Falhou as erro:
+            r["falhas"].append(f"{chave}: {erro}.")
+            _marcar(banco, chave, erro=str(erro))
+            if isinstance(erro, Bloqueado):
+                raise
+        else:
+            _marcar(banco, chave, aviso=aviso)
+
+    def por_oab(oab: str) -> str:
+        chave = f"OAB {oab}"
+        ultima = cobertas.get(chave)
+        de = desde or (
+            ultima - timedelta(days=DIAS_DE_FOLGA)
+            if ultima
+            else hoje() - timedelta(days=DIAS_DO_COMECO)
+        )
+        _guardar(banco, ator, [(x, chave) for x in cnj.por_oab(oab, de, hoje())], r)
+        # um período escolhido à mão só avança a marca se não deixar buraco
+        if not ultima or de <= ultima + timedelta(days=1):
+            _cobrir(banco, chave, hoje())
+        return ""
+
+    def por_caderno(sigla: str) -> str:
+        chave = f"caderno {sigla}"
+        ultima = cobertas.get(chave)
+        dia = desde or (ultima + timedelta(days=1) if ultima else hoje() - timedelta(days=1))
+        sem, amplos = [], set()
+        seguido = not ultima or dia <= ultima + timedelta(days=1)
+        with tempfile.TemporaryDirectory() as pasta:
+            while dia <= hoje():
+                arquivo = cnj.caderno(sigla, dia, Path(pasta))
+                if arquivo:
+                    d = _peneirar(arquivo, alvos)
+                    arquivo.unlink()
+                    r["lidos"] += d["lidos"]
+                    amplos |= set(d["amplos"])
+                    _guardar(banco, ator, [(x["item"], x["motivo"]) for x in d["itens"]], r)
+                elif not contagem.nao_util(dia, []):
+                    if dia == hoje():  # ainda pode sair: tenta de novo na próxima
+                        break
+                    sem.append(f"{dia:%d/%m}")
+                if seguido and (arquivo or dia < hoje()):
+                    _cobrir(banco, chave, dia)
+                dia += timedelta(days=1)
+        avisos = [f"sem caderno em {', '.join(sem)}"] if sem else []
+        avisos += [f"a busca “{n}” acha demais: deixe mais específica" for n in sorted(amplos)]
+        return "; ".join(avisos)
+
+    try:
+        for oab in alvos["oabs"]:
+            fonte(f"OAB {oab}", lambda oab=oab: por_oab(oab))
+        for sigla in alvos["tribunais"] if com_cadernos else ():
+            fonte(f"caderno {sigla}", lambda sigla=sigla: por_caderno(sigla))
+    except Bloqueado:
+        pass
+    return r
+
+
+def _peneirar(arquivo: Path, alvos: dict[str, Any]) -> dict[str, Any]:
+    lista = arquivo.with_suffix(".alvos")
+    lista.write_text(json.dumps(alvos))
+    try:
+        return isolado(
+            "pauta.diario_leitor", arquivo, str(lista), dica="", segundos=diario_leitor.SEGUNDOS
+        )
+    except Invalido as erro:
+        raise Falhou(f"Não consegui ler o caderno ({erro.mensagem.rstrip('.')})") from None
+    finally:
+        lista.unlink()
+
+
+def _esquecer_antigas(banco: Path, alvos: dict[str, Any], com_cadernos: bool) -> None:
+    """OAB corrigida ou tribunal que saiu da carteira não fica alertando para sempre."""
+    atuais = {f"OAB {o}" for o in alvos["oabs"]} | {f"caderno {t}" for t in alvos["tribunais"]}
+    with db.transacao(banco) as con:
+        for x in con.execute("SELECT chave FROM diario_fonte").fetchall():
+            if x["chave"] not in atuais and (com_cadernos or x["chave"].startswith("OAB ")):
+                con.execute("DELETE FROM diario_fonte WHERE chave = ?", (x["chave"],))
+
+
+def _cobrir(banco: Path, chave: str, dia: date) -> None:
+    with db.transacao(banco) as con:
+        con.execute(
+            "INSERT INTO diario_fonte (chave, coberta_ate) VALUES (:c, :d) ON CONFLICT (chave) "
+            "DO UPDATE SET coberta_ate = max(coalesce(coberta_ate, ''), :d)",
+            {"c": chave, "d": dia.isoformat()},
+        )
+
+
+def _marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
+    with db.transacao(banco) as con:
+        con.execute(
+            "INSERT INTO diario_fonte (chave, lida_em, aviso, erro) VALUES (:c, :q, :a, :e) "
+            "ON CONFLICT (chave) DO UPDATE SET aviso = :a, erro = :e, "
+            "lida_em = coalesce(:q, lida_em)",
+            {"c": chave, "q": None if erro else agora(), "a": aviso or None, "e": erro or None},
+        )
+
+
+def _guardar(
+    banco: Path, ator: Ator, itens: list[tuple[dict[str, Any], str]], r: dict[str, Any]
+) -> None:
+    """Uma publicação estranha não esconde as outras: entram todas as que dão, e a fonte falha."""
+    estranhas = [x for x, motivo in itens if not _guardar_uma(banco, ator, x, motivo, r)]
+    if estranhas:
+        raise Falhou(f"{len(estranhas)} publicação(ões) num formato que não conheço")
+
+
+def _guardar_uma(
+    banco: Path, ator: Ator, item: dict[str, Any], motivo: str, r: dict[str, Any]
+) -> bool:
+    try:
+        codigo = str(item["id"])
+        dia = str(item["data_disponibilizacao"])[:10]
+        date.fromisoformat(dia)
+        tribunal = str(item.get("siglaTribunal") or "").strip()
+        teor = _teor(item)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return False
+    with db.leitura(banco) as con:
+        if con.execute("SELECT 1 FROM publicacao_externa WHERE codigo = ?", (codigo,)).fetchone():
+            r["repetidas"] += 1
+            return True
+    link = str(item.get("link") or "")
+    campos = {
+        "disponibilizada_em": dia,
+        "teor": teor,
+        "fonte": f"DJEN {tribunal}".strip(),
+        "link": link if link.startswith(("https://", "http://")) else None,
+        "achada_por": motivo,
+    }
+    try:
+        nota = chegou.registrar_publicacao(
+            banco, ator, campos, numero=diario_leitor.numero_do_item(item)
+        )["id"]
+        r["novas"] += 1
+    except Conflito:  # alguém já lançou à mão
+        nota = None
+        r["repetidas"] += 1
+    with db.transacao(banco) as con:
+        con.execute(
+            "INSERT OR IGNORE INTO publicacao_externa VALUES (?, ?, ?, ?)",
+            (codigo, nota, motivo, agora()),
+        )
+    return True
+
+
+def _teor(item: dict[str, Any]) -> str:
+    """Uma linha de cabeçalho e o texto inteiro, sem o HTML do tribunal."""
+    numero = item.get("numeroprocessocommascara") or item.get("numero_processo")
+    partes = [str(d.get("nome") or "") for d in item.get("destinatarios") or []]
+    cabecalho = [
+        item.get("tipoComunicacao"),
+        item.get("nomeOrgao"),
+        f"processo {numero}" if numero else None,
+        f"para {', '.join(filter(None, partes[:5]))}" if any(partes) else None,
+    ]
+    cancelada = "CANCELADA pelo tribunal. " if item.get("ativo") is False else ""
+    topo = cancelada + " · ".join(str(x).strip() for x in cabecalho if x)
+    return f"{topo}\n\n{diario_leitor.limpar(item.get('texto'))}".strip()
+
+
+# ---------------------------------------------------------------- situação e alerta
+
+
+def alertas(con: sqlite3.Connection) -> list[str]:
+    """Diário que não foi lido é o erro mais caro: aparece até alguém resolver (R-127)."""
+    limite = hoje() - timedelta(days=1)
+    while contagem.nao_util(limite, []):
+        limite -= timedelta(days=1)
+    r = []
+    for x in con.execute("SELECT * FROM diario_fonte ORDER BY chave"):
+        ate = x["coberta_ate"]
+        if ate and date.fromisoformat(ate) >= limite - timedelta(days=0 if x["erro"] else 1):
+            continue
+        quando = f"desde {date.fromisoformat(ate):%d/%m}" if ate else "ainda"
+        porque = f" ({x['erro']})" if x["erro"] else ""
+        r.append(
+            f"Diário não lido {quando}: {x['chave']}{porque}. Confira as publicações no site do "
+            "DJEN até voltar."
+        )
+    if len(r) > 3:
+        r = [*r[:2], f"E mais {len(r) - 2} fontes do diário sem leitura."]
+    return r
+
+
+def exigir_papel(ator: Ator) -> None:
+    if ator.papel not in PAPEIS:
+        raise SemPermissao(
+            "Quem cuida do diário é a controladoria ou um sócio.", "Peça a um deles.", regra="R-126"
+        )
+    if ator.escopo != "total":
+        raise SemPermissao("Esta conexão é só de leitura.")
+
+
+def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
+    exigir_papel(ator)
+    with db.leitura(banco) as con:
+        alvos = _alvos(con, tribunais)
+        return {
+            "oabs": alvos["oabs"],
+            "processos": len(alvos["processos"]),
+            "tribunais": alvos["tribunais"],
+            "padroes": [dict(x) for x in con.execute("SELECT * FROM diario_padrao ORDER BY nome")],
+            "fontes": [dict(x) for x in con.execute("SELECT * FROM diario_fonte ORDER BY chave")],
+            "sem_oab": [
+                p["nome"]
+                for p in pessoas.listar(con)
+                if p["papel"] in ("socio", "advogado") and not p["oab"]
+            ],
+            "alertas": alertas(con),
+        }
+
+
+def buscar(
+    banco: Path, ator: Ator, url: str, desde: str | None = None, cnj: Cnj | None = None
+) -> dict[str, Any]:
+    """Busca na hora, a pedido: só por OAB, que responde em segundos."""
+    exigir_papel(ator)
+    try:
+        de = date.fromisoformat(desde) if desde else None
+    except ValueError:
+        raise Invalido("`desde` deve ser uma data AAAA-MM-DD.") from None
+    return coletar(banco, cnj or Cnj(url), de, com_cadernos=False)
+
+
+# ---------------------------------------------------------------- padrões do escritório
+
+
+COMUNS = (
+    "",
+    "Intimem-se as partes para ciência da decisão, no prazo de 15 (quinze) dias.",
+    "Cite-se o réu para contestar no prazo legal, sob pena de revelia. Publique-se.",
+    "Ficam os advogados intimados da audiência de conciliação designada, OAB/SP 999999.",
+)
+
+
+def vigiar(banco: Path, ator: Ator, nome: str, padrao: str, exemplo: str) -> dict[str, Any]:
+    """Guarda uma busca no texto do caderno. O exemplo é o teste: sem achar nele, não entra."""
+    exigir_papel(ator)
+    nome, exemplo = " ".join((nome or "").split())[:60], (exemplo or "").strip()[:2_000]
+    if not nome or not padrao or not exemplo:
+        raise Invalido("Falta o nome, o padrão ou um exemplo de texto que ele deve achar.")
+    if len(padrao) > 300:
+        raise Invalido("O padrão passa de 300 letras.", "Divida em mais de uma busca.")
+    try:
+        expressao = diario_leitor.compilar(padrao)
+    except re2.error as erro:
+        raise Invalido(
+            f"Padrão inválido: {erro}.", "Use a sintaxe do RE2: sem lookahead nem referência."
+        ) from None
+
+    def acha(texto: str) -> bool:
+        return bool(expressao.search(texto) or expressao.search(diario_leitor.sem_acento(texto)))
+
+    if not acha(diario_leitor.limpar(exemplo)):
+        raise Invalido(
+            "O padrão não acha nem o exemplo.", "Corrija e tente de novo.", regra="R-128"
+        )
+    if any(acha(t) for t in COMUNS):
+        raise Invalido(
+            "O padrão é amplo demais: acharia qualquer intimação.",
+            "Use algo próprio do cliente ou do assunto.",
+            regra="R-128",
+        )
+    with db.transacao(banco) as con:
+        n = con.execute("SELECT count(*) AS n FROM diario_padrao").fetchone()["n"]
+        if n >= MAX_PADROES:
+            raise Invalido(f"Já há {MAX_PADROES} buscas.", "Pare uma antes.")
+        con.execute(
+            "INSERT INTO diario_padrao VALUES (?, ?, ?, ?, ?) ON CONFLICT (nome) DO UPDATE SET "
+            "padrao = excluded.padrao, exemplo = excluded.exemplo",
+            (nome, padrao, exemplo, ator.pessoa_id, agora()),
+        )
+        caderno.evento(con, ator, "criou busca no diário", None, None, {"nome": nome})
+    return {
+        "mensagem": f"Busca “{nome}” guardada. Vale a partir do próximo caderno, sem IA: "
+        "sempre do mesmo jeito."
+    }
+
+
+def parar(banco: Path, ator: Ator, nome: str) -> dict[str, Any]:
+    exigir_papel(ator)
+    with db.transacao(banco) as con:
+        if not con.execute("DELETE FROM diario_padrao WHERE nome = ?", (nome,)).rowcount:
+            raise NaoEncontrado(f"Não há busca chamada “{nome}”.")
+        caderno.evento(con, ator, "parou busca no diário", None, {"nome": nome}, None)
+    return {"mensagem": f"A busca “{nome}” parou. O que ela já achou continua no Pauta."}
+
+
+# ---------------------------------------------------------------- todo dia, sozinho
+
+
+def esperas(horas: str, relogio: Callable[[], Any]) -> Iterator[float]:
+    """Segundos até o próximo horário de '06:30,12:30,18:30', sem parar."""
+    try:
+        pontos = sorted(datetime.strptime(h.strip(), "%H:%M").time() for h in horas.split(","))
+    except ValueError:
+        raise Invalido("PAUTA_DIARIO_HORAS deve ser como 06:30,12:30,18:30.") from None
+    while True:
+        momento = relogio()
+        proximos = [
+            momento.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0)
+            + timedelta(days=d)
+            for d in (0, 1)
+            for p in pontos
+        ]
+        yield (min(p for p in proximos if p > momento) - momento).total_seconds()

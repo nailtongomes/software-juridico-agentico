@@ -43,14 +43,16 @@ def ler_pagina(caminho: Path, pagina: int = 1) -> dict[str, Any]:
     )
 
 
-def isolado(modulo: str, caminho: Path, *args: str, dica: str) -> dict[str, Any]:
+def isolado(
+    modulo: str, caminho: Path, *args: str, dica: str, segundos: int = SEGUNDOS
+) -> dict[str, Any]:
     """Roda `modulo` num processo separado e devolve o JSON que ele escreveu."""
     with _vagas:
         try:
             r = subprocess.run(
                 [sys.executable, "-I", "-m", modulo, str(caminho), *args],
                 capture_output=True,
-                timeout=SEGUNDOS,
+                timeout=segundos,
                 env={"LANG": "C.UTF-8"},
                 check=False,
             )
@@ -142,12 +144,12 @@ def _em_paginas(texto: str, pagina: int) -> dict[str, Any]:
     }
 
 
-def limitar() -> None:
+def limitar(segundos: int = SEGUNDOS) -> None:
     try:
         import resource
 
         resource.setrlimit(resource.RLIMIT_AS, (MEMORIA, MEMORIA))
-        resource.setrlimit(resource.RLIMIT_CPU, (SEGUNDOS, SEGUNDOS))
+        resource.setrlimit(resource.RLIMIT_CPU, (segundos, segundos))
         resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))  # o leitor não grava nada
     except (ImportError, ValueError):  # Windows não tem; fica o limite de tempo
         pass

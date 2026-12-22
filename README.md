@@ -26,6 +26,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Trabalho e entrega**: a IA lê os arquivos do caso, devolve a peça em Word, outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
 | **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
+| **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, com alerta se a leitura falhar (R-126 a R-129) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
@@ -39,6 +40,8 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "15 dias de ontem dá quando?" | `contar_prazo` | a data e a conta |
+| "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
+| "Vigia a Construtora Sol no diário" | `diario` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa: equipe, vocabulário, dados antigos |
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
@@ -91,6 +94,13 @@ ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritóri
 
 Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
 `PAUTA_URL_PUBLICA`. Outros aplicativos com login próprio: libere o endereço em `PAUTA_APPS_IA`.
+
+As publicações do DJEN são lidas pelo serviço `diario` do `compose.yaml`, às 6h30, 12h30 e 18h30. **O CNJ
+só atende endereços do Brasil: hospede o servidor aqui.** Para testar à mão:
+
+```bash
+uv run pauta diario
+```
 
 Programas que só aceitam token (o convite também gera um):
 

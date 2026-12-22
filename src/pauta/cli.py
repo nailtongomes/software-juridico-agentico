@@ -7,12 +7,16 @@ pauta token criar --pessoa pes_xxxx [--escopo leitura] [--nome "Claude da Ana"]
 pauta token revogar --prefixo pauta_AbCdEf
 pauta equipe
 pauta demo            # escritório fictício para testar com a IA
+pauta diario [--desde AAAA-MM-DD] [--repetir]        # lê o DJEN (só funciona no Brasil)
 pauta servir
 """
 
 import argparse
 import sys
+import time
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from pauta import convites, db, escritorio, pessoas
 from pauta.acesso import PAPEIS
@@ -49,6 +53,33 @@ def _convite(banco: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _diario(banco: Path, args: argparse.Namespace) -> int:
+    from pauta import diario
+
+    cfg = config()
+
+    def ler() -> int:
+        r = diario.coletar(banco, diario.Cnj(cfg.djen_url), args.desde, cfg.diario_tribunais)
+        print(
+            f"{datetime.now():%d/%m %H:%M} {r['novas']} novas, {r['repetidas']} repetidas, "
+            f"{r['lidos']} lidas em cadernos. Fontes: {', '.join(r['fontes'])}",
+            *r["falhas"],
+            sep="\n",
+            flush=True,
+        )
+        return 1 if r["falhas"] else 0
+
+    if not args.repetir:
+        return ler()
+    for espera in diario.esperas(cfg.diario_horas, lambda: datetime.now(ZoneInfo(cfg.fuso))):
+        time.sleep(espera)
+        try:
+            ler()
+        except Exception as erro:  # o próximo horário tenta de novo; o atraso vira alerta (R-127)
+            print(f"diário: {erro}", file=sys.stderr, flush=True)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pauta", description="Operação do Pauta")
     p.add_argument("--banco", help="caminho do banco (padrão: PAUTA_BANCO)")
@@ -60,6 +91,10 @@ def main(argv: list[str] | None = None) -> int:
     comecar.add_argument("--oab")
     convite = sub.add_parser("convite", help="convite novo para alguém da equipe")
     convite.add_argument("--pessoa", required=True, help="nome, e-mail ou id")
+
+    ler = sub.add_parser("diario", help="busca as publicações no DJEN")
+    ler.add_argument("--desde", type=date.fromisoformat, help="AAAA-MM-DD")
+    ler.add_argument("--repetir", action="store_true", help="roda todo dia, em PAUTA_DIARIO_HORAS")
 
     sub.add_parser("migrar", help="cria ou atualiza o banco")
     sub.add_parser("equipe", help="lista a equipe")
@@ -90,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.comando in ("comecar", "convite"):
         try:
             return _convite(banco, args)
+        except ErroPauta as erro:
+            print(erro.como_texto(), file=sys.stderr)
+            return 1
+    if args.comando == "diario":
+        try:
+            return _diario(banco, args)
         except ErroPauta as erro:
             print(erro.como_texto(), file=sys.stderr)
             return 1
