@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, convites, db, glossario, pessoas
+from pauta import caderno, convites, db, glossario, ias, pessoas
 from pauta.acesso import Ator
 from pauta.erros import Invalido
 from pauta.ids import novo_id
@@ -74,6 +74,10 @@ ETAPAS = {
 }
 
 
+def guia(papel: str) -> dict[str, Any]:
+    return ias.GUIA if papel == "agente" else PAPEIS[papel]
+
+
 def _papel(texto: Any) -> str:
     t = normalizar(str(texto or ""))
     for comeco, papel in SINONIMOS.items():
@@ -81,7 +85,7 @@ def _papel(texto: Any) -> str:
             return papel
     raise Invalido(
         f"Não conheço o papel '{texto}'." if t else "Falta o papel.",
-        "Papéis: " + ", ".join(PAPEIS) + ".",
+        "Papéis: " + ", ".join(PAPEIS) + "; ou ia.",
         regra="R-120",
     )
 
@@ -123,6 +127,8 @@ def montar_equipe(
     if not equipe or len(equipe) > 30:
         raise Invalido("Envie de 1 a 30 pessoas por vez.")
     itens: list[dict[str, Any]] = []
+    das_ias = [x for x in equipe if ias.e_ia(x)]
+    equipe = [x for x in equipe if not ias.e_ia(x)]
     with db.transacao(banco) as con:
         vistos: set[str] = set()
         for bruto in equipe:
@@ -166,8 +172,12 @@ def montar_equipe(
         if confirmar:
             for x in itens:
                 _guardar(con, ator, x)
+        # depois das pessoas: quem responde pela IA pode estar entrando agora
+        chegando = {normalizar(x["nome"]): x["papel"] for x in itens if not x["id"]}
+        prontas = [ias.cadastrar(con, ator, x, confirmar, chegando) for x in das_ias]
     return {
         "itens": itens,
+        "ias": prontas,
         "alertas": _alertas(itens, list(depois.values())),
         "confirmado": confirmar,
     }

@@ -125,7 +125,32 @@ _CASO_MEU = """EXISTS (
         OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id AND p.pessoa_id = :eu)
     ))"""
 
-_CASO_NAO_SIGILOSO = "EXISTS (SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND c.sigiloso = 0)"
+_SEM_SIGILO = (
+    "({a}.caso_id IS NULL OR "
+    "EXISTS (SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND c.sigiloso = 0))"
+)
+
+# Uma IA que trabalha sozinha vê o que as tarefas abertas dela pedem, e nada além (R-135). O
+# acesso nasce com a tarefa e acaba quando uma pessoa aprova a entrega.
+_TAREFAS_DA_IA = """FROM nota t WHERE t.tipo = 'tarefa' AND t.arquivada = 0
+    AND json_extract(t.campos_json, '$.quem') = :eu
+    AND json_extract(t.campos_json, '$.situacao') != 'feito'"""
+
+_DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem') = :eu
+    OR {{a}}.caso_id IN (SELECT t.caso_id {_TAREFAS_DA_IA})
+    OR {{a}}.id IN (SELECT json_extract(t.campos_json, '$.origem') {_TAREFAS_DA_IA})
+    OR ({{a}}.tipo = 'cliente' AND {{a}}.id IN (
+        SELECT json_extract(c.campos_json, '$.cliente') FROM nota c
+        WHERE c.id IN (SELECT t.caso_id {_TAREFAS_DA_IA})))
+    OR ({{a}}.tipo IN ('documento', 'comentario') AND coalesce(
+        json_extract({{a}}.campos_json, '$.trabalho'), json_extract({{a}}.campos_json, '$.sobre')
+        ) IN (SELECT t.id {_TAREFAS_DA_IA}))
+    OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN ('conhecimento', 'feriado', 'termo'))
+    OR (EXISTS (SELECT 1 FROM ia WHERE ia.pessoa_id = :eu AND ia.triagem = 1) AND (
+        {{a}}.tipo IN ('caso', 'cliente', 'processo')
+        OR ({{a}}.tipo IN ('publicacao', 'chegada') AND coalesce(
+            json_extract({{a}}.campos_json, '$.destino'),
+            json_extract({{a}}.campos_json, '$.situacao')) = 'nova'))))"""
 
 
 def clausula_visivel(ator: Ator, a: str = "n") -> tuple[str, dict[str, str]]:
@@ -133,7 +158,7 @@ def clausula_visivel(ator: Ator, a: str = "n") -> tuple[str, dict[str, str]]:
     if ator.papel == "socio":
         regra_caso = "1"
     elif ator.papel == "agente":
-        regra_caso = f"({a}.caso_id IS NULL OR {_CASO_NAO_SIGILOSO.format(a=a)})"
+        regra_caso = f"({_SEM_SIGILO.format(a=a)} AND {_DA_IA.format(a=a)})"
     elif ator.papel == "estagiario":
         sem_caso = ", ".join(f"'{t}'" for t in SEM_CASO_ESTAGIARIO)
         # sem caso, vê também o que é dirigido a ele: tarefa, pedido, compromisso

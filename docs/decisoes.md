@@ -225,3 +225,19 @@ pessoal dentro dele vale 90 dias e só serve para o diário.
 **D-51 · Navegador: com caminho manual.** Não sabemos se o CNJ deixa outra página consultar a API dele
 (CORS); daqui não dá para conferir. Se não deixar, a página ensina a abrir a lista, salvar e enviar.
 O caderno inteiro do tribunal só é lido pelo servidor.
+
+**D-52 · O acesso da IA sai da tarefa, não de uma lista.** `clausula_visivel` pergunta quais tarefas
+abertas são dela. Não há permissão para alguém dar, lembrar de tirar ou esquecer. O custo é uma consulta
+a mais por leitura de IA, coberta por um índice só de tarefas.
+
+**D-53 · Roteiro roda na mesma transação da publicação, com ponto de retorno.** Sem fila nem processo a
+mais. Se quebrar, só o roteiro é desfeito, o motivo fica no histórico e vira alerta. A tarefa nasce no
+nome do responsável pelo caso, que sempre pode vê-la.
+
+**D-54 · `parecidas` é busca e comparação de palavras.** O índice de texto traz 80 candidatas e a parte de
+palavras em comum ordena. Sem IA e sem serviço externo. Se o piloto mostrar que erra muito, a troca por
+vetores fica dentro de `precedentes.py`.
+
+**D-55 · Uma ferramenta nova, só para quem usa.** `roteiros` aparece para sócio e controladoria, e
+`parecidas` entrou em `buscar`. O teto da lista do sócio subiu de 11.500 para 12.000 caracteres; o dos
+demais segue em 10.000.

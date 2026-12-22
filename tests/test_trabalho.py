@@ -373,9 +373,9 @@ def test_ia_entrega_mas_nao_encerra(esc: Escritorio, guarda):
 def test_ia_so_le_onde_tem_tarefa(esc: Escritorio, guarda):
     _, prazo = prazo_de(esc)
     r = trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], texto="Peça.")
-    with pytest.raises(SemPermissao, match="tarefa aberta"):
+    with pytest.raises(NaoEncontrado):  # nem a ficha do caso, nem o prazo, nem o arquivo
         trabalho.ler_arquivo(esc.banco, esc.robo, guarda, r["id"])
-    with pytest.raises(SemPermissao):
+    with pytest.raises(NaoEncontrado):
         trabalho.pegar(esc.banco, esc.robo, prazo["id"])
 
 

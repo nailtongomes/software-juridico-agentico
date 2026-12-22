@@ -27,7 +27,20 @@ os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
 import uvicorn  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-from pauta import caderno, contexto, demonstracao, escritorio, markdown, trabalho, views, web  # noqa: E402
+from pauta import (  # noqa: E402
+    caderno,
+    chegou,
+    contexto,
+    demonstracao,
+    documentos,
+    escritorio,
+    markdown,
+    roteiros,
+    trabalho,
+    views,
+    web,
+)
+from pauta.acesso import Ator  # noqa: E402
 from pauta.config import Config  # noqa: E402
 from pauta.main import criar_app  # noqa: E402
 
@@ -69,6 +82,25 @@ PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 </style></head><body>
 <header class="topo"><h1>{titulo}</h1><div class="sub">{sub}</div></header>
 <div class="pagina">{corpo}</div></body></html>"""
+
+
+IA_DEMO = {
+    "nome": "Analista de recursos",
+    "papel": "ia",
+    "responsavel": "Bruno Costa",
+    "faz": "Analisa sentenças e prepara a mensagem para o cliente",
+}
+ROTEIRO_DEMO = {
+    "nome": "Sentença desfavorável",
+    "padrao": r"julgo (improcedente|parcialmente)",
+    "instrucoes": "Entregue dois títulos: Análise do recurso e Mensagem ao cliente.",
+    "quem": "Analista de recursos",
+}
+SENTENCA = (
+    "SENTENÇA. Ante o exposto, julgo improcedente o pedido de revisão do contrato de "
+    "financiamento estudantil. Publique-se. Intimem-se."
+)
+ANALISE = "# Análise do recurso\n\nCabe apelação.\n\n# Mensagem ao cliente\n\nOlá, João."
 
 
 def pagina_conversa(estatico: str, pedido: str, ferramenta: str, saida: str, sub: str) -> str:
@@ -376,6 +408,58 @@ def main() -> int:
             raise SystemExit("o login não voltou ao aplicativo com o código")
         ctx.close()
 
+        # cenário B: a controladora pede, a sentença chega, a IA faz e o advogado aprova
+        dora = gente["dora"]
+        nova_ia = escritorio.montar_equipe(cfg.banco, ana, [IA_DEMO], confirmar=True)["ias"][0]
+        analista = Ator(nova_ia["id"], nova_ia["nome"], "agente")
+        ensaio = markdown.ensaio_do_roteiro(roteiros.salvar(cfg.banco, dora, **ROTEIRO_DEMO))
+        roteiros.salvar(cfg.banco, dora, **ROTEIRO_DEMO, confirmar=True)
+        processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
+        sentenca = {"processo": processo, "data": time.strftime("%Y-%m-%d"), "teor": SENTENCA}
+        chegou.registrar_publicacao(cfg.banco, dora, sentenca)
+        tarefa = caderno.buscar(
+            cfg.banco, analista, tipo="tarefa", filtros={"quem": analista.pessoa_id}
+        )["itens"][0]["id"]
+        trabalho.pegar(cfg.banco, analista, tarefa)
+        trabalho.entregar(
+            cfg.banco,
+            analista,
+            documentos.GuardaLocal(cfg.pasta_arquivos),
+            tarefa,
+            texto=ANALISE,
+            recado="Cabe apelação. A mensagem ao cliente está no fim, para você ajustar e enviar.",
+        )
+        roteiro_html = tmp / "roteiro.html"
+        roteiro_html.write_text(
+            pagina_conversa(
+                base + "/estatico",
+                "Quando sair sentença desfavorável, quero a análise do recurso e uma mensagem "
+                "pronta para o cliente.",
+                'roteiros(acao="salvar", …)',
+                ensaio,
+                "Roteiro: primeiro o ensaio, depois o ok",
+            ),
+            encoding="utf-8",
+        )
+        ctx, p = nova_pagina()
+        p.goto(roteiro_html.as_uri())
+        foto(p, "30-roteiro", "Roteiro: a IA mostra o que ele pegaria antes de valer", True)
+        p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
+        cartao = p.locator(".item", has_text=IA_DEMO["nome"])
+        cartao.scroll_into_view_if_needed()
+        cartao.get_by_text("Na fila: 0 · esperando uma pessoa: 1").wait_for()
+        foto(p, "31-ia-na-equipe", "A IA do escritório tem fila e uma pessoa que responde por ela")
+        # o caso já mudou de mãos nas fotos da passagem: confere quem responde por ele hoje
+        responsavel = caderno.ler(cfg.banco, ana, fies)["campos"]["responsavel"]
+        dono = next(g for g in gente.values() if g.pessoa_id == responsavel)
+        p.goto(base + views.gerar(cfg.banco, dono, "caixa")["caminho"])
+        cartao = p.locator(".item", has_text="Confira antes de usar")
+        cartao.scroll_into_view_if_needed()
+        foto(p, "32-ia-entregou", "A IA entregou; quem confere e envia ao cliente é uma pessoa")
+        cartao.get_by_role("button", name="Está certo").click()
+        cartao.wait_for(state="detached")
+        ctx.close()
+
         # plano B do diário: o CNJ é simulado; a página é a de verdade
         with db.transacao(cfg.banco) as con:
             con.execute("UPDATE pessoa SET oab = NULL WHERE id != ?", (gente["ana"].pessoa_id,))
@@ -483,7 +567,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     import io
 
-    from pauta import documentos, importacao
+    from pauta import importacao
 
     planilha = documentos.Arquivo("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
     trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", planilha)
@@ -500,6 +584,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    escritorio.montar_equipe(demo_db, g["ana"], [IA_DEMO], confirmar=True)
     (site / "demo" / "equipe.html").write_text(
         web.renderizar_equipe(
             demo_db, g["ana"], cfg.escritorio, "#", estatico="../estatico", demo=True

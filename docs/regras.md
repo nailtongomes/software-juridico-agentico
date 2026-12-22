@@ -449,3 +449,35 @@ advogados nossos; nos outros, a pessoa diz.
 **R-133 · E-mail, agenda e Drive entram pela IA da pessoa, uma vez só.** A IA que tem acesso separa o que é
 do escritório, mostra e só grava com o ok. Cada item leva o identificador da origem: o mesmo e-mail ou
 evento não entra duas vezes. Assunto particular fica fora.
+
+## IAs que trabalham (semana 8)
+
+**R-134 · Toda IA do escritório tem uma pessoa que responde por ela.** Um sócio cadastra a IA com nome, o
+que ela faz e o responsável, que não pode ser outra IA nem estagiário. Sem responsável, ela não recebe
+nem pega trabalho. O convite vai ao responsável. Tirar o acesso dele para também as IAs dele.
+
+**R-135 · A IA vê o que as tarefas abertas dela pedem, e nada além.** O caso, o cliente, os processos e os
+arquivos aparecem com a tarefa e somem quando uma pessoa aprova a entrega; fica o que ela mesma escreveu.
+Ela não dá tarefa a si mesma, não reabre, não troca a tarefa de caso e nunca entra em caso sigiloso. Se o
+sócio ligar a triagem, ela vê também o que chegou sem destino e as fichas de casos, clientes e processos
+não sigilosos, só para sugerir (R-12).
+
+**R-136 · Fila parada aparece.** O Pauta não chama a IA; ela olha a fila no horário dela. Um dia sem
+aparecer, com trabalho esperando, vira alerta para quem responde por ela. Sem informação para seguir, a IA
+pergunta na tarefa e a deixa aguardando; quando alguém responde, a tarefa volta à fila.
+
+**R-137 · Roteiro: “quando sair publicação assim, peça isto”.** A controladoria ou um sócio diz o texto
+que dispara, as instruções, quem faz e quem confere. Antes de valer, mostra o que teria pego nos últimos
+90 dias. O sistema só reconhece o texto e cria a tarefa; quem julga é quem faz, e quem confere é uma
+pessoa: a que o roteiro indicar ou o responsável pelo caso.
+
+**R-138 · Roteiro não mexe em prazo.** A publicação continua em “Chegou”, à espera de uma pessoa, e o prazo
+se cria e se confere por fora (R-10, R-03). Falha no roteiro nunca impede a publicação de entrar.
+
+**R-139 · Roteiro não repete, não olha para trás e não dispara em massa.** Uma vez por publicação; só nas
+que saíram nos últimos 10 dias; até 30 pedidos por dia. O que deixou de ser pedido vira alerta. Se quem
+faria não pode ver o caso, a tarefa vai para o responsável por ele.
+
+**R-140 · Parecidas são precedente da casa, não previsão.** Mostra até 8 publicações com texto parecido que
+já tiveram destino, no que deram, em quantos dias e as peças. Diz quantidade, nunca porcentagem, e só com
+o que a pessoa pode ver.

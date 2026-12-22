@@ -210,6 +210,17 @@ def _resumo(linha: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
 AGENDA_DE_OUTROS = ("socio", "controladoria", "secretaria")
 
 
+def _ia_mexe_na_tarefa(ator: Ator, campos: dict[str, Any], antigos: dict[str, Any]) -> None:
+    """A tarefa dá o acesso: a IA não reabre, não troca de caso e não mexe na dos outros (R-135)."""
+    mudou = {c for c in ("caso", "processo", "origem") if campos.get(c) != antigos.get(c)}
+    if antigos.get("quem") != ator.pessoa_id or antigos.get("situacao") == "feito" or mudou:
+        raise SemPermissao(
+            "Uma IA só muda o andamento das próprias tarefas abertas.",
+            "Deixe um comentário pedindo a quem responde por você.",
+            regra="R-135",
+        )
+
+
 def _regras_do_tipo(
     con: sqlite3.Connection,
     ator: Ator,
@@ -236,6 +247,14 @@ def _regras_do_tipo(
                 "Entregue o resultado com `entregar`; uma pessoa confere e a tarefa se encerra.",
                 regra="R-106",
             )
+        if ator.papel == "agente" and antigos is None and campos.get("quem") == ator.pessoa_id:
+            raise SemPermissao(
+                "Uma IA não dá tarefa a si mesma: a tarefa é que dá acesso ao caso.",
+                "Deixe um comentário pedindo a quem responde por você.",
+                regra="R-135",
+            )
+        if ator.papel == "agente" and antigos is not None:
+            _ia_mexe_na_tarefa(ator, campos, antigos)
     elif tipo.nome == "pedido":
         if campos["para"] == ator.pessoa_id and antigos is None:
             raise Invalido("Pedido é para um colega.", "Para você mesmo, registre uma tarefa.")
@@ -413,6 +432,19 @@ def _quem_faz_enxerga(
 ) -> None:
     """Trabalho dado a quem não o vê some sem ninguém saber: é recusado na hora (R-109)."""
     pessoa = campos.get(QUEM_FAZ.get(tipo, ""))
+    if (
+        pessoa
+        and con.execute(
+            "SELECT 1 FROM pessoa p LEFT JOIN ia ON ia.pessoa_id = p.id "
+            "WHERE p.id = ? AND p.papel = 'agente' AND ia.pessoa_id IS NULL",
+            (pessoa,),
+        ).fetchone()
+    ):
+        raise Invalido(
+            f"Ninguém responde pela IA {pessoas.nomes(con).get(pessoa)}: ela não recebe trabalho.",
+            "Um sócio informa o responsável em `montar_escritorio`.",
+            regra="R-134",
+        )
     if pessoa and not avisos.enxerga(con, pessoa, nota_id):
         raise Invalido(
             f"{pessoas.nomes(con).get(pessoa)} não enxergaria este item: não está na equipe do "

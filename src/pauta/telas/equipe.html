@@ -11,6 +11,9 @@
   <article class="item" data-id="{{ p.id }}">
     <div class="linha"><span>{{ papeis[p.papel].nome }}</span><span class="quando">{{ 'Conectado' if p.apps else 'Convidado' if p.convidada else 'Falta convidar' }}</span></div>
     <h3>{{ p.nome }}{% if p.eu %} (você){% endif %}</h3>
+    {% if p.ia %}<p>{{ p.ia.faz }}</p>
+    <p class="meta">Responde por ela: {{ p.ia.responsavel }}</p>
+    <p class="meta">Na fila: {{ p.ia.fila }} · esperando uma pessoa: {{ p.ia.com_pessoas }}</p>{% endif %}
     <p class="meta">{{ papeis[p.papel].pode }}</p>
     {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
     <div class="convite" hidden>
@@ -23,7 +26,7 @@
     </div>
   </article>
   {% endfor %}
-  <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária”.</p>
+  <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária” ou “cadastra uma IA para analisar recursos”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>

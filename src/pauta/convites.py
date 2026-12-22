@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from pauta import caderno, db, pessoas, views
+from pauta import caderno, db, ias, pessoas, views
 from pauta.acesso import Ator
 from pauta.erros import Invalido, SemPermissao
 from pauta.relogio import agora
@@ -64,8 +64,11 @@ def convidar(
     with db.transacao(banco) as con:
         quem = pessoas.resolver(con, pessoa)
         p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (quem,)).fetchone()
-        if p["papel"] == "agente":
-            raise Invalido("Convite é para pessoas.", "A IA do escritório usa um token próprio.")
+        dela = ias.ficha(con, quem) if p["papel"] == "agente" else None
+        if p["papel"] == "agente" and not dela:
+            raise Invalido(
+                f"Ninguém responde pela IA {p['nome']}.", "Informe o responsável.", regra="R-134"
+            )
         _fechar_convites(con, quem)
         con.execute(
             "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
@@ -87,6 +90,11 @@ def convidar(
         f"Oi, {p['nome'].split()[0]}! {escritorio} agora usa o Pauta. Abra este link para ligar a "
         f"sua IA ao escritório. É só seu e vale 7 dias: {url}"
     )
+    if dela:
+        mensagem = (
+            f"Oi, {dela['responsavel'].split()[0]}! Este link liga a IA {p['nome']} ao Pauta. Você "
+            f"responde por ela. Abra no computador em que ela vai rodar. Vale 7 dias: {url}"
+        )
     return {
         "nome": p["nome"],
         "url": url,
@@ -168,6 +176,7 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     exigir_socio(ator)
     with db.leitura(banco) as con:
         ligados = conectados(con)
+        das_ias = {x["id"]: x for x in ias.listar(con)}
         convites = {
             x["pessoa_id"]
             for x in con.execute(
@@ -183,9 +192,10 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                 "apps": sorted(set(ligados.get(p["id"], {}).get("apps", []))),
                 "uso": ligados.get(p["id"], {}).get("uso"),
                 "convidada": p["id"] in convites,
+                "ia": das_ias.get(p["id"]),
             }
             for p in pessoas.listar(con)
-            if p["papel"] != "agente"
+            if p["papel"] != "agente" or p["id"] in das_ias
         ]
 
 
@@ -197,16 +207,24 @@ def tirar_acesso(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
         if quem == ator.pessoa_id:
             raise Invalido("Você não tira o próprio acesso.", "Peça a outro sócio.")
         nome = pessoas.nomes(con)[quem]
-        _fechar_convites(con, quem)
-        con.execute("DELETE FROM renovacao WHERE pessoa_id = ?", (quem,))
-        con.execute("DELETE FROM autorizacao WHERE pessoa_id = ?", (quem,))
-        for tabela in ("token", "link"):
-            con.execute(
-                f"UPDATE {tabela} SET revogado_em = ? WHERE pessoa_id = ? AND revogado_em IS NULL",
-                (agora(), quem),
-            )
-        caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": quem})
+        # as IAs por quem ela responde costumam rodar no computador dela
+        dela = [x for x in ias.listar(con) if x["responsavel_id"] == quem]
+        for alvo in (quem, *(x["id"] for x in dela)):
+            _derrubar(con, alvo)
+            caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": alvo})
+    juntas = f" Também parou: {', '.join(x['nome'] for x in dela)}." if dela else ""
     return {
         "mensagem": f"{nome} não entra mais. Os casos e prazos continuam no nome de {nome}: "
-        "passe para outra pessoa se for o caso."
+        "passe para outra pessoa se for o caso." + juntas
     }
+
+
+def _derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:
+    _fechar_convites(con, pessoa_id)
+    con.execute("DELETE FROM renovacao WHERE pessoa_id = ?", (pessoa_id,))
+    con.execute("DELETE FROM autorizacao WHERE pessoa_id = ?", (pessoa_id,))
+    for tabela in ("token", "link"):
+        con.execute(
+            f"UPDATE {tabela} SET revogado_em = ? WHERE pessoa_id = ? AND revogado_em IS NULL",
+            (agora(), pessoa_id),
+        )

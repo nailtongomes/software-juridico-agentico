@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, contagem, db, fio, pessoas
+from pauta import avisos, caderno, contagem, db, fio, pessoas, roteiros
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, Invalido
@@ -56,6 +56,9 @@ def registrar_publicacao(
                 "Não achei o processo pelo número. Confira antes de descartar: pode ser um "
                 "processo ainda não cadastrado."
             )
+        pedidos = roteiros.disparar(con, ator, r["id"])
+        if visivel or not achado:  # de caso restrito, nem o nome de quem recebeu
+            alertas += pedidos
     if alertas:
         r["alertas"] = [*r.get("alertas", []), *alertas]
     return r
@@ -181,12 +184,24 @@ def triar(
         )
         if linha["tipo"] == "chegada" and destino != "descartar":
             _levar_arquivo(con, ator, atuais, do_que_chegou)
+        # a que chegou sem processo só agora sabe de que caso é
+        pedidos = (
+            roteiros.disparar(con, ator, nota_id)
+            if linha["tipo"] == "publicacao" and not linha["caso_id"] and destino != "descartar"
+            else []
+        )
         avisos.visto(con, ator, nota_id)
         if destino not in CRIA:
-            return {"id": nota_id, "mensagem": FEITO[destino]}
+            return {
+                "id": nota_id,
+                "mensagem": FEITO[destino],
+                **({"alertas": pedidos} if pedidos else {}),
+            }
         criado = _criar(con, ator, linha["tipo"], nota_id, destino, campos)
         feito = _campos_de(con, criado["id"])
     r = {**criado, "origem": nota_id}
+    if pedidos:
+        r["alertas"] = [*r.get("alertas", []), *pedidos]
     if destino == "prazo":
         nomes = _nomes(banco)
         r["data_fatal"], r["conta"] = feito["data_fatal"], feito.get("memoria_calculo")
@@ -423,7 +438,8 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
                 "responsavel": do_caso.get("responsavel"),
-                "meu": ator.pessoa_id in donos,
+                # a IA da triagem cuida do que ainda não tem sugestão
+                "meu": not c.get("sugestao") if ator.papel == "agente" else ator.pessoa_id in donos,
             }
         )
     return itens

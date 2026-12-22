@@ -9,13 +9,13 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
-## Estado: semana 7 do núcleo
+## Estado: semana 8 do núcleo
 
 | Pronto | Ainda não |
 |---|---|
 | Notas tipadas (20 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
-| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | fila e acesso mínimo para IAs autônomas (semana 8) |
+| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | porta de protocolo, `.ics`, backup (semana 9) |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
@@ -28,6 +28,8 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
 | **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, com histórico de 5 anos, alerta e plano B se a leitura falhar (R-126 a R-132) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
+| **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
+| **Roteiros**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
 ### Como fica no dia a dia
@@ -45,6 +47,9 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "Busca o diário pelo meu computador" | `diario` | plano B, quando o servidor não alcança o CNJ |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `diario` | cria uma busca no texto dos cadernos, testada com um exemplo |
+| "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
+| "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `roteiros` | mostra o que teria pego e, com o seu ok, passa a valer |
+| "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa: equipe, vocabulário, dados antigos |
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
