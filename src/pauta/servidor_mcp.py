@@ -78,8 +78,11 @@ frase, proponha o destino e, com o ok da pessoa, `triar`. Nunca conte dias de ca
 `pegar_trabalho` com o `link`. Pronto e visto pela pessoa: `entregar`.
 - "Faz uma inicial (parecer, contrato) para a Maria", sem nada cadastrado → escreva e `entregar` \
 com o caso ou o cliente em `id` e `nome` dizendo o que é. Cliente novo: `registrar` antes.
-- "Nossos modelos (contratos, procurações) ficam aqui" → `registrar` tipo conhecimento, categoria \
-modelo ou pasta, com `link`. Contrato de um cliente: tipo documento, com `link` e `cliente`.
+- "Nossos modelos (contratos, procurações) ficam aqui" → `registrar` tipo conhecimento, \
+categoria modelo ou pasta, com `link`.
+- "Acompanha este contrato" (ou a pasta inteira) → leia no Drive e `registrar` tipo contrato: \
+`link`, fim, renovacao, aviso, reajuste_em e, em `clausulas`, o trecho de onde tirou. \
+Data que não achou, pergunte. A pessoa compara e confirma com `conferir`.
 - "Protocolei" → o prazo só se encerra com o comprovante: `gerar_view` "trabalho" e entregue o link.
 - "A data está certa" / "a peça está boa" → `conferir`, só com a palavra da pessoa.
 - "Pede para a Carla…" → `registrar` tipo pedido (o_que, para, ate_quando, caso).
@@ -709,7 +712,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
-        id: Annotated[str, Field(description="prazo (a data), documento ou noticia")],
+        id: Annotated[str, Field(description="prazo (a data), documento, noticia, contrato")],
         certo: bool,
         motivo: Annotated[str, Field(description="obrigatório se não está certo")] = "",
     ) -> dict[str, Any]:

@@ -631,3 +631,24 @@ encerrados ou suspensos não entra na conta, e o painel diz quantos têm caso at
 **R-174 · A página do cliente é um link dele.** Mostra as notícias aprovadas e o que falta ele fazer, e recebe
 documento ou dúvida, que viram tarefa para quem cuida do cliente. Vale 120 dias e 20 envios, e cada notícia leva um
 link novo. O sócio ou quem gerou pode cortar. Quem tem o link lê a página: por isso nada de sigiloso ali.
+
+## Contratos
+
+**R-175 · Contrato é o link mais as datas.** O arquivo assinado fica no Drive. O Pauta guarda de quem é, com quem foi
+assinado, quando acaba, se renova sozinho, a antecedência do aviso e o próximo reajuste. O mesmo link, ou o mesmo
+nome no mesmo cliente, não entra duas vezes. Quem acompanha é o responsável pelo cliente ou o advogado que
+registrou; sem ninguém, é o sócio.
+
+**R-176 · Data lida pela IA é conferida por uma pessoa.** A tela mostra as datas ao lado do trecho do contrato de onde
+saíram. Conferem advogado, sócio, controladoria ou quem acompanha. Data que muda volta para conferência, menos o
+reajuste que só passa para o ano seguinte e a data que a própria pessoa digita na tela. Data não conferida também
+gera alerta ao sócio quando está em cima.
+
+**R-177 · O último dia para avisar vem do contrato.** "3 meses" são três meses, não 90 dias. Se cair em fim de semana ou
+feriado cadastrado, antecipa para o dia útil anterior. Contrato que renova sozinho não entra sem a antecedência. O
+aviso aparece 30 dias antes desse dia, e o reajuste, 15 dias antes.
+
+**R-178 · Contrato só sai da lista resolvido.** "Não vai renovar" continua pendente até alguém dizer que avisou a outra
+parte. Passou da data sem decisão, pede a nova vigência ou o encerramento. Vigência nova apaga a decisão da antiga.
+Com 7 dias para o limite, ou depois dele, o sócio vê o que é dos outros. IA cadastrada como agente registra, mas não
+decide, não encerra e não diz que avisou.

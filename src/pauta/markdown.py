@@ -205,6 +205,14 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         ]
         + ([f"e mais {len(n['escrever']) - 15}"] if len(n["escrever"]) > 15 else []),
     )
+    secao(
+        "Contratos (`conferir` as datas; decidiu, avisou, reajustou ou encerrou: `atualizar`)",
+        [
+            f"{x['titulo']}{' · ' + x['cliente'] if x['cliente'] else ''} `{x['id']}`: {x['frase']}"
+            + (f" {x['quando']}" if x["atrasado"] else "")
+            for x in dados["contratos"]
+        ],
+    )
     secao("Agenda de hoje", [f"{x['hora']} {x['titulo']} `{x['id']}`" for x in dados["hoje"]])
     secao(
         "Prazos",
@@ -530,6 +538,16 @@ def _sem_caso(d: dict[str, Any]) -> list[str]:
             f"- {x['o_que']} · {x['quem'] or '—'} · até {_data_br(x['ate_quando'])} `{x['id']}`"
             + (f" · minuta: {x['minuta']}" if x["minuta"] else "")
             for x in d["tarefas"]["itens"]
+        ]
+    if d.get("contratos", {}).get("itens"):
+        linhas += ["", "### Contratos"]
+        linhas += [
+            f"- {x['o_que']} · {'até ' + _data_br(x['fim']) if x['fim'] else 'sem data de fim'}"
+            + (f" · renovação {x['renovacao']}" if x["renovacao"] else "")
+            + (f" · avisar {x['aviso']} antes" if x["aviso"] else "")
+            + (f" · {x['link']}" if x["link"] else "")
+            + f" `{x['id']}`"
+            for x in d["contratos"]["itens"]
         ]
     if d.get("arquivos", {}).get("itens"):
         linhas += ["", "### Arquivos do cliente", *_arquivos(d["arquivos"])]

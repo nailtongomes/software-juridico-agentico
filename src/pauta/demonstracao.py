@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, chegou, conexao, db, documentos, minuta, pessoas, trabalho
+from pauta import caderno, chegou, conexao, contagem, db, documentos, minuta, pessoas, trabalho
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -311,6 +311,42 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
                 "decisão. Até lá, elas continuam valendo."
             ),
             "falta": "Mandar os boletos de 2025, em foto ou PDF.",
+        },
+    )
+
+    # ---- contratos: um renova sozinho em breve; outro a IA leu e falta conferir
+    loja = reg(
+        bruno,
+        "contrato",
+        {
+            "o_que": "Locação da loja 2",
+            "cliente": constr["id"],
+            "outra_parte": "Imobiliária Potengi",
+            "link": "https://example.com/drive/locacao-loja-2",
+            "fim": contagem.somar_meses(h + timedelta(days=16), 3).isoformat(),
+            "renovacao": "automatica",
+            "aviso": "3 meses",
+            "clausulas": "Cláusula 3ª: renova por igual período, salvo aviso com 3 meses.",
+        },
+    )
+    trabalho.conferir(banco, bruno, loja["id"], True)
+    reg(
+        bruno,
+        "contrato",
+        {
+            "o_que": "Manutenção dos elevadores",
+            "cliente": constr["id"],
+            "outra_parte": "Elevadores Natal",
+            "link": "https://example.com/drive/elevadores",
+            "fim": contagem.somar_meses(h, 8).isoformat(),
+            "renovacao": "automatica",
+            "aviso": "60 dias",
+            "reajuste_em": contagem.somar_meses(h, 8).isoformat(),
+            "indice": "IPCA",
+            "clausulas": (
+                "Cláusula 8ª: vigência de 12 meses, com renovação automática, salvo aviso por "
+                "escrito com 60 dias de antecedência.\nCláusula 9ª: reajuste anual pelo IPCA."
+            ),
         },
     )
 

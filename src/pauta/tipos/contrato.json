@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "contrato",
+  "description": "Contrato assinado que alguém precisa acompanhar: onde está, quando acaba, até quando avisar e quando reajusta (R-175). O arquivo fica no Drive; aqui, o link e as datas.",
+  "x-prefixo": "ctr",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "description": "do que é, ex.: Locação da loja 2"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "de quem é; vazio: do próprio escritório"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "só se faz parte de um caso"
+    },
+    "outra_parte": {
+      "type": "string",
+      "description": "com quem foi assinado"
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "o arquivo assinado no Drive, OneDrive…"
+    },
+    "inicio": {
+      "type": "string",
+      "format": "date",
+      "description": "começo da vigência"
+    },
+    "fim": {
+      "type": "string",
+      "format": "date",
+      "description": "fim da vigência atual; vazio: prazo indeterminado"
+    },
+    "renovacao": {
+      "type": "string",
+      "enum": [
+        "automatica",
+        "combinada"
+      ],
+      "description": "automatica: renova sozinho se ninguém avisar; combinada: só com novo acordo"
+    },
+    "aviso": {
+      "type": "string",
+      "pattern": "^\\d{1,3} (dias|dias uteis|meses)$",
+      "description": "antecedência para avisar que não renova, como está no contrato: '90 dias', '3 meses', '10 dias uteis'; se ele não diz, '0 dias'"
+    },
+    "reajuste_em": {
+      "type": "string",
+      "format": "date",
+      "description": "próximo reajuste"
+    },
+    "indice": {
+      "type": "string",
+      "description": "índice do reajuste, ex.: IPCA"
+    },
+    "clausulas": {
+      "type": "string",
+      "maxLength": 3000,
+      "description": "o trecho do contrato de onde saíram as datas: quem confere compara com ele"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem acompanha; vazio: quem cuida do cliente ou o advogado que registra"
+    },
+    "decisao": {
+      "type": "string",
+      "enum": [
+        "renovar",
+        "nao_renovar"
+      ],
+      "description": "o que o cliente decidiu para o fim desta vigência"
+    },
+    "avisada_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia em que a outra parte foi avisada de que não renova"
+    },
+    "encerrado_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia em que o contrato acabou de vez: sai do acompanhamento"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "cadastrado",
+        "conferido"
+      ],
+      "description": "se uma pessoa já conferiu as datas"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "o que está errado nas datas"
+    }
+  },
+  "required": [
+    "o_que"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "cadastrado",
+      "ferramenta": "conferir",
+      "regra": "R-176"
+    },
+    "motivo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-176"
+    }
+  }
+}

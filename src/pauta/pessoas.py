@@ -5,6 +5,7 @@ identificar e revogar.
 """
 
 import hashlib
+import re
 import secrets
 import sqlite3
 import unicodedata
@@ -130,6 +131,14 @@ def resolver(con: sqlite3.Connection, referencia: str) -> str:
         f"Não encontrei ninguém da equipe como '{referencia}'.",
         "Use a ferramenta `equipe` para ver os nomes e ids.",
     )
+
+
+def whatsapp(telefone: str | None) -> str:
+    """Número no formato do WhatsApp; na dúvida, vazio: a pessoa escolhe o contato."""
+    n = re.sub(r"\D", "", telefone or "").lstrip("0")
+    if len(n) in (10, 11):
+        return "55" + n
+    return n if len(n) in (12, 13) and n.startswith("55") else ""
 
 
 def nomes(con: sqlite3.Connection) -> dict[str, str]:

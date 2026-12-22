@@ -235,6 +235,31 @@ def feriados_de(con: sqlite3.Connection, processo: dict[str, Any] | None) -> lis
     return achados
 
 
+def somar_meses(d: date, meses: int) -> date:
+    """O mesmo dia, meses depois (ou antes); 31 vira o último dia do mês que não tem 31."""
+    ano, mes = divmod(d.year * 12 + d.month - 1 + meses, 12)
+    seguinte = date(ano + (mes == 11), (mes + 1) % 12 + 1, 1)
+    return date(ano, mes + 1, min(d.day, (seguinte - timedelta(days=1)).day))
+
+
+def ultimo_dia(con: sqlite3.Connection, contrato: dict[str, Any]) -> date:
+    """Até quando avisar que o contrato não renova. Caiu em dia sem expediente, antecipa (R-177)."""
+    d, feriados = date.fromisoformat(contrato["fim"]), feriados_de(con, None)
+    n, _, unidade = contrato.get("aviso", "0 dias").partition(" ")
+    if unidade == "meses":
+        d = somar_meses(d, -int(n))
+    elif unidade == "dias":
+        d -= timedelta(days=int(n))
+    else:
+        for _ in range(int(n)):
+            d -= timedelta(days=1)
+            while nao_util(d, feriados):
+                d -= timedelta(days=1)
+    while nao_util(d, feriados):
+        d -= timedelta(days=1)
+    return d
+
+
 def _campos(con: sqlite3.Connection, nota_id: str | None) -> dict[str, Any]:
     linha = con.execute("SELECT campos_json FROM nota WHERE id = ?", (nota_id,)).fetchone()
     return json.loads(linha["campos_json"]) if linha else {}

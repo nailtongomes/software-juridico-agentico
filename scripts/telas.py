@@ -608,6 +608,21 @@ def main() -> int:
         p.get_by_text("Recebido. O escritório foi avisado.").wait_for()
         ctx.close()
 
+        # contratos: conferir as datas que a IA leu e decidir antes que renove sozinho
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa)
+        p.get_by_role("link", name="Contratos").click()
+        p.get_by_role("button", name="As datas estão certas").wait_for()
+        foto(p, "42-contratos", "Contratos: decidir antes do último dia para avisar", True)
+        with p.expect_navigation():
+            p.get_by_role("button", name="As datas estão certas").click()
+        with p.expect_navigation():
+            p.get_by_role("button", name="Não vai renovar").click()
+        with p.expect_navigation():
+            p.get_by_role("button", name="Já avisei a outra parte").click()
+        p.get_by_text("Nenhum contrato pede nada agora.").wait_for()
+        ctx.close()
+
         conversa = tmp / "conversa.html"
         conversa.write_text(
             pagina_conversa(
@@ -789,6 +804,12 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    (site / "demo" / "contratos.html").write_text(
+        web.renderizar_contratos(
+            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
     from pauta import noticias
 
     (site / "demo" / "cliente.html").write_text(
@@ -856,6 +877,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>
+<a href="demo/contratos.html">Contratos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
 <a href="demo/painel.html">Painel do sócio</a>

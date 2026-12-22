@@ -165,7 +165,7 @@ def tipos() -> dict[str, Tipo]:
 # o que a pessoa diz e não é um tipo: a recusa já aponta o caminho
 SINONIMOS = {
     **dict.fromkeys(
-        ("contrato", "procuracao", "arquivo", "peticao", "peca", "parecer", "minuta"),
+        ("procuracao", "arquivo", "peticao", "peca", "parecer", "minuta"),
         "Arquivo é tipo documento, com `link` e `cliente` ou `caso`. Peça feita: `entregar`.",
     ),
     **dict.fromkeys(

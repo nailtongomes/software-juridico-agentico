@@ -18,6 +18,7 @@ from pauta import (
     avisos,
     caderno,
     chegou,
+    contratos,
     copia,
     db,
     diario,
@@ -183,8 +184,9 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
         alertas, cobrindo = _ausencias(con, ator, quem)
         para_clientes = noticias.do_ator(con, ator)
+        meus_contratos = contratos.do_ator(con, ator)
         if ator.papel == "socio":
-            alertas += noticias.alertas(con, ator)
+            alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
             alertas += scripts.alertas(con, ator)
             vencidos = notas(
                 con,
@@ -230,6 +232,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "chegou": chegaram,
         "para_conferir": conferir,
         "noticias": para_clientes,
+        "contratos": meus_contratos,
         "meus_prazos": meus_prazos,
         "minhas_tarefas": minhas_tarefas,
         "novidades": novidades,

@@ -294,6 +294,19 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
     tarefas = _notas(con, ator, f"{dele}'tarefa' {abertas}", p, "n.rowid DESC")
     return {
         "pasta": json.loads(cliente["campos_json"]).get("pasta"),
+        "contratos": _corte(
+            [
+                {"id": x["id"], **_so(x, "o_que", "fim", "renovacao", "aviso", "link")}
+                for x in _notas(
+                    con,
+                    ator,
+                    "n.tipo = 'contrato' AND json_extract(n.campos_json, '$.cliente') = :c "
+                    "AND json_extract(n.campos_json, '$.encerrado_em') IS NULL",
+                    p,
+                    "n.rowid DESC",
+                )
+            ]
+        ),
         "arquivos": _corte(
             [
                 {"id": x["id"], "titulo": x["titulo"], **_so(x, "papel", "situacao", "link")}
