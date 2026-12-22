@@ -224,3 +224,41 @@ Segurança do link fixo:
 **R-95 · Sigilo vale para tudo o que é derivado.** `contexto`, `quem_sabe`, a busca, o feed,
 os relatórios e as exportações respeitam R-40. Um caso sigiloso não aparece nem como
 contagem nem como experiência inferida para quem não pode vê-lo.
+
+## Dia a dia pelo celular (semana 2)
+
+**R-96 · Reorganizar a agenda não é editar.** A agenda tem dono (R-30). O dono, os sócios, a
+controladoria e a secretaria podem **remarcar** (mudar dia e hora, empurrar para amanhã ou uma
+semana, reordenar o dia arrastando) e **transferir** um compromisso. Advogado registra
+compromisso só na própria agenda. Pela view não se cancela nem se edita o conteúdo.
+- `quando` e `dono` do compromisso são protegidos (R-92): só mudam por `mover_compromisso` ou
+  pela view, nunca pelo `atualizar`.
+- Reordenar um dia redistribui os horários que já existem: muda quem fica em cada um. Quem vem
+  de outro dia chega no mesmo horário.
+- Só sócio ou advogado recebe transferência. Em caso sigiloso, só quem tem acesso ao caso.
+- Cada mudança é um evento "remarcou" ou "transferiu", com a via ("ia", "link").
+- Prazos aparecem na agenda (data interna e fatal), mas só para ver: prazo não se arrasta.
+
+**R-97 · O que pode ir ao cliente.** `contexto_do_caso(para="cliente")` traz só o que se pode
+contar ao cliente: situação, processos e com quem estão, próximos prazos, compromissos que o
+envolvem (audiência, perícia, atendimento) e últimas movimentações. Nunca saem dali:
+- o texto interno do caso, notas, conhecimento e estratégia;
+- pedidos, tarefas, valores e comentários;
+- o controlador e a linha do tempo interna.
+A IA reescreve em linguagem simples e não promete resultado nem data que não estejam ali.
+
+**R-98 · Link de view é uma chave.** Links de agenda e de envio de documentos:
+- são aleatórios, guardados só como hash, com validade (agenda 24 h, envio 7 dias), revogáveis
+  e presos ao modelo (o link de agenda não abre o envio, e o contrário também vale);
+- agem em nome de quem os gerou, com as permissões dessa pessoa: um token só de leitura gera um
+  link que só mostra;
+- respondem com `no-store`, `noindex` e sem referrer;
+- não levam nenhum dado pessoal na URL.
+
+**R-99 · Documento do cliente entra como "recebido" e vira conferência.** Cada arquivo enviado
+pelo link vira um `documento` (situação protegida "recebido", R-82). Ele fica na pasta do
+cliente e guarda o sha256 e quem disse que enviou. O responsável pelo caso (ou pelo cliente)
+recebe uma tarefa de conferência no mesmo dia. Limites:
+- até 15 arquivos por envio e 25 MB por arquivo;
+- só extensões de documento, imagem, áudio e vídeo;
+- o nome do arquivo é limpo antes de gravar.

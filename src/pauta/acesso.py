@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pauta.erros import SemPermissao
 
 PAPEIS = ("socio", "advogado", "controladoria", "secretaria", "estagiario", "agente")
-VIAS = ("ia", "tela", "api", "cli", "extensao")
+VIAS = ("ia", "tela", "api", "cli", "extensao", "link")
 
 TODOS = "*"
 
@@ -32,6 +32,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "nota",
             "comentario",
             "pedido",
+            "documento",
         }
     ),
     "estagiario": frozenset({"tarefa", "nota", "comentario", "conhecimento", "pedido"}),

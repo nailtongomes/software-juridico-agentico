@@ -10,6 +10,7 @@ from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
 from pauta.servidor_mcp import INSTRUCOES, criar_mcp
+from pauta.web import montar_estatico, rotas_web
 
 LLMS_TXT = """# Pauta
 
@@ -29,7 +30,7 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
     cfg = cfg or config()
     banco = Path(cfg.banco)
     db.migrar(banco)
-    mcp_app = criar_mcp(banco, cfg.escritorio).http_app(path="/mcp", stateless_http=True)
+    mcp_app = criar_mcp(banco, cfg).http_app(path="/mcp", stateless_http=True)
 
     app = FastAPI(
         title="Pauta",
@@ -52,6 +53,8 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         return LLMS_TXT.format(url=cfg.url_publica.rstrip("/"), instrucoes=INSTRUCOES)
 
     app.include_router(rotas)
+    app.include_router(rotas_web(cfg))
+    montar_estatico(app)
     app.mount("/", mcp_app)
     return app
 

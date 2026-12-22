@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "documento",
+  "description": "Arquivo recebido (do cliente, por link de envio, ou da equipe). Gera conferência (R-82).",
+  "x-prefixo": "doc",
+  "x-titulo": "{arquivo}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "arquivo": {
+      "type": "string",
+      "description": "nome original do arquivo"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "cliente dono do documento"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso relacionado"
+    },
+    "tamanho": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "tamanho em bytes"
+    },
+    "sha256": {
+      "type": "string",
+      "description": "impressão digital do arquivo"
+    },
+    "guardado_em": {
+      "type": "string",
+      "description": "onde o arquivo está (pasta local ou link do drive)"
+    },
+    "enviado_por": {
+      "type": "string",
+      "description": "quem enviou, como informado no envio"
+    },
+    "mensagem": {
+      "type": "string",
+      "description": "recado de quem enviou"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "recebido",
+        "conferido",
+        "recusado"
+      ],
+      "description": "situação (R-82)"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "motivo da recusa"
+    }
+  },
+  "required": [
+    "arquivo"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "recebido",
+      "ferramenta": "conferir_documento",
+      "regra": "R-82"
+    }
+  }
+}

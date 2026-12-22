@@ -55,3 +55,34 @@ objeto estruturado. Erros trazem mensagem, regra e próximo passo (padrão do Al
 **D-12 · Token por conexão, guardado como hash.** `pauta_` + 32 bytes aleatórios; no banco
 fica o sha256 e um prefixo de 12 caracteres para revogar. Escopo `total` ou `leitura`. OAuth
 dos apps de IA fica para depois.
+
+## Semana 2
+
+**D-13 · Telas de link com Jinja2 e JavaScript puro, sem build.** As views (agenda e envio) são
+HTML renderizado no servidor, com um CSS próprio (~6 KB) e SortableJS 1.15.6 (MIT) copiado do
+npm para `src/pauta/estatico`. Assim não dependemos de CDN, de Node no servidor nem de etapa
+de build. HTMX e Pico entram quando vierem as telas de fallback.
+
+**D-14 · Serviços compõem gravações numa transação.** `caderno.registrar_em` e
+`caderno.aplicar_mudanca` trabalham dentro de uma transação aberta. Os serviços (agenda e
+documentos) gravam várias notas atomicamente. `aplicar_mudanca(liberar=...)` deixa o serviço
+dono de uma regra mudar os campos protegidos que ele mesmo valida. O `atualizar` não libera
+nenhum.
+
+**D-15 · Proveniência derivada dos eventos.** `ler` devolve `origem_campos`: quem pôs o valor
+atual de cada campo, por qual via e quando. A informação é calculada a partir da tabela
+`evento`, sem coluna nova.
+
+**D-16 · Arquivos por porta.** `documentos.Guarda` é a interface; `GuardaLocal` grava em
+`dados/arquivos/{cliente}/`, numa escrita atômica com nome `data_hash_nome`. Google Drive e
+OneDrive serão outras implementações, sem mudar o serviço (R-90).
+
+**D-17 · Fotos de tela automáticas.** `scripts/telas.py` sobe um escritório fictício com dia
+fixo (`PAUTA_HOJE=2026-03-10`) e gera os links como a IA faria. Depois fotografa as telas num
+iPhone 13 emulado (Playwright). Na mesma execução, monta o site estático com as fotos e as telas
+em modo demonstração (arrastar funciona, nada é gravado). O workflow `telas` roda a cada push
+(fotos como artefato) e publica no GitHub Pages a partir da `main`.
+
+**D-18 · A view da agenda mostra a semana de segunda a domingo.** A ferramenta `agenda` (texto
+para a IA) começa em hoje. No celular, a view abre no dia de hoje (modo "Dia") e alterna para a
+semana inteira.

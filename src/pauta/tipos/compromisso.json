@@ -56,5 +56,17 @@
     "o_que",
     "quando",
     "dono"
-  ]
+  ],
+  "x-protegidos": {
+    "quando": {
+      "inicial": null,
+      "ferramenta": "mover_compromisso",
+      "regra": "R-30, R-96"
+    },
+    "dono": {
+      "inicial": null,
+      "ferramenta": "mover_compromisso",
+      "regra": "R-30, R-96"
+    }
+  }
 }

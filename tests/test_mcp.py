@@ -17,6 +17,11 @@ from pauta.main import criar_app
 
 FERRAMENTAS = {
     "onde_estamos",
+    "contexto_do_caso",
+    "linha_do_tempo",
+    "agenda",
+    "mover_compromisso",
+    "gerar_view",
     "tipos",
     "equipe",
     "buscar",
@@ -150,3 +155,20 @@ async def test_resultado_estruturado_do_registro(esc: Escritorio, url: str):
         r = await ana.call_tool("registrar", {"tipo": "nota", "campos": {"titulo": "Ata"}})
     assert r.structured_content["versao"] == 1
     assert json.loads(texto(r))["tipo"] == "nota"
+
+
+async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
+    _, caso, _ = esc.caso_completo()
+    async with Client(url, auth=esc.tokens["ana"]) as ana:
+        view = await ana.call_tool("gerar_view", {"modelo": "agenda", "pessoa": "escritorio"})
+        assert "/v/" in view.structured_content["url"]
+        envio = await ana.call_tool(
+            "gerar_view", {"modelo": "envio_documentos", "cliente_ou_caso": caso["id"]}
+        )
+        assert "/enviar/" in envio.structured_content["url"]
+        resumo = texto(
+            await ana.call_tool("contexto_do_caso", {"id": caso["id"], "para": "cliente"})
+        )
+        assert "Revisional FIES" in resumo and "linguagem simples" in resumo
+        assert "Linha do tempo" in texto(await ana.call_tool("linha_do_tempo", {"id": caso["id"]}))
+        assert "Agenda" in texto(await ana.call_tool("agenda", {"pessoa": "escritorio"}))

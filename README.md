@@ -9,17 +9,34 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
-## Estado: semana 1 do núcleo
+## Estado: semana 2 do núcleo
 
 | Pronto | Ainda não |
 |---|---|
-| Notas tipadas (16 tipos em JSON Schema), vínculos, histórico de eventos | `contexto`, linha do tempo, conhecimento (semana 2) |
-| Equipe com 6 papéis, token por pessoa, escopo total ou leitura | caixa de entrada, pedidos, passagem de bastão (semana 3) |
-| Visibilidade: sigilosos, participantes, notas privadas, estagiário (R-40, R-41) | ciclo do prazo: `conferir_prazo`, `cumprir_prazo` (semana 4) |
-| Estados protegidos: o `atualizar` recusa mudar situação, destino e responsável (R-92) | triagem de publicações, telas (semana 5) |
-| Busca sem acento (FTS5), filtros por campo, paginação | extensões, portas (semanas 6 a 8) |
-| MCP: `onde_estamos`, `tipos`, `equipe`, `buscar`, `ler`, `registrar`, `atualizar`, `vincular` | |
-| API `/v1`, `/llms.txt`, linha de comando, Docker | |
+| Notas tipadas (17 tipos em JSON Schema), vínculos, histórico, proveniência por campo | caixa de entrada, pedidos, passagem de bastão (semana 3) |
+| Equipe com 6 papéis, token por pessoa, escopo total ou leitura | ciclo do prazo: `conferir_prazo`, `cumprir_prazo`, `.ics` (semana 4) |
+| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | triagem de publicações, "Meu painel" fixo (semana 5) |
+| Estados protegidos (R-92), agenda com dono (R-30, R-96) | conhecimento extraído, `quem_sabe` (semana 3) |
+| `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | Google Drive / OneDrive na porta de arquivos (semana 8) |
+| **Agenda no celular**: dia e semana, arrastar, empurrar, transferir, copiar | extensões, portas (semanas 6 a 8) |
+| **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
+| Links de view com validade e revogação (R-98) | |
+| Fotos de tela automáticas + site no GitHub Pages | |
+
+### Como fica no dia a dia
+
+| A pessoa diz à IA | A IA chama | Resultado |
+|---|---|---|
+| "Me manda a agenda do escritório" | `gerar_view(modelo="agenda", pessoa="escritorio")` | link para abrir no celular |
+| "O João quer saber como está o caso" | `contexto_do_caso(id, para="cliente")` | resumo sem dado interno |
+| "Manda um link pro João subir os documentos" | `gerar_view(modelo="envio_documentos", cliente_ou_caso=id)` | link de 7 dias para o cliente |
+| "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=...)` | remarcado, com evento |
+
+Telas em [`docs/telas/`](docs/telas). Para gerar de novo:
+
+```bash
+uv run --group telas python scripts/telas.py --site site
+```
 
 ## Rodar no computador
 

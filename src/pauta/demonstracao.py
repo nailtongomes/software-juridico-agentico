@@ -1,0 +1,274 @@
+"""Escritório fictício com uma semana realista, relativa a "hoje" (para demo e capturas de tela).
+
+Tudo passa pelos serviços, como faria a IA de cada pessoa. Nomes e números são inventados.
+"""
+
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+from pauta import caderno, pessoas
+from pauta.acesso import Ator
+from pauta.relogio import hoje
+
+EQUIPE = [
+    ("ana", "Ana Lima", "socio", "ana@demo.adv.br", "RN 1001"),
+    ("bruno", "Bruno Costa", "advogado", "bruno@demo.adv.br", "RN 2002"),
+    ("carla", "Carla Dias", "advogado", "carla@demo.adv.br", "RN 3003"),
+    ("dora", "Dora Melo", "controladoria", "dora@demo.adv.br", None),
+    ("eva", "Eva Rocha", "secretaria", "eva@demo.adv.br", None),
+    ("caio", "Caio Nunes", "estagiario", "caio@demo.adv.br", None),
+]
+
+
+def _dia_util(base: date, n: int) -> date:
+    d = base
+    passo = 1 if n >= 0 else -1
+    while n:
+        d += timedelta(days=passo)
+        if d.weekday() < 5:
+            n -= passo
+    return d
+
+
+def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
+    atores, tokens = {}, {}
+    for chave, nome, papel, email, oab in EQUIPE:
+        p = pessoas.criar_pessoa(banco, nome, papel, email, oab)
+        tokens[chave] = pessoas.criar_token(banco, p["id"], nome=f"demo {nome}")
+        atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
+    return atores, tokens
+
+
+def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
+    """Clientes, casos, processos, prazos, publicações e uma semana de agenda."""
+    ana, bruno, carla, dora, eva = (gente[k] for k in ("ana", "bruno", "carla", "dora", "eva"))
+    h = hoje()
+
+    def reg(quem: Ator, tipo: str, campos: dict[str, Any], **kw: Any) -> dict[str, Any]:
+        return caderno.registrar(banco, quem, tipo, campos, **kw)
+
+    def em(d: date, hora: str) -> str:
+        return f"{d.isoformat()}T{hora}"
+
+    joao = reg(eva, "cliente", {"nome": "João Batista Silva", "telefone": "(84) 99999-0001"})
+    maria = reg(eva, "cliente", {"nome": "Maria Aparecida Souza", "telefone": "(84) 99999-0002"})
+    constr = reg(eva, "cliente", {"nome": "Construtora Atlântico Ltda."})
+    pedro = reg(eva, "cliente", {"nome": "Pedro Henrique Alves"})
+
+    fies = reg(
+        bruno,
+        "caso",
+        {
+            "titulo": "Revisional do contrato FIES",
+            "cliente": joao["id"],
+            "area": "civel",
+            "responsavel": bruno.pessoa_id,
+            "controlador": dora.pessoa_id,
+        },
+        corpo_md=(
+            "Cliente pede revisão dos juros do FIES e suspensão das cobranças. Liminar negada; "
+            "agravo interposto. Perícia contábil deferida."
+        ),
+    )
+    p_fies = reg(
+        bruno,
+        "processo",
+        {
+            "numero": "0801234-56.2026.8.20.5001",
+            "caso": fies["id"],
+            "orgao": "3ª Vara Federal de Natal",
+            "com_quem": "terceiro",
+            "proxima_revisao": _dia_util(h, 3).isoformat(),
+        },
+    )
+    agravo = reg(
+        bruno,
+        "processo",
+        {
+            "numero": "0812345-11.2026.4.05.0000",
+            "caso": fies["id"],
+            "orgao": "TRF5 — 2ª Turma",
+            "processo_pai": p_fies["id"],
+            "tipo_desdobramento": "recurso",
+            "com_quem": "juizo",
+        },
+    )
+    trab = reg(
+        carla,
+        "caso",
+        {
+            "titulo": "Reclamação trabalhista — horas extras",
+            "cliente": maria["id"],
+            "area": "trabalhista",
+            "responsavel": carla.pessoa_id,
+            "controlador": dora.pessoa_id,
+        },
+        corpo_md="Horas extras e intervalo intrajornada, 2021–2025. Testemunhas: 2.",
+    )
+    p_trab = reg(
+        carla,
+        "processo",
+        {
+            "numero": "0000456-78.2026.5.21.0003",
+            "caso": trab["id"],
+            "orgao": "3ª Vara do Trabalho de Natal",
+            "com_quem": "parte_contraria",
+        },
+    )
+    obra = reg(
+        ana,
+        "caso",
+        {
+            "titulo": "Atraso na entrega — Residencial Mar Azul",
+            "cliente": constr["id"],
+            "area": "civel",
+            "responsavel": ana.pessoa_id,
+            "controlador": dora.pessoa_id,
+            "participantes": [bruno.pessoa_id],
+        },
+    )
+    reg(
+        ana,
+        "processo",
+        {"numero": "0855555-22.2026.8.20.5001", "caso": obra["id"], "orgao": "8ª Vara Cível"},
+    )
+    sigilo = reg(
+        ana,
+        "caso",
+        {
+            "titulo": "Inventário — família Alves",
+            "cliente": pedro["id"],
+            "area": "familia",
+            "responsavel": ana.pessoa_id,
+            "controlador": dora.pessoa_id,
+            "sigiloso": True,
+        },
+    )
+
+    reg(
+        dora,
+        "prazo",
+        {
+            "descricao": "Quesitos e assistente técnico",
+            "processo": p_fies["id"],
+            "responsavel": bruno.pessoa_id,
+            "data_fatal": _dia_util(h, 2).isoformat(),
+            "data_interna": h.isoformat(),
+        },
+    )
+    reg(
+        dora,
+        "prazo",
+        {
+            "descricao": "Réplica à contestação",
+            "processo": p_trab["id"],
+            "responsavel": carla.pessoa_id,
+            "data_fatal": _dia_util(h, 1).isoformat(),
+            "data_interna": h.isoformat(),
+        },
+    )
+    reg(
+        dora,
+        "publicacao",
+        {
+            "processo": agravo["id"],
+            "data": _dia_util(h, -2).isoformat(),
+            "teor": "Agravo recebido sem efeito suspensivo. Intime-se a parte agravada.",
+            "fonte": "DJEN",
+        },
+    )
+    reg(
+        dora,
+        "publicacao",
+        {
+            "processo": p_fies["id"],
+            "data": _dia_util(h, -5).isoformat(),
+            "teor": "Defiro a perícia contábil. Nomeio perito. Partes: quesitos em 15 dias.",
+            "fonte": "DJEN",
+        },
+    )
+    reg(
+        bruno,
+        "valor",
+        {
+            "descricao": "Honorários contratuais",
+            "natureza": "honorario_contratual",
+            "caso": fies["id"],
+            "valor": 4500.0,
+            "situacao": "previsto",
+        },
+    )
+    reg(
+        bruno,
+        "conhecimento",
+        {
+            "titulo": "FIES: juros acima de 3,4% a.a. após a Lei 12.202",
+            "categoria": "tese",
+            "caso": fies["id"],
+        },
+        corpo_md="Precedentes do TRF5 favoráveis; cuidado com contratos anteriores a 2010.",
+    )
+    reg(
+        carla,
+        "tarefa",
+        {
+            "o_que": "Separar cartões de ponto 2023",
+            "quem": gente["caio"].pessoa_id,
+            "ate_quando": _dia_util(h, 1).isoformat(),
+            "caso": trab["id"],
+        },
+    )
+
+    agenda_semana = [  # dias relativos a hoje (dias úteis)
+        (bruno, -1, "15:00", "Atendimento — Pedro Henrique", "atendimento", "Sala 2", None),
+        (ana, 0, "08:30", "Reunião de sócios", "reuniao", "Sala 1", None),
+        (bruno, 0, "10:00", "Atendimento — João Batista (FIES)", "atendimento", "Sala 2", fies),
+        (
+            carla,
+            0,
+            "14:00",
+            "Audiência de instrução — Maria Aparecida",
+            "audiencia",
+            "3ª VT Natal, sala 4",
+            trab,
+        ),
+        (bruno, 0, "14:30", "Reunião com a Construtora Atlântico", "reuniao", "Online", obra),
+        (bruno, 0, "16:30", "Ligação com o perito contábil", "outro", None, fies),
+        (ana, 1, "09:00", "Despacho com o juiz — Mar Azul", "audiencia", "8ª Vara Cível", obra),
+        (
+            carla,
+            1,
+            "15:00",
+            "Atendimento — novo cliente (indicação)",
+            "atendimento",
+            "Sala 2",
+            None,
+        ),
+        (
+            bruno,
+            2,
+            "09:30",
+            "Perícia contábil — vistoria de documentos",
+            "pericia",
+            "Escritório do perito",
+            fies,
+        ),
+        (ana, 2, "14:00", "Inventário — reunião com herdeiros", "reuniao", "Sala 1", sigilo),
+        (carla, 3, "10:00", "Sustentação oral — TRT21", "audiencia", "TRT21, Pleno", trab),
+        (ana, 3, "12:00", "Almoço com parceiro (indicações)", "outro", "Restaurante", None),
+    ]
+    for dono, desloc, hora, o_que, tipo, local, caso in agenda_semana:
+        d = _dia_util(h, desloc) if desloc else h
+        quem = eva if dono is not ana else ana
+        campos = {"o_que": o_que, "quando": em(d, hora), "dono": dono.pessoa_id, "tipo": tipo}
+        if local:
+            campos["local"] = local
+        if caso:
+            campos["caso"] = caso["id"]
+        reg(quem, "compromisso", campos)
+
+    return {
+        "clientes": {"joao": joao, "maria": maria, "construtora": constr, "pedro": pedro},
+        "casos": {"fies": fies, "trabalhista": trab, "obra": obra, "inventario": sigilo},
+    }

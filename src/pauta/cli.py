@@ -23,20 +23,14 @@ def _banco(args: argparse.Namespace) -> Path:
 
 
 def _demo(banco: Path) -> None:
-    """Escritório fictício com os cinco papéis e um token para cada pessoa."""
-    equipe = [
-        ("Ana Lima", "socio", "ana@demo.adv.br", "RN 1001"),
-        ("Bruno Costa", "advogado", "bruno@demo.adv.br", "RN 2002"),
-        ("Carla Dias", "advogado", "carla@demo.adv.br", "RN 3003"),
-        ("Dora Melo", "controladoria", "dora@demo.adv.br", None),
-        ("Eva Rocha", "secretaria", "eva@demo.adv.br", None),
-        ("Caio Nunes", "estagiario", "caio@demo.adv.br", None),
-    ]
-    print("Equipe fictícia criada. Guarde os tokens: eles não aparecem de novo.\n")
-    for nome, papel, email, oab in equipe:
-        pessoa = pessoas.criar_pessoa(banco, nome, papel, email, oab)
-        token = pessoas.criar_token(banco, pessoa["id"], nome=f"demo {nome}")
-        print(f"{nome:12} {papel:14} {pessoa['id']}  {token}")
+    """Escritório fictício: seis papéis, um token para cada pessoa e uma semana de trabalho."""
+    from pauta import demonstracao
+
+    gente, tokens = demonstracao.criar_equipe(banco)
+    demonstracao.popular(banco, gente)
+    print("Escritório fictício criado. Guarde os tokens: eles não aparecem de novo.\n")
+    for chave, nome, papel, *_ in demonstracao.EQUIPE:
+        print(f"{nome:12} {papel:14} {gente[chave].pessoa_id}  {tokens[chave]}")
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -10,8 +10,16 @@ class Config(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PAUTA_", env_file=".env", extra="ignore")
 
     banco: Path = Path("dados/pauta.db")
+    arquivos: Path | None = None  # padrão: pasta "arquivos" ao lado do banco
     escritorio: str = "Escritório"
     url_publica: str = "http://localhost:8000"
+    fuso: str = "America/Sao_Paulo"
+    validade_view_horas: int = 24
+    validade_envio_dias: int = 7
+
+    @property
+    def pasta_arquivos(self) -> Path:
+        return self.arquivos or Path(self.banco).parent / "arquivos"
 
 
 @lru_cache

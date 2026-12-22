@@ -162,3 +162,167 @@ def equipe(pessoas: list[dict[str, Any]]) -> str:
         )
         or "Ninguém cadastrado."
     )
+
+
+# ---------------------------------------------------------------- semana 2
+
+
+def _mais(secao: dict[str, Any]) -> str:
+    return f"\n- … e mais {secao['mais']}" if secao.get("mais") else ""
+
+
+def _data_br(valor: str | None) -> str:
+    if not valor:
+        return "—"
+    data, _, hora = valor.partition("T")
+    a, m, d = data.split("-")
+    return f"{d}/{m}/{a}" + (f" {hora[:5]}" if hora else "")
+
+
+COM_QUEM = {
+    "juizo": "com o juízo",
+    "parte_contraria": "com a parte contrária",
+    "escritorio": "com o escritório",
+    "cliente": "com o cliente",
+    "terceiro": "com terceiro (perito, cartório…)",
+}
+
+
+def _um_caso(c: dict[str, Any], para: str) -> str:
+    caso = c["caso"]
+    linhas = [f"## {caso['titulo']}"]
+    if caso.get("sigiloso") and para == "equipe":
+        linhas.append("> Caso sigiloso: não repasse fora da equipe do caso.")
+    info = [
+        f"situação: {caso.get('situacao') or '—'}",
+        f"área: {caso.get('area') or '—'}",
+        f"responsável: {caso.get('responsavel') or 'sem responsável (!)'}",
+    ]
+    if c.get("cliente"):
+        info.insert(0, f"cliente: {c['cliente']['nome']}")
+    linhas.append(" · ".join(info))
+    if caso.get("resumo"):
+        linhas += ["", caso["resumo"].strip()]
+    if c["processos"]:
+        linhas += ["", "### Processos"]
+        for p in c["processos"]:
+            extra = []
+            if p.get("com_quem"):
+                extra.append(COM_QUEM.get(p["com_quem"], p["com_quem"]))
+            if p.get("proxima_revisao"):
+                extra.append(f"revisar em {_data_br(p['proxima_revisao'])}")
+            if p.get("tipo_desdobramento"):
+                extra.append(f"desdobramento: {p['tipo_desdobramento']}")
+            desc = f"- {p.get('numero') or p['id']} ({p.get('orgao') or 'órgão não informado'})"
+            linhas.append(desc + (" — " + ", ".join(extra) if extra else ""))
+    if para == "cliente":
+        prazos = c.get("proximos_prazos", {"itens": []})
+        if prazos["itens"]:
+            linhas += ["", "### Próximos prazos"]
+            linhas += [f"- {_data_br(p['data'])}: {p['o_que']}" for p in prazos["itens"]]
+    else:
+        prazos = c["prazos_abertos"]
+        linhas += ["", "### Prazos abertos"]
+        if not prazos["itens"]:
+            linhas.append("- nenhum")
+        for p in prazos["itens"]:
+            linhas.append(
+                f"- {_data_br(p['data_fatal'])} (interna {_data_br(p['data_interna'])}) — "
+                f"{p['o_que']} · {p['situacao']} · {p['responsavel'] or 'sem responsável (!)'}"
+                f" `{p['id']}`"
+            )
+        linhas[-1] += _mais(prazos)
+    comp = c["proximos_compromissos"]
+    if comp["itens"]:
+        linhas += ["", "### Próximos compromissos"]
+        for x in comp["itens"]:
+            onde = f" · {x['local']}" if x.get("local") else ""
+            linhas.append(f"- {_data_br(x['quando'])} — {x['o_que']}{onde} ({x['dono']})")
+        linhas[-1] += _mais(comp)
+    mov = c["movimentacoes"]
+    if mov["itens"]:
+        linhas += ["", "### Últimas movimentações"]
+        linhas += [f"- {_data_br(x['data'])}: {x['teor']}" for x in mov["itens"]]
+        linhas[-1] += _mais(mov)
+    if para == "equipe":
+        for chave, titulo_secao in (("tarefas_abertas", "Tarefas"), ("pedidos_abertos", "Pedidos")):
+            secao = c[chave]
+            if secao["itens"]:
+                linhas += ["", f"### {titulo_secao}"]
+                for x in secao["itens"]:
+                    quem = x.get("quem") or x.get("para") or "—"
+                    linhas.append(
+                        f"- {x['o_que']} · {quem} · até {_data_br(x.get('ate_quando'))} `{x['id']}`"
+                    )
+                linhas[-1] += _mais(secao)
+        if c["valores"]:
+            linhas += ["", "### Valores"]
+            for v in c["valores"]:
+                quanto = v.get("valor") or (f"{v['percentual']}%" if v.get("percentual") else "—")
+                linhas.append(
+                    f"- {v.get('descricao')}: {quanto} ({v.get('natureza')}, {v.get('situacao')})"
+                )
+        if c["conhecimento"]:
+            linhas += ["", "### Conhecimento ligado"]
+            linhas += [f"- {k['titulo']} `{k['id']}`" for k in c["conhecimento"]]
+        if c["notas_recentes"]["itens"]:
+            linhas += ["", "### Notas e documentos recentes"]
+            linhas += [
+                f"- {n['titulo']} ({n['tipo']}) `{n['id']}`" for n in c["notas_recentes"]["itens"]
+            ]
+        if c["linha_do_tempo"]:
+            linhas += ["", "### Últimos acontecimentos"]
+            for e in c["linha_do_tempo"][:6]:
+                linhas.append(
+                    f"- {_data_br(e['quando'][:16])} {e['quem']} {e['acao']} {e['titulo']}"
+                )
+    return "\n".join(linhas)
+
+
+def contexto(dados: dict[str, Any]) -> str:
+    para = dados["para"]
+    topo = (
+        "# Contexto para responder ao cliente\n"
+        "> Só informação que pode ir ao cliente. Resuma em linguagem simples, sem jargão; "
+        "não prometa resultado nem data que não esteja aqui.\n"
+        if para == "cliente"
+        else "# Contexto do caso\n"
+    )
+    if "casos" in dados:
+        partes = [topo + f"Cliente: **{dados['cliente']['nome']}** · {len(dados['casos'])} caso(s)"]
+        partes += [_um_caso(c, para) for c in dados["casos"]] or ["Nenhum caso visível."]
+        return "\n\n".join(partes)
+    return topo + "\n" + _um_caso(dados, para)
+
+
+def linha_do_tempo(dados: dict[str, Any]) -> str:
+    linhas = [f"# Linha do tempo: {dados['titulo']}"]
+    if not dados["eventos"]:
+        return linhas[0] + "\n\nNada registrado ainda."
+    for e in dados["eventos"]:
+        o_que = f" ({', '.join(e['o_que'])})" if e["o_que"] else ""
+        alvo = "" if e["id"] == dados["id"] else f" — {e['titulo']}"
+        linhas.append(
+            f"- {_data_br(e['quando'][:16])} · {e['quem']} via {e['via']}: {e['acao']}{o_que}{alvo}"
+        )
+    return "\n".join(linhas)
+
+
+def agenda(dados: dict[str, Any]) -> str:
+    linhas = [
+        f"# Agenda — {dados['dono_nome']} ({_data_br(dados['inicio'])} a {_data_br(dados['fim'])})"
+    ]
+    for d in dados["dias"]:
+        if not d["compromissos"] and not d["prazos"]:
+            continue
+        linhas += ["", f"## {d['rotulo']}" + (" (hoje)" if d["hoje"] else "")]
+        for p in d["prazos"]:
+            marca = "PRAZO FATAL" if p["marca"] == "fatal" else "data interna"
+            linhas.append(f"- {marca}: {p['o_que']} · {p['responsavel']} `{p['id']}`")
+        for c in d["compromissos"]:
+            quem = "" if dados["dono"] else f" · {c['dono_nome']}"
+            onde = f" · {c['local']}" if c.get("local") else ""
+            linhas.append(f"- {c['hora']} {c['o_que']} [{c['tipo']}]{onde}{quem} `{c['id']}`")
+    if len(linhas) == 1:
+        linhas.append("\nNada marcado no período.")
+    return "\n".join(linhas)

@@ -12,7 +12,7 @@ from typing import Any
 from pauta import catalogo, db, pessoas
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
-from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado
+from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
 from pauta.relogio import agora
 
@@ -22,7 +22,7 @@ _NOME_CAMPO = re.compile(r"^[a-z_][a-z0-9_]*$")
 # ---------------------------------------------------------------- utilidades internas
 
 
-def _evento(
+def evento(
     con: sqlite3.Connection,
     ator: Ator,
     acao: str,
@@ -45,7 +45,7 @@ def _evento(
     )
 
 
-def _nota_visivel(con: sqlite3.Connection, ator: Ator, nota_id: str) -> sqlite3.Row:
+def nota_visivel(con: sqlite3.Connection, ator: Ator, nota_id: str) -> sqlite3.Row:
     clausula, params = clausula_visivel(ator)
     linha = con.execute(
         f"SELECT * FROM nota n WHERE n.id = :id AND {clausula}", {**params, "id": nota_id}
@@ -88,7 +88,7 @@ def _resolver_refs(
             if ref.alvo == "pessoa":
                 normalizados.append(pessoas.resolver(con, valor))
                 continue
-            linha = _nota_visivel(con, ator, valor)
+            linha = nota_visivel(con, ator, valor)
             if ref.alvo != "*" and linha["tipo"] != ref.alvo:
                 raise Invalido(
                     f"O campo '{ref.campo}' espera um {ref.alvo}, mas {valor} é {linha['tipo']}."
@@ -174,6 +174,30 @@ def _resumo(linha: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------- regras por tipo
+
+# Quem mexe na agenda dos outros (R-30 a R-32, R-96).
+AGENDA_DE_OUTROS = ("socio", "controladoria", "secretaria")
+
+
+def _regras_do_tipo(
+    con: sqlite3.Connection,
+    ator: Ator,
+    tipo: Tipo,
+    campos: dict[str, Any],
+    antigos: dict[str, Any] | None,
+) -> None:
+    if tipo.nome == "compromisso":
+        dono = (antigos or campos).get("dono")
+        if dono != ator.pessoa_id and ator.papel not in AGENDA_DE_OUTROS:
+            raise SemPermissao(
+                "A agenda tem dono: só o dono, os sócios, a controladoria e a secretaria "
+                "registram ou alteram compromissos na agenda de outra pessoa.",
+                "Peça ao dono da agenda ou registre na sua própria.",
+                regra="R-30, R-96",
+            )
+
+
 # ---------------------------------------------------------------- escrita
 
 
@@ -186,6 +210,21 @@ def registrar(
     corpo_md: str = "",
     visibilidade: str = "escritorio",
 ) -> dict[str, Any]:
+    with db.transacao(banco) as con:
+        return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade)
+
+
+def registrar_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    tipo: str,
+    campos: dict[str, Any] | None = None,
+    titulo: str | None = None,
+    corpo_md: str = "",
+    visibilidade: str = "escritorio",
+    origem: str | None = None,
+) -> dict[str, Any]:
+    """Registro dentro de uma transação aberta (outros serviços compõem várias gravações)."""
     t = catalogo.tipo(tipo)
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
@@ -206,46 +245,46 @@ def registrar(
         campos[campo] = inicial
 
     t.validar(campos)
-    with db.transacao(banco) as con:
-        alvos = _resolver_refs(con, ator, t, campos)
-        titulo_final = (titulo or "").strip() or t.titulo(campos)
-        if not titulo_final:
-            raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
-        nota_id = novo_id(t.prefixo)
-        caso_id = _caso_de(t, nota_id, alvos)
-        momento = agora()
-        nota = {
-            "id": nota_id,
-            "tipo": t.nome,
-            "titulo": titulo_final,
-            "corpo_md": corpo_md or "",
-            "campos_json": json.dumps(campos, ensure_ascii=False),
-            "dono_id": ator.pessoa_id,
-            "visibilidade": visibilidade,
-            "caso_id": caso_id,
-            "sigiloso": 1 if (t.nome == "caso" and campos.get("sigiloso")) else 0,
-            "origem": f"{ator.pessoa_id} via {ator.via}",
-            "versao": 1,
-            "agora": momento,
-        }
-        con.execute(
-            "INSERT INTO nota (id, tipo, titulo, corpo_md, campos_json, dono_id, visibilidade, "
-            "caso_id, sigiloso, origem, versao, criada_em, atualizada_em) VALUES "
-            "(:id, :tipo, :titulo, :corpo_md, :campos_json, :dono_id, :visibilidade, :caso_id, "
-            ":sigiloso, :origem, :versao, :agora, :agora)",
-            nota,
-        )
-        _vinculos_automaticos(con, ator, t, nota_id, campos)
-        if t.nome == "caso":
-            _participantes(con, nota_id, campos)
-        _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos)
-        _evento(
-            con,
-            ator,
-            "registrou",
-            nota_id,
-            depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
-        )
+    alvos = _resolver_refs(con, ator, t, campos)
+    _regras_do_tipo(con, ator, t, campos, None)
+    titulo_final = (titulo or "").strip() or t.titulo(campos)
+    if not titulo_final:
+        raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
+    nota_id = novo_id(t.prefixo)
+    caso_id = _caso_de(t, nota_id, alvos)
+    momento = agora()
+    nota = {
+        "id": nota_id,
+        "tipo": t.nome,
+        "titulo": titulo_final,
+        "corpo_md": corpo_md or "",
+        "campos_json": json.dumps(campos, ensure_ascii=False),
+        "dono_id": ator.pessoa_id,
+        "visibilidade": visibilidade,
+        "caso_id": caso_id,
+        "sigiloso": 1 if (t.nome == "caso" and campos.get("sigiloso")) else 0,
+        "origem": origem or f"{ator.pessoa_id} via {ator.via}",
+        "versao": 1,
+        "agora": momento,
+    }
+    con.execute(
+        "INSERT INTO nota (id, tipo, titulo, corpo_md, campos_json, dono_id, visibilidade, "
+        "caso_id, sigiloso, origem, versao, criada_em, atualizada_em) VALUES "
+        "(:id, :tipo, :titulo, :corpo_md, :campos_json, :dono_id, :visibilidade, :caso_id, "
+        ":sigiloso, :origem, :versao, :agora, :agora)",
+        nota,
+    )
+    _vinculos_automaticos(con, ator, t, nota_id, campos)
+    if t.nome == "caso":
+        _participantes(con, nota_id, campos)
+    _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos)
+    evento(
+        con,
+        ator,
+        "registrou",
+        nota_id,
+        depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
+    )
     return {**_resumo(nota), "mensagem": f"{t.nome.capitalize()} registrado: {titulo_final}."}
 
 
@@ -261,94 +300,121 @@ def atualizar(
 ) -> dict[str, Any]:
     """Muda campos (None remove o campo), título ou texto. Exige a versão lida (R-92 e conflito)."""
     with db.transacao(banco) as con:
-        linha = _nota_visivel(con, ator, nota_id)
-        t = catalogo.tipo(linha["tipo"])
-        exigir_escrita(ator, t.nome)
-        if linha["versao"] != versao:
-            raise Conflito(
-                f"A nota mudou desde que você leu (você tem a versão {versao}, a atual é "
-                f"{linha['versao']}).",
-                "Leia de novo com `ler` e refaça a alteração sobre a versão atual.",
+        linha = nota_visivel(con, ator, nota_id)
+        conferir_versao(linha, versao)
+        return aplicar_mudanca(
+            con, ator, linha, campos, titulo, corpo_md, acrescentar_ao_corpo, liberar=()
+        )
+
+
+def conferir_versao(linha: sqlite3.Row, versao: int | None) -> None:
+    if versao is not None and linha["versao"] != versao:
+        raise Conflito(
+            f"A nota mudou desde que você leu (você tem a versão {versao}, a atual é "
+            f"{linha['versao']}).",
+            "Leia de novo com `ler` e refaça a alteração sobre a versão atual.",
+        )
+
+
+def aplicar_mudanca(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    campos: dict[str, Any] | None = None,
+    titulo: str | None = None,
+    corpo_md: str | None = None,
+    acrescentar_ao_corpo: str | None = None,
+    liberar: tuple[str, ...] = (),
+    acao: str = "atualizou",
+) -> dict[str, Any]:
+    """Grava uma mudança numa nota já lida e visível.
+
+    `liberar` lista os campos protegidos que o serviço chamador pode mudar, porque ele mesmo
+    aplica a regra (ex.: `agenda.mover` libera `quando` e `dono`). O `atualizar` não libera nada.
+    """
+    nota_id = linha["id"]
+    t = catalogo.tipo(linha["tipo"])
+    exigir_escrita(ator, t.nome)
+    antigos = json.loads(linha["campos_json"])
+    novos = dict(antigos)
+    for campo, valor in (campos or {}).items():
+        if valor is None:
+            novos.pop(campo, None)
+        else:
+            novos[campo] = valor
+
+    novos = _na_ordem(t, novos)
+    t.validar(novos)
+    alvos = _resolver_refs(con, ator, t, novos)  # antes da checagem: nome vira id
+
+    for campo, info in t.protegidos.items():
+        if campo not in liberar and novos.get(campo) != antigos.get(campo):
+            raise EstadoProtegido(
+                f"O campo '{campo}' de {t.nome} não muda pelo `atualizar`.",
+                f"Use a ferramenta `{info['ferramenta']}`, que aplica as regras do escritório.",
+                regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
-        antigos = json.loads(linha["campos_json"])
-        novos = dict(antigos)
-        for campo, valor in (campos or {}).items():
-            if valor is None:
-                novos.pop(campo, None)
-            else:
-                novos[campo] = valor
+    _regras_do_tipo(con, ator, t, novos, antigos)
+    caso_id = _caso_de(t, nota_id, alvos)
 
-        novos = _na_ordem(t, novos)
-        t.validar(novos)
-        alvos = _resolver_refs(con, ator, t, novos)  # antes da checagem: nome vira id
+    titulo_novo = linha["titulo"]
+    if titulo is not None and titulo.strip():
+        titulo_novo = titulo.strip()
+    elif linha["titulo"] == t.titulo(antigos):
+        titulo_novo = t.titulo(novos) or linha["titulo"]
 
-        for campo, info in t.protegidos.items():
-            if novos.get(campo) != antigos.get(campo):
-                raise EstadoProtegido(
-                    f"O campo '{campo}' de {t.nome} não muda pelo `atualizar`.",
-                    f"Use a ferramenta `{info['ferramenta']}`, que aplica as regras do escritório.",
-                    regra=f"R-92; {info.get('regra', '')}".strip("; "),
-                )
-        caso_id = _caso_de(t, nota_id, alvos)
+    corpo_novo = linha["corpo_md"] if corpo_md is None else corpo_md
+    if acrescentar_ao_corpo:
+        corpo_novo = (corpo_novo.rstrip() + "\n\n" + acrescentar_ao_corpo.strip()).strip()
 
-        titulo_novo = linha["titulo"]
-        if titulo is not None and titulo.strip():
-            titulo_novo = titulo.strip()
-        elif linha["titulo"] == t.titulo(antigos):
-            titulo_novo = t.titulo(novos) or linha["titulo"]
+    mudou = {
+        c: {"antes": antigos.get(c), "depois": novos.get(c)}
+        for c in sorted(set(antigos) | set(novos))
+        if antigos.get(c) != novos.get(c)
+    }
+    if titulo_novo != linha["titulo"]:
+        mudou["titulo"] = {"antes": linha["titulo"], "depois": titulo_novo}
+    if corpo_novo != linha["corpo_md"]:
+        mudou["corpo_md"] = {"antes": linha["corpo_md"], "depois": corpo_novo}
+    if not mudou:
+        return {**_resumo(linha), "mudou": [], "mensagem": "Nada mudou."}
 
-        corpo_novo = linha["corpo_md"] if corpo_md is None else corpo_md
-        if acrescentar_ao_corpo:
-            corpo_novo = (corpo_novo.rstrip() + "\n\n" + acrescentar_ao_corpo.strip()).strip()
-
-        mudou = {
-            c: {"antes": antigos.get(c), "depois": novos.get(c)}
-            for c in sorted(set(antigos) | set(novos))
-            if antigos.get(c) != novos.get(c)
-        }
-        if titulo_novo != linha["titulo"]:
-            mudou["titulo"] = {"antes": linha["titulo"], "depois": titulo_novo}
-        if corpo_novo != linha["corpo_md"]:
-            mudou["corpo_md"] = {"antes": linha["corpo_md"], "depois": corpo_novo}
-        if not mudou:
-            return {**_resumo(linha), "mensagem": "Nada mudou."}
-
-        nova_versao = linha["versao"] + 1
-        con.execute(
-            "UPDATE nota SET titulo = ?, corpo_md = ?, campos_json = ?, caso_id = ?, "
-            "sigiloso = ?, versao = ?, atualizada_em = ? WHERE id = ?",
-            (
-                titulo_novo,
-                corpo_novo,
-                json.dumps(novos, ensure_ascii=False),
-                caso_id,
-                1 if (t.nome == "caso" and novos.get("sigiloso")) else 0,
-                nova_versao,
-                agora(),
-                nota_id,
-            ),
-        )
-        _vinculos_automaticos(con, ator, t, nota_id, novos)
-        if t.nome == "caso":
-            _participantes(con, nota_id, novos)
-        if caso_id != linha["caso_id"]:
-            _propagar_caso(con, nota_id, caso_id)
-        _indexar(con, nota_id, titulo_novo, corpo_novo, novos)
-        _evento(
-            con,
-            ator,
-            "atualizou",
+    nova_versao = linha["versao"] + 1
+    con.execute(
+        "UPDATE nota SET titulo = ?, corpo_md = ?, campos_json = ?, caso_id = ?, "
+        "sigiloso = ?, versao = ?, atualizada_em = ? WHERE id = ?",
+        (
+            titulo_novo,
+            corpo_novo,
+            json.dumps(novos, ensure_ascii=False),
+            caso_id,
+            1 if (t.nome == "caso" and novos.get("sigiloso")) else 0,
+            nova_versao,
+            agora(),
             nota_id,
-            antes={k: v["antes"] for k, v in mudou.items()},
-            depois={k: v["depois"] for k, v in mudou.items()},
-        )
-        resumo = {
-            "id": nota_id,
-            "tipo": t.nome,
-            "titulo": titulo_novo,
-            "versao": nova_versao,
-            "caso_id": caso_id,
-        }
+        ),
+    )
+    _vinculos_automaticos(con, ator, t, nota_id, novos)
+    if t.nome == "caso":
+        _participantes(con, nota_id, novos)
+    if caso_id != linha["caso_id"]:
+        _propagar_caso(con, nota_id, caso_id)
+    _indexar(con, nota_id, titulo_novo, corpo_novo, novos)
+    evento(
+        con,
+        ator,
+        acao,
+        nota_id,
+        antes={k: v["antes"] for k, v in mudou.items()},
+        depois={k: v["depois"] for k, v in mudou.items()},
+    )
+    resumo = {
+        "id": nota_id,
+        "tipo": t.nome,
+        "titulo": titulo_novo,
+        "versao": nova_versao,
+        "caso_id": caso_id,
+    }
     return {**resumo, "mudou": sorted(mudou), "mensagem": f"Atualizado: {titulo_novo}."}
 
 
@@ -359,8 +425,8 @@ def vincular(
     if origem_id == destino_id:
         raise Invalido("Uma nota não se vincula a ela mesma.")
     with db.transacao(banco) as con:
-        origem = _nota_visivel(con, ator, origem_id)
-        _nota_visivel(con, ator, destino_id)
+        origem = nota_visivel(con, ator, origem_id)
+        nota_visivel(con, ator, destino_id)
         exigir_escrita(ator, origem["tipo"])
         cur = con.execute(
             "INSERT OR IGNORE INTO vinculo "
@@ -369,7 +435,7 @@ def vincular(
             (origem_id, destino_id, rotulo, ator.pessoa_id, agora()),
         )
         if cur.rowcount:
-            _evento(
+            evento(
                 con, ator, "vinculou", origem_id, depois={"destino": destino_id, "rotulo": rotulo}
             )
     novo = bool(cur.rowcount)
@@ -386,7 +452,7 @@ def vincular(
 
 def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        linha = _nota_visivel(con, ator, nota_id)
+        linha = nota_visivel(con, ator, nota_id)
         clausula, params = clausula_visivel(ator)
         saem = con.execute(
             f"SELECT v.rotulo, n.id, n.tipo, n.titulo FROM vinculo v JOIN nota n "
@@ -405,6 +471,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
             (nota_id, eventos),
         ).fetchall()
         quem = pessoas.nomes(con)
+        origem_campos = _proveniencia(con, nota_id, quem)
     return {
         **_resumo(linha),
         "campos": json.loads(linha["campos_json"]),
@@ -429,8 +496,35 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
             }
             for h in historico
         ],
+        "origem_campos": origem_campos,
         "_nomes": quem,
     }
+
+
+def _proveniencia(
+    con: sqlite3.Connection, nota_id: str, quem: dict[str, str]
+) -> dict[str, dict[str, str]]:
+    """Quem pôs o valor atual de cada campo, por onde e quando (padrão do Datalake)."""
+    origem: dict[str, dict[str, str]] = {}
+    for ev in con.execute(
+        "SELECT quando, pessoa_id, via, acao, depois_json FROM evento "
+        "WHERE nota_id = ? AND depois_json IS NOT NULL ORDER BY id",
+        (nota_id,),
+    ):
+        depois = json.loads(ev["depois_json"])
+        if ev["acao"] == "registrou":
+            nomes_campos = list(depois.get("campos", {}))
+        elif ev["acao"] == "vinculou":
+            continue
+        else:
+            nomes_campos = [c for c in depois if c not in ("titulo", "corpo_md")]
+        for campo in nomes_campos:
+            origem[campo] = {
+                "quem": quem.get(ev["pessoa_id"], ev["pessoa_id"] or "sistema"),
+                "via": ev["via"],
+                "quando": ev["quando"],
+            }
+    return origem
 
 
 def _consulta_fts(texto: str) -> str:

@@ -1,0 +1,286 @@
+"""Agenda: listar o dia e a semana, remarcar, reorganizar e transferir compromissos.
+
+A agenda tem dono (R-30). O dono, os sócios, a controladoria e a secretaria reorganizam e
+transferem (R-96). Reorganizar não cancela nem edita: muda o dia, a ordem (os horários do dia
+trocam de dono) ou a pessoa. Toda mudança vira evento ("remarcou", "transferiu").
+"""
+
+import json
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+from pauta import caderno, db, pessoas
+from pauta.acesso import Ator, clausula_visivel
+from pauta.caderno import AGENDA_DE_OUTROS, nota_visivel
+from pauta.erros import Invalido, SemPermissao
+from pauta.relogio import hoje
+
+DIAS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+DIAS_CURTOS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
+RECEBEM_TRANSFERENCIA = ("socio", "advogado")
+ROTULO_TIPO = {
+    "audiencia": "audiência",
+    "reuniao": "reunião",
+    "pericia": "perícia",
+    "atendimento": "atendimento",
+    "outro": "outro",
+}
+
+
+def inicio_da_semana(d: date | None = None) -> date:
+    d = d or hoje()
+    return d - timedelta(days=d.weekday())
+
+
+ENCERRADOS_PRAZO = ("cumprido", "dispensado", "perdido")
+
+
+def rotulo_dia(d: date) -> str:
+    return f"{DIAS[d.weekday()]}, {d.day:02d}/{d.month:02d}"
+
+
+def iniciais(nome: str) -> str:
+    partes = [p for p in nome.split() if p[:1].isalpha()]
+    return (partes[0][0] + (partes[-1][0] if len(partes) > 1 else "")).upper() if partes else "?"
+
+
+def pode_mover(ator: Ator, dono: str | None) -> bool:
+    return ator.escopo == "total" and (dono == ator.pessoa_id or ator.papel in AGENDA_DE_OUTROS)
+
+
+def texto_para_copiar(item: dict[str, Any]) -> str:
+    d = date.fromisoformat(item["data"])
+    linhas = [
+        f"{DIAS_CURTOS[d.weekday()]} {d.day:02d}/{d.month:02d} às {item['hora']} — {item['o_que']}"
+    ]
+    if item.get("processo"):
+        linhas.append(f"Processo {item['processo']}")
+    if item.get("caso"):
+        linhas.append(f"Caso: {item['caso']}")
+    if item.get("local"):
+        linhas.append(f"Local: {item['local']}")
+    linhas.append(f"Responsável: {item['dono_nome']}")
+    return "\n".join(linhas)
+
+
+def _dono_filtro(con: sqlite3.Connection, ator: Ator, pessoa: str | None) -> str | None:
+    """None = escritório inteiro; senão, o id da pessoa."""
+    if pessoa in (None, "", "eu"):
+        return ator.pessoa_id
+    if pessoa in ("escritorio", "todos"):
+        return None
+    return pessoas.resolver(con, pessoa)
+
+
+def listar(
+    banco: Path,
+    ator: Ator,
+    pessoa: str | None = None,
+    inicio: str | None = None,
+    dias: int = 7,
+) -> dict[str, Any]:
+    dias = max(1, min(int(dias), 31))
+    primeiro = date.fromisoformat(inicio) if inicio else hoje()
+    ultimo = primeiro + timedelta(days=dias - 1)
+    clausula, params = clausula_visivel(ator)
+    with db.leitura(banco) as con:
+        dono = _dono_filtro(con, ator, pessoa)
+        nomes = pessoas.nomes(con)
+        equipe = pessoas.listar(con)
+        filtro_dono = "AND json_extract(n.campos_json, '$.dono') = :dono" if dono else ""
+        comps = con.execute(
+            f"SELECT n.id, n.versao, n.campos_json, n.caso_id, c.titulo AS caso_titulo, "
+            f"p.titulo AS processo_numero FROM nota n "
+            f"LEFT JOIN nota c ON c.id = n.caso_id "
+            f"LEFT JOIN nota p ON p.id = json_extract(n.campos_json, '$.processo') "
+            f"WHERE n.tipo = 'compromisso' AND {clausula} {filtro_dono} "
+            f"AND substr(json_extract(n.campos_json, '$.quando'), 1, 10) BETWEEN :ini AND :fim "
+            f"ORDER BY json_extract(n.campos_json, '$.quando')",
+            {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
+        ).fetchall()
+        filtro_resp = "AND json_extract(n.campos_json, '$.responsavel') = :dono" if dono else ""
+        prazos = con.execute(
+            f"SELECT n.id, n.titulo, n.campos_json, p.titulo AS processo_numero FROM nota n "
+            f"LEFT JOIN nota p ON p.id = json_extract(n.campos_json, '$.processo') "
+            f"WHERE n.tipo = 'prazo' AND {clausula} {filtro_resp} "
+            f"AND json_extract(n.campos_json, '$.situacao') NOT IN {ENCERRADOS_PRAZO} "
+            f"AND (json_extract(n.campos_json, '$.data_fatal') BETWEEN :ini AND :fim "
+            f"  OR json_extract(n.campos_json, '$.data_interna') BETWEEN :ini AND :fim)",
+            {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
+        ).fetchall()
+
+    grade: dict[str, dict[str, Any]] = {}
+    for i in range(dias):
+        d = primeiro + timedelta(days=i)
+        grade[d.isoformat()] = {
+            "data": d.isoformat(),
+            "rotulo": rotulo_dia(d),
+            "fim_de_semana": d.weekday() >= 5,
+            "hoje": d == hoje(),
+            "compromissos": [],
+            "prazos": [],
+        }
+    for linha in comps:
+        c = json.loads(linha["campos_json"])
+        data, _, hora = c["quando"].partition("T")
+        dono_id = c.get("dono")
+        item = {
+            "id": linha["id"],
+            "versao": linha["versao"],
+            "o_que": c.get("o_que"),
+            "data": data,
+            "hora": hora[:5] or "00:00",
+            "duracao_min": c.get("duracao_min"),
+            "tipo": c.get("tipo") or "outro",
+            "tipo_rotulo": ROTULO_TIPO.get(c.get("tipo") or "outro", c.get("tipo")),
+            "local": c.get("local"),
+            "dono": dono_id,
+            "dono_nome": nomes.get(dono_id, dono_id),
+            "dono_iniciais": iniciais(nomes.get(dono_id, "?")),
+            "caso": linha["caso_titulo"],
+            "processo": linha["processo_numero"],
+            "pode_mover": pode_mover(ator, dono_id),
+        }
+        item["texto"] = texto_para_copiar(item)
+        d = date.fromisoformat(data)
+        item["resumo"] = " · ".join(
+            x
+            for x in (
+                f"{DIAS_CURTOS[d.weekday()]} {d.day:02d}/{d.month:02d} às {item['hora']}",
+                item["local"],
+                item["caso"],
+                item["dono_nome"],
+            )
+            if x
+        )
+        grade[data]["compromissos"].append(item)
+    for linha in prazos:
+        c = json.loads(linha["campos_json"])
+        for campo, marca in (("data_fatal", "fatal"), ("data_interna", "interna")):
+            data = c.get(campo)
+            if data in grade:
+                grade[data]["prazos"].append(
+                    {
+                        "id": linha["id"],
+                        "o_que": c.get("descricao"),
+                        "marca": marca,
+                        "processo": linha["processo_numero"],
+                        "responsavel": nomes.get(c.get("responsavel"), ""),
+                        "situacao": c.get("situacao"),
+                    }
+                )
+    return {
+        "inicio": primeiro.isoformat(),
+        "fim": ultimo.isoformat(),
+        "dono": dono,
+        "dono_nome": nomes.get(dono, "Escritório") if dono else "Escritório",
+        "dias": list(grade.values()),
+        "equipe": [p for p in equipe if p["papel"] in RECEBEM_TRANSFERENCIA],
+    }
+
+
+def _mover_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    compromisso_id: str,
+    quando: str | None = None,
+    dono: str | None = None,
+    versao: int | None = None,
+) -> dict[str, Any]:
+    linha = nota_visivel(con, ator, compromisso_id)
+    if linha["tipo"] != "compromisso":
+        raise Invalido(f"{compromisso_id} não é um compromisso.")
+    caderno.conferir_versao(linha, versao)
+    campos = json.loads(linha["campos_json"])
+    if not pode_mover(ator, campos.get("dono")):
+        raise SemPermissao(
+            "Só o dono da agenda, os sócios, a controladoria e a secretaria reorganizam este "
+            "compromisso.",
+            "Peça ao dono da agenda.",
+            regra="R-30, R-96",
+        )
+    mudancas: dict[str, Any] = {}
+    acao = "remarcou"
+    if quando:
+        mudancas["quando"] = quando
+    if dono:
+        novo = pessoas.resolver(con, dono)
+        papel = con.execute("SELECT papel, nome FROM pessoa WHERE id = ?", (novo,)).fetchone()
+        if papel["papel"] not in RECEBEM_TRANSFERENCIA:
+            raise Invalido(
+                f"{papel['nome']} é {papel['papel']}: compromissos se transferem para "
+                "advogados ou sócios.",
+                regra="R-96",
+            )
+        if linha["caso_id"]:
+            alvo = Ator(novo, papel["nome"], papel["papel"])
+            clausula, p = clausula_visivel(alvo)
+            if not con.execute(
+                f"SELECT 1 FROM nota n WHERE n.id = :id AND {clausula}",
+                {**p, "id": linha["caso_id"]},
+            ).fetchone():
+                raise SemPermissao(
+                    f"{papel['nome']} não tem acesso ao caso deste compromisso (sigiloso).",
+                    "Inclua a pessoa como participante do caso antes de transferir.",
+                    regra="R-40, R-95",
+                )
+        mudancas["dono"] = novo
+        acao = "transferiu" if novo != campos.get("dono") else acao
+    if not mudancas:
+        raise Invalido("Diga o novo `quando` (AAAA-MM-DDTHH:MM) ou o novo `dono`.")
+    return caderno.aplicar_mudanca(
+        con, ator, linha, mudancas, liberar=("quando", "dono"), acao=acao
+    )
+
+
+def mover(
+    banco: Path,
+    ator: Ator,
+    compromisso_id: str,
+    quando: str | None = None,
+    dono: str | None = None,
+    versao: int | None = None,
+) -> dict[str, Any]:
+    """Remarca (novo `quando`) e/ou transfere (novo `dono`) um compromisso."""
+    with db.transacao(banco) as con:
+        return _mover_em(con, ator, compromisso_id, quando, dono, versao)
+
+
+def empurrar(banco: Path, ator: Ator, compromisso_id: str, dias: int = 1) -> dict[str, Any]:
+    """Empurra para outro dia, no mesmo horário."""
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, compromisso_id)
+        quando = json.loads(linha["campos_json"]).get("quando", "")
+        data, _, hora = quando.partition("T")
+        nova = date.fromisoformat(data) + timedelta(days=dias)
+        return _mover_em(con, ator, compromisso_id, f"{nova.isoformat()}T{hora or '09:00'}")
+
+
+def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[str, Any]:
+    """Arrastar e soltar: `ordem` é a lista final dos compromissos no dia `data`.
+
+    Quem veio de outro dia chega no mesmo horário. Depois, os horários do dia são redistribuídos
+    na nova ordem (o conjunto de horários não muda; muda quem fica em cada um).
+    """
+    date.fromisoformat(data)
+    mudados: list[dict[str, Any]] = []
+    with db.transacao(banco) as con:
+        horas: dict[str, str] = {}
+        for cid in ordem:
+            linha = nota_visivel(con, ator, cid)
+            quando = json.loads(linha["campos_json"]).get("quando", "")
+            dia, _, hora = quando.partition("T")
+            horas[cid] = hora[:5] or "09:00"
+            if dia != data:
+                mudados.append(_mover_em(con, ator, cid, f"{data}T{horas[cid]}"))
+        horarios = sorted(horas.values())
+        for cid, hora in zip(ordem, horarios, strict=True):
+            if horas[cid] != hora:
+                mudados.append(_mover_em(con, ator, cid, f"{data}T{hora}"))
+    return {
+        "data": data,
+        "mudados": [m["id"] for m in mudados],
+        "mensagem": f"{len(mudados)} compromisso(s) reorganizado(s)." if mudados else "Nada mudou.",
+    }

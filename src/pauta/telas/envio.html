@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Enviar documentos · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Envio seguro de documentos</div></header>
+<div class="pagina">
+  <div class="caixa">
+    <p>Olá! <b>{{ quem_pediu }}</b> pediu que você envie os documentos de <b>{{ titulo }}</b> por aqui.</p>
+    {% if pedido %}<p class="meta">{{ pedido }}</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" action="{{ acao }}" id="form">
+      <label for="nome">Seu nome</label>
+      <input type="text" id="nome" name="nome" autocomplete="name" required maxlength="120">
+      <label>Arquivos</label>
+      <label class="soltar" for="arquivos">Toque para escolher fotos ou arquivos
+        <input type="file" id="arquivos" name="arquivos" multiple accept="{{ aceitos }}">
+      </label>
+      <ul class="arquivos" id="lista"></ul>
+      <label for="recado">Recado (opcional)</label>
+      <textarea id="recado" name="recado" rows="3" maxlength="2000" placeholder="Ex.: segue o comprovante de residência e o RG."></textarea>
+      <p></p>
+      <button class="botao primario" type="submit" id="enviar">Enviar</button>
+    </form>
+  </div>
+  <p class="pe">Até {{ max_arquivos }} arquivos de até {{ max_mb }} MB cada. Este link vale até {{ expira }}.
+  Os arquivos vão direto para o escritório e não ficam públicos.</p>
+</div>
+<script>
+  (function () {
+    const entrada = document.getElementById("arquivos"), lista = document.getElementById("lista");
+    entrada.addEventListener("change", () => {
+      lista.innerHTML = "";
+      Array.from(entrada.files).forEach((f) => {
+        const li = document.createElement("li");
+        li.innerHTML = "<span></span><span></span>";
+        li.children[0].textContent = f.name;
+        li.children[1].textContent = f.size < 1048576 ? Math.max(1, Math.round(f.size / 1024)) + " KB" : (f.size / 1048576).toFixed(1) + " MB";
+        lista.appendChild(li);
+      });
+    });
+    document.getElementById("form").addEventListener("submit", (ev) => {
+      if (!entrada.files.length) { ev.preventDefault(); alert("Escolha ao menos um arquivo."); return; }
+      {% if demo %}ev.preventDefault(); alert("Demonstração: nada foi enviado.");{% endif %}
+      document.getElementById("enviar").textContent = "Enviando…";
+    });
+  })();
+</script>
+{% endblock %}

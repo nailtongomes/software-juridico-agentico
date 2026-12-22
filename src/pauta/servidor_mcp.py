@@ -16,8 +16,9 @@ from fastmcp.server.dependencies import get_http_request
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-from pauta import caderno, markdown, pessoas
+from pauta import agenda, caderno, contexto, markdown, pessoas, views
 from pauta.acesso import Ator
+from pauta.config import Config
 from pauta.erros import ErroPauta
 
 INSTRUCOES = """\
@@ -36,6 +37,15 @@ ou e-mail (`equipe` lista todos).
 pelo `atualizar`: o servidor recusa e diz qual ferramenta usar. Não tente contornar.
 6. Fale com a pessoa em português simples. Mostre ids só quando ajudar.
 7. Se o servidor recusar algo, explique o motivo e siga o próximo passo indicado.
+
+Pedidos comuns do dia a dia:
+- "Me manda a agenda" / "abre minha semana": `gerar_view` com modelo "agenda". Entregue o link; \
+no celular a pessoa arrasta, empurra de dia, transfere e copia o texto.
+- "O cliente quer saber como está o caso": `contexto` com para="cliente" e escreva um resumo \
+curto, em linguagem leiga, sem jargão nem informação interna.
+- "Manda um link para o cliente subir os documentos": `gerar_view` com modelo "envio_documentos" \
+e o cliente ou o caso. Os arquivos chegam como documentos e viram tarefa de conferência.
+- Antes de trabalhar num caso, `contexto` (para="equipe") traz tudo numa chamada só.
 """
 
 LEITURA = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
@@ -46,7 +56,8 @@ ESCRITA = ToolAnnotations(
 T = TypeVar("T")
 
 
-def criar_mcp(banco: Path, escritorio: str) -> FastMCP:
+def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
+    escritorio = cfg.escritorio
     mcp = FastMCP("pauta", instructions=INSTRUCOES)
 
     def ator() -> Ator:
@@ -182,5 +193,94 @@ def criar_mcp(banco: Path, escritorio: str) -> FastMCP:
     ) -> dict[str, Any]:
         """Liga duas notas (ex.: uma tese a um caso). Aparece nos dois lados ao ler."""
         return await rodar(caderno.vincular, origem, destino, rotulo)
+
+    @mcp.tool(annotations=LEITURA)
+    async def contexto_do_caso(
+        id: Annotated[str, Field(description="id do caso, do cliente ou de qualquer nota do caso")],
+        para: Annotated[
+            str,
+            Field(
+                description="'equipe' (tudo, para trabalhar) ou 'cliente' (só o que se pode "
+                "contar ao cliente)"
+            ),
+        ] = "equipe",
+    ) -> str:
+        """Dossiê do caso numa chamada: situação, processos, com quem está, prazos, agenda,
+        movimentações, tarefas, pedidos, valores e conhecimento ligado. Com para='cliente',
+        traz só o que pode ir ao cliente; resuma em linguagem simples."""
+        dados = await rodar(contexto.contexto, id, para)
+        return markdown.contexto(dados)
+
+    @mcp.tool(annotations=LEITURA)
+    async def linha_do_tempo(
+        id: Annotated[str, Field(description="id da nota ou do caso")],
+        desde: Annotated[
+            str | None, Field(description="só eventos a partir desta data (AAAA-MM-DD)")
+        ] = None,
+        limite: Annotated[int, Field(ge=1, le=200)] = 30,
+    ) -> str:
+        """O que aconteceu, quem fez e por onde (IA, tela, link). Num caso, inclui tudo dele."""
+        dados = await rodar(contexto.linha_do_tempo, id, desde, limite)
+        return markdown.linha_do_tempo(dados)
+
+    @mcp.tool(name="agenda", annotations=LEITURA)
+    async def ver_agenda(
+        pessoa: Annotated[
+            str | None,
+            Field(description="'eu' (padrão), 'escritorio' ou nome/e-mail/id de alguém"),
+        ] = None,
+        inicio: Annotated[str | None, Field(description="primeiro dia (AAAA-MM-DD)")] = None,
+        dias: Annotated[int, Field(ge=1, le=31)] = 7,
+    ) -> str:
+        """Compromissos e prazos do período, dia a dia. Para ver no celular, use `gerar_view`."""
+        dados = await rodar(agenda.listar, pessoa, inicio, dias)
+        return markdown.agenda(dados)
+
+    @mcp.tool(annotations=ESCRITA)
+    async def mover_compromisso(
+        id: Annotated[str, Field(description="id do compromisso")],
+        quando: Annotated[
+            str | None, Field(description="novo dia e hora, AAAA-MM-DDTHH:MM")
+        ] = None,
+        dono: Annotated[
+            str | None, Field(description="transferir para este advogado (nome, e-mail ou id)")
+        ] = None,
+    ) -> dict[str, Any]:
+        """Remarca e/ou transfere um compromisso. Não cancela nem edita (R-96)."""
+        return await rodar(agenda.mover, id, quando, dono)
+
+    @mcp.tool(annotations=ESCRITA)
+    async def gerar_view(
+        modelo: Annotated[
+            str,
+            Field(
+                description="'agenda' (agenda no celular, arrastar e reorganizar) ou "
+                "'envio_documentos' (link para o cliente subir arquivos)"
+            ),
+        ],
+        pessoa: Annotated[
+            str | None,
+            Field(description="agenda: 'eu' (padrão), 'escritorio' ou alguém da equipe"),
+        ] = None,
+        cliente_ou_caso: Annotated[
+            str | None, Field(description="envio_documentos: id do cliente ou do caso")
+        ] = None,
+        pedido: Annotated[
+            str | None,
+            Field(description="envio_documentos: o que o cliente deve mandar, em uma frase"),
+        ] = None,
+        validade_horas: Annotated[
+            int | None, Field(description="padrão: 24h (agenda) e 7 dias (envio)")
+        ] = None,
+    ) -> dict[str, Any]:
+        """Gera um link para abrir no navegador do celular. Entregue o `url` à pessoa."""
+        if modelo == "envio_documentos":
+            parametros = {"caso": cliente_ou_caso, "pedido": pedido}
+            horas = validade_horas or cfg.validade_envio_dias * 24
+        else:
+            parametros = {"pessoa": pessoa}
+            horas = validade_horas or cfg.validade_view_horas
+        parametros = {k: v for k, v in parametros.items() if v}
+        return await rodar(views.gerar, modelo, parametros, horas, None, cfg.url_publica)
 
     return mcp

@@ -1,0 +1,322 @@
+"""Contexto montado e linha do tempo: a IA entende um caso numa chamada só.
+
+`contexto(..., para="equipe")` traz tudo o que a pessoa pode ver, para trabalhar.
+`contexto(..., para="cliente")` traz só o que se pode contar ao cliente: situação, processos,
+com quem está, próximos compromissos e movimentações. Ficam de fora notas internas, conhecimento,
+pedidos, valores do escritório e comentários (R-97). A IA reescreve em linguagem simples.
+
+Tudo passa pela cláusula de visibilidade (R-95): o que a pessoa não vê não entra nem como
+contagem.
+"""
+
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from pauta import db, pessoas
+from pauta.acesso import Ator, clausula_visivel
+from pauta.caderno import nota_visivel
+from pauta.erros import Invalido
+from pauta.relogio import hoje
+
+LIMITE_ITENS = 8  # por seção: o contexto cabe em ~2 mil palavras
+ENCERRADOS_PRAZO = ("cumprido", "dispensado", "perdido")
+TIPOS_COM_CLIENTE = ("audiencia", "pericia", "atendimento")  # compromissos que o cliente vê
+
+
+def _notas(
+    con: sqlite3.Connection, ator: Ator, extra: str, params: dict[str, Any], ordem: str
+) -> list[dict[str, Any]]:
+    clausula, p = clausula_visivel(ator)
+    linhas = con.execute(
+        f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.atualizada_em "
+        f"FROM nota n WHERE {clausula} AND {extra} ORDER BY {ordem}",
+        {**p, **params},
+    ).fetchall()
+    return [
+        {
+            "id": x["id"],
+            "tipo": x["tipo"],
+            "titulo": x["titulo"],
+            "campos": json.loads(x["campos_json"]),
+            "corpo_md": x["corpo_md"],
+            "atualizada_em": x["atualizada_em"],
+        }
+        for x in linhas
+    ]
+
+
+def _corte(itens: list[Any]) -> dict[str, Any]:
+    return {"itens": itens[:LIMITE_ITENS], "mais": max(0, len(itens) - LIMITE_ITENS)}
+
+
+def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[str, Any]:
+    caso = nota_visivel(con, ator, caso_id)
+    campos = json.loads(caso["campos_json"])
+    quem = pessoas.nomes(con)
+    dia = hoje().isoformat()
+    do_caso = {"caso": caso_id}
+
+    cliente = None
+    if campos.get("cliente"):
+        achado = _notas(con, ator, "n.id = :c", {"c": campos["cliente"]}, "n.id")
+        cliente = achado[0] if achado else None
+
+    processos = _notas(con, ator, "n.caso_id = :caso AND n.tipo = 'processo'", do_caso, "n.id")
+    prazos = _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo = 'prazo' AND json_extract(n.campos_json, '$.situacao') "
+        f"NOT IN {ENCERRADOS_PRAZO}",
+        do_caso,
+        "json_extract(n.campos_json, '$.data_fatal')",
+    )
+    compromissos = _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo = 'compromisso' "
+        "AND substr(json_extract(n.campos_json, '$.quando'), 1, 10) >= :dia",
+        {**do_caso, "dia": dia},
+        "json_extract(n.campos_json, '$.quando')",
+    )
+    publicacoes = _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo = 'publicacao'",
+        do_caso,
+        "json_extract(n.campos_json, '$.data') DESC",
+    )
+    resultado: dict[str, Any] = {
+        "caso": {
+            "id": caso_id,
+            "titulo": caso["titulo"],
+            "area": campos.get("area"),
+            "situacao": campos.get("situacao"),
+            "sigiloso": bool(caso["sigiloso"]),
+            "responsavel": quem.get(campos.get("responsavel"), campos.get("responsavel")),
+            "controlador": quem.get(campos.get("controlador"), campos.get("controlador")),
+            "resumo": caso["corpo_md"],
+        },
+        "cliente": cliente and {"id": cliente["id"], "nome": cliente["titulo"]},
+        "processos": [
+            {
+                "id": p["id"],
+                "numero": p["campos"].get("numero"),
+                "orgao": p["campos"].get("orgao"),
+                "desdobramento_de": p["campos"].get("processo_pai"),
+                "tipo_desdobramento": p["campos"].get("tipo_desdobramento"),
+                "com_quem": p["campos"].get("com_quem"),
+                "proxima_revisao": p["campos"].get("proxima_revisao"),
+                "situacao": p["campos"].get("situacao"),
+            }
+            for p in processos
+        ],
+        "proximos_compromissos": _corte(
+            [
+                {
+                    "id": c["id"],
+                    "o_que": c["campos"].get("o_que"),
+                    "quando": c["campos"].get("quando"),
+                    "tipo": c["campos"].get("tipo"),
+                    "local": c["campos"].get("local"),
+                    "dono": quem.get(c["campos"].get("dono"), ""),
+                }
+                for c in compromissos
+            ]
+        ),
+        "movimentacoes": _corte(
+            [
+                {
+                    "id": p["id"],
+                    "data": p["campos"].get("data"),
+                    "teor": (p["campos"].get("teor") or "")[:400],
+                }
+                for p in publicacoes
+            ]
+        ),
+    }
+    if para == "cliente":
+        # R-97: o texto do caso é interno; da agenda, só o que envolve o cliente
+        resultado["caso"]["resumo"] = ""
+        resultado["caso"].pop("controlador", None)
+        externos = [
+            x for x in resultado["proximos_compromissos"]["itens"] if x["tipo"] in TIPOS_COM_CLIENTE
+        ]
+        resultado["proximos_compromissos"] = _corte(externos)
+        resultado["proximos_prazos"] = _corte(
+            [
+                {"o_que": p["campos"].get("descricao"), "data": p["campos"].get("data_fatal")}
+                for p in prazos
+            ]
+        )
+        return resultado
+
+    tarefas = _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo = 'tarefa' "
+        "AND json_extract(n.campos_json, '$.situacao') != 'feito'",
+        do_caso,
+        "coalesce(json_extract(n.campos_json, '$.ate_quando'), '9999')",
+    )
+    pedidos = _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo = 'pedido' "
+        "AND json_extract(n.campos_json, '$.situacao') IN ('aberto', 'aceito')",
+        do_caso,
+        "coalesce(json_extract(n.campos_json, '$.ate_quando'), '9999')",
+    )
+    valores = _notas(con, ator, "n.caso_id = :caso AND n.tipo = 'valor'", do_caso, "n.id")
+    notas = _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo IN ('nota', 'documento')",
+        do_caso,
+        "n.atualizada_em DESC",
+    )
+    clausula, p = clausula_visivel(ator)
+    conhecimento = con.execute(
+        f"SELECT DISTINCT n.id, n.titulo, json_extract(n.campos_json, '$.categoria') AS cat "
+        f"FROM vinculo v JOIN nota n ON n.id IN (v.origem_id, v.destino_id) "
+        f"WHERE (v.origem_id = :caso OR v.destino_id = :caso) AND n.tipo = 'conhecimento' "
+        f"AND {clausula}",
+        {**p, **do_caso},
+    ).fetchall()
+    resultado.update(
+        {
+            "prazos_abertos": _corte(
+                [
+                    {
+                        "id": x["id"],
+                        "o_que": x["campos"].get("descricao"),
+                        "data_fatal": x["campos"].get("data_fatal"),
+                        "data_interna": x["campos"].get("data_interna"),
+                        "situacao": x["campos"].get("situacao"),
+                        "responsavel": quem.get(x["campos"].get("responsavel"), ""),
+                    }
+                    for x in prazos
+                ]
+            ),
+            "tarefas_abertas": _corte(
+                [
+                    {
+                        "id": x["id"],
+                        "o_que": x["campos"].get("o_que"),
+                        "quem": quem.get(x["campos"].get("quem"), ""),
+                        "ate_quando": x["campos"].get("ate_quando"),
+                        "situacao": x["campos"].get("situacao"),
+                    }
+                    for x in tarefas
+                ]
+            ),
+            "pedidos_abertos": _corte(
+                [
+                    {
+                        "id": x["id"],
+                        "o_que": x["campos"].get("o_que"),
+                        "para": quem.get(x["campos"].get("para"), ""),
+                        "ate_quando": x["campos"].get("ate_quando"),
+                    }
+                    for x in pedidos
+                ]
+            ),
+            "valores": [
+                {
+                    "descricao": x["campos"].get("descricao"),
+                    "natureza": x["campos"].get("natureza"),
+                    "valor": x["campos"].get("valor"),
+                    "percentual": x["campos"].get("percentual"),
+                    "recebe": x["campos"].get("recebe"),
+                    "situacao": x["campos"].get("situacao"),
+                }
+                for x in valores
+            ],
+            "notas_recentes": _corte(
+                [{"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"]} for x in notas]
+            ),
+            "conhecimento": [
+                {"id": x["id"], "titulo": x["titulo"], "categoria": x["cat"]} for x in conhecimento
+            ],
+            "linha_do_tempo": _eventos(con, ator, caso_id, limite=10),
+        }
+    )
+    return resultado
+
+
+def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dict[str, Any]:
+    """Dossiê de um caso, de um cliente (todos os casos) ou do caso de qualquer nota."""
+    if para not in ("equipe", "cliente"):
+        raise Invalido("`para` deve ser 'equipe' ou 'cliente'.")
+    with db.leitura(banco) as con:
+        alvo = nota_visivel(con, ator, nota_id)
+        if alvo["tipo"] == "cliente":
+            casos = _notas(
+                con,
+                ator,
+                "n.tipo = 'caso' AND json_extract(n.campos_json, '$.cliente') = :c",
+                {"c": nota_id},
+                "n.atualizada_em DESC",
+            )
+            return {
+                "para": para,
+                "cliente": {"id": nota_id, "nome": alvo["titulo"]},
+                "casos": [_caso(con, ator, c["id"], para) for c in casos],
+            }
+        if not alvo["caso_id"]:
+            raise Invalido(
+                f"{alvo['titulo']} não pertence a um caso.",
+                "Peça o contexto de um caso, de um cliente ou de algo ligado a um caso.",
+            )
+        return {"para": para, **_caso(con, ator, alvo["caso_id"], para)}
+
+
+def _eventos(
+    con: sqlite3.Connection,
+    ator: Ator,
+    nota_id: str,
+    limite: int = 30,
+    desde: str | None = None,
+) -> list[dict[str, Any]]:
+    clausula, p = clausula_visivel(ator)
+    alvo = con.execute("SELECT tipo FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    if alvo and alvo["tipo"] == "caso":
+        filtro = "(n.caso_id = :alvo OR n.id = :alvo)"
+    else:
+        filtro = "n.id = :alvo"
+    desde_sql = "AND e.quando >= :desde" if desde else ""
+    linhas = con.execute(
+        f"SELECT e.quando, e.pessoa_id, e.via, e.acao, e.depois_json, n.id, n.tipo, n.titulo "
+        f"FROM evento e JOIN nota n ON n.id = e.nota_id "
+        f"WHERE {filtro} AND {clausula} {desde_sql} ORDER BY e.id DESC LIMIT :limite",
+        {**p, "alvo": nota_id, "desde": desde, "limite": limite},
+    ).fetchall()
+    quem = pessoas.nomes(con)
+    itens = []
+    for x in linhas:
+        depois = json.loads(x["depois_json"]) if x["depois_json"] else {}
+        o_que = sorted(depois) if x["acao"] not in ("registrou", "vinculou") else []
+        itens.append(
+            {
+                "quando": x["quando"],
+                "quem": quem.get(x["pessoa_id"], x["pessoa_id"] or "sistema"),
+                "via": x["via"],
+                "acao": x["acao"],
+                "o_que": o_que,
+                "id": x["id"],
+                "tipo": x["tipo"],
+                "titulo": x["titulo"],
+            }
+        )
+    return itens
+
+
+def linha_do_tempo(
+    banco: Path, ator: Ator, nota_id: str, desde: str | None = None, limite: int = 30
+) -> dict[str, Any]:
+    """O que aconteceu numa nota (ou em todo o caso), de quem e por onde, mais recente primeiro."""
+    with db.leitura(banco) as con:
+        alvo = nota_visivel(con, ator, nota_id)
+        itens = _eventos(con, ator, nota_id, limite=max(1, min(limite, 200)), desde=desde)
+    return {"id": nota_id, "titulo": alvo["titulo"], "tipo": alvo["tipo"], "eventos": itens}

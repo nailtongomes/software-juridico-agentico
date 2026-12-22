@@ -8,3 +8,5 @@ dados/
 *.db-wal
 *.db-shm
 .env
+site/
+site-telas/
