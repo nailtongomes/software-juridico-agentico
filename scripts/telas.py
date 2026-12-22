@@ -262,7 +262,8 @@ def main() -> int:
         sentenca.locator("[name=dias]").fill("8")
         sentenca.locator("[name=dias]").blur()
         sentenca.locator(".conta b").wait_for()
-        sentenca.get_by_role("button", name="Criar o prazo").scroll_into_view_if_needed()
+        # a data e o botão na mesma foto, abaixo do cabeçalho fixo
+        sentenca.locator(".conta").evaluate("e => scrollBy(0, e.getBoundingClientRect().top - 260)")
         foto(p, "21-conta-do-prazo", "A data e a conta aparecem antes de criar o prazo")
         with p.expect_navigation():
             sentenca.get_by_role("button", name="Criar o prazo").click()
