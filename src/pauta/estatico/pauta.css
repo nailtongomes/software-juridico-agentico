@@ -169,3 +169,7 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .lista-simples .passo.n2 { margin-left: 14px; }
 .chamada { display: block; text-decoration: none; color: var(--tinta); border-left: 5px solid var(--marca); }
 .chamada .ir { display: block; color: var(--marca); margin-top: 4px; }
+/* importação */
+.item form label small { font-weight: 400; color: var(--suave); overflow-wrap: anywhere; }
+.item > .botao { text-align: center; font-size: 17px; min-height: 50px; margin-top: 10px; }
+.lista-simples a { color: var(--marca); }

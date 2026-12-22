@@ -17,6 +17,7 @@ from pauta.config import Config
 from pauta.main import criar_app
 
 FERRAMENTAS = {
+    "importar",
     "triar",
     "contar_prazo",
     "pegar_trabalho",

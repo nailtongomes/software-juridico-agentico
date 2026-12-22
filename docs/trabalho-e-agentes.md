@@ -4,7 +4,7 @@
 > onde elas **recebem trabalho, pegam o material, entregam e deixam rastro**, sob regras que
 > nenhuma delas consegue pular.
 
-Data: 22/12/2026 · Status: **aprovado, com as semanas 4 e 5 implementadas**. O resto ainda não está
+Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 6 implementadas**. O resto ainda não está
 implementado, salvo onde indicado. Substitui as semanas 4 a 8 da [proposta](proposta-mvp.md).
 
 ## 1. O que muda
@@ -22,7 +22,7 @@ em si. Um teste contra o código atual mostrou:
 | A IA lê um caso que ninguém passou a ela | **aceito**, e é acesso demais |
 | A tarefa aponta a publicação de origem | **não existe** o campo |
 | A publicação recebe um destino | **não existe** a ferramenta; fica `nova` para sempre |
-| Importar dados de outro sistema | não existe |
+| Importar dados de outro sistema | Excel e CSV (semana 6) |
 
 ## 2. A releitura: tudo é um fio
 

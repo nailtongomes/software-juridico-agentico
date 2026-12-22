@@ -118,10 +118,11 @@ primeiro `caso`, ligados ao lead de origem.
 **R-60 · Google e Microsoft.** A agenda de cada advogado sai como feed `.ics`, compatível com
 Google Calendar e Outlook. Anexos são referências a arquivos do Drive ou do OneDrive.
 
-**R-61 · Convivência com outros softwares jurídicos.** Há importação de carteira (clientes,
-casos, processos, prazos abertos) por CSV ou planilha, com um mapeamento para os formatos
-mais comuns (Astrea, Projuris, ADVBOX, Legal One). Há também exportação completa a qualquer
-momento: o escritório nunca fica preso.
+**R-61 · Convivência com outros softwares jurídicos.** Há importação da carteira (clientes, casos,
+processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Pauta
+reconhece as colunas pelo nome, e a pessoa ou a IA dela corrige; não depende de formato de um
+sistema específico. Exportação completa a qualquer momento é parte do piloto: o escritório nunca
+fica preso.
 
 ## Extensões e evolução pela IA
 
@@ -356,3 +357,34 @@ item no caso. A IA pessoal de alguém dá destino em nome da pessoa, com o ok de
 
 **R-113 · Todo trabalho mostra de onde veio e no que deu.** Do comprovante se chega ao prazo e à
 publicação, e da publicação a tudo que ela gerou. O que a pessoa não pode ver não aparece no fio.
+
+## Importação de outro sistema (semana 6)
+
+**R-114 · Só sócio importa.** A importação mexe na carteira inteira, sigilosos inclusive. Vale para a
+pessoa e para a IA dela.
+
+**R-115 · Nada entra sem ser visto.** O arquivo fica numa área de espera. O sócio vê quantas linhas
+entram, quantas ficam de fora e por quê, e só então grava. Se o Pauta mudou nesse meio-tempo e o
+resultado não seria o mesmo, nada é gravado: o sistema confere de novo e pede outro ok.
+
+**R-116 · Na dúvida, a linha fica de fora, com o motivo.** Os totais fecham sempre: linhas do arquivo =
+entraram + repetidas + fora. Ficam de fora, por exemplo:
+- nome de responsável que não bate com a equipe, até alguém dizer quem é;
+- cliente com o mesmo nome de outros, sem CPF ou CNPJ para distinguir;
+- número de processo arredondado pelo Excel;
+- a coluna inteira de datas, se um só valor mostrar que está em mês/dia/ano.
+
+Prazo sem descrição entra assim mesmo, com alerta. Coluna sem lugar próprio vira observação na nota;
+coluna de senha não entra.
+
+**R-117 · Trazer de novo atualiza, sem passar por cima da equipe.** Processo se reconhece pelo número;
+cliente, pelo CPF ou CNPJ, pelo código antigo ou, com alerta, pelo nome. Só muda no Pauta o que
+ninguém alterou aqui desde a última importação. O resto aparece como diferença. Responsável nunca
+muda por importação (R-88).
+
+**R-118 · Prazo importado pede conferência.** Entra como `cadastrado` (R-03), e quem importou não
+confere. Se a data muda no sistema antigo, volta a pedir. Encerrado lá e aberto aqui aparece como
+diferença: aqui, só o comprovante encerra (R-05).
+
+**R-119 · Dá para desfazer.** Desfazer arquiva o que a importação criou e devolve os valores que ela
+mudou. O que já foi alterado ou usado no Pauta fica, com o que depende disso.

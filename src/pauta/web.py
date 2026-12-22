@@ -5,10 +5,11 @@ nunca regras próprias. `renderizar_*` também gera as versões de demonstraçã
 nas capturas de tela e no GitHub Pages (demo=True: nada é gravado).
 """
 
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import anyio
 from fastapi import APIRouter, Request
@@ -18,7 +19,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 
-from pauta import agenda, chegou, conexao, documentos, trabalho, views
+from pauta import agenda, chegou, conexao, documentos, importacao, planilha, trabalho, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado
@@ -160,6 +161,7 @@ def renderizar_caixa(
         estatico=estatico,
         demo=demo,
         pode=ator.escopo == "total",
+        importa=ator.escopo == "total" and ator.papel == "socio",
     )
 
 
@@ -212,6 +214,34 @@ def renderizar_chegou(
         dia_curto=_dia_curto,
         aceitos=",".join(sorted(documentos.EXTENSOES)),
         pode=ator.escopo == "total",
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_importacao(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    importacao_id: str | None = None,
+    voltar: str | None = None,
+    estatico: str = "/estatico",
+    demo: bool = False,
+    link: Callable[[str], str] | None = None,
+) -> str:
+    """Lista e envio de arquivos ou, com `importacao_id`, a conferência de um deles."""
+    d = importacao.ver(banco, ator, importacao_id) if importacao_id else None
+    return telas.get_template("conferir_importacao.html" if d else "importar.html").render(
+        d=d,
+        itens=None if d else importacao.listar(banco, ator),
+        escritorio=escritorio,
+        base_acoes=base,
+        voltar=voltar,
+        link=link or (lambda i: f"{base}/{i}"),
+        plural=importacao.PLURAL,
+        aceitos=",".join(planilha.EXTENSOES),
+        dia_curto=_dia_curto,
         estatico=estatico,
         demo=demo,
     )
@@ -295,6 +325,11 @@ class Contagem(BaseModel):
     campos: dict[str, Any]
 
 
+class Ajuste(BaseModel):
+    mapa: dict[str, str] = {}
+    ajustes: dict[str, Any] = {}
+
+
 class Engano(BaseModel):
     id: str
 
@@ -308,7 +343,8 @@ class Reorganizar(BaseModel):
     ordem: list[str]
 
 
-PESSOAL = ("caixa", "chegou")  # o link que é só da pessoa: caixa, o que chegou e a agenda dela
+# o link que é só da pessoa: caixa, o que chegou, a agenda dela e, para sócio, a importação
+PESSOAL = ("caixa", "chegou", "importacao")
 DA_AGENDA = ("agenda", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 
@@ -431,6 +467,66 @@ def rotas_web(cfg: Config) -> APIRouter:
     def contar(request: Request, token: str, corpo: Contagem) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chegou.contar(banco(request), ator, corpo.id, corpo.campos)
+
+    # ---- importação de outro sistema (só sócio; quem confere é o serviço)
+
+    @r.get("/v/{token}/importar", response_class=HTMLResponse)
+    @r.get("/v/{token}/importar/{importacao_id}", response_class=HTMLResponse)
+    def ver_importacao(
+        request: Request, token: str, importacao_id: str | None = None
+    ) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            v = f"/v/{token}"
+            html = renderizar_importacao(
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"{v}/importar",
+                importacao_id,
+                voltar=f"{v}/importar" if importacao_id else f"{v}/caixa",
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/importar")
+    async def trazer_arquivo(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
+        f = form.get("arquivo")
+        if not isinstance(f, UploadFile) or not f.filename:
+            raise Invalido("Nenhum arquivo enviado.", "Escolha a planilha.")
+        d = await anyio.to_thread.run_sync(
+            partial(
+                importacao.trazer,
+                banco(request),
+                ator,
+                str(form.get("sistema") or ""),
+                documentos.Arquivo(f.filename, f.file),
+                str(form.get("assunto") or "") or None,
+            )
+        )
+        return {"id": d["id"], "ir": f"/v/{token}/importar/{d['id']}", "mensagem": "Li o arquivo."}
+
+    @r.post("/v/{token}/importar/{importacao_id}/ajustar")
+    def ajustar_importacao(
+        request: Request, token: str, importacao_id: str, corpo: Ajuste
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        importacao.ajustar(banco(request), ator, importacao_id, corpo.mapa, corpo.ajustes)
+        return {"mensagem": "Conferi de novo com as suas escolhas."}
+
+    @r.post("/v/{token}/importar/{importacao_id}/{acao}")
+    def concluir_importacao(
+        request: Request,
+        token: str,
+        importacao_id: str,
+        acao: Literal["gravar", "desfazer", "descartar"],
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        r = getattr(importacao, acao)(banco(request), ator, importacao_id)
+        return {"mensagem": r["mensagem"]}
 
     @r.post("/v/{token}/conferir")
     def conferir(request: Request, token: str, corpo: Conferencia) -> dict[str, Any]:

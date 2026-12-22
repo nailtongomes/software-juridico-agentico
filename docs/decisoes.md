@@ -161,3 +161,23 @@ IAs ignoram ferramenta sem título.
 
 **D-35 · Feriados: nacionais no código, o resto em notas.** Tabelas de tribunal mudam por portaria, e
 uma tabela embutida e desatualizada adiaria prazo sem avisar. O tribunal sai do número CNJ.
+
+## Semana 6
+
+**D-36 · O ensaio é a própria gravação, numa cópia do banco em memória.** Um só caminho de código: o
+que se aprova é o que se grava. A cópia não prende o banco dos colegas. Medido com 5 mil processos
+(9 mil notas): 1,6 s para ensaiar e 1,6 s para gravar, com 100 MB de memória. Por isso o limite de 5
+mil linhas por arquivo.
+
+**D-37 · Palpite por nome de coluna, sem IA no servidor.** Lista de nomes comuns em `colunas.py`. O que
+a pessoa corrige fica guardado e vale para o próximo arquivo do mesmo sistema.
+
+**D-38 · Sem dado pessoal sobrando.** O arquivo não é guardado. Depois de gravar, a área de espera fica
+só com as linhas que não entraram, e desfazer ou descartar apaga essas também. Para a IA, os exemplos
+de CPF, e-mail e telefone vão mascarados.
+
+**D-39 · openpyxl para o Excel (MIT), no mesmo processo isolado que lê os PDFs.** O .xls antigo é
+recusado com a explicação de como salvar em .xlsx.
+
+**D-40 · Nota nova não apaga a entrada antiga no índice de busca.** Apagar varria o índice inteiro a cada
+nota: a carga de 5 mil processos levava 10 s com o banco travado.
