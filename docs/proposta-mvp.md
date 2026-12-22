@@ -9,6 +9,9 @@ entre advogados). Alfred, Datalake e capturas próprias passam a ser extensões.
 
 Documentos relacionados: [regras de negócio](regras.md) · [extensibilidade](extensibilidade.md)
 
+> **Em revisão (22/12/2026):** [Pauta como ponto de encontro de IAs e pessoas](trabalho-e-agentes.md)
+> propõe um novo plano para as semanas 4 a 8. O plano da seção 10 vale até a aprovação.
+
 ---
 
 ## 1. O paradigma
