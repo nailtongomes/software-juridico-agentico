@@ -119,5 +119,10 @@
       else recarregar("Passou para " + dizer(corpo.quando.slice(0, 10)) + ", às " + corpo.quando.slice(11) + ".", comoEra(r.antes));
     } catch (e) { avisar(e.message, { erro: true }); }
   });
+  const assinar = $("#assinar");
+  if (assinar) assinar.addEventListener("click", async () => {
+    try { const r = await enviar("/calendario", {}); if (r.demo) return avisar(DEMO); location.href = r.ir; }
+    catch (e) { avisar(e.message, { erro: true }); }
+  });
   retomar();
 })();

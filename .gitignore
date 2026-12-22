@@ -10,3 +10,6 @@ dados/
 .env
 site/
 site-telas/
+copias/
+# senhas do envio das cópias
+rclone/

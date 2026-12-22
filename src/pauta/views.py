@@ -23,6 +23,8 @@ MODELOS = {
     "caixa": "/v/{token}/caixa",  # também abre a agenda da própria pessoa
     "chegou": "/v/{token}/chegou",  # o mesmo link pessoal da caixa, aberto nesta aba
     "importacao": "/v/{token}/importar",  # idem; só o sócio abre
+    "painel": "/v/{token}/painel",  # idem; sócio e controladoria
+    "calendario": "/calendario/{token}",  # assinar a agenda no celular
     "envio_documentos": "/enviar/{token}",
     "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
@@ -92,9 +94,14 @@ def gerar(
         if nota["tipo"] not in ("prazo", "tarefa"):
             raise Invalido("O link de trabalho é de um prazo ou de uma tarefa.")
         max_usos = max_usos or MAX_ENVIOS
-    # o do diário pode ficar numa tarefa agendada; vencido, o alerta de diário não lido avisa
-    teto = 24 * (90 if modelo == "diario" else 30)
-    validade_horas = max(1, min(int(validade_horas), teto))
+    # o do diário pode ficar numa tarefa agendada; vencido, o alerta de diário não lido avisa.
+    # o do calendário não vence: pararia em silêncio. A pessoa troca quando quiser (R-145)
+    teto = 24 * {"diario": 90, "calendario": 3650}.get(modelo, 30)
+    validade_horas = teto if modelo == "calendario" else max(1, min(int(validade_horas), teto))
+    if modelo == "calendario" and ator.papel == "agente":
+        raise SemPermissao("Calendário é de pessoa.", regra="R-145")
+    if modelo == "painel" and ator.papel not in diario.PAPEIS:
+        raise SemPermissao("O painel é dos sócios e da controladoria.", regra="R-148")
     token = secrets.token_urlsafe(24)
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
     with db.transacao(banco) as con:

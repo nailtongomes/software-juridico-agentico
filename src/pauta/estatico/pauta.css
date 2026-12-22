@@ -106,7 +106,7 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .ok { font-size: 44px; text-align: center; }
 /* abas */
 .abas { display: flex; gap: 6px; margin-top: 12px; }
-.abas a { flex: 1; text-align: center; padding: 10px; border-radius: 12px; color: #fff; font-size: 16px;
+.abas a { flex: 1 1 auto; text-align: center; white-space: nowrap; padding: 10px 6px; border-radius: 12px; color: #fff; font-size: 16px;
   text-decoration: none; background: rgba(255,255,255,.14); }
 .abas a.ativo { background: #fff; color: var(--marca); font-weight: 650; }
 /* para você */
@@ -164,6 +164,7 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .marca { display: flex !important; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
 .marca input { width: 22px; height: 22px; }
 .conta { background: var(--marca-clara); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.conta .botao { text-align: center; font-size: 17px; min-height: 50px; }
 .conta p { font-size: 14px; margin: 6px 0 0; }
 .lista-simples .passo { padding-left: 12px; border-left: 3px solid var(--marca-clara); }
 .lista-simples .passo.n2 { margin-left: 14px; }
@@ -173,6 +174,11 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .item form label small { font-weight: 400; color: var(--suave); overflow-wrap: anywhere; }
 .item > .botao { text-align: center; font-size: 17px; min-height: 50px; margin-top: 10px; }
 .lista-simples a { color: var(--marca); }
+
+/* painel */
+.numero { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.numero b { flex: none; font-size: 20px; }
+.ligacao { font: inherit; color: var(--marca); background: none; border: 0; padding: 10px 0; min-height: 44px; text-decoration: underline; cursor: pointer; }
 
 /* primeiro acesso e equipe */
 .endereco { font-family: ui-monospace, monospace; font-size: 1rem; overflow-wrap: anywhere; background: #f1efe9; border-radius: 8px; padding: 10px 12px; user-select: all; }

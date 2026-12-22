@@ -47,6 +47,8 @@ FERRAMENTAS = {
     "registrar",
     "atualizar",
     "vincular",
+    "painel",
+    "protocolar",
 }
 
 
@@ -84,12 +86,12 @@ def texto(resultado) -> str:
 async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["bruno"]) as cliente:
         nomes = {f.name for f in await cliente.list_tools()}
-        assert nomes == FERRAMENTAS - set(SO_DE)
+        assert nomes == FERRAMENTAS - set(SO_DE)  # sem executor ligado, `protocolar` não existe
         # some da lista, e o serviço recusa mesmo assim
         with pytest.raises(ToolError, match="sócio"):
             await cliente.call_tool("montar_escritorio")
     async with Client(url, auth=esc.tokens["ana"]) as ana:
-        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS
+        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS - {"protocolar"}
         guia = texto(await ana.call_tool("montar_escritorio"))
         assert "Como conduzir" in guia and "prazo.data_fatal" in guia
         lista = [{"nome": "Maria Alves", "papel": "secretária"}]

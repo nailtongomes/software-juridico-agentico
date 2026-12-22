@@ -282,6 +282,10 @@ própria que você criar são extensões de serviço.
 
 ### 12.2 O contrato
 
+> **Feito na semana 9:** [`executor_tribunal/v1`](portas/executor_tribunal.md). Mudou em relação ao desenho
+> abaixo: o executor vem buscar em vez de receber webhook (D-56), e o sócio liga dando um nome e copiando a
+> chave, sem manifesto, porque a porta só permite uma coisa.
+
 - **Manifesto da extensão:** nome, versão, portas que implementa, eventos que consome e
   produz, ferramentas MCP que acrescenta, permissões pedidas, hosts que acessa e a URL do
   webhook. O sócio instala e vê exatamente o que a extensão pode fazer (R-91).

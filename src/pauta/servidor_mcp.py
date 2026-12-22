@@ -31,8 +31,10 @@ from pauta import (
     escritorio,
     importacao,
     markdown,
+    painel,
     pessoas,
     precedentes,
+    protocolos,
     roteiros,
     trabalho,
     views,
@@ -122,6 +124,8 @@ SO_DE = {
     "montar_escritorio": ("socio",),
     "diario": diario.PAPEIS,
     "roteiros": roteiros.PAPEIS,
+    "painel": painel.PAPEIS,
+    "protocolar": protocolos.PAPEIS,
 }
 
 
@@ -130,15 +134,19 @@ class ListaEnxuta(Middleware):
 
     Isto é economia, não proteção: quem recusa é o serviço."""
 
-    def __init__(self, ator: Callable[[], Ator]) -> None:
-        self.ator = ator
+    def __init__(self, ator: Callable[[], Ator], banco: Path) -> None:
+        self.ator, self.banco = ator, banco
+
+    def _quem(self) -> tuple[str, set[str]]:
+        ha_executor = protocolos.equipe_ve(self.banco)
+        return self.ator().papel, set() if ha_executor else {"protocolar"}
 
     async def on_list_tools(self, context, call_next):
-        papel = (await anyio.to_thread.run_sync(self.ator)).papel
+        papel, sem_uso = await anyio.to_thread.run_sync(self._quem)
         return [
             f.model_copy(update={"parameters": _enxugar(f.parameters)})
             for f in await call_next(context)
-            if papel in SO_DE.get(f.name, (papel,))
+            if papel in SO_DE.get(f.name, (papel,)) and f.name not in sem_uso
         ]
 
 
@@ -146,7 +154,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     mcp = FastMCP(
         "pauta",
         instructions=INSTRUCOES,
-        middleware=[ListaEnxuta(lambda: ator())],
+        middleware=[ListaEnxuta(lambda: ator(), banco)],
         auth=Porteiro(banco, cfg),
     )
     guarda = documentos.GuardaLocal(cfg.pasta_arquivos)
@@ -528,13 +536,13 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         texto: Annotated[
             str, Field(description="a peça inteira em Markdown; vira Word no modelo do escritório")
         ] = "",
-        link: Annotated[str, Field(description="ou o endereço do arquivo (Drive, tribunal)")] = "",
+        link: Annotated[str, Field(description="ou o endereço do arquivo")] = "",
         comprovante: Annotated[
             bool, Field(description="é o comprovante do protocolo (só com link): encerra o prazo")
         ] = False,
         nome: Annotated[str, Field(description="nome do arquivo")] = "",
         recado: Annotated[str, Field(description="para quem vai conferir")] = "",
-        revisor: Annotated[str | None, Field(description="vazio: o sistema escolhe")] = None,
+        revisor: Annotated[str | None, Field(description="vazio: automático")] = None,
         protocolado_em: Annotated[str | None, Field(description="AAAA-MM-DD; vazio: hoje")] = None,
     ) -> dict[str, Any]:
         """Entrega o resultado de um trabalho. Para arquivo pronto (PDF, Word), use `gerar_view`
@@ -552,6 +560,25 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             protocolado_em=protocolado_em,
             modelo_peca=cfg.modelo_peca,
         )
+
+    @mcp.tool(annotations=ToolAnnotations(destructiveHint=True), output_schema=None)
+    async def protocolar(
+        id: Annotated[str, Field(description="prazo ou tarefa, com o PDF final aprovado")],
+        anexos: Annotated[list[str] | None, Field(description="ids de PDFs do caso")] = None,
+        confirmar: Annotated[bool, Field(description="só com a ordem expressa da pessoa")] = False,
+        desistir: Annotated[
+            bool, Field(description="cancela o que está na fila, ou conferiu e não saiu")
+        ] = False,
+    ) -> dict[str, Any]:
+        """Manda a peça ao tribunal. Não tem desfazer: sem `confirmar`, mostra o que iria."""
+        if desistir:
+            return await rodar(protocolos.resolver, id)
+        return await rodar(protocolos.pedir, guarda, id, anexos, confirmar)
+
+    @mcp.tool(name="painel", annotations=LEITURA, output_schema=None)
+    async def ver_painel() -> str:
+        """Como vai o escritório: o que parou, quem está cheio, a semana."""
+        return markdown.painel(await rodar(painel.ver))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
@@ -597,16 +624,18 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def gerar_view(
         modelo: Annotated[
-            Literal["agenda", "caixa", "chegou", "trabalho", "envio_documentos", "equipe"],
+            Literal[
+                "agenda", "caixa", "chegou", "trabalho", "envio_documentos", "equipe", "calendario"
+            ],
             Field(
-                description="agenda: ver e reorganizar; caixa: o que espera a pessoa (pessoal, "
-                "não encaminhar); chegou: publicações e avulsos; trabalho: baixar e enviar "
-                "arquivos de um prazo ou tarefa; "
-                "envio_documentos: para o cliente; equipe: convites (sócio)"
+                description="caixa: o que espera a pessoa (pessoal, não encaminhar); chegou: "
+                "publicações e avulsos; trabalho: arquivos de um prazo ou tarefa; "
+                "envio_documentos: para o cliente; equipe: convites (sócio); calendario: a agenda "
+                "no celular"
             ),
         ],
         pessoa: Annotated[
-            str | None, Field(description="agenda: 'eu' (padrão), 'escritorio' ou alguém")
+            str | None, Field(description="da agenda: 'escritorio' ou alguém")
         ] = None,
         id: Annotated[
             str | None,
@@ -627,6 +656,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             "caixa": {},
             "chegou": {},
             "equipe": {},
+            "calendario": {},
         }[modelo]
         padrao = cfg.validade_view_horas
         if modelo == "envio_documentos":

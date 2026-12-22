@@ -11,6 +11,8 @@ telas em modo demonstração (arrastar funciona, nada é gravado).
 import argparse
 import contextlib
 import html
+import io
+import json
 import os
 import shutil
 import socket
@@ -31,10 +33,12 @@ from pauta import (  # noqa: E402
     caderno,
     chegou,
     contexto,
+    copia,
     demonstracao,
     documentos,
     escritorio,
     markdown,
+    protocolos,
     roteiros,
     trabalho,
     views,
@@ -460,6 +464,51 @@ def main() -> int:
         cartao.wait_for(state="detached")
         ctx.close()
 
+        # piloto: painel do sócio, protocolo por um executor e agenda no calendário do celular
+        protocolos.ligar(cfg.banco, ana, "Robô do Tribunal")
+        with db.transacao(cfg.banco) as con:
+            con.execute("UPDATE pessoa SET oab = 'RN 1234' WHERE id = ?", (dono.pessoa_id,))
+        guarda = documentos.GuardaLocal(cfg.pasta_arquivos)
+        prazo = next(
+            x
+            for x in caderno.buscar(cfg.banco, dono, tipo="prazo")["itens"]
+            if caderno.ler(cfg.banco, dono, x["id"])["campos"]["responsavel"] == dono.pessoa_id
+            and caderno.ler(cfg.banco, dono, x["id"])["campos"]["situacao"]
+            not in ("cumprido", "dispensado", "perdido")
+        )["id"]
+        final = documentos.Arquivo("peca-final.pdf", io.BytesIO(b"%PDF-1.4 demo"))
+        entregue = trabalho.entregar(cfg.banco, dono, guarda, prazo, arquivo=final)
+        with db.leitura(cfg.banco) as con:
+            c = json.loads(
+                con.execute(
+                    "SELECT campos_json FROM nota WHERE id = ?", (entregue["id"],)
+                ).fetchone()["campos_json"]
+            )
+        if c.get("revisor"):
+            revisor = next(g for g in gente.values() if g.pessoa_id == c["revisor"])
+            trabalho.conferir(cfg.banco, revisor, entregue["id"], True)
+        copia.fazer(cfg.banco, cfg.pasta_arquivos, tmp / "copias")
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, ana, "painel")["caminho"])
+        foto(p, "33-painel", "Painel do sócio: o que parou, quem está cheio e a semana", True)
+        p.goto(base + views.gerar(cfg.banco, dono, "trabalho", {"trabalho": prazo})["caminho"])
+        p.get_by_role("button", name="Conferir antes de enviar").click()
+        p.get_by_role("button", name="Protocolar agora").wait_for()
+        foto(
+            p, "34-protocolar", "Antes de protocolar, a pessoa confere o que vai ao tribunal", True
+        )
+        with p.expect_navigation():
+            p.get_by_role("button", name="Protocolar agora").click()
+        p.get_by_text("Na fila para protocolar").wait_for()
+        p.wait_for_timeout(4200)  # o aviso some e a situação fica
+        foto(p, "35-na-fila", "O prazo só se encerra quando o comprovante chega")
+        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].removesuffix("/caixa"))
+        with p.expect_navigation():
+            p.get_by_role("button", name="Ver a agenda no calendário do celular").click()
+        p.get_by_role("link", name="iPhone ou Mac").wait_for()
+        foto(p, "36-calendario", "A agenda do Pauta dentro do calendário do celular", True)
+        ctx.close()
+
         # plano B do diário: o CNJ é simulado; a página é a de verdade
         with db.transacao(cfg.banco) as con:
             con.execute("UPDATE pessoa SET oab = NULL WHERE id != ?", (gente["ana"].pessoa_id,))
@@ -565,8 +614,6 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    import io
-
     from pauta import importacao
 
     planilha = documentos.Arquivo("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
@@ -581,6 +628,25 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             voltar="../index.html",
             estatico="../estatico",
             demo=True,
+        ),
+        encoding="utf-8",
+    )
+    copia.fazer(demo_db, demo_db.parent / "arquivos", demo_db.parent / "copias")
+    (site / "demo" / "painel.html").write_text(
+        web.renderizar_painel(
+            demo_db,
+            g["ana"],
+            cfg.escritorio,
+            "#",
+            {},
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
+    (site / "demo" / "calendario.html").write_text(
+        web.renderizar_calendario(
+            g["bruno"], cfg.escritorio, "#", "https://exemplo", estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
@@ -702,6 +768,8 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
+<a href="demo/painel.html">Painel do sócio</a>
+<a href="demo/calendario.html">Agenda no calendário do celular</a>
 <a href="demo/equipe.html">Equipe e convites</a>
 <a href="demo/convite.html">Convite: ligar a IA</a></div>
 <h2>Telas</h2>

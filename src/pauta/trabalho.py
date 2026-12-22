@@ -28,6 +28,7 @@ from pauta import (
     leitura,
     minuta,
     pessoas,
+    protocolos,
     roteiros,
     views,
 )
@@ -44,7 +45,7 @@ VALIDADE_ARQUIVO_HORAS = 1
 # ---------------------------------------------------------------- consultas
 
 
-def _trabalho(con: sqlite3.Connection, ator: Ator, nota_id: str) -> tuple[sqlite3.Row, dict]:
+def abrir_trabalho(con: sqlite3.Connection, ator: Ator, nota_id: str) -> tuple[sqlite3.Row, dict]:
     linha = nota_visivel(con, ator, nota_id)
     if linha["tipo"] not in EXECUTOR:
         raise Invalido(
@@ -71,7 +72,7 @@ def _sem_prefixo(linha: sqlite3.Row) -> str:
     return re.sub(r"^Prazo: ", "", linha["titulo"])
 
 
-def _aberto(linha: sqlite3.Row, campos: dict) -> None:
+def exigir_aberto(linha: sqlite3.Row, campos: dict) -> None:
     if campos["situacao"] in ENCERRADO[linha["tipo"]]:
         raise Conflito(
             f"{linha['titulo']} já está encerrado ({campos['situacao']}).",
@@ -79,14 +80,14 @@ def _aberto(linha: sqlite3.Row, campos: dict) -> None:
         )
 
 
-def _caso(con: sqlite3.Connection, linha: sqlite3.Row) -> dict[str, Any]:
+def campos_do_caso(con: sqlite3.Connection, linha: sqlite3.Row) -> dict[str, Any]:
     if not linha["caso_id"]:
         return {}
     c = con.execute("SELECT campos_json FROM nota WHERE id = ?", (linha["caso_id"],)).fetchone()
     return json.loads(c["campos_json"])
 
 
-def _entregas(
+def entregas_de(
     con: sqlite3.Connection, ator: Ator, trabalho_id: str, papel: str | None = None
 ) -> list[dict[str, Any]]:
     """Do mais recente para o mais antigo."""
@@ -119,7 +120,7 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
     frases = []
     if tipo == "prazo" and campos["situacao"] == "cadastrado":
         frases.append("data ainda sem conferência")
-    ultimas = _entregas(con, ator, nota["id"], "entrega")
+    ultimas = entregas_de(con, ator, nota["id"], "entrega")
     esperando = False
     if ultimas:
         c = ultimas[0]["campos"]
@@ -201,8 +202,8 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
 def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
     """Marca que a pessoa começou e devolve o que ela precisa para fazer."""
     with db.transacao(banco) as con:
-        linha, campos = _trabalho(con, ator, nota_id)
-        _aberto(linha, campos)
+        linha, campos = abrir_trabalho(con, ator, nota_id)
+        exigir_aberto(linha, campos)
         exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
         if ator.papel == "agente" and not ias.ficha(con, ator.pessoa_id):
             raise SemPermissao(
@@ -247,7 +248,7 @@ def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "fatal": campos.get("data_fatal"),
             "passo": passo(con, ator, nota)["passo"],
             "origem": _origem(con, ator, nota_id),
-            "arquivos": [] if linha["caso_id"] else _arquivos(_entregas(con, ator, nota_id)),
+            "arquivos": [] if linha["caso_id"] else _arquivos(entregas_de(con, ator, nota_id)),
         }
         caso_id = linha["caso_id"]
     resultado["contexto"] = contexto.contexto(banco, ator, caso_id) if caso_id else None
@@ -337,7 +338,7 @@ def link_do_arquivo(banco: Path, ator: Ator, doc_id: str, url_publica: str = "")
 
 def _pode_entregar(con: sqlite3.Connection, ator: Ator, linha, campos, comprovante: bool) -> None:
     exigir_escrita(ator, "documento")
-    _aberto(linha, campos)
+    exigir_aberto(linha, campos)
     executor = campos.get(EXECUTOR[linha["tipo"]])
     if ator.papel == "agente" and (comprovante or executor != ator.pessoa_id):
         raise SemPermissao(
@@ -345,7 +346,10 @@ def _pode_entregar(con: sqlite3.Connection, ator: Ator, linha, campos, comprovan
             regra="R-106",
         )
     if comprovante and not (
-        executor == ator.pessoa_id or ator.papel in ("socio", "controladoria") or not executor
+        ator.via == "extensao"  # quem mandou protocolar já foi conferido em `protocolos`
+        or executor == ator.pessoa_id
+        or ator.papel in ("socio", "controladoria")
+        or not executor
     ):
         raise SemPermissao(
             f"Quem encerra é {pessoas.nomes(con).get(executor)}, a controladoria ou um sócio.",
@@ -376,7 +380,7 @@ def _escolher_revisor(
                 regra="R-04, R-40",
             )
         return escolhido
-    responsavel = _caso(con, linha).get("responsavel")
+    responsavel = campos_do_caso(con, linha).get("responsavel")
     if linha["tipo"] == "prazo":
         ordem = [campos["responsavel"], responsavel]
     elif ator.papel == "agente":  # peça de IA vai a quem responde pelo caso
@@ -452,14 +456,14 @@ def entregar(
         )
     protocolado = protocolado_em or hoje().isoformat()
     with db.leitura(banco) as con:  # recusa antes de gravar qualquer arquivo
-        linha, campos = _trabalho(con, ator, trabalho_id)
+        linha, campos = abrir_trabalho(con, ator, trabalho_id)
         _pode_entregar(con, ator, linha, campos, comprovante)
         if not comprovante:
             _escolher_revisor(con, ator, linha, campos, revisor)
         elif _data(protocolado) > hoje():
             raise Invalido("A data do protocolo está no futuro.")
-        rodada = 1 + len(_entregas(con, ator, trabalho_id, "entrega"))
-        pasta = _caso(con, linha).get("cliente") or ""
+        rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
+        pasta = campos_do_caso(con, linha).get("cliente") or ""
     if texto.strip():
         titulo = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or _sem_prefixo(linha)
         titulo = re.sub(r'[\\/:*?"<>|]+', " ", titulo)[:120].strip()
@@ -480,7 +484,7 @@ def entregar(
     lido = _texto_do_comprovante(guarda, novo) if comprovante else ""
 
     with db.transacao(banco) as con:
-        linha, campos = _trabalho(con, ator, trabalho_id)
+        linha, campos = abrir_trabalho(con, ator, trabalho_id)
         _pode_entregar(con, ator, linha, campos, comprovante)
         escolhido = None if comprovante else _escolher_revisor(con, ator, linha, campos, revisor)
         novo |= {
@@ -494,13 +498,14 @@ def entregar(
         if comprovante:
             novo["protocolado_em"] = protocolado
         else:
-            novo["rodada"] = 1 + len(_entregas(con, ator, trabalho_id, "entrega"))
+            novo["rodada"] = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
             novo["revisor"] = escolhido
         doc = caderno.registrar_em(con, ator, "documento", novo, visibilidade=linha["visibilidade"])
         if comprovante:
             alertas = _conferir_comprovante(con, linha, campos, lido, protocolado)
             situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
             mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
+            alertas += protocolos.ao_comprovar(con, ator, trabalho_id)
         else:
             alertas = []
             situacao, mensagem = _depois_da_entrega(con, linha, campos, escolhido)
@@ -515,7 +520,7 @@ def entregar(
                 conferir_papel=False,
             )
         avisos.visto(con, ator, trabalho_id)
-        controlador = _caso(con, linha).get("controlador")
+        controlador = campos_do_caso(con, linha).get("controlador")
         if comprovante and linha["tipo"] == "prazo" and controlador:
             avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)
     return {
@@ -650,14 +655,14 @@ def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: st
 
 
 def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: str) -> dict:
-    trabalho, t = _trabalho(con, ator, campos["trabalho"])
+    trabalho, t = abrir_trabalho(con, ator, campos["trabalho"])
     if doc["dono_id"] == ator.pessoa_id:
         raise SemPermissao(
             "Quem fez não confere o próprio trabalho.",
             "Se ninguém precisa conferir, envie direto o comprovante do protocolo.",
             regra="R-04",
         )
-    responsavel = _caso(con, trabalho).get("responsavel")
+    responsavel = campos_do_caso(con, trabalho).get("responsavel")
     if ator.papel != "socio" and ator.pessoa_id not in (
         campos.get("revisor"),
         responsavel,
@@ -668,7 +673,7 @@ def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: s
             f"Quem confere é {pessoas.nomes(con).get(campos.get('revisor'), 'o responsável')}.",
             regra="R-04",
         )
-    if _entregas(con, ator, trabalho["id"], "entrega")[0]["id"] != doc["id"]:
+    if entregas_de(con, ator, trabalho["id"], "entrega")[0]["id"] != doc["id"]:
         raise Conflito("Já existe uma versão mais nova desta entrega.", "Confira a mais recente.")
     _marcar_documento(con, ator, doc, certo, motivo)
     executor = t.get(EXECUTOR[trabalho["tipo"]])
@@ -712,10 +717,10 @@ def _conferir_protocolo(con, ator: Ator, doc, campos: dict, certo: bool, motivo:
     _marcar_documento(con, ator, doc, certo, motivo)
     if certo:
         return {"id": doc["id"], "mensagem": "Comprovante conferido."}
-    trabalho, t = _trabalho(con, ator, campos["trabalho"])
+    trabalho, t = abrir_trabalho(con, ator, campos["trabalho"])
     outros = [
         x
-        for x in _entregas(con, ator, trabalho["id"], "comprovante")
+        for x in entregas_de(con, ator, trabalho["id"], "comprovante")
         if x["campos"]["situacao"] != "recusado"
     ]
     if t["situacao"] in ("cumprido", "feito") and not outros:
@@ -797,7 +802,7 @@ def encerrar_prazo(
     if not justificativa:
         raise Invalido("Falta a justificativa.", "Pergunte à pessoa, em uma frase.", regra="R-05")
     with db.transacao(banco) as con:
-        linha, campos = _trabalho(con, ator, prazo_id)
+        linha, campos = abrir_trabalho(con, ator, prazo_id)
         if linha["tipo"] != "prazo":
             raise Invalido("Só prazo se encerra assim. Tarefa se conclui com `atualizar`.")
         encerrado = campos["situacao"] in ENCERRADO["prazo"]
@@ -809,7 +814,7 @@ def encerrar_prazo(
                 raise SemPermissao("Quem reabre é a controladoria ou um sócio.", regra="R-05")
             nova = "cadastrado"  # a data volta a pedir conferência
         else:
-            _aberto(linha, campos)
+            exigir_aberto(linha, campos)
             if ator.papel == "agente" or not (chefia or ator.pessoa_id == campos["responsavel"]):
                 raise SemPermissao(
                     "Quem encerra é o responsável, a controladoria ou um sócio.", regra="R-05"
@@ -842,7 +847,7 @@ def encerrar_prazo(
 def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
     """O que a tela do trabalho mostra: em que pé está, versões e arquivos do caso."""
     with db.leitura(banco) as con:
-        linha, campos = _trabalho(con, ator, nota_id)
+        linha, campos = abrir_trabalho(con, ator, nota_id)
         quem = pessoas.nomes(con)
         entregas = [
             {
@@ -851,7 +856,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
                 "meu": e["dono_id"] == ator.pessoa_id,
                 "protocolado_em": e["campos"].get("protocolado_em"),
             }
-            for e in _entregas(con, ator, nota_id)
+            for e in entregas_de(con, ator, nota_id)
             for x in _arquivos([e])
         ]
         clausula, p = clausula_visivel(ator)

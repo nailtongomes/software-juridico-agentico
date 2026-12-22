@@ -9,11 +9,13 @@ com teto de memória, de CPU e de tempo: um PDF malformado derruba só o leitor,
 import base64
 import io
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 from pauta.erros import Invalido
 
@@ -41,6 +43,18 @@ def ler_pagina(caminho: Path, pagina: int = 1) -> dict[str, Any]:
         str(max(1, pagina)),
         dica='Peça o endereço para baixar com como="link" ou peça outra cópia à pessoa.',
     )
+
+
+def texto_de(nome: str, conteudo: BinaryIO) -> str:
+    """O texto de um arquivo ainda não guardado; vazio se não dá para ler."""
+    with tempfile.TemporaryDirectory(prefix="pauta-") as pasta:
+        caminho = Path(pasta) / f"arquivo{Path(nome).suffix.lower()}"
+        with caminho.open("wb") as f:
+            shutil.copyfileobj(conteudo, f)
+        try:
+            return ler_pagina(caminho)["texto"]
+        except Invalido:
+            return ""
 
 
 def isolado(

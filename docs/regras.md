@@ -481,3 +481,33 @@ faria não pode ver o caso, a tarefa vai para o responsável por ele.
 **R-140 · Parecidas são precedente da casa, não previsão.** Mostra até 8 publicações com texto parecido que
 já tiveram destino, no que deram, em quantos dias e as peças. Diz quantidade, nunca porcentagem, e só com
 o que a pessoa pode ver.
+
+## Piloto: protocolo, calendário, cópias e painel
+
+**R-141 · Quem manda protocolar é uma pessoa.** O responsável pelo trabalho ou pelo caso, ou um sócio, com
+OAB no cadastro; nunca uma IA do escritório. Só vai PDF já aprovado, e a pessoa vê processo, arquivos e
+quem assina antes de confirmar. Se a peça mudar na fila, o pedido cai e quem pediu é avisado.
+
+**R-142 · Nunca protocolar duas vezes.** Um pedido vivo por trabalho, e nada é refeito sozinho. Se não der
+para saber se saiu, uma pessoa confere no site do tribunal antes de qualquer nova tentativa.
+
+**R-143 · Comprovante de sistema só encerra se trouxer o número do processo.** Ilegível, de outro processo
+ou repetido: fica guardado, o prazo segue aberto e uma pessoa é chamada.
+
+**R-144 · Protocolo parado aparece.** Uma hora sem notícia, dúvida ou prazo que vence hoje: alerta para quem
+pediu, para o controlador do caso e para os sócios, até alguém resolver. Protocolar à mão e enviar o
+comprovante vale sempre, com ou sem executor.
+
+**R-145 · Calendário do celular é só para ver.** Leva os compromissos da pessoa e os prazos dela, com o
+mínimo; caso sigiloso aparece como “sigiloso”. O endereço não vence, porque pararia em silêncio, e a
+pessoa o troca quando quiser. Quem perde o acesso perde o calendário.
+
+**R-146 · Cópia todo dia, aberta e conferida.** Ficam 14 diárias, 8 semanais e 12 mensais. Um dia e meio sem
+cópia boa vira alerta para sócios e controladoria; cópia só no mesmo servidor vira aviso no painel.
+
+**R-147 · Voltar uma cópia nunca apaga o que existe.** Só se restaura num lugar vazio. A exportação completa
+(R-61) sai a qualquer momento, em planilhas, JSON e arquivos.
+
+**R-148 · Painel mostra trabalho parado, não vigia pessoas.** É dos sócios e da controladoria. Traz o que
+parou, a carga dos próximos 7 dias (R-80) e quantidades da semana, só do que quem olha pode ver (R-95).
+Não mede horas nem uso.

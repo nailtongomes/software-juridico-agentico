@@ -9,14 +9,17 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
-## Estado: semana 8 do núcleo
+- **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
+- Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
+
+## Estado: semana 9 do núcleo, pronto para o piloto
 
 | Pronto | Ainda não |
 |---|---|
 | Notas tipadas (20 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
 | Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | aviso por webhook para acordar a IA |
-| Estados protegidos (R-92), agenda com dono (R-30, R-96) | porta de protocolo, `.ics`, backup (semana 9) |
+| Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
 | **"Para você"**: pedidos, tarefas, novidades e passagens, com botões em linguagem simples | |
@@ -30,6 +33,10 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
 | **Roteiros**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
+| **Porta de protocolo**: um sistema de fora protocola, e o comprovante conferido encerra o prazo (R-141 a R-144) | |
+| **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
+| **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
+| **Cópia de segurança conferida**, volta da cópia e exportação completa (R-146, R-147) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
 ### Como fica no dia a dia
@@ -54,6 +61,9 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
+| "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
+| "Quero a agenda no meu celular" | `gerar_view(modelo="calendario")` | página para assinar no iPhone, no Google ou no Outlook |
+| "Pode protocolar" | `protocolar` | com um executor ligado: mostra o que vai e, com o seu ok, manda |
 | "Protocolei" | `gerar_view(modelo="trabalho", id=id)` | link para enviar o comprovante, que encerra o prazo |
 | "Me manda minha lista" | `gerar_view(modelo="caixa")` | link pessoal "Para você", com a agenda junto |
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
@@ -149,7 +159,9 @@ docker compose up -d --build
 docker compose exec pauta pauta pessoa criar --nome "Ana Lima" --papel socio
 ```
 
-Exponha a porta 8000 só por HTTPS (Caddy ou Cloudflare Tunnel). O banco fica no volume `dados`.
+Exponha a porta 8000 só por HTTPS (Caddy ou Cloudflare Tunnel). O banco fica no volume `dados`, e a
+cópia diária, no volume `copias`. Levar as cópias para fora do servidor, ensaiar a volta e exportar tudo:
+[docs/piloto.md](docs/piloto.md).
 
 ## Testes
 

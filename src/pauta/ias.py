@@ -171,11 +171,11 @@ def _velho(quando: str | None) -> bool:
     return (d if d.tzinfo else d.replace(tzinfo=UTC)) < datetime.fromisoformat(agora()) - PARADA
 
 
-def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
+def alertas(con: sqlite3.Connection, ator: Ator, todas: bool = False) -> list[str]:
     """IA que não aparece há um dia, com trabalho esperando (R-136)."""
     r = []
     for x in listar(con):
-        if x["responsavel_id"] != ator.pessoa_id or not x["fila"]:
+        if not (todas or x["responsavel_id"] == ator.pessoa_id) or not x["fila"]:
             continue
         if not _velho(x["uso"]) or not _velho(x["desde"]):
             continue

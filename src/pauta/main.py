@@ -9,6 +9,7 @@ from pauta import __version__, db
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
+from pauta.portas import rotas_da_porta
 from pauta.servidor_mcp import INSTRUCOES, criar_mcp
 from pauta.web import CODIGO_FONTE, montar_estatico, rotas_web
 
@@ -59,6 +60,7 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         )
 
     app.include_router(rotas)
+    app.include_router(rotas_da_porta(cfg))
     app.include_router(rotas_web(cfg))
     montar_estatico(app)
     app.mount("/", mcp_app)

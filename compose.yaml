@@ -22,5 +22,36 @@ services:
       disable: true
     restart: unless-stopped
 
+  copia:  # cópia conferida, todo dia (docs/piloto.md)
+    build: .
+    command: ["/app/.venv/bin/pauta", "copiar", "--repetir"]
+    env_file: .env
+    environment:
+      PAUTA_BANCO: /dados/pauta.db
+      PAUTA_COPIAS: /copias
+    volumes:
+      - dados:/dados
+      - copias:/copias
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  fora:  # leva as cópias a outro lugar, cifradas: docker compose --profile fora up -d
+    image: rclone/rclone:1
+    profiles: ["fora"]
+    # só acrescenta: o que apagarem aqui continua lá
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          rclone copy /copias pauta: --exclude ".*" && touch /copias/.fora
+          sleep 3600
+        done
+    volumes:
+      - copias:/copias
+      - ./rclone:/config/rclone
+    restart: unless-stopped
+
 volumes:
   dados:
+  copias:

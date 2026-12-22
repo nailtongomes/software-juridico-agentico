@@ -4,7 +4,7 @@
 > onde elas **recebem trabalho, pegam o material, entregam e deixam rastro**, sob regras que
 > nenhuma delas consegue pular.
 
-Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 8 implementadas**. O resto ainda não está
+Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 9 implementadas**; o piloto está em [piloto.md](piloto.md). O resto ainda não está
 implementado, salvo onde indicado. Substitui as semanas 4 a 8 da [proposta](proposta-mvp.md).
 
 ## 1. O que muda

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda no celular · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Sua agenda no celular</h1>
+  <div class="sub">{{ nome }} · {{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">Qual calendário você usa?</p>
+  <section class="item"><div class="escolhas">
+    <a class="botao forte" href="{{ em.apple }}">iPhone ou Mac</a>
+    <a class="botao forte" href="{{ em.google }}" target="_blank" rel="noopener noreferrer">Google Agenda (Android)</a>
+    <a class="botao forte" href="{{ em.outlook }}" target="_blank" rel="noopener noreferrer">Outlook</a>
+  </div>
+  <p class="meta">Toque, confirme e pronto. Seus compromissos e prazos aparecem junto com os outros.</p></section>
+  <p class="atencao">O calendário do celular demora a atualizar: no Google, pode levar um dia. Para prazo e mudança de última hora, vale o que está no Pauta.</p>
+  <ul class="lista-simples">
+    <li><b>É só para ver</b><small>Para mudar um horário, use o Pauta ou peça à sua IA.</small></li>
+    <li><b>Caso sigiloso aparece sem detalhes</b><small>Só o horário e a palavra “sigiloso”.</small></li>
+  </ul>
+  <details class="item"><summary>Outro calendário, ou o endereço vazou</summary>
+    <p>Copie o endereço e assine “por URL” no seu calendário:</p>
+    <p class="endereco">{{ em.feed }}</p>
+    <button class="botao" type="button" data-copiar="{{ em.feed }}">Copiar o endereço</button>
+    <p class="meta">Quem tiver este endereço vê sua agenda. Se alguém recebeu por engano, troque.</p>
+    <button class="botao" type="button" id="trocar">Trocar o endereço</button>
+  </details>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/acesso.js"></script>
+{% endblock %}
