@@ -629,6 +629,44 @@ def aplicar_mudanca(
     }
 
 
+def regravar(
+    con: sqlite3.Connection,
+    ator: Ator,
+    nota_id: str,
+    campos: dict[str, Any],
+    acao: str,
+    corpo_md: str | None = None,
+) -> None:
+    """Grava a consequência de algo já autorizado, mesmo numa nota que `ator` não vê.
+
+    Quem chama confere a permissão antes. Ex.: juntar dois cadastros do mesmo cliente corrige a
+    referência em todos os casos dele, inclusive num sigiloso, que a pessoa nem fica sabendo.
+    """
+    linha = con.execute("SELECT * FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    t = catalogo.tipo(linha["tipo"])
+    antigos = json.loads(linha["campos_json"])
+    novos = _na_ordem(t, {k: v for k, v in {**antigos, **campos}.items() if v is not None})
+    t.validar(novos)
+    titulo = linha["titulo"]
+    if titulo == _titulo(con, t, antigos):
+        titulo = _titulo(con, t, novos) or titulo
+    corpo = linha["corpo_md"] if corpo_md is None else corpo_md
+    con.execute(
+        "UPDATE nota SET titulo = ?, corpo_md = ?, campos_json = ?, versao = versao + 1, "
+        "atualizada_em = ? WHERE id = ?",
+        (titulo, corpo, json.dumps(novos, ensure_ascii=False), agora(), nota_id),
+    )
+    _vinculos_automaticos(con, ator, t, nota_id, novos)
+    if t.nome == "caso":
+        _participantes(con, nota_id, novos)
+    _indexar(con, nota_id, titulo, corpo, novos)
+    mudou = [c for c in campos if antigos.get(c) != novos.get(c)]
+    antes, depois = {c: antigos.get(c) for c in mudou}, {c: novos.get(c) for c in mudou}
+    if corpo != linha["corpo_md"]:
+        antes["corpo_md"], depois["corpo_md"] = linha["corpo_md"], corpo
+    evento(con, ator, acao, nota_id, antes=antes, depois=depois)
+
+
 def vincular(
     banco: Path, ator: Ator, origem_id: str, destino_id: str, rotulo: str = "relacionado"
 ) -> dict[str, Any]:

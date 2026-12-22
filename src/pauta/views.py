@@ -30,6 +30,8 @@ MODELOS = {
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
     "convite": "/convite/{token}",  # o primeiro acesso de uma pessoa (nasce em `convites`)
     "diario": "/diario/{token}",  # ler o DJEN por um aparelho no Brasil (plano B do servidor)
+    "arrumar": "/arrumar/{token}",  # cadastros repetidos e scripts: a pessoa decide na tela
+    "scripts": "/scripts/{token}",  # a máquina que roda os scripts: baixa e entrega, não aprova
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
 }
 
@@ -62,6 +64,8 @@ def gerar(
         raise Invalido("Convite se cria na tela da equipe.", regra="R-121")
     if modelo == "equipe" and (ator.papel != "socio" or ator.escopo != "total"):
         raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
+    if modelo in ("arrumar", "scripts") and (ator.papel == "agente" or ator.escopo != "total"):
+        raise SemPermissao("Quem cuida disto é uma pessoa da equipe.", regra="R-152")
     if modelo == "diario":
         diario.exigir_papel(ator)
     if modelo == "envio_documentos":

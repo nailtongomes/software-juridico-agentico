@@ -45,6 +45,20 @@ def leitura(caminho: Path) -> Iterator[sqlite3.Connection]:
         con.close()
 
 
+@contextmanager
+def copia_em_memoria(caminho: Path) -> Iterator[sqlite3.Connection]:
+    """Cópia descartável: o ensaio grava à vontade e ninguém espera por ele."""
+    copia = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        with leitura(caminho) as con:
+            con.backup(copia)
+        copia.row_factory = sqlite3.Row
+        copia.execute("BEGIN")
+        yield copia
+    finally:
+        copia.close()
+
+
 def _migracoes() -> list[tuple[int, str]]:
     pasta = resources.files("pauta") / "migracoes"
     itens = []

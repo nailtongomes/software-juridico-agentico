@@ -191,3 +191,6 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .convite .botao { justify-content: center; text-align: center; }
 .item > .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .item > .acoes form { margin: 0; }
+.do-script { max-height: 340px; overflow: auto; background: #f4f2ec; border-radius: 10px; padding: 10px; font-size: 13px; }
+.caixa-entrada details > summary { cursor: pointer; color: var(--marca); font-weight: 600; padding: 12px 0; }
+.lista-simples .botao.menor { margin: 0 0 8px; }

@@ -32,6 +32,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from pauta import (  # noqa: E402
     caderno,
     chegou,
+    coleta,
     contexto,
     copia,
     demonstracao,
@@ -45,6 +46,7 @@ from pauta import (  # noqa: E402
     vitrine,
     web,
 )
+from pauta import scripts as scripts_da_casa  # noqa: E402
 from pauta.acesso import Ator  # noqa: E402
 from pauta.config import Config  # noqa: E402
 from pauta.main import criar_app  # noqa: E402
@@ -496,6 +498,31 @@ def main() -> int:
         foto(p, "37-demonstracao", "Demonstração aberta: escolha uma pessoa ou ligue a sua IA")
         p.goto(base + views.gerar(cfg.banco, ana, "painel")["caminho"])
         foto(p, "33-painel", "Painel do sócio: o que parou, quem está cheio e a semana", True)
+        repetido, tel = {"nome": "Construtora Sol Ltda."}, "84 99999-0000"
+        fica = caderno.registrar(cfg.banco, ana, "cliente", repetido)["id"]
+        sai = caderno.registrar(cfg.banco, ana, "cliente", {**repetido, "telefone": tel})["id"]
+        parados = (
+            '"""Lista os processos sem andamento há 60 dias."""\nimport json\n'
+            'print(json.dumps({"tipo": "aviso", "texto": "2 processos parados"}))\n'
+        )
+        scripts_da_casa.salvar(
+            cfg.banco, ana, "processos_parados", parados, "Lista os processos parados há 60 dias"
+        )
+        aviso = b'{"tipo": "aviso", "texto": "2 processos parados"}'
+        coleta.receber(cfg.banco, ana, "processos_parados", 1, aviso)
+        p.goto(base + views.gerar(cfg.banco, ana, "arrumar")["caminho"])
+        foto(p, "38-arrumar", "Cadastros repetidos e scripts: a pessoa decide na tela", True)
+        p.on("dialog", lambda d: d.accept())
+        for botao, some in (
+            (p.locator(f"[data-pares*='{sai}'] [data-juntar]"), "Feito há pouco"),
+            (p.get_by_role("button", name="Aprovar para todos"), "Da casa, feito por"),
+            (p.get_by_role("button", name="Desfazer").last, "Parecem repetidos"),
+        ):
+            with p.expect_navigation():
+                botao.first.click()
+            p.get_by_text(some).first.wait_for()
+        if caderno.ler(cfg.banco, ana, sai)["campos"].get("telefone") != tel or not fica:
+            raise SystemExit("juntar e desfazer pela tela não devolveu o cadastro")
         p.goto(base + views.gerar(cfg.banco, dono, "trabalho", {"trabalho": prazo})["caminho"])
         p.get_by_role("button", name="Conferir antes de enviar").click()
         p.get_by_role("button", name="Protocolar agora").wait_for()

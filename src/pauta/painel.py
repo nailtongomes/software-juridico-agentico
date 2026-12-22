@@ -12,7 +12,20 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
-from pauta import conexao, contagem, copia, db, diario, ias, pessoas, protocolos, roteiros, trabalho
+from pauta import (
+    arrumacao,
+    conexao,
+    contagem,
+    copia,
+    db,
+    diario,
+    ias,
+    pessoas,
+    protocolos,
+    roteiros,
+    scripts,
+    trabalho,
+)
 from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import SemPermissao
 from pauta.relogio import agora, dizer_dia, hoje, local
@@ -44,7 +57,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r = [*copia.alertas(con), *diario.alertas(con), *protocolos.alertas(con, ator)]
     r += [*roteiros.alertas(con), *ias.alertas(con, ator, todas=True)]
-    return r + (copia.alerta_fora(con) if ator.papel == "socio" else [])
+    r += arrumacao.alertas(con, ator)
+    return r + ([*scripts.alertas(con), *copia.alerta_fora(con)] if ator.papel == "socio" else [])
 
 
 def _uteis_adiante(n: int) -> str:

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import (
+    arrumacao,
     avisos,
     caderno,
     chegou,
@@ -25,6 +26,7 @@ from pauta import (
     pessoas,
     protocolos,
     roteiros,
+    scripts,
     trabalho,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -179,6 +181,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
         alertas, cobrindo = _ausencias(con, ator, quem)
         if ator.papel == "socio":
+            alertas += scripts.alertas(con)
             vencidos = notas(
                 con,
                 ator,
@@ -614,6 +617,8 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     if tipo == "publicacao":
         return chegou.registrar_publicacao(banco, ator, **dados)
     r = caderno.registrar(banco, ator, tipo, **dados)
+    if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
+        r["alertas"] = [*r.get("alertas", []), *ja_existe]
     if tipo == "ausencia":
         with db.leitura(banco) as con:
             c = json.loads(nota_visivel(con, ator, r["id"])["campos_json"])
