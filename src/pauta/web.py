@@ -27,6 +27,9 @@ telas = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
+CODIGO_FONTE = "https://github.com/nailtongomes/software-juridico-agentico"
+# AGPL §13: quem usa pela rede deve achar o código-fonte. Quem modificar, aponte para o seu.
+telas.globals["codigo_fonte"] = CODIGO_FONTE
 PASTA_ESTATICA = Path(__file__).parent / "estatico"
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 

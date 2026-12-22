@@ -86,3 +86,9 @@ em modo demonstração (arrastar funciona, nada é gravado). O workflow `telas` 
 **D-18 · A view da agenda mostra a semana de segunda a domingo.** A ferramenta `agenda` (texto
 para a IA) começa em hoje. No celular, a view abre no dia de hoje (modo "Dia") e alterna para a
 semana inteira.
+
+**D-19 · Licença AGPL-3.0.** O núcleo é software livre sob AGPL-3.0: quem oferecer uma versão
+modificada como serviço precisa abrir as modificações. Isso protege o modelo de hospedagem e
+suporte sem impedir o uso comercial. As telas e o `/llms.txt` apontam para o código-fonte
+(§13). Extensões que falam só por API ou MCP são programas separados (R-90, R-91) e escolhem a
+própria licença.

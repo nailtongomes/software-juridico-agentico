@@ -3,7 +3,8 @@ name = "pauta"
 version = "0.1.0"
 description = "Motor de conhecimento do escritório de advocacia, operado pela IA de cada advogado via MCP"
 readme = "README.md"
-license = "MIT"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.120",

@@ -10,7 +10,7 @@ from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
 from pauta.servidor_mcp import INSTRUCOES, criar_mcp
-from pauta.web import montar_estatico, rotas_web
+from pauta.web import CODIGO_FONTE, montar_estatico, rotas_web
 
 LLMS_TXT = """# Pauta
 
@@ -20,6 +20,9 @@ LLMS_TXT = """# Pauta
 - MCP (Streamable HTTP): {url}/mcp
 - Cabeçalho: Authorization: Bearer <token da pessoa> (o sócio gera com `pauta token criar`)
 - API HTTP: {url}/v1 (documentação em {url}/docs)
+
+## Licença
+Software livre sob AGPL-3.0. Código-fonte: {codigo}
 
 ## Como trabalhar
 {instrucoes}
@@ -50,7 +53,9 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
 
     @app.get("/llms.txt", response_class=PlainTextResponse)
     def llms() -> str:
-        return LLMS_TXT.format(url=cfg.url_publica.rstrip("/"), instrucoes=INSTRUCOES)
+        return LLMS_TXT.format(
+            url=cfg.url_publica.rstrip("/"), instrucoes=INSTRUCOES, codigo=CODIGO_FONTE
+        )
 
     app.include_router(rotas)
     app.include_router(rotas_web(cfg))

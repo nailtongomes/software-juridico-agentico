@@ -113,3 +113,18 @@ uv run pytest -q
 ```bash
 uv run ruff check src tests
 ```
+
+## Licença
+
+Pauta é software livre sob a [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
+
+Em termos práticos:
+- você pode usar, estudar, modificar e redistribuir, inclusive comercialmente;
+- quem oferecer o Pauta **modificado** pela rede (como serviço para escritórios) precisa
+  disponibilizar o código-fonte dessas modificações aos usuários, sob a mesma licença. As telas
+  já trazem um link para o código-fonte: aponte-o para o seu repositório se modificar;
+- extensões que conversam com o Pauta só pela API ou pelo MCP (Datalake, Alfred, monitores) são
+  programas separados e podem ter licença própria.
+
+Este resumo não substitui o texto da licença.
+
