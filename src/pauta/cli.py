@@ -12,6 +12,7 @@ pauta copiar [--repetir]            # cópia de segurança conferida, todo dia
 pauta restaurar [--dia AAAA-MM-DD]  # só num lugar vazio, nunca por cima
 pauta exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
+pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
 pauta conferir                      # o que falta para o escritório começar
 """
 
@@ -95,6 +96,11 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
     # com --banco, as pastas são as que ficam ao lado dele
     arquivos = cfg.arquivos or banco.parent / "arquivos"
     destino = cfg.copias or banco.parent / "copias"
+    if args.comando == "ensaiar":
+        r = copia.ensaiar(banco, destino)
+        contas = ", ".join(f"{n} {t}" for t, n in sorted(r["tipos"].items())) or "banco vazio"
+        print(f"A cópia {r['copia']} volta inteira: {contas}; {r['arquivos']} arquivos conferidos.")
+        return 0
     if args.comando == "restaurar":
         r = copia.restaurar(banco, arquivos, destino, args.dia)
         print(f"Voltou {r['copia']}: {r['notas']} notas e {r['arquivos']} arquivos.")
@@ -142,9 +148,14 @@ def _servir(args: argparse.Namespace) -> None:
 def _conferir(banco: Path) -> int:
     from pauta import conferencia
 
-    itens = conferencia.conferir(config().model_copy(update={"banco": banco}))
+    cfg = config().model_copy(update={"banco": banco})
+    itens = conferencia.conferir(cfg)
     print(conferencia.como_texto(itens))
-    return 1 if any(x.situacao == "falha" for x in itens) else 0
+    if falta := any(x.situacao == "falha" for x in itens):
+        return falta
+    print("\nAntes de começar com dados reais (docs/entrada-no-ar.md):")
+    print(conferencia.como_texto(conferencia.primeiro_dia(cfg)))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -167,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     copiar.add_argument("--repetir", action="store_true", help="todo dia, em PAUTA_COPIA_HORA")
     restaurar = sub.add_parser("restaurar", help="volta uma cópia, num lugar vazio")
     restaurar.add_argument("--dia", help="AAAA-MM-DD (padrão: a mais recente)")
+    sub.add_parser("ensaiar", help="testa a volta da cópia, sem tocar no banco em uso")
     exportar = sub.add_parser("exportar", help="planilhas, JSON e arquivos num .zip")
     exportar.add_argument("--para", type=Path, required=True)
 
@@ -196,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     banco = _banco(args)
-    if args.comando in ("copiar", "restaurar", "exportar"):
+    if args.comando in ("copiar", "ensaiar", "restaurar", "exportar"):
         try:
             return _copia(banco, args)
         except ErroPauta as erro:

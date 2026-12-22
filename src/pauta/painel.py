@@ -47,6 +47,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     exigir_papel(ator)
     with db.leitura(banco) as con:
         return {
+            "usa_scripts": scripts.liberado(con, ator),
             "alertas": _alertas(con, ator),
             "atencao": _atencao(con, ator),
             "carga": _carga(con, ator),
@@ -58,7 +59,9 @@ def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r = [*copia.alertas(con), *diario.alertas(con), *protocolos.alertas(con, ator)]
     r += [*roteiros.alertas(con), *ias.alertas(con, ator, todas=True)]
     r += arrumacao.alertas(con, ator)
-    return r + ([*scripts.alertas(con), *copia.alerta_fora(con)] if ator.papel == "socio" else [])
+    return r + (
+        [*scripts.alertas(con, ator), *copia.alerta_fora(con)] if ator.papel == "socio" else []
+    )
 
 
 def _uteis_adiante(n: int) -> str:

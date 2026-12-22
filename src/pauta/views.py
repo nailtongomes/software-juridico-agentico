@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import db, diario
+from pauta import db, diario, scripts
 from pauta.acesso import Ator
 from pauta.caderno import nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
@@ -66,6 +66,8 @@ def gerar(
         raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
     if modelo in ("arrumar", "scripts") and (ator.papel == "agente" or ator.escopo != "total"):
         raise SemPermissao("Quem cuida disto é uma pessoa da equipe.", regra="R-152")
+    if modelo == "scripts":
+        scripts.exigir_liberado(banco, ator)
     if modelo == "diario":
         diario.exigir_papel(ator)
     if modelo == "envio_documentos":

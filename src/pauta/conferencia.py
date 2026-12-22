@@ -3,7 +3,7 @@
 import os
 import sqlite3
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
 import httpx
@@ -125,6 +125,91 @@ def _cnj(cfg: Config, transporte: httpx.BaseTransport | None) -> Item:
     except diario.Falhou as erro:
         return Item("aviso", f"Diário: {erro}", "Rode de novo daqui a pouco.")
     return Item("ok", "O CNJ atende este servidor: o diário é lido sozinho, todo dia")
+
+
+def primeiro_dia(cfg: Config) -> list[Item]:
+    """O que falta para pôr dados reais e começar o piloto. Nada aqui impede o servidor de subir."""
+    with db.leitura(Path(cfg.banco)) as con:
+        gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
+        ligados = convites.conectados(con)
+        guardada = copia.situacao(con)
+        diario_falhou = diario.alertas(con)
+        lido = con.execute("SELECT 1 FROM diario_fonte WHERE coberta_ate IS NOT NULL").fetchone()
+
+        def quantos(onde: str) -> int:
+            return con.execute(
+                f"SELECT count(*) AS n FROM nota WHERE arquivada = 0 AND {onde}"
+            ).fetchone()["n"]
+
+        processos = quantos("tipo = 'processo'")
+        sem_conferir = quantos(
+            "tipo = 'prazo' AND json_extract(campos_json, '$.situacao') = 'cadastrado'"
+        )
+    itens = []
+
+    def ver(certo: Any, texto: str, falta: str, fazer: str) -> None:
+        itens.append(Item("ok", texto) if certo else Item("aviso", falta, fazer))
+
+    if (urlsplit(cfg.url_publica).hostname or "").endswith("sslip.io"):
+        ver(
+            False,
+            "",
+            "O endereço ainda é o provisório",
+            "Use um domínio do escritório: trocar depois obriga todos a conectar de novo.",
+        )
+    fora = ", ".join(p["nome"] for p in gente if p["id"] not in ligados)
+    ver(
+        gente and not fora,
+        "Toda a equipe conectou a IA",
+        f"Falta conectar: {fora or 'cadastre a equipe'}",
+        "Mande o convite pela tela Equipe, ou o link pessoal a quem não quiser usar IA.",
+    )
+    sem_oab = ", ".join(
+        p["nome"] for p in gente if p["papel"] in ("socio", "advogado") and not p["oab"]
+    )
+    ver(
+        not sem_oab,
+        "OAB de todos os advogados cadastrada",
+        f"Sem OAB: {sem_oab}",
+        "Sem ela, as publicações dessas pessoas não são achadas. Peça à IA: “a OAB da Ana é…”.",
+    )
+    ver(
+        len(gente) > 1,
+        "Há quem confira a data que o outro cadastrou",
+        "Só uma pessoa na equipe: ninguém confere as datas",
+        "Inclua ao menos mais uma pessoa.",
+    )
+    ver(
+        lido and not diario_falhou,
+        "Diário lido até ontem",
+        diario_falhou[0] if diario_falhou else "O diário ainda não foi lido nenhuma vez",
+        "Rode " + _comando("diario") + " e procure uma publicação que vocês já conhecem.",
+    )
+    ver(
+        processos,
+        f"Carteira com {processos} processos",
+        "Nenhum processo cadastrado",
+        "Peça à IA: “trazer os dados do outro sistema”.",
+    )
+    ver(
+        not sem_conferir,
+        "Nenhum prazo com data por conferir",
+        f"{sem_conferir} prazos com a data por conferir",
+        "Outra pessoa confere, na lista “Para você”.",
+    )
+    ver(
+        guardada["fora_em"],
+        "Cópia de segurança também fora do servidor",
+        "As cópias ficam só neste servidor",
+        "docs/piloto.md, “Fora do servidor”.",
+    )
+    ver(
+        guardada["ensaiada_em"],
+        "Ensaio de volta da cópia feito",
+        "Ninguém ensaiou voltar uma cópia",
+        "Leva segundos e não mexe em nada: " + _comando("ensaiar"),
+    )
+    return itens
 
 
 def conferir(

@@ -505,6 +505,7 @@ def main() -> int:
             '"""Lista os processos sem andamento há 60 dias."""\nimport json\n'
             'print(json.dumps({"tipo": "aviso", "texto": "2 processos parados"}))\n'
         )
+        scripts_da_casa.liberar(cfg.banco, ana, ana.pessoa_id, True)
         scripts_da_casa.salvar(
             cfg.banco, ana, "processos_parados", parados, "Lista os processos parados há 60 dias"
         )

@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 import sqlite3
+import tempfile
 import time
 import zipfile
 from collections.abc import Callable
@@ -31,6 +32,14 @@ DIARIAS, SEMANAIS, MENSAIS = 14, 8, 12
 ATRASO = timedelta(hours=36)
 ATRASO_FORA = timedelta(hours=72)
 MARCA_FORA = ".fora"  # o rclone toca neste arquivo quando termina de enviar
+
+
+GUARDADOS = (
+    "SELECT json_extract(campos_json, '$.guardado_em') AS onde, "
+    "json_extract(campos_json, '$.sha256') AS sha, "
+    "json_extract(campos_json, '$.tamanho') AS tamanho FROM nota WHERE tipo = 'documento' "
+    "AND json_extract(campos_json, '$.guardado_em') IS NOT NULL"
+)
 
 
 class CopiaRuim(Exception):
@@ -106,12 +115,7 @@ def _arquivos(banco: Path, origem: Path, destino: Path) -> int:
     """Arquivo guardado nunca muda: copia só o que falta e confere pela impressão digital."""
     novos, faltam = 0, []
     with contextlib.closing(db.conectar(banco)) as con:
-        esperados = con.execute(
-            "SELECT json_extract(campos_json, '$.guardado_em') AS onde, "
-            "json_extract(campos_json, '$.sha256') AS sha, "
-            "json_extract(campos_json, '$.tamanho') AS tamanho FROM nota WHERE tipo = 'documento' "
-            "AND json_extract(campos_json, '$.guardado_em') IS NOT NULL"
-        ).fetchall()
+        esperados = con.execute(GUARDADOS).fetchall()
     for x in esperados:
         de, para = origem / x["onde"], destino / x["onde"]
         if para.is_file() and para.stat().st_size == x["tamanho"]:
@@ -243,7 +247,9 @@ def situacao(con: sqlite3.Connection) -> dict[str, Any]:
         "SELECT quando, tamanho FROM copia WHERE erro IS NULL ORDER BY id DESC LIMIT 1"
     ).fetchone()
     ultima = con.execute("SELECT erro, fora_em FROM copia ORDER BY id DESC LIMIT 1").fetchone()
+    ensaio = con.execute("SELECT max(ensaiada_em) AS q FROM copia").fetchone()["q"]
     return {
+        "ensaiada_em": ensaio,
         "quando": boa["quando"] if boa else None,
         "tamanho": boa["tamanho"] if boa else None,
         "erro": ultima["erro"] if ultima else None,
@@ -289,6 +295,28 @@ def restaurar(banco: Path, arquivos: Path, origem: Path, dia: str | None = None)
             f"Já existe um banco em {banco}.",
             "Pare o servidor e mova o banco atual para outro nome. Não apague: ele pode ser útil.",
         )
+    escolhida = _abrir(banco, origem, dia)
+    voltaram, faltam = 0, 0
+    with db.leitura(banco) as con:
+        for x in con.execute(
+            "SELECT json_extract(campos_json, '$.guardado_em') AS onde FROM nota "
+            "WHERE tipo = 'documento' AND json_extract(campos_json, '$.guardado_em') IS NOT NULL"
+        ):
+            de, para = origem / "arquivos" / x["onde"], arquivos / x["onde"]
+            if para.is_file():
+                continue
+            if not de.is_file():
+                faltam += 1
+                continue
+            para.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(de, para)
+            voltaram += 1
+        notas = con.execute("SELECT count(*) AS n FROM nota").fetchone()["n"]
+    return {"copia": escolhida.name, "notas": notas, "arquivos": voltaram, "faltam": faltam}
+
+
+def _abrir(banco: Path, origem: Path, dia: str | None) -> Path:
+    """Descompacta e confere a cópia do dia (ou a mais nova) em `banco`, que não existe ainda."""
     copias = sorted(x for x in origem.glob("pauta-*.db.gz") if NOME.match(x.name))
     escolhida = origem / f"pauta-{dia}.db.gz" if dia else (copias[-1] if copias else None)
     if not escolhida or not escolhida.is_file():
@@ -307,23 +335,40 @@ def restaurar(banco: Path, arquivos: Path, origem: Path, dia: str | None = None)
     finally:
         _apagar_solto(solto)
     db.migrar(banco)
-    voltaram, faltam = 0, 0
-    with db.leitura(banco) as con:
-        for x in con.execute(
-            "SELECT json_extract(campos_json, '$.guardado_em') AS onde FROM nota "
-            "WHERE tipo = 'documento' AND json_extract(campos_json, '$.guardado_em') IS NOT NULL"
-        ):
-            de, para = origem / "arquivos" / x["onde"], arquivos / x["onde"]
-            if para.is_file():
-                continue
-            if not de.is_file():
-                faltam += 1
-                continue
-            para.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(de, para)
-            voltaram += 1
-        notas = con.execute("SELECT count(*) AS n FROM nota").fetchone()["n"]
-    return {"copia": escolhida.name, "notas": notas, "arquivos": voltaram, "faltam": faltam}
+    return escolhida
+
+
+def ensaiar(banco: Path, origem: Path) -> dict[str, Any]:
+    """Volta a cópia mais nova numa pasta à parte, confere cada arquivo e apaga o ensaio (R-159).
+
+    Não toca no banco em uso: só anota que o ensaio foi feito."""
+    with tempfile.TemporaryDirectory(prefix="pauta-ensaio-") as pasta:
+        volta = Path(pasta) / "pauta.db"
+        escolhida = _abrir(volta, origem, None)
+        ruins = arquivos = 0
+        with contextlib.closing(db.conectar(volta)) as con:
+            tipos = dict(
+                con.execute(
+                    "SELECT tipo, count(*) FROM nota WHERE arquivada = 0 GROUP BY tipo"
+                ).fetchall()
+            )
+            for x in con.execute(GUARDADOS):
+                arquivos += 1
+                guardado = origem / "arquivos" / x["onde"]
+                ruins += not guardado.is_file() or _sha(guardado) != x["sha"]
+    if ruins:
+        raise Invalido(
+            f"A cópia abre, mas {ruins} de {arquivos} arquivos faltam ou estão estragados.",
+            "Faça uma cópia nova e ensaie de novo.",
+            regra="R-159",
+        )
+    with db.transacao(banco) as con:
+        con.execute(
+            "UPDATE copia SET ensaiada_em = ? WHERE id = (SELECT max(id) FROM copia "
+            "WHERE arquivo = ?)",
+            (agora(), escolhida.name),
+        )
+    return {"copia": escolhida.name, "tipos": tipos, "arquivos": arquivos}
 
 
 # ---------------------------------------------------------------- levar tudo embora (R-61)

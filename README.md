@@ -10,6 +10,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
 - **Instalar**: [docs/instalacao.md](docs/instalacao.md)
+- **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 
@@ -38,7 +39,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
 | **Cópia de segurança conferida**, volta da cópia e exportação completa (R-146, R-147) | |
-| **Scripts que a IA cria e melhora**: coletores recomendados (DataJud, DJEN) e os da casa, com versão, teste e aprovação do sócio (R-151 a R-154, R-157) | |
+| **Scripts que a IA cria e melhora**: coletores recomendados (DataJud, DJEN) e os da casa, com versão, teste e aprovação do sócio. Só para quem ele liberar (R-151 a R-154, R-157, R-158) | |
 | **Arrumação do cadastro**: acha repetidos, junta, padroniza em lote e desfaz (R-155, R-156) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
@@ -108,7 +109,7 @@ da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com
 
 ## Incluir um script seu
 
-Três jeitos: peça à IA (**"guarda este script no Pauta"**), use **Cadastros repetidos e scripts** no painel, ou, para
+Três jeitos: peça à IA (**"guarda este script no Pauta"**), use **Cadastros repetidos e scripts** no painel (depois de liberado em Equipe › Scripts), ou, para
 que ele venha com o programa, ponha o arquivo em `src/pauta/recomendados/` com uma entrada no
 `catalogo.json`. O script escreve um JSON por linha; os formatos aceitos estão em `src/pauta/coleta.py`
 (`FORMATO`). Scripts rodam no computador da pessoa, nunca no servidor.

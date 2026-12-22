@@ -51,6 +51,12 @@
     });
   }));
 
+  $$("[data-scripts]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
+    const r = await enviar("/scripts", { id: b.closest("[data-id]").dataset.id, sim: Boolean(b.dataset.scripts) });
+    if (r.demo) return avisar("Demonstração: nada foi salvo.");
+    recarregar(r.mensagem);
+  })));
+
   const ligar = $("#ligar");
   if (ligar) ligar.addEventListener("submit", (ev) => {
     ev.preventDefault();

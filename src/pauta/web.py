@@ -432,7 +432,9 @@ def renderizar_arrumar(
     demo: bool = False,
 ) -> str:
     d = arrumacao.ver(banco, ator)
-    s = scripts.listar(banco, ator)
+    with db.leitura(banco) as con:
+        usa_scripts = scripts.liberado(con, ator)
+    s = scripts.listar(banco, ator) if usa_scripts else {"itens": [], "esperam": []}
     espera = [a for a in d["arrumacoes"] if a["situacao"] == "espera"]
     n = len(espera) + d["total_repetidos"] + len(s["esperam"])
     return telas.get_template("arrumar.html").render(
@@ -444,6 +446,7 @@ def renderizar_arrumar(
             n, f"{n} coisas esperam você."
         ),
         socio=ator.papel == "socio",
+        usa_scripts=usa_scripts,
         dia_curto=_dia_curto,
         escritorio=escritorio_nome,
         base_acoes=base,
@@ -556,6 +559,11 @@ class Arrumacao(BaseModel):
     versao: int = 0
     codigo: str = ""
     para_que: str = ""
+
+
+class Liberacao(BaseModel):
+    id: str
+    sim: bool
 
 
 class Pessoa(BaseModel):
@@ -1213,6 +1221,11 @@ def rotas_web(cfg: Config) -> APIRouter:
     def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return convites.tirar_acesso(banco(request), ator, corpo.id)
+
+    @r.post("/equipe/{token}/scripts")
+    def liberar_scripts(request: Request, token: str, corpo: Liberacao) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        return scripts.liberar(banco(request), ator, corpo.id, corpo.sim)
 
     @r.post("/equipe/{token}/executor")
     def ligar_executor(request: Request, token: str, corpo: Executor) -> JSONResponse:

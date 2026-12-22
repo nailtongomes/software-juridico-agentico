@@ -1,5 +1,8 @@
 # Piloto: do sistema antigo ao Pauta
 
+O caminho até o primeiro dia está em [entrada-no-ar.md](entrada-no-ar.md). Aqui: o dia a dia, o que medir e as
+cópias de segurança.
+
 Para 3 a 10 pessoas. Os dois sistemas andam juntos por 2 a 4 semanas; o antigo só sai quando os números
 baterem.
 
@@ -11,7 +14,7 @@ baterem.
 | Diário | `docker compose exec pauta pauta diario` | aparece uma publicação que vocês já conhecem |
 | Cópia de segurança | `docker compose exec pauta pauta copiar` | diz "Cópia pronta e conferida" |
 | Cópia fora do servidor | seção abaixo | o aviso some do Painel |
-| **Ensaio de volta** | seção abaixo | um caso abre no lugar restaurado |
+| **Ensaio de volta** | `docker compose exec pauta pauta ensaiar` | diz "volta inteira" |
 | Equipe, papéis e OABs | "me ajuda a montar o escritório" | todos "Conectado" na tela Equipe |
 | Carteira | "trazer os dados do outro sistema" | os totais batem com o sistema antigo |
 
@@ -73,17 +76,13 @@ docker compose --profile fora up -d
 
 ### Ensaio de volta
 
-Não toca no banco em uso: abre a cópia numa pasta à parte.
+Não toca no banco em uso: abre a cópia mais nova à parte, confere cada arquivo e apaga o ensaio.
 
 ```bash
-docker compose exec copia pauta --banco /tmp/ensaio/pauta.db restaurar
+docker compose exec pauta pauta ensaiar
 ```
 
-```bash
-docker compose exec copia rm -r /tmp/ensaio
-```
-
-O primeiro comando mostra quantas notas e arquivos voltaram; o segundo apaga o ensaio. Para voltar de verdade, pare os serviços, **mova** o banco
+Para voltar de verdade, pare os serviços, **mova** o banco
 quebrado para outro nome e rode `pauta restaurar` com o caminho de sempre.
 
 ## Levar tudo embora

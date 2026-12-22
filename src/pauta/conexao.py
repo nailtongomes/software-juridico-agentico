@@ -181,7 +181,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
         alertas, cobrindo = _ausencias(con, ator, quem)
         if ator.papel == "socio":
-            alertas += scripts.alertas(con)
+            alertas += scripts.alertas(con, ator)
             vencidos = notas(
                 con,
                 ator,

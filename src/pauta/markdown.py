@@ -560,16 +560,25 @@ processos da carteira. Quando o histórico terminar, `importar` com acao="trazer
 traz os processos para conferir. Depois o sistema lê sozinho, uma vez por dia. Pergunte o que mais \
 vigiar no texto (nome de cliente, empresa do grupo, assunto) e crie a busca com "vigiar".
 
+**scripts** (só se perguntarem, ou para quem tem prática com tecnologia) — Um sócio libera, \
+pessoa a pessoa, na tela Equipe: `gerar_view` "equipe".
+
 Se você tem o e-mail, a agenda ou o Drive da pessoa conectados, ofereça trazer o que já está lá.
 
 Etapa que não interessa: `pular`."""
 
 
-def montagem(d: dict[str, Any]) -> str:
+def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
     linhas = ["# Montar o escritório", ""]
     for e in d["etapas"]:
         estado = "pronta" if e["pronta"] else "pulada" if e["pulada"] else "falta"
         linhas.append(f"- [{estado}] {e['titulo']} ({e['detalhe']})")
+    if falta:
+        linhas += ["", "## Antes de começar com dados reais"]
+        linhas += [f"- {x.texto}. {x.fazer}" for x in falta]
+        linhas.append(
+            "O que pede comando no servidor é com quem cuida dele: passe o recado pronto."
+        )
     linhas += ["", "## Hoje na equipe", equipe(d["equipe"])]
     guia = COMO_MONTAR.replace("{papeis}", ", ".join(PAPEIS)).replace(
         "{glossario}", "\n".join(f"- {a} → {b}" for a, b in glossario.COMUNS)

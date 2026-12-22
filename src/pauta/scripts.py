@@ -32,11 +32,45 @@ _NOME = re.compile(r"[a-z][a-z0-9_]{1,39}")
 FORA_DOS_DADOS = ("comentario", "nota", "passagem", "pedido")
 
 
-def exigir_gente(ator: Ator) -> None:
+def liberado(con: sqlite3.Connection, ator: Ator) -> bool:
+    """Script é para quem tem prática com tecnologia: um sócio libera, pessoa a pessoa."""
     if ator.papel == "agente" or ator.escopo != "total":
-        raise SemPermissao(
-            "Quem cuida de script é uma pessoa da equipe.", "Peça a quem responde por você."
-        )
+        return False
+    x = con.execute("SELECT usa_scripts FROM pessoa WHERE id = ?", (ator.pessoa_id,)).fetchone()
+    return bool(x and x["usa_scripts"])
+
+
+def exigir_liberado(banco: Path, ator: Ator) -> None:
+    with db.leitura(banco) as con:
+        if not liberado(con, ator):
+            raise SemPermissao(
+                "Scripts são para quem tem prática com tecnologia, e não estão liberados aqui.",
+                "Um sócio libera na tela Equipe.",
+                regra="R-158",
+            )
+
+
+def liberar(banco: Path, ator: Ator, pessoa: str, sim: bool) -> dict[str, Any]:
+    if ator.papel != "socio" or ator.escopo != "total":
+        raise SemPermissao("Quem libera scripts é um sócio.", regra="R-158")
+    with db.transacao(banco) as con:
+        x = con.execute(
+            "SELECT id, nome, papel FROM pessoa WHERE id = ? AND ativo = 1", (pessoa,)
+        ).fetchone()
+        if not x or x["papel"] == "agente":
+            raise NaoEncontrado("Não encontrei esta pessoa na equipe.")
+        con.execute("UPDATE pessoa SET usa_scripts = ? WHERE id = ?", (int(sim), x["id"]))
+        acao = "liberou scripts" if sim else "tirou scripts"
+        caderno.evento(con, ator, acao, None, depois={"pessoa": x["id"]})
+        ha_socio = con.execute(
+            "SELECT 1 FROM pessoa WHERE papel = 'socio' AND ativo = 1 AND usa_scripts = 1"
+        ).fetchone()
+    if not sim:
+        return {"mensagem": f"{x['nome']} não usa mais scripts."}
+    falta = "" if ha_socio else " Falta liberar um sócio: é quem aprova um script para todos."
+    return {
+        "mensagem": f"Scripts liberados para {x['nome']}. Vale na próxima conversa com a IA.{falta}"
+    }
 
 
 def recusar_na_demonstracao(demo: bool) -> None:
@@ -206,7 +240,7 @@ def _vale(con: sqlite3.Connection, ator: Ator, nome: str) -> dict[str, Any]:
 
 
 def obter(banco: Path, ator: Ator, nome: str) -> dict[str, Any]:
-    exigir_gente(ator)
+    exigir_liberado(banco, ator)
     with db.leitura(banco) as con:
         return _vale(con, ator, (nome or "").strip().removesuffix(".py").lower())
 
@@ -232,7 +266,7 @@ def _uso(con: sqlite3.Connection, nome: str, versao: int) -> dict[str, Any]:
 
 
 def listar(banco: Path, ator: Ator) -> dict[str, Any]:
-    exigir_gente(ator)
+    exigir_liberado(banco, ator)
     limite = (hoje() - timedelta(days=SEM_USO_DIAS)).isoformat()
     itens, esperam = [], []
     with db.leitura(banco) as con:
@@ -312,8 +346,10 @@ def _para_aprovar(con: sqlite3.Connection, nome: str, versao: int) -> dict[str, 
     }
 
 
-def alertas(con: sqlite3.Connection) -> list[str]:
-    """Só o que o sócio pode resolver: já rodou bem e espera a aprovação dele."""
+def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    """Só o que a pessoa pode resolver: já rodou bem e espera a aprovação dela."""
+    if ator.papel != "socio" or not liberado(con, ator):
+        return []
     prontos = [x["nome"] for x in _em_teste(con) if _uso(con, x["nome"], x["versao"])["vezes"]]
     if not prontos:
         return []
@@ -336,7 +372,7 @@ def salvar(
     trocas: list[list[str]] | None = None,
 ) -> dict[str, Any]:
     """Guarda uma versão nova. `trocas` ajusta trechos da atual, sem reenviar o script inteiro."""
-    exigir_gente(ator)
+    exigir_liberado(banco, ator)
     nome = (nome or "").strip().removesuffix(".py").lower()
     if not _NOME.fullmatch(nome):
         raise Invalido(
@@ -428,6 +464,7 @@ def _exigir_socio(ator: Ator) -> None:
 
 def aprovar(banco: Path, ator: Ator, nome: str, versao: int) -> dict[str, Any]:
     """Passa a valer para todos. Serve também para voltar a uma versão anterior (0: recomendada)."""
+    exigir_liberado(banco, ator)
     _exigir_socio(ator)
     with db.transacao(banco) as con:
         s = con.execute("SELECT * FROM script WHERE nome = ?", (nome,)).fetchone()
@@ -459,6 +496,7 @@ def aprovar(banco: Path, ator: Ator, nome: str, versao: int) -> dict[str, Any]:
 
 
 def aposentar(banco: Path, ator: Ator, nome: str) -> dict[str, Any]:
+    exigir_liberado(banco, ator)
     _exigir_socio(ator)
     with db.transacao(banco) as con:
         if not con.execute("SELECT 1 FROM script WHERE nome = ?", (nome,)).fetchone():
@@ -486,7 +524,7 @@ def registrar_uso(
 
 def dados(banco: Path, ator: Ator, tipo: str) -> list[dict[str, Any]]:
     """Os campos do que a pessoa vê. Sigiloso, particular e texto livre não saem (R-157)."""
-    exigir_gente(ator)
+    exigir_liberado(banco, ator)
     if tipo == "equipe":
         with db.leitura(banco) as con:
             return [{k: p[k] for k in ("id", "nome", "papel")} for p in pessoas.listar(con)]

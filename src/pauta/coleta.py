@@ -36,7 +36,7 @@ Uma linha de JSON para cada coisa, na saída do script:
 
 
 def receber(banco: Path, ator: Ator, nome: str, versao: int, bruto: bytes) -> dict[str, Any]:
-    scripts.exigir_gente(ator)
+    scripts.exigir_liberado(banco, ator)
     nome = (nome or "").strip().removesuffix(".py")[:40]
     if not nome:
         raise Invalido("Diga qual script trouxe isto.", "No endereço: ?script=nome&versao=1.")
