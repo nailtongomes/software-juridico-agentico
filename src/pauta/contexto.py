@@ -174,9 +174,12 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     notas = _notas(
         con,
         ator,
-        "n.caso_id = :caso AND n.tipo IN ('nota', 'documento', 'comentario')",
+        "n.caso_id = :caso AND n.tipo IN ('nota', 'comentario')",
         do_caso,
         "n.atualizada_em DESC",
+    )
+    arquivos = _notas(
+        con, ator, "n.caso_id = :caso AND n.tipo = 'documento'", do_caso, "n.rowid DESC"
     )
     passagens = _notas(
         con,
@@ -254,6 +257,17 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
             "notas_recentes": _corte(
                 [{"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"]} for x in notas]
             ),
+            "arquivos": _corte(
+                [
+                    {
+                        "id": x["id"],
+                        "titulo": x["titulo"],
+                        "papel": x["campos"].get("papel"),
+                        "situacao": x["campos"].get("situacao"),
+                    }
+                    for x in arquivos
+                ]
+            ),
             "conhecimento": [
                 {"id": x["id"], "titulo": x["titulo"], "categoria": x["cat"]} for x in conhecimento
             ],
@@ -300,6 +314,7 @@ def _eventos(
 ) -> list[dict[str, Any]]:
     clausula, p = clausula_visivel(ator)
     alvo = con.execute("SELECT tipo FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    so_da_nota = nota_id is not None and not (alvo and alvo["tipo"] == "caso")
     if nota_id is None:
         filtro = "1"
     elif alvo and alvo["tipo"] == "caso":
@@ -307,6 +322,8 @@ def _eventos(
     else:
         filtro = "n.id = :alvo"
     desde_sql = "AND e.quando >= :desde" if desde else ""
+    if not so_da_nota:  # quem abriu cada arquivo aparece no histórico do próprio arquivo
+        filtro += " AND e.acao NOT IN ('leu_arquivo', 'baixou')"
     if pessoa:
         filtro += " AND e.pessoa_id = :pessoa"
     linhas = con.execute(

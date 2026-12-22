@@ -17,6 +17,11 @@ from pauta.config import Config
 from pauta.main import criar_app
 
 FERRAMENTAS = {
+    "pegar_trabalho",
+    "ler_arquivo",
+    "entregar",
+    "conferir",
+    "encerrar_prazo",
     "quem_sabe",
     "marcar_visto",
     "responder_pedido",
@@ -135,7 +140,7 @@ async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
             await dora.call_tool(
                 "atualizar", {"id": prazo["id"], "versao": 1, "campos": {"situacao": "cumprido"}}
             )
-    assert "R-92" in str(erro.value) and "conferir_prazo" in str(erro.value)
+    assert "R-92" in str(erro.value) and "conferir" in str(erro.value)
 
 
 async def test_sem_token_ou_token_invalido(esc: Escritorio, url: str):
@@ -167,9 +172,7 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["ana"]) as ana:
         view = await ana.call_tool("gerar_view", {"modelo": "agenda", "pessoa": "escritorio"})
         assert "/v/" in view.structured_content["url"]
-        envio = await ana.call_tool(
-            "gerar_view", {"modelo": "envio_documentos", "cliente_ou_caso": caso["id"]}
-        )
+        envio = await ana.call_tool("gerar_view", {"modelo": "envio_documentos", "id": caso["id"]})
         assert "/enviar/" in envio.structured_content["url"]
         resumo = texto(
             await ana.call_tool("contexto_do_caso", {"id": caso["id"], "para": "cliente"})

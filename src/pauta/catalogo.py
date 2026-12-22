@@ -6,6 +6,7 @@ Metadados próprios (prefixo `x-`):
 - `x-ref` (num campo): o campo aponta para outra nota daquele tipo, para `"*"` (qualquer nota)
   ou para `"pessoa"` (alguém da equipe). Gera vínculo automático;
 - `x-protegidos`: campos de estado que só mudam por ferramenta específica (R-92);
+  `so_servico: true` impede até de informar o campo ao registrar (ex.: onde o arquivo está);
 - `x-ferramenta`: a nota inteira só nasce e muda por essa ferramenta (ex.: `passagem`).
 """
 

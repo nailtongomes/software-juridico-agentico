@@ -6,6 +6,7 @@ Toda regra mora aqui. MCP, API e telas chamam estas funções e não têm regra 
 import json
 import re
 import sqlite3
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,7 @@ from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
-from pauta.relogio import agora
+from pauta.relogio import agora, hoje, uteis_antes
 
 _NOME_CAMPO = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -217,6 +218,16 @@ def _regras_do_tipo(
                 "Peça ao dono da agenda ou registre na sua própria.",
                 regra="R-30, R-96",
             )
+    elif tipo.nome == "prazo":
+        if campos.get("data_interna", "") > campos["data_fatal"]:
+            raise Invalido("A data interna não pode ser depois da fatal.", regra="R-02")
+    elif tipo.nome == "tarefa":
+        if ator.papel == "agente" and campos.get("situacao") == "feito":
+            raise SemPermissao(
+                "Uma IA não dá a própria tarefa por concluída.",
+                "Entregue o resultado com `entregar`; uma pessoa confere e a tarefa se encerra.",
+                regra="R-106",
+            )
     elif tipo.nome == "pedido":
         if campos["para"] == ator.pessoa_id and antigos is None:
             raise Invalido("Pedido é para um colega.", "Para você mesmo, registre uma tarefa.")
@@ -263,7 +274,7 @@ def registrar(
 ) -> dict[str, Any]:
     _so_pela_ferramenta(catalogo.tipo(tipo))
     with db.transacao(banco) as con:
-        return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade)
+        return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
 
 
 def registrar_em(
@@ -275,8 +286,12 @@ def registrar_em(
     corpo_md: str = "",
     visibilidade: str = "escritorio",
     origem: str | None = None,
+    servico: bool = True,
 ) -> dict[str, Any]:
-    """Registro dentro de uma transação aberta (outros serviços compõem várias gravações)."""
+    """Registro dentro de uma transação aberta (outros serviços compõem várias gravações).
+
+    `servico=False` é o registro genérico: não informa campos que só um serviço preenche.
+    """
     t = catalogo.tipo(tipo)
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
@@ -284,7 +299,16 @@ def registrar_em(
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})
 
+    if t.nome == "prazo" and campos.get("data_fatal") and not campos.get("data_interna"):
+        campos = _com_data_interna(campos)
+
     for campo, info in t.protegidos.items():
+        if info.get("so_servico") and campo in campos and not servico:
+            raise EstadoProtegido(
+                f"O campo '{campo}' de {t.nome} é preenchido pelo sistema.",
+                f"Use `{info['ferramenta']}`.",
+                regra=f"R-92; {info.get('regra', '')}".strip("; "),
+            )
         inicial = info.get("inicial")
         if inicial is None:
             continue
@@ -329,6 +353,7 @@ def registrar_em(
     _vinculos_automaticos(con, ator, t, nota_id, campos)
     if t.nome == "caso":
         _participantes(con, nota_id, campos)
+    _quem_faz_enxerga(con, t.nome, nota_id, campos)
     _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos)
     evento(
         con,
@@ -343,6 +368,34 @@ def registrar_em(
         "mensagem": f"Registrado ({t.nome}): {titulo_final}.",
         **({"alertas": alertas} if alertas else {}),
     }
+
+
+QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
+
+
+def _quem_faz_enxerga(
+    con: sqlite3.Connection, tipo: str, nota_id: str, campos: dict[str, Any]
+) -> None:
+    """Trabalho dado a quem não o vê some sem ninguém saber: é recusado na hora (R-109)."""
+    pessoa = campos.get(QUEM_FAZ.get(tipo, ""))
+    if pessoa and not avisos.enxerga(con, pessoa, nota_id):
+        raise Invalido(
+            f"{pessoas.nomes(con).get(pessoa)} não enxergaria este item: não está na equipe do "
+            "caso, ou o item é privado.",
+            "Inclua a pessoa em `participantes` do caso (com o ok do responsável) ou escolha "
+            "outra pessoa.",
+            regra="R-109, R-40",
+        )
+
+
+def _com_data_interna(campos: dict[str, Any]) -> dict[str, Any]:
+    """Padrão do escritório: dois dias úteis antes da fatal, sem cair no passado (R-02)."""
+    try:
+        fatal = date.fromisoformat(campos["data_fatal"])
+    except (TypeError, ValueError):
+        return campos  # a validação explica o erro
+    interna = min(fatal, max(uteis_antes(fatal, 2), hoje()))
+    return {**campos, "data_interna": interna.isoformat()}
 
 
 def atualizar(
@@ -360,9 +413,35 @@ def atualizar(
         linha = nota_visivel(con, ator, nota_id)
         _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
         conferir_versao(linha, versao)
-        return aplicar_mudanca(
-            con, ator, linha, campos, titulo, corpo_md, acrescentar_ao_corpo, liberar=()
+        reabrir = _data_mudou_depois_de_conferida(linha, campos)
+        r = aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            {**(campos or {}), "situacao": "cadastrado"} if reabrir else campos,
+            titulo,
+            corpo_md,
+            acrescentar_ao_corpo,
+            liberar=("situacao",) if reabrir else (),
         )
+        if reabrir:
+            r["alertas"] = [
+                *r.get("alertas", []),
+                "A data fatal mudou: o prazo voltou a pedir a conferência de outra pessoa.",
+            ]
+        return r
+
+
+def _data_mudou_depois_de_conferida(linha: sqlite3.Row, campos: dict[str, Any] | None) -> bool:
+    """R-03: a conferência vale para a data conferida, não para outra."""
+    if linha["tipo"] != "prazo" or not (campos or {}).get("data_fatal"):
+        return False
+    atuais = json.loads(linha["campos_json"])
+    if "situacao" in campos or campos["data_fatal"] == atuais["data_fatal"]:
+        return False
+    if atuais["situacao"] in ("cumprido", "dispensado", "perdido"):
+        raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar_prazo` se for erro.")
+    return atuais["situacao"] != "cadastrado"
 
 
 def conferir_versao(linha: sqlite3.Row, versao: int | None) -> None:
@@ -385,15 +464,19 @@ def aplicar_mudanca(
     liberar: tuple[str, ...] = (),
     acao: str = "atualizou",
     avisar: bool = True,
+    conferir_papel: bool = True,
 ) -> dict[str, Any]:
     """Grava uma mudança numa nota já lida e visível.
 
     `liberar` lista os campos protegidos que o serviço chamador pode mudar, porque ele mesmo
     aplica a regra (ex.: `agenda.mover` libera `quando` e `dono`). O `atualizar` não libera nada.
+    `conferir_papel=False`: a mudança é consequência de um ato que o serviço já autorizou (ex.: o
+    estagiário entrega a minuta e o prazo passa a "em revisão").
     """
     nota_id = linha["id"]
     t = catalogo.tipo(linha["tipo"])
-    exigir_escrita(ator, t.nome)
+    if conferir_papel:
+        exigir_escrita(ator, t.nome)
     antigos = json.loads(linha["campos_json"])
     novos = dict(antigos)
     for campo, valor in (campos or {}).items():

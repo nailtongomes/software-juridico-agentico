@@ -25,14 +25,14 @@
     if (acao === "visto") return agir(b.closest("section"), "/visto", { ate: Number(b.dataset.ate) }, "Novidades marcadas como vistas.");
     if (acao === "aceito") return agir(cartao, "/responder", { id, situacao: "aceito" }, "Avisamos que você vai fazer.");
     if (acao === "feito") return agir(cartao, "/tarefa", { id, feito: true }, "Tarefa concluída.", [["/tarefa", { id, feito: false }]]);
+    if (acao === "certo") return agir(cartao, "/conferir", { id, certo: true }, "Conferido.");
     if (acao === "confirmar") return agir(cartao, "/passagem", { id, confirmar: true }, "Pronto, foi passado para " + cartao.dataset.para + ".");
     if (acao === "cancelar") return agir(cartao, "/passagem", { id, confirmar: false }, "Passagem cancelada. Continua com você.");
     if (acao === "abrir") {
       const form = $("form", cartao);
       form.dataset.situacao = b.dataset.situacao;
-      const recusa = b.dataset.situacao === "recusado";
-      $("label", form).firstChild.textContent = recusa ? "Por que não pode?" : "O que você quer responder?";
-      $("textarea", form).placeholder = recusa ? "Ex.: estou em audiência o dia todo" : "Ex.: revisei, está tudo certo";
+      $("label", form).firstChild.textContent = b.dataset.pergunta;
+      $("textarea", form).placeholder = b.dataset.exemplo;
       form.hidden = false; $(".escolhas", cartao).hidden = true;
       $("textarea", form).focus();
     }
@@ -43,6 +43,7 @@
     ev.preventDefault();
     const cartao = f.closest("[data-id]"), resposta = $("textarea", f).value.trim();
     if (!resposta) { avisar("Escreva uma frase antes de enviar.", { erro: true }); return; }
+    if (f.dataset.situacao === "errado") return agir(cartao, "/conferir", { id: cartao.dataset.id, certo: false, motivo: resposta }, "Devolvido para " + cartao.dataset.de + ".");
     agir(cartao, "/responder", { id: cartao.dataset.id, situacao: f.dataset.situacao, resposta }, "Resposta enviada para " + cartao.dataset.de + ".");
   }));
   retomar();

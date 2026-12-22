@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import conexao, pessoas
+from pauta import caderno, conexao, db, documentos, minuta, pessoas, trabalho
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -19,6 +19,29 @@ EQUIPE = [
     ("eva", "Eva Rocha", "secretaria", "eva@demo.adv.br", None),
     ("caio", "Caio Nunes", "estagiario", "caio@demo.adv.br", None),
 ]
+
+
+CONTRATO = """# CONTRATO DE FINANCIAMENTO ESTUDANTIL
+
+**Cláusula 5ª.** Sobre o saldo devedor incidem juros de 6,5% ao ano, capitalizados mensalmente.
+
+**Cláusula 9ª.** A amortização começa 18 meses depois da conclusão do curso."""
+
+CONTESTACAO = """# CONTESTAÇÃO
+
+## 1. Das horas extras
+
+A reclamante sempre cumpriu jornada de oito horas, com uma hora de intervalo.
+
+## 2. Dos cartões de ponto
+
+A reclamada junta os cartões de 2021 a 2025, exceto os de 2023, extraviados."""
+
+QUESITOS = """# QUESITOS DO AUTOR
+
+1. Qual a taxa de juros aplicada ao contrato em cada período?
+2. Houve capitalização mensal de juros?
+3. Qual seria o saldo devedor com juros de 3,4% ao ano?"""
 
 
 def _dia_util(base: date, n: int) -> date:
@@ -65,6 +88,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "area": "civel",
             "responsavel": bruno.pessoa_id,
             "controlador": dora.pessoa_id,
+            "participantes": [gente["caio"].pessoa_id],
         },
         corpo_md=(
             "Cliente pede revisão dos juros do FIES e suspensão das cobranças. Liminar negada; "
@@ -103,6 +127,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "area": "trabalhista",
             "responsavel": carla.pessoa_id,
             "controlador": dora.pessoa_id,
+            "participantes": [gente["caio"].pessoa_id],
         },
         corpo_md="Horas extras e intervalo intrajornada, 2021–2025. Testemunhas: 2.",
     )
@@ -157,7 +182,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "data_interna": h.isoformat(),
         },
     )
-    reg(
+    replica = reg(
         dora,
         "prazo",
         {
@@ -268,10 +293,47 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             campos["caso"] = caso["id"]
         reg(quem, "compromisso", campos)
 
+    # ---- trabalho: arquivos do caso, uma data já conferida e uma minuta feita pelo estagiário
+    guarda = documentos.GuardaLocal(banco.parent / "arquivos")
+    for quem, cliente, caso, nome, texto in (
+        (eva, joao, fies, "Contrato FIES.docx", CONTRATO),
+        (carla, maria, trab, "Contestação da empresa.docx", CONTESTACAO),
+    ):
+        arquivo = documentos.Arquivo(nome, minuta.montar(texto))
+        g = documentos.guardar_todos(guarda, cliente["id"], [arquivo])[0]
+        with db.transacao(banco) as con:
+            caderno.registrar_em(
+                con,
+                quem,
+                "documento",
+                {"arquivo": g.nome, "guardado_em": g.onde, "cliente": cliente["id"]}
+                | {"caso": caso["id"], "tamanho": g.tamanho, "sha256": g.sha256},
+            )
+    trabalho.conferir(banco, carla, replica["id"], True)
+    quesitos = reg(
+        bruno,
+        "tarefa",
+        {
+            "o_que": "Minutar os quesitos da perícia",
+            "quem": gente["caio"].pessoa_id,
+            "ate_quando": h.isoformat(),
+            "caso": fies["id"],
+        },
+    )
+
     # ---- conexão: o que já foi visto sai da caixa; o resto é o dia de hoje
     for pessoa in gente.values():
         conexao.marcar_visto(banco, pessoa)
     dia = h.isoformat()
+    trabalho.entregar(
+        banco,
+        gente["caio"],
+        guarda,
+        quesitos["id"],
+        texto=QUESITOS,
+        nome="Quesitos da perícia",
+        recado="Fiquei em dúvida no terceiro.",
+    )
     reg(
         carla,
         "pedido",

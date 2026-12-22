@@ -117,3 +117,30 @@ operação no sentido contrário. As duas ficam na linha do tempo, e as permiss�
 
 **D-25 · As fotos também testam.** `scripts/telas.py` arrasta um compromisso com eventos de toque,
 confere no banco se mudou de dia, desfaz e confere de novo. Se falhar, o workflow `telas` falha.
+
+## Semana 4
+
+**D-26 · Arquivo é lido num processo separado.** `leitura.py` abre PDF, Word e imagem em outro
+processo, sem gravar em disco e com teto de memória (1 GB), de tempo (30 s) e de dois por vez. Um PDF
+malformado derruba o leitor, não o servidor. Custo: cerca de 0,2 s por leitura.
+
+**D-27 · Escaneado vai como imagem, sem OCR.** Página sem texto é enviada como JPEG, duas por
+chamada, e a própria IA lê. Evita instalar o Tesseract. A alternativa volta se a IA do escritório não
+aceitar imagens vindas do MCP. Texto vai em partes de 12 mil caracteres.
+
+**D-28 · Bibliotecas.** `pypdfium2` (BSD/Apache) lê e desenha PDF sem programa externo; o PyMuPDF
+faria o mesmo, mas tem licença AGPL ou paga, o que prenderia quem quiser reaproveitar o módulo.
+`python-docx` (MIT) monta o Word; `PAUTA_MODELO_PECA` aponta o papel timbrado.
+
+**D-29 · Sem reserva com prazo.** A proposta previa que `pegar_trabalho` reservasse o item por um
+tempo. Não foi preciso: todo trabalho já tem uma pessoa (ou IA) definida, e só ela pega. A reserva
+volta na semana 7, se houver fila sem dono.
+
+**D-30 · Lista de ferramentas enxugada.** Cinco ferramentas novas levaram a lista a 14.872
+caracteres. Em vez de subir o teto, `ListaEnxuta` tira do esquema o que não informa (`anyOf` com
+nulo, padrões vazios, anotações iguais ao padrão do protocolo). São 22 ferramentas em menos de 12
+mil caracteres. A validação continua a mesma.
+
+**D-31 · Comprovante chega por link.** O MCP não tem um jeito comum de a IA enviar arquivos.
+`gerar_view(modelo="trabalho")` devolve um endereço que serve à pessoa (tela) e à IA com acesso à
+internet (POST no mesmo endereço).

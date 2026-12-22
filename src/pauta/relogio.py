@@ -4,7 +4,7 @@ PAUTA_HOJE (AAAA-MM-DD) fixa o dia, para demonstrações e capturas de tela repr
 """
 
 import os
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 
@@ -22,6 +22,14 @@ def hoje(fuso: str = "America/Sao_Paulo") -> date:
     if fixo:
         return date.fromisoformat(fixo)
     return datetime.now(ZoneInfo(fuso)).date()
+
+
+def uteis_antes(data: date, n: int) -> date:
+    """`n` dias úteis antes (sem feriados: a tabela entra com a contagem de prazo, R-07)."""
+    while n:
+        data -= timedelta(days=1)
+        n -= data.weekday() < 5
+    return data
 
 
 DIAS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")

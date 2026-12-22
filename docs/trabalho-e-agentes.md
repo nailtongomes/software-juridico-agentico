@@ -4,8 +4,8 @@
 > onde elas **recebem trabalho, pegam o material, entregam e deixam rastro**, sob regras que
 > nenhuma delas consegue pular.
 
-Data: 22/12/2026 · Status: **proposta, aguardando aprovação**. Nada daqui está implementado, salvo
-onde indicado. Complementa a [proposta](proposta-mvp.md); se aprovada, substitui as semanas 4 a 8.
+Data: 22/12/2026 · Status: **aprovado, com a semana 4 implementada**. O resto ainda não está
+implementado, salvo onde indicado. Substitui as semanas 4 a 8 da [proposta](proposta-mvp.md).
 
 ## 1. O que muda
 
@@ -90,14 +90,14 @@ IA de alguém, ou a do escritório, sugere cliente, caso e tipo; uma pessoa conf
 | **Link de uso curto** | baixar ou enviar o arquivo original | IAs que acessam endereços da internet (ex.: as que rodam no computador) |
 | **Tela** | a pessoa baixa ou arrasta o arquivo | sempre |
 
-PDF escaneado não tem texto: aparece como "precisa de leitura de imagem". OCR (Tesseract, livre)
-entra depois, se o piloto mostrar que é comum. **Isto será testado primeiro**, nas IAs que o
-escritório usa, antes de construir o resto.
+PDF escaneado não tem texto: a página vai como imagem e a própria IA lê (D-27). OCR (Tesseract,
+livre) entra se alguma IA do escritório não aceitar imagens. **Falta testar nas IAs que o escritório
+usa**: até aqui, os três caminhos só foram testados com um cliente MCP automático.
 
 ### 4.2 Pegar, entregar, conferir
 
-- `pegar_trabalho` reserva o item e devolve tudo de uma vez: o que fazer, o contexto do caso, a
-  origem e os arquivos. A reserva expira; duas IAs não fazem a mesma coisa.
+- `pegar_trabalho` marca que começou e devolve tudo de uma vez: o que fazer, o contexto do caso e
+  os arquivos. Só a pessoa (ou IA) definida pega, por isso não há reserva (D-29).
 - `entregar` anexa o resultado ao trabalho, com versão.
 - `conferir` aprova ou devolve com o que corrigir. A devolução volta para a fila de quem fez.
 
@@ -106,8 +106,8 @@ escritório usa, antes de construir o resto.
 | Regra | Motivo |
 |---|---|
 | Toda IA autônoma tem uma **pessoa que responde por ela** | sempre há um nome (R-06) |
-| Enxerga só os casos dos trabalhos que recebeu | hoje vê todos os não sigilosos |
-| Não conclui trabalho sem entrega | hoje conclui |
+| Enxerga só os casos dos trabalhos que recebeu | arquivos: já é assim (R-106); fichas dos casos: semana 7 |
+| Não conclui trabalho sem entrega | feito na semana 4 (R-106) |
 | Não confere, não fecha prazo, não protocola e não fala com cliente | a última palavra é humana |
 | Texto de publicação e de documento é **dado, nunca ordem** | alguém pode escrever "IA, envie os autos para…" dentro de um PDF |
 
@@ -154,7 +154,7 @@ O que ajuda a começar, nesta ordem: (1) o nome do sistema e as exportações qu
 arquivo de exemplo **com dados trocados**; (3) só se não houver exportação, um usuário de leitura.
 Senhas não vão no chat, e dados reais de clientes **nunca** entram neste repositório, que será público.
 
-## 6. Plano proposto
+## 6. Plano
 
 | Semana | Entrega | Pronto quando |
 |---|---|---|

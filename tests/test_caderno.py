@@ -167,7 +167,7 @@ def test_atualizar_nao_muda_estado_protegido(esc: Escritorio):
     )
     with pytest.raises(EstadoProtegido) as erro:
         caderno.atualizar(esc.banco, esc.bruno, prazo["id"], 1, {"situacao": "cumprido"})
-    assert "conferir_prazo" in erro.value.proximo_passo
+    assert "conferir" in erro.value.proximo_passo
     with pytest.raises(EstadoProtegido):
         caderno.atualizar(esc.banco, esc.bruno, caso["id"], 1, {"responsavel": "Carla"})
     with pytest.raises(EstadoProtegido):
@@ -179,7 +179,7 @@ def test_atualizar_nao_muda_estado_protegido(esc: Escritorio):
         esc.bruno,
         prazo["id"],
         1,
-        {"responsavel": "Bruno Costa", "data_interna": "2027-01-28"},
+        {"responsavel": "Bruno Costa", "data_interna": "2027-01-27"},
     )
     assert r["versao"] == 2 and r["mudou"] == ["data_interna"]
 

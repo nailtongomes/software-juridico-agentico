@@ -6,20 +6,22 @@ nas capturas de tela e no GitHub Pages (demo=True: nada é gravado).
 """
 
 from datetime import date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
+import anyio
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 
-from pauta import agenda, conexao, documentos, views
+from pauta import agenda, conexao, documentos, trabalho, views
 from pauta.acesso import Ator
 from pauta.config import Config
-from pauta.erros import ErroPauta
+from pauta.erros import ErroPauta, Invalido, NaoEncontrado
 from pauta.relogio import DIAS, dizer_dia, hoje
 
 telas = Environment(
@@ -122,15 +124,19 @@ def renderizar_caixa(
     abas: dict[str, str],
     estatico: str = "/estatico",
     demo: bool = False,
+    base_trabalho: str | None = None,
 ) -> str:
     d = conexao.onde_estamos(banco, ator)
-    agora = [t for t in d["minhas_tarefas"] if t["para_hoje"]]
-    depois = [t for t in d["minhas_tarefas"] if not t["para_hoje"]]
+    # o que espera outra pessoa conferir não espera por mim
+    agora = [t for t in d["minhas_tarefas"] if t["para_hoje"] and not t["esperando"]]
+    depois = [t for t in d["minhas_tarefas"] if t not in agora]
     for n in d["novidades"]:
         n["detalhe"] = _detalhe(n)
     for p in d["meus_prazos"]:
         p["interna_quando"] = dizer_dia(p["interna"])
-    esperando = len(d["passagens_para_confirmar"]) + len(d["pedidos_para_mim"]) + len(agora)
+    esperando = len(agora) + sum(
+        len(d[k]) for k in ("passagens_para_confirmar", "pedidos_para_mim", "para_conferir")
+    )
     resumo = {
         0: "Nada esperando por você agora.",
         1: "Uma coisa espera por você.",
@@ -145,11 +151,43 @@ def renderizar_caixa(
         dia=f"{DIAS[h.weekday()]}, {h.day} {MESES[h.month - 1]}",
         escritorio=escritorio,
         base_acoes=base,
+        base_trabalho=base_trabalho or f"{base}/trabalho",
+        base_arquivo="#" if demo else f"{base}/arquivo",
+        dia_curto=_dia_curto,
         abas=abas,
         aba="caixa",
         estatico=estatico,
         demo=demo,
         pode=ator.escopo == "total",
+    )
+
+
+def _dia_curto(d: str) -> str:
+    return f"{d[8:10]}/{d[5:7]}/{d[:4]}"
+
+
+def renderizar_trabalho(
+    ficha: dict[str, Any],
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    base_arquivo: str,
+    voltar: str | None = None,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("trabalho.html").render(
+        t=ficha,
+        escritorio=escritorio,
+        base_acoes=base,
+        base_arquivo=base_arquivo,
+        voltar=voltar,
+        dia=dizer_dia,
+        dia_curto=_dia_curto,
+        aceitos=",".join(sorted(documentos.EXTENSOES)),
+        pode=ator.escopo == "total",
+        estatico=estatico,
+        demo=demo,
     )
 
 
@@ -211,6 +249,16 @@ class Conclusao(BaseModel):
 class Decisao(BaseModel):
     id: str
     confirmar: bool
+
+
+class Conferencia(BaseModel):
+    id: str
+    certo: bool
+    motivo: str = ""
+
+
+class Engano(BaseModel):
+    id: str
 
 
 class Visto(BaseModel):
@@ -299,6 +347,125 @@ def rotas_web(cfg: Config) -> APIRouter:
     def reorganizar(request: Request, token: str, corpo: Reorganizar) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *DA_AGENDA)
         return agenda.reorganizar(banco(request), ator, corpo.data, corpo.ordem)
+
+    @r.post("/v/{token}/conferir")
+    def conferir(request: Request, token: str, corpo: Conferencia) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        return trabalho.conferir(banco(request), ator, corpo.id, corpo.certo, corpo.motivo)
+
+    # ---- um trabalho: pela caixa (qualquer um que a pessoa veja) ou por link próprio (só ele)
+
+    def pagina(request: Request, ator: Ator, nota_id: str, base: str, arquivos: str, voltar=None):
+        ficha = trabalho.ficha(banco(request), ator, nota_id)
+        html = renderizar_trabalho(ficha, ator, cfg.escritorio, base, arquivos, voltar)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    def baixar(request: Request, ator: Ator, doc_id: str) -> Response:
+        caminho, nome = trabalho.caminho_do_arquivo(banco(request), ator, guarda, doc_id)
+        # sempre baixa, nunca abre na origem do Pauta: arquivo de cliente não é confiável
+        return FileResponse(
+            caminho,
+            filename=nome,
+            headers={**SEM_CACHE, "X-Content-Type-Options": "nosniff"},
+        )
+
+    async def receber_entrega(request: Request, ator: Ator, nota_id: str) -> dict[str, Any]:
+        form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
+        f = form.get("arquivo")
+        if not isinstance(f, UploadFile) or not f.filename:
+            raise Invalido("Nenhum arquivo enviado.", "Envie no campo `arquivo`.")
+        return await anyio.to_thread.run_sync(
+            partial(
+                trabalho.entregar,
+                banco(request),
+                ator,
+                guarda,
+                nota_id,
+                comprovante=str(form.get("comprovante") or "") in ("1", "true", "sim"),
+                arquivo=documentos.Arquivo(f.filename, f.file),
+                recado=str(form.get("recado") or ""),
+                protocolado_em=str(form.get("protocolado_em") or "") or None,
+            )
+        )
+
+    def engano(request: Request, ator: Ator, nota_id: str, doc_id: str) -> dict[str, Any]:
+        ficha = trabalho.ficha(banco(request), ator, nota_id)
+        if doc_id not in {e["id"] for e in ficha["entregas"] if e["papel"] == "comprovante"}:
+            raise NaoEncontrado("Este comprovante não é deste trabalho.")
+        return trabalho.conferir(banco(request), ator, doc_id, False, "Enviado por engano.")
+
+    @r.get("/v/{token}/trabalho/{nota_id}", response_class=HTMLResponse)
+    def ver_trabalho_da_caixa(request: Request, token: str, nota_id: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "caixa")
+            v = f"/v/{token}"
+            return pagina(
+                request, ator, nota_id, f"{v}/trabalho/{nota_id}", f"{v}/arquivo", f"{v}/caixa"
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+
+    @r.post("/v/{token}/trabalho/{nota_id}")
+    async def entregar_pela_caixa(request: Request, token: str, nota_id: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        return await receber_entrega(request, ator, nota_id)
+
+    @r.post("/v/{token}/trabalho/{nota_id}/engano")
+    def engano_da_caixa(
+        request: Request, token: str, nota_id: str, corpo: Engano
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        return engano(request, ator, nota_id, corpo.id)
+
+    @r.get("/v/{token}/arquivo/{doc_id}")
+    def baixar_da_caixa(request: Request, token: str, doc_id: str) -> Response:
+        try:
+            ator, _ = views.abrir(banco(request), token, "caixa")
+            return baixar(request, ator, doc_id)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+
+    @r.get("/trabalho/{token}", response_class=HTMLResponse)
+    def ver_trabalho(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, p = views.abrir(banco(request), token, "trabalho")
+            t = f"/trabalho/{token}"
+            return pagina(request, ator, p["trabalho"], t, f"{t}/arquivo")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+
+    @r.post("/trabalho/{token}")
+    async def entregar(request: Request, token: str) -> dict[str, Any]:
+        ator, p = views.abrir(banco(request), token, "trabalho")
+        resultado = await receber_entrega(request, ator, p["trabalho"])
+        views.contar_uso(banco(request), token)
+        return resultado
+
+    @r.post("/trabalho/{token}/engano")
+    def engano_do_link(request: Request, token: str, corpo: Engano) -> dict[str, Any]:
+        ator, p = views.abrir(banco(request), token, "trabalho")
+        return engano(request, ator, p["trabalho"], corpo.id)
+
+    @r.get("/trabalho/{token}/arquivo/{doc_id}")
+    def baixar_do_trabalho(request: Request, token: str, doc_id: str) -> Response:
+        try:
+            ator, p = views.abrir(banco(request), token, "trabalho")
+            ficha = trabalho.ficha(banco(request), ator, p["trabalho"])
+            if doc_id not in {x["id"] for x in [*ficha["entregas"], *ficha["arquivos"]]}:
+                raise NaoEncontrado("Este arquivo não faz parte deste trabalho.")
+            return baixar(request, ator, doc_id)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+
+    @r.get("/arquivo/{token}")
+    def baixar_por_link(request: Request, token: str) -> Response:
+        try:
+            ator, p = views.abrir(banco(request), token, "arquivo")
+            resposta = baixar(request, ator, p["documento"])
+            views.contar_uso(banco(request), token)
+            return resposta
+        except ErroPauta as erro:
+            return JSONResponse(erro.como_dict(), status_code=erro.status_http)
 
     @r.get("/enviar/{token}", response_class=HTMLResponse)
     def ver_envio(request: Request, token: str) -> HTMLResponse:

@@ -61,5 +61,8 @@ window.Tela = (function () {
     const rol = sessionStorage.getItem("pauta-rolagem");
     if (rol) { window.scrollTo(0, Number(rol)); sessionStorage.removeItem("pauta-rolagem"); }
   }
+  if (P.demo) document.addEventListener("click", (ev) => {
+    if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
+  });
   return { $, $$, avisar, enviar, recarregar, copiar, retomar };
 })();

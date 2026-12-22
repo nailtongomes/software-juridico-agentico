@@ -33,11 +33,19 @@ FRASES = {
     "cobertura": "{quem} indicou você para cobrir",
     "mencao": "{quem} citou você",
     "passagem": "{quem} passou para você",
+    "aprovada": "{quem} conferiu e aprovou",
+    "devolvida": "{quem} devolveu para você corrigir",
+    "cumprido": "{quem} cumpriu o prazo",
+    "contestado": "{quem} viu erro na data do prazo",
+    "perdido": "{quem} registrou prazo perdido",
     "pedido_aceito": "{quem} vai fazer o que você pediu",
     "pedido_atendido": "{quem} respondeu seu pedido",
     "pedido_recusado": "{quem} não pode fazer o que você pediu",
     "pedido_cancelado": "{quem} cancelou o pedido",
 }
+
+
+COM_TRECHO = ("mencao", "contestado")  # o aviso só faz sentido com o que foi escrito
 
 
 def como_ator(con: sqlite3.Connection, pessoa_id: str) -> Ator | None:
@@ -188,7 +196,7 @@ def novos(con: sqlite3.Connection, ator: Ator, limite: int = 20) -> list[dict[st
             "quando": x["quando"],
             "campos": json.loads(x["campos_json"]),
             # citação só faz sentido com o que foi dito
-            "trecho": _trecho(x["corpo_md"]) if x["motivo"] == "mencao" else "",
+            "trecho": _trecho(x["corpo_md"]) if x["motivo"] in COM_TRECHO else "",
         }
         for x in linhas
     ]

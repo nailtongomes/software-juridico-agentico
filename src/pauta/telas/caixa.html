@@ -14,7 +14,11 @@
   <div class="linha"><span>{{ t.frase or 'Tarefa' }}</span>{{ quando(t) }}</div>
   <h3>{{ t.titulo }}</h3>
   {% if t.caso %}<p class="meta">{{ t.caso }}</p>{% endif %}
-  {% if pode %}<div class="escolhas"><button class="botao forte" data-acao="feito">Já fiz</button></div>{% endif %}
+  {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
+  <div class="escolhas">
+    {% if pode and not t.esperando %}<button class="botao forte" data-acao="feito">Já fiz</button>{% endif %}
+    <a class="botao" href="{{ base_trabalho }}/{{ t.id }}">Arquivos e entrega</a>
+  </div>
 </article>
 {% endmacro %}
 {% block corpo %}
@@ -51,14 +55,44 @@
       {% if p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
       {% if pode %}
       <div class="escolhas">
-        <button class="botao forte" data-acao="abrir" data-situacao="atendido">Já fiz</button>
+        <button class="botao forte" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você quer responder?" data-exemplo="Ex.: revisei, está tudo certo">Já fiz</button>
         {% if p.situacao != 'aceito' %}<button class="botao" data-acao="aceito">Vou fazer</button>{% endif %}
-        <button class="botao" data-acao="abrir" data-situacao="recusado">Não posso</button>
+        <button class="botao" data-acao="abrir" data-situacao="recusado" data-pergunta="Por que não pode?" data-exemplo="Ex.: estou em audiência o dia todo">Não posso</button>
       </div>
       <form hidden>
         <label>O que você quer responder?<textarea rows="3" maxlength="2000"></textarea></label>
         <div class="escolhas">
           <button class="botao forte" type="submit">Enviar para {{ p.de.split()[0] }}</button>
+          <button class="botao" type="button" data-acao="voltar">Voltar</button>
+        </div>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+    {% for c in d.para_conferir %}
+    <article class="item" data-id="{{ c.id }}" data-de="{{ c.de.split()[0] }}">
+      {% if c.tipo == 'prazo' %}
+      <div class="linha"><span>{{ c.de.split()[0] }} cadastrou um prazo</span></div>
+      <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
+      {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
+      <p>A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
+      {% if c.memoria_calculo %}<p class="meta">{{ c.memoria_calculo }}</p>{% endif %}
+      {% else %}
+      <div class="linha"><span>{{ c.de.split()[0] }} terminou. Confira</span></div>
+      <h3>{{ c.trabalho|replace('Prazo: ', '') }}</h3>
+      {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
+      {% if c.recado %}<p>“{{ c.recado }}”</p>{% endif %}
+      <a class="botao menor" href="{{ base_arquivo }}/{{ c.id }}" download>Baixar {{ c.titulo }}</a>
+      {% endif %}
+      {% if pode %}
+      <div class="escolhas">
+        <button class="botao forte" data-acao="certo">{{ 'Sim, a data está certa' if c.tipo == 'prazo' else 'Está certo' }}</button>
+        <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="O que está errado?" data-exemplo="{{ 'Ex.: o prazo começou a contar um dia depois' if c.tipo == 'prazo' else 'Ex.: falta o pedido de justiça gratuita' }}">{{ 'Tem erro na data' if c.tipo == 'prazo' else 'Precisa corrigir' }}</button>
+      </div>
+      <form hidden>
+        <label>O que está errado?<textarea rows="3" maxlength="2000"></textarea></label>
+        <div class="escolhas">
+          <button class="botao forte" type="submit">Enviar para {{ c.de.split()[0] }}</button>
           <button class="botao" type="button" data-acao="voltar">Voltar</button>
         </div>
       </form>
@@ -76,7 +110,9 @@
       {% for p in d.meus_prazos %}
       <li><b>{{ p.titulo|replace('Prazo: ', '') }}</b>{{ quando(p) }}
         {% if p.interna %}<small>Deixar pronto: {{ p.interna_quando }}</small>{% endif %}
-        {% if p.caso %}<small>{{ p.caso }}</small>{% endif %}</li>
+        {% if p.caso %}<small>{{ p.caso }}</small>{% endif %}
+        {% if p.passo %}<small>{{ p.passo[0]|upper }}{{ p.passo[1:] }}.</small>{% endif %}
+        <a class="botao menor" href="{{ base_trabalho }}/{{ p.id }}">Arquivos e comprovante</a></li>
       {% endfor %}
     </ul>
   </section>

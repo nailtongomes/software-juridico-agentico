@@ -13,7 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, db, pessoas
+from pauta import avisos, caderno, db, pessoas, trabalho
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
 from pauta.caderno import nota_visivel
@@ -105,6 +105,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 n,
                 n["campos"].get("data_fatal"),
                 interna=n["campos"].get("data_interna"),
+                campos=n["campos"],
             )
             for n in _notas(
                 con,
@@ -116,7 +117,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             )
         ]
         minhas_tarefas = [
-            _item(n, n["campos"].get("ate_quando"))
+            _item(n, n["campos"].get("ate_quando"), campos=n["campos"])
             for n in _notas(
                 con,
                 ator,
@@ -147,6 +148,11 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 limite=10,
             )
         ]
+        for lista in (meus_prazos, minhas_tarefas):
+            for x in lista:
+                x.update(trabalho.passo(con, ator, x))
+                x.pop("campos")
+        conferir = trabalho.para_conferir(con, ator)
         novidades = avisos.novos(con, ator)
         # tarefa nova já está na lista de tarefas: diz ali quem deixou, sem repetir embaixo
         deixadas = {x["id"]: x["frase"] for x in novidades if x["motivo"] == "tarefa"}
@@ -175,6 +181,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "hoje": compromissos,
         "pedidos_para_mim": pedidos_para_mim,
         "passagens_para_confirmar": passagens,
+        "para_conferir": conferir,
         "meus_prazos": meus_prazos,
         "minhas_tarefas": minhas_tarefas,
         "novidades": novidades,
