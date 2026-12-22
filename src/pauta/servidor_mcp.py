@@ -36,6 +36,7 @@ from pauta import (
     escritorio,
     importacao,
     markdown,
+    noticias,
     painel,
     pessoas,
     precedentes,
@@ -89,6 +90,10 @@ confirme com o ok da pessoa.
 - "Quem entende de…?" → `quem_sabe`.
 - "O que o pessoal fez hoje?" → `linha_do_tempo` sem id, com `desde`.
 - "O cliente quer saber do caso" → `contexto_do_caso` com para="cliente"; linguagem leiga.
+- "Manda notícia todo mês para a Maria" → no cliente, `noticias` mensal ou quinzenal. Quando \
+vencer, aparece em `onde_estamos`: leia `contexto_do_caso` com para="cliente" e `registrar` \
+tipo noticia. Um advogado lê e aprova com `conferir`; volta o recado com o link. Mandou: \
+`enviada_em`.
 - "Link para o cliente mandar documentos" → `gerar_view` "envio_documentos".
 - "Me ajuda a montar o escritório" / "inclui a Maria na equipe" / "manda o convite do Bruno" → \
 `montar_escritorio` (só sócio).
@@ -704,12 +709,12 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
-        id: Annotated[str, Field(description="prazo (a data fatal) ou documento")],
+        id: Annotated[str, Field(description="prazo (a data), documento ou noticia")],
         certo: bool,
         motivo: Annotated[str, Field(description="obrigatório se não está certo")] = "",
     ) -> dict[str, Any]:
         """Registra a conferência da pessoa. Quem fez não confere."""
-        return await rodar(trabalho.conferir, id, certo, motivo)
+        return await rodar(trabalho.conferir, id, certo, motivo, cfg.url_publica)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def encerrar_prazo(
@@ -746,17 +751,24 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def gerar_view(
         modelo: Annotated[
             Literal[
-                "agenda", "caixa", "chegou", "trabalho", "envio_documentos", "equipe", "calendario"
+                "agenda",
+                "caixa",
+                "chegou",
+                "trabalho",
+                "envio_documentos",
+                "cliente",
+                "equipe",
+                "calendario",
             ],
             Field(
                 description="caixa: não encaminhar; chegou: publicações e avulsos; "
-                "envio_documentos: do cliente; equipe: convites (sócio)"
+                "cliente: página dele; equipe: convites (sócio)"
             ),
         ],
         pessoa: Annotated[str | None, Field(description="agenda: 'escritorio' ou alguém")] = None,
         id: Annotated[
             str | None,
-            Field(description="trabalho: prazo ou tarefa; envio_documentos: cliente ou caso"),
+            Field(description="prazo, tarefa, cliente ou caso"),
         ] = None,
         pedido: Annotated[str | None, Field(description="envio_documentos: o que mandar")] = None,
         validade_horas: Annotated[
@@ -766,6 +778,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         """Gera um link para a pessoa abrir no celular."""
         parametros = {
             "envio_documentos": {"caso": id, "pedido": pedido},
+            "cliente": {"cliente": id},
             "trabalho": {"trabalho": id},
             "agenda": {"pessoa": pessoa},
             "caixa": {},
@@ -779,6 +792,8 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         elif modelo == "equipe":
             padrao, validade_horas = 8, None  # dá acesso a outros: vida curta
         parametros = {k: v for k, v in parametros.items() if v}
+        if modelo == "cliente":
+            return await rodar(noticias.link_do_cliente, id or "", cfg.url_publica)
         return await rodar(
             views.gerar, modelo, parametros, validade_horas or padrao, None, cfg.url_publica
         )

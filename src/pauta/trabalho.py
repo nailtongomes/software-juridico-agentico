@@ -27,6 +27,7 @@ from pauta import (
     ias,
     leitura,
     minuta,
+    noticias,
     pessoas,
     protocolos,
     roteiros,
@@ -224,6 +225,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "trabalho": t["titulo"],
                 "trabalho_id": c["trabalho"],
                 "recado": c.get("mensagem"),
+                "link": c.get("link"),
                 "caso": x["caso"],
             }
         )
@@ -736,9 +738,10 @@ def _texto_do_comprovante(guarda: documentos.Guarda, novo: dict[str, Any]) -> st
 
 
 def conferir(
-    banco: Path, ator: Ator, nota_id: str, certo: bool, motivo: str = ""
+    banco: Path, ator: Ator, nota_id: str, certo: bool, motivo: str = "", url_publica: str = ""
 ) -> dict[str, Any]:
-    """Confere a data de um prazo, uma entrega, um comprovante ou um documento do cliente."""
+    """Confere a data de um prazo, uma entrega, um comprovante, um documento do cliente ou uma
+    notícia para ele (que volta com o recado pronto para mandar)."""
     motivo = motivo.strip()
     if ator.papel == "agente":
         raise SemPermissao("Quem confere é uma pessoa.", regra="R-106")
@@ -751,15 +754,23 @@ def conferir(
         campos = json.loads(linha["campos_json"])
         if linha["tipo"] == "prazo":
             return _conferir_data(con, ator, linha, campos, certo, motivo)
-        if linha["tipo"] != "documento":
-            raise Invalido("Só se confere prazo ou arquivo.")
-        if campos.get("papel") == "comprovante":
-            return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
-        if campos["situacao"] != "recebido":
-            raise Conflito(f"Este arquivo já foi {campos['situacao']}.")
-        if campos.get("papel") == "entrega":
-            return _conferir_entrega(con, ator, linha, campos, certo, motivo)
-        return _conferir_do_cliente(con, ator, linha, certo, motivo)
+        if linha["tipo"] == "noticia":
+            r = noticias.decidir(con, ator, linha, campos, certo, motivo)
+        else:
+            return _conferir_arquivo(con, ator, linha, campos, certo, motivo)
+    return {**r, **noticias.recado(banco, ator, nota_id, url_publica)} if certo else r
+
+
+def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
+    if linha["tipo"] != "documento":
+        raise Invalido("Só se confere prazo, arquivo ou notícia.")
+    if campos.get("papel") == "comprovante":
+        return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
+    if campos["situacao"] != "recebido":
+        raise Conflito(f"Este arquivo já foi {campos['situacao']}.")
+    if campos.get("papel") == "entrega":
+        return _conferir_entrega(con, ator, linha, campos, certo, motivo)
+    return _conferir_do_cliente(con, ator, linha, certo, motivo)
 
 
 def _marcar_documento(con, ator: Ator, linha, certo: bool, motivo: str) -> None:

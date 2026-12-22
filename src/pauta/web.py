@@ -29,6 +29,7 @@ from starlette.datastructures import UploadFile
 from pauta import (
     agenda,
     arrumacao,
+    caderno,
     calendario,
     captura,
     chegou,
@@ -42,6 +43,7 @@ from pauta import (
     ias,
     importacao,
     markdown,
+    noticias,
     oauth,
     painel,
     planilha,
@@ -51,7 +53,7 @@ from pauta import (
     views,
     vitrine,
 )
-from pauta.acesso import Ator
+from pauta.acesso import Ator, pode_escrever
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado
 from pauta.relogio import DIAS, dizer_dia, hoje, local
@@ -167,9 +169,14 @@ def renderizar_caixa(
         n["detalhe"] = _detalhe(n)
     for p in d["meus_prazos"]:
         p["interna_quando"] = dizer_dia(p["interna"])
-    esperando = len(agora) + sum(
-        len(d[k])
-        for k in ("chegou", "passagens_para_confirmar", "pedidos_para_mim", "para_conferir")
+    do_cliente = sum(map(len, d["noticias"].values()))
+    esperando = (
+        bool(do_cliente)
+        + len(agora)
+        + sum(
+            len(d[k])
+            for k in ("chegou", "passagens_para_confirmar", "pedidos_para_mim", "para_conferir")
+        )
     )
     resumo = {
         0: "Nada esperando por você agora.",
@@ -189,6 +196,8 @@ def renderizar_caixa(
         base_arquivo="#" if demo else f"{base}/arquivo",
         dia_curto=_dia_curto,
         buscar=buscar,
+        noticias=noticias.dizer(d["noticias"]),
+        base_noticias="noticias.html" if demo else f"{base}/noticias",
         abas=abas,
         aba="caixa",
         estatico=estatico,
@@ -347,6 +356,7 @@ def renderizar_painel(
         abas=abas,
         aba="painel",
         buscar=buscar,
+        base=base,
         arrumar=arrumar,
         base_trabalho=base_trabalho or f"{base}/trabalho",
         estatico=estatico,
@@ -463,6 +473,49 @@ def renderizar_arrumar(
     )
 
 
+def renderizar_noticias(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("noticias.html").render(
+        d=noticias.ver(banco, ator),
+        escritorio=escritorio,
+        base=base,
+        abas=abas,
+        aba="caixa",
+        pode=pode_escrever(ator, "noticia"),
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_cliente(
+    pagina: dict[str, Any],
+    escritorio: str,
+    acao: str,
+    expira_em: str,
+    recebido: str = "",
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("cliente.html").render(
+        d=pagina,
+        escritorio=escritorio,
+        acao=acao,
+        expira=_dia_curto(expira_em),
+        recebido=recebido,
+        dia_curto=_dia_curto,
+        aceitos=",".join(sorted(documentos.EXTENSOES)),
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_envio(
     parametros: dict[str, Any],
     quem_pediu: str,
@@ -499,6 +552,15 @@ def _erro_html(erro: ErroPauta) -> HTMLResponse:
         mensagem=erro.mensagem, proximo_passo=erro.proximo_passo or "", estatico="/estatico"
     )
     return HTMLResponse(html, status_code=erro.status_http)
+
+
+class Noticia(BaseModel):
+    acao: Literal["aprovar", "devolver", "preparar", "mandei", "escrever"]
+    id: str = ""
+    cliente: str = ""
+    texto: str = ""
+    falta: str = ""
+    motivo: str = ""
 
 
 class Mover(BaseModel):
@@ -886,6 +948,70 @@ def rotas_web(cfg: Config) -> APIRouter:
     def conferir(request: Request, token: str, corpo: Conferencia) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return trabalho.conferir(banco(request), ator, corpo.id, corpo.certo, corpo.motivo)
+
+    @r.get("/v/{token}/noticias", response_class=HTMLResponse)
+    def ver_noticias(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_noticias(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/noticia")
+    def noticia(request: Request, token: str, corpo: Noticia) -> dict[str, Any]:
+        b = banco(request)
+        ator, _ = views.abrir(b, token, *PESSOAL)
+        if corpo.acao == "aprovar":
+            return noticias.aprovar(b, ator, corpo.id, corpo.texto, corpo.falta, cfg.url_publica)
+        if corpo.acao == "devolver":
+            return trabalho.conferir(b, ator, corpo.id, False, corpo.motivo)
+        if corpo.acao == "preparar":
+            return noticias.recado(b, ator, corpo.id, cfg.url_publica)
+        if corpo.acao == "mandei":
+            return noticias.mandei(b, ator, corpo.id)
+        campos = {"cliente": corpo.cliente, "texto": corpo.texto.strip()}
+        return caderno.registrar(b, ator, "noticia", campos)
+
+    @r.get("/cliente/{token}", response_class=HTMLResponse)
+    def ver_cliente(request: Request, token: str, recebido: str = "") -> HTMLResponse:
+        try:
+            ator, params = views.abrir(banco(request), token, "cliente")
+            pagina = noticias.pagina(banco(request), ator, params["cliente"])
+            expira = views.expira_em(banco(request), token)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        aviso = "Recebido. O escritório foi avisado." if recebido == "1" else ""
+        html = renderizar_cliente(pagina, cfg.escritorio, f"/cliente/{token}", expira, aviso)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.post("/cliente/{token}")
+    async def do_cliente(request: Request, token: str) -> Response:
+        try:
+            ator, params = views.abrir(banco(request), token, "cliente")
+            form = await request.form(
+                max_files=documentos.MAX_ARQUIVOS + 1, max_part_size=documentos.MAX_ARQUIVO
+            )
+            arquivos = [
+                documentos.Arquivo(f.filename or "", f.file)
+                for f in form.getlist("arquivos")
+                if isinstance(f, UploadFile) and f.filename
+            ]
+            noticias.recado_do_cliente(
+                banco(request),
+                guarda,
+                ator,
+                params["cliente"],
+                arquivos,
+                str(form.get("recado") or ""),
+            )
+            views.contar_uso(banco(request), token)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        # recarregar a página depois de enviar não manda de novo
+        return RedirectResponse(f"/cliente/{token}?recebido=1", status_code=303)
 
     # ---- um trabalho: pela caixa (qualquer um que a pessoa veja) ou por link próprio (só ele)
 

@@ -47,6 +47,15 @@
       "pattern": "^https?://[^\\s<>\\\"']+$",
       "x-link": true,
       "description": "pasta do cliente no Drive, OneDrive…"
+    },
+    "noticias": {
+      "type": "string",
+      "enum": [
+        "quinzenal",
+        "mensal",
+        "nao"
+      ],
+      "description": "de quanto em quanto tempo recebe notícia (tipo noticia)"
     }
   },
   "required": [

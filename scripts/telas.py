@@ -14,6 +14,7 @@ import html
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import sys
@@ -576,6 +577,37 @@ def main() -> int:
             raise SystemExit("o navegador não entregou a publicação")
         ctx.close()
 
+        # notícias: o advogado lê, aprova e manda; o cliente abre a página dele
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa_carla)  # o caso do João passou para a Carla: a notícia foi junto
+        p.get_by_role("link", name="Notícias para clientes").click()
+        aprovar = p.get_by_role("button", name="Está bom, aprovar")
+        aprovar.wait_for()
+        if p.evaluate(
+            "(e => e.scrollHeight > e.clientHeight + 1)(document.querySelector('[name=texto]'))"
+        ):
+            raise SystemExit("o texto a aprovar aparece cortado")
+        foto(p, "39-noticias", "Notícias: a IA escreve, o advogado lê, ajusta e aprova", True)
+        aprovar.click()
+        zap = p.get_by_role("link", name="Mandar pelo WhatsApp")
+        zap.wait_for()
+        recado = p.locator(".recado").inner_text()
+        if not zap.get_attribute("href").startswith("https://wa.me/5584999990001?text="):
+            raise SystemExit("o link do WhatsApp saiu errado")
+        foto(p, "40-noticia-aprovada", "Aprovada: um toque abre o WhatsApp com o recado pronto")
+        p.get_by_role("button", name="Já mandei").click()
+        p.get_by_text("Anotado: mandada hoje.").wait_for()
+        p.reload()
+        if p.get_by_role("button", name="Já mandei").count():
+            raise SystemExit("a notícia mandada continuou na lista")
+        caminho = re.search(r"/cliente/[\w-]+", recado).group()
+        p.goto(base + caminho)
+        foto(p, "41-pagina-do-cliente", "O cliente lê, manda documentos e tira dúvidas", True)
+        p.fill("#recado", "Os boletos podem ser em foto?")
+        p.locator("#enviar").click()
+        p.get_by_text("Recebido. O escritório foi avisado.").wait_for()
+        ctx.close()
+
         conversa = tmp / "conversa.html"
         conversa.write_text(
             pagina_conversa(
@@ -751,6 +783,25 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    (site / "demo" / "noticias.html").write_text(
+        web.renderizar_noticias(
+            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
+    from pauta import noticias
+
+    (site / "demo" / "cliente.html").write_text(
+        web.renderizar_cliente(
+            noticias.pagina(demo_db, g["bruno"], d["clientes"]["joao"]["id"]),
+            cfg.escritorio,
+            "#",
+            f"{DIA_FIXO}T23:59:00+00:00",
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "envio.html").write_text(
         web.renderizar_envio(
             {
@@ -804,6 +855,8 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
+<a href="demo/noticias.html">Notícias para clientes</a>
+<a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
 <a href="demo/painel.html">Painel do sócio</a>
 <a href="demo/calendario.html">Agenda no calendário do celular</a>

@@ -1,0 +1,403 @@
+"""Notícias ao cliente: a IA rascunha, um advogado aprova, o cliente lê na página dele.
+
+O ritmo (quinzenal, mensal) mora no cadastro do cliente. O que venceu, o que espera o ok e o que
+foi aprovado e ninguém mandou aparecem para quem cuida do cliente: notícia parada não some
+(R-171 a R-174).
+"""
+
+import json
+import re
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from pauta import caderno, db, documentos, pessoas, views
+from pauta.acesso import Ator, clausula_visivel
+from pauta.avisos import avisar
+from pauta.caderno import achar, nota_visivel
+from pauta.erros import Conflito, Invalido, SemPermissao
+from pauta.relogio import hoje
+
+RITMO = {"quinzenal": 15, "mensal": 30}
+APROVAM = ("socio", "advogado")
+TOLERANCIA = 7  # dias de atraso até o sócio ser avisado
+NA_PAGINA = 24  # notícias que a página do cliente mostra
+
+
+def _ler(con: sqlite3.Connection, ator: Ator, onde: str, **p: Any) -> list[dict[str, Any]]:
+    clausula, params = clausula_visivel(ator)
+    return [
+        {**dict(x), "campos": json.loads(x["campos_json"])}
+        for x in con.execute(
+            "SELECT n.id, n.titulo, n.dono_id, n.versao, n.caso_id, n.campos_json, "
+            "c.titulo AS caso, json_extract(c.campos_json, '$.responsavel') AS do_caso "
+            "FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+            f"WHERE {clausula} AND {onde} ORDER BY n.rowid",
+            {**params, **p},
+        )
+    ]
+
+
+def _campo(nome: str) -> str:
+    return f"json_extract(n.campos_json, '$.{nome}')"
+
+
+# ---------------------------------------------------------------- aprovar
+
+
+def decidir(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    campos: dict[str, Any],
+    certo: bool,
+    motivo: str = "",
+    lido: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """O ok (ou não) de um advogado. `lido`: o texto que estava na tela, já com os ajustes dele."""
+    if ator.papel not in APROVAM or ator.escopo != "total":
+        raise SemPermissao(
+            "Só um advogado ou um sócio aprova o que vai ao cliente.",
+            "Deixe o rascunho: ele aparece para quem cuida do cliente.",
+            regra="R-171",
+        )
+    situacao = campos["situacao"]
+    if certo and situacao == "aprovada":  # pediu de novo: a pessoa quer o link
+        return {"id": linha["id"], "situacao": situacao, "mensagem": "Já estava aprovada."}
+    if situacao == "retirada" or (not certo and situacao == "devolvida"):
+        raise Conflito(f"Esta notícia já foi {situacao}.", "Se precisar, registre outra.")
+    if certo:
+        mudar: dict[str, Any] = {
+            **{k: v.strip() or None for k, v in (lido or {}).items()},
+            "situacao": "aprovada",
+            "motivo": None,
+            "aprovada_por": ator.pessoa_id,
+            "aprovada_em": hoje().isoformat(),
+        }
+        if "texto" in mudar and not mudar["texto"]:
+            raise Invalido("A notícia ficou sem texto.")
+        acao = "aprovou"
+    else:
+        # o que o cliente já podia ler sai da página; o que era rascunho volta para quem escreveu
+        nova = "retirada" if situacao == "aprovada" else "devolvida"
+        mudar = {"situacao": nova, "motivo": motivo}
+        acao = "retirou" if nova == "retirada" else "devolveu"
+    caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        mudar,
+        liberar=("situacao", "motivo", "aprovada_por", "aprovada_em"),
+        acao=acao,
+    )
+    if linha["dono_id"] != ator.pessoa_id:
+        avisar(con, ator, linha["dono_id"], "aprovada" if certo else "devolvida", linha["id"])
+    frase = {
+        "aprovou": "Aprovada. Falta mandar o link ao cliente.",
+        "retirou": "Retirada: não aparece mais na página do cliente.",
+        "devolveu": "Devolvida para corrigir.",
+    }[acao]
+    return {"id": linha["id"], "situacao": mudar["situacao"], "mensagem": frase}
+
+
+def aprovar(
+    banco: Path, ator: Ator, noticia_id: str, texto: str, falta: str, url_publica: str
+) -> dict[str, Any]:
+    """Pela tela: aprova exatamente o texto que a pessoa tinha na frente."""
+    with db.transacao(banco) as con:
+        linha, campos = _uma(con, ator, noticia_id)
+        lido = {"texto": texto, "falta": falta}
+        r = decidir(con, ator, linha, campos, True, lido=lido)
+    return {**r, **recado(banco, ator, noticia_id, url_publica)}
+
+
+def _uma(con: sqlite3.Connection, ator: Ator, i: str) -> tuple[sqlite3.Row, dict[str, Any]]:
+    linha = nota_visivel(con, ator, i)
+    if linha["tipo"] != "noticia":
+        raise Invalido("Isto não é uma notícia.")
+    return linha, json.loads(linha["campos_json"])
+
+
+def recado(banco: Path, ator: Ator, nota_id: str, url_publica: str) -> dict[str, str]:
+    """O texto pronto para o WhatsApp, com um link novo da página do cliente."""
+    with db.leitura(banco) as con:
+        nota = achar(con, ator, nota_id, ("cliente", "caso"))
+        if nota["tipo"] in ("noticia", "caso"):
+            nota = nota_visivel(con, ator, json.loads(nota["campos_json"])["cliente"])
+        elif nota["tipo"] != "cliente":
+            raise Invalido("Este link é de um cliente.", "Mande o nome ou o id dele.")
+    url = views.gerar(banco, ator, "cliente", {"cliente": nota["id"]}, url_publica=url_publica)
+    c = json.loads(nota["campos_json"])
+    quem = nota["titulo"] if c.get("tipo_pessoa") == "juridica" else nota["titulo"].split()[0]
+    texto = (
+        f"Olá, {quem}! Temos notícias para você. Leia aqui: {url['url']}\n"
+        "Este link é só seu. Por ele você também manda documentos e tira dúvidas."
+    )
+    return {
+        "link": url["url"],
+        "recado": texto,
+        "whatsapp": f"https://wa.me/{_numero(c.get('telefone'))}?text={quote(texto)}",
+    }
+
+
+def _numero(telefone: str | None) -> str:
+    """Número no formato do WhatsApp; na dúvida, vazio: a pessoa escolhe o contato."""
+    n = re.sub(r"\D", "", telefone or "").lstrip("0")
+    if len(n) in (10, 11):
+        return "55" + n
+    return n if len(n) in (12, 13) and n.startswith("55") else ""
+
+
+def link_do_cliente(banco: Path, ator: Ator, cliente: str, url_publica: str) -> dict[str, str]:
+    """Outro link da mesma página: o anterior se perdeu ou quem manda é a secretaria."""
+    if not cliente.strip():
+        raise Invalido("De qual cliente?", "Mande em `id` o nome ou o id dele.")
+    return recado(banco, ator, cliente, url_publica)
+
+
+def mandei(banco: Path, ator: Ator, noticia_id: str) -> dict[str, Any]:
+    with db.transacao(banco) as con:
+        linha, _ = _uma(con, ator, noticia_id)
+        caderno.aplicar_mudanca(
+            con, ator, linha, {"enviada_em": hoje().isoformat()}, acao="mandou ao cliente"
+        )
+    return {"id": noticia_id, "mensagem": "Anotado: mandada hoje."}
+
+
+# ---------------------------------------------------------------- o que está parado
+
+
+def _quem_aprova(con: sqlite3.Connection) -> set[str]:
+    marcas = ", ".join("?" * len(APROVAM))
+    return {
+        x["id"]
+        for x in con.execute(
+            f"SELECT id FROM pessoa WHERE ativo = 1 AND papel IN ({marcas})", APROVAM
+        )
+    }
+
+
+def situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
+    """Rascunhos à espera do ok, aprovadas por mandar e clientes com a notícia vencida.
+
+    `quem` é o advogado que cuida; vazio, cabe a qualquer sócio. `meu` diz se espera por `ator`.
+    """
+    vazio = {"rascunhos": [], "mandar": [], "escrever": [], "sem_ritmo": 0, "em_dia": 0, "total": 0}
+    if ator.papel in ("agente", "estagiario"):
+        return vazio
+    clientes = {x["id"]: x for x in _ler(con, ator, "n.tipo = 'cliente'")}
+    todas = _ler(con, ator, f"n.tipo = 'noticia' AND {_campo('situacao')} != 'retirada'")
+    casos: dict[str, list[dict[str, Any]]] = {}
+    for x in _ler(con, ator, "n.tipo = 'caso'"):
+        casos.setdefault(x["campos"]["cliente"], []).append(x)
+    aprovam, nomes = _quem_aprova(con), pessoas.nomes(con)
+
+    def ativos(cli: str) -> list[dict[str, Any]]:
+        return [c for c in casos.get(cli, []) if c["campos"].get("situacao", "ativo") == "ativo"]
+
+    def dono(cli: str, do_caso: str | None = None) -> str | None:
+        candidatos = [do_caso, clientes[cli]["campos"].get("responsavel")]
+        candidatos += [c["campos"].get("responsavel") for c in ativos(cli)]
+        return next((p for p in candidatos if p in aprovam), None)
+
+    def base(cli: str, quem: str | None) -> dict[str, Any]:
+        meu = quem == ator.pessoa_id or (quem is None and ator.papel == "socio")
+        return {
+            "cliente": clientes[cli]["titulo"],
+            "cliente_id": cli,
+            "quem": nomes.get(quem, "") if quem else "",
+            "meu": meu,
+        }
+
+    r: dict[str, Any] = {**vazio, "rascunhos": [], "mandar": [], "escrever": []}
+    ultima: dict[str, str] = {}
+    andando: set[str] = set()
+    devolvidas: dict[str, dict[str, Any]] = {}
+    for n in todas:
+        c = n["campos"]
+        cli = c.get("cliente")
+        if cli not in clientes:
+            continue
+        if c.get("enviada_em"):
+            ultima[cli] = max(ultima.get(cli, ""), c["enviada_em"])
+            continue
+        if c["situacao"] == "devolvida":  # ainda falta escrever
+            devolvidas[cli] = {"rascunho": n["id"], "motivo": c.get("motivo", "")}
+            continue
+        andando.add(cli)
+        item = {
+            **base(cli, dono(cli, n["do_caso"])),
+            "id": n["id"],
+            "caso": n["caso"],
+            "texto": c["texto"],
+            "falta": c.get("falta", ""),
+            "de": nomes.get(n["dono_id"], ""),
+        }
+        if c["situacao"] == "aprovada":
+            # quem manda ao cliente costuma ser a secretaria
+            item["meu"] = item["meu"] or ator.papel == "secretaria"
+            r["mandar"].append(item)
+        else:
+            r["rascunhos"].append(item)
+    dia = hoje()
+    for cli, x in clientes.items():
+        ritmo = x["campos"].get("noticias")
+        if casos.get(cli) and not ativos(cli):  # só tem caso encerrado ou suspenso
+            continue
+        if not ritmo:
+            conta = ator.papel in ("socio", "controladoria") or dono(cli) == ator.pessoa_id
+            r["sem_ritmo"] += conta and bool(ativos(cli))
+            continue
+        if ritmo not in RITMO:
+            continue
+        r["total"] += 1
+        quando = ultima.get(cli)
+        vence = date.fromisoformat(quando) + timedelta(days=RITMO[ritmo]) if quando else None
+        if vence and vence > dia:
+            r["em_dia"] += 1
+            continue
+        r["escrever"].append(
+            {
+                **base(cli, dono(cli)),
+                "ritmo": ritmo,
+                "desde": f"última em {_data(quando)}" if quando else "ainda não recebeu nenhuma",
+                "atraso": (dia - vence).days if vence else None,
+                "andando": cli in andando,
+                **devolvidas.get(cli, {}),
+            }
+        )
+    return r
+
+
+def _data(d: str) -> str:
+    return f"{d[8:10]}/{d[5:7]}"
+
+
+def do_ator(con: sqlite3.Connection, ator: Ator) -> dict[str, list[dict[str, Any]]]:
+    """Só o que espera por esta pessoa: vai na caixa de entrada."""
+    s = situacao(con, ator)
+    return {
+        "rascunhos": [x for x in s["rascunhos"] if x["meu"]],
+        "mandar": [x for x in s["mandar"] if x["meu"]],
+        "escrever": [x for x in s["escrever"] if x["meu"] and not x["andando"]],
+    }
+
+
+def alertas(con: sqlite3.Connection, ator: Ator, todas: bool = False) -> list[str]:
+    """Para o sócio: clientes de outros advogados sem notícia há tempo demais."""
+    velhas = [
+        x
+        for x in situacao(con, ator)["escrever"]
+        if (todas or not x["meu"]) and (x["atraso"] is None or x["atraso"] >= TOLERANCIA)
+    ]
+    if not velhas:
+        return []
+    nomes = "; ".join(
+        f"{x['cliente']} ({x['quem'].split()[0] + ', ' if x['quem'] else ''}{x['desde']})"
+        for x in velhas[:5]
+    )
+    mais = f" e mais {len(velhas) - 5}" if len(velhas) > 5 else ""
+    quantos = "1 cliente" if len(velhas) == 1 else f"{len(velhas)} clientes"
+    return [f"{quantos} sem a notícia combinada: {nomes}{mais}."]
+
+
+def ver(banco: Path, ator: Ator) -> dict[str, Any]:
+    """A tela de notícias: o que espera a pessoa primeiro; o sócio vê também o dos outros."""
+    with db.leitura(banco) as con:
+        s = situacao(con, ator)
+    for k in ("rascunhos", "mandar", "escrever"):
+        visiveis = [x for x in s[k] if x["meu"] or ator.papel == "socio"]
+        s[k] = sorted(visiveis, key=lambda x: not x["meu"])
+    s["escrever"] = [x for x in s["escrever"] if not x["andando"]]
+    s["aprova"] = ator.papel in APROVAM and ator.escopo == "total"
+    return s
+
+
+# ---------------------------------------------------------------- a página do cliente
+
+
+def anteriores(con: sqlite3.Connection, ator: Ator, cliente_id: str, limite: int = 3) -> list[dict]:
+    """As últimas notícias aprovadas, da mais nova para a mais antiga. Caso sigiloso fica fora."""
+    achadas = _ler(
+        con,
+        ator,
+        f"n.tipo = 'noticia' AND {_campo('cliente')} = :c AND {_campo('situacao')} = 'aprovada' "
+        "AND (n.caso_id IS NULL OR EXISTS "
+        "(SELECT 1 FROM nota k WHERE k.id = n.caso_id AND k.sigiloso = 0))",
+        c=cliente_id,
+    )
+    achadas.sort(key=lambda n: n["campos"]["aprovada_em"], reverse=True)
+    nomes = pessoas.nomes(con)
+    return [
+        {
+            "quando": n["campos"]["aprovada_em"],
+            "caso": n["caso"],
+            "texto": n["campos"]["texto"],
+            "falta": n["campos"].get("falta", ""),
+            "por": nomes.get(n["campos"].get("aprovada_por"), ""),
+        }
+        for n in achadas[:limite]
+    ]
+
+
+def pagina(banco: Path, ator: Ator, cliente_id: str) -> dict[str, Any]:
+    with db.leitura(banco) as con:
+        cliente = nota_visivel(con, ator, cliente_id)
+        itens = anteriores(con, ator, cliente_id, NA_PAGINA)
+    # o que falta é o que diz a notícia mais nova: pedido antigo pode já ter sido atendido
+    return {
+        "nome": cliente["titulo"],
+        "noticias": itens,
+        "falta": itens[0]["falta"] if itens else "",
+    }
+
+
+def recado_do_cliente(
+    banco: Path,
+    guarda: documentos.Guarda,
+    ator: Ator,
+    cliente_id: str,
+    arquivos: list[documentos.Arquivo],
+    texto: str,
+) -> str:
+    """O que o cliente manda pela página dele: arquivo, dúvida ou os dois. Vira tarefa."""
+    texto = texto.strip()[:2000]
+    with db.leitura(banco) as con:
+        nome = nota_visivel(con, ator, cliente_id)["titulo"]
+    if arquivos:
+        r = documentos.receber(banco, guarda, ator, {"cliente": cliente_id}, arquivos, nome, texto)
+        return r["mensagem"]
+    if not texto:
+        raise Invalido("Escreva a sua dúvida ou escolha um arquivo.")
+    with db.transacao(banco) as con:
+        quem = documentos.quem_cuida(con, ator, cliente_id) or ator.pessoa_id
+        curto = " ".join(texto.split())
+        curto = curto if len(curto) <= 90 else curto[:90].rsplit(" ", 1)[0] + "…"
+        caderno.registrar_em(
+            con,
+            ator,
+            "tarefa",
+            {
+                "o_que": f"Responder {nome}: “{curto}”",
+                "quem": quem,
+                "ate_quando": hoje().isoformat(),
+                "cliente": cliente_id,
+            },
+            corpo_md=texto,
+            origem=f"{ator.pessoa_id} via link (enviado por: {nome})",
+        )
+    return "Recebemos a sua mensagem. Obrigado!"
+
+
+def dizer(d: dict[str, list[dict[str, Any]]]) -> str:
+    """Uma frase para o cartão da caixa de entrada."""
+    partes = []
+    if n := len(d["rascunhos"]):
+        partes.append("1 espera o seu ok" if n == 1 else f"{n} esperam o seu ok")
+    if n := len(d["mandar"]):
+        partes.append("1 falta mandar" if n == 1 else f"{n} faltam mandar")
+    if n := len(d["escrever"]):
+        partes.append("1 falta escrever" if n == 1 else f"{n} faltam escrever")
+    return ", ".join(partes)

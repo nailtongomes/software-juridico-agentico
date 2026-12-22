@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import db, pessoas
+from pauta import db, noticias, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
@@ -336,6 +336,7 @@ def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dic
                 "para": para,
                 "cliente": {"id": nota_id, "nome": alvo["titulo"]},
                 "casos": [_caso(con, ator, c["id"], para) for c in casos],
+                **_noticias(con, ator, nota_id, para),
                 **(_sem_caso(con, ator, alvo) if para == "equipe" else {}),
             }
         if not alvo["caso_id"]:
@@ -343,7 +344,16 @@ def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dic
                 f"{alvo['titulo']} não pertence a um caso.",
                 "Peça o contexto de um caso, de um cliente ou de algo ligado a um caso.",
             )
-        return {"para": para, **_caso(con, ator, alvo["caso_id"], para)}
+        caso = _caso(con, ator, alvo["caso_id"], para)
+        do_cliente = (caso["cliente"] or {}).get("id")
+        return {"para": para, **caso, **_noticias(con, ator, do_cliente, para)}
+
+
+def _noticias(con: sqlite3.Connection, ator: Ator, cliente_id: str | None, para: str) -> dict:
+    """O que o cliente já leu: a próxima notícia conta o que mudou desde então."""
+    if para != "cliente" or not cliente_id:
+        return {}
+    return {"noticias": noticias.anteriores(con, ator, cliente_id)}
 
 
 def _eventos(

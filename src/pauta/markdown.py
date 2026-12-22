@@ -187,6 +187,24 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             for x in dados["para_conferir"]
         ],
     )
+    n = dados["noticias"]
+    secao(
+        "Notícias para clientes: leia para a pessoa e, com o ok, `conferir`",
+        [f"{x['cliente']}, por {x['de']} `{x['id']}`: “{x['texto']}”" for x in n["rascunhos"]],
+    )
+    secao(
+        "Notícias aprovadas, falta mandar (`gerar_view` cliente; mandou: `enviada_em`)",
+        [f"{x['cliente']} `{x['id']}`" for x in n["mandar"]],
+    )
+    secao(
+        "Notícias a escrever: ofereça rascunhar todas",
+        [
+            f"{x['cliente']} `{x['cliente_id']}`, {x['desde']}"
+            + (f", corrigir `{x['rascunho']}`: {x['motivo']}" if x.get("rascunho") else "")
+            for x in n["escrever"][:15]
+        ]
+        + ([f"e mais {len(n['escrever']) - 15}"] if len(n["escrever"]) > 15 else []),
+    )
     secao("Agenda de hoje", [f"{x['hora']} {x['titulo']} `{x['id']}`" for x in dados["hoje"]])
     secao(
         "Prazos",
@@ -531,8 +549,15 @@ def contexto(dados: dict[str, Any]) -> str:
         partes = [topo + f"Cliente: **{dados['cliente']['nome']}** · {len(dados['casos'])} caso(s)"]
         partes += _sem_caso(dados)
         partes += [_um_caso(c, para) for c in dados["casos"]] or ["Nenhum caso visível."]
-        return "\n\n".join(partes)
-    return topo + "\n" + _um_caso(dados, para)
+        return "\n\n".join(partes + _ja_leu(dados))
+    return "\n\n".join([topo + "\n" + _um_caso(dados, para), *_ja_leu(dados)])
+
+
+def _ja_leu(dados: dict[str, Any]) -> list[str]:
+    if not (lidas := dados.get("noticias")):
+        return []
+    itens = [f"- {_data_br(n['quando'])}: {n['texto']}" for n in lidas]
+    return ["## Últimas notícias dadas\nConte só o que mudou desde então.\n" + "\n".join(itens)]
 
 
 def linha_do_tempo(dados: dict[str, Any]) -> str:

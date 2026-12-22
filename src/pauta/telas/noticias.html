@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block titulo %}Notícias · {{ escritorio }}{% endblock %}
+{% macro de_quem(x) %}{% if not x.meu %}<p class="meta">Quem cuida: {{ x.quem or 'ninguém definido' }}</p>{% endif %}{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>Notícias para clientes</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  {% if not d.rascunhos and not d.mandar and not d.escrever %}
+  <p class="resumo">{{ 'Nenhum cliente recebe notícia de tempos em tempos ainda.' if not d.total else 'Tudo em dia.' }}</p>
+  {% endif %}
+
+  {% if d.rascunhos %}
+  <section>
+    <h2>Leia e aprove</h2>
+    <p class="meta">O cliente só vê depois do ok de um advogado. Pode mudar o texto aqui mesmo.</p>
+    {% for x in d.rascunhos %}
+    <article class="item" data-id="{{ x.id }}" data-de="{{ x.de.split()[0] if x.de }}">
+      <h3>{{ x.cliente }}</h3>
+      {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
+      {{ de_quem(x) }}
+      <label>O que o cliente vai ler<textarea name="texto" rows="6" maxlength="4000" {{ 'readonly' if not d.aprova }}>{{ x.texto }}</textarea></label>
+      <label>O que ele precisa mandar ou fazer<textarea name="falta" rows="2" maxlength="1000" placeholder="Nada, por enquanto" {{ 'readonly' if not d.aprova }}>{{ x.falta }}</textarea></label>
+      {% if d.aprova %}
+      <div class="escolhas">
+        <button class="botao forte" data-acao="aprovar">Está bom, aprovar</button>
+        <button class="botao" data-acao="abrir">Pedir para refazer</button>
+      </div>
+      <form hidden>
+        <label>O que precisa mudar?<textarea rows="3" maxlength="2000" placeholder="Ex.: diga também que a perícia foi marcada"></textarea></label>
+        <div class="escolhas">
+          <button class="botao forte" type="submit">Devolver para {{ x.de.split()[0] if x.de else 'corrigir' }}</button>
+          <button class="botao" type="button" data-acao="voltar">Voltar</button>
+        </div>
+      </form>
+      {% else %}<p class="meta">Falta o ok de um advogado.</p>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if d.mandar %}
+  <section>
+    <h2>Falta mandar ao cliente</h2>
+    {% for x in d.mandar %}
+    <article class="item" data-id="{{ x.id }}">
+      <h3>{{ x.cliente }}</h3>
+      {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
+      {{ de_quem(x) }}
+      <details class="teor"><summary>Ver a notícia</summary><p>{{ x.texto }}</p></details>
+      {% if pode %}
+      <div class="escolhas">
+        <button class="botao forte" data-acao="preparar">Preparar o recado</button>
+        <button class="botao" data-acao="mandei">Já mandei</button>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if d.escrever %}
+  <section>
+    <h2>Falta escrever</h2>
+    <button class="botao" data-acao="copiar" data-texto="Escreva as notícias que faltam para os meus clientes no Pauta e me mostre antes de aprovar.">Copiar o pedido para a minha IA</button>
+    {% for x in d.escrever %}
+    <article class="item" data-cliente="{{ x.cliente_id }}">
+      <div class="linha"><span>{{ x.ritmo|capitalize }}</span><span class="quando para-hoje">{{ x.desde }}</span></div>
+      <h3>{{ x.cliente }}</h3>
+      {{ de_quem(x) }}
+      {% if x.rascunho %}<p>Devolvida para corrigir: “{{ x.motivo }}”</p>
+      {% elif pode %}
+      <details><summary>Escrever aqui</summary>
+        <form data-escrever>
+          <label>O que o cliente vai ler<textarea name="texto" rows="5" maxlength="4000" placeholder="Ex.: a perícia foi marcada para o dia 12. O perito vai conferir as contas do contrato."></textarea></label>
+          <button class="botao forte" type="submit">Guardar o rascunho</button>
+        </form>
+      </details>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if d.sem_ritmo %}
+  <section>
+    <h2>Sem combinar</h2>
+    <p>{{ '1 cliente com caso ativo não tem' if d.sem_ritmo == 1 else d.sem_ritmo ~ ' clientes com caso ativo não têm' }} notícia combinada. Diga à sua IA: “notícia todo mês para os meus clientes”.</p>
+  </section>
+  {% endif %}
+  <p class="pe">Caso sigiloso não entra na página do cliente.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/noticias.js"></script>
+{% endblock %}

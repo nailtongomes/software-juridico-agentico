@@ -74,8 +74,16 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     def em(d: date, hora: str) -> str:
         return f"{d.isoformat()}T{hora}"
 
-    joao = reg(eva, "cliente", {"nome": "João Batista Silva", "telefone": "(84) 99999-0001"})
-    maria = reg(eva, "cliente", {"nome": "Maria Aparecida Souza", "telefone": "(84) 99999-0002"})
+    joao = reg(
+        eva,
+        "cliente",
+        {"nome": "João Batista Silva", "telefone": "(84) 99999-0001", "noticias": "mensal"},
+    )
+    maria = reg(
+        eva,
+        "cliente",
+        {"nome": "Maria Aparecida Souza", "telefone": "(84) 99999-0002", "noticias": "quinzenal"},
+    )
     constr = reg(eva, "cliente", {"nome": "Construtora Atlântico Ltda."})
     pedro = reg(eva, "cliente", {"nome": "Pedro Henrique Alves"})
 
@@ -267,6 +275,42 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "quem": gente["caio"].pessoa_id,
             "ate_quando": _dia_util(h, 1).isoformat(),
             "caso": trab["id"],
+        },
+    )
+
+    # ---- notícias: uma já lida pelo João no mês passado, outra à espera do ok do Bruno
+    antiga = reg(
+        bruno,
+        "noticia",
+        {
+            "caso": fies["id"],
+            "texto": (
+                "O pedido para suspender as cobranças foi negado, por enquanto. Já recorremos ao "
+                "tribunal.\n\nO próximo passo é a perícia, em que um contador confere os juros."
+            ),
+        },
+    )
+    trabalho.conferir(banco, bruno, antiga["id"], True)
+    with db.transacao(banco) as con:
+        mes_passado = (h - timedelta(days=33)).isoformat()
+        caderno.regravar(
+            con,
+            bruno,
+            antiga["id"],
+            {"aprovada_em": mes_passado, "enviada_em": mes_passado},
+            "mandou ao cliente",
+        )
+    reg(
+        gente["caio"],
+        "noticia",
+        {
+            "caso": fies["id"],
+            "texto": (
+                "O juiz autorizou a perícia: um contador vai conferir os juros do seu contrato. "
+                "Você não precisa ir.\n\nO recurso sobre as cobranças foi recebido e aguarda "
+                "decisão. Até lá, elas continuam valendo."
+            ),
+            "falta": "Mandar os boletos de 2025, em foto ou PDF.",
         },
     )
 

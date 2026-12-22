@@ -248,6 +248,8 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "cliente",
             "pasta",
             "parecida_com",
+            "noticias",
+            "enviada_em",
         }
         assert citadas <= FERRAMENTAS
 
@@ -270,3 +272,25 @@ async def test_passagem_pela_ia(esc: Escritorio, url: str):
         assert "Carla Dias" in texto(await carla.call_tool("quem_sabe", {"assunto": "FIES"}))
         await carla.call_tool("marcar_visto")
         assert "passou para você" not in texto(await carla.call_tool("onde_estamos"))
+
+
+async def test_noticia_ao_cliente_pela_ia(esc: Escritorio, url: str):
+    """O ciclo inteiro com as ferramentas que já existiam, pelo nome do cliente."""
+    cliente, _, _ = esc.caso_completo()
+    async with Client(url, auth=esc.tokens["bruno"]) as bruno:
+
+        async def chamar(ferramenta: str, **p):
+            return (await bruno.call_tool(ferramenta, p)).structured_content
+
+        mensal = {"noticias": "mensal"}
+        await chamar("atualizar", id=cliente["id"], versao=1, campos=mensal)
+        caixa = texto(await bruno.call_tool("onde_estamos"))
+        assert "Notícias a escrever" in caixa and "ainda não recebeu nenhuma" in caixa
+        campos = {"cliente": "João da Silva", "texto": "A perícia foi marcada."}
+        n = await chamar("registrar", tipo="noticia", campos=campos)
+        assert "A perícia foi marcada." in texto(await bruno.call_tool("onde_estamos"))
+        r = await chamar("conferir", id=n["id"], certo=True)
+        assert "/cliente/" in r["link"] and r["link"] in r["recado"]
+        outro = await chamar("gerar_view", modelo="cliente", id="João da Silva")
+        assert "/cliente/" in outro["link"]
+        assert "falta mandar" in texto(await bruno.call_tool("onde_estamos"))

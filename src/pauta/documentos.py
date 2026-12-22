@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import secrets
+import sqlite3
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import BinaryIO, Protocol
 
 from pauta import caderno, db
-from pauta.acesso import Ator
+from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import Invalido, NaoEncontrado
 from pauta.relogio import hoje
 
@@ -131,6 +132,22 @@ def guardar_todos(guarda: Guarda, pasta: str, arquivos: Iterable[Arquivo]) -> li
     ]
 
 
+def quem_cuida(con: sqlite3.Connection, ator: Ator, cliente_id: str) -> str | None:
+    """Quem responde ao cliente: o responsável por ele ou por um caso ativo dele, se ainda está
+    na equipe."""
+    clausula, p = clausula_visivel(ator)
+    achado = con.execute(
+        "SELECT p.id FROM nota n JOIN pessoa p ON p.ativo = 1 "
+        "AND p.id = json_extract(n.campos_json, '$.responsavel') "
+        f"WHERE {clausula} AND (n.id = :c OR (n.tipo = 'caso' "
+        "AND json_extract(n.campos_json, '$.cliente') = :c "
+        "AND json_extract(n.campos_json, '$.situacao') = 'ativo')) "
+        "ORDER BY n.id != :c, n.atualizada_em DESC LIMIT 1",
+        {**p, "c": cliente_id},
+    ).fetchone()
+    return achado["id"] if achado else None
+
+
 def receber(
     banco: Path,
     guarda: Guarda,
@@ -152,8 +169,8 @@ def receber(
             caso = caderno.nota_visivel(con, ator, caso_id)
             responsavel = json.loads(caso["campos_json"]).get("responsavel") or responsavel
         elif cliente_id:
-            cli = caderno.nota_visivel(con, ator, cliente_id)
-            responsavel = json.loads(cli["campos_json"]).get("responsavel") or responsavel
+            caderno.nota_visivel(con, ator, cliente_id)
+            responsavel = quem_cuida(con, ator, cliente_id) or responsavel
         origem = f"{ator.pessoa_id} via link (enviado por: {remetente})"
         docs = []
         for g in guardados:
@@ -178,6 +195,7 @@ def receber(
                 "quem": responsavel,
                 "ate_quando": hoje().isoformat(),
                 "caso": caso_id,
+                "cliente": None if caso_id else cliente_id,
             },
             corpo_md=(f"Recado: {mensagem.strip()}\n\n" if mensagem.strip() else "") + lista_md,
             origem=origem,
