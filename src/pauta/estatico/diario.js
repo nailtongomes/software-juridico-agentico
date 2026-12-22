@@ -1,0 +1,100 @@
+/* Plano B do diário: o navegador da pessoa, no Brasil, lê o CNJ e entrega ao Pauta. */
+(function () {
+  const { $, $$, avisar, enviar } = window.Tela;
+  const POR_PAGINA = 100, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  const quantas = (n) => (n === 1 ? "1 publicação nova" : `${n} publicações novas`);
+  const botao = $("#buscar"), andamento = $("#andamento");
+  if (!botao) return;
+
+  function endereco(j, pagina) {
+    const [ufOab, numeroOab] = j.oab.split(" ");
+    return window.PAUTA.cnj + "/api/v1/comunicacao?" + new URLSearchParams({
+      numeroOab, ufOab, dataDisponibilizacaoInicio: j.de, dataDisponibilizacaoFim: j.ate,
+      itensPorPagina: POR_PAGINA, pagina,
+    });
+  }
+
+  async function pagina(j, n) {
+    for (let vez = 0; vez < 3; vez++) {
+      await dormir(1000);
+      const r = await fetch(endereco(j, n), { headers: { Accept: "application/json" }, referrerPolicy: "no-referrer" });
+      if (r.status === 429) { andamento.textContent = "O CNJ pediu uma pausa de um minuto. Continuo sozinho."; await dormir(61000); continue; }
+      if (!r.ok) throw new Error("O CNJ não respondeu");
+      const d = await r.json();
+      if (d.status !== "success" || !Array.isArray(d.items)) throw new Error("O CNJ respondeu diferente");
+      return d;
+    }
+    throw new Error("O CNJ não respondeu");
+  }
+
+  async function ler(j) {
+    const itens = [];
+    for (let n = 1; ; n++) {
+      const d = await pagina(j, n);
+      itens.push(...d.items);
+      if (!d.items.length || (d.items.length < POR_PAGINA && itens.length >= d.count) || n >= 100) return { itens, total: d.count || 0 };
+    }
+  }
+
+  async function faltam() {
+    const r = await fetch(window.PAUTA.base + "/janelas").catch(() => null);
+    if (!r || !r.ok) throw new Error("Sem conexão com o Pauta. Tente de novo.");
+    return (await r.json()).janelas;
+  }
+
+  botao.addEventListener("click", async () => {
+    if (window.PAUTA.demo) return avisar("Demonstração: nada foi buscado.");
+    botao.disabled = true;
+    const feitas = new Set(), falhas = [];
+    let novas = 0;
+    try {
+      for (;;) {
+        const fila = (await faltam()).filter((j) => !feitas.has(j.oab + j.de + j.ate));
+        if (!fila.length) break;
+        for (const j of fila) {
+          feitas.add(j.oab + j.de + j.ate);
+          andamento.textContent = `Lendo ${j.tipo === "dia" ? "os últimos dias" : "o histórico até " + j.ate.split("-").reverse().join("/")}, OAB ${j.oab}. ${quantas(novas)}. Deixe esta página aberta.`;
+          let lido;
+          try { lido = await ler(j); } catch {
+            $("#manual").hidden = false;
+            andamento.textContent = `Não consegui falar com o CNJ por aqui.${novas ? ` Já guardei ${quantas(novas)}.` : ""}`;
+            botao.disabled = false; botao.textContent = "Tentar de novo";
+            return;
+          }
+          const r = await enviar("/entregar", { ...j, ...lido });
+          novas += r.novas; falhas.push(...r.falhas);
+        }
+      }
+      $("#resumo").textContent = "Tudo lido até hoje.";
+      andamento.textContent = `${quantas(novas)}. ${falhas.join(" ")}`;
+      botao.hidden = true;
+    } catch (e) {
+      andamento.textContent = ""; avisar(e.message, { erro: true }); botao.disabled = false;
+    }
+  });
+
+  $$("[data-janela]").forEach((passo) => {
+    const j = JSON.parse(passo.dataset.janela), diz = $("[data-diz]", passo), lista = $("[data-lista]", passo);
+    const lidos = new Map();
+    let n = 1;
+    lista.href = endereco(j, 1);
+    $("input", passo).addEventListener("change", async (ev) => {
+      const arquivo = ev.target.files[0];
+      if (!arquivo) return;
+      if (window.PAUTA.demo) return avisar("Demonstração: nada foi enviado.");
+      try {
+        let d;
+        try { d = JSON.parse(await arquivo.text()); } catch { d = {}; }
+        if (!Array.isArray(d.items)) throw new Error("Este não é o arquivo da lista do CNJ. Salve a página e tente de novo.");
+        d.items.forEach((x) => lidos.set(x.id, x));
+        if (lidos.size < d.count && d.items.length) {
+          n += 1; lista.href = endereco(j, n); ev.target.value = "";
+          diz.textContent = `Li ${lidos.size} de ${d.count}. Abra a lista de novo e envie a parte ${n}.`;
+          return;
+        }
+        const r = await enviar("/entregar", { ...j, itens: [...lidos.values()], total: d.count || 0 });
+        diz.textContent = `Pronto: ${quantas(r.novas)}. ${r.falhas.join(" ")}`;
+      } catch (e) { avisar(e.message, { erro: true }); }
+    });
+  });
+})();

@@ -388,3 +388,64 @@ diferença: aqui, só o comprovante encerra (R-05).
 
 **R-119 · Dá para desfazer.** Desfazer arquiva o que a importação criou e devolve os valores que ela
 mudou. O que já foi alterado ou usado no Pauta fica, com o que depende disso.
+
+## Primeiro acesso (semana 7)
+
+**R-120 · Sócio monta a equipe, e vê antes de gravar.** Pessoas, papéis e OAB entram pela conversa. A
+IA mostra como fica, com o que cada papel vê e faz, e só grava com o ok. Há sempre pelo menos um
+sócio. IA autônoma não entra por aqui.
+
+**R-121 · O acesso não passa pela conversa.** A IA prepara a equipe e entrega um link ao sócio, que
+envia o convite de cada pessoa. O convite vale 7 dias e uma conexão. Quem abre pede um código de 30
+minutos e uso único, e o digita quando a IA pedir. Token nenhum aparece no chat. Só o toque no botão
+cria o código: a prévia de link do WhatsApp não gasta nada.
+
+**R-122 · Login só volta para aplicativo conhecido.** Claude, ChatGPT, programas no próprio computador e
+os endereços que o operador liberar. A tela mostra qual aplicativo está pedindo.
+
+**R-123 · Tirar o acesso é na hora.** Caem a IA, os links e os convites da pessoa. Casos e prazos
+continuam no nome dela até alguém passar adiante: nada fica sem responsável por acidente. Ninguém tira
+o próprio acesso.
+
+**R-124 · O escritório tem o seu vocabulário.** Palavra própria da casa vira nota do tipo `termo`, e a
+IA de todos passa a entender. Os 15 mais recentes vão na abertura da conversa.
+
+**R-125 · Print é informação a conferir.** O que a IA transcreve de print, foto ou página passa pela
+mesma área de espera das planilhas (R-115), com aviso. Se o dígito verificador do processo não bate, a
+linha fica de fora: provavelmente foi lida errado.
+
+## Publicações do DJEN (semana 7)
+
+**R-126 · O diário é lido todo dia, por dois caminhos.** Pela OAB de cada advogado, na consulta do CNJ, e
+pelo caderno do dia de cada tribunal da carteira, onde se procura por OAB, número de processo e as
+buscas do escritório. A mesma publicação entra uma vez. Tudo cai em “Chegou”, sem destino (R-10).
+Quem cuida é a controladoria ou um sócio.
+
+**R-127 · Diário não lido aparece.** Fonte que falhou, ou robô parado, vira alerta para a controladoria e
+os sócios, com o último dia lido e a orientação de conferir no site. O alerta só sai quando a leitura
+volta. Resposta em formato desconhecido também é falha: o que dá para ler entra, e o alerta fica.
+
+**R-128 · Busca do escritório traz o próprio teste.** Quem cria um padrão (regex) dá um exemplo que ele
+tem de achar. Padrão que não acha o exemplo, ou que acharia qualquer intimação, é recusado. Acima de 40
+achados num caderno, o excesso não entra e o aviso pede um padrão mais específico.
+
+**R-129 · A IA escreve a busca; quem roda é o sistema.** A leitura diária não usa IA: dá sempre o mesmo
+resultado e não custa nada por publicação. Cada publicação diz por que foi achada.
+
+**R-130 · Uma vez por dia, e de hora em hora se falhar.** Às 7h o sistema lê o que saiu desde a última
+leitura, com dois dias de folga. Falhou: tenta a cada hora até conseguir. Ao ligar, o servidor lê logo,
+para cobrir o tempo em que ficou parado.
+
+**R-131 · Servidor recusado tem plano B.** Quando o CNJ não atende o servidor, a IA lê pelo computador da
+pessoa, no Brasil, ou a guia pelo navegador. Período lido por fora só vale inteiro: se faltar publicação,
+continua pendente. Só a controladoria ou um sócio entrega, e só de OAB da equipe.
+
+**R-132 · Histórico serve para achar processos, não para cobrar.** No primeiro acesso, o sistema lê até 5
+anos. Os últimos 45 dias entram em “Chegou”, porque ainda pode haver prazo aberto (15 dias úteis em
+dobro). O que é mais antigo vira uma lista de processos, trazida pela importação comum, com conferência
+e desfazer (R-114 a R-119). O cliente só vem preenchido quando a publicação tem uma parte só e apenas
+advogados nossos; nos outros, a pessoa diz.
+
+**R-133 · E-mail, agenda e Drive entram pela IA da pessoa, uma vez só.** A IA que tem acesso separa o que é
+do escritório, mostra e só grava com o ok. Cada item leva o identificador da origem: o mesmo e-mail ou
+evento não entra duas vezes. Assunto particular fica fora.

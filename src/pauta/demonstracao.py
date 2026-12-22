@@ -58,7 +58,7 @@ def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
     atores, tokens = {}, {}
     for chave, nome, papel, email, oab in EQUIPE:
         p = pessoas.criar_pessoa(banco, nome, papel, email, oab)
-        tokens[chave] = pessoas.criar_token(banco, p["id"], nome=f"demo {nome}")
+        tokens[chave] = pessoas.criar_token(banco, p["id"], nome="Claude")
         atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
     return atores, tokens
 

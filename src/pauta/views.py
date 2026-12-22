@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import db
+from pauta import db, diario
 from pauta.acesso import Ator
 from pauta.caderno import nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
@@ -26,6 +26,9 @@ MODELOS = {
     "envio_documentos": "/enviar/{token}",
     "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
+    "convite": "/convite/{token}",  # o primeiro acesso de uma pessoa (nasce em `convites`)
+    "diario": "/diario/{token}",  # ler o DJEN por um aparelho no Brasil (plano B do servidor)
+    "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
 }
 
 MAX_ENVIOS = 20  # por link: limita o disco que um link vazado consegue ocupar
@@ -53,6 +56,12 @@ def gerar(
     if modelo not in MODELOS:
         raise Invalido(f"Não existe a view '{modelo}'.", f"Views: {', '.join(MODELOS)}.")
     parametros = dict(parametros or {})
+    if modelo == "convite":
+        raise Invalido("Convite se cria na tela da equipe.", regra="R-121")
+    if modelo == "equipe" and (ator.papel != "socio" or ator.escopo != "total"):
+        raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
+    if modelo == "diario":
+        diario.exigir_papel(ator)
     if modelo == "envio_documentos":
         if ator.escopo != "total":
             raise SemPermissao("Conexão só de leitura não gera link de envio.")
@@ -83,7 +92,9 @@ def gerar(
         if nota["tipo"] not in ("prazo", "tarefa"):
             raise Invalido("O link de trabalho é de um prazo ou de uma tarefa.")
         max_usos = max_usos or MAX_ENVIOS
-    validade_horas = max(1, min(int(validade_horas), 24 * 30))
+    # o do diário pode ficar numa tarefa agendada; vencido, o alerta de diário não lido avisa
+    teto = 24 * (90 if modelo == "diario" else 30)
+    validade_horas = max(1, min(int(validade_horas), teto))
     token = secrets.token_urlsafe(24)
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
     with db.transacao(banco) as con:

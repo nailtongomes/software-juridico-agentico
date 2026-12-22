@@ -1,21 +1,27 @@
 """Linha de comando do operador: banco, equipe, tokens e servidor.
 
+pauta comecar --nome "Ana Lima" --oab "RN 1234"    # primeiro sócio e o convite dele
 pauta migrar
 pauta pessoa criar --nome "Ana Lima" --papel socio --email ana@escritorio.adv.br
 pauta token criar --pessoa pes_xxxx [--escopo leitura] [--nome "Claude da Ana"]
 pauta token revogar --prefixo pauta_AbCdEf
 pauta equipe
 pauta demo            # escritório fictício para testar com a IA
+pauta diario [--desde AAAA-MM-DD] [--repetir]        # lê o DJEN (só funciona no Brasil)
 pauta servir
 """
 
 import argparse
 import sys
+import time
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from pauta import db, pessoas
+from pauta import convites, db, escritorio, pessoas
 from pauta.acesso import PAPEIS
 from pauta.config import config
+from pauta.erros import ErroPauta, Invalido
 
 
 def _banco(args: argparse.Namespace) -> Path:
@@ -33,10 +39,65 @@ def _demo(banco: Path) -> None:
         print(f"{nome:12} {papel:14} {gente[chave].pessoa_id}  {tokens[chave]}")
 
 
+def _convite(banco: Path, args: argparse.Namespace) -> int:
+    quem = getattr(args, "pessoa", None)
+    if args.comando == "comecar":
+        with db.leitura(banco) as con:
+            if any(p["papel"] == "socio" for p in pessoas.listar(con)):
+                raise Invalido("O escritório já tem sócio.", "Use: pauta convite --pessoa NOME")
+        oab = escritorio.ler_oab(args.oab)
+        quem = pessoas.criar_pessoa(banco, args.nome, "socio", args.email, oab)["id"]
+    cfg = config()
+    c = convites.convidar(banco, None, quem, escritorio=cfg.escritorio, url_publica=cfg.url_publica)
+    print(f"Convite de {c['nome']} (vale 7 dias, abra no navegador):\n\n{c['url']}\n")
+    return 0
+
+
+def _diario(banco: Path, args: argparse.Namespace) -> int:
+    from pauta import captura, diario
+
+    cfg = config()
+
+    def ler() -> int:
+        r = diario.coletar(banco, diario.Cnj(cfg.djen_url), args.desde, cfg.diario_tribunais)
+        print(
+            f"{datetime.now():%d/%m %H:%M} {r['novas']} novas, {r['repetidas']} repetidas, "
+            f"{r['lidos']} lidas em cadernos. Fontes: {', '.join(r['fontes'])}",
+            *r["falhas"],
+            sep="\n",
+            flush=True,
+        )
+        return 1 if r["falhas"] else 0
+
+    if not args.repetir:
+        return ler()
+    robo = captura.Robo(
+        banco,
+        diario.Cnj(cfg.djen_url),
+        cfg.diario_horas,
+        cfg.diario_tribunais,
+        lambda m: print(f"{datetime.now():%d/%m %H:%M} {m}", flush=True),
+    )
+    while True:
+        robo.passo(datetime.now(ZoneInfo(cfg.fuso)))
+        time.sleep(60)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pauta", description="Operação do Pauta")
     p.add_argument("--banco", help="caminho do banco (padrão: PAUTA_BANCO)")
     sub = p.add_subparsers(dest="comando", required=True)
+
+    comecar = sub.add_parser("comecar", help="cadastra o primeiro sócio e mostra o convite dele")
+    comecar.add_argument("--nome", required=True)
+    comecar.add_argument("--email")
+    comecar.add_argument("--oab")
+    convite = sub.add_parser("convite", help="convite novo para alguém da equipe")
+    convite.add_argument("--pessoa", required=True, help="nome, e-mail ou id")
+
+    ler = sub.add_parser("diario", help="busca as publicações no DJEN")
+    ler.add_argument("--desde", type=date.fromisoformat, help="AAAA-MM-DD")
+    ler.add_argument("--repetir", action="store_true", help="roda todo dia, em PAUTA_DIARIO_HORAS")
 
     sub.add_parser("migrar", help="cria ou atualiza o banco")
     sub.add_parser("equipe", help="lista a equipe")
@@ -64,6 +125,18 @@ def main(argv: list[str] | None = None) -> int:
     banco = _banco(args)
     db.migrar(banco)
 
+    if args.comando in ("comecar", "convite"):
+        try:
+            return _convite(banco, args)
+        except ErroPauta as erro:
+            print(erro.como_texto(), file=sys.stderr)
+            return 1
+    if args.comando == "diario":
+        try:
+            return _diario(banco, args)
+        except ErroPauta as erro:
+            print(erro.como_texto(), file=sys.stderr)
+            return 1
     if args.comando == "migrar":
         print(f"Banco pronto em {banco}.")
     elif args.comando == "equipe":

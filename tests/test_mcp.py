@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 
+import httpx
 import pytest
 import uvicorn
 from conftest import Escritorio
@@ -15,8 +16,11 @@ from fastmcp.exceptions import ToolError
 
 from pauta.config import Config
 from pauta.main import criar_app
+from pauta.servidor_mcp import SO_DE
 
 FERRAMENTAS = {
+    "montar_escritorio",
+    "diario",
     "importar",
     "triar",
     "contar_prazo",
@@ -79,7 +83,24 @@ def texto(resultado) -> str:
 async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["bruno"]) as cliente:
         nomes = {f.name for f in await cliente.list_tools()}
-        assert nomes == FERRAMENTAS
+        assert nomes == FERRAMENTAS - set(SO_DE)
+        # some da lista, e o serviço recusa mesmo assim
+        with pytest.raises(ToolError, match="sócio"):
+            await cliente.call_tool("montar_escritorio")
+    async with Client(url, auth=esc.tokens["ana"]) as ana:
+        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS
+        guia = texto(await ana.call_tool("montar_escritorio"))
+        assert "Como conduzir" in guia and "prazo.data_fatal" in guia
+        lista = [{"nome": "Maria Alves", "papel": "secretária"}]
+        r = texto(await ana.call_tool("montar_escritorio", {"equipe": lista}))
+        assert "Nada foi gravado" in r
+        r = texto(await ana.call_tool("montar_escritorio", {"equipe": lista, "confirmar": True}))
+        assert "/equipe/" in r and "pauta_" not in r  # o acesso não passa pela conversa
+        r = await ana.call_tool(
+            "importar",
+            {"acao": "trazer", "sistema": "print", "tabela": "Nome;CPF\nJoão da Silva;\n"},
+        )
+        assert "confira" in texto(r)
 
 
 async def test_conversa_do_advogado_e_da_socia(esc: Escritorio, url: str):
@@ -147,10 +168,10 @@ async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
 
 
 async def test_sem_token_ou_token_invalido(esc: Escritorio, url: str):
-    async with Client(url, auth="pauta_invalido") as intruso:
-        with pytest.raises(ToolError) as erro:
-            await intruso.call_tool("onde_estamos")
-    assert "Token inválido" in str(erro.value)
+    """Recusa na porta, com 401: é o que faz o aplicativo abrir a tela de login."""
+    for cabecalho in ({}, {"Authorization": "Bearer pauta_invalido"}):
+        r = httpx.post(url, json={}, headers=cabecalho)
+        assert r.status_code == 401 and "resource_metadata" in r.headers["www-authenticate"]
 
 
 async def test_tipos_e_equipe(esc: Escritorio, url: str):
@@ -187,14 +208,16 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
 
 async def test_mcp_enxuto(esc: Escritorio, url: str):
     """A lista de ferramentas entra em toda conversa: tem teto. E texto não vai duplicado."""
+    for quem, teto in (("bruno", 10_000), ("ana", 11_500)):
+        async with Client(url, auth=esc.tokens[quem]) as cliente:
+            # o que o modelo lê: nome, descrição e parâmetros
+            tamanho = sum(
+                len(json.dumps([f.name, f.description, f.input_schema], ensure_ascii=False))
+                for f in await cliente.list_tools()
+            )
+        assert tamanho < teto, f"{quem}: {tamanho} caracteres"
     async with Client(url, auth=esc.tokens["bruno"]) as bruno:
         ferramentas = await bruno.list_tools()
-        # o que o modelo lê: nome, descrição e parâmetros
-        tamanho = sum(
-            len(json.dumps([f.name, f.description, f.input_schema], ensure_ascii=False))
-            for f in ferramentas
-        )
-        assert tamanho < 10_500, f"{tamanho} caracteres"
         assert all(f.title for f in ferramentas)  # há IA que ignora ferramenta sem título
         r = await bruno.call_tool("onde_estamos")
         assert r.structured_content is None
@@ -206,6 +229,7 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "desde",
             "alertas",
             "dias",
+            "id_externo",
         }
         assert citadas <= FERRAMENTAS
 

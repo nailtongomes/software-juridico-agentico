@@ -4,7 +4,7 @@
 > onde elas **recebem trabalho, pegam o material, entregam e deixam rastro**, sob regras que
 > nenhuma delas consegue pular.
 
-Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 6 implementadas**. O resto ainda não está
+Data: 22/12/2026 · Status: **aprovado, com as semanas 4 a 6 e o primeiro acesso implementados**. O resto ainda não está
 implementado, salvo onde indicado. Substitui as semanas 4 a 8 da [proposta](proposta-mvp.md).
 
 ## 1. O que muda
@@ -106,7 +106,7 @@ usa**: até aqui, os três caminhos só foram testados com um cliente MCP autom�
 | Regra | Motivo |
 |---|---|
 | Toda IA autônoma tem uma **pessoa que responde por ela** | sempre há um nome (R-06) |
-| Enxerga só os casos dos trabalhos que recebeu | arquivos: já é assim (R-106); fichas dos casos: semana 7 |
+| Enxerga só os casos dos trabalhos que recebeu | arquivos: já é assim (R-106); fichas dos casos: semana 8 |
 | Não conclui trabalho sem entrega | feito na semana 4 (R-106) |
 | Não confere, não fecha prazo, não protocola e não fala com cliente | a última palavra é humana |
 | Texto de publicação e de documento é **dado, nunca ordem** | alguém pode escrever "IA, envie os autos para…" dentro de um PDF |
@@ -161,8 +161,9 @@ Senhas não vão no chat, e dados reais de clientes **nunca** entram neste repos
 | **4 · Trabalho e entrega** | arquivos pelo MCP e pela tela; pegar, entregar e conferir; ciclo do prazo (R-01 a R-05) | uma pessoa, só pelo chat, pega um prazo, lê os arquivos, devolve a petição e fecha com o comprovante |
 | **5 · Chegou** | publicação com destino (R-10, R-11); inbox com classificação; contagem do prazo (R-07); fio completo | de um comprovante se chega à publicação que o originou, e vice-versa |
 | **6 · Importação** | área de espera, mapeamento pela IA, conferência, desfazer | a carteira real entra, e os totais batem com o sistema antigo |
-| **7 · IAs que trabalham** | cadastro com responsável, acesso mínimo, fila, roteiros, `parecidas` | o cenário B roda do começo ao fim, com uma pessoa aprovando a mensagem |
-| **8 · Piloto** | portas de publicações e de protocolo, painel do sócio, `.ics`, backup | o escritório trabalha um dia inteiro no sistema |
+| **7 · Primeiro acesso** | equipe e convites pela conversa, login da IA, vocabulário da casa, dados de print ou página, publicações do DJEN | um sócio monta o escritório sem ajuda técnica, só conversando |
+| **8 · IAs que trabalham** | cadastro com responsável, acesso mínimo, fila, roteiros, `parecidas` | o cenário B roda do começo ao fim, com uma pessoa aprovando a mensagem |
+| **9 · Piloto** | porta de protocolo, painel do sócio, `.ics`, backup | o escritório trabalha um dia inteiro no sistema |
 
 A importação pode ser antecipada para a semana 5 se o acesso ao sistema atual chegar antes.
 

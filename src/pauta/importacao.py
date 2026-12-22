@@ -6,6 +6,7 @@ grava. Trazer o arquivo de novo atualiza em vez de duplicar, e serve de compara�
 dois sistemas convivem.
 """
 
+import io
 import json
 import re
 import sqlite3
@@ -30,6 +31,8 @@ MAX_DIFERENCAS = 40
 # a importação nunca troca o responsável nem muda a nota de lugar: isso é decisão, não dado
 SO_COMPARA = ("responsavel", "controlador", "quem", "dono", "caso", "processo", "cliente")
 ENCERRADO = ("cumprido", "dispensado", "perdido", "feito")
+TRANSCRITO = "transcrito-pela-ia.csv"
+MAX_TRANSCRITO = 60_000  # letras: além disso, a IA erra mais do que ajuda
 SEM_NUMERO = "Linha sem o número do processo"
 COMO_SEM_NUMERO = (
     "Complete na planilha e envie de novo: o que já entrou não duplica. Caso só de consultoria, "
@@ -208,6 +211,11 @@ class _Carga:
     def _valor(self, coluna: str, tipo: str, campo: str, bruto: str) -> Any:
         if campo == "numero":
             numero, confere = colunas.numero_do_processo(bruto)
+            if not confere and self.imp["arquivo"] == TRANSCRITO:
+                raise Fora(
+                    "Número de processo lido errado",
+                    "O dígito verificador não bate. Releia o original e traga de novo.",
+                )
             if not confere:
                 self._alertar("O número do processo tem um dígito que não confere")
             return numero
@@ -704,7 +712,12 @@ def _conferir(banco: Path, ator: Ator, importacao_id: str) -> None:
 
 
 def trazer(
-    banco: Path, ator: Ator, sistema: str, arquivo: documentos.Arquivo, assunto: str | None = None
+    banco: Path,
+    ator: Ator,
+    sistema: str,
+    arquivo: documentos.Arquivo,
+    assunto: str | None = None,
+    avisos: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Lê a planilha, propõe o mapa das colunas e ensaia. Nada entra no caderno."""
     _exigir_socio(ator)
@@ -751,7 +764,7 @@ def trazer(
                 json.dumps(nomes, ensure_ascii=False),
                 json.dumps(mapa, ensure_ascii=False),
                 json.dumps(ajustes, ensure_ascii=False),
-                json.dumps(tabela["avisos"], ensure_ascii=False),
+                json.dumps([*avisos, *tabela["avisos"]], ensure_ascii=False),
                 ator.pessoa_id,
                 agora(),
             ),
@@ -762,6 +775,24 @@ def trazer(
         )
     _conferir(banco, ator, importacao_id)
     return ver(banco, ator, importacao_id)
+
+
+def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str, Any]:
+    """O que a IA leu de um print, foto ou página. Passa pelas mesmas conferências (R-125)."""
+    if not (tabela or "").strip():
+        raise Invalido("Falta a tabela.", "Envie em `tabela`, em CSV, com o cabeçalho na 1ª linha.")
+    if len(tabela) > MAX_TRANSCRITO:
+        raise Invalido("É muito para transcrever.", "Peça o arquivo pelo link, ou envie em partes.")
+    return trazer(
+        banco,
+        ator,
+        sistema,
+        documentos.Arquivo(TRANSCRITO, io.BytesIO(tabela.encode())),
+        avisos=(
+            "Lido de imagem ou texto pela IA: confira números, nomes e datas com o original antes "
+            "de gravar.",
+        ),
+    )
 
 
 def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:

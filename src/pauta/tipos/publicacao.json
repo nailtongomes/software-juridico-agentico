@@ -34,6 +34,10 @@
       "type": "string",
       "description": "endereço da publicação"
     },
+    "achada_por": {
+      "type": "string",
+      "description": "como a busca do diário a encontrou (OAB, processo, padrão)"
+    },
     "destino": {
       "type": "string",
       "enum": [

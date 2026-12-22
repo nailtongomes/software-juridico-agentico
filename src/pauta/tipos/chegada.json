@@ -54,6 +54,11 @@
     "sugestao": {
       "type": "string",
       "description": "o que a IA do escritório sugeriu"
+    },
+    "id_externo": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "id no e-mail, agenda ou Drive de onde veio: evita repetir"
     }
   },
   "required": [

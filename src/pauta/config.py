@@ -17,6 +17,10 @@ class Config(BaseSettings):
     fuso: str = "America/Sao_Paulo"
     validade_view_horas: int = 24
     validade_envio_dias: int = 7
+    djen_url: str = "https://comunicaapi.pje.jus.br"
+    diario_horas: str = "07:00"  # horário de Brasília; aceita mais de um: 07:00,13:00
+    diario_tribunais: str = ""  # vazio: os da carteira; ex.: TJRN,TRT21; "nenhum" desliga cadernos
+    apps_ia: str = ""  # outros endereços de aplicativo de IA que podem pedir login (vírgulas)
 
     @property
     def pasta_arquivos(self) -> Path:

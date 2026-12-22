@@ -27,7 +27,7 @@ os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
 import uvicorn  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-from pauta import caderno, contexto, demonstracao, markdown, trabalho, views, web  # noqa: E402
+from pauta import caderno, contexto, demonstracao, escritorio, markdown, trabalho, views, web  # noqa: E402
 from pauta.config import Config  # noqa: E402
 from pauta.main import criar_app  # noqa: E402
 
@@ -95,7 +95,7 @@ def main() -> int:
         banco=tmp / "pauta.db",
         arquivos=tmp / "arquivos",
         escritorio="Lima & Costa Advogados",
-        url_publica="http://localhost",
+        url_publica="https://pauta.escritorio.example",
     )
     from pauta import db
 
@@ -324,6 +324,88 @@ def main() -> int:
             raise SystemExit("a importação não juntou a pasta em um caso")
         ctx.close()
 
+        # primeiro acesso: a sócia convida, a estagiária nova pega o código e liga a IA
+        maria = {"nome": "Maria Alves", "papel": "estagiário", "email": "maria@demo.adv.br"}
+        escritorio.montar_equipe(cfg.banco, gente["ana"], [maria], confirmar=True)
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
+        item = p.locator(".item", has_text="Maria Alves")
+        item.get_by_role("button", name="Preparar convite").click()
+        item.get_by_role("link", name="Enviar pelo WhatsApp").wait_for()
+        foto(p, "26-equipe", "Equipe: a sócia prepara o convite e envia pelo WhatsApp")
+        mensagem = item.locator("[data-copiar]").get_attribute("data-copiar")
+        ctx.close()
+        ctx, p = nova_pagina()
+        p.goto(base + "/convite/" + mensagem.split("/convite/")[1])
+        p.get_by_role("button", name="Mostrar o meu código").click()
+        p.get_by_role("button", name="Mostrar outro código").wait_for()
+        foto(p, "27-convite", "Convite: passo a passo para ligar a IA, sem senha", True)
+        codigo = p.locator("#codigo").inner_text()
+        volta = "https://claude.ai/api/mcp/auth_callback"
+        app = p.request.post(
+            base + "/register",
+            data={"redirect_uris": [volta], "token_endpoint_auth_method": "none"},
+        ).json()
+        pedido = p.request.get(
+            base + "/authorize",
+            params={
+                "client_id": app["client_id"],
+                "redirect_uri": volta,
+                "response_type": "code",
+                "code_challenge": "x" * 43,
+                "code_challenge_method": "S256",
+                "state": "s",
+            },
+            max_redirects=0,
+        ).headers["location"]
+        p.goto(base + "/entrar/" + pedido.rsplit("/", 1)[1])
+        p.fill("[name=codigo]", codigo)
+        foto(p, "28-conectar", "A IA pede acesso, a pessoa digita o código e pronto", True)
+        destinos = []
+
+        def sem_sair_daqui(rota) -> None:
+            """Lê para onde o login manda, sem visitar o site: rota não pega redirecionamento."""
+            destinos.append(rota.fetch(max_redirects=0).headers.get("location", ""))
+            rota.fulfill(body="de volta ao Claude")
+
+        ctx.route("**/entrar/**", sem_sair_daqui)
+        p.get_by_role("button", name="Conectar").click()
+        p.get_by_text("de volta ao Claude").wait_for()
+        foi_para = destinos[0]
+        if not (foi_para.startswith(volta) and "code=" in foi_para and "state=s" in foi_para):
+            raise SystemExit("o login não voltou ao aplicativo com o código")
+        ctx.close()
+
+        # plano B do diário: o CNJ é simulado; a página é a de verdade
+        with db.transacao(cfg.banco) as con:
+            con.execute("UPDATE pessoa SET oab = NULL WHERE id != ?", (gente["ana"].pessoa_id,))
+            con.execute("UPDATE pessoa SET oab = 'RN 1' WHERE id = ?", (gente["ana"].pessoa_id,))
+        ctx, p = nova_pagina()
+        ctx.route("https://comunicaapi.pje.jus.br/**", lambda r: r.abort())
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "diario")["caminho"])
+        p.get_by_role("button", name="Buscar agora").click()
+        p.get_by_text("O navegador não deixou").wait_for()
+        foto(
+            p, "29-diario-plano-b", "Diário: o navegador busca quando o servidor não alcança", True
+        )
+        achada = {
+            "id": 1,
+            "data_disponibilizacao": time.strftime("%Y-%m-%d"),
+            "siglaTribunal": "TJRN",
+            "texto": "Intimação de teste do plano B.",
+        }
+        resposta = {"status": "success", "count": 1, "items": [achada]}
+        ctx.unroute("https://comunicaapi.pje.jus.br/**")
+        ctx.route(
+            "https://comunicaapi.pje.jus.br/**",
+            lambda r: r.fulfill(json=resposta, headers={"Access-Control-Allow-Origin": "*"}),
+        )
+        p.get_by_role("button", name="Tentar de novo").click()
+        p.get_by_text("Tudo lido até hoje").wait_for()
+        if "1 publicação nova" not in p.locator("#andamento").inner_text():
+            raise SystemExit("o navegador não entregou a publicação")
+        ctx.close()
+
         conversa = tmp / "conversa.html"
         conversa.write_text(
             pagina_conversa(
@@ -413,6 +495,24 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             "#",
             trazida["id"],
             voltar="../index.html",
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
+    (site / "demo" / "equipe.html").write_text(
+        web.renderizar_equipe(
+            demo_db, g["ana"], cfg.escritorio, "#", estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
+    (site / "demo" / "convite.html").write_text(
+        web.renderizar_convite(
+            g["bruno"],
+            cfg.escritorio,
+            "#",
+            f"{cfg.url_publica}/mcp",
+            por="Ana Lima",
             estatico="../estatico",
             demo=True,
         ),
@@ -516,7 +616,9 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
-<a href="demo/envio.html">Envio de documentos pelo cliente</a></div>
+<a href="demo/envio.html">Envio de documentos pelo cliente</a>
+<a href="demo/equipe.html">Equipe e convites</a>
+<a href="demo/convite.html">Convite: ligar a IA</a></div>
 <h2>Telas</h2>
 <div class="grade">{cartoes}</div>
 <p class="pe">As fotos são tiradas por <code>scripts/telas.py</code> num iPhone 13 emulado.</p>

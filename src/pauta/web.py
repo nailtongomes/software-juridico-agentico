@@ -13,13 +13,35 @@ from typing import Any, Literal
 
 import anyio
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 
-from pauta import agenda, chegou, conexao, documentos, importacao, planilha, trabalho, views
+from pauta import (
+    agenda,
+    captura,
+    chegou,
+    conexao,
+    convites,
+    db,
+    diario,
+    documentos,
+    escritorio,
+    importacao,
+    oauth,
+    planilha,
+    trabalho,
+    views,
+)
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado
@@ -247,6 +269,89 @@ def renderizar_importacao(
     )
 
 
+def renderizar_convite(
+    ator: Ator,
+    escritorio_nome: str,
+    base: str,
+    endereco: str,
+    por: str = "",
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("convite.html").render(
+        nome=ator.nome.split()[0],
+        papel=escritorio.PAPEIS[ator.papel],
+        leitura=ator.escopo == "leitura",
+        por=por,
+        escritorio=escritorio_nome,
+        endereco=endereco,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_entrar(escritorio_nome: str, app: str, erro: str = "", estatico="/estatico") -> str:
+    return telas.get_template("entrar.html").render(
+        escritorio=escritorio_nome, app=app, erro=erro, estatico=estatico
+    )
+
+
+def renderizar_equipe(
+    banco: Path,
+    ator: Ator,
+    escritorio_nome: str,
+    base: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    gente = convites.equipe(banco, ator)
+    for p in gente:
+        p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
+    fora = [p for p in gente if not p["apps"]]
+    resumo = "Todos já conectaram a IA."
+    if fora:
+        quantos = "Falta 1 pessoa" if len(fora) == 1 else f"Faltam {len(fora)} pessoas"
+        resumo = f"{quantos} conectar a IA. Prepare o convite e envie: ele é pessoal."
+    return telas.get_template("equipe.html").render(
+        equipe=sorted(gente, key=lambda p: bool(p["apps"])),
+        papeis=escritorio.PAPEIS,
+        resumo=resumo,
+        escritorio=escritorio_nome,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_diario(
+    banco: Path,
+    ator: Ator,
+    cfg: Config,
+    base: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    diario.exigir_papel(ator)
+    with db.leitura(banco) as con:
+        faltam = captura.janelas(con)
+    dias = [j for j in faltam if j["tipo"] == "dia"]
+    resumo = "Está tudo lido até hoje."
+    if dias:
+        resumo = f"Falta ler desde {_dia_curto(min(j['de'] for j in dias))}."
+    elif faltam:
+        resumo = "O dia a dia está em ordem. Falta o histórico dos últimos anos."
+    return telas.get_template("diario.html").render(
+        janelas=faltam,
+        resumo=resumo,
+        cnj=cfg.djen_url.rstrip("/"),
+        escritorio=cfg.escritorio,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_envio(
     parametros: dict[str, Any],
     quem_pediu: str,
@@ -334,6 +439,18 @@ class Engano(BaseModel):
     id: str
 
 
+class JanelaLida(BaseModel):
+    oab: str
+    de: str
+    ate: str
+    itens: list[dict[str, Any]]
+    total: int
+
+
+class Pessoa(BaseModel):
+    id: str
+
+
 class Visto(BaseModel):
     ate: int
 
@@ -347,6 +464,8 @@ class Reorganizar(BaseModel):
 PESSOAL = ("caixa", "chegou", "importacao")
 DA_AGENDA = ("agenda", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+# telas que dão acesso não abrem dentro de outro site
+DE_ACESSO = {**SEM_CACHE, "Content-Security-Policy": "frame-ancestors 'none'"}
 
 
 def _abas(token: str) -> dict[str, str]:
@@ -685,6 +804,124 @@ def rotas_web(cfg: Config) -> APIRouter:
             cfg.escritorio, resultado["mensagem"], [a.nome for a in arquivos]
         )
         return HTMLResponse(html, headers=SEM_CACHE)
+
+    # ---- primeiro acesso: convite, login da IA e equipe
+
+    @r.get("/convite/{token}", response_class=HTMLResponse)
+    def ver_convite(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, params = views.abrir(banco(request), token, "convite")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        html = renderizar_convite(
+            ator,
+            cfg.escritorio,
+            f"/convite/{token}",
+            f"{cfg.url_publica.rstrip('/')}/mcp",
+            params.get("por", ""),
+        )
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    # só o toque no botão cria o código: a prévia do WhatsApp abre o link sozinha
+    @r.post("/convite/{token}/codigo")
+    def codigo_do_convite(request: Request, token: str) -> JSONResponse:
+        codigo = convites.novo_codigo(banco(request), token)
+        return JSONResponse({"codigo": codigo}, headers=SEM_CACHE)
+
+    @r.post("/convite/{token}/token")
+    def token_do_convite(request: Request, token: str) -> JSONResponse:
+        novo = convites.token_direto(banco(request), token)
+        return JSONResponse({"token": novo}, headers=SEM_CACHE)
+
+    @r.get("/entrar/{pedido}", response_class=HTMLResponse)
+    def ver_entrada(request: Request, pedido: str) -> HTMLResponse:
+        try:
+            app = oauth.quem_pede(banco(request), pedido)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(renderizar_entrar(cfg.escritorio, app), headers=DE_ACESSO)
+
+    @r.post("/entrar/{pedido}", response_class=HTMLResponse)
+    async def entrar(request: Request, pedido: str) -> Response:
+        codigo = str((await request.form(max_files=0, max_fields=5)).get("codigo") or "")
+        try:
+            app = oauth.quem_pede(banco(request), pedido)
+            try:
+                volta = oauth.aprovar(banco(request), pedido, codigo)
+            except Invalido as erro:
+                html = renderizar_entrar(
+                    cfg.escritorio, app, f"{erro.mensagem} {erro.proximo_passo}"
+                )
+                return HTMLResponse(html, status_code=422, headers=DE_ACESSO)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return RedirectResponse(volta, status_code=303, headers=SEM_CACHE)
+
+    @r.get("/diario/{token}", response_class=HTMLResponse)
+    def ver_diario(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "diario")
+            html = renderizar_diario(banco(request), ator, cfg, f"/diario/{token}")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/diario/{token}/janelas")
+    def janelas_do_diario(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        diario.exigir_papel(ator)
+        with db.leitura(banco(request)) as con:
+            return JSONResponse({"janelas": captura.janelas(con)}, headers=SEM_CACHE)
+
+    @r.get("/diario/{token}/coletor.py")
+    def coletor(request: Request, token: str) -> PlainTextResponse:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        diario.exigir_papel(ator)
+        url = f"{cfg.url_publica.rstrip('/')}/diario/{token}"
+        return PlainTextResponse(captura.script(url), headers=SEM_CACHE)
+
+    @r.post("/diario/{token}/entregar")
+    async def entregar_diario(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        partes, tamanho = [], 0
+        async for parte in request.stream():
+            tamanho += len(parte)
+            if tamanho > documentos.MAX_ARQUIVO:
+                raise Invalido("São publicações demais de uma vez.", "Divida o período.")
+            partes.append(parte)
+        try:
+            j = JanelaLida.model_validate_json(b"".join(partes))
+        except ValueError:
+            raise Invalido("Não entendi o que chegou.", "Baixe o coletor de novo.") from None
+        return await anyio.to_thread.run_sync(
+            partial(captura.receber, banco(request), ator, **j.model_dump())
+        )
+
+    @r.get("/equipe/{token}", response_class=HTMLResponse)
+    def ver_equipe(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "equipe")
+            html = renderizar_equipe(banco(request), ator, cfg.escritorio, f"/equipe/{token}")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.post("/equipe/{token}/convidar")
+    def convidar(request: Request, token: str, corpo: Pessoa) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        c = convites.convidar(
+            banco(request),
+            ator,
+            corpo.id,
+            escritorio=cfg.escritorio,
+            url_publica=cfg.url_publica,
+        )
+        return JSONResponse(c, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/tirar")
+    def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        return convites.tirar_acesso(banco(request), ator, corpo.id)
 
     return r
 

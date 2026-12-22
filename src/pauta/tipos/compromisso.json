@@ -55,6 +55,11 @@
       "type": "string",
       "x-ref": "*",
       "description": "publicação ou avulso que gerou isto"
+    },
+    "id_externo": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "id no e-mail, agenda ou Drive de onde veio: evita repetir"
     }
   },
   "required": [

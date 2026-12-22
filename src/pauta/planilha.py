@@ -10,13 +10,14 @@ import io
 import json
 import sys
 from datetime import date, datetime, time
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 from pauta.erros import Invalido
 from pauta.leitura import decodificar, isolado, limitar
 
-EXTENSOES = (".csv", ".txt", ".xlsx")
+EXTENSOES = (".csv", ".txt", ".xlsx", ".html", ".htm")
 MAX_LINHAS = 5_000  # por arquivo: a gravação cabe em uma transação curta
 MAX_COLUNAS = 80
 MAX_CELULA = 4_000
@@ -33,7 +34,8 @@ def ler(caminho: Path) -> dict[str, Any]:
         )
     if extensao not in EXTENSOES:
         raise Invalido(
-            "Para importar, preciso de uma planilha.", "Exporte em Excel (.xlsx) ou CSV."
+            "Para importar, preciso de uma planilha ou de uma página salva.",
+            "Exporte em Excel (.xlsx) ou CSV, ou salve a página do site em .html.",
         )
     return isolado(
         "pauta.planilha",
@@ -103,6 +105,82 @@ def _do_excel(caminho: str) -> tuple[list[list[str]], list[str]]:
     return linhas, avisos
 
 
+class _Tabelas(HTMLParser):
+    """Todas as tabelas da página, inclusive as de dentro de outras (comum em sites de tribunal)."""
+
+    MUDO = ("script", "style", "noscript", "template", "select")
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.prontas: list[list[list[str]]] = []
+        self.abertas: list[dict[str, Any]] = []
+        self.mudo = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.MUDO:
+            self.mudo += 1
+        elif tag == "table":
+            self.abertas.append({"linhas": [], "celula": None})
+        elif not self.abertas:
+            return
+        elif tag == "tr":
+            self._fechar()
+            self.abertas[-1]["linhas"].append([])
+        elif tag in ("td", "th"):
+            self._fechar()
+            pedida = dict(attrs).get("colspan") or ""
+            largura = min(int(pedida), MAX_COLUNAS) if pedida.isdecimal() else 1
+            self.abertas[-1].update(celula=[], vazias=largura - 1)
+        elif tag in ("br", "p", "div", "li"):
+            self.handle_data(" ")
+
+    def _fechar(self) -> None:
+        t = self.abertas[-1]
+        if t["celula"] is not None:
+            if not t["linhas"]:
+                t["linhas"].append([])
+            texto = _texto(" ".join("".join(t["celula"]).split()))
+            t["linhas"][-1] += [texto, *[""] * max(0, t["vazias"])]
+            t["celula"] = None
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.MUDO:
+            self.mudo = max(0, self.mudo - 1)
+        elif not self.abertas:
+            return
+        elif tag in ("td", "th", "tr"):
+            self._fechar()
+        elif tag == "table":
+            self._fechar()
+            self.prontas.append(self.abertas.pop()["linhas"])
+
+    def handle_data(self, data: str) -> None:
+        # a célula de fora não repete o texto da tabela de dentro
+        if self.abertas and not self.mudo and self.abertas[-1]["celula"] is not None:
+            self.abertas[-1]["celula"].append(data)
+
+
+def _da_pagina(caminho: str) -> dict[str, Any]:
+    leitor = _Tabelas()
+    leitor.feed(decodificar(Path(caminho).read_bytes()))
+    leitor.close()
+
+    def tamanho(t: list[list[str]]) -> int:  # moldura de layout tem uma coluna só
+        return sum(1 for x in t if sum(1 for v in x if v) > 1)
+
+    maior = max(leitor.prontas, key=tamanho, default=[])
+    if tamanho(maior) < 2:
+        return {
+            "erro": "Não achei uma tabela nesta página. Mande um print ou o conteúdo dela na "
+            "conversa com a sua IA: ela transcreve e traz para cá."
+        }
+    aviso = (
+        "Li só o que a página mostrava. Se a lista tem outras páginas, salve e envie cada uma: o "
+        "que já entrou não duplica."
+    )
+    return _tabela(maior, [aviso])
+
+
 def _tabela(linhas: list[list[str]], avisos: list[str]) -> dict[str, Any]:
     cheias = [sum(1 for v in x if v) for x in linhas[:20]]
     if not cheias or max(cheias) < 1:
@@ -138,6 +216,8 @@ def _tabela(linhas: list[list[str]], avisos: list[str]) -> dict[str, Any]:
 def _principal(caminho: str) -> dict[str, Any]:
     if caminho.lower().endswith(".xlsx"):
         return _tabela(*_do_excel(caminho))
+    if caminho.lower().endswith((".html", ".htm")):
+        return _da_pagina(caminho)
     return _tabela(_do_csv(caminho), [])
 
 

@@ -181,3 +181,47 @@ recusado com a explicação de como salvar em .xlsx.
 
 **D-40 · Nota nova não apaga a entrada antiga no índice de busca.** Apagar varria o índice inteiro a cada
 nota: a carga de 5 mil processos levava 10 s com o banco travado.
+
+## Semana 7
+
+**D-41 · OAuth 2.1 no próprio Pauta, sem senha.** Claude e ChatGPT conectam por login, não por token
+colado em cabeçalho. O protocolo é do SDK do MCP; o Pauta guarda aplicativos, códigos e tokens (como
+sha256) e usa o código do convite no lugar da senha. Acesso de 8 horas, renovado sozinho; 90 dias sem
+uso pedem nova conexão. Token de renovação antigo reapresentado depois de 2 minutos derruba a conexão.
+Token criado à mão continua valendo, para programas sem login. Revê a D-12.
+
+**D-42 · Cada um carrega só as ferramentas que pode usar.** `importar` e `montar_escritorio` somem da
+lista de quem não é sócio. É economia de contexto, não proteção: o serviço recusa do mesmo jeito. Tetos
+da lista: 10 mil caracteres para a equipe e 11,5 mil para o sócio (revê a D-34).
+
+**D-43 · O roteiro de montagem vem na resposta, não nas instruções.** `montar_escritorio` sem parâmetros
+devolve o que falta e como conduzir a conversa. Só pesa em quem está montando.
+
+**D-44 · Página salva é lida sem IA.** O leitor de .html acha a maior tabela, inclusive dentro de outra.
+Sem tabela, a saída é a IA transcrever o print (R-125).
+
+**D-45 · O coletor precisa estar no Brasil.** O CNJ recusa endereços de fora (403 do CloudFront,
+conferido em 22/12/2026). Por isso o serviço `diario` do compose tem de rodar numa VPS brasileira. Não
+contornamos a restrição.
+
+**D-46 · Caderno lido em fluxo, em processo separado, e descartado.** Medido com 60 mil comunicações
+inventadas: 16 s e 70 MB de memória. O caderno não é guardado: fica só o que é do escritório.
+
+**D-47 · RE2 para as buscas do escritório (BSD).** Tempo linear: um padrão ruim não trava a leitura do
+dia. O preço é não ter lookahead nem referência.
+
+**D-48 · Formato do DJEN confirmado por código, não pela API.** Daqui o CNJ não responde. Os campos vêm do
+que o Datalake e o rpa-worker já leem; a resposta do caderno (`url` do zip) ainda precisa ser conferida
+de uma máquina no Brasil, com `pauta diario`.
+
+**D-49 · A leitura é dividida em janelas, e tanto faz quem lê.** Uma janela é uma OAB e um período. O
+robô, o script `coletor.py` e o navegador da pessoa consomem a mesma lista e entregam no mesmo lugar.
+Interrompido no meio, qualquer um continua de onde parou.
+
+**D-50 · O coletor local usa só a biblioteca padrão do Python.** É um arquivo curto, para a IA ler e
+explicar antes de rodar. Fala com o CNJ e com o Pauta, não lê nem grava nada no computador. O endereço
+pessoal dentro dele vale 90 dias e só serve para o diário.
+
+**D-51 · Navegador: com caminho manual.** Não sabemos se o CNJ deixa outra página consultar a API dele
+(CORS); daqui não dá para conferir. Se não deixar, a página ensina a abrir a lista, salvar e enviar.
+O caderno inteiro do tribunal só é lido pelo servidor.

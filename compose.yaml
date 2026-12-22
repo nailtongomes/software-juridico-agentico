@@ -10,5 +10,17 @@ services:
       - "127.0.0.1:8000:8000"  # exponha pelo Caddy ou Cloudflare Tunnel, com HTTPS
     restart: unless-stopped
 
+  diario:  # lê o DJEN todo dia; o CNJ só atende endereços do Brasil
+    build: .
+    command: ["/app/.venv/bin/pauta", "diario", "--repetir"]
+    env_file: .env
+    environment:
+      PAUTA_BANCO: /dados/pauta.db
+    volumes:
+      - dados:/dados
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
 volumes:
   dados:
