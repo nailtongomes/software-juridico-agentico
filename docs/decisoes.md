@@ -282,3 +282,22 @@ legíveis apenas por ele.
 
 **D-66 · Demonstração sem disco.** O plano grátis do Render apaga tudo quando dorme, o que aqui é vantagem: ela
 se limpa sozinha.
+
+**D-67 · Scripts sem sandbox no servidor, por enquanto.** O CNJ recusa endereços de fora do Brasil e isolar código
+custa memória e manutenção num servidor pequeno. No computador da pessoa os dois problemas somem. O limite:
+nada roda sozinho de madrugada. Quando um script da casa precisar disso, o caminho é um contêiner à parte
+(rotina de nível 3), que baixa e entrega pelo mesmo link de hoje.
+
+**D-68 · Recomendados ficam como o autor os escreveu.** Estão em `src/pauta/recomendados`, fora do `ruff`, para
+receber versões novas sem conflito. Melhoria da casa vira versão no banco, e a tela avisa quando o recomendado
+mudou depois do ajuste.
+
+**D-69 · Duas ferramentas no MCP, no mesmo limite.** `scripts` e `arrumar` explicam-se na resposta, e não na
+descrição. Para caber, saíram das outras o que se repetia (formato de data, “id”). Ajustar um script por
+`trocas` e um cadastro por regra (`"trabalho" → "Trabalhista"`) evita que a IA reescreva tudo e gaste mais.
+
+**D-70 · Juntar é arquivar e apontar, com o ensaio igual ao real.** O ensaio roda o mesmo código numa cópia em
+memória. Desfazer volta campo a campo e respeita o que alguém mudou depois.
+
+**D-71 · Publicação achada por script tem código próprio.** Se um script errar data ou texto, a leitura oficial do
+diário ainda traz a certa. O preço é, no pior caso, uma repetida; perder uma publicação custa mais.

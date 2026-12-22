@@ -159,6 +159,10 @@ ao_falhar: andon
 O que exige login de advogado ou certificado **não** roda como rotina do núcleo: vai para uma
 extensão de serviço na porta certa (seção 12), seja o Alfred, o Datalake ou uma captura própria.
 
+**O que já existe do nível 3:** a biblioteca de scripts (R-151 a R-157). A IA cria ou ajusta, o script roda no
+computador da pessoa e um sócio aprova na tela. O sandbox no servidor vem quando algum precisar rodar sozinho
+(D-67).
+
 O nível 3 reaproveita o modelo do Datalake: o script tem `reconhece()`/`extrai()`, exemplos
 fixos como testes e proposta com aprovação.
 

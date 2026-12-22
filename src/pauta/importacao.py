@@ -12,8 +12,7 @@ import re
 import sqlite3
 import tempfile
 from collections import Counter
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -663,20 +662,6 @@ def _linhas(con: sqlite3.Connection, importacao_id: str) -> list[tuple[int, list
     ]
 
 
-@contextmanager
-def _copia(banco: Path) -> Iterator[sqlite3.Connection]:
-    """Cópia do banco em memória: o ensaio grava à vontade e ninguém espera por ele."""
-    copia = sqlite3.connect(":memory:", isolation_level=None)
-    try:
-        with db.leitura(banco) as con:
-            con.backup(copia)
-        copia.row_factory = sqlite3.Row
-        copia.execute("BEGIN")
-        yield copia
-    finally:
-        copia.close()
-
-
 def _faltam(imp: sqlite3.Row) -> list[str]:
     """O que impede qualquer linha de entrar."""
     tem = set(json.loads(imp["mapa"]).values())
@@ -691,7 +676,7 @@ def _faltam(imp: sqlite3.Row) -> list[str]:
 
 
 def _conferir(banco: Path, ator: Ator, importacao_id: str) -> None:
-    with _copia(banco) as copia:
+    with db.copia_em_memoria(banco) as copia:
         imp = _ler(copia, importacao_id, "espera")
         faltam = _faltam(imp)
         resultado = (

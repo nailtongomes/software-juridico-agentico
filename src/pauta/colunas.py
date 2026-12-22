@@ -252,7 +252,7 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
 # ---------------------------------------------------------------- limpeza dos valores
 
 _ARREDONDADO = re.compile(r"^\d[.,]\d+e\+?\d+$", re.IGNORECASE)
-_CNJ = re.compile(r"(?<!\d)\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}(?!\d)")
+CNJ = re.compile(r"(?<!\d)\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}(?!\d)")
 _ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?")
 _BR = re.compile(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?!\d)(?:\D+(\d{1,2})[:h](\d{2}))?")
 
@@ -272,7 +272,7 @@ def numero_do_processo(texto: str) -> tuple[str, bool]:
             "O Excel arredondou o número do processo",
             "No sistema antigo, exporte em CSV, ou formate a coluna como texto antes de colar.",
         )
-    achado = _CNJ.search(texto)
+    achado = CNJ.search(texto)
     d = digitos(achado.group()) if achado else ""
     if not d and texto.isdigit() and 17 <= len(texto) < 20 and cnj_confere(texto.zfill(20)):
         d = texto.zfill(20)  # a planilha comeu os zeros da esquerda

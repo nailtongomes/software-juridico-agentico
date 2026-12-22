@@ -129,7 +129,8 @@ fica preso.
 Detalhes em [`extensibilidade.md`](extensibilidade.md).
 
 **R-70 · Extensão é declarativa.** Campos, tipos, workflows, quadros, relatórios, automações,
-rotinas e views são definições validadas por schema. Código só roda no sandbox (rotina de nível 3).
+rotinas e views são definições validadas por schema. Código não roda no servidor do Pauta: roda no
+computador da pessoa (R-151) ou, no futuro, em sandbox (rotina de nível 3).
 
 **R-71 · Ciclo da extensão.** As etapas são rascunho → ensaio → experimento pessoal →
 proposta → ativa → aposentada. Nada chega ao escritório sem ensaio e sem aprovação do guardião.
@@ -518,3 +519,31 @@ disso a variável não faz mais nada.
 
 **R-150 · Demonstração nunca toca em dados reais.** Usa um banco temporário, que começa do zero a cada início,
 e ignora o configurado. Não aceita arquivos nem consulta o CNJ, e avisa para não escrever dado de cliente.
+
+## Scripts e arrumação
+
+**R-151 · Script roda no computador da pessoa.** O servidor guarda, versiona, entrega e recebe o resultado.
+Nunca executa. Quem roda é a IA da pessoa, depois de dizer o que o script faz e ouvir o ok.
+
+**R-152 · Versão nova começa só para quem fez.** Vale para o escritório depois de rodar ao menos uma vez sem
+falha e de um sócio aprovar **na tela**: não há como aprovar pela conversa. O sócio volta para uma versão
+anterior ou para a recomendada quando quiser.
+
+**R-153 · Código sem senha e sem dado de cliente.** Senha, chave, CPF, CNPJ, número de processo e link do
+Pauta são recusados. O sócio vê, em português, o que o código acessa, grava e executa. É uma leitura
+automática: ajuda a decidir, não garante que o código é seguro.
+
+**R-154 · O que o script traz obedece às mesmas regras.** Publicação vai para “Chegou”, espera destino e não
+conta como diário lido (R-127). DataJud preenche campo vazio e renova o que veio dele; nunca troca o que
+uma pessoa escreveu, só avisa. Tabela vira importação para o sócio conferir. Correção em nota e junção de
+repetidos esperam o ok. O que não for entendido é dito.
+
+**R-155 · Só se junta o que é mesmo igual.** Mesmo tipo, sem CPF ou CNPJ diferentes, sem caso sigiloso; caso, só
+do mesmo cliente; processo, só do mesmo número e do mesmo caso. Nada se perde: o que era diferente vai para as
+observações, o repetido fica arquivado e tudo pode ser desfeito. Nome igual sozinho nunca junta nada.
+
+**R-156 · Correção em lote é só de cadastro.** Prazo, tarefa, responsável, sigilo e quem vê ficam de fora. O
+ensaio mostra cada mudança; se algo mudou até o ok, ensaia-se de novo.
+
+**R-157 · Dado para script é o que a pessoa já vê, menos o sigiloso.** Sem nota particular e sem o texto livre das
+notas. O link é pessoal, vale 24 horas, só baixa e entrega: não aprova nem abre as telas.

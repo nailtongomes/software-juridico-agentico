@@ -55,6 +55,7 @@ pythonpath = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["src/pauta/recomendados"]  # cópias fiéis de scripts que também vivem fora daqui
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

@@ -38,6 +38,8 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
 | **Cópia de segurança conferida**, volta da cópia e exportação completa (R-146, R-147) | |
+| **Scripts que a IA cria e melhora**: coletores recomendados (DataJud, DJEN) e os da casa, com versão, teste e aprovação do sócio (R-151 a R-154, R-157) | |
+| **Arrumação do cadastro**: acha repetidos, junta, padroniza em lote e desfaz (R-155, R-156) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
 ### Como fica no dia a dia
@@ -62,6 +64,9 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
+| "Atualiza os processos pelo CNJ" | `scripts(acao="rodar", nome="datajud")` | roda no computador da pessoa e completa vara, classe e último andamento |
+| "Todo mês eu confiro isto na mão" | `scripts(acao="salvar", ...)` | a IA cria um script; depois de testado, um sócio aprova para todos |
+| "Arruma os cadastros repetidos" | `arrumar` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
 | "Quero a agenda no meu celular" | `gerar_view(modelo="calendario")` | página para assinar no iPhone, no Google ou no Outlook |
 | "Pode protocolar" | `protocolar` | com um executor ligado: mostra o que vai e, com o seu ok, manda |
@@ -100,6 +105,13 @@ uv run pauta servir
 
 O MCP fica em `http://localhost:8000/mcp`, a API em `/v1` (documentação em `/docs`) e o guia
 da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com `PAUTA_BANCO`).
+
+## Incluir um script seu
+
+Três jeitos: peça à IA (**"guarda este script no Pauta"**), use **Cadastros repetidos e scripts** no painel, ou, para
+que ele venha com o programa, ponha o arquivo em `src/pauta/recomendados/` com uma entrada no
+`catalogo.json`. O script escreve um JSON por linha; os formatos aceitos estão em `src/pauta/coleta.py`
+(`FORMATO`). Scripts rodam no computador da pessoa, nunca no servidor.
 
 ## Começar um escritório de verdade
 

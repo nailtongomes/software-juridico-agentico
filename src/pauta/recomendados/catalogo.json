@@ -1,0 +1,23 @@
+[
+  {
+    "nome": "datajud",
+    "para_que": "Completa os processos da carteira com classe, assunto, órgão e último andamento, pela API pública do CNJ",
+    "dados": ["processo"],
+    "rodar": "--arquivo processo.json",
+    "cuidado": "Não traz nome das partes nem processo em segredo de justiça. Andamento do DataJud atrasa: não serve para contar prazo. O CNJ leva uns 30 segundos por processo: carteira grande roda em segundo plano, e dá para entregar em partes."
+  },
+  {
+    "nome": "djen",
+    "para_que": "Busca publicações por processo, OAB, nome de parte ou advogado e texto",
+    "dados": ["processo"],
+    "rodar": "--arquivo processo.json --desde AAAA-MM-DD",
+    "cuidado": "O CNJ só atende quem está no Brasil. A leitura de todo dia pela OAB é da ferramenta diario, não deste script."
+  },
+  {
+    "nome": "djen_caderno",
+    "para_que": "Baixa o diário inteiro de um tribunal e procura nomes e termos, quantas vezes quiser, sem consultar de novo",
+    "dados": [],
+    "rodar": "TJRN AAAA-MM-DD --termo \"empresa exemplo\"",
+    "cuidado": "O CNJ só atende quem está no Brasil. Um caderno grande passa de 100 MB."
+  }
+]

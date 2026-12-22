@@ -28,9 +28,11 @@ from starlette.datastructures import UploadFile
 
 from pauta import (
     agenda,
+    arrumacao,
     calendario,
     captura,
     chegou,
+    coleta,
     conexao,
     convites,
     db,
@@ -39,10 +41,12 @@ from pauta import (
     escritorio,
     ias,
     importacao,
+    markdown,
     oauth,
     painel,
     planilha,
     protocolos,
+    scripts,
     trabalho,
     views,
     vitrine,
@@ -324,6 +328,7 @@ def renderizar_painel(
     estatico: str = "/estatico",
     demo: bool = False,
     base_trabalho: str | None = None,
+    arrumar: str | None = None,
 ) -> str:
     d = painel.ver(banco, ator)
     n = sum(len(g["itens"]) for g in d["atencao"])
@@ -336,6 +341,7 @@ def renderizar_painel(
         escritorio=escritorio,
         abas=abas,
         aba="painel",
+        arrumar=arrumar,
         base_trabalho=base_trabalho or f"{base}/trabalho",
         estatico=estatico,
         demo=demo,
@@ -411,6 +417,35 @@ def renderizar_diario(
         resumo=resumo,
         cnj=cfg.djen_url.rstrip("/"),
         escritorio=cfg.escritorio,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_arrumar(
+    banco: Path,
+    ator: Ator,
+    escritorio_nome: str,
+    base: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    d = arrumacao.ver(banco, ator)
+    s = scripts.listar(banco, ator)
+    espera = [a for a in d["arrumacoes"] if a["situacao"] == "espera"]
+    n = len(espera) + d["total_repetidos"] + len(s["esperam"])
+    return telas.get_template("arrumar.html").render(
+        d=d,
+        s=s,
+        espera=espera,
+        feitas=[a for a in d["arrumacoes"] if a["situacao"] == "feita"],
+        resumo={0: "Está tudo em ordem.", 1: "Uma coisa espera você."}.get(
+            n, f"{n} coisas esperam você."
+        ),
+        socio=ator.papel == "socio",
+        dia_curto=_dia_curto,
+        escritorio=escritorio_nome,
         base_acoes=base,
         estatico=estatico,
         demo=demo,
@@ -512,6 +547,17 @@ class JanelaLida(BaseModel):
     total: int
 
 
+class Arrumacao(BaseModel):
+    """O que a tela de arrumar manda; cada ação usa a sua parte."""
+
+    id: str = ""
+    pares: list[list[str]] = []
+    nome: str = ""
+    versao: int = 0
+    codigo: str = ""
+    para_que: str = ""
+
+
 class Pessoa(BaseModel):
     id: str
 
@@ -542,6 +588,17 @@ DA_AGENDA = ("agenda", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 # telas que dão acesso não abrem dentro de outro site
 DE_ACESSO = {**SEM_CACHE, "Content-Security-Policy": "frame-ancestors 'none'"}
+
+
+async def _corpo(request: Request, demais: str) -> bytes:
+    """Lê o corpo sem deixar passar do limite de um arquivo."""
+    partes, tamanho = [], 0
+    async for parte in request.stream():
+        tamanho += len(parte)
+        if tamanho > documentos.MAX_ARQUIVO:
+            raise Invalido(demais, "Divida em partes.")
+        partes.append(parte)
+    return b"".join(partes)
 
 
 def _abas(token: str, ator: Ator) -> dict[str, str]:
@@ -602,7 +659,12 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_painel(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/v/{token}",
+                _abas(token, ator),
+                arrumar=f"/arrumar/{token}",
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1031,18 +1093,99 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/diario/{token}/entregar")
     async def entregar_diario(request: Request, token: str) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "diario")
-        partes, tamanho = [], 0
-        async for parte in request.stream():
-            tamanho += len(parte)
-            if tamanho > documentos.MAX_ARQUIVO:
-                raise Invalido("São publicações demais de uma vez.", "Divida o período.")
-            partes.append(parte)
+        corpo = await _corpo(request, "São publicações demais de uma vez.")
         try:
-            j = JanelaLida.model_validate_json(b"".join(partes))
+            j = JanelaLida.model_validate_json(corpo)
         except ValueError:
             raise Invalido("Não entendi o que chegou.", "Baixe o coletor de novo.") from None
         return await anyio.to_thread.run_sync(
             partial(captura.receber, banco(request), ator, **j.model_dump())
+        )
+
+    # ---- arrumar o cadastro e decidir sobre os scripts: a pessoa, na tela
+
+    @r.get("/arrumar/{token}", response_class=HTMLResponse)
+    def ver_arrumar(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "arrumar", *PESSOAL)
+            html = renderizar_arrumar(banco(request), ator, cfg.escritorio, f"/arrumar/{token}")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.post("/arrumar/{token}/{acao}")
+    def arrumar(
+        request: Request,
+        token: str,
+        acao: Literal[
+            "propor",
+            "diferentes",
+            "fazer",
+            "desfazer",
+            "descartar",
+            "aprovar",
+            "aposentar",
+            "guardar",
+        ],
+        corpo: Arrumacao,
+    ) -> dict[str, Any]:
+        b = banco(request)
+        ator, _ = views.abrir(b, token, "arrumar", *PESSOAL)
+        if acao == "propor":
+            return arrumacao.propor(b, ator, juntar=corpo.pares, origem="tela")
+        if acao == "diferentes":
+            return arrumacao.marcar_diferentes(b, ator, corpo.pares)
+        if acao == "aprovar":
+            return scripts.aprovar(b, ator, corpo.nome, corpo.versao)
+        if acao == "aposentar":
+            return scripts.aposentar(b, ator, corpo.nome)
+        if acao == "guardar":
+            scripts.recusar_na_demonstracao(cfg.demo)
+            return scripts.salvar(b, ator, corpo.nome, corpo.codigo, corpo.para_que)
+        return getattr(arrumacao, acao)(b, ator, corpo.id)
+
+    # ---- a máquina que roda os scripts: baixa, entrega e guarda versão; não aprova nada
+
+    @r.get("/scripts/{token}")
+    def guia_dos_scripts(request: Request, token: str) -> PlainTextResponse:
+        views.abrir(banco(request), token, "scripts")
+        url = f"{cfg.url_publica.rstrip('/')}/scripts/{token}"
+        return PlainTextResponse(markdown.rodar_script(url), headers=SEM_CACHE)
+
+    @r.get("/scripts/{token}/{nome}.py")
+    def baixar_script(request: Request, token: str, nome: str) -> PlainTextResponse:
+        ator, _ = views.abrir(banco(request), token, "scripts")
+        d = scripts.obter(banco(request), ator, nome)
+        cabecalho = {**SEM_CACHE, "X-Versao": str(d["versao"])}
+        return PlainTextResponse(d["codigo"], headers=cabecalho)
+
+    @r.get("/scripts/{token}/dados/{tipo}.json")
+    def dados_para_script(request: Request, token: str, tipo: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "scripts")
+        return JSONResponse(scripts.dados(banco(request), ator, tipo), headers=SEM_CACHE)
+
+    @r.post("/scripts/{token}/entregar")
+    async def entregar_do_script(
+        request: Request, token: str, script: str = "", versao: int = 0
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "scripts")
+        bruto = await _corpo(request, "O script trouxe dados demais de uma vez.")
+        return await anyio.to_thread.run_sync(
+            partial(coleta.receber, banco(request), ator, script, versao, bruto)
+        )
+
+    @r.post("/scripts/{token}/guardar")
+    async def guardar_script(
+        request: Request, token: str, nome: str = "", para_que: str = "", mudou: str = ""
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "scripts")
+        scripts.recusar_na_demonstracao(cfg.demo)
+        try:
+            codigo = (await _corpo(request, "O script é grande demais.")).decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise Invalido("O script deve estar em UTF-8.") from None
+        return await anyio.to_thread.run_sync(
+            partial(scripts.salvar, banco(request), ator, nome, codigo, para_que, mudou)
         )
 
     @r.get("/equipe/{token}", response_class=HTMLResponse)

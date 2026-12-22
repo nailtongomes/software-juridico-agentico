@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block titulo %}Arrumar · {{ escritorio }}{% endblock %}
+{% set nomes = {'cliente': 'Cliente', 'parte': 'Parte', 'parceiro': 'Parceiro', 'caso': 'Caso', 'processo': 'Processo'} %}
+{% macro mudancas(a) %}
+<ul class="lista-simples">
+  {% for x in a.juntar[:20] %}
+  <li><b>Fica: {{ x.fica }}</b><small>Sai: {{ x.sai }}{% if x.completa %} · aproveita {{ x.completa|join(', ') }}{% endif %}</small>
+    {% for y in x.diferentes %}<small>{{ y.campo }} diferente: “{{ y.nota }}” vai para as observações</small>{% endfor %}</li>
+  {% endfor %}
+  {% for x in a.mudar[:20] %}
+  <li><b>{{ x.titulo }}</b>{% for y in x.campos %}<small>{{ y.campo }}: {{ y.de }} → {{ y.para }}</small>{% endfor %}</li>
+  {% endfor %}
+  {% set mais = a.juntar[20:]|length + a.mudar[20:]|length %}
+  {% if mais %}<li>E mais {{ mais }}.</li>{% endif %}
+  {% for x in a.fora[:10] %}
+  <li><b>Fica de fora: {{ x.titulo }}</b><small>{{ x.motivo }} {{ x.como }}</small></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>Arrumar</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{{ resumo }}</p>
+
+  {% for a in espera %}
+  {% if loop.first %}<h2>Esperando o seu ok</h2>{% endif %}
+  <article class="item" data-arrumacao="{{ a.id }}">
+    <div class="linha"><span>{{ 'Sua IA propôs' if a.origem == 'conversa' else 'Você começou' if a.origem == 'tela' else 'Script ' ~ a.origem }}</span><span class="quando">{{ dia_curto(a.criada_em) }}</span></div>
+    <h3>{{ a.resumo|capitalize }}</h3>
+    {{ mudancas(a) }}
+    <div class="escolhas">
+      {% if a.juntar or a.mudar %}<button class="botao forte" type="button" data-acao="fazer">Está certo, pode mudar</button>{% endif %}
+      <button class="botao" type="button" data-acao="descartar">Não mudar nada</button>
+    </div>
+  </article>
+  {% endfor %}
+
+  {% for g in d.repetidos %}
+  {% if loop.first %}<h2>Parecem repetidos</h2>{% endif %}
+  <article class="item" data-pares='{{ g.pares|tojson }}' data-entre='{{ g.entre|tojson }}'>
+    <div class="linha"><span>{{ nomes[g.tipo] }}</span><span>{{ g.motivo }}</span></div>
+    {% for n in g.notas %}
+    <h3>{{ n.titulo }}</h3>
+    <p class="meta">{{ n.detalhe or 'Sem outros dados' }} · desde {{ dia_curto(n.criada_em) }}</p>
+    {% endfor %}
+    {% if g.aviso %}<p class="atencao">{{ g.aviso }}</p>{% endif %}
+    <div class="escolhas">
+      {% if g.pares %}<button class="botao forte" type="button" data-juntar>É o mesmo: juntar</button>{% endif %}
+      <button class="botao" type="button" data-diferentes>São diferentes</button>
+    </div>
+  </article>
+  {% endfor %}
+  {% if d.total_repetidos > d.repetidos|length %}<p class="meta">Mostrando {{ d.repetidos|length }} de {{ d.total_repetidos }}. Os outros aparecem quando estes acabarem.</p>{% endif %}
+
+  {% for x in s.esperam %}
+  {% if loop.first %}<h2>Scripts esperando a sua aprovação</h2>{% endif %}
+  <article class="item" data-script="{{ x.nome }}" data-versao="{{ x.versao }}">
+    <div class="linha"><span>{{ x.quem }}</span><span class="quando">{{ dia_curto(x.criada_em) }}</span></div>
+    <h3>{{ x.nome }}</h3>
+    <p>{{ x.para_que }}.</p>
+    <p class="meta">O que mudou: {{ x.mudou }}</p>
+    <ul class="lista-simples">
+      {% for f in x.faz %}<li>{{ f }}</li>{% endfor %}
+      {% for c in x.cuidado %}<li class="quando atrasado">{{ c }}</li>{% endfor %}
+      <li>{% if x.vezes %}Já rodou {{ x.vezes }} {{ 'vez' if x.vezes == 1 else 'vezes' }} sem falha{% else %}Ainda não rodou sem falha: só dá para aprovar depois disso{% endif %}{% if x.ultimo %}<small>{{ x.ultimo.falha or x.ultimo.resultado }}</small>{% endif %}</li>
+    </ul>
+    <p class="meta">Isto é uma leitura automática, para ajudar. Na dúvida, peça a alguém de TI para olhar o código.</p>
+    <details><summary>Ver {{ 'o que mudou no código' if x.diferenca else 'o código' }}</summary><pre class="do-script">{{ x.diferenca or x.codigo }}</pre></details>
+    <div class="escolhas">
+      {% if x.vezes %}<button class="botao forte" type="button" data-aprovar="{{ x.versao }}">Aprovar para todos</button>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+
+  {% for a in feitas %}
+  {% if loop.first %}<h2>Feito há pouco</h2>{% endif %}
+  <article class="item" data-arrumacao="{{ a.id }}">
+    <div class="linha"><span>{{ a.quem }}{{ ', pelo script ' ~ a.origem if a.origem not in ('conversa', 'tela') }}</span><span class="quando">{{ dia_curto(a.criada_em) }}</span></div>
+    <h3>{{ a.resumo|capitalize }}</h3>
+    <details><summary>Ver o que mudou</summary>{{ mudancas(a) }}</details>
+    <button class="botao" type="button" data-acao="desfazer">Desfazer</button>
+  </article>
+  {% endfor %}
+
+  <h2>Scripts do escritório</h2>
+  <p class="meta">Script é uma tarefa que o computador faz sozinho, sempre do mesmo jeito. Para usar, peça à sua IA: “atualiza os processos pelo CNJ” ou “cria um script que me mostra os processos parados”.</p>
+  <ul class="lista-simples">
+    {% for x in s.itens %}
+    <li data-script="{{ x.nome }}"><b>{{ x.nome }}</b>
+      <small>{{ x.para_que }}.</small>
+      <small>{{ {'recomendada': 'Recomendado, vem com o Pauta', 'aprovada': 'Da casa, feito por ' ~ x.quem, 'teste': 'Seu teste: ainda não vale para os outros'}[x.situacao] }}{% if x.ultimo %} · última vez {{ dia_curto(x.ultimo.quando[:10]) }}{% endif %}{% if x.sem_uso %} · ninguém usa há 90 dias{% endif %}</small>
+      {% if x.ultimo and x.ultimo.falha %}<small class="quando atrasado">Falhou na última vez: {{ x.ultimo.falha }}</small>{% endif %}
+      {% if x.recomendado_mudou %}<small>O recomendado mudou depois deste ajuste.</small>{% endif %}
+      {% if socio and (x.voltar or x.situacao == 'aprovada') %}
+      <details><summary>Mudar</summary>
+        {% for v in x.voltar %}<button class="botao menor" type="button" data-aprovar="{{ v.versao }}">Voltar para {{ v.mudou if not v.versao else 'a versão ' ~ v.versao ~ ' (' ~ v.mudou ~ ')' }}</button>{% endfor %}
+        {% if x.situacao == 'aprovada' %}<button class="botao menor" type="button" data-aposentar>Aposentar</button>{% endif %}
+      </details>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <details class="item"><summary>Tenho um script pronto para incluir</summary>
+    <form id="guardar">
+      <label class="soltar"><span>Escolher o arquivo .py</span><input type="file" name="arquivo" accept=".py,text/x-python" required></label>
+      <label>Para que serve, em uma frase<input type="text" name="para_que" maxlength="200" required></label>
+      <button class="botao forte" type="submit">Guardar</button>
+    </form>
+  </details>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/arrumar.js"></script>
+{% endblock %}

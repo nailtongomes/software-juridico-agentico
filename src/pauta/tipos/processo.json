@@ -24,6 +24,19 @@
       "type": "string",
       "description": "PJe, eproc, Projudi, SEI…"
     },
+    "classe": {
+      "type": "string",
+      "description": "classe do CNJ (ex.: Procedimento Comum Cível)"
+    },
+    "assunto": {
+      "type": "string",
+      "description": "assuntos do CNJ, separados por ponto e vírgula"
+    },
+    "ajuizado_em": {
+      "type": "string",
+      "format": "date",
+      "description": "data de ajuizamento"
+    },
     "processo_pai": {
       "type": "string",
       "x-ref": "processo",
@@ -68,10 +81,33 @@
       ],
       "description": "situação do processo",
       "default": "ativo"
+    },
+    "andamento": {
+      "type": "string",
+      "description": "último andamento no DataJud"
+    },
+    "andamento_em": {
+      "type": "string",
+      "format": "date",
+      "description": "data do último andamento"
     }
   },
   "required": [
     "numero",
     "caso"
-  ]
+  ],
+  "x-protegidos": {
+    "andamento": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "scripts",
+      "regra": "R-154"
+    },
+    "andamento_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "scripts",
+      "regra": "R-154"
+    }
+  }
 }
