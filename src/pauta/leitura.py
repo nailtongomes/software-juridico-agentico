@@ -35,10 +35,20 @@ def ler_pagina(caminho: Path, pagina: int = 1) -> dict[str, Any]:
             f"Não leio {caminho.suffix or 'este tipo de arquivo'} por aqui.",
             'Peça o endereço para baixar com como="link".',
         )
+    return isolado(
+        "pauta.leitura",
+        caminho,
+        str(max(1, pagina)),
+        dica='Peça o endereço para baixar com como="link" ou peça outra cópia à pessoa.',
+    )
+
+
+def isolado(modulo: str, caminho: Path, *args: str, dica: str) -> dict[str, Any]:
+    """Roda `modulo` num processo separado e devolve o JSON que ele escreveu."""
     with _vagas:
         try:
             r = subprocess.run(
-                [sys.executable, "-I", "-m", "pauta.leitura", str(caminho), str(max(1, pagina))],
+                [sys.executable, "-I", "-m", modulo, str(caminho), *args],
                 capture_output=True,
                 timeout=SEGUNDOS,
                 env={"LANG": "C.UTF-8"},
@@ -49,7 +59,7 @@ def ler_pagina(caminho: Path, pagina: int = 1) -> dict[str, Any]:
     if r is None or r.returncode != 0:
         raise Invalido(
             "Não consegui ler este arquivo: pode estar corrompido, com senha ou grande demais.",
-            'Peça o endereço para baixar com como="link" ou peça outra cópia à pessoa.',
+            dica,
         )
     dados = json.loads(r.stdout)
     if "erro" in dados:
@@ -113,6 +123,13 @@ def _docx(caminho: str) -> str:
     return "\n".join(partes)
 
 
+def decodificar(bruto: bytes) -> str:
+    try:
+        return bruto.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return bruto.decode("cp1252", errors="replace")  # exportação de sistema antigo
+
+
 def _em_paginas(texto: str, pagina: int) -> dict[str, Any]:
     total = max(1, -(-len(texto) // MAX_TEXTO))
     if pagina > total:
@@ -125,7 +142,7 @@ def _em_paginas(texto: str, pagina: int) -> dict[str, Any]:
     }
 
 
-def _limitar() -> None:
+def limitar() -> None:
     try:
         import resource
 
@@ -146,14 +163,9 @@ def _principal(caminho: str, pagina: int) -> dict[str, Any]:
         from PIL import Image
 
         return {"total": 1, "texto": "", "imagens": [_jpeg(Image.open(caminho))], "proxima": None}
-    bruto = Path(caminho).read_bytes()
-    try:
-        texto = bruto.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        texto = bruto.decode("cp1252", errors="replace")  # exportação de sistema antigo
-    return _em_paginas(texto, pagina)
+    return _em_paginas(decodificar(Path(caminho).read_bytes()), pagina)
 
 
 if __name__ == "__main__":
-    _limitar()
+    limitar()
     sys.stdout.write(json.dumps(_principal(sys.argv[1], int(sys.argv[2]))))

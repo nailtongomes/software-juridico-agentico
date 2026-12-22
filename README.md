@@ -9,12 +9,12 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
-## Estado: semana 5 do núcleo
+## Estado: semana 6 do núcleo
 
 | Pronto | Ainda não |
 |---|---|
 | Notas tipadas (20 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
-| Equipe com 6 papéis, token por pessoa, escopo total ou leitura | importação do sistema atual (semana 6) |
+| Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
 | Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | fila e acesso mínimo para IAs autônomas (semana 7) |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas de publicações e protocolo, `.ics`, backup (semana 8) |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
@@ -25,6 +25,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | Links de view com validade e revogação (R-98) | |
 | **Trabalho e entrega**: a IA lê os arquivos do caso, devolve a peça em Word, outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
+| **Trazer dados de outro sistema**: Excel ou CSV, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
 ### Como fica no dia a dia
@@ -37,6 +38,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "15 dias de ontem dá quando?" | `contar_prazo` | a data e a conta |
+| "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
 | "Protocolei" | `gerar_view(modelo="trabalho", id=id)` | link para enviar o comprovante, que encerra o prazo |

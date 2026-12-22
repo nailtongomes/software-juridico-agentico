@@ -263,6 +263,7 @@ def main() -> int:
         sentenca.locator("[name=dias]").blur()
         sentenca.locator(".conta b").wait_for()
         # a data e o botão na mesma foto, abaixo do cabeçalho fixo
+        p.wait_for_timeout(300)  # a conta empurra a página ao aparecer
         sentenca.locator(".conta").evaluate("e => scrollBy(0, e.getBoundingClientRect().top - 260)")
         foto(p, "21-conta-do-prazo", "A data e a conta aparecem antes de criar o prazo")
         with p.expect_navigation():
@@ -295,6 +296,32 @@ def main() -> int:
         p.locator("#enviar").click()
         p.wait_for_selector(".ok")
         foto(p, "08-envio-recebido", "Recebido: vira documento + tarefa de conferência (R-82)")
+        ctx.close()
+
+        # importação: a sócia envia a planilha, resolve o que falta e grava
+        velha = tmp / "processos.csv"
+        velha.write_bytes(demonstracao.planilha_exemplo())
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
+        p.fill("[name=sistema]", "Sistema antigo")
+        p.set_input_files("[name=arquivo]", str(velha))
+        foto(p, "23-trazer-dados", "Trazer dados de outro sistema: um arquivo de cada vez", True)
+        with p.expect_navigation():
+            p.get_by_role("button", name="Ler o arquivo").click()
+        foto(p, "24-conferir-importacao", "O que entra, o que fica de fora e por quê", True)
+        if caderno.buscar(cfg.banco, gente["ana"], texto="Helena Prado")["itens"]:
+            raise SystemExit("a planilha entrou antes do ok")
+        p.locator("form[data-ajuste=pessoas] select").select_option(label="Bruno Costa")
+        with p.expect_navigation():
+            p.locator("form[data-ajuste=pessoas] [type=submit]").click()
+        p.get_by_text("5 de 6 linhas entram").wait_for()
+        with p.expect_navigation():
+            p.get_by_role("button", name="Gravar no Pauta").click()
+        p.get_by_text("5 de 6 linhas entraram").wait_for()
+        foto(p, "25-importado", "Já está no Pauta, com os totais, e dá para desfazer", True)
+        casos = caderno.buscar(cfg.banco, gente["ana"], tipo="caso", texto="Helena")["itens"]
+        if len(casos) != 1:  # dois processos da mesma pasta, um caso só
+            raise SystemExit("a importação não juntou a pasta em um caso")
         ctx.close()
 
         conversa = tmp / "conversa.html"
@@ -369,6 +396,25 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     (site / "demo" / "chegou.html").write_text(
         web.renderizar_chegou(
             demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
+    import io
+
+    from pauta import documentos, importacao
+
+    planilha = documentos.Arquivo("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
+    trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", planilha)
+    (site / "demo" / "importar.html").write_text(
+        web.renderizar_importacao(
+            demo_db,
+            g["ana"],
+            cfg.escritorio,
+            "#",
+            trazida["id"],
+            voltar="../index.html",
+            estatico="../estatico",
+            demo=True,
         ),
         encoding="utf-8",
     )
@@ -468,6 +514,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
 <a href="demo/para-voce.html">Para você (Bruno)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
+<a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a></div>
 <h2>Telas</h2>

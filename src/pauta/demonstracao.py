@@ -429,3 +429,28 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         "clientes": {"joao": joao, "maria": maria, "construtora": constr, "pedro": pedro},
         "casos": {"fies": fies, "trabalhista": trab, "obra": obra, "inventario": sigilo},
     }
+
+
+def planilha_exemplo() -> bytes:
+    """Relatório de processos de um sistema antigo, como sai do Excel em português. Tudo inventado,
+    com os tropeços de sempre: nome fora da equipe, linha sem número, processo arquivado."""
+
+    def cnj(n: int, ano: int, tribunal: str, origem: str) -> str:
+        dv = 98 - int(f"{n:07d}{ano}{tribunal}{origem}00") % 97
+        return f"{n:07d}-{dv:02d}.{ano}.{tribunal[0]}.{tribunal[1:]}.{origem}"
+
+    linhas = [
+        "Código;Pasta;Número do processo;Cliente;Área;Vara;Situação;Advogado;Parte contrária",
+        f"101;A-17;{cnj(811200, 2024, '820', '5001')};Helena Prado;Família;2ª Vara de Família;"
+        "Em andamento;Bruno Costa;Otávio Prado",
+        f"102;A-17;{cnj(811944, 2025, '820', '5001')};Helena Prado;Família;1ª Câmara Cível;"
+        "Em andamento;Bruno Costa;Otávio Prado",
+        f"103;A-22;{cnj(512, 2023, '521', '0007')};Oficina Três Irmãos;Trabalhista;"
+        "7ª Vara do Trabalho;Em andamento;Carla Dias;Davi Lopes",
+        f"104;B-03;{cnj(730018, 2021, '820', '5106')};Condomínio Mar Azul;Cível;4ª Vara Cível;"
+        "Arquivado;Carla Dias;Construtora Farol",
+        f"105;B-09;{cnj(702345, 2025, '820', '5001')};Teresa Nunes;Consumidor;"
+        "3º Juizado Especial;Em andamento;Dr. Fábio (saiu);Loja Boa Compra",
+        "106;B-11;;Marcos Vieira;Cível;;Em andamento;Bruno Costa;",
+    ]
+    return "\n".join(linhas).encode("cp1252")

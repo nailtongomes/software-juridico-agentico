@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Trazer dados · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
+  <h1>Trazer dados de outro sistema</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <section class="item">
+    <h3>1. Exporte do sistema antigo</h3>
+    <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
+    <p><b>clientes, processos</b> e depois <b>prazos, tarefas e compromissos</b>.</p>
+  </section>
+  <section class="item">
+    <h3>2. Envie aqui</h3>
+    <p class="meta">Nada entra no Pauta agora. Você vê tudo antes.</p>
+    <form id="trazer">
+      <label>De qual sistema?<input type="text" name="sistema" required maxlength="60" value="{{ itens[0].sistema if itens }}" placeholder="Ex.: Astrea, ou planilha da Ana"></label>
+      <label class="soltar"><span>Escolher a planilha</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
+      <button class="botao forte" type="submit">Ler o arquivo</button>
+    </form>
+  </section>
+  {% if itens %}
+  <h2>Arquivos</h2>
+  <ul class="lista-simples">
+    {% for x in itens %}
+    <li><a href="{{ link(x.id) }}"><b>{{ x.arquivo }}</b></a>
+      <small>{{ x.sistema }} · {{ x.assunto }} · {{ dia_curto(x.criada_em) }}</small>
+      <small>{{ {'espera': 'Falta você conferir', 'gravada': 'Já está no Pauta', 'desfeita': 'Desfeita'}[x.situacao] }}{% if x.linhas and x.situacao != 'desfeita' %}: {{ x.entram }} de {{ x.linhas }} linhas{% endif %}</small></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/importar.js"></script>
+{% endblock %}

@@ -50,6 +50,7 @@ window.Tela = (function () {
         .catch(() => { throw new Error("Sem internet. Nada foi enviado; tente de novo."); });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof d.mensagem === "string" ? d.mensagem : "Não foi possível enviar. Tente de novo.");
+      if (d.ir) { location.href = d.ir; return; }
       sessionStorage.setItem("pauta-alertas", JSON.stringify(d.alertas || []));
       recarregar(d.mensagem);
     } catch (e) {

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block titulo %}Conferir {{ d.arquivo }} · {{ escritorio }}{% endblock %}
+{% set r = d.resultado %}
+{% set espera = d.situacao == 'espera' %}
+{% macro equipe(atual, vazio) %}
+<option value="">{{ vazio }}</option>
+{% for p in d.equipe %}<option value="{{ p.id }}"{{ ' selected' if p.id == atual }}>{{ p.nome }}</option>{% endfor %}
+{% endmacro %}
+{% macro linhas(n) %}{{ n }} {{ 'linha' if n == 1 else 'linhas' }}{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
+  <h1>{{ {'espera': 'Confira antes de gravar', 'gravada': 'Já está no Pauta', 'desfeita': 'Desfeita', 'descartada': 'Descartada'}[d.situacao] }}</h1>
+  <div class="sub">{{ d.arquivo }} · {{ d.sistema }}</div>
+</header>
+<main class="caixa-entrada">
+  {% for a in d.avisos %}<p class="atencao">{{ a }}</p>{% endfor %}
+
+  {% if d.situacao in ('desfeita', 'descartada') %}
+  <p class="resumo">Esta importação não vale mais.</p>
+  <p>Para tentar de novo, envie o arquivo outra vez.</p>
+  {% else %}
+
+  {% if d.faltam %}
+  <p class="resumo">Falta decidir antes de conferir.</p>
+  <ul class="lista-simples">{% for f in d.faltam %}<li>{{ f }}</li>{% endfor %}</ul>
+  {% elif r %}
+  <p class="resumo">{{ r.entram }} de {{ linhas(r.linhas) }} {{ 'entram' if espera else 'entraram' }}.</p>
+  <ul class="lista-simples numeros">
+    {% for tipo, n in r.tipos.items() %}
+    <li><b>{{ plural[tipo][1].split()[0]|capitalize }}</b><small>{{ n.novos }} {{ plural[tipo][n.novos != 1].split()[1] }}{% if n.mudam %} · {{ n.mudam }} com dado atualizado{% endif %}{% if n.iguais %} · {{ n.iguais }} já {{ 'estava igual' if n.iguais == 1 else 'estavam iguais' }}{% endif %}</small></li>
+    {% endfor %}
+    {% if r.repetidas %}<li><b>Repetidas no arquivo</b><small>{{ linhas(r.repetidas) }}, sem efeito</small></li>{% endif %}
+    {% if r.fora %}<li><b>Ficam de fora</b><small>{{ linhas(r.fora) }}, com o motivo abaixo</small></li>{% endif %}
+  </ul>
+  {% endif %}
+
+  {% if r and r.pessoas %}
+  <section class="item">
+    <h3>Quem é quem?</h3>
+    <p>Estes nomes do sistema antigo não batem com a equipe. Sem a sua resposta, as linhas ficam de fora.</p>
+    {% if espera %}<form data-ajuste="pessoas">
+      {% for p in r.pessoas %}<label>{{ p.nome }} <small>({{ linhas(p.linhas) }})</small><select name="{{ p.nome }}">{{ equipe('', 'Deixar de fora') }}</select></label>{% endfor %}
+      <button class="botao forte" type="submit">Conferir de novo</button>
+    </form>{% else %}<p class="meta">{% for p in r.pessoas %}{{ p.nome }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if r and r.motivos %}
+  <h2>{{ 'Ficam' if espera else 'Ficaram' }} de fora</h2>
+  <ul class="lista-simples">
+    {% for m in r.motivos %}<li><b>{{ m.motivo }}</b><small>{{ linhas(m.quantas) }} da planilha: {{ m.linhas|join(', ') }}{{ '…' if m.quantas > m.linhas|length }}</small>{% if m.como %}<small>{{ m.como }}</small>{% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if r and r.alertas %}
+  <h2>Vale olhar</h2>
+  <ul class="lista-simples">{% for a in r.alertas %}<li><b>{{ a.texto }}</b><small>{{ linhas(a.linhas) }}</small></li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if r and r.total_diferencas %}
+  <h2>Diferente nos dois sistemas ({{ r.total_diferencas }})</h2>
+  <p class="meta">Alguém mudou aqui ou lá. O Pauta {{ 'fica' if espera else 'ficou' }} como está.</p>
+  <ul class="lista-simples">
+    {% for x in r.diferencas[:15] %}<li><b>{{ x.titulo }}</b><small>{{ x.campo|replace('_', ' ')|capitalize }}: no Pauta, {{ x.aqui }}; em {{ d.sistema }}, {{ x.la }}</small></li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if r and r.ausentes %}
+  <h2>Só no Pauta ({{ r.ausentes }})</h2>
+  <p class="meta">Vieram antes de {{ d.sistema }}, seguem abertos aqui e não estão neste arquivo.</p>
+  <ul class="lista-simples">{% for t in r.ausentes_exemplos %}<li>{{ t }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if espera %}
+  <section class="item">
+    <h3>Padrões</h3>
+    <form data-ajuste="padroes">
+      <label>O arquivo tem<select name="assunto">{% for a in d.assuntos %}<option{{ ' selected' if a == d.assunto }}>{{ a }}</option>{% endfor %}</select></label>
+      {% if d.assunto in ('processos', 'prazos') %}<label>Quem controla os prazos dos casos novos?<select name="controlador">{{ equipe(d.ajustes.controlador, 'Escolha') }}</select></label>{% endif %}
+      {% if d.assunto != 'clientes' %}<label>Quem fica com o que veio sem responsável?<select name="responsavel">{{ equipe(d.ajustes.responsavel, 'Ninguém: deixar de fora') }}</select></label>{% endif %}
+      <button class="botao" type="submit">Conferir de novo</button>
+    </form>
+  </section>
+
+  <details class="depois"{{ ' open' if d.faltam }}><summary>Como entendi as colunas ({{ d.colunas|length }})</summary>
+    <form class="item" data-ajuste="mapa">
+      {% for c in d.colunas %}
+      <label>{{ c.nome }}{% if c.exemplos %} <small>Ex.: {{ c.exemplos|join(' · ') }}</small>{% else %} <small>(vazia)</small>{% endif %}
+        <select name="{{ c.nome }}">
+          {% for k, rotulo in d.destinos.items() %}<option value="{{ k }}"{{ ' selected' if k == c.destino }}>{{ rotulo }}</option>{% endfor %}
+          <option value="guardar"{{ ' selected' if c.destino == 'guardar' }}>Guardar como observação</option>
+          <option value=""{{ ' selected' if not c.destino }}>Deixar de fora</option>
+        </select></label>
+      {% endfor %}
+      <button class="botao" type="submit">Conferir de novo</button>
+    </form>
+  </details>
+
+  {% if r and r.entram %}
+  <section class="item">
+    <h3>Tudo certo?</h3>
+    <p>{% if d.assunto == 'prazos' %}Os prazos entram pedindo conferência: data errada no sistema antigo não vira certa aqui. {% endif %}Dá para desfazer depois.</p>
+    <button class="botao forte" data-acao="gravar">Gravar no Pauta</button>
+    <button class="botao" data-acao="descartar">Descartar este arquivo</button>
+  </section>
+  {% else %}<button class="botao" data-acao="descartar">Descartar este arquivo</button>{% endif %}
+  {% else %}
+  <section class="item">
+    <h3>Os números bateram com {{ d.sistema }}?</h3>
+    <p>Enquanto usar os dois, envie o mesmo relatório de novo quando quiser: o Pauta atualiza o que mudou lá e mostra as diferenças, sem duplicar.</p>
+    <button class="botao" data-acao="desfazer" data-certeza="Desfazer esta importação? O que já foi usado no Pauta fica.">Desfazer esta importação</button>
+  </section>
+  {% endif %}
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}/{{ d.id }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/importar.js"></script>
+{% endblock %}

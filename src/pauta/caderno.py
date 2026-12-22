@@ -63,8 +63,16 @@ def _texto_busca(titulo: str, corpo: str, campos: dict[str, Any]) -> str:
     return " ".join([corpo, *valores])
 
 
-def _indexar(con: sqlite3.Connection, nota_id: str, titulo: str, corpo: str, campos: dict) -> None:
-    con.execute("DELETE FROM nota_busca WHERE nota_id = ?", (nota_id,))
+def _indexar(
+    con: sqlite3.Connection,
+    nota_id: str,
+    titulo: str,
+    corpo: str,
+    campos: dict,
+    nova: bool = False,
+) -> None:
+    if not nova:  # apagar varre o índice inteiro: caro numa carga em massa
+        con.execute("DELETE FROM nota_busca WHERE nota_id = ?", (nota_id,))
     con.execute(
         "INSERT INTO nota_busca (nota_id, titulo, texto) VALUES (?, ?, ?)",
         (nota_id, titulo, _texto_busca(titulo, corpo, campos)),
@@ -287,10 +295,12 @@ def registrar_em(
     visibilidade: str = "escritorio",
     origem: str | None = None,
     servico: bool = True,
+    avisar: bool = True,
 ) -> dict[str, Any]:
     """Registro dentro de uma transação aberta (outros serviços compõem várias gravações).
 
     `servico=False` é o registro genérico: não informa campos que só um serviço preenche.
+    `avisar=False`: carga em massa, em que um aviso por nota só faria barulho.
     """
     t = catalogo.tipo(tipo)
     exigir_escrita(ator, t.nome)
@@ -355,7 +365,7 @@ def registrar_em(
     if t.nome == "caso":
         _participantes(con, nota_id, campos)
     _quem_faz_enxerga(con, t.nome, nota_id, campos)
-    _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos)
+    _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos, nova=True)
     evento(
         con,
         ator,
@@ -363,9 +373,11 @@ def registrar_em(
         nota_id,
         depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
     )
-    alertas = da_conta + avisos.apos_gravar(
-        con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], ""
-    )
+    alertas = da_conta
+    if avisar:
+        alertas = alertas + avisos.apos_gravar(
+            con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], ""
+        )
     return {
         **_resumo(nota),
         "mensagem": f"Registrado ({t.nome}): {titulo_final}.",

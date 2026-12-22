@@ -169,6 +169,7 @@
     {% for t in tarefas_depois %}{{ tarefa(t) }}{% endfor %}
   </details>
   {% endif %}
+  {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer dados de outro sistema</a>{% endif %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
