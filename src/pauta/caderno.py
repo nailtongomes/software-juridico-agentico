@@ -6,15 +6,16 @@ Toda regra mora aqui. MCP, API e telas chamam estas funções e não têm regra 
 import json
 import re
 import sqlite3
+from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import catalogo, db, pessoas
+from pauta import avisos, catalogo, db, pessoas
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
-from pauta.relogio import agora
+from pauta.relogio import agora, hoje, uteis_antes
 
 _NOME_CAMPO = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -156,6 +157,27 @@ def _propagar_caso(con: sqlite3.Connection, nota_id: str, caso_id: str | None) -
                 fila.append(filho["id"])
 
 
+def _titulo(con: sqlite3.Connection, tipo: Tipo, campos: dict[str, Any]) -> str:
+    """Título derivado dos campos, com nomes no lugar dos ids ("Ausência: Bruno Costa").
+
+    As referências já foram conferidas por `_resolver_refs`; o título de uma nota privada não é
+    copiado para o de outra.
+    """
+    legiveis = dict(campos)
+    for ref in tipo.refs:
+        if ref.lista or not campos.get(ref.campo):
+            continue
+        if ref.alvo == "pessoa":
+            legiveis[ref.campo] = pessoas.nomes(con).get(campos[ref.campo], "")
+        else:
+            alvo = con.execute(
+                "SELECT titulo FROM nota WHERE id = ? AND visibilidade = 'escritorio'",
+                (campos[ref.campo],),
+            ).fetchone()
+            legiveis[ref.campo] = alvo["titulo"] if alvo else "nota privada"
+    return tipo.titulo(legiveis)
+
+
 def _na_ordem(tipo: Tipo, campos: dict[str, Any]) -> dict[str, Any]:
     """Campos na ordem do schema (os desconhecidos vão ao fim e a validação aponta)."""
     ordem = list(tipo.schema["properties"])
@@ -196,9 +218,49 @@ def _regras_do_tipo(
                 "Peça ao dono da agenda ou registre na sua própria.",
                 regra="R-30, R-96",
             )
+    elif tipo.nome == "prazo":
+        if campos.get("data_interna", "") > campos["data_fatal"]:
+            raise Invalido("A data interna não pode ser depois da fatal.", regra="R-02")
+    elif tipo.nome == "tarefa":
+        if ator.papel == "agente" and campos.get("situacao") == "feito":
+            raise SemPermissao(
+                "Uma IA não dá a própria tarefa por concluída.",
+                "Entregue o resultado com `entregar`; uma pessoa confere e a tarefa se encerra.",
+                regra="R-106",
+            )
+    elif tipo.nome == "pedido":
+        if campos["para"] == ator.pessoa_id and antigos is None:
+            raise Invalido("Pedido é para um colega.", "Para você mesmo, registre uma tarefa.")
+        if campos.get("caso") and not avisos.enxerga(con, campos["para"], campos["caso"]):
+            raise SemPermissao(
+                "Quem recebe o pedido não tem acesso a este caso (sigiloso).",
+                "Inclua a pessoa como participante do caso ou faça o pedido sem citar o caso.",
+                regra="R-40, R-95",
+            )
+    elif tipo.nome == "ausencia":
+        dono = (antigos or campos).get("pessoa")
+        if dono != ator.pessoa_id and ator.papel not in AGENDA_DE_OUTROS:
+            raise SemPermissao(
+                "Cada um registra a própria ausência; a dos outros, só sócios, controladoria e "
+                "secretaria.",
+                regra="R-89",
+            )
+        if campos["fim"] < campos["inicio"]:
+            raise Invalido("A ausência termina antes de começar.", "Confira `inicio` e `fim`.")
+        if campos.get("cobre") == campos["pessoa"]:
+            raise Invalido("Quem está fora não cobre a si mesmo.", "Indique outra pessoa.")
 
 
 # ---------------------------------------------------------------- escrita
+
+
+def _so_pela_ferramenta(tipo: Tipo) -> None:
+    if tipo.ferramenta:
+        raise EstadoProtegido(
+            f"Uma {tipo.nome} só se cria e muda pela ferramenta `{tipo.ferramenta}`.",
+            f"Use `{tipo.ferramenta}`.",
+            regra="R-92",
+        )
 
 
 def registrar(
@@ -210,8 +272,9 @@ def registrar(
     corpo_md: str = "",
     visibilidade: str = "escritorio",
 ) -> dict[str, Any]:
+    _so_pela_ferramenta(catalogo.tipo(tipo))
     with db.transacao(banco) as con:
-        return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade)
+        return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
 
 
 def registrar_em(
@@ -223,8 +286,12 @@ def registrar_em(
     corpo_md: str = "",
     visibilidade: str = "escritorio",
     origem: str | None = None,
+    servico: bool = True,
 ) -> dict[str, Any]:
-    """Registro dentro de uma transação aberta (outros serviços compõem várias gravações)."""
+    """Registro dentro de uma transação aberta (outros serviços compõem várias gravações).
+
+    `servico=False` é o registro genérico: não informa campos que só um serviço preenche.
+    """
     t = catalogo.tipo(tipo)
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
@@ -232,7 +299,16 @@ def registrar_em(
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})
 
+    if t.nome == "prazo" and campos.get("data_fatal") and not campos.get("data_interna"):
+        campos = _com_data_interna(campos)
+
     for campo, info in t.protegidos.items():
+        if info.get("so_servico") and campo in campos and not servico:
+            raise EstadoProtegido(
+                f"O campo '{campo}' de {t.nome} é preenchido pelo sistema.",
+                f"Use `{info['ferramenta']}`.",
+                regra=f"R-92; {info.get('regra', '')}".strip("; "),
+            )
         inicial = info.get("inicial")
         if inicial is None:
             continue
@@ -247,7 +323,7 @@ def registrar_em(
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
-    titulo_final = (titulo or "").strip() or t.titulo(campos)
+    titulo_final = (titulo or "").strip() or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
     nota_id = novo_id(t.prefixo)
@@ -277,6 +353,7 @@ def registrar_em(
     _vinculos_automaticos(con, ator, t, nota_id, campos)
     if t.nome == "caso":
         _participantes(con, nota_id, campos)
+    _quem_faz_enxerga(con, t.nome, nota_id, campos)
     _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos)
     evento(
         con,
@@ -285,7 +362,40 @@ def registrar_em(
         nota_id,
         depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
     )
-    return {**_resumo(nota), "mensagem": f"{t.nome.capitalize()} registrado: {titulo_final}."}
+    alertas = avisos.apos_gravar(con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], "")
+    return {
+        **_resumo(nota),
+        "mensagem": f"Registrado ({t.nome}): {titulo_final}.",
+        **({"alertas": alertas} if alertas else {}),
+    }
+
+
+QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
+
+
+def _quem_faz_enxerga(
+    con: sqlite3.Connection, tipo: str, nota_id: str, campos: dict[str, Any]
+) -> None:
+    """Trabalho dado a quem não o vê some sem ninguém saber: é recusado na hora (R-109)."""
+    pessoa = campos.get(QUEM_FAZ.get(tipo, ""))
+    if pessoa and not avisos.enxerga(con, pessoa, nota_id):
+        raise Invalido(
+            f"{pessoas.nomes(con).get(pessoa)} não enxergaria este item: não está na equipe do "
+            "caso, ou o item é privado.",
+            "Inclua a pessoa em `participantes` do caso (com o ok do responsável) ou escolha "
+            "outra pessoa.",
+            regra="R-109, R-40",
+        )
+
+
+def _com_data_interna(campos: dict[str, Any]) -> dict[str, Any]:
+    """Padrão do escritório: dois dias úteis antes da fatal, sem cair no passado (R-02)."""
+    try:
+        fatal = date.fromisoformat(campos["data_fatal"])
+    except (TypeError, ValueError):
+        return campos  # a validação explica o erro
+    interna = min(fatal, max(uteis_antes(fatal, 2), hoje()))
+    return {**campos, "data_interna": interna.isoformat()}
 
 
 def atualizar(
@@ -301,10 +411,37 @@ def atualizar(
     """Muda campos (None remove o campo), título ou texto. Exige a versão lida (R-92 e conflito)."""
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
+        _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
         conferir_versao(linha, versao)
-        return aplicar_mudanca(
-            con, ator, linha, campos, titulo, corpo_md, acrescentar_ao_corpo, liberar=()
+        reabrir = _data_mudou_depois_de_conferida(linha, campos)
+        r = aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            {**(campos or {}), "situacao": "cadastrado"} if reabrir else campos,
+            titulo,
+            corpo_md,
+            acrescentar_ao_corpo,
+            liberar=("situacao",) if reabrir else (),
         )
+        if reabrir:
+            r["alertas"] = [
+                *r.get("alertas", []),
+                "A data fatal mudou: o prazo voltou a pedir a conferência de outra pessoa.",
+            ]
+        return r
+
+
+def _data_mudou_depois_de_conferida(linha: sqlite3.Row, campos: dict[str, Any] | None) -> bool:
+    """R-03: a conferência vale para a data conferida, não para outra."""
+    if linha["tipo"] != "prazo" or not (campos or {}).get("data_fatal"):
+        return False
+    atuais = json.loads(linha["campos_json"])
+    if "situacao" in campos or campos["data_fatal"] == atuais["data_fatal"]:
+        return False
+    if atuais["situacao"] in ("cumprido", "dispensado", "perdido"):
+        raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar_prazo` se for erro.")
+    return atuais["situacao"] != "cadastrado"
 
 
 def conferir_versao(linha: sqlite3.Row, versao: int | None) -> None:
@@ -326,15 +463,20 @@ def aplicar_mudanca(
     acrescentar_ao_corpo: str | None = None,
     liberar: tuple[str, ...] = (),
     acao: str = "atualizou",
+    avisar: bool = True,
+    conferir_papel: bool = True,
 ) -> dict[str, Any]:
     """Grava uma mudança numa nota já lida e visível.
 
     `liberar` lista os campos protegidos que o serviço chamador pode mudar, porque ele mesmo
     aplica a regra (ex.: `agenda.mover` libera `quando` e `dono`). O `atualizar` não libera nada.
+    `conferir_papel=False`: a mudança é consequência de um ato que o serviço já autorizou (ex.: o
+    estagiário entrega a minuta e o prazo passa a "em revisão").
     """
     nota_id = linha["id"]
     t = catalogo.tipo(linha["tipo"])
-    exigir_escrita(ator, t.nome)
+    if conferir_papel:
+        exigir_escrita(ator, t.nome)
     antigos = json.loads(linha["campos_json"])
     novos = dict(antigos)
     for campo, valor in (campos or {}).items():
@@ -360,8 +502,8 @@ def aplicar_mudanca(
     titulo_novo = linha["titulo"]
     if titulo is not None and titulo.strip():
         titulo_novo = titulo.strip()
-    elif linha["titulo"] == t.titulo(antigos):
-        titulo_novo = t.titulo(novos) or linha["titulo"]
+    elif linha["titulo"] == _titulo(con, t, antigos):
+        titulo_novo = _titulo(con, t, novos) or linha["titulo"]
 
     corpo_novo = linha["corpo_md"] if corpo_md is None else corpo_md
     if acrescentar_ao_corpo:
@@ -415,7 +557,19 @@ def aplicar_mudanca(
         "versao": nova_versao,
         "caso_id": caso_id,
     }
-    return {**resumo, "mudou": sorted(mudou), "mensagem": f"Atualizado: {titulo_novo}."}
+    alertas = (
+        avisos.apos_gravar(
+            con, ator, t.nome, nota_id, novos, antigos, corpo_novo, linha["corpo_md"]
+        )
+        if avisar
+        else []
+    )
+    return {
+        **resumo,
+        "mudou": sorted(mudou),
+        "mensagem": f"Atualizado: {titulo_novo}.",
+        **({"alertas": alertas} if alertas else {}),
+    }
 
 
 def vincular(
@@ -591,80 +745,3 @@ def buscar(
 def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     with db.leitura(banco) as con:
         return pessoas.listar(con)
-
-
-def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
-    """Primeira chamada de cada conversa: quem sou, o que é meu e o que mudou."""
-    clausula, params = clausula_visivel(ator)
-    eu = ator.pessoa_id
-    with db.leitura(banco) as con:
-        contagem = {
-            linha["tipo"]: linha["qtd"]
-            for linha in con.execute(
-                f"SELECT n.tipo, count(*) AS qtd FROM nota n WHERE {clausula} GROUP BY n.tipo",
-                params,
-            )
-        }
-
-        def lista(sql_extra: str, ordem: str, limite: int = 10) -> list[dict[str, Any]]:
-            linhas = con.execute(
-                f"SELECT n.id, n.tipo, n.titulo, n.campos_json FROM nota n "
-                f"WHERE {clausula} AND {sql_extra} ORDER BY {ordem} LIMIT {limite}",
-                params,
-            ).fetchall()
-            return [
-                {
-                    "id": x["id"],
-                    "tipo": x["tipo"],
-                    "titulo": x["titulo"],
-                    "campos": json.loads(x["campos_json"]),
-                }
-                for x in linhas
-            ]
-
-        campo = "json_extract(n.campos_json, '$.{}')".format
-        meus_casos = lista(
-            f"n.tipo = 'caso' AND {campo('responsavel')} = :eu AND {campo('situacao')} = 'ativo'",
-            "n.atualizada_em DESC",
-        )
-        meus_prazos = lista(
-            f"n.tipo = 'prazo' AND {campo('responsavel')} = :eu AND {campo('situacao')} "
-            "NOT IN ('cumprido', 'dispensado', 'perdido')",
-            f"{campo('data_fatal')}",
-        )
-        minhas_tarefas = lista(
-            f"n.tipo = 'tarefa' AND {campo('quem')} = :eu AND {campo('situacao')} != 'feito'",
-            f"coalesce({campo('ate_quando')}, '9999')",
-        )
-        pedidos_para_mim = lista(
-            f"n.tipo = 'pedido' AND {campo('para')} = :eu "
-            f"AND {campo('situacao')} IN ('aberto', 'aceito')",
-            f"coalesce({campo('ate_quando')}, '9999')",
-        )
-        recentes = con.execute(
-            f"SELECT e.quando, e.pessoa_id, e.via, e.acao, n.id, n.tipo, n.titulo "
-            f"FROM evento e JOIN nota n ON n.id = e.nota_id "
-            f"WHERE e.pessoa_id != :eu AND {clausula} ORDER BY e.id DESC LIMIT 10",
-            params,
-        ).fetchall()
-        quem = pessoas.nomes(con)
-    return {
-        "eu": {"id": eu, "nome": ator.nome, "papel": ator.papel, "escopo": ator.escopo},
-        "contagem": contagem,
-        "meus_casos": meus_casos,
-        "meus_prazos": meus_prazos,
-        "minhas_tarefas": minhas_tarefas,
-        "pedidos_para_mim": pedidos_para_mim,
-        "recentes_de_outros": [
-            {
-                "quando": r["quando"],
-                "quem": quem.get(r["pessoa_id"], r["pessoa_id"]),
-                "via": r["via"],
-                "acao": r["acao"],
-                "id": r["id"],
-                "tipo": r["tipo"],
-                "titulo": r["titulo"],
-            }
-            for r in recentes
-        ],
-    }

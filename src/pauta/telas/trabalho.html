@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t.titulo }} · {{ escritorio }}{% endblock %}
+{% macro baixar(a) %}
+{% if a.link and not a.tem_arquivo %}<a class="botao menor" href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Abrir</a>
+{% elif a.tem_arquivo %}<a class="botao menor" href="{{ base_arquivo }}/{{ a.id }}" download>Baixar</a>{% endif %}
+{% endmacro %}
+{% macro envio(comprovante, rotulo) %}
+<form data-envio>
+  {% if comprovante %}<input type="hidden" name="comprovante" value="1">{% endif %}
+  <label class="soltar"><span>Toque para escolher o arquivo</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
+  <button class="botao forte" type="submit" hidden>{{ rotulo }}</button>
+</form>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
+  <h1>{{ t.titulo }}</h1>
+  <div class="sub">{% if t.caso %}{{ t.caso }}{% else %}{{ escritorio }}{% endif %}</div>
+</header>
+<main class="caixa-entrada">
+  {% if t.encerrado %}<p class="resumo">{{ {'cumprido': 'Cumprido.', 'feito': 'Concluído.', 'dispensado': 'Dispensado.', 'perdido': 'Prazo perdido.'}[t.situacao] }}</p>
+  {% else %}
+  <p class="resumo">{% if t.fatal %}Vence {{ dia(t.fatal) }}{% elif t.ate %}Para {{ dia(t.ate) }}{% else %}Sem data marcada{% endif %}</p>
+  {% if t.fatal and t.ate %}<p class="meta">Deixar pronto: {{ dia(t.ate) }}</p>{% endif %}
+  {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
+  {% endif %}
+  {% if t.detalhes %}<p>{{ t.detalhes }}</p>{% endif %}
+
+  {% if pode and not t.encerrado %}
+  <section class="item">
+    <h3>Já protocolou?</h3>
+    <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra a tarefa.' }}</p>
+    {{ envio(true, 'Enviar comprovante e encerrar') }}
+  </section>
+  <section class="item">
+    <h3>Tem uma minuta ou peça?</h3>
+    <p class="meta">Fica guardada aqui, com as versões anteriores.</p>
+    {{ envio(false, 'Enviar arquivo') }}
+  </section>
+  {% endif %}
+
+  {% if t.entregas %}
+  <h2>O que já foi entregue</h2>
+  <ul class="lista-simples">
+    {% for e in t.entregas %}
+    <li><small>{{ 'Comprovante' if e.papel == 'comprovante' else 'Peça' }}, por {{ e.de }}{% if e.protocolado_em %} · protocolo {{ dia_curto(e.protocolado_em) }}{% endif %}</small>
+      <b>{{ e.titulo }}</b>
+      {% if e.situacao == 'conferido' %}<small>Conferido</small>{% elif e.situacao == 'recusado' %}<span class="quando atrasado">Devolvido: {{ e.motivo }}</span>{% endif %}
+      {{ baixar(e) }}
+      {% if pode and e.meu and e.papel == 'comprovante' and e.situacao == 'recebido' %}<button class="botao menor" data-engano="{{ e.id }}">Enviei o arquivo errado</button>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if t.arquivos %}
+  <h2>Arquivos do caso</h2>
+  <ul class="lista-simples">
+    {% for a in t.arquivos %}<li><b>{{ a.titulo }}</b>{{ baixar(a) }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/trabalho.js"></script>
+{% endblock %}

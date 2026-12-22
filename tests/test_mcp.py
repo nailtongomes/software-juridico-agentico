@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import re
 import socket
 import threading
 import time
@@ -16,6 +17,15 @@ from pauta.config import Config
 from pauta.main import criar_app
 
 FERRAMENTAS = {
+    "pegar_trabalho",
+    "ler_arquivo",
+    "entregar",
+    "conferir",
+    "encerrar_prazo",
+    "quem_sabe",
+    "marcar_visto",
+    "responder_pedido",
+    "passar",
     "onde_estamos",
     "contexto_do_caso",
     "linha_do_tempo",
@@ -130,7 +140,7 @@ async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
             await dora.call_tool(
                 "atualizar", {"id": prazo["id"], "versao": 1, "campos": {"situacao": "cumprido"}}
             )
-    assert "R-92" in str(erro.value) and "conferir_prazo" in str(erro.value)
+    assert "R-92" in str(erro.value) and "conferir" in str(erro.value)
 
 
 async def test_sem_token_ou_token_invalido(esc: Escritorio, url: str):
@@ -162,9 +172,7 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["ana"]) as ana:
         view = await ana.call_tool("gerar_view", {"modelo": "agenda", "pessoa": "escritorio"})
         assert "/v/" in view.structured_content["url"]
-        envio = await ana.call_tool(
-            "gerar_view", {"modelo": "envio_documentos", "cliente_ou_caso": caso["id"]}
-        )
+        envio = await ana.call_tool("gerar_view", {"modelo": "envio_documentos", "id": caso["id"]})
         assert "/enviar/" in envio.structured_content["url"]
         resumo = texto(
             await ana.call_tool("contexto_do_caso", {"id": caso["id"], "para": "cliente"})
@@ -172,3 +180,38 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
         assert "Revisional FIES" in resumo and "linguagem simples" in resumo
         assert "Linha do tempo" in texto(await ana.call_tool("linha_do_tempo", {"id": caso["id"]}))
         assert "Agenda" in texto(await ana.call_tool("agenda", {"pessoa": "escritorio"}))
+
+
+async def test_mcp_enxuto(esc: Escritorio, url: str):
+    """A lista de ferramentas entra em toda conversa: tem teto. E texto não vai duplicado."""
+    async with Client(url, auth=esc.tokens["bruno"]) as bruno:
+        ferramentas = await bruno.list_tools()
+        tamanho = sum(len(f.model_dump_json(exclude_none=True)) for f in ferramentas)
+        assert tamanho < 12_000, f"{tamanho} caracteres"
+        r = await bruno.call_tool("onde_estamos")
+        assert r.structured_content is None
+        # as instruções só citam ferramentas que existem
+        from pauta.servidor_mcp import INSTRUCOES
+
+        citadas = set(re.findall(r"`([a-z_]+)`", INSTRUCOES)) - {"versao", "desde", "alertas"}
+        assert citadas <= FERRAMENTAS
+
+
+async def test_passagem_pela_ia(esc: Escritorio, url: str):
+    _, caso, _ = esc.caso_completo()
+    async with Client(url, auth=esc.tokens["bruno"]) as bruno:
+        nota = {
+            "quadro": "em perícia",
+            "pendencias": "quesitos",
+            "riscos": "nenhum",
+            "proximos_passos": "ligar para o perito",
+        }
+        r = await bruno.call_tool("passar", {"item": caso["id"], "para": "Carla", **nota})
+        await bruno.call_tool("passar", {"confirmar": r.structured_content["id"]})
+    async with Client(url, auth=esc.tokens["carla"]) as carla:
+        assert "Bruno passou para você" in texto(await carla.call_tool("onde_estamos"))
+        dossie = texto(await carla.call_tool("contexto_do_caso", {"id": caso["id"]}))
+        assert "ligar para o perito" in dossie
+        assert "Carla Dias" in texto(await carla.call_tool("quem_sabe", {"assunto": "FIES"}))
+        await carla.call_tool("marcar_visto")
+        assert "passou para você" not in texto(await carla.call_tool("onde_estamos"))

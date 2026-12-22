@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "documento",
-  "description": "Arquivo recebido (do cliente, por link de envio, ou da equipe). Gera conferência (R-82).",
+  "description": "Arquivo do caso: recebido do cliente, enviado pela equipe ou entregue como resultado de um trabalho (R-82, R-105).",
   "x-prefixo": "doc",
   "x-titulo": "{arquivo}",
   "type": "object",
@@ -30,9 +30,14 @@
       "type": "string",
       "description": "impressão digital do arquivo"
     },
+    "link": {
+      "type": "string",
+      "pattern": "^https?://",
+      "description": "endereço do arquivo, se estiver fora do Pauta (Drive, OneDrive, tribunal)"
+    },
     "guardado_em": {
       "type": "string",
-      "description": "onde o arquivo está (pasta local ou link do drive)"
+      "description": "onde o arquivo está guardado (o sistema preenche)"
     },
     "enviado_por": {
       "type": "string",
@@ -42,6 +47,34 @@
       "type": "string",
       "description": "recado de quem enviou"
     },
+    "trabalho": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "prazo ou tarefa que este arquivo responde"
+    },
+    "papel": {
+      "type": "string",
+      "enum": [
+        "entrega",
+        "comprovante"
+      ],
+      "description": "o que o arquivo é para o trabalho"
+    },
+    "rodada": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1ª versão, 2ª versão…"
+    },
+    "revisor": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem confere a entrega"
+    },
+    "protocolado_em": {
+      "type": "string",
+      "format": "date",
+      "description": "data do protocolo, no comprovante"
+    },
     "situacao": {
       "type": "string",
       "enum": [
@@ -49,11 +82,11 @@
         "conferido",
         "recusado"
       ],
-      "description": "situação (R-82)"
+      "description": "situação da conferência (R-82, R-04)"
     },
     "motivo": {
       "type": "string",
-      "description": "motivo da recusa"
+      "description": "o que corrigir ou por que foi recusado"
     }
   },
   "required": [
@@ -62,8 +95,62 @@
   "x-protegidos": {
     "situacao": {
       "inicial": "recebido",
-      "ferramenta": "conferir_documento",
+      "ferramenta": "conferir",
       "regra": "R-82"
+    },
+    "motivo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-82"
+    },
+    "guardado_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-107"
+    },
+    "sha256": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-107"
+    },
+    "tamanho": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-107"
+    },
+    "trabalho": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-105"
+    },
+    "papel": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-105"
+    },
+    "rodada": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-105"
+    },
+    "revisor": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-105"
+    },
+    "protocolado_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "entregar",
+      "regra": "R-105"
     }
   }
 }

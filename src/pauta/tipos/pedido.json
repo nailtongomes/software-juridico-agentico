@@ -51,6 +51,11 @@
       "inicial": "aberto",
       "ferramenta": "responder_pedido",
       "regra": "R-87"
+    },
+    "resposta": {
+      "inicial": null,
+      "ferramenta": "responder_pedido",
+      "regra": "R-87"
     }
   }
 }

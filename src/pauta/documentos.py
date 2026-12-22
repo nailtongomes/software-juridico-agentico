@@ -11,6 +11,7 @@ para o responsável (R-82).
 import hashlib
 import json
 import re
+import secrets
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -76,7 +77,7 @@ class GuardaLocal:
     def guardar(self, cliente_id: str, nome: str, conteudo: BinaryIO) -> tuple[str, int, str]:
         pasta = self.raiz / (cliente_id or "sem_cliente")
         pasta.mkdir(parents=True, exist_ok=True)
-        temporario = pasta / f".recebendo-{hashlib.sha1(nome.encode()).hexdigest()[:8]}"
+        temporario = pasta / f".recebendo-{secrets.token_hex(8)}"
         resumo = hashlib.sha256()
         tamanho = 0
         with temporario.open("wb") as saida:
@@ -103,16 +104,16 @@ class GuardaLocal:
         return caminho
 
 
-def receber(
-    banco: Path,
-    guarda: Guarda,
-    ator: Ator,
-    parametros: dict,
-    arquivos: Iterable[Arquivo],
-    enviado_por: str,
-    mensagem: str = "",
-) -> dict:
-    """Recebe um envio pelo link: `ator` é quem gerou o link (via 'link')."""
+@dataclass(frozen=True)
+class Guardado:
+    nome: str
+    onde: str
+    tamanho: int
+    sha256: str
+
+
+def guardar_todos(guarda: Guarda, pasta: str, arquivos: Iterable[Arquivo]) -> list[Guardado]:
+    """Confere quantidade e extensão antes de gravar qualquer coisa."""
     lista = [a for a in arquivos if a.nome]
     if not lista:
         raise Invalido("Nenhum arquivo enviado.", "Escolha ao menos um arquivo.")
@@ -124,10 +125,26 @@ def receber(
                 f"'{a.nome}': este tipo de arquivo não é aceito.",
                 "Aceitos: PDF, imagens, Word, Excel, texto, áudio e vídeo.",
             )
+    return [
+        Guardado(Path(a.nome).name[-200:], *guarda.guardar(pasta, a.nome, a.conteudo))
+        for a in lista
+    ]
+
+
+def receber(
+    banco: Path,
+    guarda: Guarda,
+    ator: Ator,
+    parametros: dict,
+    arquivos: Iterable[Arquivo],
+    enviado_por: str,
+    mensagem: str = "",
+) -> dict:
+    """Recebe um envio pelo link: `ator` é quem gerou o link (via 'link')."""
     remetente = (enviado_por or "").strip()[:120] or "cliente (não informado)"
     cliente_id = parametros.get("cliente")
     caso_id = parametros.get("caso")
-    guardados = [(a.nome, *guarda.guardar(cliente_id or "", a.nome, a.conteudo)) for a in lista]
+    guardados = guardar_todos(guarda, cliente_id or "", arquivos)
 
     with db.transacao(banco) as con:
         responsavel = ator.pessoa_id
@@ -139,14 +156,14 @@ def receber(
             responsavel = json.loads(cli["campos_json"]).get("responsavel") or responsavel
         origem = f"{ator.pessoa_id} via link (enviado por: {remetente})"
         docs = []
-        for nome, onde, tamanho, digito in guardados:
+        for g in guardados:
             campos = {
-                "arquivo": nome,
+                "arquivo": g.nome,
                 "cliente": cliente_id,
                 "caso": caso_id,
-                "tamanho": tamanho,
-                "sha256": digito,
-                "guardado_em": onde,
+                "tamanho": g.tamanho,
+                "sha256": g.sha256,
+                "guardado_em": g.onde,
                 "enviado_por": remetente,
                 "mensagem": mensagem.strip()[:2000] or None,
             }

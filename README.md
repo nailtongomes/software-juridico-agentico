@@ -9,18 +9,21 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
-## Estado: semana 2 do núcleo
+## Estado: semana 4 do núcleo
 
 | Pronto | Ainda não |
 |---|---|
-| Notas tipadas (17 tipos em JSON Schema), vínculos, histórico, proveniência por campo | caixa de entrada, pedidos, passagem de bastão (semana 3) |
-| Equipe com 6 papéis, token por pessoa, escopo total ou leitura | ciclo do prazo: `conferir_prazo`, `cumprir_prazo`, `.ics` (semana 4) |
-| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | triagem de publicações, "Meu painel" fixo (semana 5) |
-| Estados protegidos (R-92), agenda com dono (R-30, R-96) | conhecimento extraído, `quem_sabe` (semana 3) |
-| `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | Google Drive / OneDrive na porta de arquivos (semana 8) |
-| **Agenda no celular**: dia e semana, arrastar, empurrar, transferir, copiar | extensões, portas (semanas 6 a 8) |
+| Notas tipadas (18 tipos em JSON Schema), vínculos, histórico, proveniência por campo | publicação com destino, inbox, contagem do prazo (semana 5) |
+| Equipe com 6 papéis, token por pessoa, escopo total ou leitura | importação do sistema atual (semana 6) |
+| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | fila e acesso mínimo para IAs autônomas (semana 7) |
+| Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas de publicações e protocolo, `.ics`, backup (semana 8) |
+| `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
+| **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
+| **"Para você"**: pedidos, tarefas, novidades e passagens, com botões em linguagem simples | |
+| Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, `quem_sabe` (R-87 a R-89, R-100 a R-102) | |
 | **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
 | Links de view com validade e revogação (R-98) | |
+| **Trabalho e entrega**: a IA lê os arquivos do caso, devolve a peça em Word, outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
 ### Como fica no dia a dia
@@ -29,7 +32,16 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 |---|---|---|
 | "Me manda a agenda do escritório" | `gerar_view(modelo="agenda", pessoa="escritorio")` | link para abrir no celular |
 | "O João quer saber como está o caso" | `contexto_do_caso(id, para="cliente")` | resumo sem dado interno |
-| "Manda um link pro João subir os documentos" | `gerar_view(modelo="envio_documentos", cliente_ou_caso=id)` | link de 7 dias para o cliente |
+| "Manda um link pro João subir os documentos" | `gerar_view(modelo="envio_documentos", id=id)` | link de 7 dias para o cliente |
+| "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
+| "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
+| "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
+| "Protocolei" | `gerar_view(modelo="trabalho", id=id)` | link para enviar o comprovante, que encerra o prazo |
+| "Me manda minha lista" | `gerar_view(modelo="caixa")` | link pessoal "Para você", com a agenda junto |
+| "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
+| "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso, prazos e tarefas mudam de mãos com a nota |
+| "Vou viajar na quinta, a Carla cobre" | `registrar(tipo="ausencia", ...)` | alerta se algo ficar descoberto |
+| "Quem entende de FIES aqui?" | `quem_sabe("FIES")` | colegas e o porquê |
 | "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=...)` | remarcado, com evento |
 
 Telas em [`docs/telas/`](docs/telas). Para gerar de novo:

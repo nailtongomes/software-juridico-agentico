@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 from conftest import Escritorio
 
-from pauta import caderno, db
+from pauta import caderno, conexao, db
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 
 
@@ -79,7 +79,7 @@ def test_caso_sigiloso_some_para_quem_nao_participa(esc: Escritorio):
         with pytest.raises(NaoEncontrado):
             caderno.ler(esc.banco, intruso, processo["id"])
         assert not ids(caderno.buscar(esc.banco, intruso, texto="0801234"))
-        assert "caso" not in caderno.onde_estamos(esc.banco, intruso)["contagem"]
+        assert caso["id"] not in str(conexao.onde_estamos(esc.banco, intruso))
 
     assert caderno.ler(esc.banco, esc.ana, processo["id"])  # sócia vê tudo
     assert caderno.ler(esc.banco, esc.bruno, processo["id"])  # responsável vê
@@ -167,7 +167,7 @@ def test_atualizar_nao_muda_estado_protegido(esc: Escritorio):
     )
     with pytest.raises(EstadoProtegido) as erro:
         caderno.atualizar(esc.banco, esc.bruno, prazo["id"], 1, {"situacao": "cumprido"})
-    assert "conferir_prazo" in erro.value.proximo_passo
+    assert "conferir" in erro.value.proximo_passo
     with pytest.raises(EstadoProtegido):
         caderno.atualizar(esc.banco, esc.bruno, caso["id"], 1, {"responsavel": "Carla"})
     with pytest.raises(EstadoProtegido):
@@ -179,7 +179,7 @@ def test_atualizar_nao_muda_estado_protegido(esc: Escritorio):
         esc.bruno,
         prazo["id"],
         1,
-        {"responsavel": "Bruno Costa", "data_interna": "2027-01-28"},
+        {"responsavel": "Bruno Costa", "data_interna": "2027-01-27"},
     )
     assert r["versao"] == 2 and r["mudou"] == ["data_interna"]
 
@@ -349,10 +349,10 @@ def test_onde_estamos_mostra_o_que_e_meu(esc: Escritorio):
         },
     )
     caderno.registrar(esc.banco, esc.carla, "pedido", {"o_que": "Revisar minuta", "para": "Bruno"})
-    dados = caderno.onde_estamos(esc.banco, esc.bruno)
+    dados = conexao.onde_estamos(esc.banco, esc.bruno)
     assert [p["titulo"] for p in dados["meus_prazos"]] == ["Prazo: Réplica"]
     assert [p["titulo"] for p in dados["pedidos_para_mim"]] == ["Revisar minuta"]
-    assert {r["quem"] for r in dados["recentes_de_outros"]} == {"Dora Melo", "Carla Dias"}
+    assert [n["motivo"] for n in dados["novidades"]] == ["prazo"]
 
 
 def test_toda_escrita_vira_evento(esc: Escritorio):

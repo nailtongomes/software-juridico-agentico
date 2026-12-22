@@ -5,7 +5,9 @@ Metadados próprios (prefixo `x-`):
 - `x-titulo`: modelo do título a partir dos campos (ex.: `"Prazo: {descricao}"`);
 - `x-ref` (num campo): o campo aponta para outra nota daquele tipo, para `"*"` (qualquer nota)
   ou para `"pessoa"` (alguém da equipe). Gera vínculo automático;
-- `x-protegidos`: campos de estado que só mudam por ferramenta específica (R-92).
+- `x-protegidos`: campos de estado que só mudam por ferramenta específica (R-92);
+  `so_servico: true` impede até de informar o campo ao registrar (ex.: onde o arquivo está);
+- `x-ferramenta`: a nota inteira só nasce e muda por essa ferramenta (ex.: `passagem`).
 """
 
 import json
@@ -51,6 +53,7 @@ class Tipo:
     protegidos: dict[str, dict[str, Any]]
     obrigatorios: tuple[str, ...]
     padroes: dict[str, Any] = field(default_factory=dict)
+    ferramenta: str | None = None
 
     @property
     def validador(self) -> Draft202012Validator:
@@ -141,6 +144,7 @@ def _carregar(schema: dict[str, Any]) -> Tipo:
         protegidos=schema.get("x-protegidos", {}),
         obrigatorios=tuple(schema.get("required", [])),
         padroes={c: p["default"] for c, p in schema["properties"].items() if "default" in p},
+        ferramenta=schema.get("x-ferramenta"),
     )
 
 

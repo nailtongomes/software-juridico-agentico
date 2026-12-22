@@ -11,6 +11,7 @@ class Config(BaseSettings):
 
     banco: Path = Path("dados/pauta.db")
     arquivos: Path | None = None  # padrão: pasta "arquivos" ao lado do banco
+    modelo_peca: Path | None = None  # .docx com o papel timbrado do escritório
     escritorio: str = "Escritório"
     url_publica: str = "http://localhost:8000"
     fuso: str = "America/Sao_Paulo"

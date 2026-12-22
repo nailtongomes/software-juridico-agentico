@@ -1,0 +1,839 @@
+"""O trabalho em si: pegar, ler o material, entregar, conferir e encerrar.
+
+Trabalho é um `prazo` ou uma `tarefa`. O que se produz é um `documento` ligado a ele, como
+"entrega" (minuta, petição, análise) ou "comprovante". Cada nova versão é outro documento: nada se
+sobrescreve, e do comprovante se chega ao trabalho e ao caso.
+
+- A data do prazo é conferida por outra pessoa (R-03); a entrega, por quem não a fez (R-04).
+- Prazo só se cumpre com comprovante (R-05).
+- Uma IA autônoma entrega, mas não confere, não protocola e não encerra (R-106).
+"""
+
+import json
+import re
+import sqlite3
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from pauta import avisos, caderno, contexto, db, documentos, leitura, minuta, pessoas, views
+from pauta.acesso import Ator, clausula_visivel, exigir_escrita
+from pauta.caderno import nota_visivel
+from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from pauta.relogio import dizer_dia, hoje
+
+EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
+ENCERRADO = {"prazo": ("cumprido", "dispensado", "perdido"), "tarefa": ("feito",)}
+CNJ = re.compile(r"\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}")
+VALIDADE_ARQUIVO_HORAS = 1
+
+
+# ---------------------------------------------------------------- consultas
+
+
+def _trabalho(con: sqlite3.Connection, ator: Ator, nota_id: str) -> tuple[sqlite3.Row, dict]:
+    linha = nota_visivel(con, ator, nota_id)
+    if linha["tipo"] not in EXECUTOR:
+        raise Invalido(
+            f"{linha['titulo']} é {linha['tipo']}, não um trabalho.",
+            "Use o id de um prazo ou de uma tarefa (veja `onde_estamos`).",
+        )
+    return linha, json.loads(linha["campos_json"])
+
+
+def _sem_prefixo(linha: sqlite3.Row) -> str:
+    return re.sub(r"^Prazo: ", "", linha["titulo"])
+
+
+def _aberto(linha: sqlite3.Row, campos: dict) -> None:
+    if campos["situacao"] in ENCERRADO[linha["tipo"]]:
+        raise Conflito(
+            f"{linha['titulo']} já está encerrado ({campos['situacao']}).",
+            "Se foi engano, devolva o comprovante com `conferir` ou reabra com `encerrar_prazo`.",
+        )
+
+
+def _caso(con: sqlite3.Connection, linha: sqlite3.Row) -> dict[str, Any]:
+    if not linha["caso_id"]:
+        return {}
+    c = con.execute("SELECT campos_json FROM nota WHERE id = ?", (linha["caso_id"],)).fetchone()
+    return json.loads(c["campos_json"])
+
+
+def _entregas(
+    con: sqlite3.Connection, ator: Ator, trabalho_id: str, papel: str | None = None
+) -> list[dict[str, Any]]:
+    """Do mais recente para o mais antigo."""
+    clausula, p = clausula_visivel(ator)
+    linhas = con.execute(
+        f"SELECT n.id, n.titulo, n.dono_id, n.campos_json, n.criada_em FROM nota n "
+        f"WHERE n.tipo = 'documento' AND json_extract(n.campos_json, '$.trabalho') = :t "
+        f"AND {clausula} ORDER BY n.rowid DESC",
+        {**p, "t": trabalho_id},
+    ).fetchall()
+    itens = [{**dict(x), "campos": json.loads(x["campos_json"])} for x in linhas]
+    return [x for x in itens if papel is None or x["campos"].get("papel") == papel]
+
+
+def _quem_pos_a_data(con: sqlite3.Connection, prazo_id: str) -> str | None:
+    """Quem gravou a data fatal atual: não pode ser quem a confere (R-03)."""
+    linha = con.execute(
+        "SELECT pessoa_id FROM evento WHERE nota_id = ? AND (json_extract(depois_json, "
+        "'$.campos.data_fatal') IS NOT NULL OR json_extract(depois_json, '$.data_fatal') "
+        "IS NOT NULL) ORDER BY id DESC LIMIT 1",
+        (prazo_id,),
+    ).fetchone()
+    return linha["pessoa_id"] if linha else None
+
+
+def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str, Any]:
+    """Em que pé está um prazo ou tarefa, numa frase. `esperando`: a vez é de outra pessoa."""
+    campos, tipo = nota["campos"], nota["tipo"]
+    quem = pessoas.nomes(con)
+    frases = []
+    if tipo == "prazo" and campos["situacao"] == "cadastrado":
+        frases.append("data ainda sem conferência")
+    ultimas = _entregas(con, ator, nota["id"], "entrega")
+    esperando = False
+    if ultimas:
+        c = ultimas[0]["campos"]
+        revisor = quem.get(c.get("revisor"), "")
+        if c["situacao"] == "recusado":
+            frases.append(f"devolvido para corrigir: {c.get('motivo')}")
+        elif c["situacao"] == "conferido":
+            frases.append("aprovado, falta protocolar" if tipo == "prazo" else "aprovado")
+        elif revisor:
+            frases.append(f"esperando {revisor.split()[0]} conferir")
+            esperando = c["revisor"] != ator.pessoa_id
+        elif tipo == "prazo":
+            frases.append("minuta pronta, falta protocolar")
+    return {"passo": "; ".join(frases), "esperando": esperando}
+
+
+def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list[dict[str, Any]]:
+    """Entregas que esperam esta pessoa e datas de prazo que ela pode conferir."""
+    if ator.papel == "agente":
+        return []
+    quem = pessoas.nomes(con)
+    clausula, p = clausula_visivel(ator)
+    base = (
+        "SELECT n.id, n.tipo, n.titulo, n.dono_id, n.campos_json, c.titulo AS caso, "
+        "c.campos_json AS caso_json FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+        f"WHERE {clausula} AND "
+    )
+    itens = []
+    for x in con.execute(
+        base + "n.tipo = 'documento' AND json_extract(n.campos_json, '$.revisor') = :eu "
+        "AND json_extract(n.campos_json, '$.situacao') = 'recebido' ORDER BY n.rowid",
+        p,
+    ).fetchall():
+        c = json.loads(x["campos_json"])
+        t = con.execute("SELECT titulo FROM nota WHERE id = ?", (c["trabalho"],)).fetchone()
+        itens.append(
+            {
+                "id": x["id"],
+                "tipo": "documento",
+                "titulo": x["titulo"],
+                "de": quem.get(x["dono_id"], ""),
+                "trabalho": t["titulo"],
+                "trabalho_id": c["trabalho"],
+                "recado": c.get("mensagem"),
+                "caso": x["caso"],
+            }
+        )
+    for x in con.execute(
+        base + "n.tipo = 'prazo' AND json_extract(n.campos_json, '$.situacao') = 'cadastrado' "
+        "ORDER BY json_extract(n.campos_json, '$.data_fatal')",
+        p,
+    ).fetchall():
+        c = json.loads(x["campos_json"])
+        do_caso = json.loads(x["caso_json"] or "{}")
+        meu = ator.pessoa_id in (c["responsavel"], do_caso.get("controlador"))
+        if not meu or _quem_pos_a_data(con, x["id"]) == ator.pessoa_id:
+            continue
+        itens.append(
+            {
+                "id": x["id"],
+                "tipo": "prazo",
+                "titulo": x["titulo"],
+                "de": quem.get(x["dono_id"], ""),
+                "data_fatal": c["data_fatal"],
+                "quando": dizer_dia(c["data_fatal"]),
+                "memoria_calculo": c.get("memoria_calculo"),
+                "caso": x["caso"],
+            }
+        )
+    itens.sort(key=lambda x: x["tipo"] != "prazo")  # data errada custa mais que peça parada
+    return itens[:limite]
+
+
+# ---------------------------------------------------------------- pegar
+
+
+def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
+    """Marca que a pessoa começou e devolve o que ela precisa para fazer."""
+    with db.transacao(banco) as con:
+        linha, campos = _trabalho(con, ator, nota_id)
+        _aberto(linha, campos)
+        exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
+        chave = EXECUTOR[linha["tipo"]]
+        dono = campos.get(chave)
+        nomes = pessoas.nomes(con)
+        if dono and dono != ator.pessoa_id:
+            raise SemPermissao(
+                f"Este trabalho é de {nomes.get(dono)}.",
+                "Para só consultar, use `contexto_do_caso`. Para assumir, use `passar`.",
+                regra="R-88",
+            )
+        mudancas: dict[str, Any] = {}
+        if not dono:
+            if ator.papel == "agente":
+                raise SemPermissao("Uma IA só pega trabalho dado a ela.", regra="R-106")
+            mudancas[chave] = ator.pessoa_id
+        if campos["situacao"] in ("conferido", "a_fazer"):
+            mudancas["situacao"] = "em_elaboracao" if linha["tipo"] == "prazo" else "fazendo"
+        if mudancas:
+            caderno.aplicar_mudanca(
+                con,
+                ator,
+                linha,
+                mudancas,
+                liberar=("situacao", chave),
+                acao="pegou",
+                conferir_papel=False,
+            )
+        avisos.visto(con, ator, nota_id)
+        nota = {"id": nota_id, "tipo": linha["tipo"], "campos": {**campos, **mudancas}}
+        resultado = {
+            "id": nota_id,
+            "tipo": linha["tipo"],
+            "titulo": linha["titulo"],
+            "detalhes": linha["corpo_md"],
+            "ate": campos.get("data_interna") or campos.get("ate_quando"),
+            "fatal": campos.get("data_fatal"),
+            "passo": passo(con, ator, nota)["passo"],
+            "arquivos": [] if linha["caso_id"] else _arquivos(_entregas(con, ator, nota_id)),
+        }
+        caso_id = linha["caso_id"]
+    resultado["contexto"] = contexto.contexto(banco, ator, caso_id) if caso_id else None
+    return resultado
+
+
+def _arquivos(itens: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": x["id"],
+            "titulo": x["titulo"],
+            "papel": x["campos"].get("papel"),
+            "situacao": x["campos"]["situacao"],
+            "motivo": x["campos"].get("motivo"),
+            "link": x["campos"].get("link"),
+            "tem_arquivo": bool(x["campos"].get("guardado_em")),
+        }
+        for x in itens
+    ]
+
+
+# ---------------------------------------------------------------- ler arquivos (R-107)
+
+
+def _documento(con: sqlite3.Connection, ator: Ator, doc_id: str) -> tuple[sqlite3.Row, dict]:
+    linha = nota_visivel(con, ator, doc_id)
+    if linha["tipo"] != "documento":
+        raise Invalido(
+            f"{linha['titulo']} não é um arquivo.", "Os arquivos aparecem em `contexto_do_caso`."
+        )
+    if ator.papel == "agente" and linha["dono_id"] != ator.pessoa_id:
+        minha = con.execute(
+            "SELECT 1 FROM nota WHERE tipo = 'tarefa' AND caso_id = ? AND arquivada = 0 "
+            "AND json_extract(campos_json, '$.quem') = ? "
+            "AND json_extract(campos_json, '$.situacao') != 'feito'",
+            (linha["caso_id"], ator.pessoa_id),
+        ).fetchone()
+        if not minha:
+            raise SemPermissao(
+                "Uma IA só abre arquivos dos casos em que tem tarefa aberta.", regra="R-106"
+            )
+    return linha, json.loads(linha["campos_json"])
+
+
+def caminho_do_arquivo(
+    banco: Path, ator: Ator, guarda: documentos.Guarda, doc_id: str, acao: str = "baixou"
+) -> tuple[Path, str]:
+    """(onde está, nome original). Toda leitura fica registrada: quem, por onde, quando."""
+    with db.transacao(banco) as con:
+        linha, campos = _documento(con, ator, doc_id)
+        if not campos.get("guardado_em"):
+            onde = f" Ele está em {campos['link']}" if campos.get("link") else ""
+            raise NaoEncontrado(f"O arquivo de {linha['titulo']} não está no Pauta.{onde}")
+        caminho = guarda.abrir(campos["guardado_em"])
+        caderno.evento(con, ator, acao, doc_id)
+    return caminho, campos["arquivo"]
+
+
+def ler_arquivo(
+    banco: Path, ator: Ator, guarda: documentos.Guarda, doc_id: str, pagina: int = 1
+) -> dict[str, Any]:
+    caminho, nome = caminho_do_arquivo(banco, ator, guarda, doc_id, "leu_arquivo")
+    return {"nome": nome, "pagina": pagina, **leitura.ler_pagina(caminho, pagina)}
+
+
+def link_do_arquivo(banco: Path, ator: Ator, doc_id: str, url_publica: str = "") -> dict[str, Any]:
+    with db.leitura(banco) as con:
+        linha, campos = _documento(con, ator, doc_id)
+    if not campos.get("guardado_em"):
+        if campos.get("link"):
+            return {"url": campos["link"], "mensagem": "Este arquivo está fora do Pauta."}
+        raise NaoEncontrado(f"{linha['titulo']} não tem arquivo guardado.")
+    r = views.gerar(
+        banco,
+        ator,
+        "arquivo",
+        {"documento": doc_id},
+        VALIDADE_ARQUIVO_HORAS,
+        max_usos=5,
+        url_publica=url_publica,
+    )
+    return {"nome": campos["arquivo"], "url": r["url"], "expira_em": r["expira_em"]}
+
+
+# ---------------------------------------------------------------- entregar (R-04, R-05, R-105)
+
+
+def _pode_entregar(con: sqlite3.Connection, ator: Ator, linha, campos, comprovante: bool) -> None:
+    exigir_escrita(ator, "documento")
+    _aberto(linha, campos)
+    executor = campos.get(EXECUTOR[linha["tipo"]])
+    if ator.papel == "agente" and (comprovante or executor != ator.pessoa_id):
+        raise SemPermissao(
+            "Uma IA entrega só as tarefas dela, e quem comprova protocolo é uma pessoa.",
+            regra="R-106",
+        )
+    if comprovante and not (
+        executor == ator.pessoa_id or ator.papel in ("socio", "controladoria") or not executor
+    ):
+        raise SemPermissao(
+            f"Quem encerra é {pessoas.nomes(con).get(executor)}, a controladoria ou um sócio.",
+            regra="R-05",
+        )
+
+
+def _escolher_revisor(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, campos: dict, pedido: str | None
+) -> str | None:
+    def serve(pessoa_id: str | None) -> bool:
+        p = avisos.como_ator(con, pessoa_id) if pessoa_id else None
+        return bool(
+            p
+            and p.papel != "agente"
+            and pessoa_id != ator.pessoa_id
+            and avisos.enxerga(con, pessoa_id, linha["id"])
+        )
+
+    if pedido:
+        escolhido = pessoas.resolver(con, pedido)
+        if escolhido == ator.pessoa_id:
+            raise Invalido("Quem fez não confere o próprio trabalho.", regra="R-04")
+        if not serve(escolhido):
+            raise Invalido(
+                f"{pessoas.nomes(con).get(escolhido)} não pode conferir: é uma IA ou não tem "
+                "acesso a este trabalho.",
+                regra="R-04, R-40",
+            )
+        return escolhido
+    responsavel = _caso(con, linha).get("responsavel")
+    if linha["tipo"] == "prazo":
+        ordem = [campos["responsavel"], responsavel]
+    elif ator.papel == "agente":  # peça de IA vai a quem responde pelo caso
+        ordem = [responsavel, linha["dono_id"]]
+    else:
+        ordem = [linha["dono_id"], responsavel]
+    revisor = next((x for x in ordem if serve(x)), None)
+    if not revisor and ator.papel == "agente":
+        raise Invalido("Falta dizer quem vai conferir.", "Informe `revisor`.", regra="R-106")
+    return revisor
+
+
+def _conferir_comprovante(
+    con: sqlite3.Connection, linha: sqlite3.Row, campos: dict, texto: str, protocolado: str
+) -> list[str]:
+    """Erros caros e fáceis de ver: comprovante de outro processo, protocolo fora do prazo."""
+    alertas = []
+    if linha["tipo"] == "prazo":
+        p = con.execute(
+            "SELECT campos_json FROM nota WHERE id = ?", (campos["processo"],)
+        ).fetchone()
+        numero = re.sub(r"\D", "", json.loads(p["campos_json"])["numero"])
+        citados = {re.sub(r"\D", "", x) for x in CNJ.findall(texto)}
+        if citados and len(numero) == 20 and numero not in citados:
+            alertas.append(
+                "O comprovante cita outro número de processo. Confira se é o arquivo certo."
+            )
+        if protocolado > campos["data_fatal"]:
+            alertas.append(
+                f"O protocolo é de depois da data fatal ({_br(campos['data_fatal'])}). "
+                "Avise um sócio."
+            )
+        if campos["situacao"] == "cadastrado":
+            alertas.append("Este prazo foi cumprido sem que outra pessoa conferisse a data.")
+    return alertas
+
+
+def _br(d: str) -> str:
+    return f"{d[8:10]}/{d[5:7]}/{d[:4]}"
+
+
+def entregar(
+    banco: Path,
+    ator: Ator,
+    guarda: documentos.Guarda,
+    trabalho_id: str,
+    *,
+    comprovante: bool = False,
+    texto: str = "",
+    arquivo: documentos.Arquivo | None = None,
+    link: str = "",
+    nome: str = "",
+    recado: str = "",
+    revisor: str | None = None,
+    protocolado_em: str | None = None,
+    modelo_peca: Path | None = None,
+) -> dict[str, Any]:
+    """Anexa o resultado ao trabalho: texto (vira .docx), arquivo ou link."""
+    if sum(bool(x) for x in (texto.strip(), arquivo, link)) != 1:
+        raise Invalido("Entregue uma coisa por vez: `texto`, um arquivo ou `link`.")
+    if comprovante and texto.strip():
+        raise Invalido(
+            "Comprovante é o arquivo ou o endereço do protocolo, não um texto.",
+            "Gere o endereço de envio com `gerar_view` modelo trabalho e entregue à pessoa, ou "
+            "envie o arquivo por ele.",
+            regra="R-05",
+        )
+    protocolado = protocolado_em or hoje().isoformat()
+    with db.leitura(banco) as con:  # recusa antes de gravar qualquer arquivo
+        linha, campos = _trabalho(con, ator, trabalho_id)
+        _pode_entregar(con, ator, linha, campos, comprovante)
+        if not comprovante:
+            _escolher_revisor(con, ator, linha, campos, revisor)
+        elif _data(protocolado) > hoje():
+            raise Invalido("A data do protocolo está no futuro.")
+        rodada = 1 + len(_entregas(con, ator, trabalho_id, "entrega"))
+        pasta = _caso(con, linha).get("cliente") or ""
+    if texto.strip():
+        titulo = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or _sem_prefixo(linha)
+        titulo = re.sub(r'[\\/:*?"<>|]+', " ", titulo)[:120].strip()
+        arquivo = documentos.Arquivo(
+            f"{titulo} (v{rodada}).docx", minuta.montar(texto, modelo_peca)
+        )
+    novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or link}
+    if link:
+        novo["link"] = link
+    else:
+        g = documentos.guardar_todos(guarda, pasta, [arquivo])[0]
+        novo = {
+            "arquivo": g.nome,
+            "guardado_em": g.onde,
+            "tamanho": g.tamanho,
+            "sha256": g.sha256,
+        }
+    lido = _texto_do_comprovante(guarda, novo) if comprovante else ""
+
+    with db.transacao(banco) as con:
+        linha, campos = _trabalho(con, ator, trabalho_id)
+        _pode_entregar(con, ator, linha, campos, comprovante)
+        escolhido = None if comprovante else _escolher_revisor(con, ator, linha, campos, revisor)
+        novo |= {
+            "trabalho": trabalho_id,
+            "papel": "comprovante" if comprovante else "entrega",
+            "mensagem": recado.strip()[:2000] or None,
+            # o estagiário trabalha no caso sem ver o cadastro do cliente
+            "cliente": pasta if pasta and avisos.enxerga(con, ator.pessoa_id, pasta) else None,
+            "caso": linha["caso_id"],
+        }
+        if comprovante:
+            novo["protocolado_em"] = protocolado
+        else:
+            novo["rodada"] = 1 + len(_entregas(con, ator, trabalho_id, "entrega"))
+            novo["revisor"] = escolhido
+        doc = caderno.registrar_em(con, ator, "documento", novo, visibilidade=linha["visibilidade"])
+        if comprovante:
+            alertas = _conferir_comprovante(con, linha, campos, lido, protocolado)
+            situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
+            mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
+        else:
+            alertas = []
+            situacao, mensagem = _depois_da_entrega(con, linha, campos, escolhido)
+        if situacao and situacao != campos["situacao"]:
+            caderno.aplicar_mudanca(
+                con,
+                ator,
+                linha,
+                {"situacao": situacao},
+                liberar=("situacao",),
+                acao="cumpriu" if comprovante else "entregou",
+                conferir_papel=False,
+            )
+        avisos.visto(con, ator, trabalho_id)
+        controlador = _caso(con, linha).get("controlador")
+        if comprovante and linha["tipo"] == "prazo" and controlador:
+            avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)
+    return {
+        "id": doc["id"],
+        "arquivo": novo["arquivo"],
+        "situacao": situacao or campos["situacao"],
+        "mensagem": mensagem,
+        **({"alertas": alertas} if alertas else {}),
+    }
+
+
+def _depois_da_entrega(
+    con: sqlite3.Connection, linha: sqlite3.Row, campos: dict, revisor: str | None
+) -> tuple[str | None, str]:
+    quem = pessoas.nomes(con).get(revisor, "")
+    if linha["tipo"] == "tarefa":
+        if revisor:
+            return "aguardando", f"Entregue. {quem} vai conferir."
+        return "feito", "Entregue, e a tarefa está concluída."
+    # prazo sem a data conferida continua cadastrado: a minuta anda, mas a pendência não some
+    andando = campos["situacao"] != "cadastrado"
+    if revisor:
+        return (
+            "minuta_em_revisao" if andando else None,
+            f"Entregue. {quem} vai conferir. O prazo continua aberto até o comprovante.",
+        )
+    return (
+        "em_elaboracao" if andando else None,
+        "Guardado. O prazo continua aberto até chegar o comprovante do protocolo.",
+    )
+
+
+def _data(texto: str) -> date:
+    try:
+        return date.fromisoformat(texto)
+    except ValueError:
+        raise Invalido("Data do protocolo inválida.", "Use AAAA-MM-DD.") from None
+
+
+def _texto_do_comprovante(guarda: documentos.Guarda, novo: dict[str, Any]) -> str:
+    if not novo.get("guardado_em"):
+        return ""
+    try:
+        return leitura.ler_pagina(guarda.abrir(novo["guardado_em"]))["texto"]
+    except Invalido:  # foto ou arquivo que não se lê: a pessoa confere no olho
+        return ""
+
+
+# ---------------------------------------------------------------- conferir (R-03, R-04, R-82)
+
+
+def conferir(
+    banco: Path, ator: Ator, nota_id: str, certo: bool, motivo: str = ""
+) -> dict[str, Any]:
+    """Confere a data de um prazo, uma entrega, um comprovante ou um documento do cliente."""
+    motivo = motivo.strip()
+    if ator.papel == "agente":
+        raise SemPermissao("Quem confere é uma pessoa.", regra="R-106")
+    if not certo and not motivo:
+        raise Invalido(
+            "Diga o que está errado.", "Pergunte à pessoa e envie em `motivo`, em uma frase."
+        )
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, nota_id)
+        campos = json.loads(linha["campos_json"])
+        if linha["tipo"] == "prazo":
+            return _conferir_data(con, ator, linha, campos, certo, motivo)
+        if linha["tipo"] != "documento":
+            raise Invalido("Só se confere prazo ou arquivo.")
+        if campos.get("papel") == "comprovante":
+            return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
+        if campos["situacao"] != "recebido":
+            raise Conflito(f"Este arquivo já foi {campos['situacao']}.")
+        if campos.get("papel") == "entrega":
+            return _conferir_entrega(con, ator, linha, campos, certo, motivo)
+        return _conferir_do_cliente(con, ator, linha, certo, motivo)
+
+
+def _marcar_documento(con, ator: Ator, linha, certo: bool, motivo: str) -> None:
+    caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        {"situacao": "conferido" if certo else "recusado", "motivo": motivo or None},
+        liberar=("situacao", "motivo"),
+        acao="conferiu" if certo else "devolveu",
+        conferir_papel=False,
+    )
+
+
+def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
+    if campos["situacao"] != "cadastrado":
+        raise Conflito(f"A data deste prazo já foi conferida ({campos['situacao']}).")
+    if ator.papel not in ("socio", "controladoria") and ator.pessoa_id != campos["responsavel"]:
+        raise SemPermissao(
+            "Quem confere a data é o responsável, a controladoria ou um sócio.", regra="R-03"
+        )
+    autor = _quem_pos_a_data(con, linha["id"])
+    if certo and autor == ator.pessoa_id:
+        raise SemPermissao(
+            "Quem pôs a data não confere a própria conta.",
+            "Peça a outra pessoa: o responsável, a controladoria ou um sócio.",
+            regra="R-03",
+        )
+    data = _br(campos["data_fatal"])
+    if certo:
+        r = caderno.aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            {"situacao": "conferido"},
+            liberar=("situacao",),
+            acao="conferiu",
+            conferir_papel=False,
+        )
+        return {**r, "mensagem": f"Data conferida: {data}."}
+    c = caderno.registrar_em(
+        con,
+        ator,
+        "comentario",
+        {"sobre": linha["id"]},
+        corpo_md=motivo,
+        visibilidade=linha["visibilidade"],
+    )
+    for pessoa in {autor, linha["dono_id"]} - {None}:
+        avisos.avisar(con, ator, pessoa, "contestado", c["id"])
+    return {
+        "id": linha["id"],
+        "situacao": "cadastrado",
+        "mensagem": "Quem cadastrou foi avisado. O prazo segue aberto até a data ser corrigida.",
+    }
+
+
+def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: str) -> dict:
+    trabalho, t = _trabalho(con, ator, campos["trabalho"])
+    if doc["dono_id"] == ator.pessoa_id:
+        raise SemPermissao(
+            "Quem fez não confere o próprio trabalho.",
+            "Se ninguém precisa conferir, envie direto o comprovante do protocolo.",
+            regra="R-04",
+        )
+    responsavel = _caso(con, trabalho).get("responsavel")
+    if ator.papel != "socio" and ator.pessoa_id not in (
+        campos.get("revisor"),
+        responsavel,
+        t.get(EXECUTOR[trabalho["tipo"]]),
+        trabalho["dono_id"],
+    ):
+        raise SemPermissao(
+            f"Quem confere é {pessoas.nomes(con).get(campos.get('revisor'), 'o responsável')}.",
+            regra="R-04",
+        )
+    if _entregas(con, ator, trabalho["id"], "entrega")[0]["id"] != doc["id"]:
+        raise Conflito("Já existe uma versão mais nova desta entrega.", "Confira a mais recente.")
+    _marcar_documento(con, ator, doc, certo, motivo)
+    executor = t.get(EXECUTOR[trabalho["tipo"]])
+    if trabalho["tipo"] == "tarefa":
+        situacao = "feito" if certo else "fazendo"
+    else:
+        situacao = "em_elaboracao" if t["situacao"] != "cadastrado" else "cadastrado"
+    if situacao != t["situacao"] and t["situacao"] not in ENCERRADO[trabalho["tipo"]]:
+        caderno.aplicar_mudanca(
+            con,
+            ator,
+            trabalho,
+            {"situacao": situacao},
+            liberar=("situacao",),
+            acao="conferiu" if certo else "devolveu",
+            conferir_papel=False,
+        )
+    # o executor já vê a devolução no próprio trabalho; avisa se não houver onde ver
+    if certo or doc["dono_id"] != executor:
+        avisos.avisar(con, ator, doc["dono_id"], "aprovada" if certo else "devolvida", doc["id"])
+    if not certo:
+        fim = "Devolvido para corrigir."
+    elif trabalho["tipo"] == "prazo":
+        fim = "Aprovado. Falta protocolar e enviar o comprovante."
+    else:
+        fim = "Aprovado, e a tarefa está concluída."
+    return {"id": doc["id"], "trabalho": trabalho["id"], "situacao": situacao, "mensagem": fim}
+
+
+def _conferir_protocolo(con, ator: Ator, doc, campos: dict, certo: bool, motivo: str) -> dict:
+    """Comprovante errado reabre o trabalho: o prazo não pode ficar cumprido sem prova."""
+    if ator.papel not in ("socio", "controladoria") and ator.pessoa_id != doc["dono_id"]:
+        raise SemPermissao("Quem confere comprovante é a controladoria ou um sócio.", regra="R-05")
+    if certo and ator.pessoa_id == doc["dono_id"]:
+        raise SemPermissao("Quem enviou o comprovante não o confere.", regra="R-04")
+    if campos["situacao"] == "recusado" or (certo and campos["situacao"] == "conferido"):
+        raise Conflito(f"Este comprovante já foi {campos['situacao']}.")
+    _marcar_documento(con, ator, doc, certo, motivo)
+    if certo:
+        return {"id": doc["id"], "mensagem": "Comprovante conferido."}
+    trabalho, t = _trabalho(con, ator, campos["trabalho"])
+    outros = [
+        x
+        for x in _entregas(con, ator, trabalho["id"], "comprovante")
+        if x["campos"]["situacao"] != "recusado"
+    ]
+    if t["situacao"] in ("cumprido", "feito") and not outros:
+        caderno.aplicar_mudanca(
+            con,
+            ator,
+            trabalho,
+            {"situacao": _situacao_ao_reabrir(con, trabalho)},
+            liberar=("situacao",),
+            acao="reabriu",
+            conferir_papel=False,
+        )
+    executor = t.get(EXECUTOR[trabalho["tipo"]])
+    for pessoa in {doc["dono_id"], executor} - {None}:
+        avisos.avisar(con, ator, pessoa, "devolvida", doc["id"])
+    return {
+        "id": doc["id"],
+        "trabalho": trabalho["id"],
+        "mensagem": f"Comprovante recusado. {trabalho['titulo']} voltou a ficar em aberto.",
+    }
+
+
+def _situacao_ao_reabrir(con: sqlite3.Connection, trabalho: sqlite3.Row) -> str:
+    """Volta ao que era antes de encerrar: prazo nunca conferido volta como cadastrado (R-03)."""
+    if trabalho["tipo"] == "tarefa":
+        return "fazendo"
+    linha = con.execute(
+        "SELECT json_extract(antes_json, '$.situacao') AS s FROM evento WHERE nota_id = ? "
+        "AND json_extract(depois_json, '$.situacao') IN ('cumprido', 'dispensado', 'perdido') "
+        "ORDER BY id DESC LIMIT 1",
+        (trabalho["id"],),
+    ).fetchone()
+    return "cadastrado" if not linha or linha["s"] == "cadastrado" else "em_elaboracao"
+
+
+def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str) -> dict:
+    exigir_escrita(ator, "documento")
+    _marcar_documento(con, ator, doc, certo, motivo)
+    # a tarefa "Conferir N documentos" se encerra com o último
+    for t in con.execute(
+        "SELECT v.origem_id AS id FROM vinculo v JOIN nota n ON n.id = v.origem_id "
+        "WHERE v.destino_id = ? AND v.rotulo = 'conferir' AND n.tipo = 'tarefa' "
+        "AND json_extract(n.campos_json, '$.situacao') != 'feito'",
+        (doc["id"],),
+    ).fetchall():
+        falta = con.execute(
+            "SELECT 1 FROM vinculo v JOIN nota d ON d.id = v.destino_id WHERE v.origem_id = ? "
+            "AND v.rotulo = 'conferir' "
+            "AND json_extract(d.campos_json, '$.situacao') = 'recebido'",
+            (t["id"],),
+        ).fetchone()
+        if not falta:
+            caderno.aplicar_mudanca(
+                con,
+                ator,
+                nota_visivel(con, ator, t["id"]),
+                {"situacao": "feito"},
+                conferir_papel=False,
+            )
+    return {
+        "id": doc["id"],
+        "situacao": "conferido" if certo else "recusado",
+        "mensagem": "Documento conferido."
+        if certo
+        else "Documento recusado. Peça outro ao cliente.",
+    }
+
+
+# ---------------------------------------------------------------- encerrar sem protocolo (R-05)
+
+
+def encerrar_prazo(
+    banco: Path, ator: Ator, prazo_id: str, situacao: str, justificativa: str
+) -> dict[str, Any]:
+    """Dispensado, perdido ou reaberto, sempre com justificativa."""
+    justificativa = justificativa.strip()
+    if situacao not in ("dispensado", "perdido", "reaberto"):
+        raise Invalido("Use dispensado, perdido ou reaberto.", "Cumprido exige comprovante.")
+    if not justificativa:
+        raise Invalido("Falta a justificativa.", "Pergunte à pessoa, em uma frase.", regra="R-05")
+    with db.transacao(banco) as con:
+        linha, campos = _trabalho(con, ator, prazo_id)
+        if linha["tipo"] != "prazo":
+            raise Invalido("Só prazo se encerra assim. Tarefa se conclui com `atualizar`.")
+        encerrado = campos["situacao"] in ENCERRADO["prazo"]
+        chefia = ator.papel in ("socio", "controladoria")
+        if situacao == "reaberto":
+            if not encerrado:
+                raise Conflito("Este prazo já está aberto.")
+            if not chefia:
+                raise SemPermissao("Quem reabre é a controladoria ou um sócio.", regra="R-05")
+            nova = "cadastrado"  # a data volta a pedir conferência
+        else:
+            _aberto(linha, campos)
+            if ator.papel == "agente" or not (chefia or ator.pessoa_id == campos["responsavel"]):
+                raise SemPermissao(
+                    "Quem encerra é o responsável, a controladoria ou um sócio.", regra="R-05"
+                )
+            nova = situacao
+        caderno.aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            {"situacao": nova, "justificativa": justificativa},
+            liberar=("situacao", "justificativa"),
+            acao="reabriu" if situacao == "reaberto" else f"marcou como {situacao}",
+            conferir_papel=False,
+        )
+        if situacao == "perdido":
+            for p in pessoas.listar(con):
+                if p["papel"] == "socio":
+                    avisos.avisar(con, ator, p["id"], "perdido", prazo_id)
+    return {
+        "id": prazo_id,
+        "situacao": nova,
+        "mensagem": f"{linha['titulo']}: {situacao}."
+        + (" Os sócios foram avisados." if situacao == "perdido" else ""),
+    }
+
+
+# ---------------------------------------------------------------- a página do trabalho
+
+
+def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
+    """O que a tela do trabalho mostra: em que pé está, versões e arquivos do caso."""
+    with db.leitura(banco) as con:
+        linha, campos = _trabalho(con, ator, nota_id)
+        quem = pessoas.nomes(con)
+        entregas = [
+            {
+                **x,
+                "de": quem.get(e["dono_id"], ""),
+                "meu": e["dono_id"] == ator.pessoa_id,
+                "protocolado_em": e["campos"].get("protocolado_em"),
+            }
+            for e in _entregas(con, ator, nota_id)
+            for x in _arquivos([e])
+        ]
+        clausula, p = clausula_visivel(ator)
+        do_caso = con.execute(
+            f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE n.tipo = 'documento' "
+            f"AND n.caso_id = :caso AND {clausula} "
+            f"AND coalesce(json_extract(n.campos_json, '$.trabalho'), '') != :t "
+            f"ORDER BY n.rowid DESC LIMIT 30",
+            {**p, "caso": linha["caso_id"], "t": nota_id},
+        ).fetchall()
+        caso = con.execute("SELECT titulo FROM nota WHERE id = ?", (linha["caso_id"],)).fetchone()
+        nota = {"id": nota_id, "tipo": linha["tipo"], "campos": campos}
+        return {
+            "id": nota_id,
+            "tipo": linha["tipo"],
+            "titulo": _sem_prefixo(linha),
+            "detalhes": linha["corpo_md"],
+            "caso": caso["titulo"] if caso else None,
+            "caso_id": linha["caso_id"],
+            "encerrado": campos["situacao"] in ENCERRADO[linha["tipo"]],
+            "situacao": campos["situacao"],
+            "fatal": campos.get("data_fatal"),
+            "ate": campos.get("data_interna") or campos.get("ate_quando"),
+            "passo": passo(con, ator, nota)["passo"],
+            "entregas": entregas,
+            "arquivos": _arquivos(
+                [{**dict(x), "campos": json.loads(x["campos_json"])} for x in do_caso]
+            ),
+        }

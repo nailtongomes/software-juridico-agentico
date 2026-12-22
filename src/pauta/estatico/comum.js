@@ -1,0 +1,68 @@
+/* Comum às telas: enviar, avisar e desfazer. */
+window.Tela = (function () {
+  const P = window.PAUTA;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const aviso = $("#aviso");
+  let relogio;
+
+  // `desfazer`: lista de [caminho, corpo] que devolve tudo a como estava
+  function avisar(texto, { erro = false, desfazer = null } = {}) {
+    aviso.textContent = texto;
+    aviso.className = "aviso" + (erro ? " erro" : "");
+    if (desfazer) {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "desfazer"; b.textContent = "Desfazer";
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          for (const [caminho, corpo] of desfazer) await enviar(caminho, corpo);
+          recarregar("Pronto, voltou como estava.");
+        } catch (e) { avisar(e.message, { erro: true }); }
+      });
+      aviso.appendChild(b);
+    }
+    aviso.style.display = "flex";
+    clearTimeout(relogio);
+    relogio = setTimeout(() => (aviso.style.display = "none"), desfazer || erro ? 9000 : 4000);
+  }
+
+  async function enviar(caminho, corpo) {
+    if (P.demo) return { demo: true };
+    let r;
+    try {
+      r = await fetch(P.base + caminho, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo),
+      });
+    } catch { throw new Error("Sem internet. Nada foi salvo; tente de novo."); }
+    const dados = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof dados.mensagem === "string" ? dados.mensagem : "Não foi possível salvar. Tente de novo.");
+    return dados;
+  }
+
+  function recarregar(texto, desfazer) {
+    sessionStorage.setItem("pauta-aviso", JSON.stringify({ texto, desfazer: desfazer || null }));
+    sessionStorage.setItem("pauta-rolagem", String(window.scrollY));
+    location.reload();
+  }
+
+  async function copiar(texto) {
+    try { await navigator.clipboard.writeText(texto); } catch {
+      const t = document.createElement("textarea"); t.value = texto;
+      document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    avisar("Copiado. Agora é só colar na conversa.");
+  }
+
+  // chamada no fim de cada tela, para mostrar o resultado da última ação
+  function retomar() {
+    const guardado = sessionStorage.getItem("pauta-aviso");
+    if (guardado) { const g = JSON.parse(guardado); avisar(g.texto, { desfazer: g.desfazer }); sessionStorage.removeItem("pauta-aviso"); }
+    const rol = sessionStorage.getItem("pauta-rolagem");
+    if (rol) { window.scrollTo(0, Number(rol)); sessionStorage.removeItem("pauta-rolagem"); }
+  }
+  if (P.demo) document.addEventListener("click", (ev) => {
+    if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
+  });
+  return { $, $$, avisar, enviar, recarregar, copiar, retomar };
+})();

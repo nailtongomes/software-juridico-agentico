@@ -13,15 +13,26 @@ from pathlib import Path
 from typing import Any
 
 from pauta import db
-from pauta.acesso import Ator, exigir_escrita
+from pauta.acesso import Ator
 from pauta.caderno import nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import agora
 
 MODELOS = {
     "agenda": "/v/{token}",
+    "caixa": "/v/{token}/caixa",  # também abre a agenda da própria pessoa
     "envio_documentos": "/enviar/{token}",
+    "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
+    "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
 }
+
+MAX_ENVIOS = 20  # por link: limita o disco que um link vazado consegue ocupar
+
+
+COMO_ENVIAR = (
+    "A pessoa abre e envia pelo navegador. Uma IA com acesso à internet envia por POST "
+    "multipart no mesmo endereço: campo `arquivo`; `comprovante=1` se for o protocolo."
+)
 
 
 def _hash(token: str) -> str:
@@ -43,7 +54,10 @@ def gerar(
     if modelo == "envio_documentos":
         if ator.escopo != "total":
             raise SemPermissao("Conexão só de leitura não gera link de envio.")
-        exigir_escrita(ator, "documento")
+        if ator.papel not in ("socio", "advogado", "secretaria"):
+            raise SemPermissao(
+                "Quem manda link ao cliente é um advogado, um sócio ou a secretaria.", regra="R-98"
+            )
         alvo = parametros.pop("caso", None) or parametros.pop("cliente", None)
         if not alvo:
             raise Invalido(
@@ -60,6 +74,13 @@ def gerar(
             else:
                 parametros["cliente"] = alvo
             parametros["titulo"] = nota["titulo"]
+        max_usos = max_usos or MAX_ENVIOS
+    if modelo == "trabalho":
+        with db.leitura(banco) as con:
+            nota = nota_visivel(con, ator, parametros.get("trabalho") or "")
+        if nota["tipo"] not in ("prazo", "tarefa"):
+            raise Invalido("O link de trabalho é de um prazo ou de uma tarefa.")
+        max_usos = max_usos or MAX_ENVIOS
     validade_horas = max(1, min(int(validade_horas), 24 * 30))
     token = secrets.token_urlsafe(24)
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
@@ -86,29 +107,30 @@ def gerar(
         "caminho": caminho,
         "expira_em": expira.isoformat(timespec="seconds"),
         "prefixo": token[:8],
+        **({"envio": COMO_ENVIAR} if modelo == "trabalho" else {}),
     }
 
 
-def abrir(banco: Path, token: str, modelo: str) -> tuple[Ator, dict[str, Any]]:
+def abrir(banco: Path, token: str, *modelos: str) -> tuple[Ator, dict[str, Any]]:
     """Confere o link e devolve quem o gerou (como ator, via 'link') e os parâmetros."""
     with db.leitura(banco) as con:
         linha = con.execute(
             "SELECT l.*, p.nome, p.papel, p.ativo FROM link l JOIN pessoa p ON p.id = l.pessoa_id "
-            "WHERE l.hash = ? AND l.modelo = ?",
-            (_hash(token), modelo),
+            "WHERE l.hash = ?",
+            (_hash(token),),
         ).fetchone()
     invalido = NaoEncontrado(
         "Este link não vale mais (expirou, foi revogado ou nunca existiu).",
         "Peça um link novo a quem enviou.",
     )
-    if not linha or linha["revogado_em"] or not linha["ativo"]:
+    if not linha or linha["modelo"] not in modelos or linha["revogado_em"] or not linha["ativo"]:
         raise invalido
     if datetime.fromisoformat(linha["expira_em"]) < datetime.now(UTC):
         raise invalido
     if linha["max_usos"] is not None and linha["usos"] >= linha["max_usos"]:
         raise invalido
     ator = Ator(linha["pessoa_id"], linha["nome"], linha["papel"], linha["escopo"], "link")
-    return ator, json.loads(linha["parametros"])
+    return ator, {**json.loads(linha["parametros"]), "_modelo": linha["modelo"]}
 
 
 def contar_uso(banco: Path, token: str) -> None:

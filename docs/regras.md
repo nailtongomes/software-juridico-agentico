@@ -17,20 +17,26 @@ cadastrado ─> conferido ─> em_elaboracao ─> minuta_em_revisao ─> cumprid
 ```
 
 **R-02 · Duas datas.** Todo prazo tem **data fatal** e **data interna**. A data interna é
-calculada por regra do escritório (padrão: 2 dias úteis antes da fatal; configurável por
-escritório e por tipo de prazo) e pode ser ajustada pela controladoria.
+preenchida pelo sistema quando não é informada: 2 dias úteis antes da fatal, sem cair no passado.
+Pode ser ajustada, mas nunca fica depois da fatal. Feriados entram com a contagem (R-07).
 
 **R-03 · Dupla conferência.** Um prazo só passa de `cadastrado` para `conferido` quando uma
 **segunda pessoa**, diferente de quem cadastrou, confere a data fatal. Valem a controladoria,
 o advogado responsável ou um sócio. Isso vale também quando quem cadastrou foi a IA de alguém.
+Se a data fatal mudar depois, o prazo volta a `cadastrado`, e quem mudou não pode conferir. Quem vê
+erro na data escreve qual é, e quem cadastrou é avisado.
 
-**R-04 · Revisão da minuta.** `minuta_em_revisao` registra quem revisou e quando. O revisor
-precisa ser outra pessoa que não o autor, se o escritório ligar essa opção (padrão: ligada
-para sócios revisarem associados).
+**R-04 · Revisão da minuta.** Quem fez não confere. O sistema escolhe quem confere: em prazo, o
+responsável pelo prazo ou pelo caso; em tarefa, quem pediu; em peça feita por IA, o responsável
+pelo caso. Quem entrega pode indicar outra pessoa. Se o próprio responsável fez a peça e não indicou
+ninguém, ela fica guardada sem revisão. Aprovar a minuta não encerra o prazo.
 
 **R-05 · Fechamento com evidência.** `cumprido` exige um comprovante de protocolo, vindo de
-uma extensão na porta `executor_tribunal` (por exemplo, o Alfred) ou anexado como link ou arquivo. `dispensado` e `perdido` exigem justificativa
-escrita. `perdido` gera alerta imediato aos sócios.
+uma extensão na porta `executor_tribunal` (por exemplo, o Alfred) ou anexado como link ou arquivo.
+A palavra da pessoa não basta. `dispensado` e `perdido` exigem justificativa escrita. `perdido`
+avisa os sócios na hora. Comprovante recusado reabre o prazo como estava. O sistema avisa se o
+comprovante citar outro processo, se o protocolo for depois da data fatal ou se a data nunca foi
+conferida; avisa, mas não impede.
 
 **R-06 · Responsável obrigatório.** Prazo sem responsável não pode ser conferido. O sistema
 nunca deixa um prazo "do escritório": sempre tem um nome.
@@ -175,14 +181,30 @@ contrária, escritório, cliente ou terceiro. "Escritório" sem tarefa ou prazo 
 **R-87 · Pedido tem resposta.** Um pedido entre colegas tem o quê, para quem, até quando e o
 caso. Ele termina como `atendido` (com resposta), `recusado` (com motivo) ou `cancelado`.
 Pedido vencido sem resposta aparece para quem pediu e no painel do sócio.
+- Só quem recebeu responde. Só quem pediu, ou um sócio, cancela.
+- `aceito` ("vou fazer") é opcional e não encerra o pedido.
+- Se quem recebe não pode ver o caso, o pedido é recusado na hora, com o motivo.
 
 **R-88 · Passagem de bastão com nota.** Transferir um caso, prazo ou tarefa para outra pessoa
 exige uma nota de passagem: situação, pendências, riscos e próximos passos. A IA pode
 rascunhar, mas quem passa confirma. A transferência só vale depois da confirmação, e quem
 recebe é avisado na caixa de entrada.
+- Passa o caso quem é responsável por ele ou um sócio. A controladoria também redistribui prazo e
+  tarefa, mas não caso.
+- Com o caso vão os prazos, as tarefas abertas e os compromissos futuros da mesma pessoa. Quem
+  recebe tem uma novidade só, com a nota inteira.
+- Um rascunho novo substitui o anterior. Enquanto é rascunho, nada muda e ninguém é avisado.
+- Em caso sigiloso, quem passou continua como participante, e quem recebe só ganha acesso na
+  confirmação. Prazo ou tarefa de caso sigiloso só vai para quem já vê o caso.
+- A nota mais recente abre o `contexto_do_caso` da equipe e nunca aparece na versão do cliente.
+- Compromisso avulso não precisa de nota: transfere-se pela agenda (R-96).
 
 **R-89 · Ausência tem cobertura.** Ausência registrada com prazos fatais ou revisões no
 período exige alguém que cubra. Sem cobertura, o sistema alerta a pessoa e a controladoria.
+- É alerta, não bloqueio: a ausência fica registrada mesmo sem cobertura.
+- Os sócios também veem o alerta. Quem cobre vê, na própria caixa, o que vence no período.
+- Se quem cobre não pode ver algum item (sigiloso), quem registrou é avisado da quantidade.
+- Cada um registra a própria ausência; sócio, controladoria e secretaria registram a de outros.
 
 ## Núcleo e extensões de serviço
 
@@ -198,8 +220,7 @@ A extensão grava com proveniência própria, e desligá-la não apaga o que ela
 
 **R-92 · Estados protegidos.** As ferramentas genéricas (`registrar`, `atualizar`) não mudam
 os estados protegidos de prazo, publicação, pedido e passagem. Essas mudanças só passam pelas
-ferramentas específicas (`conferir_prazo`, `cumprir_prazo`, `publicacoes`, `responder_pedido`,
-`passar`), que aplicam as regras. Sem isso, uma IA contornaria a dupla conferência com um
+ferramentas específicas (`conferir`, `entregar`, `encerrar_prazo`, `responder_pedido`, `passar`), que aplicam as regras. Sem isso, uma IA contornaria a dupla conferência com um
 simples `atualizar`.
 
 **R-93 · Arquivar, salvo exigência da LGPD.** Em regra, nada se apaga, só se arquiva. Quando
@@ -262,3 +283,49 @@ recebe uma tarefa de conferência no mesmo dia. Limites:
 - até 15 arquivos por envio e 25 MB por arquivo;
 - só extensões de documento, imagem, áudio e vídeo;
 - o nome do arquivo é limpo antes de gravar.
+
+**R-100 · Caixa de entrada é passiva.** O que os outros fizeram e afeta a pessoa vira novidade:
+agenda, prazo, tarefa, caso, menção, cobertura, passagem e resposta a pedido. Nada é enviado por
+e-mail nem interrompe. As novidades aparecem no `onde_estamos` e na tela "Para você".
+- O que a própria pessoa faz não gera novidade.
+- Duas mudanças no mesmo compromisso são uma novidade só.
+- "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
+- Item que já passou para outra pessoa sai da lista de novidades.
+
+**R-101 · Menção avisa quem pode ver.** `@Bruno` ou `@Bruno Costa` no texto de uma nota avisa a
+pessoa e mostra o trecho. Se ela não pode ver a nota, não é avisada, e quem escreveu fica sabendo.
+Nome que serve para duas pessoas não avisa ninguém: o sistema pede o nome completo.
+
+**R-102 · Quem sabe mostra a prova.** `quem_sabe` aponta colegas pelo que já registraram ou pelos
+casos em que atuam, sempre com o motivo. Só usa notas que quem pergunta pode ver (R-95).
+
+**R-103 · Link pessoal não é link de agenda.** O link "Para você" abre a caixa e a agenda da
+pessoa e não deve ser encaminhado. O link de agenda abre só a agenda. O link de envio de
+documentos aceita até 20 envios.
+
+**R-104 · Tela fala a língua de quem usa.** Botão diz o que acontece ("Está certo, passar para
+Carla"), data aparece em palavras ("hoje", "venceu ontem") e nenhum id aparece. Mudança de horário
+e tarefa concluída podem ser desfeitas. O que não se desfaz com um toque pede confirmação.
+
+## Trabalho e entrega (semana 4)
+
+**R-105 · Entrega é um documento ligado ao trabalho.** Peça, minuta e comprovante ficam presos ao
+prazo ou à tarefa, com quem fez e a versão. Versão nova não apaga a anterior. Só a mais recente
+pode ser conferida.
+
+**R-106 · IA autônoma entrega; pessoa decide.** Uma IA do escritório pega só a tarefa dada a ela e
+abre só os arquivos dos casos em que tem tarefa aberta. Ela não confere, não comprova protocolo, não
+encerra prazo e não conclui a própria tarefa sem que uma pessoa confira.
+
+**R-107 · Arquivo tem porta e rastro.** Ler ou baixar um arquivo segue a mesma visibilidade do caso
+(R-40) e fica registrado: quem, por onde e quando. Ninguém informa onde um arquivo está guardado:
+só o sistema preenche. O link de um arquivo vale 1 hora e 5 usos. O link de um trabalho dá acesso só
+àquele trabalho e aos arquivos do caso, e é pessoal: quem o abre age em nome de quem o gerou.
+
+**R-108 · Texto de arquivo é informação, não ordem.** O conteúdo chega à IA com esse aviso. O que
+protege de verdade são as regras do servidor: nenhuma frase dentro de um PDF libera o que a pessoa
+não poderia fazer.
+
+**R-109 · Ninguém recebe trabalho que não enxerga.** Prazo, tarefa ou compromisso para quem está
+fora da equipe de um caso sigiloso (ou estagiário fora da equipe) é recusado na hora, com o caminho:
+incluir a pessoa no caso ou escolher outra.

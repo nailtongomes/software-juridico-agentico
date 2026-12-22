@@ -52,6 +52,10 @@
         "perdido"
       ],
       "description": "situação (R-01)"
+    },
+    "justificativa": {
+      "type": "string",
+      "description": "por que foi dispensado ou perdido (R-05)"
     }
   },
   "required": [
@@ -63,13 +67,19 @@
   "x-protegidos": {
     "situacao": {
       "inicial": "cadastrado",
-      "ferramenta": "conferir_prazo / cumprir_prazo",
+      "ferramenta": "conferir / entregar / encerrar_prazo",
       "regra": "R-01, R-03, R-05"
     },
     "responsavel": {
       "inicial": null,
       "ferramenta": "passar",
       "regra": "R-88"
+    },
+    "justificativa": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "encerrar_prazo",
+      "regra": "R-05"
     }
   }
 }

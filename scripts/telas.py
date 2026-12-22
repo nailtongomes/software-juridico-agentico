@@ -27,7 +27,7 @@ os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
 import uvicorn  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
-from pauta import contexto, demonstracao, markdown, views, web  # noqa: E402
+from pauta import caderno, contexto, demonstracao, markdown, trabalho, views, web  # noqa: E402
 from pauta.config import Config  # noqa: E402
 from pauta.main import criar_app  # noqa: E402
 
@@ -107,6 +107,8 @@ def main() -> int:
 
     link_escritorio = views.gerar(cfg.banco, ana, "agenda", {"pessoa": "escritorio"})["caminho"]
     link_bruno = views.gerar(cfg.banco, bruno, "agenda", {"pessoa": "eu"})["caminho"]
+    link_caixa = views.gerar(cfg.banco, bruno, "caixa")["caminho"]
+    link_caixa_carla = views.gerar(cfg.banco, gente["carla"], "caixa")["caminho"]
     link_envio = views.gerar(
         cfg.banco,
         eva,
@@ -119,7 +121,9 @@ def main() -> int:
     fotos: list[tuple[str, str]] = []
 
     with servidor(cfg) as base, sync_playwright() as pw:
-        navegador = pw.chromium.launch()
+        navegador = pw.chromium.launch(
+            env={**os.environ, "LANGUAGE": "pt_BR", "LANG": "pt_BR.UTF-8"}
+        )
         celular = pw.devices["iPhone 13"]
 
         def nova_pagina(modo: str | None = None):
@@ -145,19 +149,104 @@ def main() -> int:
 
         ctx, p = nova_pagina("dia")
         p.goto(base + link_bruno)
-        foto(p, "02-agenda-advogado-dia", "Advogado: o dia, com prazo fatal e data interna no topo")
+        foto(p, "02-agenda-advogado-dia", "Advogado: o dia, com o que deixar pronto no topo")
         p.locator(".dia.sel .cartao").first.click()
         p.wait_for_selector("#folha.aberta")
-        foto(p, "03-agenda-opcoes", "Toque no compromisso: empurrar, remarcar, transferir, copiar")
+        foto(
+            p, "03-agenda-opcoes", "Tocar em Mudar: outro dia, outra hora, outro advogado ou copiar"
+        )
         p.locator("[data-acao=transferir]").click()
         foto(p, "04-agenda-transferir", "Transferir para outro advogado com um toque")
         p.locator("[data-acao=fechar]").click()
         p.locator(".dia.sel .cartao").first.click()
         p.locator("[data-acao=amanha]").click()
         p.wait_for_selector("#aviso", state="visible")
-        foto(
-            p, "05-agenda-empurrado", "Empurrado para amanhã: salvo e registrado na linha do tempo"
+        foto(p, "05-agenda-empurrado", "Mudou de dia: confirma em palavras e deixa desfazer")
+        ctx.close()
+
+        # arrastar com o dedo de verdade (eventos de toque), e conferir no banco
+        ctx, p = nova_pagina("dia")
+        p.goto(base + link_bruno)
+        cartao, alvo = p.locator(".dia.sel .cartao").last, p.locator(".chip-dia").nth(3)
+        cid = cartao.get_attribute("data-id")
+        toque = ctx.new_cdp_session(p)
+
+        def tocar(tipo: str, x: float = 0, y: float = 0) -> None:
+            pontos = [] if tipo == "touchEnd" else [{"x": x, "y": y}]
+            toque.send("Input.dispatchTouchEvent", {"type": tipo, "touchPoints": pontos})
+
+        a, b = cartao.bounding_box(), alvo.bounding_box()
+        x0, y0 = a["x"] + 60, a["y"] + a["height"] / 2
+        x1, y1 = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+        tocar("touchStart", x0, y0)
+        p.wait_for_timeout(400)
+        for i in range(1, 13):
+            tocar("touchMove", x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12)
+            p.wait_for_timeout(30)
+        dentro = p.evaluate(
+            "document.querySelector('#aviso').getBoundingClientRect().bottom"
+            " <= visualViewport.height && document.querySelector('#aviso').offsetHeight > 0"
         )
+        if not dentro:
+            raise SystemExit("a frase 'Solte para…' ficou fora da tela ao arrastar")
+        foto(p, "10-agenda-arrastando", "Segurar e arrastar para o dia de cima")
+        tocar("touchEnd")
+        p.wait_for_selector("#desfazer")
+        quando = caderno.ler(cfg.banco, bruno, cid)["campos"]["quando"][:10]
+        esperado = alvo.get_attribute("data-data")
+        if quando != esperado:
+            raise SystemExit(f"arrastar falhou: ficou em {quando}, esperado {esperado}")
+        foto(p, "11-agenda-desfazer", "Mudou sem querer? Um toque em Desfazer")
+        p.locator("#desfazer").click()
+        p.wait_for_function("document.querySelector('#aviso').textContent.includes('voltou')")
+        if caderno.ler(cfg.banco, bruno, cid)["campos"]["quando"][:10] != DIA_FIXO:
+            raise SystemExit("desfazer falhou")
+        ctx.close()
+
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa)
+        foto(p, "12-para-voce", "Para você: o que espera a pessoa, em frases", True)
+        with p.expect_download() as baixado:
+            p.locator("a[download]").first.click()
+        if baixado.value.path().read_bytes()[:2] != b"PK":  # um .docx é um zip
+            raise SystemExit("baixar a minuta falhou")
+        data_do_prazo = p.locator("article", has_text="Sim, a data está certa")
+        conferido = data_do_prazo.get_attribute("data-id")
+        with p.expect_navigation():
+            data_do_prazo.locator("[data-acao=certo]").click()
+        if caderno.ler(cfg.banco, bruno, conferido)["campos"]["situacao"] != "conferido":
+            raise SystemExit("conferir a data falhou")
+        p.locator("[data-acao=abrir][data-situacao=errado]").first.click()
+        p.locator("form:visible textarea").fill("No terceiro, peça também o cálculo mês a mês.")
+        foto(p, "16-conferir-minuta", "Conferir a minuta do colega: está certo ou o que corrigir")
+        p.locator("form:visible [data-acao=voltar]").click()
+        p.locator("[data-situacao=atendido]").first.click()
+        p.locator("form:visible textarea").fill("Revisei. Só ajustei o segundo parágrafo.")
+        foto(p, "13-responder-pedido", "Responder um colega sem sair do celular")
+        p.locator("form:visible [type=submit]").click()
+        p.wait_for_selector("#aviso:visible")
+        p.locator("[data-acao=confirmar]").click()
+        p.wait_for_function("document.querySelector('#aviso').textContent.includes('Carla')")
+        foto(p, "14-caso-passado", "Caso passado para a colega, com a nota")
+        ctx.close()
+
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa_carla)
+        foto(p, "15-quem-recebe", "Quem recebe o caso já vê o que fazer primeiro", True)
+        p.locator("li", has_text="Réplica").get_by_text("Arquivos e comprovante").click()
+        p.wait_for_selector("form[data-envio]")
+        prazo = p.url.rsplit("/", 1)[1]
+        foto(p, "17-prazo", "O prazo: baixar os arquivos do caso e devolver a peça", True)
+        recibo = tmp / "Recibo de protocolo.txt"
+        recibo.write_text("Processo 0000456-78.2026.5.21.0003. Protocolado.", encoding="utf-8")
+        p.locator("input[type=file]").first.set_input_files(str(recibo))
+        foto(p, "18-comprovante", "Só o comprovante encerra o prazo")
+        with p.expect_navigation():
+            p.locator("form:has([name=comprovante]) [type=submit]").click()
+        p.get_by_text("Cumprido.").wait_for()
+        if caderno.ler(cfg.banco, bruno, prazo)["campos"]["situacao"] != "cumprido":
+            raise SystemExit("o comprovante não encerrou o prazo")
+        foto(p, "19-prazo-cumprido", "Cumprido, com a prova guardada no caso", True)
         ctx.close()
 
         ctx, p = nova_pagina()
@@ -242,6 +331,52 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             ),
             encoding="utf-8",
         )
+    abas = {"caixa": "para-voce.html", "agenda": "minha-agenda.html"}
+    (site / "demo" / "para-voce.html").write_text(
+        web.renderizar_caixa(
+            demo_db,
+            g["bruno"],
+            cfg.escritorio,
+            "#",
+            abas,
+            estatico="../estatico",
+            demo=True,
+            base_trabalho="trabalho",
+        ),
+        encoding="utf-8",
+    )
+    from pauta import conexao
+
+    d_bruno = conexao.onde_estamos(demo_db, g["bruno"])
+    for x in [*d_bruno["meus_prazos"], *d_bruno["minhas_tarefas"]]:
+        pasta = site / "demo" / "trabalho" / x["id"]
+        pasta.mkdir(parents=True)
+        (pasta / "index.html").write_text(
+            web.renderizar_trabalho(
+                trabalho.ficha(demo_db, g["bruno"], x["id"]),
+                g["bruno"],
+                cfg.escritorio,
+                "#",
+                "#",
+                "../../para-voce.html",
+                estatico="../../../estatico",
+                demo=True,
+            ),
+            encoding="utf-8",
+        )
+    (site / "demo" / "minha-agenda.html").write_text(
+        web.renderizar_agenda(
+            demo_db,
+            g["bruno"],
+            cfg.escritorio,
+            base="#",
+            estatico="../estatico",
+            demo=True,
+            links={},
+            abas=abas,
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "envio.html").write_text(
         web.renderizar_envio(
             {
@@ -291,8 +426,8 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
+<a href="demo/para-voce.html">Para você (Bruno)</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
-<a href="demo/agenda-bruno.html">Agenda do Bruno</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a></div>
 <h2>Telas</h2>
 <div class="grade">{cartoes}</div>
