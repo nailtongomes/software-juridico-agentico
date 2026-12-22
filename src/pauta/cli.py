@@ -54,7 +54,7 @@ def _convite(banco: Path, args: argparse.Namespace) -> int:
 
 
 def _diario(banco: Path, args: argparse.Namespace) -> int:
-    from pauta import diario
+    from pauta import captura, diario
 
     cfg = config()
 
@@ -71,13 +71,16 @@ def _diario(banco: Path, args: argparse.Namespace) -> int:
 
     if not args.repetir:
         return ler()
-    for espera in diario.esperas(cfg.diario_horas, lambda: datetime.now(ZoneInfo(cfg.fuso))):
-        time.sleep(espera)
-        try:
-            ler()
-        except Exception as erro:  # o próximo horário tenta de novo; o atraso vira alerta (R-127)
-            print(f"diário: {erro}", file=sys.stderr, flush=True)
-    return 0
+    robo = captura.Robo(
+        banco,
+        diario.Cnj(cfg.djen_url),
+        cfg.diario_horas,
+        cfg.diario_tribunais,
+        lambda m: print(f"{datetime.now():%d/%m %H:%M} {m}", flush=True),
+    )
+    while True:
+        robo.passo(datetime.now(ZoneInfo(cfg.fuso)))
+        time.sleep(60)
 
 
 def main(argv: list[str] | None = None) -> int:

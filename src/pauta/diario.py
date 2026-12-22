@@ -13,8 +13,8 @@ import sqlite3
 import tempfile
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
-from datetime import date, datetime, timedelta
+from collections.abc import Callable
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +35,7 @@ CASTIGO = 61.0  # o CNJ pede um minuto depois de recusar por excesso
 MAX_CADERNO = 1_500_000_000
 MAX_TRIBUNAIS = 6
 MAX_PADROES = 30
-DIAS_DO_COMECO = 10  # na primeira busca por OAB
+DIAS_DO_COMECO = 45  # na primeira busca: cabe um prazo de 15 dias úteis em dobro ainda aberto
 DIAS_DE_FOLGA = 2  # relê os últimos dias: há tribunal que publica com atraso
 MAX_DIAS = 90
 
@@ -155,7 +155,7 @@ def _json(r: httpx.Response) -> dict[str, Any]:
 # ---------------------------------------------------------------- o que procurar
 
 
-def _alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
+def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
     oabs = sorted(
         {p["oab"] for p in pessoas.listar(con) if p["oab"] and len(p["oab"].split()) == 2}
     )
@@ -186,7 +186,14 @@ def _alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
     }
 
 
-def _quem_registra(con: sqlite3.Connection) -> Ator:
+def comeco(ultima: date | None) -> date:
+    """De quando ler: do último dia lido, com folga; na primeira vez, o que ainda pode ter prazo."""
+    if ultima:
+        return ultima - timedelta(days=DIAS_DE_FOLGA)
+    return hoje() - timedelta(days=DIAS_DO_COMECO)
+
+
+def quem_registra(con: sqlite3.Connection) -> Ator:
     """Em nome da controladoria ou, sem ela, de um sócio. Quem dá destino é outra conta (R-10)."""
     gente = pessoas.listar(con)
     for papel in ("controladoria", "socio"):
@@ -210,20 +217,27 @@ def coletar(
     if desde and not hoje() - timedelta(days=MAX_DIAS) <= desde <= hoje():
         raise Invalido(f"Busco publicações de até {MAX_DIAS} dias atrás.")
     with db.leitura(banco) as con:
-        alvos = _alvos(con, tribunais)
-        ator = _quem_registra(con)
+        procura = alvos(con, tribunais)
+        ator = quem_registra(con)
         cobertas = {
             x["chave"]: date.fromisoformat(x["coberta_ate"])
             for x in con.execute("SELECT * FROM diario_fonte WHERE coberta_ate IS NOT NULL")
         }
-    r: dict[str, Any] = {"novas": 0, "repetidas": 0, "lidos": 0, "fontes": [], "falhas": []}
-    if not alvos["oabs"] and not alvos["processos"]:
+    r: dict[str, Any] = {
+        "novas": 0,
+        "repetidas": 0,
+        "lidos": 0,
+        "fontes": [],
+        "falhas": [],
+        "bloqueado": False,
+    }
+    if not procura["oabs"] and not procura["processos"]:
         raise Invalido(
             "Não sei o que procurar: ninguém da equipe tem OAB cadastrada.",
             "Informe a OAB dos advogados em `montar_escritorio`.",
         )
 
-    _esquecer_antigas(banco, alvos, com_cadernos)
+    _esquecer_antigas(banco, procura, com_cadernos)
 
     def fonte(chave: str, ler: Callable[[], str]) -> None:
         r["fontes"].append(chave)
@@ -231,24 +245,20 @@ def coletar(
             aviso = ler()
         except Falhou as erro:
             r["falhas"].append(f"{chave}: {erro}.")
-            _marcar(banco, chave, erro=str(erro))
+            marcar(banco, chave, erro=str(erro))
             if isinstance(erro, Bloqueado):
                 raise
         else:
-            _marcar(banco, chave, aviso=aviso)
+            marcar(banco, chave, aviso=aviso)
 
     def por_oab(oab: str) -> str:
         chave = f"OAB {oab}"
         ultima = cobertas.get(chave)
-        de = desde or (
-            ultima - timedelta(days=DIAS_DE_FOLGA)
-            if ultima
-            else hoje() - timedelta(days=DIAS_DO_COMECO)
-        )
-        _guardar(banco, ator, [(x, chave) for x in cnj.por_oab(oab, de, hoje())], r)
+        de = desde or comeco(ultima)
+        guardar(banco, ator, [(x, chave) for x in cnj.por_oab(oab, de, hoje())], r)
         # um período escolhido à mão só avança a marca se não deixar buraco
         if not ultima or de <= ultima + timedelta(days=1):
-            _cobrir(banco, chave, hoje())
+            cobrir(banco, chave, hoje())
         return ""
 
     def por_caderno(sigla: str) -> str:
@@ -261,29 +271,29 @@ def coletar(
             while dia <= hoje():
                 arquivo = cnj.caderno(sigla, dia, Path(pasta))
                 if arquivo:
-                    d = _peneirar(arquivo, alvos)
+                    d = _peneirar(arquivo, procura)
                     arquivo.unlink()
                     r["lidos"] += d["lidos"]
                     amplos |= set(d["amplos"])
-                    _guardar(banco, ator, [(x["item"], x["motivo"]) for x in d["itens"]], r)
+                    guardar(banco, ator, [(x["item"], x["motivo"]) for x in d["itens"]], r)
                 elif not contagem.nao_util(dia, []):
                     if dia == hoje():  # ainda pode sair: tenta de novo na próxima
                         break
                     sem.append(f"{dia:%d/%m}")
                 if seguido and (arquivo or dia < hoje()):
-                    _cobrir(banco, chave, dia)
+                    cobrir(banco, chave, dia)
                 dia += timedelta(days=1)
         avisos = [f"sem caderno em {', '.join(sem)}"] if sem else []
         avisos += [f"a busca “{n}” acha demais: deixe mais específica" for n in sorted(amplos)]
         return "; ".join(avisos)
 
     try:
-        for oab in alvos["oabs"]:
+        for oab in procura["oabs"]:
             fonte(f"OAB {oab}", lambda oab=oab: por_oab(oab))
-        for sigla in alvos["tribunais"] if com_cadernos else ():
+        for sigla in procura["tribunais"] if com_cadernos else ():
             fonte(f"caderno {sigla}", lambda sigla=sigla: por_caderno(sigla))
     except Bloqueado:
-        pass
+        r["bloqueado"] = True
     return r
 
 
@@ -309,7 +319,7 @@ def _esquecer_antigas(banco: Path, alvos: dict[str, Any], com_cadernos: bool) ->
                 con.execute("DELETE FROM diario_fonte WHERE chave = ?", (x["chave"],))
 
 
-def _cobrir(banco: Path, chave: str, dia: date) -> None:
+def cobrir(banco: Path, chave: str, dia: date) -> None:
     with db.transacao(banco) as con:
         con.execute(
             "INSERT INTO diario_fonte (chave, coberta_ate) VALUES (:c, :d) ON CONFLICT (chave) "
@@ -318,7 +328,7 @@ def _cobrir(banco: Path, chave: str, dia: date) -> None:
         )
 
 
-def _marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
+def marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
     with db.transacao(banco) as con:
         con.execute(
             "INSERT INTO diario_fonte (chave, lida_em, aviso, erro) VALUES (:c, :q, :a, :e) "
@@ -328,7 +338,7 @@ def _marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
         )
 
 
-def _guardar(
+def guardar(
     banco: Path, ator: Ator, itens: list[tuple[dict[str, Any], str]], r: dict[str, Any]
 ) -> None:
     """Uma publicação estranha não esconde as outras: entram todas as que dão, e a fonte falha."""
@@ -407,8 +417,8 @@ def alertas(con: sqlite3.Connection) -> list[str]:
         quando = f"desde {date.fromisoformat(ate):%d/%m}" if ate else "ainda"
         porque = f" ({x['erro']})" if x["erro"] else ""
         r.append(
-            f"Diário não lido {quando}: {x['chave']}{porque}. Confira as publicações no site do "
-            "DJEN até voltar."
+            f"Diário não lido {quando}: {x['chave']}{porque}. Dá para buscar pelo computador de "
+            'alguém no Brasil: `diario` com acao="local". Até lá, confira no site do DJEN.'
         )
     if len(r) > 3:
         r = [*r[:2], f"E mais {len(r) - 2} fontes do diário sem leitura."]
@@ -427,11 +437,11 @@ def exigir_papel(ator: Ator) -> None:
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
     exigir_papel(ator)
     with db.leitura(banco) as con:
-        alvos = _alvos(con, tribunais)
+        procura = alvos(con, tribunais)
         return {
-            "oabs": alvos["oabs"],
-            "processos": len(alvos["processos"]),
-            "tribunais": alvos["tribunais"],
+            "oabs": procura["oabs"],
+            "processos": len(procura["processos"]),
+            "tribunais": procura["tribunais"],
             "padroes": [dict(x) for x in con.execute("SELECT * FROM diario_padrao ORDER BY nome")],
             "fontes": [dict(x) for x in con.execute("SELECT * FROM diario_fonte ORDER BY chave")],
             "sem_oab": [
@@ -517,23 +527,3 @@ def parar(banco: Path, ator: Ator, nome: str) -> dict[str, Any]:
             raise NaoEncontrado(f"Não há busca chamada “{nome}”.")
         caderno.evento(con, ator, "parou busca no diário", None, {"nome": nome}, None)
     return {"mensagem": f"A busca “{nome}” parou. O que ela já achou continua no Pauta."}
-
-
-# ---------------------------------------------------------------- todo dia, sozinho
-
-
-def esperas(horas: str, relogio: Callable[[], Any]) -> Iterator[float]:
-    """Segundos até o próximo horário de '06:30,12:30,18:30', sem parar."""
-    try:
-        pontos = sorted(datetime.strptime(h.strip(), "%H:%M").time() for h in horas.split(","))
-    except ValueError:
-        raise Invalido("PAUTA_DIARIO_HORAS deve ser como 06:30,12:30,18:30.") from None
-    while True:
-        momento = relogio()
-        proximos = [
-            momento.replace(hour=p.hour, minute=p.minute, second=0, microsecond=0)
-            + timedelta(days=d)
-            for d in (0, 1)
-            for p in pontos
-        ]
-        yield (min(p for p in proximos if p > momento) - momento).total_seconds()

@@ -431,3 +431,21 @@ achados num caderno, o excesso não entra e o aviso pede um padrão mais especí
 
 **R-129 · A IA escreve a busca; quem roda é o sistema.** A leitura diária não usa IA: dá sempre o mesmo
 resultado e não custa nada por publicação. Cada publicação diz por que foi achada.
+
+**R-130 · Uma vez por dia, e de hora em hora se falhar.** Às 7h o sistema lê o que saiu desde a última
+leitura, com dois dias de folga. Falhou: tenta a cada hora até conseguir. Ao ligar, o servidor lê logo,
+para cobrir o tempo em que ficou parado.
+
+**R-131 · Servidor recusado tem plano B.** Quando o CNJ não atende o servidor, a IA lê pelo computador da
+pessoa, no Brasil, ou a guia pelo navegador. Período lido por fora só vale inteiro: se faltar publicação,
+continua pendente. Só a controladoria ou um sócio entrega, e só de OAB da equipe.
+
+**R-132 · Histórico serve para achar processos, não para cobrar.** No primeiro acesso, o sistema lê até 5
+anos. Os últimos 45 dias entram em “Chegou”, porque ainda pode haver prazo aberto (15 dias úteis em
+dobro). O que é mais antigo vira uma lista de processos, trazida pela importação comum, com conferência
+e desfazer (R-114 a R-119). O cliente só vem preenchido quando a publicação tem uma parte só e apenas
+advogados nossos; nos outros, a pessoa diz.
+
+**R-133 · E-mail, agenda e Drive entram pela IA da pessoa, uma vez só.** A IA que tem acesso separa o que é
+do escritório, mostra e só grava com o ok. Cada item leva o identificador da origem: o mesmo e-mail ou
+evento não entra duas vezes. Assunto particular fica fora.

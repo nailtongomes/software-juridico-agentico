@@ -213,3 +213,15 @@ dia. O preço é não ter lookahead nem referência.
 **D-48 · Formato do DJEN confirmado por código, não pela API.** Daqui o CNJ não responde. Os campos vêm do
 que o Datalake e o rpa-worker já leem; a resposta do caderno (`url` do zip) ainda precisa ser conferida
 de uma máquina no Brasil, com `pauta diario`.
+
+**D-49 · A leitura é dividida em janelas, e tanto faz quem lê.** Uma janela é uma OAB e um período. O
+robô, o script `coletor.py` e o navegador da pessoa consomem a mesma lista e entregam no mesmo lugar.
+Interrompido no meio, qualquer um continua de onde parou.
+
+**D-50 · O coletor local usa só a biblioteca padrão do Python.** É um arquivo curto, para a IA ler e
+explicar antes de rodar. Fala com o CNJ e com o Pauta, não lê nem grava nada no computador. O endereço
+pessoal dentro dele vale 90 dias e só serve para o diário.
+
+**D-51 · Navegador: com caminho manual.** Não sabemos se o CNJ deixa outra página consultar a API dele
+(CORS); daqui não dá para conferir. Se não deixar, a página ensina a abrir a lista, salvar e enviar.
+O caderno inteiro do tribunal só é lido pelo servidor.

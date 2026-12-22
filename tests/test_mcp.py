@@ -229,6 +229,7 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "desde",
             "alertas",
             "dias",
+            "id_externo",
         }
         assert citadas <= FERRAMENTAS
 

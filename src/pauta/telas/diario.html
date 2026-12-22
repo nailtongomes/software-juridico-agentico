@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Diário · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Buscar publicações</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo" id="resumo">{{ resumo }}</p>
+  {% if janelas %}
+  <article class="item" id="automatico">
+    <h3>Pelo seu navegador</h3>
+    <p>O site do CNJ só atende quem está no Brasil. Daqui, com um toque, este aparelho busca as publicações e entrega ao Pauta.</p>
+    <button class="botao forte" type="button" id="buscar">Buscar agora</button>
+    <p class="meta" id="andamento" role="status"></p>
+  </article>
+  <article class="item" id="manual" hidden>
+    <h3>O navegador não deixou. Faça assim:</h3>
+    {% for j in janelas if j.tipo == 'dia' %}
+    <div class="passo" data-janela='{{ j|tojson }}'>
+      <h4>OAB {{ j.oab }}</h4>
+      <ol>
+        <li><a target="_blank" rel="noopener noreferrer" data-lista href="#">Abra a lista do CNJ</a>. Aparece um texto cheio de códigos: é assim mesmo.</li>
+        <li>Salve a página: <strong>Ctrl + S</strong> (no Mac, Command + S).</li>
+        <li>Escolha aqui o arquivo salvo: <input type="file" accept=".json,.txt,application/json"></li>
+      </ol>
+      <p class="meta" data-diz role="status"></p>
+    </div>
+    {% endfor %}
+    <p class="meta">Se nem a lista abrir, desligue a VPN e tente de novo.</p>
+  </article>
+  {% endif %}
+  <p class="meta">Para isso acontecer todo dia sem ninguém lembrar, diga à IA que roda no seu computador: “deixa o diário buscando sozinho pelo meu computador”.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, cnj: {{ cnj|tojson }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/diario.js"></script>
+{% endblock %}

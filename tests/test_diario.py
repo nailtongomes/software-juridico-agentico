@@ -153,7 +153,7 @@ def test_periodo_retoma_de_onde_parou(esc: Escritorio, monkeypatch):
     oab(esc, esc.bruno, "RN 2002")
     falso = Falso()
     diario.coletar(esc.banco, falso.cnj(), com_cadernos=False)
-    assert falso.pedidos[-1].url.params["dataDisponibilizacaoInicio"] == "2026-03-02"
+    assert falso.pedidos[-1].url.params["dataDisponibilizacaoInicio"] == "2026-01-26"
     monkeypatch.setenv("PAUTA_HOJE", "2026-03-20")
     diario.coletar(esc.banco, falso.cnj(), com_cadernos=False)
     p = falso.pedidos[-1].url.params
@@ -318,11 +318,3 @@ def test_so_controladoria_e_socio(esc: Escritorio):
             diario.vigiar(esc.banco, quem, "Sol", "construtora sol", "construtora sol")
     with pytest.raises(Invalido, match="OAB"):
         diario.coletar(esc.banco, Falso().cnj())
-
-
-def test_horarios():
-    momento = datetime(2026, 3, 12, 7, 0)
-    assert next(diario.esperas("06:30,12:30", lambda: momento)) == 5.5 * 3600
-    assert next(diario.esperas("06:30", lambda: momento)) == 23.5 * 3600
-    with pytest.raises(Invalido):
-        next(diario.esperas("meio-dia", lambda: momento))

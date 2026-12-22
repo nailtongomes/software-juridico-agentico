@@ -285,6 +285,25 @@ def registrar(
         return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
 
 
+def _recusar_ja_trazida(
+    con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any]
+) -> None:
+    """O mesmo e-mail ou evento de agenda entra uma vez. Na agenda, uma vez por dono (R-133)."""
+    if not campos.get("id_externo"):
+        return
+    clausula, p = clausula_visivel(ator)
+    ja = con.execute(
+        "SELECT n.id FROM nota n WHERE n.tipo = :tipo AND n.arquivada = 0 "
+        "AND json_extract(n.campos_json, '$.id_externo') = :externo "
+        f"AND coalesce(json_extract(n.campos_json, '$.dono'), '') = :dono AND {clausula} LIMIT 1",
+        {**p, "tipo": tipo, "externo": campos["id_externo"], "dono": campos.get("dono") or ""},
+    ).fetchone()
+    if ja:
+        raise Conflito(
+            f"Isto já foi trazido ({ja['id']}).", "Se mudou na origem, atualize.", regra="R-133"
+        )
+
+
 def registrar_em(
     con: sqlite3.Connection,
     ator: Ator,
@@ -334,6 +353,7 @@ def registrar_em(
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
+    _recusar_ja_trazida(con, ator, t.nome, campos)
     titulo_final = (titulo or "").strip() or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")

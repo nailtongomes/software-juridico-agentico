@@ -361,11 +361,49 @@ def main() -> int:
         p.goto(base + "/entrar/" + pedido.rsplit("/", 1)[1])
         p.fill("[name=codigo]", codigo)
         foto(p, "28-conectar", "A IA pede acesso, a pessoa digita o código e pronto", True)
-        ctx.route("https://claude.ai/**", lambda r: r.fulfill(body="de volta ao Claude"))
+        destinos = []
+
+        def sem_sair_daqui(rota) -> None:
+            """Lê para onde o login manda, sem visitar o site: rota não pega redirecionamento."""
+            destinos.append(rota.fetch(max_redirects=0).headers.get("location", ""))
+            rota.fulfill(body="de volta ao Claude")
+
+        ctx.route("**/entrar/**", sem_sair_daqui)
         p.get_by_role("button", name="Conectar").click()
-        p.wait_for_url("https://claude.ai/**")
-        if "code=" not in p.url or "state=s" not in p.url:
+        p.get_by_text("de volta ao Claude").wait_for()
+        foi_para = destinos[0]
+        if not (foi_para.startswith(volta) and "code=" in foi_para and "state=s" in foi_para):
             raise SystemExit("o login não voltou ao aplicativo com o código")
+        ctx.close()
+
+        # plano B do diário: o CNJ é simulado; a página é a de verdade
+        with db.transacao(cfg.banco) as con:
+            con.execute("UPDATE pessoa SET oab = NULL WHERE id != ?", (gente["ana"].pessoa_id,))
+            con.execute("UPDATE pessoa SET oab = 'RN 1' WHERE id = ?", (gente["ana"].pessoa_id,))
+        ctx, p = nova_pagina()
+        ctx.route("https://comunicaapi.pje.jus.br/**", lambda r: r.abort())
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "diario")["caminho"])
+        p.get_by_role("button", name="Buscar agora").click()
+        p.get_by_text("O navegador não deixou").wait_for()
+        foto(
+            p, "29-diario-plano-b", "Diário: o navegador busca quando o servidor não alcança", True
+        )
+        achada = {
+            "id": 1,
+            "data_disponibilizacao": time.strftime("%Y-%m-%d"),
+            "siglaTribunal": "TJRN",
+            "texto": "Intimação de teste do plano B.",
+        }
+        resposta = {"status": "success", "count": 1, "items": [achada]}
+        ctx.unroute("https://comunicaapi.pje.jus.br/**")
+        ctx.route(
+            "https://comunicaapi.pje.jus.br/**",
+            lambda r: r.fulfill(json=resposta, headers={"Access-Control-Allow-Origin": "*"}),
+        )
+        p.get_by_role("button", name="Tentar de novo").click()
+        p.get_by_text("Tudo lido até hoje").wait_for()
+        if "1 publicação nova" not in p.locator("#andamento").inner_text():
+            raise SystemExit("o navegador não entregou a publicação")
         ctx.close()
 
         conversa = tmp / "conversa.html"

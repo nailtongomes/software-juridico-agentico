@@ -17,6 +17,7 @@ from fastapi.responses import (
     FileResponse,
     HTMLResponse,
     JSONResponse,
+    PlainTextResponse,
     RedirectResponse,
     Response,
 )
@@ -27,9 +28,12 @@ from starlette.datastructures import UploadFile
 
 from pauta import (
     agenda,
+    captura,
     chegou,
     conexao,
     convites,
+    db,
+    diario,
     documentos,
     escritorio,
     importacao,
@@ -320,6 +324,34 @@ def renderizar_equipe(
     )
 
 
+def renderizar_diario(
+    banco: Path,
+    ator: Ator,
+    cfg: Config,
+    base: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    diario.exigir_papel(ator)
+    with db.leitura(banco) as con:
+        faltam = captura.janelas(con)
+    dias = [j for j in faltam if j["tipo"] == "dia"]
+    resumo = "Está tudo lido até hoje."
+    if dias:
+        resumo = f"Falta ler desde {_dia_curto(min(j['de'] for j in dias))}."
+    elif faltam:
+        resumo = "O dia a dia está em ordem. Falta o histórico dos últimos anos."
+    return telas.get_template("diario.html").render(
+        janelas=faltam,
+        resumo=resumo,
+        cnj=cfg.djen_url.rstrip("/"),
+        escritorio=cfg.escritorio,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_envio(
     parametros: dict[str, Any],
     quem_pediu: str,
@@ -405,6 +437,14 @@ class Ajuste(BaseModel):
 
 class Engano(BaseModel):
     id: str
+
+
+class JanelaLida(BaseModel):
+    oab: str
+    de: str
+    ate: str
+    itens: list[dict[str, Any]]
+    total: int
 
 
 class Pessoa(BaseModel):
@@ -816,6 +856,46 @@ def rotas_web(cfg: Config) -> APIRouter:
         except ErroPauta as erro:
             return _erro_html(erro)
         return RedirectResponse(volta, status_code=303, headers=SEM_CACHE)
+
+    @r.get("/diario/{token}", response_class=HTMLResponse)
+    def ver_diario(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "diario")
+            html = renderizar_diario(banco(request), ator, cfg, f"/diario/{token}")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/diario/{token}/janelas")
+    def janelas_do_diario(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        diario.exigir_papel(ator)
+        with db.leitura(banco(request)) as con:
+            return JSONResponse({"janelas": captura.janelas(con)}, headers=SEM_CACHE)
+
+    @r.get("/diario/{token}/coletor.py")
+    def coletor(request: Request, token: str) -> PlainTextResponse:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        diario.exigir_papel(ator)
+        url = f"{cfg.url_publica.rstrip('/')}/diario/{token}"
+        return PlainTextResponse(captura.script(url), headers=SEM_CACHE)
+
+    @r.post("/diario/{token}/entregar")
+    async def entregar_diario(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        partes, tamanho = [], 0
+        async for parte in request.stream():
+            tamanho += len(parte)
+            if tamanho > documentos.MAX_ARQUIVO:
+                raise Invalido("São publicações demais de uma vez.", "Divida o período.")
+            partes.append(parte)
+        try:
+            j = JanelaLida.model_validate_json(b"".join(partes))
+        except ValueError:
+            raise Invalido("Não entendi o que chegou.", "Baixe o coletor de novo.") from None
+        return await anyio.to_thread.run_sync(
+            partial(captura.receber, banco(request), ator, **j.model_dump())
+        )
 
     @r.get("/equipe/{token}", response_class=HTMLResponse)
     def ver_equipe(request: Request, token: str) -> HTMLResponse:

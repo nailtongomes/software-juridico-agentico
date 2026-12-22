@@ -523,9 +523,13 @@ por item, só o que está escrito, e envie em `importar` com acao="trazer". Díg
 branco: nunca complete número, data ou nome.
 - Nada disso: `registrar` os casos mais urgentes primeiro.
 
-**publicacoes** — Com as OABs cadastradas, ofereça buscar os últimos dias: `diario` com \
-acao="buscar". Depois o sistema lê sozinho, todo dia. Pergunte o que mais vigiar no texto (nome de \
-cliente, empresa do grupo, assunto) e crie a busca com "vigiar".
+**publicacoes** — Com as OABs cadastradas, ofereça as duas buscas de `diario`: acao="buscar" lê os \
+últimos 45 dias, onde ainda pode haver prazo; acao="historico" vai até 5 anos atrás, para achar os \
+processos da carteira. Quando o histórico terminar, `importar` com acao="trazer" e sistema="DJEN" \
+traz os processos para conferir. Depois o sistema lê sozinho, uma vez por dia. Pergunte o que mais \
+vigiar no texto (nome de cliente, empresa do grupo, assunto) e crie a busca com "vigiar".
+
+Se você tem o e-mail, a agenda ou o Drive da pessoa conectados, ofereça trazer o que já está lá.
 
 Etapa que não interessa: `pular`."""
 
@@ -551,6 +555,14 @@ def diario(d: dict[str, Any]) -> str:
     )
     if d["sem_oab"]:
         linhas.append(f"Sem OAB cadastrada: {', '.join(d['sem_oab'])}.")
+    if (h := d["historico"])["total"]:
+        linhas += [
+            "",
+            "## Histórico",
+            f"Lidos {h['lidas']} de {h['total']} períodos: {h['achadas']} publicações, "
+            f"{h['processos']} processos, {h['ativos']} com movimento nos últimos 2 anos."
+            + (f" {h['estranhas']} não deu para ler." if h["estranhas"] else ""),
+        ]
     linhas += ["", "## Buscas do escritório"]
     linhas += [f"- {p['nome']}: `{p['padrao']}`" for p in d["padroes"]] or ["Nenhuma."]
     linhas += ["", "## Última leitura"]
@@ -573,9 +585,66 @@ def coleta(d: dict[str, Any]) -> str:
     texto = f"{d['novas']} publicações novas, {d['repetidas']} já estavam no Pauta."
     if d["falhas"]:
         texto += "\nNÃO FORAM LIDAS: " + " ".join(d["falhas"]) + "\nAvise a pessoa agora."
+    if d.get("bloqueado"):
+        texto += (
+            '\nO servidor não alcança o CNJ. Use já o plano B: `diario` com acao="local", para ler '
+            "pelo computador de alguém no Brasil."
+        )
     if d["novas"]:
         texto += "\nEstão em “Chegou”, esperando destino: ofereça ver uma a uma (`triar`)."
     return texto
+
+
+def historico(d: dict[str, Any]) -> str:
+    falta = d["total"] - d["lidas"]
+    if not falta:
+        return processos_achados(d)
+    return (
+        f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos. O servidor lê sozinho, aos "
+        f'poucos; já achou {d["processos"]} processos. Acompanhe com acao="processos". Se ele '
+        'estiver fora do Brasil, use acao="local". Publicação antiga não vira pendência: '
+        "serve só para achar os processos."
+    )
+
+
+def processos_achados(d: dict[str, Any]) -> str:
+    linhas = [
+        f"{d['processos']} processos nas publicações; {d['ativos']} com movimento nos últimos 2 "
+        f"anos. Lidos {d['lidas']} de {d['total']} períodos.",
+        'Para trazer (só sócio): `importar` com acao="trazer" e sistema="DJEN", sem tabela. Abre a '
+        "conferência; nada entra antes do ok.",
+    ]
+    if d["duvidas"]:
+        linhas += [
+            "",
+            f"## Quem é o cliente? ({d['sem_cliente']})",
+            "O diário não deixa claro nestes. Pergunte à pessoa, em grupos, e mande em `importar` "
+            "uma tabela com número do processo e nome do cliente. Não adivinhe.",
+            *(f"- {x['numero']}: {x['partes'] or 'sem partes'}" for x in d["duvidas"]),
+        ]
+    return "\n".join(linhas)
+
+
+def plano_local(url: str) -> str:
+    return f"""\
+# Ler o diário por um computador no Brasil
+
+O CNJ recusa endereços de fora do país. Se você roda na nuvem, os seus comandos também saem de \
+fora: vá direto para o caminho 2.
+
+**1. Você roda comandos no computador da pessoa** (Claude Code, Codex, aplicativo com terminal)
+- Baixe {url}/coletor.py numa pasta dela, leia o arquivo e diga em uma frase o que ele faz.
+- Com o ok, rode com Python 3.9 ou mais novo. Sem Python e sem poder instalar: caminho 2.
+- Deu certo? Ofereça deixar uma vez por dia, às 8h: Agendador de Tarefas no Windows, launchd no \
+Mac, cron no Linux. Só crie a tarefa com o ok, e mostre como desligar.
+
+**2. A pessoa faz pelo navegador**
+- Entregue {url} e peça para tocar em “Buscar agora”.
+- Se o navegador não deixar, a própria página mostra o passo a passo: abrir a lista, salvar, enviar.
+- Acompanhe um passo por vez e, no fim, confira com `diario`.
+
+O link é pessoal, vale 90 dias e só serve para isto. Vencido ou parado, o alerta de diário não \
+lido aparece aqui."""
 
 
 def equipe_montada(d: dict[str, Any], link: str = "") -> str:

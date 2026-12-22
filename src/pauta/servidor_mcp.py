@@ -21,6 +21,7 @@ from pydantic import Field
 from pauta import (
     agenda,
     caderno,
+    captura,
     chegou,
     conexao,
     contagem,
@@ -75,6 +76,11 @@ confirme com o ok da pessoa.
 `montar_escritorio` (só sócio).
 - "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `diario` (sócio ou \
 controladoria).
+- O servidor não alcança o DJEN → `diario` acao="local": leia pelo computador da pessoa ou a guie.
+- "Sincroniza meu e-mail, agenda ou Drive" → se você tem acesso, olhe o período pedido, separe só \
+o que é do escritório, mostre a lista e, com o ok, `registrar`: reunião ou audiência é \
+compromisso; mensagem ou documento é chegada. Mande `id_externo` (o id na origem), que evita \
+repetir. Assunto particular não entra, e aviso de prazo por e-mail se confere no diário.
 - A pessoa usa uma palavra da casa que você não conhece → pergunte e guarde: `registrar` tipo termo.
 - "Trazer os dados do outro sistema" → `importar`. Proponha o que falta, explique os números em \
 português simples e só grave com o ok da pessoa.
@@ -406,20 +412,30 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(name="diario", output_schema=None)
     async def do_diario(
-        acao: Literal["ver", "buscar", "vigiar", "parar"] = "ver",
+        acao: Literal[
+            "ver", "buscar", "historico", "processos", "local", "vigiar", "parar"
+        ] = "ver",
         desde: Annotated[str | None, Field(description="buscar: AAAA-MM-DD")] = None,
         nome: str = "",
         padrao: Annotated[str, Field(description="vigiar: regex")] = "",
         exemplo: Annotated[str, Field(description="vigiar: trecho que ele acha")] = "",
     ) -> str:
-        """Publicações no DJEN: o que é lido todo dia, buscar agora pela OAB, vigiar um texto."""
+        """Publicações do DJEN: situação, buscar agora, 5 anos de histórico, processos achados,
+        ler por um computador no Brasil (local), vigiar um texto."""
         if acao == "buscar":
             return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+        if acao == "historico":
+            return markdown.historico(await rodar(captura.pedir_historico))
+        if acao == "processos":
+            return markdown.processos_achados(await rodar(captura.processos))
+        if acao == "local":
+            r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
+            return markdown.plano_local(r["url"])
         if acao == "vigiar":
             return (await rodar(diario.vigiar, nome, padrao, exemplo))["mensagem"]
         if acao == "parar":
             return (await rodar(diario.parar, nome))["mensagem"]
-        return markdown.diario(await rodar(diario.situacao, cfg.diario_tribunais))
+        return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def importar(
@@ -431,6 +447,8 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         sistema: Annotated[str, Field(description="trazer: de onde veio")] = "",
     ) -> str:
         """Traz dados de outro sistema (só sócio). `ver` explica os passos."""
+        if acao == "trazer" and not tabela and sistema.strip().upper() == "DJEN":
+            return markdown.importacao(await rodar(captura.trazer_processos))
         if acao == "trazer":
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
         if not id:
