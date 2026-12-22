@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "documento",
-  "description": "Arquivo do caso: recebido do cliente, enviado pela equipe ou entregue como resultado de um trabalho (R-82, R-105).",
+  "description": "Arquivo do cliente ou do caso, guardado no Drive do escritório (informe `link`): contrato, procuração, recebido do cliente ou entregue como resultado de um trabalho (R-82, R-105).",
   "x-prefixo": "doc",
   "x-titulo": "{arquivo}",
   "type": "object",
@@ -32,8 +32,9 @@
     },
     "link": {
       "type": "string",
-      "pattern": "^https?://",
-      "description": "endereço do arquivo, se estiver fora do Pauta (Drive, OneDrive, tribunal)"
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "description": "endereço do arquivo, se estiver fora do Pauta (Drive, OneDrive, tribunal)",
+      "x-link": true
     },
     "guardado_em": {
       "type": "string",

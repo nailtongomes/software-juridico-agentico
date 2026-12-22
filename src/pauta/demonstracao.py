@@ -122,6 +122,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         carla,
         "caso",
         {
+            "pasta": "https://example.com/drive/maria-aparecida",
             "titulo": "Reclamação trabalhista — horas extras",
             "cliente": maria["id"],
             "area": "trabalhista",
@@ -248,6 +249,15 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "caso": fies["id"],
         },
         corpo_md="Precedentes do TRF5 favoráveis; cuidado com contratos anteriores a 2010.",
+    )
+    reg(
+        carla,
+        "conhecimento",
+        {
+            "titulo": "Modelo de réplica trabalhista",
+            "categoria": "modelo",
+            "link": "https://example.com/drive/modelo-replica",
+        },
     )
     reg(
         carla,

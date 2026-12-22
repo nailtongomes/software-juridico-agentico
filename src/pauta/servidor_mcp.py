@@ -11,12 +11,13 @@ from typing import Annotated, Any, Literal, TypeVar
 
 import anyio
 from fastmcp import FastMCP
-from fastmcp.exceptions import ToolError
+from fastmcp.exceptions import ToolError, ValidationError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import Middleware
 from fastmcp.tools import ToolResult
 from mcp.types import ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
+from pydantic import ValidationError as ErroDeParametro
 
 from pauta import (
     agenda,
@@ -56,12 +57,15 @@ processos, prazos, agenda, tarefas, pedidos entre colegas e conhecimento.
 Como trabalhar:
 1. Comece com `onde_estamos`: é a caixa de entrada da pessoa.
 2. `buscar` antes de `registrar`, para não duplicar. `tipos` mostra os campos.
-3. Pessoas podem ser indicadas por nome, e-mail ou id.
+3. Pessoa, cliente, caso e processo: vale o nome (ou número), não só o id.
 4. Para `atualizar`, leia antes com `ler` e passe a `versao`.
 5. Se o servidor recusar, explique o motivo e siga o próximo passo. Não contorne.
 6. Datas em AAAA-MM-DD; hora, AAAA-MM-DDTHH:MM.
 7. A pessoa é advogada, não técnica: responda curto, em português simples, sem ids nem nomes de \
 ferramenta. Repasse os `alertas` que voltarem.
+8. Arquivo mora no Drive (ou OneDrive) do escritório; aqui fica o link, de quem é e em que pé \
+está. Se você acessa o Drive, escreva lá, na `pasta` do caso ou do cliente, e compartilhe só com a \
+equipe: nunca "qualquer pessoa com o link".
 
 A pessoa diz → você faz:
 - "O que tem para mim?" → `onde_estamos`. Depois de contar as novidades, `marcar_visto`.
@@ -69,8 +73,12 @@ A pessoa diz → você faz:
 - "Chegou esta publicação" → `registrar` tipo publicacao com o teor inteiro; explique em uma \
 frase, proponha o destino e, com o ok da pessoa, `triar`. Nunca conte dias de cabeça: mande `dias`.
 - "Chegou isto do cliente" → `registrar` tipo chegada (com arquivo: `gerar_view` "chegou").
-- "Vamos fazer o prazo X" → `pegar_trabalho`, `ler_arquivo` no que importa, escreva a peça, mostre \
-à pessoa e `entregar` o texto.
+- "Vamos fazer o prazo X" → `pegar_trabalho` traz caso, modelos e onde escrever. Criou o arquivo: \
+`pegar_trabalho` com o `link`. Pronto e visto pela pessoa: `entregar`.
+- "Faz uma inicial (parecer, contrato) para a Maria", sem nada cadastrado → escreva e `entregar` \
+com o caso ou o cliente em `id` e `nome` dizendo o que é. Cliente novo: `registrar` antes.
+- "Nossos modelos (contratos, procurações) ficam aqui" → `registrar` tipo conhecimento, categoria \
+modelo ou pasta, com `link`. Contrato de um cliente: tipo documento, com `link` e `cliente`.
 - "Protocolei" → o prazo só se encerra com o comprovante: `gerar_view` "trabalho" e entregue o link.
 - "A data está certa" / "a peça está boa" → `conferir`, só com a palavra da pessoa.
 - "Pede para a Carla…" → `registrar` tipo pedido (o_que, para, ate_quando, caso).
@@ -96,8 +104,8 @@ tem. Não achar não é não haver: diga onde procurou.
 e só envie com o ok.
 - "Sincroniza meu e-mail, agenda ou Drive" → se você tem acesso, olhe o período pedido, separe só \
 o que é do escritório, mostre a lista e, com o ok, `registrar`: reunião ou audiência é \
-compromisso; mensagem ou documento é chegada. Mande `id_externo` (o id na origem), que evita \
-repetir. Assunto particular não entra, e aviso de prazo por e-mail se confere no diário.
+compromisso; mensagem é chegada; documento, só o link. Mande `id_externo` (o id na origem), que \
+evita repetir. Assunto particular não entra, e aviso de prazo por e-mail se confere no diário.
 - A pessoa usa uma palavra da casa que você não conhece → pergunte e guarde: `registrar` tipo termo.
 - "Arruma os cadastros", repetidos ou escritos de vários jeitos → `arrumar` (sócio, controladoria \
 ou secretaria). Mostre como ficaria e só confirme com o ok.
@@ -146,6 +154,25 @@ SO_DE = {
 }
 
 
+def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]) -> ToolError:
+    """A IA erra o parâmetro; quem lê a recusa crua, em inglês, é o advogado."""
+    ditos = []
+    for e in erro.errors()[:6]:
+        onde = ".".join(str(x) for x in e["loc"]) or "parâmetros"
+        if e["type"] == "missing_argument":
+            ditos.append(f"falta `{onde}`")
+        elif e["type"] == "unexpected_keyword_argument":
+            ditos.append(f"`{onde}` não existe aqui")
+        elif e["type"] == "literal_error":
+            ditos.append(f"`{onde}` aceita só: {e['ctx']['expected'].replace(' or ', ' ou ')}")
+        else:
+            ditos.append(f"`{onde}` está em formato inválido")
+    return ToolError(
+        f"`{ferramenta}`: {'; '.join(ditos)}. Próximo passo: corrija e chame de novo, sem "
+        f"incomodar a pessoa. Aceita: {', '.join(aceita)}."
+    )
+
+
 class ListaEnxuta(Middleware):
     """A lista de ferramentas entra em toda conversa: cada um só carrega as que pode usar.
 
@@ -161,6 +188,18 @@ class ListaEnxuta(Middleware):
             if not scripts.liberado(con, quem):
                 fora.add("scripts")
         return quem.papel, fora
+
+    async def on_call_tool(self, context, call_next):
+        try:
+            return await call_next(context)
+        except ValidationError as erro:
+            if not isinstance(erro.__cause__, ErroDeParametro):
+                raise
+            nome = context.message.name
+            f = await context.fastmcp_context.fastmcp.get_tool(nome)
+            raise _erro_de_parametro(
+                nome, erro.__cause__, list(f.parameters["properties"])
+            ) from None
 
     async def on_list_tools(self, context, call_next):
         papel, sem_uso = await anyio.to_thread.run_sync(self._quem)
@@ -266,7 +305,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             str, Field(description="ou 'privado' (só a pessoa vê)")
         ] = "escritorio",
     ) -> dict[str, Any]:
-        """Registra uma nota nova de qualquer tipo. Busque antes, para não duplicar."""
+        """Registra uma nota nova. Busque antes, para não duplicar."""
         return await rodar(
             conexao.registrar,
             tipo,
@@ -288,7 +327,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         corpo_md: Annotated[str | None, Field(description="troca tudo")] = None,
         acrescentar_ao_corpo: str | None = None,
     ) -> dict[str, Any]:
-        """Altera campos, título ou texto de uma nota. Não muda campos de estado protegidos."""
+        """Altera campos, título ou texto de uma nota."""
         return await rodar(
             caderno.atualizar,
             id,
@@ -310,14 +349,13 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contexto_do_caso(
-        id: Annotated[str, Field(description="caso, cliente ou nota do caso")],
+        id: Annotated[str, Field(description="caso ou cliente (nome serve), ou nota do caso")],
         para: Annotated[
             str,
             Field(description="ou 'cliente' (só o que pode ir a ele)"),
         ] = "equipe",
     ) -> str:
-        """Dossiê do caso: situação, processos, prazos, agenda, arquivos, tarefas, pedidos e
-        conhecimento ligado."""
+        """Dossiê: processos, prazos, agenda, pasta, arquivos, tarefas e pedidos."""
         dados = await rodar(contexto.contexto, id, para)
         return markdown.contexto(dados)
 
@@ -588,19 +626,20 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def pegar_trabalho(
         id: Annotated[str, Field(description="prazo ou tarefa da pessoa")],
+        link: Annotated[str, Field(description="onde a minuta está sendo escrita")] = "",
     ) -> str:
-        """Começa um prazo ou tarefa: marca em andamento e traz o caso e os arquivos."""
-        return markdown.trabalho(await rodar(trabalho.pegar, id))
+        """Começa um prazo ou tarefa: marca em andamento e traz caso, modelos e onde escrever."""
+        return markdown.trabalho(await rodar(trabalho.pegar, id, link))
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def ler_arquivo(
-        id: Annotated[str, Field(description="id do documento")],
+        id: Annotated[str, Field(description="documento")],
         pagina: Annotated[int, Field(ge=1)] = 1,
         como: Annotated[
-            Literal["conteudo", "link"], Field(description="link: baixar o original")
+            Literal["conteudo", "link"], Field(description="link: baixar")
         ] = "conteudo",
     ) -> ToolResult:
-        """Lê um arquivo do caso: PDF, Word, texto ou imagem. Página escaneada vem como imagem."""
+        """Lê um arquivo guardado no Pauta. O que está no Drive, abra pelo link."""
         if como == "link":
             r = await rodar(trabalho.link_do_arquivo, id, cfg.url_publica)
             validade = " (vale 1 hora)" if "expira_em" in r else ""
@@ -615,19 +654,20 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def entregar(
-        id: Annotated[str, Field(description="prazo ou tarefa")],
-        texto: Annotated[str, Field(description="a peça inteira em Markdown; vira Word")] = "",
-        link: Annotated[str, Field(description="ou o endereço do arquivo")] = "",
+        id: Annotated[
+            str, Field(description="prazo ou tarefa; sem um, o caso ou cliente (nome serve)")
+        ],
+        link: Annotated[str, Field(description="do arquivo no Drive; vazio: o da minuta")] = "",
+        texto: Annotated[str, Field(description="sem Drive: a peça em Markdown; vira Word")] = "",
         comprovante: Annotated[
             bool, Field(description="do protocolo (só com link): encerra o prazo")
         ] = False,
-        nome: str = "",
+        nome: Annotated[str, Field(description="o que é; ex.: Petição inicial")] = "",
         recado: Annotated[str, Field(description="para quem vai conferir")] = "",
         revisor: Annotated[str | None, Field(description="vazio: automático")] = None,
         protocolado_em: Annotated[str | None, Field(description="vazio: hoje")] = None,
     ) -> dict[str, Any]:
-        """Entrega o resultado de um trabalho. Para arquivo pronto (PDF, Word), use `gerar_view`
-        modelo trabalho."""
+        """Entrega o que ficou pronto. Repasse `abrir` à pessoa."""
         return await rodar(
             trabalho.entregar,
             guarda,
@@ -640,6 +680,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             revisor=revisor,
             protocolado_em=protocolado_em,
             modelo_peca=cfg.modelo_peca,
+            url_publica=cfg.url_publica,
         )
 
     @mcp.tool(annotations=ToolAnnotations(destructiveHint=True), output_schema=None)
@@ -708,8 +749,8 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
                 "agenda", "caixa", "chegou", "trabalho", "envio_documentos", "equipe", "calendario"
             ],
             Field(
-                description="caixa: o que espera a pessoa (não encaminhar); chegou: publicações e "
-                "avulsos; envio_documentos: do cliente; equipe: convites (sócio)"
+                description="caixa: não encaminhar; chegou: publicações e avulsos; "
+                "envio_documentos: do cliente; equipe: convites (sócio)"
             ),
         ],
         pessoa: Annotated[str | None, Field(description="agenda: 'escritorio' ou alguém")] = None,

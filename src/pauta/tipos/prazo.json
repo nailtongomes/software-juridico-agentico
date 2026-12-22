@@ -61,6 +61,12 @@
       "type": "string",
       "x-ref": "*",
       "description": "o que chegou e gerou este prazo, se não foi publicação"
+    },
+    "minuta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "onde a peça está sendo escrita (link do Drive, OneDrive…)"
     }
   },
   "required": [

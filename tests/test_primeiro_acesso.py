@@ -135,19 +135,64 @@ def test_codigo_novo_vence_o_anterior_e_errado_nao_passa(esc: Escritorio, site: 
     assert conectar(site, novo)["access_token"]
 
 
-def test_so_devolve_o_login_a_endereco_conhecido(site: TestClient, esc: Escritorio):
+def test_qualquer_ia_pede_e_a_pessoa_confere_o_endereco(site: TestClient, esc: Escritorio):
     for ruim in (
-        "https://claude.ai.golpe.com/cb",
-        "http://claude.ai/cb",
-        "https://golpe.com/claude.ai",
-        "https://localhost.golpe.com/cb",
+        "http://claude.ai/cb",  # sem cifra
+        "javascript://x/%0aalert(1)",
+        "data:text/html,x",
+        "https://claude.ai@golpe.com/cb",
     ):
         r = site.post(
             "/register", json={"redirect_uris": [ruim], "token_endpoint_auth_method": "none"}
         )
         assert r.status_code == 400, ruim
-    assert oauth._permitido("http://localhost:3333/cb", ())
-    assert oauth._permitido("https://ia.escritorio.com/cb", ("ia.escritorio.com",))
+    for boa in ("https://grok.com/cb", "http://127.0.0.1:3333/cb", "cursor://anysphere/cb"):
+        assert oauth._permitido(boa)
+    # quem se diz Claude, mas não é, aparece com o endereço de verdade
+    for volta, onde in (
+        ("https://claude.ai.golpe.com/cb", "claude.ai.golpe.com"),
+        ("http://localhost:3333/cb", "um programa neste computador"),
+    ):
+        app = site.post(
+            "/register",
+            json={
+                "client_name": "Claude",
+                "redirect_uris": [volta],
+                "token_endpoint_auth_method": "none",
+            },
+        ).json()
+        r = site.get(
+            "/authorize",
+            params={
+                "client_id": app["client_id"],
+                "redirect_uri": volta,
+                "response_type": "code",
+                "code_challenge": DESAFIO,
+                "code_challenge_method": "S256",
+            },
+        )
+        pagina = site.get(urlsplit(r.headers["location"]).path).text
+        assert "Confira antes" in pagina and f"<b>{onde}</b>" in pagina
+        assert "Conectar o Claude</h1>" not in pagina
+
+
+def test_ia_se_conecta_sozinha_com_o_codigo_da_pessoa(esc: Escritorio, site: TestClient):
+    caminho = convite_de(esc, "Bruno")
+    r = site.post(f"{caminho}/codigo").json()
+    assert r["codigo"] in r["recado"] and "/conectar" in r["recado"]
+    pedido = {"codigo": r["codigo"], "programa": "Hermes"}
+    c = site.post("/conectar", json=pedido)
+    assert c.status_code == 200 and c.headers["cache-control"] == "no-store"
+    assert pessoas.autenticar(esc.banco, c.json()["token"], "ia").nome == "Bruno Costa"
+    # uma vez só, e o convite se encerra junto
+    assert site.post("/conectar", json=pedido).status_code == 422
+    assert site.post(f"{caminho}/codigo").status_code == 404
+    assert "Hermes" in next(
+        p["apps"] for p in convites.equipe(esc.banco, esc.ana) if p["nome"] == "Bruno Costa"
+    )
+    convites.tirar_acesso(esc.banco, esc.ana, "Bruno")
+    with pytest.raises(NaoAutenticado):
+        pessoas.autenticar(esc.banco, c.json()["token"], "ia")
 
 
 def test_renovacao_troca_o_token_e_copia_derruba(esc: Escritorio, site: TestClient):

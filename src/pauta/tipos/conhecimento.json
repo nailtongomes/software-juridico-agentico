@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "conhecimento",
-  "description": "Conhecimento reaproveitável do escritório: tese, estratégia, modelo, aprendizado.",
+  "description": "Conhecimento reaproveitável do escritório: tese, estratégia, modelo (com o link do arquivo), aprendizado; ou pasta: onde o escritório guarda algo (modelos, contratos, procurações).",
   "x-prefixo": "conh",
   "x-titulo": "{titulo}",
   "type": "object",
@@ -17,7 +17,8 @@
         "tese",
         "estrategia",
         "modelo",
-        "aprendizado"
+        "aprendizado",
+        "pasta"
       ],
       "description": "categoria"
     },
@@ -29,6 +30,12 @@
       "type": "string",
       "x-ref": "caso",
       "description": "caso de onde saiu (opcional)"
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "onde está o arquivo ou a pasta (Drive, OneDrive…)"
     }
   },
   "required": [

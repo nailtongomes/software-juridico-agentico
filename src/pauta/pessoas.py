@@ -57,15 +57,19 @@ def criar_pessoa(
 def criar_token(banco: Path, pessoa_id: str, escopo: str = "total", nome: str = "") -> str:
     if escopo not in ("total", "leitura"):
         raise Invalido("Escopo deve ser 'total' ou 'leitura'.")
-    token = "pauta_" + secrets.token_urlsafe(32)
     with db.transacao(banco) as con:
         if not con.execute("SELECT 1 FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone():
             raise NaoEncontrado(f"Não encontrei a pessoa {pessoa_id}.")
-        con.execute(
-            "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (_hash(token), token[:12], pessoa_id, nome, escopo, agora()),
-        )
+        return criar_token_em(con, pessoa_id, escopo, nome)
+
+
+def criar_token_em(con: sqlite3.Connection, pessoa_id: str, escopo: str, nome: str) -> str:
+    token = "pauta_" + secrets.token_urlsafe(32)
+    con.execute(
+        "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (_hash(token), token[:12], pessoa_id, nome, escopo, agora()),
+    )
     return token
 
 

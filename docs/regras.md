@@ -80,7 +80,9 @@ direto para o responsável ou para os sócios.
 processos se ligam por pai e filho, com o tipo do desdobramento: recurso, cumprimento de
 sentença, incidente, cautelar, execução ou administrativo.
 
-**R-21 · Caso sempre tem responsável e controlador.** Os dois são obrigatórios. Prazos novos
+**R-21 · Caso sempre tem responsável e controlador.** Os dois são obrigatórios. Se quem cadastra é advogado
+ou sócio e não disse, o responsável é ele; o controlador é a única pessoa da controladoria ou, sem ela, o
+responsável. O sistema diz como ficou, para a pessoa confirmar. Prazos novos
 do caso vão para o responsável, salvo indicação em contrário.
 
 ## Agenda e controladoria
@@ -396,13 +398,15 @@ mudou. O que já foi alterado ou usado no Pauta fica, com o que depende disso.
 IA mostra como fica, com o que cada papel vê e faz, e só grava com o ok. Há sempre pelo menos um
 sócio. IA autônoma não entra por aqui.
 
-**R-121 · O acesso não passa pela conversa.** A IA prepara a equipe e entrega um link ao sócio, que
-envia o convite de cada pessoa. O convite vale 7 dias e uma conexão. Quem abre pede um código de 30
-minutos e uso único, e o digita quando a IA pedir. Token nenhum aparece no chat. Só o toque no botão
-cria o código: a prévia de link do WhatsApp não gasta nada.
+**R-121 · O código é a chave da pessoa.** A IA prepara a equipe e entrega um link ao sócio, que envia o
+convite de cada um. O convite vale 7 dias e uma conexão. Quem abre recebe um código de 30 minutos e uso único,
+para digitar na tela de login ou para dar à própria IA, que o troca pelo acesso sozinha (`POST /conectar`). O
+acesso duradouro (token) vai para a configuração da IA, não para a conversa. Só o toque no botão cria o código: a
+prévia de link do WhatsApp não gasta nada.
 
-**R-122 · Login só volta para aplicativo conhecido.** Claude, ChatGPT, programas no próprio computador e
-os endereços que o operador liberar. A tela mostra qual aplicativo está pedindo.
+**R-122 · Qualquer IA pode pedir; o código libera.** Não há lista de aplicativos aprovados. Para os que o Pauta não
+conhece, a tela de login mostra o endereço de verdade, não o nome que o programa se deu, e pede que a pessoa
+confira se foi ela que começou. Endereço sem cifra só vale dentro do próprio computador.
 
 **R-123 · Tirar o acesso é na hora.** Caem a IA, os links e os convites da pessoa. Casos e prazos
 continuam no nome dela até alguém passar adiante: nada fica sem responsável por acidente. Ninguém tira
@@ -588,3 +592,23 @@ aparece antes. CPF, CNPJ, número de processo, telefone, e-mail, link, senha e n
 colega são recusados. Isso pega o comum, não tudo: por isso uma pessoa lê antes. IA cadastrada como agente
 rascunha, mas não envia. São até 10 por dia por escritório. Se o GitHub não aceitar, a pessoa recebe o link já
 preenchido, e a falha fica na lista.
+
+## Praticidade: nomes, links e menos passos
+
+**R-167 · O nome serve no lugar do código.** Cliente e caso pelo nome, processo pelo número. Para gravar, só o nome
+igual; parecido ou repetido vira pergunta, com as opções. Para consultar, parte do nome basta se só um servir.
+Quem não tem acesso a um caso recebe a mesma resposta de quem procura um nome que não existe.
+
+**R-168 · Todo mundo sabe onde a minuta está.** Quem começa a escrever anota o link no prazo ou na tarefa. A equipe
+do caso vê "minuta sendo escrita" e abre de lá. O link nunca aparece no que vai ao cliente.
+
+**R-169 · Entrega sem trabalho cadastrado.** Dá para entregar direto num caso ou num cliente, dizendo o que é: o
+Pauta cria a tarefa e a entrega juntas. Se há prazo aberto no caso, avisa que ele continua correndo. O mesmo link
+não entra duas vezes. Parecer, contrato e consulta ficam ligados ao cliente, sem inventar caso, e quem confere é o
+responsável pelo cliente. IA cadastrada como agente continua entregando só as tarefas dela.
+
+**R-170 · Arquivo mora no Drive do escritório.** O Pauta guarda o link, de quem é e em que pé está: `pasta` no
+cliente e no caso, `link` em modelo, contrato e documento. O link precisa ser um endereço http ou https. Quem pode
+abrir o arquivo é decidido no Drive, não no Pauta: a IA é orientada a nunca usar "qualquer pessoa com o link".
+Enviar o arquivo continua possível para quem não usa Drive. Comprovante por link encerra o prazo com um aviso,
+porque o Pauta não o abre para conferir.

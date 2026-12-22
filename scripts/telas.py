@@ -278,13 +278,17 @@ def main() -> int:
         p.locator("li", has_text="Réplica").get_by_text("Arquivos e comprovante").click()
         p.wait_for_selector("form[data-envio]")
         prazo = p.url.rsplit("/", 1)[1]
-        foto(p, "17-prazo", "O prazo: baixar os arquivos do caso e devolver a peça", True)
+        p.locator("form:has([name=rascunho]) [name=link]").fill("https://example.com/drive/replica")
+        with p.expect_navigation():
+            p.get_by_role("button", name="Anotar onde está").click()
+        p.get_by_role("link", name="Abrir a minuta").wait_for()
+        foto(p, "17-prazo", "O prazo: a minuta e a pasta do caso, no Drive do escritório", True)
         recibo = tmp / "Recibo de protocolo.txt"
         recibo.write_text("Processo 0000456-78.2026.5.21.0003. Protocolado.", encoding="utf-8")
         p.locator("input[type=file]").first.set_input_files(str(recibo))
         foto(p, "18-comprovante", "Só o comprovante encerra o prazo")
         with p.expect_navigation():
-            p.locator("form:has([name=comprovante]) [type=submit]").click()
+            p.get_by_role("button", name="Enviar comprovante e encerrar").click()
         p.get_by_text("Cumprido.").wait_for()
         if caderno.ler(cfg.banco, bruno, prazo)["campos"]["situacao"] != "cumprido":
             raise SystemExit("o comprovante não encerrou o prazo")
@@ -376,9 +380,9 @@ def main() -> int:
         ctx.close()
         ctx, p = nova_pagina()
         p.goto(base + "/convite/" + mensagem.split("/convite/")[1])
-        p.get_by_role("button", name="Mostrar o meu código").click()
-        p.get_by_role("button", name="Mostrar outro código").wait_for()
-        foto(p, "27-convite", "Convite: passo a passo para ligar a IA, sem senha", True)
+        p.get_by_role("button", name="Copiar o recado para a minha IA").click()
+        p.get_by_role("button", name="Copiar outro recado").wait_for()
+        foto(p, "27-convite", "Convite: um recado para a IA, ou o passo a passo", True)
         codigo = p.locator("#codigo").inner_text()
         volta = "https://claude.ai/api/mcp/auth_callback"
         app = p.request.post(

@@ -4,6 +4,15 @@
 {% if a.link and not a.tem_arquivo %}<a class="botao menor" href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Abrir</a>
 {% elif a.tem_arquivo %}<a class="botao menor" href="{{ base_arquivo }}/{{ a.id }}" download>Baixar</a>{% endif %}
 {% endmacro %}
+{% macro externo(url, rotulo) %}<a class="botao" href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ rotulo }}</a>{% endmacro %}
+{% macro por_link(rotulo, comprovante, rascunho, valor) %}
+<form data-envio>
+  {% if comprovante %}<input type="hidden" name="comprovante" value="1">{% endif %}
+  {% if rascunho %}<input type="hidden" name="rascunho" value="1">{% endif %}
+  <label>Link do arquivo<input type="url" name="link" required pattern="https?://.+" placeholder="https://…" value="{{ valor or '' }}"></label>
+  <button class="botao{{ '' if comprovante else ' forte' }}" type="submit">{{ rotulo }}</button>
+</form>
+{% endmacro %}
 {% macro envio(comprovante, rotulo) %}
 <form data-envio>
   {% if comprovante %}<input type="hidden" name="comprovante" value="1">{% endif %}
@@ -24,6 +33,7 @@
   {% if t.fatal and t.ate %}<p class="meta">Deixar pronto: {{ dia(t.ate) }}</p>{% endif %}
   {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
   {% endif %}
+  {% if t.minuta or t.pasta %}<div class="do-drive">{% if t.minuta %}{{ externo(t.minuta, 'Abrir a minuta') }}{% endif %}{% if t.pasta %}{{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</div>{% endif %}
   {% if t.detalhes %}<p>{{ t.detalhes }}</p>{% endif %}
   {% if t.origem %}<details class="item teor"><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
 
@@ -54,11 +64,19 @@
     <h3>Já protocolou?</h3>
     <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra a tarefa.' }}</p>
     {{ envio(true, 'Enviar comprovante e encerrar') }}
+    <details><summary>O comprovante está no Drive</summary>{{ por_link('Usar este link e encerrar', true, false, '') }}</details>
   </section>
   <section class="item">
-    <h3>Tem uma minuta ou peça?</h3>
-    <p class="meta">Fica guardada aqui, com as versões anteriores.</p>
-    {{ envio(false, 'Enviar arquivo') }}
+    {% if t.minuta %}
+    <h3>A peça ficou pronta?</h3>
+    <p class="meta">Vai para conferência o arquivo do link.</p>
+    {{ por_link('Entregar a peça', false, false, t.minuta) }}
+    {% else %}
+    <h3>Está escrevendo a peça?</h3>
+    <p class="meta">Cole o link do Drive ou OneDrive. A equipe passa a ver onde ela está.</p>
+    {{ por_link('Anotar onde está', false, true, '') }}
+    {% endif %}
+    <details><summary>Não uso Drive: enviar o arquivo pronto</summary>{{ envio(false, 'Enviar arquivo') }}</details>
   </section>
   {% endif %}
 

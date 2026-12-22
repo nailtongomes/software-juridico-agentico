@@ -259,7 +259,9 @@ def tipos(nome: str | None = None) -> str:
                     else (
                         "id, nome ou e-mail de pessoa"
                         if alvo == "pessoa"
-                        else f"id de {'qualquer nota' if alvo == '*' else alvo}"
+                        else "id de qualquer nota"
+                        if alvo == "*"
+                        else f"id ou nome de {alvo}"
                     )
                 )
             elif "enum" in prop:
@@ -325,6 +327,7 @@ COM_QUEM = {
 def _arquivos(secao: dict[str, Any]) -> list[str]:
     return [
         f"- {a['titulo']} ({a.get('papel') or 'documento'}, {a['situacao']}) `{a['id']}`"
+        + (f" {a['link']}" if a.get("link") else "")
         for a in secao["itens"]
     ]
 
@@ -353,7 +356,25 @@ def trabalho(d: dict[str, Any]) -> str:
             "### Arquivos (abra com `ler_arquivo`)",
             *_arquivos({"itens": d["arquivos"]}),
         ]
-    linhas += ["", "Ao terminar, `entregar` neste id."]
+    if d["modelos"]:
+        linhas += ["", "### Da casa: parta daqui"]
+        linhas += [f"- {m['titulo']} `{m['id']}` {m['link'] or ''}".rstrip() for m in d["modelos"]]
+    linhas += ["", "### Onde escrever"]
+    if d["minuta"]:
+        linhas.append(f"A minuta já está em {d['minuta']}. Continue nela.")
+        linhas.append("Pronta, `entregar` neste id: vale esse mesmo link.")
+    else:
+        linhas.append(
+            f"Na pasta {d['pasta']}."
+            if d["pasta"]
+            else "No Drive, OneDrive ou similar da pessoa. Sem pasta anotada: pergunte onde "
+            "guardam e anote em `pasta` do caso ou do cliente."
+        )
+        linhas.append(
+            "Ao criar o arquivo, `pegar_trabalho` de novo com o `link`: a equipe passa a ver onde "
+            "está. Pronta, `entregar` neste id. Sem acesso ao Drive: `entregar` o `texto`, que "
+            "vira Word."
+        )
     if d["contexto"]:
         linhas += ["", contexto(d["contexto"])]
     return "\n".join(linhas)
@@ -384,6 +405,8 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
     if c.get("cliente"):
         info.insert(0, f"cliente: {c['cliente']['nome']}")
     linhas.append(" · ".join(info))
+    if c.get("pasta"):
+        linhas.append(f"pasta: {c['pasta']}")
     if caso.get("resumo"):
         linhas += ["", caso["resumo"].strip()]
     if c.get("passagem"):
@@ -426,7 +449,7 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
             linhas.append(
                 f"- {_data_br(p['data_fatal'])} (interna {_data_br(p['data_interna'])}) — "
                 f"{p['o_que']} · {p['situacao']} · {p['responsavel'] or 'sem responsável (!)'}"
-                f" `{p['id']}`"
+                f" `{p['id']}`" + (f" · minuta: {p['minuta']}" if p.get("minuta") else "")
             )
         linhas[-1] += _mais(prazos)
     comp = c["proximos_compromissos"]
@@ -450,6 +473,7 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                     quem = x.get("quem") or x.get("para") or "—"
                     linhas.append(
                         f"- {x['o_que']} · {quem} · até {_data_br(x.get('ate_quando'))} `{x['id']}`"
+                        + (f" · minuta: {x['minuta']}" if x.get("minuta") else "")
                     )
                 linhas[-1] += _mais(secao)
         if c["valores"]:
@@ -479,6 +503,21 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
     return "\n".join(linhas)
 
 
+def _sem_caso(d: dict[str, Any]) -> list[str]:
+    """Pasta, contratos e consultivo: o que é do cliente e não de um caso."""
+    linhas = [f"pasta: {d['pasta']}"] if d.get("pasta") else []
+    if d.get("tarefas", {}).get("itens"):
+        linhas += ["", "### Trabalho sem caso"]
+        linhas += [
+            f"- {x['o_que']} · {x['quem'] or '—'} · até {_data_br(x['ate_quando'])} `{x['id']}`"
+            + (f" · minuta: {x['minuta']}" if x["minuta"] else "")
+            for x in d["tarefas"]["itens"]
+        ]
+    if d.get("arquivos", {}).get("itens"):
+        linhas += ["", "### Arquivos do cliente", *_arquivos(d["arquivos"])]
+    return ["\n".join(linhas).strip()] if linhas else []
+
+
 def contexto(dados: dict[str, Any]) -> str:
     para = dados["para"]
     topo = (
@@ -490,6 +529,7 @@ def contexto(dados: dict[str, Any]) -> str:
     )
     if "casos" in dados:
         partes = [topo + f"Cliente: **{dados['cliente']['nome']}** · {len(dados['casos'])} caso(s)"]
+        partes += _sem_caso(dados)
         partes += [_um_caso(c, para) for c in dados["casos"]] or ["Nenhum caso visível."]
         return "\n\n".join(partes)
     return topo + "\n" + _um_caso(dados, para)

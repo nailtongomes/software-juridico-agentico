@@ -143,6 +143,33 @@ def usar_codigo(con: sqlite3.Connection, codigo: str) -> tuple[str, str]:
     return x["pessoa_id"], x["escopo"]
 
 
+def trocar_codigo(banco: Path, codigo: str, programa: str = "") -> dict[str, str]:
+    """A IA da pessoa se conecta sozinha com o código: para agente sem tela de login (R-121)."""
+    programa = " ".join(programa.split())[:40] or "Programa"
+    with db.transacao(banco) as con:
+        pessoa, escopo = usar_codigo(con, codigo)
+        p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (pessoa,)).fetchone()
+        ator = Ator(pessoa, p["nome"], p["papel"], escopo, "ia")
+        caderno.evento(con, ator, "conectou a IA", None, None, {"app": programa})
+        token = pessoas.criar_token_em(con, pessoa, escopo, programa)
+    return {"token": token, "pessoa": p["nome"]}
+
+
+def recado_para_ia(url_publica: str, codigo: str) -> str:
+    """O que a pessoa cola no agente dela. Serve a qualquer um: ele escolhe o caminho."""
+    url = url_publica.rstrip("/")
+    return (
+        "Conecte-se ao Pauta, o sistema do meu escritório de advocacia, como servidor MCP.\n"
+        f"Endereço (MCP, Streamable HTTP): {url}/mcp\n"
+        f"Meu código: {codigo} (vale 30 minutos e uma vez só)\n"
+        "Se você tem login (OAuth), use o endereço e digite o código na tela que abrir.\n"
+        f'Se usa token: POST {url}/conectar com o JSON {{"codigo": "{codigo}", "programa": '
+        '"seu nome"}. Guarde o token na sua configuração, no cabeçalho Authorization: Bearer, e '
+        "não o repita na conversa.\n"
+        f"Depois leia {url}/llms.txt e me diga o que tenho para hoje."
+    )
+
+
 def token_direto(banco: Path, convite: str) -> str:
     """Para programa que só aceita token em cabeçalho (Claude Code, integrações)."""
     ator, _ = views.abrir(banco, convite, "convite")

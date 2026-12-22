@@ -315,9 +315,11 @@ def renderizar_inicio(
     )
 
 
-def renderizar_entrar(escritorio_nome: str, app: str, erro: str = "", estatico="/estatico") -> str:
+def renderizar_entrar(
+    escritorio_nome: str, app: str, erro: str = "", estatico="/estatico", conferir: str = ""
+) -> str:
     return telas.get_template("entrar.html").render(
-        escritorio=escritorio_nome, app=app, erro=erro, estatico=estatico
+        escritorio=escritorio_nome, app=app, erro=erro, estatico=estatico, conferir=conferir
     )
 
 
@@ -542,6 +544,11 @@ class Contagem(BaseModel):
 class Ajuste(BaseModel):
     mapa: dict[str, str] = {}
     ajustes: dict[str, Any] = {}
+
+
+class Conexao(BaseModel):
+    codigo: str = Field(max_length=40)
+    programa: str = Field("", max_length=200)
 
 
 class Engano(BaseModel):
@@ -902,8 +909,15 @@ def rotas_web(cfg: Config) -> APIRouter:
     async def receber_entrega(request: Request, ator: Ator, nota_id: str) -> dict[str, Any]:
         form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
         f = form.get("arquivo")
-        if not isinstance(f, UploadFile) or not f.filename:
-            raise Invalido("Nenhum arquivo enviado.", "Envie no campo `arquivo`.")
+        link = str(form.get("link") or "").strip()
+        veio = isinstance(f, UploadFile) and bool(f.filename)
+        if not veio and not link:
+            raise Invalido("Nada foi enviado.", "Cole o link do Drive ou escolha um arquivo.")
+        if link and str(form.get("rascunho") or ""):
+            await anyio.to_thread.run_sync(
+                partial(trabalho.pegar, banco(request), ator, nota_id, link)
+            )
+            return {"mensagem": "Anotado. A equipe já vê onde a minuta está."}
         return await anyio.to_thread.run_sync(
             partial(
                 trabalho.entregar,
@@ -912,7 +926,8 @@ def rotas_web(cfg: Config) -> APIRouter:
                 guarda,
                 nota_id,
                 comprovante=str(form.get("comprovante") or "") in ("1", "true", "sim"),
-                arquivo=documentos.Arquivo(f.filename, f.file),
+                arquivo=documentos.Arquivo(f.filename, f.file) if veio and not link else None,
+                link=link,
                 recado=str(form.get("recado") or ""),
                 protocolado_em=str(form.get("protocolado_em") or "") or None,
             )
@@ -1076,7 +1091,24 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/convite/{token}/codigo")
     def codigo_do_convite(request: Request, token: str) -> JSONResponse:
         codigo = convites.novo_codigo(banco(request), token)
-        return JSONResponse({"codigo": codigo}, headers=SEM_CACHE)
+        recado = convites.recado_para_ia(cfg.url_publica, codigo)
+        return JSONResponse({"codigo": codigo, "recado": recado}, headers=SEM_CACHE)
+
+    @r.post("/conectar")
+    def conectar_sozinha(request: Request, corpo: Conexao) -> JSONResponse:
+        """A IA da pessoa troca o código do convite por um token (R-121)."""
+        novo = convites.trocar_codigo(banco(request), corpo.codigo, corpo.programa)
+        return JSONResponse(
+            {
+                "mcp": f"{cfg.url_publica.rstrip('/')}/mcp",
+                "transporte": "streamable-http",
+                "cabecalho": f"Authorization: Bearer {novo['token']}",
+                **novo,
+                "proximo_passo": "Guarde o token na sua configuração de MCP e não o escreva na "
+                "conversa. Reconecte e chame `onde_estamos`.",
+            },
+            headers=SEM_CACHE,
+        )
 
     @r.post("/convite/{token}/token")
     def token_do_convite(request: Request, token: str) -> JSONResponse:
@@ -1086,21 +1118,22 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.get("/entrar/{pedido}", response_class=HTMLResponse)
     def ver_entrada(request: Request, pedido: str) -> HTMLResponse:
         try:
-            app = oauth.quem_pede(banco(request), pedido)
+            app, onde = oauth.quem_pede(banco(request), pedido)
         except ErroPauta as erro:
             return _erro_html(erro)
-        return HTMLResponse(renderizar_entrar(cfg.escritorio, app), headers=DE_ACESSO)
+        html = renderizar_entrar(cfg.escritorio, app, conferir=onde)
+        return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.post("/entrar/{pedido}", response_class=HTMLResponse)
     async def entrar(request: Request, pedido: str) -> Response:
         codigo = str((await request.form(max_files=0, max_fields=5)).get("codigo") or "")
         try:
-            app = oauth.quem_pede(banco(request), pedido)
+            app, onde = oauth.quem_pede(banco(request), pedido)
             try:
                 volta = oauth.aprovar(banco(request), pedido, codigo)
             except Invalido as erro:
                 html = renderizar_entrar(
-                    cfg.escritorio, app, f"{erro.mensagem} {erro.proximo_passo}"
+                    cfg.escritorio, app, f"{erro.mensagem} {erro.proximo_passo}", conferir=onde
                 )
                 return HTMLResponse(html, status_code=422, headers=DE_ACESSO)
         except ErroPauta as erro:

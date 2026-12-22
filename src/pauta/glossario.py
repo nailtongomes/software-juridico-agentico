@@ -22,8 +22,8 @@ COMUNS = (
     ("correspondente, preposto", "parceiro"),
     ("baixar, dar baixa, cumprir prazo", "entregar o comprovante; é ele que encerra"),
     ("substabelecer, redistribuir", "passar"),
-    ("GED, peças, anexos", "documento"),
-    ("tese, modelo, banco de petições", "conhecimento"),
+    ("GED, contrato, procuração, peça, anexo", "documento com o `link` do Drive"),
+    ("tese, modelo, banco de petições, minutário", "conhecimento, com `link`"),
 )
 # Onde cada informação do processo está de verdade (docs/fontes-judiciais.md). Os prazos do
 # Domicílio são os da Resolução CNJ 455/2022, arts. 18 e 20, com a redação da 569/2024.

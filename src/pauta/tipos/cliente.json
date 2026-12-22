@@ -41,6 +41,12 @@
       "type": "string",
       "x-ref": "lead",
       "description": "lead que virou este cliente"
+    },
+    "pasta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "pasta do cliente no Drive, OneDrive…"
     }
   },
   "required": [

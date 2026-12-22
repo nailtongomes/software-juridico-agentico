@@ -16,7 +16,7 @@ from typing import Any
 
 from pauta import db, pessoas
 from pauta.acesso import Ator, clausula_visivel
-from pauta.caderno import nota_visivel
+from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
 from pauta.relogio import hoje, local
 
@@ -200,6 +200,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
             "para": quem.get(x["campos"]["para"]),
             "quando": local(x["atualizada_em"])[:10],
         }
+    resultado["pasta"] = campos.get("pasta") or (cliente and cliente["campos"].get("pasta"))
     clausula, p = clausula_visivel(ator)
     conhecimento = con.execute(
         f"SELECT DISTINCT n.id, n.titulo, json_extract(n.campos_json, '$.categoria') AS cat "
@@ -219,6 +220,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "data_interna": x["campos"].get("data_interna"),
                         "situacao": x["campos"].get("situacao"),
                         "responsavel": quem.get(x["campos"].get("responsavel"), ""),
+                        "minuta": x["campos"].get("minuta"),
                     }
                     for x in prazos
                 ]
@@ -231,6 +233,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "quem": quem.get(x["campos"].get("quem"), ""),
                         "ate_quando": x["campos"].get("ate_quando"),
                         "situacao": x["campos"].get("situacao"),
+                        "minuta": x["campos"].get("minuta"),
                     }
                     for x in tarefas
                 ]
@@ -267,6 +270,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "titulo": x["titulo"],
                         "papel": x["campos"].get("papel"),
                         "situacao": x["campos"].get("situacao"),
+                        "link": x["campos"].get("link"),
                     }
                     for x in arquivos
                 ]
@@ -280,12 +284,46 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     return resultado
 
 
+def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict[str, Any]:
+    """O que é do cliente e não de um caso: pasta, contratos, pareceres, consultas."""
+    quem = pessoas.nomes(con)
+    dele = "n.caso_id IS NULL AND json_extract(n.campos_json, '$.cliente') = :c AND n.tipo = "
+    p = {"c": cliente["id"]}
+    arquivos = _notas(con, ator, dele + "'documento'", p, "n.rowid DESC")
+    abertas = "AND json_extract(n.campos_json, '$.situacao') != 'feito'"
+    tarefas = _notas(con, ator, f"{dele}'tarefa' {abertas}", p, "n.rowid DESC")
+    return {
+        "pasta": json.loads(cliente["campos_json"]).get("pasta"),
+        "arquivos": _corte(
+            [
+                {"id": x["id"], "titulo": x["titulo"], **_so(x, "papel", "situacao", "link")}
+                for x in arquivos
+            ]
+        ),
+        "tarefas": _corte(
+            [
+                {
+                    "id": x["id"],
+                    **_so(x, "o_que", "ate_quando", "minuta"),
+                    "quem": quem.get(x["campos"].get("quem"), ""),
+                }
+                for x in tarefas
+            ]
+        ),
+    }
+
+
+def _so(nota: dict[str, Any], *campos: str) -> dict[str, Any]:
+    return {c: nota["campos"].get(c) for c in campos}
+
+
 def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dict[str, Any]:
     """Dossiê de um caso, de um cliente (todos os casos) ou do caso de qualquer nota."""
     if para not in ("equipe", "cliente"):
         raise Invalido("`para` deve ser 'equipe' ou 'cliente'.")
     with db.leitura(banco) as con:
-        alvo = nota_visivel(con, ator, nota_id)
+        alvo = achar(con, ator, nota_id, ("caso", "cliente", "processo"), parecido=True)
+        nota_id = alvo["id"]
         if alvo["tipo"] == "cliente":
             casos = _notas(
                 con,
@@ -298,6 +336,7 @@ def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dic
                 "para": para,
                 "cliente": {"id": nota_id, "nome": alvo["titulo"]},
                 "casos": [_caso(con, ator, c["id"], para) for c in casos],
+                **(_sem_caso(con, ator, alvo) if para == "equipe" else {}),
             }
         if not alvo["caso_id"]:
             raise Invalido(
