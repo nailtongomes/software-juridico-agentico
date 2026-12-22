@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import db, noticias, pessoas
+from pauta import contratos, db, noticias, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
@@ -200,6 +200,8 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
             "para": quem.get(x["campos"]["para"]),
             "quando": local(x["atualizada_em"])[:10],
         }
+    if cliente:
+        resultado["contratos"] = _contratos(con, ator, cliente["id"], caso_id)
     resultado["pasta"] = campos.get("pasta") or (cliente and cliente["campos"].get("pasta"))
     clausula, p = clausula_visivel(ator)
     conhecimento = con.execute(
@@ -284,6 +286,23 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     return resultado
 
 
+def _contratos(
+    con: sqlite3.Connection, ator: Ator, cliente_id: str, caso_id: str | None = None
+) -> dict[str, Any]:
+    """Contratos de honorários em vigor: os do cliente ou só os que cobrem o caso (R-176)."""
+    dele = (
+        "n.tipo = 'contrato' AND json_extract(n.campos_json, '$.cliente') = :c "
+        "AND json_extract(n.campos_json, '$.situacao') != 'encerrado'"
+    )
+    return _corte(
+        [
+            {"id": x["id"], **_so(x, "o_que", "abrange", "situacao", "honorarios", "link")}
+            for x in _notas(con, ator, dele, {"c": cliente_id}, "n.rowid DESC")
+            if caso_id is None or contratos.cobre(x["campos"], caso_id)
+        ]
+    )
+
+
 def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict[str, Any]:
     """O que é do cliente e não de um caso: pasta, contratos, pareceres, consultas."""
     quem = pessoas.nomes(con)
@@ -294,19 +313,7 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
     tarefas = _notas(con, ator, f"{dele}'tarefa' {abertas}", p, "n.rowid DESC")
     return {
         "pasta": json.loads(cliente["campos_json"]).get("pasta"),
-        "contratos": _corte(
-            [
-                {"id": x["id"], **_so(x, "o_que", "fim", "renovacao", "aviso", "link")}
-                for x in _notas(
-                    con,
-                    ator,
-                    "n.tipo = 'contrato' AND json_extract(n.campos_json, '$.cliente') = :c "
-                    "AND json_extract(n.campos_json, '$.encerrado_em') IS NULL",
-                    p,
-                    "n.rowid DESC",
-                )
-            ]
-        ),
+        "contratos": _contratos(con, ator, cliente["id"]),
         "arquivos": _corte(
             [
                 {"id": x["id"], "titulo": x["titulo"], **_so(x, "papel", "situacao", "link")}

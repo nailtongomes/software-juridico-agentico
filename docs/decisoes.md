@@ -359,8 +359,9 @@ alguém precisa dizer "já mandei", e por isso a notícia fica à vista até lá
 **D-86 · Sem dizer se o cliente leu.** O WhatsApp abre o link sozinho para montar a prévia, e isso contaria como
 leitura. Um "lido" errado é pior do que nenhum.
 
-**D-87 · Pendência de contrato é calculada na leitura.** Não há robô diário que crie tarefa: se ele parasse, a renovação
-passaria calada. O preço é que só vê quem abre a caixa ou fala com a IA; por isso o sócio também é avisado.
+**D-87 · Pendência de contrato é calculada na leitura.** Não há robô diário que crie tarefa: se ele parasse, ninguém
+saberia. O preço é que só vê quem abre a caixa ou fala com a IA; por isso o sócio também é avisado.
 
-**D-88 · Sem cálculo de reajuste.** O Pauta lembra o dia e o índice. Buscar IPCA ou IGP-M e aplicar a fórmula de cada
-contrato fica para a IA da pessoa, que tem o contrato à mão. Se o piloto pedir, entra como extensão.
+**D-88 · O Pauta não entra no Drive.** Quem procura arquivos é a IA da pessoa, com o acesso que ela já tem. O Pauta não
+pede senha nem autorização do Google e não sabe se o link abre para o colega: a IA confere antes de mandar. Cobrança e
+cálculo de honorários ficam fora; o campo é uma frase.

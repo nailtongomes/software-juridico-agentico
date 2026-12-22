@@ -6,7 +6,6 @@ Toda regra mora aqui. MCP, API e telas chamam estas funções e não têm regra 
 import json
 import re
 import sqlite3
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -426,94 +425,69 @@ def _regras_do_contrato(
     campos: dict[str, Any],
     antigos: dict[str, Any] | None,
 ) -> None:
-    """Datas coerentes, conferidas de novo quando mudam, e decisão só de gente (R-175 a R-178)."""
-    antes = antigos or {}
-    if campos.get("caso"):
-        dele = json.loads(nota_visivel(con, ator, campos["caso"])["campos_json"])["cliente"]
-        if campos.get("cliente", dele) != dele:
-            raise Invalido("Este caso é de outro cliente.", "Mande só o `caso`.")
-        campos["cliente"] = dele
-    if campos.get("inicio") and campos.get("fim") and campos["fim"] < campos["inicio"]:
-        raise Invalido("O contrato acaba antes de começar.", "Confira `inicio` e `fim`.")
-    if campos.get("renovacao") == "automatica" and campos.get("fim") and not campos.get("aviso"):
+    """Contrato de honorários: de um cliente só, dizendo que casos cobre (R-175, R-176)."""
+    casos = [nota_visivel(con, ator, c) for c in campos.get("casos", [])]
+    donos = {json.loads(x["campos_json"])["cliente"] for x in casos}
+    if len(donos | {campos.get("cliente") or next(iter(donos), None)}) > 1:
+        raise Invalido("Há casos de outro cliente.", "Um contrato para cada cliente.")
+    if donos:
+        campos["cliente"] = donos.pop()
+    if not campos.get("cliente"):
+        raise Invalido("De qual cliente é o contrato?", "Mande `cliente` ou `casos`.")
+    if casos:
+        campos.setdefault("abrange", "casos")
+    if "abrange" not in campos or (campos["abrange"] == "casos") != bool(casos):
         raise Invalido(
-            "Com quanta antecedência é preciso avisar que não renova?",
-            "Procure no contrato e mande em `aviso`, ex.: '90 dias' ou '3 meses'. Se ele não diz, "
-            "'0 dias'.",
-            regra="R-177",
+            "Diga o que o contrato cobre.",
+            "Os casos dele em `casos`, ou `abrange`: carteira (todos os casos do cliente) ou "
+            "consultivo.",
+            regra="R-176",
         )
-    de_gente = [c for c in ("decisao", "avisada_em", "encerrado_em") if campos.get(c)]
-    if ator.papel == "agente" and any(campos[c] != antes.get(c) for c in de_gente):
-        raise SemPermissao(
-            "Renovar, avisar ou encerrar um contrato é decisão de uma pessoa.",
-            "Deixe um comentário para quem acompanha.",
-            regra="R-178",
-        )
-    if campos.get("fim") != antes.get("fim"):  # vigência nova, decisão nova
-        for c in ("decisao", "avisada_em"):
-            if antigos and campos.get(c) == antes.get(c):
-                campos.pop(c, None)
-    if campos.get("decisao") and not campos.get("fim"):
-        raise Invalido("Sem data de fim não há o que renovar.", "Informe `fim`.")
-    if campos.get("avisada_em") and campos.get("decisao") != "nao_renovar":
-        raise Invalido("Avisar a outra parte é para quem não vai renovar.", "Mande `decisao`.")
-    for c in ("avisada_em", "encerrado_em"):
-        if campos.get(c, "") > hoje().isoformat():
-            raise Invalido(f"`{c}` é o dia em que aconteceu, não um dia futuro.")
-    if antigos is None:
-        _recusar_contrato_repetido(con, ator, campos)
-        if not campos.get("responsavel"):
-            _quem_acompanha(con, ator, campos)
+    sigiloso = any(x["sigiloso"] for x in casos)
+    if sigiloso and len(casos) > 1:
+        raise Invalido("Caso sigiloso fica em contrato separado.", "Registre um só para ele.")
+    antes = antigos or {}
+    if (
+        ator.papel == "agente"
+        and campos["situacao"] != antes.get("situacao")
+        and campos["situacao"] in ("dispensado", "encerrado")
+    ):
+        raise SemPermissao("Dispensar ou encerrar contrato é decisão de gente.", regra="R-178")
+    if campos.get("assinado_em", "") > hoje().isoformat():
+        raise Invalido("`assinado_em` é o dia da assinatura, não um dia futuro.")
+    if antigos is None and not casos and ator.papel in ("socio", "advogado"):
+        cliente = json.loads(nota_visivel(con, ator, campos["cliente"])["campos_json"])
+        if not cliente.get("responsavel"):  # senão ninguém seria lembrado dele
+            campos.setdefault("responsavel", ator.pessoa_id)
+    if campos["situacao"] != "encerrado":
+        _recusar_contrato_repetido(con, ator, campos, antigos, sigiloso)
+
+
+def _recusar_contrato_repetido(
+    con: sqlite3.Connection,
+    ator: Ator,
+    campos: dict[str, Any],
+    antigos: dict[str, Any] | None,
+    sigiloso: bool,
+) -> None:
+    """A IA que lê a mesma pasta de novo não duplica (R-175)."""
+    if antigos is not None:
         return
-    mudou = [c for c in ("inicio", "fim", "renovacao", "aviso") if campos.get(c) != antes.get(c)]
-    velho, novo = antes.get("reajuste_em"), campos.get("reajuste_em")
-    um_ano = velho and contagem.somar_meses(date.fromisoformat(velho), 12).isoformat()
-    if novo and novo not in (velho, um_ano):  # o aniversário seguinte não é data nova
-        mudou.append("reajuste_em")
-    if mudou and campos["situacao"] == antes["situacao"]:
-        campos["situacao"] = "cadastrado"
-        campos.pop("motivo", None)
-
-
-def _recusar_contrato_repetido(con: sqlite3.Connection, ator: Ator, campos: dict) -> None:
     clausula, p = clausula_visivel(ator)
     for x in con.execute(
         f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE {clausula} "
-        "AND n.tipo = 'contrato' AND json_extract(n.campos_json, '$.encerrado_em') IS NULL "
-        "AND (json_extract(n.campos_json, '$.link') = :link "
-        "OR json_extract(n.campos_json, '$.cliente') IS :cliente)",
-        {**p, "link": campos.get("link"), "cliente": campos.get("cliente")},
+        "AND n.tipo = 'contrato' AND json_extract(n.campos_json, '$.situacao') != 'encerrado' "
+        "AND json_extract(n.campos_json, '$.cliente') = :cliente",
+        {**p, "cliente": campos["cliente"]},
     ):
         c = json.loads(x["campos_json"])
-        mesmo_link = campos.get("link") and c.get("link") == campos["link"]
+        mesmo_link = campos.get("link") and c.get("link") == campos["link"] and not sigiloso
         if mesmo_link or pessoas.normalizar(c["o_que"]) == pessoas.normalizar(campos["o_que"]):
             raise Conflito(
                 f"Este contrato já está no Pauta: {x['titulo']} ({x['id']}).",
-                "Mudou algo? `atualizar`. É outro? Use outro nome e o link do arquivo dele.",
+                "Cobre mais um caso ou mudou algo? `atualizar`. É outro? Use outro nome e link.",
                 regra="R-175",
             )
-
-
-def _quem_acompanha(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> None:
-    do_cliente = None
-    if campos.get("cliente"):
-        cliente = nota_visivel(con, ator, campos["cliente"])
-        do_cliente = json.loads(cliente["campos_json"]).get("responsavel")
-    ativo = con.execute("SELECT 1 FROM pessoa WHERE id = ? AND ativo = 1", (do_cliente,)).fetchone()
-    if ativo:
-        campos["responsavel"] = do_cliente
-    elif ator.papel in ("socio", "advogado"):
-        campos["responsavel"] = ator.pessoa_id
-
-
-def _datas_do_contrato(con: sqlite3.Connection, campos: dict[str, Any]) -> list[str]:
-    """O que o Pauta entendeu das datas, para a pessoa conferir na hora."""
-    if campos.get("fim"):
-        dia = contagem.dizer(contagem.ultimo_dia(con, campos).isoformat())
-        return [f"Último dia para decidir ou avisar que não renova: {dia}."]
-    if not campos.get("reajuste_em"):
-        return ["Sem data de fim nem de reajuste, o Pauta não tem o que lembrar neste contrato."]
-    return []
 
 
 # ---------------------------------------------------------------- escrita
@@ -615,8 +589,8 @@ def registrar_em(
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
     _recusar_ja_trazida(con, ator, t.nome, campos)
-    if t.nome == "contrato":
-        da_conta = _datas_do_contrato(con, campos)
+    if t.nome == "contrato" and campos["situacao"] == "assinado" and not campos.get("link"):
+        da_conta = ["Falta o `link` do contrato assinado no Drive."]
     titulo_final = (titulo or "").strip() or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
@@ -865,8 +839,6 @@ def aplicar_mudanca(
         if avisar
         else []
     )
-    if t.nome == "contrato" and {"fim", "aviso"} & set(mudou):
-        alertas = _datas_do_contrato(con, novos) + alertas
     return {
         **resumo,
         "mudou": sorted(mudou),

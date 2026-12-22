@@ -30,7 +30,7 @@ FRASES = {
     "prazo": "{quem} deixou um prazo com você",
     "tarefa": "{quem} deixou uma tarefa com você",
     "caso": "{quem} deixou um caso com você",
-    "contrato": "{quem} deixou um contrato com você",
+    "contrato": "{quem} deixou um contrato de honorários com você",
     "participa": "{quem} incluiu você no caso",
     "cobertura": "{quem} indicou você para cobrir",
     "mencao": "{quem} citou você",

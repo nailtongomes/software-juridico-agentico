@@ -173,7 +173,7 @@ def renderizar_caixa(
     do_cliente = sum(map(len, d["noticias"].values()))
     esperando = (
         bool(do_cliente)
-        + bool(d["contratos"])
+        + bool(d["contratos"]["pendentes"])
         + len(agora)
         + sum(
             len(d[k])
@@ -581,18 +581,11 @@ def _erro_html(erro: ErroPauta) -> HTMLResponse:
 
 
 class AcaoNoContrato(BaseModel):
-    id: str
-    acao: Literal[
-        "certo",
-        "errado",
-        "renovar",
-        "nao_renovar",
-        "avisei",
-        "nova_data",
-        "encerrar",
-        "reajustei",
-    ]
+    acao: Literal["assinado", "nova_data", "reajustei", "encerrar", "ligar"]
+    id: str = ""
     data: str = ""
+    casos: list[str] = []
+    link: str = ""
     motivo: str = ""
 
 
@@ -1031,7 +1024,9 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/v/{token}/contrato")
     def contrato(request: Request, token: str, corpo: AcaoNoContrato) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        return contratos.agir(banco(request), ator, corpo.id, corpo.acao, corpo.data, corpo.motivo)
+        if corpo.acao == "ligar":
+            return contratos.ligar(banco(request), ator, corpo.casos, corpo.link, corpo.motivo)
+        return contratos.agir(banco(request), ator, corpo.id, corpo.acao, corpo.data)
 
     @r.get("/cliente/{token}", response_class=HTMLResponse)
     def ver_cliente(request: Request, token: str, recebido: str = "") -> HTMLResponse:

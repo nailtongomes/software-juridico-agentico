@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, convites, db, glossario, ias, pessoas
+from pauta import caderno, contratos, convites, db, glossario, ias, pessoas
 from pauta.acesso import Ator
 from pauta.erros import Invalido
 from pauta.ids import novo_id
@@ -70,6 +70,7 @@ ETAPAS = {
     "equipe": "Equipe: quem trabalha aí, o papel e a OAB de cada um, e quem controla os prazos",
     "termos": "Jeito da casa: como o escritório chama as coisas",
     "carteira": "Carteira: clientes, processos e prazos que já existem",
+    "modelos": "Modelos e contratos de honorários: onde ficam no Drive",
     "publicacoes": "Publicações: o DJEN lido todo dia, pela OAB e pelos cadernos dos tribunais",
 }
 
@@ -230,10 +231,10 @@ def situacao(banco: Path, ator: Ator) -> dict[str, Any]:
     """Em que pé está a montagem."""
     convites.exigir_socio(ator)
     with db.leitura(banco) as con:
-        return _situacao(con)
+        return _situacao(con, ator)
 
 
-def _situacao(con: sqlite3.Connection) -> dict[str, Any]:
+def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
     ligados = convites.conectados(con)
     fora = [p["nome"] for p in gente if p["id"] not in ligados]
@@ -250,6 +251,10 @@ def _situacao(con: sqlite3.Connection) -> dict[str, Any]:
     lidas = con.execute(
         "SELECT count(*) AS n FROM diario_fonte WHERE lida_em IS NOT NULL"
     ).fetchone()["n"]
+    casa = contratos.modelos(con, ator)
+    ha = f"{len(casa['itens'])} guardados"
+    if casa["faltam"]:
+        ha += f"; falta: {', '.join(casa['faltam'])}"
     termos, processos = quantos("termo"), quantos("processo")
     equipe = f"{len(gente)} na equipe"
     if fora:
@@ -258,6 +263,7 @@ def _situacao(con: sqlite3.Connection) -> dict[str, Any]:
         "equipe": (len(gente) > 1 and not fora, equipe),
         "termos": (termos > 0, f"{termos} guardados"),
         "carteira": (processos > 0, f"{processos} processos"),
+        "modelos": (bool(casa["itens"]), ha),
         "publicacoes": (lidas > 0, f"{lidas} fontes lidas"),
     }
     return {
@@ -275,9 +281,9 @@ def _situacao(con: sqlite3.Connection) -> dict[str, Any]:
     }
 
 
-def falta(con: sqlite3.Connection) -> list[str]:
+def falta(con: sqlite3.Connection, ator: Ator) -> list[str]:
     """As etapas em aberto, para a abertura da conversa do sócio."""
-    return [e["id"] for e in _situacao(con)["etapas"] if not e["pronta"] and not e["pulada"]]
+    return [e["id"] for e in _situacao(con, ator)["etapas"] if not e["pronta"] and not e["pulada"]]
 
 
 def pular(banco: Path, ator: Ator, etapa: str) -> None:

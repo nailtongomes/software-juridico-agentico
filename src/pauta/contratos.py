@@ -1,6 +1,7 @@
-"""Contratos assinados: o que vence, o que renova sozinho e o que reajusta (R-175 a R-178).
+"""Contratos de honorários do escritório com os clientes (R-175 a R-178).
 
-O arquivo mora no Drive. A IA lê e propõe as datas; uma pessoa confere. O que pede decisão é
+O arquivo mora no Drive. O Pauta sabe que casos cada contrato cobre e responde ao que costuma
+passar batido: caso andando sem contrato, contrato sem assinatura, reajuste esquecido. Tudo é
 calculado na hora da leitura: não há robô que possa parar calado.
 """
 
@@ -13,281 +14,294 @@ from urllib.parse import quote
 
 from pauta import caderno, contagem, db, pessoas
 from pauta.acesso import Ator, clausula_visivel
-from pauta.avisos import avisar
 from pauta.caderno import nota_visivel
-from pauta.erros import Conflito, Invalido, SemPermissao
-from pauta.relogio import dizer_dia, hoje
+from pauta.erros import Conflito, Invalido
+from pauta.relogio import dizer_dia, hoje, local
 
-ANTECEDENCIA = 30  # dias antes do último dia para avisar: tempo de falar com o cliente
+ANTES_DO_FIM = 30  # dias
 ANTES_DO_REAJUSTE = 15
-URGENTE = 7  # dias: o sócio fica sabendo do que é de outra pessoa
-CONFEREM = ("socio", "advogado", "controladoria")
-ORDEM = ["avisar", "decidir", "renovar", "encerrar", "reajustar", "conferir"]
+SEM_ASSINATURA = 7  # dias até o sócio saber do que é de outra pessoa
+ORDEM = ["assinar", "vencer", "reajustar"]
+MODELOS = {  # os três que todo escritório usa: palavra que aparece no título do modelo
+    "contrato de honorários": "honorarios",
+    "procuração": "procuracao",
+    "petição inicial": "inicial",
+}
 
 
-def _br(d: date | str) -> str:
-    return (d if isinstance(d, date) else date.fromisoformat(d)).strftime("%d/%m/%Y")
+def _br(d: str) -> str:
+    return date.fromisoformat(d).strftime("%d/%m/%Y")
 
 
-# ---------------------------------------------------------------- o que cada contrato pede
+def cobre(c: dict[str, Any], caso_id: str) -> bool:
+    if c["situacao"] == "encerrado":
+        return False
+    return c.get("abrange") == "carteira" or caso_id in c.get("casos", [])
 
 
-def passos(con: sqlite3.Connection, c: dict[str, Any]) -> list[dict[str, Any]]:
-    """O que este contrato pede hoje, com a data limite e a frase que explica."""
+def _passos(c: dict[str, Any], criado: str) -> list[dict[str, Any]]:
+    """O que este contrato pede hoje, com a data e a frase que explica."""
     dia, r = hoje(), []
-
-    def pede(passo: str, quando: date | None, frase: str) -> None:
-        r.append({"passo": passo, "data": quando and quando.isoformat(), "frase": frase})
-
-    if c.get("fim"):
-        fim, limite = date.fromisoformat(c["fim"]), contagem.ultimo_dia(con, c)
-        sozinho, decisao = c.get("renovacao") == "automatica", c.get("decisao")
-        if decisao == "renovar":
-            if not sozinho and dia <= fim:
-                pede("renovar", fim, f"Vai renovar: falta assinar antes de {_br(fim)}.")
-            elif dia > fim:
-                pede("renovar", fim, f"A vigência acabou em {_br(fim)}. Qual é a nova data?")
-        elif decisao == "nao_renovar":
-            if not c.get("avisada_em") and (sozinho or limite < fim):
-                pede("avisar", limite, f"Não vai renovar: avise a outra parte até {_br(limite)}.")
-            elif dia > fim:
-                pede("encerrar", fim, f"Acabou em {_br(fim)}.")
-        elif dia > limite:
-            pede(
-                "renovar",
-                limite,
-                f"O último dia para avisar foi {_br(limite)}: deve ter renovado sozinho."
-                if sozinho
-                else f"O último dia para decidir foi {_br(limite)}. Renovou ou acabou?",
-            )
-        elif dia >= limite - timedelta(days=ANTECEDENCIA):
-            pede(
-                "decidir",
-                limite,
-                f"Renova sozinho em {_br(fim)}. Para não renovar, avise até {_br(limite)}."
-                if sozinho
-                else f"Acaba em {_br(fim)}. Decida até {_br(limite)} se renova.",
-            )
-    if c.get("reajuste_em"):
-        quando = date.fromisoformat(c["reajuste_em"])
-        if dia >= quando - timedelta(days=ANTES_DO_REAJUSTE):
-            indice = f" pelo {c['indice']}" if c.get("indice") else ""
-            pede("reajustar", quando, f"Reajuste em {_br(quando)}{indice}.")
-    if (
-        c["situacao"] == "cadastrado"
-    ):  # data que ninguém conferiu não pede decisão, pede conferência
-        primeira = min((x["data"] for x in r), default=None)
-        frase = "Compare as datas com o contrato."
-        if c.get("motivo"):
-            frase = f"Datas com erro: “{c['motivo']}”. Falta corrigir."
-        r = [{"passo": "conferir", "data": primeira, "frase": frase}]
+    if c["situacao"] == "a_assinar":
+        dias = (dia - date.fromisoformat(local(criado)[:10])).days
+        ha = f" há {dias} dias" if dias > 1 else ""
+        r.append({"passo": "assinar", "data": None, "dias": dias, "frase": f"Sem assinatura{ha}."})
+    if c["situacao"] != "assinado":
+        return r
+    if c.get("fim") and dia >= date.fromisoformat(c["fim"]) - timedelta(days=ANTES_DO_FIM):
+        verbo = "Acabou" if c["fim"] < dia.isoformat() else "Acaba"
+        frase = f"{verbo} em {_br(c['fim'])}: renove com o cliente ou encerre."
+        r.append({"passo": "vencer", "data": c["fim"], "frase": frase})
+    em = c.get("reajuste_em")
+    if em and dia >= date.fromisoformat(em) - timedelta(days=ANTES_DO_REAJUSTE):
+        indice = f" pelo {c['indice']}" if c.get("indice") else ""
+        frase = f"Reajuste dos honorários em {_br(em)}{indice}."
+        r.append({"passo": "reajustar", "data": em, "frase": frase})
     return r
 
 
-def situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, list[dict[str, Any]]]:
-    """Os contratos ativos que a pessoa vê e o que cada um pede. Sem responsável, cabe ao sócio."""
+def situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
+    """Contratos em vigor, o que pedem e os casos ativos que nenhum cobre.
+
+    `meu`: cabe a esta pessoa. Sem advogado definido, cabe a qualquer sócio."""
+    r: dict[str, Any] = {"ativos": [], "pendentes": [], "sem_contrato": [], "clientes": 0}
     if ator.papel in ("agente", "estagiario"):
-        return {"pendentes": [], "ativos": []}
+        return r
     clausula, p = clausula_visivel(ator)
-    nomes = pessoas.nomes(con)
+
+    def notas(onde: str) -> list[dict[str, Any]]:
+        return [
+            {**dict(x), "campos": json.loads(x["campos_json"])}
+            for x in con.execute(
+                "SELECT n.id, n.titulo, n.campos_json, n.criada_em FROM nota n "
+                f"WHERE {clausula} AND {onde} ORDER BY n.titulo",
+                p,
+            )
+        ]
+
+    clientes = {x["id"]: x for x in notas("n.tipo = 'cliente'")}
+    casos = {x["id"]: x for x in notas("n.tipo = 'caso'")}
     na_equipe = {x["id"] for x in con.execute("SELECT id FROM pessoa WHERE ativo = 1")}
-    pendentes, ativos = [], []
-    for x in con.execute(
-        "SELECT n.id, n.titulo, n.versao, n.campos_json, k.titulo AS cliente, "
-        "k.campos_json AS do_cliente FROM nota n "
-        "LEFT JOIN nota k ON k.id = json_extract(n.campos_json, '$.cliente') "
-        f"WHERE {clausula} AND n.tipo = 'contrato' "
-        "AND json_extract(n.campos_json, '$.encerrado_em') IS NULL "
-        "ORDER BY coalesce(json_extract(n.campos_json, '$.fim'), '9999')",
-        p,
-    ).fetchall():
-        c = json.loads(x["campos_json"])
-        do_cliente = json.loads(x["do_cliente"] or "{}")
-        quem = next(
-            (q for q in (c.get("responsavel"), do_cliente.get("responsavel")) if q in na_equipe),
-            None,
-        )
-        base = {
-            "id": x["id"],
-            "titulo": x["titulo"],
-            "cliente": x["cliente"] or "",
-            "telefone": do_cliente.get("telefone"),
+    nomes = pessoas.nomes(con)
+
+    def base(cliente_id: str, *candidatos: str | None) -> dict[str, Any]:
+        cli = clientes.get(cliente_id, {"titulo": "", "campos": {}})
+        todos = (*candidatos, cli["campos"].get("responsavel"))
+        quem = next((q for q in todos if q in na_equipe), None)
+        return {
+            "cliente": cli["titulo"],
+            "cliente_id": cliente_id,
+            "telefone": cli["campos"].get("telefone"),
             "quem": nomes.get(quem, "") if quem else "",
             "meu": quem == ator.pessoa_id or (quem is None and ator.papel == "socio"),
-            "campos": c,
-            "ultimo_dia": _ultimo(con, c),
         }
-        ativos.append(base)
-        for passo in passos(con, c):
+
+    por_cliente: dict[str, list[dict[str, Any]]] = {}
+    vigentes = notas(
+        "n.tipo = 'contrato' AND json_extract(n.campos_json, '$.situacao') != 'encerrado'"
+    )
+    for x in vigentes:
+        c = x["campos"]
+        por_cliente.setdefault(c["cliente"], []).append(c)
+        dos_casos = [casos[i] for i in c.get("casos", []) if i in casos]
+        item = {
+            **base(
+                c["cliente"],
+                c.get("responsavel"),
+                *(k["campos"].get("responsavel") for k in dos_casos),
+            ),
+            "id": x["id"],
+            "titulo": x["titulo"],
+            "campos": c,
+            "casos": [k["titulo"] for k in dos_casos],
+        }
+        r["ativos"].append(item)
+        if dos_casos and all(k["campos"].get("situacao") == "encerrado" for k in dos_casos):
+            continue  # os casos acabaram: nada a cobrar
+        for passo in _passos(c, x["criada_em"]):
             d = passo["data"]
-            pendentes.append(
+            r["pendentes"].append(
                 {
-                    **base,
+                    **item,
                     **passo,
                     "quando": dizer_dia(d) if d else "",
                     "atrasado": bool(d and d < hoje().isoformat()),
-                    "para_hoje": bool(d and d <= (hoje() + timedelta(days=URGENTE)).isoformat()),
                 }
             )
-    pendentes.sort(key=lambda i: (i["data"] or "9999", ORDEM.index(i["passo"])))
-    return {"pendentes": pendentes, "ativos": ativos}
+    r["pendentes"].sort(key=lambda i: (ORDEM.index(i["passo"]), i["data"] or ""))
+
+    com_caso_ativo, descobertos = set(), {}
+    for k in casos.values():
+        if k["campos"].get("situacao", "ativo") != "ativo":
+            continue
+        cli = k["campos"]["cliente"]
+        com_caso_ativo.add(cli)
+        if any(cobre(c, k["id"]) for c in por_cliente.get(cli, [])):
+            continue
+        quem = k["campos"].get("responsavel")
+        item = descobertos.setdefault((cli, quem), {**base(cli, quem), "casos": []})
+        item["casos"].append({"id": k["id"], "titulo": k["titulo"]})
+    r["sem_contrato"] = list(descobertos.values())
+    r["clientes"] = len(com_caso_ativo)
+    r["cobertos"] = len(com_caso_ativo - {cli for cli, _ in descobertos})
+    return r
 
 
-def _ultimo(con: sqlite3.Connection, c: dict[str, Any]) -> str | None:
-    return contagem.ultimo_dia(con, c).isoformat() if c.get("fim") else None
-
-
-def do_ator(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
-    return [x for x in situacao(con, ator)["pendentes"] if x["meu"]]
+def do_ator(con: sqlite3.Connection, ator: Ator) -> dict[str, list[dict[str, Any]]]:
+    s = situacao(con, ator)
+    return {k: [x for x in s[k] if x["meu"]] for k in ("pendentes", "sem_contrato")}
 
 
 def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
-    """Para o sócio: data de contrato de outra pessoa que passou ou está em cima."""
+    """Para o sócio: contrato de outra pessoa parado sem assinatura ou já vencido."""
+    parados: dict[str, list[str]] = {}
+    for x in situacao(con, ator)["pendentes"]:
+        if x["meu"] or not (x["atrasado"] or x.get("dias", 0) >= SEM_ASSINATURA):
+            continue
+        frase = f"{x['cliente']}, {x['titulo']}. {x['frase']}"
+        parados.setdefault(x["quem"].split()[0], []).append(frase)
     return [
-        f"Contrato com {x['quem'].split()[0]}: "
-        f"{x['titulo']}{' (' + x['cliente'] + ')' if x['cliente'] else ''}. {x['frase']}"
-        + (" As datas ainda não foram conferidas." if x["passo"] == "conferir" else "")
-        for x in situacao(con, ator)["pendentes"]
-        if not x["meu"] and x["para_hoje"] and x["quem"]
+        f"Contrato de honorários com {quem}: {frases[0]}"
+        if len(frases) == 1
+        else f"{len(frases)} contratos de honorários parados com {quem}."
+        for quem, frases in parados.items()
     ]
 
 
-def dizer(itens: list[dict[str, Any]]) -> str:
+def dizer(d: dict[str, list[dict[str, Any]]]) -> str:
     """Uma frase para o cartão da caixa de entrada."""
-    conta = {p: sum(x["passo"] == p for x in itens) for p in ORDEM}
-    frases = {
-        "avisar": "para avisar a outra parte",
-        "decidir": "para decidir",
-        "renovar": "para pôr a nova data",
-        "encerrar": "para encerrar",
-        "reajustar": "para reajustar",
-        "conferir": "para conferir as datas",
+    n = {p: sum(x["passo"] == p for x in d["pendentes"]) for p in ORDEM}
+    partes = [
+        n["assinar"] and f"{n['assinar']} sem assinatura",
+        n["vencer"] and f"{n['vencer']} para renovar",
+        n["reajustar"] and f"{n['reajustar']} para reajustar",
+    ]
+    if sem := len({x["cliente_id"] for x in d["sem_contrato"]}):
+        partes.append("1 cliente sem contrato" if sem == 1 else f"{sem} clientes sem contrato")
+    return ", ".join(p for p in partes if p)
+
+
+def modelos(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
+    """Os modelos e as pastas da casa, e quais dos três básicos ainda faltam."""
+    clausula, p = clausula_visivel(ator)
+    itens = [
+        {"id": x["id"], "titulo": x["titulo"], **json.loads(x["campos_json"])}
+        for x in con.execute(
+            f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE {clausula} "
+            "AND n.tipo = 'conhecimento' "
+            "AND json_extract(n.campos_json, '$.categoria') IN ('modelo', 'pasta') "
+            "ORDER BY n.titulo",
+            p,
+        )
+    ]
+    titulos = [pessoas.normalizar(x["titulo"]) for x in itens]
+    return {
+        "itens": itens,
+        "faltam": [n for n, palavra in MODELOS.items() if not any(palavra in t for t in titulos)],
     }
-    return ", ".join(f"{n} {frases[p]}" for p, n in conta.items() if n)
 
 
 def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        s = situacao(con, ator)
-    visiveis = [x for x in s["pendentes"] if x["meu"] or ator.papel in CONFEREM]
-    for x in visiveis:
-        x["pergunta"] = _pergunta(x)
-        x["whatsapp"] = (
-            f"https://wa.me/{pessoas.whatsapp(x['telefone'])}?text={quote(x['pergunta'])}"
-        )
-    return {
-        "pendentes": sorted(visiveis, key=lambda x: not x["meu"]),
-        "ativos": s["ativos"],
-    }
+        s, m = situacao(con, ator), modelos(con, ator)
+    ve_todos = ator.papel in ("socio", "controladoria", "secretaria")
+    for k in ("pendentes", "sem_contrato"):
+        visiveis = [x for x in s[k] if x["meu"] or ve_todos]
+        s[k] = sorted(visiveis, key=lambda x: not x["meu"])
+    for x in s["pendentes"]:
+        if x["passo"] == "assinar":
+            x["lembrete"] = (
+                f"Olá! Falta a sua assinatura no contrato de honorários: {x['titulo']}. "
+                "Você recebeu o documento? Se precisar, mandamos de novo."
+            )
+            numero = pessoas.whatsapp(x["telefone"])
+            x["whatsapp"] = f"https://wa.me/{numero}?text={quote(x['lembrete'])}"
+    return {**s, "modelos": m}
 
 
-def _pergunta(x: dict[str, Any]) -> str:
-    """O que perguntar ao cliente, em linguagem de cliente. Vazio se não há o que perguntar."""
-    if x["passo"] != "decidir" or not x["cliente"]:
-        return ""
-    c, limite = x["campos"], _br(x["ultimo_dia"])
-    if c.get("renovacao") == "automatica":
-        fala = (
-            f"renova sozinho em {_br(c['fim'])}. "
-            f"Se não quiser continuar, precisamos avisar a outra parte até {limite}."
-        )
-    else:
-        fala = f"acaba em {_br(c['fim'])}. Precisamos decidir até {limite} se vai renovar."
-    return f"Olá! O contrato “{x['titulo']}” {fala} O que você prefere: continuar ou encerrar?"
+# ---------------------------------------------------------------- os botões da tela
 
 
-# ---------------------------------------------------------------- decidir
-
-
-def conferir(
-    con: sqlite3.Connection,
-    ator: Ator,
-    linha: sqlite3.Row,
-    campos: dict[str, Any],
-    certo: bool,
-    motivo: str = "",
-) -> dict[str, Any]:
-    """A pessoa comparou as datas com o contrato. Quem propôs foi a IA: ela mesma confere."""
-    if ator.papel not in CONFEREM and ator.pessoa_id != campos.get("responsavel"):
-        raise SemPermissao(
-            "Quem confere as datas é um advogado, a controladoria ou quem acompanha o contrato.",
-            regra="R-176",
-        )
-    if certo and campos["situacao"] == "conferido":
-        return {"id": linha["id"], "situacao": "conferido", "mensagem": "Já estava conferido."}
-    if certo and campos.get("motivo"):
-        raise Conflito(
-            f"As datas foram apontadas como erradas: {campos['motivo']}",
-            "Corrija com `atualizar` antes de conferir.",
-            regra="R-176",
-        )
-    nova = "conferido" if certo else "cadastrado"
-    caderno.aplicar_mudanca(
-        con,
-        ator,
-        linha,
-        {"situacao": nova, "motivo": motivo or None},
-        liberar=("situacao", "motivo"),
-        acao="conferiu" if certo else "devolveu",
-        conferir_papel=False,
-    )
-    if not certo:
-        for pessoa in {linha["dono_id"], campos.get("responsavel")} - {None, ator.pessoa_id}:
-            avisar(con, ator, pessoa, "devolvida", linha["id"])
-    frase = "Datas conferidas." if certo else "Anotado: falta corrigir as datas."
-    return {"id": linha["id"], "situacao": nova, "mensagem": frase}
-
-
-def agir(
-    banco: Path, ator: Ator, contrato_id: str, acao: str, data: str = "", motivo: str = ""
-) -> dict[str, Any]:
-    """Os botões da tela. `data`: a nova data de fim ou, no reajuste, a que estava na tela."""
-    dia = hoje().isoformat()
+def agir(banco: Path, ator: Ator, contrato_id: str, acao: str, data: str = "") -> dict[str, Any]:
+    """`data`: a nova data de fim ou, no reajuste, a que estava na tela."""
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, contrato_id)
         if linha["tipo"] != "contrato":
             raise Invalido("Isto não é um contrato.")
         c = json.loads(linha["campos_json"])
-        if acao in ("certo", "errado"):
-            if acao == "errado" and not motivo.strip():
-                raise Invalido("Diga o que está errado.")
-            return conferir(con, ator, linha, c, acao == "certo", motivo.strip())
-        if acao == "nova_data":
-            return _nova_data(con, ator, linha, c, data)
-        if acao == "reajustei":
+        if acao == "assinado":
+            mudar = {"situacao": "assinado", "assinado_em": hoje().isoformat()}
+            frase = "Anotado: contrato assinado."
+        elif acao == "nova_data":
+            mudar, frase = {"fim": _nova_data(c, data)}, f"Renovado até {_br(data)}."
+        elif acao == "reajustei":
             if data != c.get("reajuste_em"):
                 raise Conflito("Este reajuste já foi anotado.", "Atualize a página.")
-            mudar, frase = _reajuste_seguinte(c), "Anotado. O próximo é em {}."
-            frase = frase.format(_br(mudar["reajuste_em"]))
+            mudar = {"reajuste_em": _um_ano_depois(data)}
+            frase = f"Anotado. O próximo é em {_br(mudar['reajuste_em'])}."
         else:
-            mudar, frase = {
-                "renovar": ({"decisao": "renovar"}, "Anotado: vai renovar."),
-                "nao_renovar": ({"decisao": "nao_renovar"}, "Anotado: não vai renovar."),
-                "avisei": ({"avisada_em": dia}, "Anotado: a outra parte foi avisada hoje."),
-                "encerrar": ({"encerrado_em": dia}, "Encerrado. Não vai mais aparecer aqui."),
-            }[acao]
+            mudar, frase = {"situacao": "encerrado"}, "Encerrado."
         caderno.aplicar_mudanca(con, ator, linha, mudar)
     return {"id": contrato_id, "mensagem": frase}
 
 
-def _reajuste_seguinte(c: dict[str, Any]) -> dict[str, str]:
-    """Um ano depois, ou no primeiro aniversário que ainda não passou."""
-    base, anos = date.fromisoformat(c["reajuste_em"]), 1
-    while (proximo := contagem.somar_meses(base, 12 * anos)) <= hoje():
-        anos += 1
-    return {"reajuste_em": proximo.isoformat()}
+def ligar(banco: Path, ator: Ator, casos: list[str], link: str, motivo: str) -> dict[str, Any]:
+    """Casos sem contrato: a pessoa cola o link do que existe ou diz por que não terá (R-176)."""
+    link, motivo = link.strip(), motivo.strip()
+    if not casos or not (link or motivo):
+        raise Invalido("Cole o link do contrato ou diga por que não terá contrato.")
+    clausula, p = clausula_visivel(ator)
+    with db.transacao(banco) as con:
+        if link:  # o arquivo já é de outro contrato do cliente: os casos entram nele
+            cliente = json.loads(nota_visivel(con, ator, casos[0])["campos_json"]).get("cliente")
+            ja = con.execute(
+                f"SELECT n.* FROM nota n WHERE {clausula} AND n.tipo = 'contrato' "
+                "AND json_extract(n.campos_json, '$.link') = :link "
+                "AND json_extract(n.campos_json, '$.cliente') = :cliente "
+                "AND json_extract(n.campos_json, '$.abrange') = 'casos' "
+                "AND json_extract(n.campos_json, '$.situacao') != 'encerrado'",
+                {**p, "link": link, "cliente": cliente},
+            ).fetchone()
+            if ja:
+                todos = [*json.loads(ja["campos_json"])["casos"], *casos]
+                mudar = {"casos": list(dict.fromkeys(todos))}
+                caderno.aplicar_mudanca(con, ator, ja, mudar)
+                return {"id": ja["id"], "mensagem": "Anotado: o contrato cobre estes casos."}
+        titulos = "; ".join(nota_visivel(con, ator, c)["titulo"] for c in casos)
+        campos = {"casos": casos, "situacao": "assinado", "link": link, "o_que": titulos}
+        if not link:
+            campos = {"casos": casos, "situacao": "dispensado", "o_que": f"{titulos}: {motivo}"}
+        r = caderno.registrar_em(con, ator, "contrato", campos)
+    return {"id": r["id"], "mensagem": "Contrato ligado." if link else "Anotado: sem contrato."}
 
 
-def _nova_data(con, ator: Ator, linha, c: dict[str, Any], data: str) -> dict[str, Any]:
+def aviso_do_caso(con: sqlite3.Connection, caso_id: str) -> list[str]:
+    """Ao cadastrar um caso: a hora de lembrar do contrato é esta (R-176)."""
+    caso = con.execute("SELECT campos_json FROM nota WHERE id = ?", (caso_id,)).fetchone()
+    cliente = json.loads(caso["campos_json"])["cliente"]
+    for x in con.execute(
+        "SELECT campos_json FROM nota WHERE tipo = 'contrato' AND arquivada = 0 "
+        "AND json_extract(campos_json, '$.cliente') = ?",
+        (cliente,),
+    ):
+        if cobre(json.loads(x["campos_json"]), caso_id):
+            return []
+    return ["Nenhum contrato de honorários cobre este caso ainda: pergunte onde está."]
+
+
+def _nova_data(c: dict[str, Any], data: str) -> str:
     try:
-        nova = date.fromisoformat(data)
+        date.fromisoformat(data)
     except ValueError:
         raise Invalido("Diga a nova data de fim.") from None
-    if c.get("fim") and nova <= date.fromisoformat(c["fim"]):
+    if c.get("fim") and data <= c["fim"]:
         raise Invalido(f"A nova data precisa ser depois de {_br(c['fim'])}.")
-    caderno.aplicar_mudanca(con, ator, linha, {"fim": data}, acao="renovou")
-    if ator.papel in CONFEREM or ator.pessoa_id == c.get("responsavel"):
-        # a pessoa mesma escreveu a data na tela: não precisa conferir de novo
-        linha = nota_visivel(con, ator, linha["id"])
-        conferir(con, ator, linha, json.loads(linha["campos_json"]), True)
-    return {"id": linha["id"], "mensagem": f"Renovado até {_br(nova)}."}
+    return data
+
+
+def _um_ano_depois(data: str) -> str:
+    """O primeiro aniversário que ainda não passou."""
+    anos = 1
+    while (d := contagem.somar_meses(date.fromisoformat(data), 12 * anos)) <= hoje():
+        anos += 1
+    return d.isoformat()

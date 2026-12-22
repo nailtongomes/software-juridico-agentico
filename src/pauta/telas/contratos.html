@@ -1,90 +1,105 @@
 {% extends "base.html" %}
-{% block titulo %}Contratos · {{ escritorio }}{% endblock %}
-{% macro abrir(x) %}{% if x.campos.link %}<a class="botao menor" href="{{ x.campos.link }}" target="_blank" rel="noopener noreferrer">Abrir o contrato</a>{% endif %}{% endmacro %}
-{% macro datas(x) %}
-{% set c = x.campos %}
-<dl class="nota">
-  {% if c.fim %}<dt>Acaba em</dt><dd>{{ dia_curto(c.fim) }}</dd>
-  <dt>Renovação</dt><dd>{{ 'Renova sozinho se ninguém avisar' if c.renovacao == 'automatica' else 'Só com novo acordo' if c.renovacao else 'Não informada' }}</dd>
-  <dt>Avisar que não renova</dt><dd>{{ (c.aviso|replace('uteis', 'úteis') ~ ' antes: até ' ~ dia_curto(x.ultimo_dia)) if c.aviso else 'Antecedência não informada' }}</dd>
-  {% else %}<dt>Acaba em</dt><dd>Sem data de fim</dd>{% endif %}
-  {% if c.reajuste_em %}<dt>Próximo reajuste</dt><dd>{{ dia_curto(c.reajuste_em) }}{% if c.indice %}, {{ c.indice }}{% endif %}</dd>{% endif %}
-</dl>
-{% endmacro %}
-{% macro nova_data(texto) %}
-<form data-acao-form="nova_data">
-  <label>Nova data de fim<input type="date" name="data" required></label>
-  <button class="botao forte" type="submit">{{ texto }}</button>
-</form>
-{% endmacro %}
+{% block titulo %}Contratos e modelos · {{ escritorio }}{% endblock %}
+{% macro abrir(link, texto) %}{% if link %}<a class="botao menor" href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ texto }}</a>{% endif %}{% endmacro %}
+{% macro dono(x) %}{% if not x.meu %}<p class="meta">Quem cuida: {{ x.quem or 'ninguém definido' }}</p>{% endif %}{% endmacro %}
+{% set cobertura = {'carteira': 'Todos os casos do cliente', 'consultivo': 'Consultivo, sem processo'} %}
 {% block corpo %}
 <header class="topo">
-  <h1>Contratos</h1>
+  <h1>Contratos e modelos</h1>
   <div class="sub">{{ escritorio }}</div>
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
-  <p class="resumo">{{ {0: 'Nenhum contrato pede nada agora.', 1: 'Um contrato pede algo.'}.get(d.pendentes|length, d.pendentes|length ~ ' coisas a resolver.') }}</p>
+  {% if d.clientes %}<p class="resumo">{{ d.cobertos }} de {{ d.clientes }} {{ 'cliente' if d.clientes == 1 else 'clientes' }} com contrato de honorários.</p>{% endif %}
+
+  {% if d.pendentes %}
+  <h2>Para resolver</h2>
   {% for x in d.pendentes %}
   <article class="item" data-id="{{ x.id }}" data-data="{{ x.campos.reajuste_em or '' }}">
-    {% if x.data and x.passo != 'conferir' %}<div class="linha"><span></span><span class="quando {{ 'atrasado' if x.atrasado else 'para-hoje' if x.para_hoje }}">{{ x.quando }}</span></div>{% endif %}
-    <h3>{{ x.titulo }}</h3>
-    <p class="meta">{{ [x.cliente or 'Do escritório', x.campos.outra_parte and 'com ' ~ x.campos.outra_parte]|select|join(' · ') }}</p>
-    {% if not x.meu %}<p class="meta">Quem acompanha: {{ x.quem or 'ninguém definido' }}</p>{% endif %}
+    {% if x.data %}<div class="linha"><span></span><span class="quando {{ 'atrasado' if x.atrasado }}">{{ x.quando }}</span></div>{% endif %}
+    <h3>{{ x.cliente }}</h3>
+    <p class="meta">{{ x.titulo }}</p>
+    {{ dono(x) }}
     <p><b>{{ x.frase }}</b></p>
-    {% if x.passo == 'conferir' %}
-      {{ datas(x) }}
-      {% if x.campos.clausulas %}<details class="teor" open><summary>O que o contrato diz</summary><p>{{ x.campos.clausulas }}</p></details>
-      {% else %}<p class="meta">O trecho do contrato não foi copiado. Abra o arquivo para comparar.</p>{% endif %}
-    {% endif %}
-    {{ abrir(x) }}
+    {{ abrir(x.campos.link, 'Abrir o contrato') }}
     {% if pode %}
     <div class="escolhas">
-      {% if x.passo == 'conferir' %}
-        {% if not x.campos.motivo %}<button class="botao forte" data-acao="certo">As datas estão certas</button>
-        <button class="botao" data-acao="abrir">Tem erro nas datas</button>{% endif %}
-      {% elif x.passo == 'decidir' %}
-        {% if x.pergunta %}<a class="botao forte" href="{{ x.whatsapp }}" target="_blank" rel="noopener noreferrer">Perguntar ao cliente no WhatsApp</a>
-        <button class="botao" data-acao="copiar" data-texto="{{ x.pergunta }}">Copiar a pergunta</button>{% endif %}
-        <button class="botao" data-acao="renovar">Vai renovar</button>
-        <button class="botao" data-acao="nao_renovar">Não vai renovar</button>
-      {% elif x.passo == 'avisar' %}
-        <button class="botao forte" data-acao="avisei">Já avisei a outra parte</button>
+      {% if x.passo == 'assinar' %}
+        <button class="botao forte" data-acao="assinado">Já foi assinado</button>
+        <a class="botao" href="{{ x.whatsapp }}" target="_blank" rel="noopener noreferrer">Lembrar o cliente no WhatsApp</a>
       {% elif x.passo == 'reajustar' %}
-        <button class="botao forte" data-acao="reajustei">Reajuste feito</button>
-      {% elif x.passo == 'encerrar' %}
-        <button class="botao forte" data-acao="encerrar">Encerrar</button>
+        <button class="botao forte" data-acao="reajustei">Reajuste combinado</button>
       {% endif %}
     </div>
-    {% if x.passo == 'conferir' and not x.campos.motivo %}
-    <form hidden data-acao-form="errado">
-      <label>O que está errado?<textarea name="motivo" rows="3" maxlength="2000" placeholder="Ex.: o aviso é de 60 dias, não 90"></textarea></label>
-      <div class="escolhas">
-        <button class="botao forte" type="submit">Anotar o erro</button>
-        <button class="botao" type="button" data-acao="voltar">Voltar</button>
-      </div>
+    {% if x.passo == 'vencer' %}
+    <form data-acao-form="nova_data">
+      <label>Nova data de fim<input type="date" name="data" required></label>
+      <button class="botao forte" type="submit">Renovado até esta data</button>
     </form>
-    {% elif x.passo in ('renovar', 'encerrar') %}
-    {{ nova_data('Renovou até esta data') }}
-    {% if x.passo == 'renovar' %}<div class="escolhas"><button class="botao" data-acao="encerrar">Não renovou: encerrar</button></div>{% endif %}
+    <div class="escolhas"><button class="botao" data-acao="encerrar">Não renovou: encerrar</button></div>
     {% endif %}
     {% endif %}
   </article>
   {% endfor %}
+  {% endif %}
+
+  {% if d.sem_contrato %}
+  <h2>Sem contrato</h2>
+  {% for x in d.sem_contrato[:20] %}
+  <article class="item" data-casos="{{ x.casos|map(attribute='id')|join(' ') }}">
+    <h3>{{ x.cliente }}</h3>
+    <p class="meta">{{ x.casos[:5]|map(attribute='titulo')|join('; ') }}{% if x.casos|length > 5 %} e mais {{ x.casos|length - 5 }}{% endif %}</p>
+    {{ dono(x) }}
+    {% if pode %}
+    <div class="escolhas">
+      <button class="botao forte" data-acao="abrir" data-qual="link">Já tem: colar o link</button>
+      <button class="botao" data-acao="abrir" data-qual="motivo">Não terá contrato</button>
+    </div>
+    <form hidden data-acao-form="ligar" data-qual="link">
+      <label>Link do contrato assinado<input type="text" inputmode="url" name="link" placeholder="https://drive.google.com/…"></label>
+      <div class="escolhas"><button class="botao forte" type="submit">Guardar o link</button><button class="botao" type="button" data-acao="voltar">Voltar</button></div>
+    </form>
+    <form hidden data-acao-form="ligar" data-qual="motivo">
+      <label>Por quê?<input type="text" name="motivo" maxlength="200" placeholder="Ex.: nomeação como dativo"></label>
+      <div class="escolhas"><button class="botao forte" type="submit">Anotar</button><button class="botao" type="button" data-acao="voltar">Voltar</button></div>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% if d.sem_contrato|length > 20 %}<p class="meta">E mais {{ d.sem_contrato|length - 20 }}. Peça à sua IA para procurar os contratos no Drive.</p>{% endif %}
+  {% endif %}
+
+  <h2>Modelos do escritório</h2>
+  {% for m in d.modelos.itens %}
+  <article class="item">
+    <h3>{{ m.titulo }}</h3>
+    {% if m.area %}<p class="meta">{{ m.area }}</p>{% endif %}
+    {% if m.link %}{{ abrir(m.link, 'Abrir a pasta' if m.categoria == 'pasta' else 'Abrir o modelo') }}
+    <button class="botao menor" data-acao="copiar" data-texto="{{ m.link }}">Copiar o link</button>
+    {% else %}<p class="meta">Sem link do arquivo.</p>{% endif %}
+  </article>
+  {% endfor %}
+  {% if d.modelos.faltam %}<p class="meta">Ainda falta o modelo de: {{ d.modelos.faltam|join(', ') }}.</p>{% endif %}
+  <p class="meta">Os arquivos ficam no seu Drive. Para achar tudo de uma vez, diga à sua IA: “organize nosso Drive”.</p>
 
   {% if d.ativos %}
-  <details class="depois"><summary>Todos os contratos ativos ({{ d.ativos|length }})</summary>
+  <details class="depois"><summary>Todos os contratos ({{ d.ativos|length }})</summary>
     {% for x in d.ativos %}
     <article class="item">
-      <h3>{{ x.titulo }}</h3>
-      <p class="meta">{{ [x.cliente or 'Do escritório', x.quem]|select|join(' · ') }}</p>
-      {{ datas(x) }}
-      {{ abrir(x) }}
+      <h3>{{ x.cliente }}</h3>
+      <p>{{ x.titulo }}</p>
+      <dl class="nota">
+        {% if x.campos.situacao == 'dispensado' %}<dt>Situação</dt><dd>Sem contrato, por decisão do escritório</dd>
+        {% else %}<dt>Cobre</dt><dd>{{ cobertura[x.campos.abrange] or x.casos|join('; ') }}</dd>{% endif %}
+        {% if x.campos.honorarios %}<dt>Honorários</dt><dd>{{ x.campos.honorarios }}</dd>{% endif %}
+        {% if x.campos.fim %}<dt>Acaba em</dt><dd>{{ dia_curto(x.campos.fim) }}</dd>{% endif %}
+        {% if x.campos.reajuste_em %}<dt>Próximo reajuste</dt><dd>{{ dia_curto(x.campos.reajuste_em) }}{% if x.campos.indice %}, {{ x.campos.indice }}{% endif %}</dd>{% endif %}
+      </dl>
+      {{ abrir(x.campos.link, 'Abrir o contrato') }}
     </article>
     {% endfor %}
   </details>
   {% endif %}
-  <p class="meta">Para incluir um contrato, mande o link do arquivo à sua IA e diga: “acompanhe este contrato”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PAUTA = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>

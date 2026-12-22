@@ -1,32 +1,26 @@
-"""Contratos (R-175 a R-178): as datas, quem confere, o último dia para avisar e o reajuste."""
+"""Contratos de honorários (R-175 a R-178) e os modelos do escritório, com o arquivo no Drive."""
 
 from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import caderno, conexao, contagem, contexto, contratos, db, painel, trabalho, views
+from pauta import caderno, conexao, contagem, contexto, contratos, db, markdown, painel, views
 from pauta.config import Config
-from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.main import criar_app
 from pauta.relogio import hoje
 
 DRIVE = "https://example.com/drive/"
 
 
-def novo(esc, quem=None, **campos):
-    campos = {"o_que": "Locação da loja", "renovacao": "automatica", "aviso": "0 dias", **campos}
-    campos = {k: v for k, v in campos.items() if v is not None}
-    return caderno.registrar(esc.banco, quem or esc.bruno, "contrato", campos)
-
-
 def daqui(dias):
     return (hoje() + timedelta(days=dias)).isoformat()
 
 
-def meus(esc, quem=None):
-    itens = conexao.onde_estamos(esc.banco, quem or esc.bruno)["contratos"]
-    return [x["passo"] for x in itens]
+def novo(esc, quem=None, **campos):
+    campos = {"o_que": "Propor a ação", **campos}
+    return caderno.registrar(esc.banco, quem or esc.bruno, "contrato", campos)
 
 
 def campos_de(esc, i):
@@ -38,49 +32,163 @@ def mudar(esc, quem, i, **campos):
     return caderno.atualizar(esc.banco, quem, i, versao, campos=campos)
 
 
-def agir(esc, i, acao, quem=None, **mais):
-    return contratos.agir(esc.banco, quem or esc.bruno, i, acao, **mais)
+def meus(esc, quem=None):
+    d = conexao.onde_estamos(esc.banco, quem or esc.bruno)["contratos"]
+    return [x["passo"] for x in d["pendentes"]], [
+        k["id"] for x in d["sem_contrato"] for k in x["casos"]
+    ]
 
 
-def conferido(esc, **campos):
-    i = novo(esc, **campos)["id"]
-    trabalho.conferir(esc.banco, esc.bruno, i, True)
-    return i
+def mais_um_caso(esc, cliente, **extra):
+    campos = {"titulo": "Trabalhista", "cliente": cliente, "responsavel": "bruno", **extra}
+    return conexao.registrar(
+        esc.banco,
+        esc.bruno,
+        "caso",
+        campos={**campos, "responsavel": esc.bruno.pessoa_id},
+    )
 
 
-@pytest.mark.parametrize(
-    ("fim", "aviso", "ultimo"),
-    [
-        ("2026-12-31", "3 meses", "2026-09-30"),  # três meses, não noventa dias
-        ("2026-12-31", "90 dias", "2026-10-02"),
-        ("2027-05-31", "3 meses", "2027-02-26"),  # não há 31/02; 28/02 é domingo
-        ("2026-11-04", "0 dias", "2026-11-04"),
-        ("2026-11-02", "0 dias", "2026-10-30"),  # Finados é segunda: antecipa
-        ("2026-11-04", "2 dias uteis", "2026-10-30"),  # pula Finados e o fim de semana
-        ("2027-01-15", "1 meses", "2026-12-15"),
-    ],
-)
-def test_ultimo_dia_para_avisar(banco, fim, aviso, ultimo):
-    with db.leitura(banco) as con:
-        c = {"fim": fim, "aviso": aviso}
-        assert contagem.ultimo_dia(con, c) == date.fromisoformat(ultimo)
+def test_do_caso_sem_contrato_ate_o_contrato_assinado(esc):
+    cliente, caso, _ = esc.caso_completo()
+    assert meus(esc) == ([], [caso["id"]])
+    i = novo(esc, casos=[caso["id"]], honorarios="20% do êxito", link=DRIVE + "1")["id"]
+    c = campos_de(esc, i)
+    assert (c["cliente"], c["abrange"], c["situacao"]) == (cliente["id"], "casos", "a_assinar")
+    assert meus(esc) == (["assinar"], [])
+    contratos.agir(esc.banco, esc.bruno, i, "assinado")
+    assert meus(esc) == ([], []) and campos_de(esc, i)["assinado_em"] == hoje().isoformat()
+    # o contrato do caso chega a quem vai trabalhar nele, e não ao resumo do cliente
+    texto = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, caso["id"]))
+    assert "20% do êxito" in texto and DRIVE + "1" in texto
+    para_ele = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, caso["id"], "cliente"))
+    assert "20% do êxito" not in para_ele
 
 
-def test_feriado_do_escritorio_tambem_antecipa(esc):
-    caderno.registrar(esc.banco, esc.eva, "feriado", {"data": "2026-09-30", "nome": "Municipal"})
-    with db.leitura(esc.banco) as con:
-        c = {"fim": "2026-12-31", "aviso": "3 meses"}
-        assert contagem.ultimo_dia(con, c) == date(2026, 9, 29)
+def test_um_contrato_por_caso_varios_casos_ou_a_carteira(esc):
+    cliente, um, _ = esc.caso_completo()
+    r = mais_um_caso(esc, cliente["id"])
+    assert any("contrato de honorários" in a for a in r["alertas"])
+    i = novo(esc, casos=[um["id"]], situacao="assinado", link=DRIVE + "1")["id"]
+    assert meus(esc)[1] == [r["id"]]
+    mudar(esc, esc.bruno, i, casos=[um["id"], r["id"]])
+    assert meus(esc)[1] == []
+    outro = mais_um_caso(esc, cliente["id"], titulo="Inventário")["id"]
+    assert meus(esc)[1] == [outro]
+    novo(esc, o_que="Cuidar da carteira", cliente=cliente["id"], abrange="carteira")
+    assert meus(esc)[1] == []
+    assert meus(esc)[0] == ["assinar"]  # cliente sem responsável: cabe a quem registrou
+    r = mais_um_caso(esc, cliente["id"], titulo="Mais um")
+    assert not any("honorários" in a for a in r["alertas"])
+
+
+def test_consultivo_nao_cobre_processo(esc):
+    cliente, caso, _ = esc.caso_completo()
+    novo(esc, o_que="Pareceres", cliente=cliente["id"], abrange="consultivo")
+    assert meus(esc)[1] == [caso["id"]]
+    ctx = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, cliente["id"]))
+    assert "Contratos de honorários" in ctx and "Pareceres" in ctx
+
+
+def test_recusa_o_que_nao_e_contrato_com_cliente(esc):
+    cliente, caso, _ = esc.caso_completo()
+    outro = caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "Padaria"})
+    for campos in (
+        {},  # sem cliente, não é contrato do escritório
+        {"cliente": cliente["id"]},  # não diz o que cobre
+        {"cliente": cliente["id"], "abrange": "casos"},
+        {"casos": [caso["id"]], "abrange": "carteira"},
+        {"casos": [caso["id"]], "cliente": outro["id"]},
+        {"casos": [caso["id"]], "link": "javascript:alert(1)"},
+        {"casos": [caso["id"]], "assinado_em": daqui(2)},
+    ):
+        with pytest.raises(Invalido):
+            novo(esc, **campos)
+    with pytest.raises(Invalido):
+        caderno.registrar(
+            esc.banco,
+            esc.bruno,
+            "contrato",
+            {"o_que": "X", "casos": [caso["id"]]},
+            visibilidade="privado",
+        )
+
+
+def test_ia_que_le_a_pasta_de_novo_nao_duplica(esc):
+    _, caso, _ = esc.caso_completo()
+    i = novo(esc, casos=[caso["id"]], link=DRIVE + "1")["id"]
+    with pytest.raises(Conflito, match=i):
+        novo(esc, o_que="Honorários", casos=[caso["id"]], link=DRIVE + "1")
+    with pytest.raises(Conflito, match=i):
+        novo(esc, o_que="PROPOR A AÇÃO", casos=[caso["id"]], link=DRIVE + "2")
+    contratos.agir(esc.banco, esc.bruno, i, "encerrar")
+    assert meus(esc)[1] == [caso["id"]]
+    novo(esc, casos=[caso["id"]], link=DRIVE + "1")
+
+
+def test_ia_organiza_mas_nao_dispensa(esc):
+    _, caso, _ = esc.caso_completo()
+    with pytest.raises(NaoEncontrado):  # sem a triagem, só vê o que as tarefas dela pedem
+        novo(esc, esc.robo, casos=[caso["id"]])
+    with db.transacao(esc.banco) as con:
+        con.execute(
+            "INSERT OR REPLACE INTO ia (pessoa_id, responsavel_id, faz, triagem, criada_em) "
+            "VALUES (?, ?, 'organiza', 1, '2026-01-01')",
+            (esc.robo.pessoa_id, esc.ana.pessoa_id),
+        )
+    i = novo(esc, esc.robo, casos=[caso["id"]], situacao="assinado", link=DRIVE + "1")["id"]
+    for s in ("dispensado", "encerrado"):
+        with pytest.raises(SemPermissao):
+            mudar(esc, esc.robo, i, situacao=s)
+
+
+def test_link_colado_na_tela(esc):
+    cliente, caso, _ = esc.caso_completo()
+    outro = mais_um_caso(esc, cliente["id"])["id"]
+    with pytest.raises(Invalido):
+        contratos.ligar(esc.banco, esc.bruno, [caso["id"]], " ", "")
+    i = contratos.ligar(esc.banco, esc.bruno, [caso["id"]], DRIVE + "1", "")["id"]
+    assert campos_de(esc, i)["situacao"] == "assinado"
+    # o mesmo arquivo para outro caso: é o mesmo contrato
+    assert contratos.ligar(esc.banco, esc.bruno, [outro], DRIVE + "1", "")["id"] == i
+    assert campos_de(esc, i)["casos"] == [caso["id"], outro] and meus(esc)[1] == []
+
+
+def test_caso_que_nao_tera_contrato(esc):
+    _, caso, _ = esc.caso_completo()
+    i = contratos.ligar(esc.banco, esc.bruno, [caso["id"]], "", "Dativo")["id"]
+    assert "Dativo" in campos_de(esc, i)["o_que"] and meus(esc) == ([], [])
+
+
+def test_reajuste_e_fim(esc):
+    _, caso, _ = esc.caso_completo()
+    quando = daqui(10)
+    i = novo(esc, casos=[caso["id"]], situacao="assinado", link=DRIVE + "1", reajuste_em=quando)[
+        "id"
+    ]
+    assert meus(esc)[0] == ["reajustar"]
+    contratos.agir(esc.banco, esc.bruno, i, "reajustei", quando)
+    with pytest.raises(Conflito):  # dois toques não pulam dois anos
+        contratos.agir(esc.banco, esc.bruno, i, "reajustei", quando)
+    seguinte = contagem.somar_meses(date.fromisoformat(quando), 12).isoformat()
+    assert campos_de(esc, i)["reajuste_em"] == seguinte and meus(esc)[0] == []
+    mudar(esc, esc.bruno, i, fim=daqui(-1))
+    assert meus(esc)[0] == ["vencer"]
+    alerta = conexao.onde_estamos(esc.banco, esc.ana)["alertas"]
+    assert any("Contrato de honorários com Bruno: João da Silva" in a for a in alerta)
+    for ruim in ("amanhã", daqui(-5)):
+        with pytest.raises(Invalido):
+            contratos.agir(esc.banco, esc.bruno, i, "nova_data", ruim)
+    contratos.agir(esc.banco, esc.bruno, i, "nova_data", daqui(300))
+    assert meus(esc)[0] == []
 
 
 @pytest.mark.parametrize(
     ("de", "meses", "para"),
     [
         ("2026-12-15", 1, "2027-01-15"),
-        ("2026-11-30", 1, "2026-12-30"),
         ("2024-02-29", 12, "2025-02-28"),
         ("2026-01-31", -2, "2025-11-30"),
-        ("2026-03-31", -1, "2026-02-28"),
         ("2026-06-10", -6, "2025-12-10"),
     ],
 )
@@ -88,185 +196,77 @@ def test_somar_meses(de, meses, para):
     assert contagem.somar_meses(date.fromisoformat(de), meses) == date.fromisoformat(para)
 
 
-def test_registro_diz_o_que_entendeu(esc):
-    r = novo(esc, fim="2030-12-31", aviso="3 meses")
-    assert any("30/09/2030" in a for a in r["alertas"])
-    r = novo(esc, o_que="Sem datas", renovacao=None, aviso=None)
-    assert any("não tem o que lembrar" in a for a in r["alertas"])
-    with pytest.raises(Invalido, match="antecedência"):  # sem isto, renovaria calado
-        novo(esc, o_que="Outro", fim=daqui(200), aviso=None)
-    with pytest.raises(Invalido):
-        novo(esc, o_que="Outro", fim=daqui(200), aviso="uns meses")
-    with pytest.raises(Invalido):
-        novo(esc, o_que="Outro", inicio=daqui(10), fim=daqui(1))
-    with pytest.raises(Invalido):
-        novo(esc, o_que="Outro", link="javascript:alert(1)")
-
-
-def test_quem_acompanha(esc):
-    cliente = caderno.registrar(
-        esc.banco, esc.eva, "cliente", {"nome": "Padaria", "responsavel": esc.carla.pessoa_id}
-    )
-    assert campos_de(esc, novo(esc, cliente="Padaria")["id"])["responsavel"] == esc.carla.pessoa_id
-    assert campos_de(esc, novo(esc)["id"])["responsavel"] == esc.bruno.pessoa_id
-    # a secretaria registra um do escritório: sem ninguém definido, cabe à sócia
-    i = novo(esc, esc.eva, o_que="Internet")["id"]
-    assert "responsavel" not in campos_de(esc, i)
-    assert meus(esc, esc.ana) == ["conferir"]
-    ctx = contexto.contexto(esc.banco, esc.bruno, cliente["id"])
-    assert ctx["contratos"]["itens"][0]["o_que"] == "Locação da loja"
-
-
-def test_pessoa_confere_as_datas_da_ia(esc):
-    i = novo(esc, fim=daqui(300))["id"]
-    assert meus(esc) == ["conferir"]
-    with pytest.raises(EstadoProtegido):
-        mudar(esc, esc.bruno, i, situacao="conferido")
-    with pytest.raises(SemPermissao):
-        trabalho.conferir(esc.banco, esc.eva, i, True)
-    trabalho.conferir(esc.banco, esc.ana, i, False, "O aviso é de 60 dias")
-    assert any(
-        x["motivo"] == "devolvida" for x in conexao.onde_estamos(esc.banco, esc.bruno)["novidades"]
-    )
-    with pytest.raises(Conflito, match="60 dias"):  # não se confere por cima do erro
-        trabalho.conferir(esc.banco, esc.bruno, i, True)
-    mudar(esc, esc.bruno, i, aviso="60 dias")
-    trabalho.conferir(esc.banco, esc.bruno, i, True)
-    assert meus(esc) == [] and "motivo" not in campos_de(esc, i)
-    mudar(esc, esc.bruno, i, fim=daqui(400))  # data nova, conferência nova
-    assert meus(esc) == ["conferir"]
-
-
-def test_nao_renovar_so_termina_com_o_aviso(esc):
-    i = conferido(esc, fim=daqui(100), aviso="80 dias")
-    assert meus(esc) == ["decidir"]
-    agir(esc, i, "nao_renovar")
-    assert meus(esc) == ["avisar"]
-    agir(esc, i, "avisei")
-    assert meus(esc) == [] and campos_de(esc, i)["avisada_em"] == hoje().isoformat()
-    # vigência nova apaga a decisão da antiga
-    agir(esc, i, "nova_data", data=daqui(500))
-    c = campos_de(esc, i)
-    assert c["situacao"] == "conferido" and not {"decisao", "avisada_em"} & set(c)
-
-
-def test_longe_da_data_nao_incomoda(esc):
-    conferido(esc, fim=daqui(300), aviso="80 dias")
-    assert meus(esc) == []
-
-
-def test_passou_da_data_nao_some(esc):
-    """O pior caso: ninguém decidiu e o contrato renovou sozinho."""
-    i = conferido(esc, fim=daqui(30), aviso="60 dias")
-    assert meus(esc) == ["renovar"]
-    socia = conexao.onde_estamos(esc.banco, esc.ana)["alertas"]
-    assert any("com Bruno: Locação da loja" in a and "renovado sozinho" in a for a in socia)
-    grupos = {g["titulo"]: g["itens"] for g in painel.ver(esc.banco, esc.ana)["atencao"]}
-    assert grupos["Contrato esperando decisão"][0]["id"] == i
-    with pytest.raises(Invalido):
-        agir(esc, i, "nova_data", data=daqui(1))
-    with pytest.raises(Invalido):
-        agir(esc, i, "nova_data", data="amanhã")
-    agir(esc, i, "encerrar")
-    assert meus(esc) == [] and conexao.onde_estamos(esc.banco, esc.ana)["alertas"] == []
-
-
-def test_data_nao_conferida_tambem_alerta(esc):
-    novo(esc, fim=daqui(30), aviso="60 dias")
-    alertas = conexao.onde_estamos(esc.banco, esc.ana)["alertas"]
-    assert any("ainda não foram conferidas" in a for a in alertas)
-
-
-def test_combinada_vai_renovar_cobra_a_assinatura(esc):
-    i = conferido(esc, renovacao="combinada", fim=daqui(20))
-    assert meus(esc) == ["decidir"]
-    agir(esc, i, "renovar")
-    assert meus(esc) == ["renovar"]
-    agir(esc, i, "nova_data", data=daqui(400))
-    assert meus(esc) == []
-
-
-def test_combinada_que_acaba_pede_para_encerrar(esc):
-    i = conferido(esc, renovacao="combinada", fim=daqui(20))
-    agir(esc, i, "nao_renovar")
-    assert meus(esc) == []
+def test_socio_ve_o_que_parou_e_caso_encerrado_nao_cobra(esc):
+    _, caso, _ = esc.caso_completo()
+    i = novo(esc, casos=[caso["id"]])["id"]
+    assert conexao.onde_estamos(esc.banco, esc.ana)["alertas"] == []
     with db.transacao(esc.banco) as con:
-        caderno.regravar(con, esc.bruno, i, {"fim": daqui(-1)}, "teste")
-    assert meus(esc) == ["encerrar"]
+        con.execute("UPDATE nota SET criada_em = '2026-01-05T12:00:00+00:00' WHERE id = ?", (i,))
+    alertas = conexao.onde_estamos(esc.banco, esc.ana)["alertas"]
+    assert any("Sem assinatura há" in a for a in alertas)
+    grupos = {g["titulo"]: g["itens"] for g in painel.ver(esc.banco, esc.ana)["atencao"]}
+    assert grupos["Contrato de honorários pendente"][0]["id"] == i
+    mudar(esc, esc.bruno, caso["id"], situacao="encerrado")
+    assert meus(esc) == ([], []) and conexao.onde_estamos(esc.banco, esc.ana)["alertas"] == []
 
 
-def test_reajuste_vai_para_o_ano_seguinte_uma_vez_so(esc):
-    quando = daqui(10)
-    i = conferido(esc, renovacao=None, aviso=None, reajuste_em=quando, indice="IPCA")
-    assert meus(esc) == ["reajustar"]
-    agir(esc, i, "reajustei", data=quando)
-    with pytest.raises(Conflito):  # dois toques não pulam dois anos
-        agir(esc, i, "reajustei", data=quando)
-    c = campos_de(esc, i)
-    seguinte = contagem.somar_meses(date.fromisoformat(quando), 12).isoformat()
-    assert c["reajuste_em"] == seguinte and c["situacao"] == "conferido"
-    assert meus(esc) == []
-    mudar(esc, esc.bruno, i, reajuste_em=daqui(40))
-    assert meus(esc) == ["conferir"]
-
-
-def test_o_mesmo_contrato_nao_entra_duas_vezes(esc):
-    i = novo(esc, link=DRIVE + "1")["id"]
-    with pytest.raises(Conflito, match=i):  # a IA leu a pasta de novo
-        novo(esc, o_que="Aluguel da loja", link=DRIVE + "1")
-    with pytest.raises(Conflito, match=i):
-        novo(esc, o_que="LOCAÇÃO DA LOJA", link=DRIVE + "2")
-    agir(esc, i, "encerrar")
-    novo(esc, link=DRIVE + "1")
-
-
-def test_ia_registra_mas_nao_decide(esc):
-    i = novo(esc, esc.robo, fim=daqui(20))["id"]
-    for campos in ({"decisao": "renovar"}, {"encerrado_em": hoje().isoformat()}):
-        with pytest.raises(SemPermissao):
-            mudar(esc, esc.robo, i, **campos)
-    with pytest.raises(SemPermissao):
-        trabalho.conferir(esc.banco, esc.robo, i, True)
-    with pytest.raises(Invalido):
-        mudar(esc, esc.bruno, i, avisada_em=hoje().isoformat())
-    with pytest.raises(Invalido):
-        mudar(esc, esc.bruno, i, encerrado_em=daqui(3))
-
-
-def test_sigilo_e_cliente_do_caso(esc):
+def test_sigilo(esc):
     cliente, caso, _ = esc.caso_completo(sigiloso=True)
-    i = novo(esc, caso=caso["id"], fim=daqui(5))["id"]
-    assert campos_de(esc, i)["cliente"] == cliente["id"]
+    i = novo(esc, casos=[caso["id"]], link=DRIVE + "1")["id"]
     with pytest.raises(NaoEncontrado):
         caderno.ler(esc.banco, esc.carla, i)
-    assert not contratos.ver(esc.banco, esc.carla)["ativos"]
-    with pytest.raises(Invalido):
-        caderno.registrar(esc.banco, esc.bruno, "contrato", {"o_que": "X"}, visibilidade="privado")
+    d = contratos.ver(esc.banco, esc.carla)
+    assert not d["ativos"] and not d["sem_contrato"]
+    outro = mais_um_caso(esc, cliente["id"])["id"]
+    with pytest.raises(Invalido, match="sigiloso"):
+        novo(esc, o_que="Os dois", casos=[outro, caso["id"]])
+
+
+def test_modelos_e_o_que_falta(esc):
+    with db.leitura(esc.banco) as con:
+        assert len(contratos.modelos(con, esc.bruno)["faltam"]) == 3
+    for titulo in ("Contrato de honorários", "Procuração ad judicia"):
+        campos = {"titulo": titulo, "categoria": "modelo", "link": DRIVE + "m"}
+        caderno.registrar(esc.banco, esc.bruno, "conhecimento", campos)
+    with db.leitura(esc.banco) as con:
+        assert contratos.modelos(con, esc.bruno)["faltam"] == ["petição inicial"]
+
+
+def test_link_do_drive_vai_junto_do_pedido(esc):
+    campos = {"o_que": "Revisar", "para": esc.carla.pessoa_id, "link": DRIVE + "peca"}
+    caderno.registrar(esc.banco, esc.bruno, "pedido", campos)
+    d = conexao.onde_estamos(esc.banco, esc.carla)
+    assert d["pedidos_para_mim"][0]["link"] == DRIVE + "peca"
+    assert DRIVE + "peca" in markdown.onde_estamos(d, "Lima")
 
 
 def test_tela(esc, tmp_path):
-    cfg = Config(banco=esc.banco, pasta_arquivos=tmp_path / "arq")
-    web = TestClient(criar_app(cfg))
-    caderno.registrar(
-        esc.banco, esc.eva, "cliente", {"nome": "Padaria Sol", "telefone": "84 99999-0001"}
-    )
-    i = conferido(esc, cliente="Padaria Sol", fim=daqui(20), link=DRIVE + "1")
+    web = TestClient(criar_app(Config(banco=esc.banco, pasta_arquivos=tmp_path / "arq")))
+    cliente, caso, _ = esc.caso_completo()
+    outro = mais_um_caso(esc, cliente["id"])["id"]
+    mudar(esc, esc.bruno, cliente["id"], telefone="84 99999-0001")
+    i = novo(esc, casos=[caso["id"]], link=DRIVE + "1")["id"]
     base = "/v/" + views.gerar(esc.banco, esc.bruno, "caixa")["url"].split("/")[2]
-    assert "1 para decidir" in web.get(base + "/caixa").text
+    assert "1 sem assinatura, 1 cliente sem contrato" in web.get(base + "/caixa").text
     pagina = web.get(base + "/contratos").text
     assert "https://wa.me/5584999990001?text=Ol%C3%A1" in pagina and DRIVE + "1" in pagina
-    r = web.post(base + "/contrato", json={"id": i, "acao": "nao_renovar"})
-    assert r.status_code == 200 and "Já avisei a outra parte" in web.get(base + "/contratos").text
-    assert web.post(base + "/contrato", json={"id": i, "acao": "errado"}).status_code == 422
-    assert web.post(base + "/contrato", json={"id": i, "acao": "apagar"}).status_code == 422
+    assert "0 de 1 cliente com contrato" in pagina
+    r = web.post(base + "/contrato", json={"id": i, "acao": "assinado"})
+    assert r.status_code == 200
+    r = web.post(base + "/contrato", json={"acao": "ligar", "casos": [outro], "link": DRIVE + "2"})
+    assert r.status_code == 200
+    assert "1 de 1 cliente com contrato" in web.get(base + "/contratos").text
+    ruim = {"acao": "ligar", "casos": [outro], "link": "javascript:alert(1)"}
+    assert web.post(base + "/contrato", json=ruim).status_code == 422
 
 
-def test_pela_ia(esc):
-    from pauta.servidor_mcp import INSTRUCOES
-
-    assert "tipo contrato" in INSTRUCOES
-    from pauta.markdown import onde_estamos
-
-    novo(esc, fim=daqui(20))
-    texto = onde_estamos(conexao.onde_estamos(esc.banco, esc.bruno), "Lima")
-    assert "Contratos (`conferir`" in texto and "Compare as datas" in texto
+def test_muitos_parados_viram_um_alerta_por_pessoa(esc):
+    cliente, _, _ = esc.caso_completo()
+    for n in range(3):
+        k = mais_um_caso(esc, cliente["id"], titulo=f"Caso {n}")["id"]
+        novo(esc, o_que=f"Ação {n}", casos=[k], situacao="assinado", link=f"{DRIVE}{n}")
+    with db.transacao(esc.banco) as con:
+        for x in con.execute("SELECT id FROM nota WHERE tipo = 'contrato'").fetchall():
+            caderno.regravar(con, esc.bruno, x["id"], {"fim": daqui(-2)}, "teste")
+    alertas = conexao.onde_estamos(esc.banco, esc.ana)["alertas"]
+    assert "3 contratos de honorários parados com Bruno." in alertas

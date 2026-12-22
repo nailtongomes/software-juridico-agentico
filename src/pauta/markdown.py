@@ -156,6 +156,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         "Pedidos para responder",
         [
             item(x, f" — de {x['de']}" + (" (já aceito)" if x["situacao"] == "aceito" else ""))
+            + (f" · {x['link']}" if x.get("link") else "")
             for x in dados["pedidos_para_mim"]
         ],
     )
@@ -205,13 +206,20 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         ]
         + ([f"e mais {len(n['escrever']) - 15}"] if len(n["escrever"]) > 15 else []),
     )
+    sem = dados["contratos"]["sem_contrato"]
     secao(
-        "Contratos (`conferir` as datas; decidiu, avisou, reajustou ou encerrou: `atualizar`)",
+        "Contratos de honorários (assinou, renovou, reajustou ou encerrou: `atualizar`)",
         [
-            f"{x['titulo']}{' · ' + x['cliente'] if x['cliente'] else ''} `{x['id']}`: {x['frase']}"
+            f"{x['titulo']} · {x['cliente']} `{x['id']}`: {x['frase']}"
             + (f" {x['quando']}" if x["atrasado"] else "")
-            for x in dados["contratos"]
-        ],
+            for x in dados["contratos"]["pendentes"][:10]
+        ]
+        + [
+            f"{x['cliente']} sem contrato: "
+            + ", ".join(f"{k['titulo']} `{k['id']}`" for k in x["casos"][:5])
+            for x in sem[:5]
+        ]
+        + ([f"e mais {len(sem) - 5} clientes sem contrato"] if len(sem) > 5 else []),
     )
     secao("Agenda de hoje", [f"{x['hora']} {x['titulo']} `{x['id']}`" for x in dados["hoje"]])
     secao(
@@ -433,6 +441,8 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
     linhas.append(" · ".join(info))
     if c.get("pasta"):
         linhas.append(f"pasta: {c['pasta']}")
+    if c.get("contratos", {}).get("itens"):
+        linhas += ["", "Contrato de honorários:", *_contratos(c["contratos"])]
     if caso.get("resumo"):
         linhas += ["", caso["resumo"].strip()]
     if c.get("passagem"):
@@ -529,6 +539,16 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
     return "\n".join(linhas)
 
 
+def _contratos(secao: dict[str, Any]) -> list[str]:
+    return [
+        f"- {x['o_que']} ({x['situacao'].replace('_', ' ')}; {x['abrange']})"
+        + (f" · {x['honorarios']}" if x["honorarios"] else "")
+        + (f" · {x['link']}" if x["link"] else "")
+        + f" `{x['id']}`"
+        for x in secao["itens"]
+    ]
+
+
 def _sem_caso(d: dict[str, Any]) -> list[str]:
     """Pasta, contratos e consultivo: o que é do cliente e não de um caso."""
     linhas = [f"pasta: {d['pasta']}"] if d.get("pasta") else []
@@ -540,15 +560,7 @@ def _sem_caso(d: dict[str, Any]) -> list[str]:
             for x in d["tarefas"]["itens"]
         ]
     if d.get("contratos", {}).get("itens"):
-        linhas += ["", "### Contratos"]
-        linhas += [
-            f"- {x['o_que']} · {'até ' + _data_br(x['fim']) if x['fim'] else 'sem data de fim'}"
-            + (f" · renovação {x['renovacao']}" if x["renovacao"] else "")
-            + (f" · avisar {x['aviso']} antes" if x["aviso"] else "")
-            + (f" · {x['link']}" if x["link"] else "")
-            + f" `{x['id']}`"
-            for x in d["contratos"]["itens"]
-        ]
+        linhas += ["", "### Contratos de honorários", *_contratos(d["contratos"])]
     if d.get("arquivos", {}).get("itens"):
         linhas += ["", "### Arquivos do cliente", *_arquivos(d["arquivos"])]
     return ["\n".join(linhas).strip()] if linhas else []
@@ -642,6 +654,14 @@ dia a dia. Guarde o que for próprio da casa com `registrar` tipo termo. O comum
 por item, só o que está escrito, e envie em `importar` com acao="trazer". Dígito ilegível fica em \
 branco: nunca complete número, data ou nome.
 - Nada disso: `registrar` os casos mais urgentes primeiro.
+
+**modelos** — O arquivo fica onde já está, no Drive ou OneDrive: aqui entra só o link. Se você tem \
+acesso, procure e mostre o que achou antes de gravar; se não tem, peça os links.
+- Modelos que a casa usa: contrato de honorários, procuração, petição inicial (um por área). \
+`registrar` tipo conhecimento, categoria modelo. A pasta deles: categoria pasta.
+- Contratos de honorários dos clientes: `registrar` tipo contrato, com `casos` ou `abrange`.
+- Pasta de cada cliente ou caso: `atualizar` o campo `pasta`.
+- Confira se a equipe consegue abrir. Se não, peça à pessoa que compartilhe: não mude você.
 
 **publicacoes** — Com as OABs cadastradas, ofereça as duas buscas de `diario`: acao="buscar" lê os \
 últimos 45 dias, onde ainda pode haver prazo; acao="historico" vai até 5 anos atrás, para achar os \

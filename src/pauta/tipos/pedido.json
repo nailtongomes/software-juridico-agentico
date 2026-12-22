@@ -21,6 +21,12 @@
       "format": "date",
       "description": "até quando"
     },
+    "link": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "o arquivo no Drive, já compartilhado com quem recebe"
+    },
     "caso": {
       "type": "string",
       "x-ref": "caso",

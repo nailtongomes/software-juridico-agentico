@@ -21,7 +21,6 @@ from pauta import (
     caderno,
     contagem,
     contexto,
-    contratos,
     db,
     documentos,
     fio,
@@ -757,8 +756,6 @@ def conferir(
             return _conferir_data(con, ator, linha, campos, certo, motivo)
         if linha["tipo"] == "noticia":
             r = noticias.decidir(con, ator, linha, campos, certo, motivo)
-        elif linha["tipo"] == "contrato":
-            return contratos.conferir(con, ator, linha, campos, certo, motivo)
         else:
             return _conferir_arquivo(con, ator, linha, campos, certo, motivo)
     return {**r, **noticias.recado(banco, ator, nota_id, url_publica)} if certo else r
@@ -766,7 +763,7 @@ def conferir(
 
 def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if linha["tipo"] != "documento":
-        raise Invalido("Só se confere prazo, arquivo, notícia ou contrato.")
+        raise Invalido("Só se confere prazo, arquivo ou notícia.")
     if campos.get("papel") == "comprovante":
         return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
     if campos["situacao"] != "recebido":

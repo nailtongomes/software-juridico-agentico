@@ -96,6 +96,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 n["campos"].get("ate_quando"),
                 de=quem.get(n["dono_id"], ""),
                 detalhes=n["corpo_md"],
+                link=n["campos"].get("link"),
             )
             for n in notas(
                 con, ator, f"n.tipo = 'pedido' AND {campo('para')} = :eu AND {aberto}", {}, por_data
@@ -217,7 +218,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]
-        montagem = escritorio.falta(con) if ator.papel == "socio" else []
+        montagem = escritorio.falta(con, ator) if ator.papel == "socio" else []
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)
     return {
@@ -636,6 +637,9 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     r = caderno.registrar(banco, ator, tipo, **dados)
     if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
         r["alertas"] = [*r.get("alertas", []), *ja_existe]
+    if tipo == "caso":
+        with db.leitura(banco) as con:
+            r["alertas"] = [*r.get("alertas", []), *contratos.aviso_do_caso(con, r["id"])]
     if tipo == "ausencia":
         with db.leitura(banco) as con:
             c = json.loads(nota_visivel(con, ator, r["id"])["campos_json"])

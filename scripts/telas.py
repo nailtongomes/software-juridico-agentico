@@ -608,19 +608,26 @@ def main() -> int:
         p.get_by_text("Recebido. O escritório foi avisado.").wait_for()
         ctx.close()
 
-        # contratos: conferir as datas que a IA leu e decidir antes que renove sozinho
+        # contratos de honorários: assinar, reajustar e ligar o que falta; modelos no Drive
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        p.get_by_role("link", name="Contratos").click()
-        p.get_by_role("button", name="As datas estão certas").wait_for()
-        foto(p, "42-contratos", "Contratos: decidir antes do último dia para avisar", True)
+        p.get_by_role("link", name="Contratos de honorários").click()
+        p.get_by_role("button", name="Já foi assinado").wait_for()
+        foto(
+            p,
+            "42-contratos",
+            "Contrato de honorários de cada cliente e modelos no Drive",
+            True,
+        )
         with p.expect_navigation():
-            p.get_by_role("button", name="As datas estão certas").click()
+            p.get_by_role("button", name="Já foi assinado").click()
         with p.expect_navigation():
-            p.get_by_role("button", name="Não vai renovar").click()
+            p.get_by_role("button", name="Reajuste combinado").click()
+        p.get_by_role("heading", name="Para resolver").wait_for(state="detached")
+        p.get_by_role("button", name="Já tem: colar o link").first.click()
+        p.get_by_label("Link do contrato assinado").first.fill("https://example.com/drive/c1")
         with p.expect_navigation():
-            p.get_by_role("button", name="Já avisei a outra parte").click()
-        p.get_by_text("Nenhum contrato pede nada agora.").wait_for()
+            p.get_by_role("button", name="Guardar o link").first.click()
         ctx.close()
 
         conversa = tmp / "conversa.html"
@@ -877,7 +884,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>
-<a href="demo/contratos.html">Contratos</a>
+<a href="demo/contratos.html">Contratos e modelos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
 <a href="demo/painel.html">Painel do sócio</a>

@@ -164,7 +164,7 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
         ) IN (SELECT t.id {_TAREFAS_DA_IA}))
     OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN ('conhecimento', 'feriado', 'termo'))
     OR (EXISTS (SELECT 1 FROM ia WHERE ia.pessoa_id = :eu AND ia.triagem = 1) AND (
-        {{a}}.tipo IN ('caso', 'cliente', 'processo')
+        {{a}}.tipo IN ('caso', 'cliente', 'processo', 'contrato')
         OR ({{a}}.tipo IN ('publicacao', 'chegada') AND coalesce(
             json_extract({{a}}.campos_json, '$.destino'),
             json_extract({{a}}.campos_json, '$.situacao')) = 'nova'))))"""

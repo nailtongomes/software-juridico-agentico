@@ -1,4 +1,4 @@
-/* Contratos: conferir datas, decidir, avisar, renovar e reajustar. */
+/* Contratos de honorários: assinatura, renovação, reajuste e casos sem contrato. */
 (function () {
   const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
   const demo = window.PAUTA.demo;
@@ -7,7 +7,11 @@
     const botoes = $$("button", cartao);
     botoes.forEach((b) => (b.disabled = true));
     try {
-      const r = await enviar("/contrato", { id: cartao.dataset.id, acao, ...mais });
+      const r = await enviar("/contrato", {
+        id: cartao.dataset.id || "",
+        casos: (cartao.dataset.casos || "").split(" ").filter(Boolean),
+        acao, ...mais,
+      });
       if (demo) { cartao.remove(); avisar("Demonstração: nada foi salvo."); return; }
       recarregar(r.mensagem);
     } catch (e) {
@@ -23,8 +27,9 @@
     if (acao === "copiar") return copiar(b.dataset.texto);
     if (acao === "abrir" || acao === "voltar") {
       const abrir = acao === "abrir";
-      $("form", cartao).hidden = !abrir; $(".escolhas", cartao).hidden = abrir;
-      if (abrir) $("form textarea", cartao).focus();
+      $$("form", cartao).forEach((f) => (f.hidden = !abrir || f.dataset.qual !== b.dataset.qual));
+      $(".escolhas", cartao).hidden = abrir;
+      if (abrir) $("form:not([hidden]) input", cartao).focus();
       return;
     }
     if (acao === "encerrar" && !confirm("Encerrar este contrato? Ele deixa de ser acompanhado.")) return;

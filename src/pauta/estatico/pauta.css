@@ -131,7 +131,7 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .item > label textarea { font-weight: 400; font-size: 17px; line-height: 1.45; } .item > details summary { padding: 8px 0; color: var(--marca); }
 .chamada span { display: block; } .destaque { border-left: 5px solid var(--marca); } .destaque h2 { margin-top: 0; }
 .caixa-entrada section > .botao + .item, .caixa-entrada > .item:first-child, .caixa-entrada > .destaque { margin-top: 12px; }
-.item input[type=date] { display: block; width: 100%; font: inherit; padding: 11px; border-radius: 12px; border: 1px solid var(--linha); margin: 6px 0 8px; }
+.item input[type=date], .item input[inputmode=url] { display: block; width: 100%; font: inherit; padding: 11px; border-radius: 12px; border: 1px solid var(--linha); margin: 6px 0 8px; }
 .atencao.certo { background: var(--marca-clara); }
 .atencao { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
 .lista-simples { list-style: none; margin: 0 0 10px; padding: 0; background: var(--cartao);

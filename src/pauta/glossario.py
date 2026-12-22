@@ -23,7 +23,7 @@ COMUNS = (
     ("baixar, dar baixa, cumprir prazo", "entregar o comprovante; é ele que encerra"),
     ("substabelecer, redistribuir", "passar"),
     ("GED, procuração, peça, anexo", "documento com o `link` do Drive"),
-    ("vencimento, vigência, renovação, reajuste", "contrato, com o `link` do Drive e as datas"),
+    ("honorários, contrato com o cliente, proposta aceita", "contrato, com o `link` do Drive"),
     ("tese, modelo, banco de petições, minutário", "conhecimento, com `link`"),
 )
 # Onde cada informação do processo está de verdade (docs/fontes-judiciais.md). Os prazos do
