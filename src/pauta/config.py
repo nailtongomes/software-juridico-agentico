@@ -20,11 +20,17 @@ class Config(BaseSettings):
     djen_url: str = "https://comunicaapi.pje.jus.br"
     diario_horas: str = "07:00"  # horário de Brasília; aceita mais de um: 07:00,13:00
     diario_tribunais: str = ""  # vazio: os da carteira; ex.: TJRN,TRT21; "nenhum" desliga cadernos
+    copias: Path | None = None  # padrão: pasta "copias" ao lado do banco
+    copia_hora: str = "02:00"  # horário de Brasília
     apps_ia: str = ""  # outros endereços de aplicativo de IA que podem pedir login (vírgulas)
 
     @property
     def pasta_arquivos(self) -> Path:
         return self.arquivos or Path(self.banco).parent / "arquivos"
+
+    @property
+    def pasta_copias(self) -> Path:
+        return self.copias or Path(self.banco).parent / "copias"
 
 
 @lru_cache

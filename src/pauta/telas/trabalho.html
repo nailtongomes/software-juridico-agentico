@@ -27,6 +27,28 @@
   {% if t.detalhes %}<p>{{ t.detalhes }}</p>{% endif %}
   {% if t.origem %}<details class="item teor"><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
 
+  {% set u = protocolo.ultimo %}
+  {% if u and (u.vivo or not t.encerrado) %}
+  <section class="item" id="protocolo">
+    <h3>Protocolo por {{ protocolo.por or 'outro sistema' }}</h3>
+    <p>{{ u.texto }}</p>
+    {% if pode and u.situacao == 'aguardando' %}<button class="botao" data-desistir="Cancelar? Nada será enviado ao tribunal.">Cancelar o pedido</button>
+    {% elif pode and u.situacao == 'conferir' %}<p class="meta">Se saiu, envie o comprovante abaixo. Se não saiu, toque aqui:</p><button class="botao" data-desistir="Você conferiu no site do tribunal e o protocolo não saiu?">Conferi: não saiu</button>{% endif %}
+  </section>
+  {% endif %}
+  {% if pode and protocolo.pode %}
+  <section class="item">
+    <h3>Mandar protocolar por {{ protocolo.por }}</h3>
+    <p class="meta">Vai a última peça entregue. Antes de enviar, você confere tudo.</p>
+    {% if protocolo.anexos %}<details><summary>Juntar anexos</summary>
+    {% for a in protocolo.anexos %}<label class="marca"><input type="checkbox" name="anexo" value="{{ a.id }}"><span>{{ a.nome }}</span></label>{% endfor %}</details>{% endif %}
+    <button class="botao forte" id="revisar">Conferir antes de enviar</button>
+    <div id="revisao" class="conta" hidden>
+      <dl class="nota"></dl>
+      <button class="botao forte" id="protocolar">Protocolar agora</button>
+    </div>
+  </section>
+  {% endif %}
   {% if pode and not t.encerrado %}
   <section class="item">
     <h3>Já protocolou?</h3>

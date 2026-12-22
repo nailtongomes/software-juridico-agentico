@@ -28,6 +28,7 @@ from starlette.datastructures import UploadFile
 
 from pauta import (
     agenda,
+    calendario,
     captura,
     chegou,
     conexao,
@@ -39,7 +40,9 @@ from pauta import (
     ias,
     importacao,
     oauth,
+    painel,
     planilha,
+    protocolos,
     trabalho,
     views,
 )
@@ -201,9 +204,11 @@ def renderizar_trabalho(
     voltar: str | None = None,
     estatico: str = "/estatico",
     demo: bool = False,
+    protocolo: dict[str, Any] | None = None,
 ) -> str:
     return telas.get_template("trabalho.html").render(
         t=ficha,
+        protocolo=protocolo or {},
         escritorio=escritorio,
         base_acoes=base,
         base_arquivo=base_arquivo,
@@ -299,6 +304,51 @@ def renderizar_entrar(escritorio_nome: str, app: str, erro: str = "", estatico="
     )
 
 
+def renderizar_painel(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+    base_trabalho: str | None = None,
+) -> str:
+    d = painel.ver(banco, ator)
+    n = sum(len(g["itens"]) for g in d["atencao"])
+    resumo = {0: "Nada parado agora.", 1: "Uma coisa precisa de alguém."}.get(
+        n, f"{n} coisas precisam de alguém."
+    )
+    return telas.get_template("painel.html").render(
+        d=d,
+        resumo=resumo,
+        escritorio=escritorio,
+        abas=abas,
+        aba="painel",
+        base_trabalho=base_trabalho or f"{base}/trabalho",
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_calendario(
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    url: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("calendario.html").render(
+        nome=ator.nome,
+        escritorio=escritorio,
+        base_acoes=base,
+        em=calendario.enderecos(url),
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_equipe(
     banco: Path,
     ator: Ator,
@@ -318,6 +368,8 @@ def renderizar_equipe(
     return telas.get_template("equipe.html").render(
         equipe=sorted(gente, key=lambda p: bool(p["apps"])),
         papeis={**escritorio.PAPEIS, "agente": ias.GUIA},
+        executor=protocolos.equipe_ve(banco),
+        dia_curto=_dia_curto,
         resumo=resumo,
         escritorio=escritorio_nome,
         base_acoes=base,
@@ -453,6 +505,17 @@ class Pessoa(BaseModel):
     id: str
 
 
+class Protocolo(BaseModel):
+    anexos: list[str] = []
+    confirmar: bool = False
+    desistir: bool = False
+
+
+class Executor(BaseModel):
+    nome: str = ""
+    desligar: bool = False
+
+
 class Visto(BaseModel):
     ate: int
 
@@ -463,19 +526,22 @@ class Reorganizar(BaseModel):
 
 
 # o link que é só da pessoa: caixa, o que chegou, a agenda dela e, para sócio, a importação
-PESSOAL = ("caixa", "chegou", "importacao")
+PESSOAL = ("caixa", "chegou", "importacao", "painel")
 DA_AGENDA = ("agenda", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 # telas que dão acesso não abrem dentro de outro site
 DE_ACESSO = {**SEM_CACHE, "Content-Security-Policy": "frame-ancestors 'none'"}
 
 
-def _abas(token: str) -> dict[str, str]:
-    return {
+def _abas(token: str, ator: Ator) -> dict[str, str]:
+    abas = {
         "caixa": f"/v/{token}/caixa",
         "chegou": f"/v/{token}/chegou",
         "agenda": f"/v/{token}",
     }
+    if ator.papel in painel.PAPEIS:
+        abas["painel"] = f"/v/{token}/painel"
+    return abas
 
 
 def rotas_web(cfg: Config) -> APIRouter:
@@ -498,7 +564,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 base=f"/v/{token}",
                 pessoa=pessoa or params.get("pessoa"),
                 inicio=inicio,
-                abas=_abas(token) if params["_modelo"] in PESSOAL else None,
+                abas=_abas(token, ator) if params["_modelo"] in PESSOAL else None,
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -509,11 +575,53 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_caixa(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/painel", response_class=HTMLResponse)
+    def ver_painel(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_painel(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    # ---- a agenda no calendário do celular (R-145)
+
+    @r.post("/v/{token}/calendario")
+    def assinar_calendario(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return {"ir": calendario.criar(banco(request), ator)["caminho"]}
+
+    @r.get("/calendario/{token}", response_class=HTMLResponse)
+    def ver_calendario(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "calendario")
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        base = f"/calendario/{token}"
+        html = renderizar_calendario(ator, cfg.escritorio, base, cfg.url_publica.rstrip("/") + base)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/calendario/{token}/agenda.ics")
+    def feed_do_calendario(request: Request, token: str) -> Response:
+        ator, _ = views.abrir(banco(request), token, "calendario")
+        return Response(
+            calendario.feed(banco(request), ator),
+            media_type="text/calendar; charset=utf-8",
+            headers=SEM_CACHE,
+        )
+
+    @r.post("/calendario/{token}/trocar")
+    def trocar_calendario(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "calendario")
+        return {"ir": calendario.trocar(banco(request), ator)["caminho"]}
 
     @r.post("/v/{token}/responder")
     def responder(request: Request, token: str, corpo: Resposta) -> dict[str, Any]:
@@ -553,7 +661,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_chegou(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -658,7 +766,10 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     def pagina(request: Request, ator: Ator, nota_id: str, base: str, arquivos: str, voltar=None):
         ficha = trabalho.ficha(banco(request), ator, nota_id)
-        html = renderizar_trabalho(ficha, ator, cfg.escritorio, base, arquivos, voltar)
+        porta = protocolos.para_tela(banco(request), ator, nota_id)
+        html = renderizar_trabalho(
+            ficha, ator, cfg.escritorio, base, arquivos, voltar, protocolo=porta
+        )
         return HTMLResponse(html, headers=SEM_CACHE)
 
     def baixar(request: Request, ator: Ator, doc_id: str) -> Response:
@@ -694,6 +805,25 @@ def rotas_web(cfg: Config) -> APIRouter:
         if doc_id not in {e["id"] for e in ficha["entregas"] if e["papel"] == "comprovante"}:
             raise NaoEncontrado("Este comprovante não é deste trabalho.")
         return trabalho.conferir(banco(request), ator, doc_id, False, "Enviado por engano.")
+
+    def protocolar(request: Request, ator: Ator, nota_id: str, corpo: Protocolo) -> dict[str, Any]:
+        if corpo.desistir:
+            return protocolos.resolver(banco(request), ator, nota_id)
+        return protocolos.pedir(
+            banco(request), ator, guarda, nota_id, corpo.anexos, corpo.confirmar
+        )
+
+    @r.post("/v/{token}/trabalho/{nota_id}/protocolar")
+    def protocolar_da_caixa(
+        request: Request, token: str, nota_id: str, corpo: Protocolo
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return protocolar(request, ator, nota_id, corpo)
+
+    @r.post("/trabalho/{token}/protocolar")
+    def protocolar_do_link(request: Request, token: str, corpo: Protocolo) -> dict[str, Any]:
+        ator, p = views.abrir(banco(request), token, "trabalho")
+        return protocolar(request, ator, p["trabalho"], corpo)
 
     @r.get("/v/{token}/trabalho/{nota_id}", response_class=HTMLResponse)
     def ver_trabalho_da_caixa(request: Request, token: str, nota_id: str) -> HTMLResponse:
@@ -924,6 +1054,13 @@ def rotas_web(cfg: Config) -> APIRouter:
     def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return convites.tirar_acesso(banco(request), ator, corpo.id)
+
+    @r.post("/equipe/{token}/executor")
+    def ligar_executor(request: Request, token: str, corpo: Executor) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        if corpo.desligar:
+            return JSONResponse(protocolos.desligar(banco(request), ator))
+        return JSONResponse(protocolos.ligar(banco(request), ator, corpo.nome), headers=SEM_CACHE)
 
     return r
 

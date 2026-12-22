@@ -155,6 +155,7 @@ As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com o
 | Conexão | `marcar_visto`, `responder_pedido`, `passar`, `quem_sabe` (a caixa vem no `onde_estamos`; pedido e ausência entram por `registrar`) |
 | Trabalho | `pegar_trabalho`, `ler_arquivo`, `entregar`, `conferir`, `encerrar_prazo`, `agenda`, `triar`, `contar_prazo`, `importar`, `montar_escritorio`, `diario`, `roteiros` |
 | Visão | `painel`, `gerar_view` |
+| Extensão | `protocolar` (só com um executor ligado) |
 | Evolução | `propor_extensao`, `ensaiar`, `ativar_para_mim`, `promover`, `reverter` ([extensibilidade](extensibilidade.md)) |
 
 As extensões de serviço trazem as próprias ferramentas quando são instaladas (ex.: `protocolar`

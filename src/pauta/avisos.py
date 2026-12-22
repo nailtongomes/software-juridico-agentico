@@ -43,6 +43,9 @@ FRASES = {
     "pedido_atendido": "{quem} respondeu seu pedido",
     "pedido_recusado": "{quem} não pode fazer o que você pediu",
     "pedido_cancelado": "{quem} cancelou o pedido",
+    "protocolado": "Protocolado: o comprovante chegou",
+    "protocolo_falhou": "Não foi protocolado: precisa de você",
+    "protocolo_conferir": "Confira no tribunal se o protocolo saiu",
 }
 
 
@@ -70,7 +73,7 @@ def enxerga(con: sqlite3.Connection, pessoa_id: str, nota_id: str) -> bool:
 
 def avisar(con: sqlite3.Connection, ator: Ator, pessoa_id: str, motivo: str, nota_id: str) -> bool:
     """Grava a novidade. Devolve False se a pessoa não pode ver a nota."""
-    if pessoa_id == ator.pessoa_id:
+    if pessoa_id == ator.pessoa_id and ator.via != "extensao":  # o que um sistema fez é novidade
         return True
     if not enxerga(con, pessoa_id, nota_id):
         return False

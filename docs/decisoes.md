@@ -241,3 +241,24 @@ vetores fica dentro de `precedentes.py`.
 **D-55 · Uma ferramenta nova, só para quem usa.** `roteiros` aparece para sócio e controladoria, e
 `parecidas` entrou em `buscar`. O teto da lista do sócio subiu de 11.500 para 12.000 caracteres; o dos
 demais segue em 10.000.
+
+**D-56 · O executor vem buscar.** Em vez de webhook, ele reserva o próximo pedido. Assim funciona num
+computador do escritório, sem endereço público, e o Pauta não guarda endereço nem segredo de ninguém. O
+custo é até 30 segundos de espera, pouco perto do tempo do tribunal.
+
+**D-57 · Reserva não vence sozinha.** Fila comum devolve o item se quem pegou some. Aqui isso protocolaria
+duas vezes: o pedido fica preso, alerta em uma hora e só uma pessoa o solta.
+
+**D-58 · Chave da porta é separada do token de pessoa.** Fica em outra tabela e só abre
+`/v1/portas/executor_tribunal`. O que o executor faz entra no histórico em nome de quem pediu, com a via
+`extensao`.
+
+**D-59 · `.ics` em vez de API do Google e da Microsoft.** Serve a todos, sem cadastro de aplicativo nem
+permissão na conta. O preço é a demora: o Google relê quando quer, às vezes uma vez por dia. A tela avisa.
+
+**D-60 · Cópia pelo próprio SQLite, com gzip.** `backup()` copia com o servidor no ar, e reabrir pega
+defeito na hora. Os arquivos nunca mudam, então só os novos são copiados. Perde-se até um dia de trabalho;
+se for muito, o Litestream entra ao lado, sem mudar o código. O envio para fora fica com o rclone.
+
+**D-61 · Ferramentas do piloto.** `painel` aparece para sócio e controladoria. `protocolar` só existe com um
+executor ligado, e por isso fica fora do teto de tamanho da lista.

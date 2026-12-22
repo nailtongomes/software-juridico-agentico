@@ -26,6 +26,21 @@
     </div>
   </article>
   {% endfor %}
+  <h2>Protocolo automático</h2>
+  <article class="item" id="executor">
+    {% if executor %}
+    <h3>{{ executor.nome }}</h3>
+    <p class="meta">Ligado por {{ executor.por }}{% if executor.vista_em %} · último sinal {{ dia_curto(executor.vista_em[:10]) }}{% else %} · ainda não deu sinal{% endif %}</p>
+    <p>Só recebe as peças que um advogado mandar protocolar.</p>
+    <button class="botao" type="button" id="desligar">Desligar</button>
+    {% else %}
+    <p>Se o escritório usa um sistema que protocola sozinho, ligue-o aqui. Sem ele, nada muda: protocole no site e envie o comprovante.</p>
+    <form id="ligar"><label>Nome do sistema<input type="text" name="nome" maxlength="60" required></label>
+    <button class="botao" type="submit">Ligar</button></form>
+    <div id="chave" hidden><p>Copie esta chave e cole no sistema. Ela aparece uma vez só.</p><p class="endereco"></p>
+    <button class="botao" type="button" data-copiar="">Copiar a chave</button></div>
+    {% endif %}
+  </article>
   <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária” ou “cadastra uma IA para analisar recursos”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

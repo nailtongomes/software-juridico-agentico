@@ -50,5 +50,35 @@
       recarregar(r.mensagem);
     });
   }));
+
+  const ligar = $("#ligar");
+  if (ligar) ligar.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", ligar), async () => {
+      const r = await enviar("/executor", { nome: ligar.nome.value });
+      const caixa = $("#chave"), chave = r.demo ? "porta_exemplo" : r.token;
+      $(".endereco", caixa).textContent = chave; $("[data-copiar]", caixa).dataset.copiar = chave;
+      caixa.hidden = false; ligar.hidden = true;
+    });
+  });
+  const desligar = $("#desligar");
+  if (desligar) desligar.addEventListener("click", () => {
+    if (!window.confirm("O sistema para de protocolar agora. Continuar?")) return;
+    com(desligar, async () => {
+      const r = await enviar("/executor", { desligar: true });
+      recarregar(r.mensagem || "Demonstração: nada foi salvo.");
+    });
+  });
+
+  // calendário: a página nova traz o endereço novo
+  const trocar = $("#trocar");
+  if (trocar) trocar.addEventListener("click", () => {
+    if (!window.confirm("O endereço atual para de funcionar, e você precisa assinar de novo. Continuar?")) return;
+    com(trocar, async () => {
+      const r = await enviar("/trocar", {});
+      if (r.demo) return avisar("Demonstração: nada foi salvo.");
+      location.replace(r.ir);
+    });
+  });
   retomar();
 })();

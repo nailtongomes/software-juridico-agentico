@@ -17,11 +17,13 @@ from pauta import (
     avisos,
     caderno,
     chegou,
+    copia,
     db,
     diario,
     escritorio,
     ias,
     pessoas,
+    protocolos,
     roteiros,
     trabalho,
 )
@@ -37,7 +39,7 @@ PRAZO_ABERTO = (
 campo = "json_extract(n.campos_json, '$.{}')".format
 
 
-def _notas(
+def notas(
     con: sqlite3.Connection,
     ator: Ator,
     onde: str,
@@ -48,7 +50,8 @@ def _notas(
     clausula, p = clausula_visivel(ator)
     linhas = con.execute(
         f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.dono_id, n.versao, "
-        f"n.caso_id, c.titulo AS caso FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+        f"n.criada_em, n.caso_id, c.titulo AS caso FROM nota n "
+        f"LEFT JOIN nota c ON c.id = n.caso_id "
         f"WHERE {clausula} AND {onde} ORDER BY {ordem} LIMIT {int(limite)}",
         {**p, **(params or {})},
     ).fetchall()
@@ -89,7 +92,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 de=quem.get(n["dono_id"], ""),
                 detalhes=n["corpo_md"],
             )
-            for n in _notas(
+            for n in notas(
                 con, ator, f"n.tipo = 'pedido' AND {campo('para')} = :eu AND {aberto}", {}, por_data
             )
         ]
@@ -99,13 +102,13 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 n["campos"].get("ate_quando"),
                 para=quem.get(n["campos"].get("para"), ""),
             )
-            for n in _notas(
+            for n in notas(
                 con, ator, f"n.tipo = 'pedido' AND n.dono_id = :eu AND {aberto}", {}, por_data
             )
         ]
         passagens = [
             _passagem_legivel(con, n, quem)
-            for n in _notas(
+            for n in notas(
                 con,
                 ator,
                 f"n.tipo = 'passagem' AND {campo('de')} = :eu AND {campo('situacao')} = 'rascunho'",
@@ -118,7 +121,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 interna=n["campos"].get("data_interna"),
                 campos=n["campos"],
             )
-            for n in _notas(
+            for n in notas(
                 con,
                 ator,
                 f"n.tipo = 'prazo' AND {campo('responsavel')} = :eu AND {PRAZO_ABERTO}",
@@ -129,7 +132,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         ]
         minhas_tarefas = [
             _item(n, n["campos"].get("ate_quando"), campos=n["campos"])
-            for n in _notas(
+            for n in notas(
                 con,
                 ator,
                 f"n.tipo = 'tarefa' AND {campo('quem')} = :eu AND {campo('situacao')} != 'feito'",
@@ -141,7 +144,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         na_fila = ias.na_fila(con, eu)
         compromissos = [
             {**_item(n, n["campos"]["quando"]), "hora": n["campos"]["quando"][11:16]}
-            for n in _notas(
+            for n in notas(
                 con,
                 ator,
                 f"n.tipo = 'compromisso' AND {campo('dono')} = :eu "
@@ -152,7 +155,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         ]
         meus_casos = [
             {"id": n["id"], "titulo": n["titulo"]}
-            for n in _notas(
+            for n in notas(
                 con,
                 ator,
                 f"n.tipo = 'caso' AND {campo('responsavel')} = :eu "
@@ -176,7 +179,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
         alertas, cobrindo = _ausencias(con, ator, quem)
         if ator.papel == "socio":
-            vencidos = _notas(
+            vencidos = notas(
                 con,
                 ator,
                 f"n.tipo = 'pedido' AND {aberto} AND {campo('ate_quando')} < :dia "
@@ -191,7 +194,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 for n in vencidos
             ]
         if ator.papel in diario.PAPEIS:
-            alertas = [*diario.alertas(con), *roteiros.alertas(con), *alertas]
+            alertas = [*diario.alertas(con), *roteiros.alertas(con), *copia.alertas(con), *alertas]
+        alertas = [*protocolos.alertas(con, ator), *alertas]
         alertas += ias.alertas(con, ator)
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
@@ -319,7 +323,7 @@ def _passagem_legivel(
 
 def _vai_junto(con: sqlite3.Connection, ator: Ator, caso_id: str, de: str) -> list[dict[str, Any]]:
     """Ao passar um caso, o que ele tem em aberto com a mesma pessoa vai junto."""
-    return _notas(
+    return notas(
         con,
         ator,
         "n.caso_id = :caso AND n.visibilidade = 'escritorio' AND ("
@@ -412,7 +416,7 @@ def _rascunhar(
             "Leia `contexto_do_caso`, rascunhe o que falta e confira com a pessoa.",
             regra="R-88",
         )
-    for antiga in _notas(
+    for antiga in notas(
         con,
         ator,
         f"n.tipo = 'passagem' AND {campo('item')} = :i AND {campo('situacao')} = 'rascunho'",
@@ -439,7 +443,7 @@ def _rascunhar(
 def _alerta_ausente(
     con: sqlite3.Connection, ator: Ator, pessoa: str, quem: dict[str, str]
 ) -> dict[str, list[str]]:
-    fora = _notas(
+    fora = notas(
         con,
         ator,
         f"n.tipo = 'ausencia' AND {campo('pessoa')} = :p AND {campo('fim')} >= :dia "
@@ -528,7 +532,7 @@ def trabalho_no_periodo(
     con: sqlite3.Connection, ator: Ator, pessoa: str, inicio: str, fim: str
 ) -> list[dict[str, Any]]:
     """Prazos fatais, compromissos e revisões de alguém no período, do que o ator pode ver."""
-    notas = _notas(
+    achadas = notas(
         con,
         ator,
         f"((n.tipo = 'prazo' AND {campo('responsavel')} = :p AND {PRAZO_ABERTO} "
@@ -542,7 +546,7 @@ def trabalho_no_periodo(
         limite=100,
     )
     datas = {"prazo": "data_fatal", "compromisso": "quando", "processo": "proxima_revisao"}
-    itens = [_item(n, n["campos"][datas[n["tipo"]]]) for n in notas]
+    itens = [_item(n, n["campos"][datas[n["tipo"]]]) for n in achadas]
     return sorted(itens, key=lambda x: x["data"])
 
 
@@ -564,7 +568,7 @@ def alertas_de_ausencia(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) 
             f"{quem.get(c['cobre'])} cobre {nome} de {periodo}, mas não tem acesso a "
             f"{len(cegos)} item(ns) sigiloso(s)."
         )
-    sobrepoe = _notas(
+    sobrepoe = notas(
         con,
         ator,
         f"n.tipo = 'ausencia' AND {campo('pessoa')} = :p AND {campo('fim')} >= :i "
@@ -580,7 +584,7 @@ def _ausencias(
     con: sqlite3.Connection, ator: Ator, quem: dict[str, str]
 ) -> tuple[list[str], list[dict[str, Any]]]:
     dia, logo = hoje(), hoje() + timedelta(days=14)
-    futuras = _notas(
+    futuras = notas(
         con,
         ator,
         f"n.tipo = 'ausencia' AND {campo('fim')} >= :dia AND {campo('inicio')} <= :logo",

@@ -864,3 +864,27 @@ def importacao(d: dict[str, Any]) -> str:
     if d["situacao"] == "espera" and r["entram"]:
         linhas += ["", 'Com o ok da pessoa, `importar` com acao="gravar". Dá para desfazer.']
     return "\n".join(linhas)
+
+
+def painel(d: dict[str, Any]) -> str:
+    linhas = ["# Painel"]
+    if d["alertas"]:
+        linhas += ["", "## Atenção", *(f"- {a}" for a in d["alertas"])]
+    for g in d["atencao"]:
+        linhas += ["", f"## {g['titulo']} ({len(g['itens'])})"]
+        for i in g["itens"][:15]:
+            resto = " · ".join(x for x in (i["quem"], i["caso"], i["falta"]) if x)
+            linhas.append(f"- **{i['quando']}** {i['titulo']} · {resto} · {i['id']}")
+        if len(g["itens"]) > 15:
+            linhas.append(f"- e mais {len(g['itens']) - 15}")
+    if not d["atencao"]:
+        linhas += ["", "Nada parado agora."]
+    linhas += ["", "## Próximos 7 dias, por pessoa (só indicador)"]
+    linhas += [
+        f"- {p['nome']}: {p['prazos']} prazos, {p['tarefas']} tarefas, "
+        f"{p['compromissos']} compromissos" + (f" · {p['aviso']}" if p["aviso"] else "")
+        for p in d["carga"]
+    ]
+    linhas += ["", "## Últimos 7 dias"]
+    linhas += [f"- {n['nome']}: {n['valor']}{n['nota'] and f' ({n["nota"]})'}" for n in d["semana"]]
+    return "\n".join(linhas) + "\n"
