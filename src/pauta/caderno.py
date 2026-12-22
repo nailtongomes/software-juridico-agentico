@@ -58,6 +58,85 @@ def nota_visivel(con: sqlite3.Connection, ator: Ator, nota_id: str) -> sqlite3.R
     return linha
 
 
+TEM_NOME = ("cliente", "caso", "processo")
+
+
+def achar(
+    con: sqlite3.Connection,
+    ator: Ator,
+    referencia: str,
+    tipos: tuple[str, ...] = TEM_NOME,
+    parecido: bool = False,
+) -> sqlite3.Row:
+    """A nota pelo id ou pelo nome (processo, pelo número). Na dúvida, pergunta (R-167).
+
+    `parecido`: aceita parte do nome, se só uma servir. É para consulta: gravar exige o nome."""
+    ref = str(referencia).strip()
+    clausula, p = clausula_visivel(ator)
+    linha = con.execute(
+        f"SELECT * FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": ref}
+    ).fetchone()
+    if linha:
+        return linha
+    com_nome = [t for t in tipos if t in TEM_NOME]
+    alvo, digitos = pessoas.normalizar(ref), re.sub(r"\D", "", ref)
+    if not com_nome or not alvo or re.fullmatch(r"[a-z]+_[0-9a-f]{8}", ref):
+        return nota_visivel(con, ator, ref)
+    iguais, quase = [], []
+    marcas = ", ".join(f":t{i}" for i in range(len(com_nome)))
+    for x in con.execute(
+        "SELECT n.id, n.tipo, n.titulo, json_extract(n.campos_json, '$.numero') AS numero "
+        f"FROM nota n WHERE n.tipo IN ({marcas}) AND n.arquivada = 0 AND {clausula}",
+        {**p, **{f"t{i}": t for i, t in enumerate(com_nome)}},
+    ):
+        nome = pessoas.normalizar(x["titulo"])
+        if x["tipo"] == "processo":
+            if len(digitos) >= 15 and re.sub(r"\D", "", x["numero"] or "") == digitos:
+                iguais.append(x)
+        elif nome == alvo:
+            iguais.append(x)
+        elif set(alvo.split()) <= set(nome.split()) or set(nome.split()) <= set(alvo.split()):
+            quase.append(x)
+    if not iguais and parecido and len(quase) == 1:
+        iguais = quase
+    if len(iguais) == 1:
+        return nota_visivel(con, ator, iguais[0]["id"])
+    if duvida := iguais or quase:
+        nomes = "; ".join(f"{x['titulo']} ({x['tipo']} {x['id']})" for x in duvida[:6])
+        raise Invalido(
+            f"'{ref}' pode ser: {nomes}.",
+            "Pergunte à pessoa qual é e mande o id. Se for outro, registre com o nome completo.",
+            regra="R-167",
+        )
+    raise NaoEncontrado(
+        f"Não encontrei {' nem '.join(com_nome)} com o nome '{ref}' (ou você não tem acesso).",
+        f"Confira o nome com a pessoa. Se for novo, `registrar` tipo {com_nome[0]} antes.",
+    )
+
+
+def _quem_cuida(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> list[str]:
+    """Caso novo sem dizer quem cuida: quem cadastra responde, e o sistema conta isso (R-21)."""
+    faltava = [c for c in ("responsavel", "controlador") if not campos.get(c)]
+    if "responsavel" in faltava:
+        if ator.papel not in ("socio", "advogado"):
+            return []  # a validação pede o nome
+        campos["responsavel"] = ator.pessoa_id
+    if "controlador" in faltava:
+        da_controladoria = [x["id"] for x in pessoas.listar(con) if x["papel"] == "controladoria"]
+        campos["controlador"] = (
+            da_controladoria[0] if len(da_controladoria) == 1 else campos["responsavel"]
+        )
+    if not faltava:
+        return []
+    nomes = pessoas.nomes(con)
+    ditos = [
+        f"{'responsável' if c == 'responsavel' else 'controle dos prazos'}: "
+        f"{nomes.get(campos[c], campos[c])}"
+        for c in faltava
+    ]
+    return [f"Como não foi dito, ficou {'; '.join(ditos)}. Confirme com a pessoa."]
+
+
 def _texto_busca(titulo: str, corpo: str, campos: dict[str, Any]) -> str:
     valores = [str(v) for v in campos.values() if isinstance(v, (str, int, float))]
     return " ".join([corpo, *valores])
@@ -96,14 +175,14 @@ def _resolver_refs(
             if ref.alvo == "pessoa":
                 normalizados.append(pessoas.resolver(con, valor))
                 continue
-            linha = nota_visivel(con, ator, valor)
+            linha = achar(con, ator, valor, (ref.alvo,))
             if ref.alvo != "*" and linha["tipo"] != ref.alvo:
                 raise Invalido(
                     f"O campo '{ref.campo}' espera um {ref.alvo}, mas {valor} é {linha['tipo']}."
                 )
             if not tipo.schema["properties"][ref.campo].get("x-sugestao"):
                 alvos[linha["id"]] = linha  # sugestão não põe a nota no caso
-            normalizados.append(valor)
+            normalizados.append(linha["id"])
         campos[ref.campo] = normalizados if ref.lista else normalizados[0]
     return alvos
 
@@ -212,7 +291,8 @@ AGENDA_DE_OUTROS = ("socio", "controladoria", "secretaria")
 
 def _ia_mexe_na_tarefa(ator: Ator, campos: dict[str, Any], antigos: dict[str, Any]) -> None:
     """A tarefa dá o acesso: a IA não reabre, não troca de caso e não mexe na dos outros (R-135)."""
-    mudou = {c for c in ("caso", "processo", "origem") if campos.get(c) != antigos.get(c)}
+    fixos = ("caso", "cliente", "processo", "origem")
+    mudou = {c for c in fixos if campos.get(c) != antigos.get(c)}
     if antigos.get("quem") != ator.pessoa_id or antigos.get("situacao") == "feito" or mudou:
         raise SemPermissao(
             "Uma IA só muda o andamento das próprias tarefas abertas.",
@@ -350,6 +430,8 @@ def registrar_em(
     da_conta: list[str] = []
     if t.nome == "prazo":
         campos, da_conta = contagem.preencher_prazo(con, campos)
+    elif t.nome == "caso" and not servico:
+        da_conta = _quem_cuida(con, ator, campos)
 
     for campo, info in t.protegidos.items():
         if info.get("so_servico") and campo in campos and not servico:

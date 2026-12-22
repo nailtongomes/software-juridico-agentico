@@ -40,6 +40,7 @@ from pauta.relogio import dizer_dia, hoje
 EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
 ENCERRADO = {"prazo": ("cumprido", "dispensado", "perdido"), "tarefa": ("feito",)}
 VALIDADE_ARQUIVO_HORAS = 1
+COMUNS_DEMAIS = {"para", "sobre", "com", "fazer", "caso", "cliente", "contra", "modelo", "pasta"}
 
 
 # ---------------------------------------------------------------- consultas
@@ -85,6 +86,61 @@ def campos_do_caso(con: sqlite3.Connection, linha: sqlite3.Row) -> dict[str, Any
         return {}
     c = con.execute("SELECT campos_json FROM nota WHERE id = ?", (linha["caso_id"],)).fetchone()
     return json.loads(c["campos_json"])
+
+
+def _cliente_de(con: sqlite3.Connection, linha: sqlite3.Row, campos: dict) -> str:
+    return campos_do_caso(con, linha).get("cliente") or campos.get("cliente") or ""
+
+
+def _responde(con: sqlite3.Connection, linha: sqlite3.Row, campos: dict) -> str | None:
+    """Responsável pelo caso ou, no trabalho sem caso (parecer, contrato), pelo cliente."""
+    if linha["caso_id"] or not campos.get("cliente"):
+        return campos_do_caso(con, linha).get("responsavel")
+    c = con.execute(
+        "SELECT json_extract(campos_json, '$.responsavel') AS r FROM nota WHERE id = ?",
+        (campos["cliente"],),
+    ).fetchone()
+    return c["r"] if c else None
+
+
+def pasta_de(
+    con: sqlite3.Connection, ator: Ator, caso_id: str | None, cliente_id: str | None
+) -> str | None:
+    """A pasta do caso no Drive do escritório; sem ela, a do cliente. Só do que a pessoa vê."""
+    for nota_id in (caso_id, cliente_id):
+        if nota_id and avisos.enxerga(con, ator.pessoa_id, nota_id):
+            x = con.execute(
+                "SELECT json_extract(campos_json, '$.pasta') AS p FROM nota WHERE id = ?",
+                (nota_id,),
+            ).fetchone()
+            if x and x["p"]:
+                return x["p"]
+    return None
+
+
+def modelos_para(con: sqlite3.Connection, ator: Ator, *textos: str | None) -> list[dict[str, Any]]:
+    """Modelos e pastas da casa que combinam com o trabalho: a IA não precisa procurar."""
+    palavras = {
+        p
+        for t in textos
+        for p in re.findall(r"\w+", pessoas.normalizar(t or ""))
+        if len(p) > 3 and p not in COMUNS_DEMAIS
+    }
+    clausula, p = clausula_visivel(ator)
+    achados = []
+    for x in con.execute(
+        f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE n.tipo = 'conhecimento' "
+        f"AND n.arquivada = 0 AND json_extract(n.campos_json, '$.categoria') IN "
+        f"('modelo', 'pasta') AND {clausula}",
+        p,
+    ):
+        c = json.loads(x["campos_json"])
+        dele = set(re.findall(r"\w+", pessoas.normalizar(f"{x['titulo']} {c.get('area') or ''}")))
+        pontos = len(palavras & dele)
+        if pontos or (c["categoria"] == "pasta" and "modelos" in dele):
+            achados.append((pontos, {"id": x["id"], "titulo": x["titulo"], "link": c.get("link")}))
+    achados.sort(key=lambda a: -a[0])
+    return [a for _, a in achados[:4]]
 
 
 def entregas_de(
@@ -134,6 +190,8 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
             esperando = c["revisor"] != ator.pessoa_id
         elif tipo == "prazo":
             frases.append("minuta pronta, falta protocolar")
+    elif campos.get("minuta"):
+        frases.append("minuta sendo escrita")
     return {"passo": "; ".join(frases), "esperando": esperando}
 
 
@@ -199,8 +257,10 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
 # ---------------------------------------------------------------- pegar
 
 
-def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
-    """Marca que a pessoa começou e devolve o que ela precisa para fazer."""
+def pegar(banco: Path, ator: Ator, nota_id: str, link: str = "") -> dict[str, Any]:
+    """Marca que a pessoa começou e devolve o que ela precisa para fazer.
+
+    `link`: onde a minuta está sendo escrita. O escritório inteiro passa a achá-la (R-168)."""
     with db.transacao(banco) as con:
         linha, campos = abrir_trabalho(con, ator, nota_id)
         exigir_aberto(linha, campos)
@@ -227,6 +287,8 @@ def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             mudancas[chave] = ator.pessoa_id
         if campos["situacao"] in ("conferido", "a_fazer"):
             mudancas["situacao"] = "em_elaboracao" if linha["tipo"] == "prazo" else "fazendo"
+        if link.strip() and link.strip() != campos.get("minuta"):
+            mudancas["minuta"] = link.strip()
         if mudancas:
             caderno.aplicar_mudanca(
                 con,
@@ -249,6 +311,11 @@ def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "passo": passo(con, ator, nota)["passo"],
             "origem": _origem(con, ator, nota_id),
             "arquivos": [] if linha["caso_id"] else _arquivos(entregas_de(con, ator, nota_id)),
+            "minuta": nota["campos"].get("minuta"),
+            "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
+            "modelos": modelos_para(
+                con, ator, linha["titulo"], campos_do_caso(con, linha).get("area")
+            ),
         }
         caso_id = linha["caso_id"]
     resultado["contexto"] = contexto.contexto(banco, ator, caso_id) if caso_id else None
@@ -380,7 +447,7 @@ def _escolher_revisor(
                 regra="R-04, R-40",
             )
         return escolhido
-    responsavel = campos_do_caso(con, linha).get("responsavel")
+    responsavel = _responde(con, linha, campos)
     if linha["tipo"] == "prazo":
         ordem = [campos["responsavel"], responsavel]
     elif ator.papel == "agente":  # peça de IA vai a quem responde pelo caso
@@ -443,10 +510,16 @@ def entregar(
     revisor: str | None = None,
     protocolado_em: str | None = None,
     modelo_peca: Path | None = None,
+    url_publica: str = "",
 ) -> dict[str, Any]:
-    """Anexa o resultado ao trabalho: texto (vira .docx), arquivo ou link."""
-    if sum(bool(x) for x in (texto.strip(), arquivo, link)) != 1:
-        raise Invalido("Entregue uma coisa por vez: `texto`, um arquivo ou `link`.")
+    """Anexa o resultado ao trabalho: link do arquivo, texto (vira .docx) ou arquivo.
+
+    `trabalho_id` pode ser o caso ou o cliente (id ou nome): vale para o que ninguém tinha
+    cadastrado, e o Pauta cria a tarefa já com a entrega (R-169). Sem link nem texto, vale o link
+    da minuta que já está no trabalho."""
+    link = link.strip()
+    if sum(bool(x) for x in (texto.strip(), arquivo, link)) > 1:
+        raise Invalido("Entregue uma coisa por vez: `link`, `texto` ou um arquivo.")
     if comprovante and texto.strip():
         raise Invalido(
             "Comprovante é o arquivo ou o endereço do protocolo, não um texto.",
@@ -456,21 +529,36 @@ def entregar(
         )
     protocolado = protocolado_em or hoje().isoformat()
     with db.leitura(banco) as con:  # recusa antes de gravar qualquer arquivo
-        linha, campos = abrir_trabalho(con, ator, trabalho_id)
-        _pode_entregar(con, ator, linha, campos, comprovante)
-        if not comprovante:
-            _escolher_revisor(con, ator, linha, campos, revisor)
-        elif _data(protocolado) > hoje():
-            raise Invalido("A data do protocolo está no futuro.")
-        rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
-        pasta = campos_do_caso(con, linha).get("cliente") or ""
+        alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
+        avulso = _dados_do_avulso(con, ator, alvo, nome, link, comprovante)
+        if avulso:
+            pasta = avulso.get("cliente") or json.loads(alvo["campos_json"])["cliente"]
+            rodada, titulo = 1, avulso["o_que"]
+        else:
+            linha, campos = abrir_trabalho(con, ator, alvo["id"])
+            trabalho_id = alvo["id"]
+            _pode_entregar(con, ator, linha, campos, comprovante)
+            if not comprovante:
+                _escolher_revisor(con, ator, linha, campos, revisor)
+            elif _data(protocolado) > hoje():
+                raise Invalido("A data do protocolo está no futuro.")
+            rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
+            pasta, titulo = _cliente_de(con, linha, campos), _sem_prefixo(linha)
+            if not (texto.strip() or arquivo or link or comprovante):
+                link = campos.get("minuta") or ""
+    if not (texto.strip() or arquivo or link):
+        raise Invalido(
+            "Falta o que entregar.",
+            "Mande em `link` o endereço do arquivo no Drive do escritório; sem Drive, o `texto`.",
+        )
     if texto.strip():
-        titulo = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or _sem_prefixo(linha)
+        titulo = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or titulo
         titulo = re.sub(r'[\\/:*?"<>|]+', " ", titulo)[:120].strip()
         arquivo = documentos.Arquivo(
             f"{titulo} (v{rodada}).docx", minuta.montar(texto, modelo_peca)
         )
-    novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or link}
+    nome_dado = "Comprovante do protocolo" if comprovante else titulo
+    novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or nome_dado}
     if link:
         novo["link"] = link
     else:
@@ -484,6 +572,10 @@ def entregar(
     lido = _texto_do_comprovante(guarda, novo) if comprovante else ""
 
     with db.transacao(banco) as con:
+        extras = []
+        if avulso:
+            trabalho_id = caderno.registrar_em(con, ator, "tarefa", avulso)["id"]
+            extras = _abertos_no_caso(con, ator, avulso.get("caso"), trabalho_id)
         linha, campos = abrir_trabalho(con, ator, trabalho_id)
         _pode_entregar(con, ator, linha, campos, comprovante)
         escolhido = None if comprovante else _escolher_revisor(con, ator, linha, campos, revisor)
@@ -503,11 +595,13 @@ def entregar(
         doc = caderno.registrar_em(con, ator, "documento", novo, visibilidade=linha["visibilidade"])
         if comprovante:
             alertas = _conferir_comprovante(con, linha, campos, lido, protocolado)
+            if link and linha["tipo"] == "prazo":
+                alertas.append("O Pauta não abre links: confira se o comprovante é deste processo.")
             situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
             mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
             alertas += protocolos.ao_comprovar(con, ator, trabalho_id)
         else:
-            alertas = []
+            alertas = extras
             situacao, mensagem = _depois_da_entrega(con, linha, campos, escolhido)
         if situacao and situacao != campos["situacao"]:
             caderno.aplicar_mudanca(
@@ -523,13 +617,82 @@ def entregar(
         controlador = campos_do_caso(con, linha).get("controlador")
         if comprovante and linha["tipo"] == "prazo" and controlador:
             avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)
+    # a pessoa recebe o arquivo na própria conversa, sem outra chamada
+    abrir = link or (url_publica and link_do_arquivo(banco, ator, doc["id"], url_publica)["url"])
     return {
         "id": doc["id"],
+        **({"trabalho": trabalho_id} if avulso else {}),
+        **({"abrir": abrir} if abrir else {}),
         "arquivo": novo["arquivo"],
         "situacao": situacao or campos["situacao"],
         "mensagem": mensagem,
         **({"alertas": alertas} if alertas else {}),
     }
+
+
+def _dados_do_avulso(
+    con: sqlite3.Connection,
+    ator: Ator,
+    alvo: sqlite3.Row,
+    nome: str,
+    link: str,
+    comprovante: bool,
+) -> dict[str, Any] | None:
+    """A tarefa a criar quando a entrega é para um caso ou cliente, e não para um trabalho."""
+    if alvo["tipo"] not in ("caso", "cliente"):
+        return None
+    if ator.papel == "agente":
+        raise SemPermissao("Uma IA entrega só as tarefas dela.", regra="R-106")
+    exigir_escrita(ator, "tarefa")
+    if comprovante:
+        raise Invalido(
+            "O comprovante encerra um prazo ou tarefa: diga qual.",
+            "Veja os abertos em `contexto_do_caso`.",
+            regra="R-05",
+        )
+    if not nome.strip():
+        raise Invalido(
+            "Falta dizer o que é.", "Mande em `nome`, ex.: Petição inicial, Parecer sobre locação."
+        )
+    campo = alvo["tipo"]
+    if link:  # a IA que não recebeu a resposta tenta de novo: não vira duas tarefas
+        clausula, p = clausula_visivel(ator)
+        ja = con.execute(
+            f"SELECT json_extract(n.campos_json, '$.trabalho') AS t FROM nota n WHERE "
+            f"n.tipo = 'documento' AND n.arquivada = 0 AND {clausula} "
+            f"AND json_extract(n.campos_json, '$.link') = :link "
+            f"AND json_extract(n.campos_json, '$.{campo}') = :alvo "
+            f"AND json_extract(n.campos_json, '$.trabalho') IS NOT NULL",
+            {**p, "link": link, "alvo": alvo["id"]},
+        ).fetchone()
+        if ja:
+            raise Conflito(
+                "Este link já foi entregue aqui.",
+                f"Para uma versão nova, entregue no trabalho {ja['t']}.",
+            )
+    return {"o_que": nome.strip()[:200], "quem": ator.pessoa_id, campo: alvo["id"]}
+
+
+def _abertos_no_caso(
+    con: sqlite3.Connection, ator: Ator, caso_id: str | None, menos: str
+) -> list[str]:
+    """Peça entregue solta com prazo aberto no caso: talvez fosse dele, que continua correndo."""
+    if not caso_id:
+        return []
+    clausula, p = clausula_visivel(ator)
+    abertos = con.execute(
+        f"SELECT n.id, n.titulo FROM nota n WHERE n.caso_id = :caso AND n.id != :menos "
+        f"AND n.arquivada = 0 AND {clausula} AND ("
+        f"(n.tipo = 'prazo' AND json_extract(n.campos_json, '$.situacao') NOT IN "
+        f"('cumprido', 'dispensado', 'perdido')) OR (n.tipo = 'tarefa' AND "
+        f"json_extract(n.campos_json, '$.situacao') != 'feito' "
+        f"AND json_extract(n.campos_json, '$.quem') = :eu)) LIMIT 5",
+        {**p, "caso": caso_id, "menos": menos},
+    ).fetchall()
+    if not abertos:
+        return []
+    quais = "; ".join(f"{x['titulo']} ({x['id']})" for x in abertos)
+    return [f"Continua aberto neste caso: {quais}. Se a peça é de um deles, entregue também nele."]
 
 
 def _depois_da_entrega(
@@ -662,7 +825,7 @@ def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: s
             "Se ninguém precisa conferir, envie direto o comprovante do protocolo.",
             regra="R-04",
         )
-    responsavel = campos_do_caso(con, trabalho).get("responsavel")
+    responsavel = _responde(con, trabalho, t)
     if ator.papel != "socio" and ator.pessoa_id not in (
         campos.get("revisor"),
         responsavel,
@@ -883,6 +1046,8 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "passo": passo(con, ator, nota)["passo"],
             "origem": _origem(con, ator, nota_id),
             "entregas": entregas,
+            "minuta": campos.get("minuta"),
+            "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
             "arquivos": _arquivos(
                 [{**dict(x), "campos": json.loads(x["campos_json"])} for x in do_caso]
             ),

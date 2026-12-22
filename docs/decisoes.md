@@ -328,3 +328,22 @@ privado (`PAUTA_CHAMADOS_REPO`) separa os chamados de cada cliente, e a regra de
 **D-78 · O domínio jurídico mora no servidor, não no prompt de cada um.** O Pauta não traz IA: serve a qualquer
 agente que fale MCP. O que o agente precisa saber (o que é DJEN, o que encerra um prazo, quem confere) vem nas
 respostas e nas recusas, no momento em que importa. Trocar de agente não perde o que o escritório ensinou.
+
+**D-79 · Sem lista de aplicativos.** `PAUTA_APPS_IA` saiu: cada agente novo exigia mexer no servidor, e há dezenas. O
+risco é a tela de login falsa, em que alguém manda um link e espera o código. Reduzem o risco: a tela com o
+endereço real, o código de 30 minutos e uso único, o registro de quem conectou e o sócio poder cortar na hora. Não o
+eliminam.
+
+**D-80 · Um recado em vez de um manual por agente.** Não dá para manter instruções de cada produto. O convite copia
+um texto que qualquer agente entende, com os dois caminhos: login ou troca do código por token.
+
+**D-81 · Links em vez de GED.** O escritório já tem Drive ou OneDrive, com versões, busca, edição a dois e cópia de
+segurança. Repetir isso custaria disco, risco e treinamento. O Pauta fica com o que falta lá: a quem pertence, em
+que pé está, quem confere. O preço: link quebrado ou sem permissão só se descobre ao abrir. Não pedimos acesso ao
+Drive: a IA de cada um já tem o dela.
+
+**D-82 · Modelo certo por palavras em comum.** `pegar_trabalho` compara o título e a área com os modelos da casa. É
+simples, sem custo e explicável. Se errar muito no piloto, o próximo passo é a busca por texto já existente.
+
+**D-83 · Erro de parâmetro em português e para a IA.** A recusa da biblioteca vinha em inglês, com um endereço de
+documentação. Agora diz o que falta e o que a ferramenta aceita, e a IA corrige sem incomodar a pessoa.

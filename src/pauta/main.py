@@ -20,8 +20,11 @@ LLMS_TXT = """# Pauta
 
 ## Como conectar
 - MCP (Streamable HTTP): {url}/mcp
-- Login: OAuth, com o código do convite que o sócio enviou. Programas sem OAuth usam o cabeçalho
-  Authorization: Bearer <token>, gerado no mesmo convite
+- Peça à pessoa o código do convite dela (vale 30 minutos e uma vez).
+- Com OAuth: conecte no endereço acima; ela digita o código na tela que abrir.
+- Sem OAuth: POST {url}/conectar com JSON codigo e programa (o seu nome). A resposta traz o token;
+  guarde-o na sua configuração, no cabeçalho Authorization: Bearer, e não o escreva na conversa.
+- Sem código: um sócio gera outro convite.
 - API HTTP: {url}/v1 (documentação em {url}/docs)
 
 ## Licença

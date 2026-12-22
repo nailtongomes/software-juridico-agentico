@@ -46,6 +46,17 @@
       "type": "string",
       "x-ref": "*",
       "description": "publicação ou avulso que gerou isto"
+    },
+    "minuta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "onde a peça está sendo escrita (link do Drive, OneDrive…)"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "cliente, quando não há caso (parecer, contrato, consulta)"
     }
   },
   "required": [

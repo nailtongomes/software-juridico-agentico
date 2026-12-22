@@ -9,7 +9,9 @@ usado por agentes. Serve qualquer um que fale MCP, como Claude, ChatGPT, Hermes 
 
 **Por que não deixar o agente construir tudo?** Porque ele não conhece o ofício. Aqui ele encontra pronto o que
 costuma errar: que publicação não é andamento, que [DJEN, Domicílio e DataJud](docs/fontes-judiciais.md) são coisas
-diferentes, que prazo se conta e outra pessoa confere, que só o comprovante encerra. O que não pode, o servidor
+diferentes, que prazo se conta e outra pessoa confere, que só o comprovante encerra.
+E ele não pede para mudar de lugar: **os arquivos continuam no Drive ou OneDrive do escritório**, e o Pauta guarda o
+link, de quem é e em que pé está. O que não pode, o servidor
 recusa e explica.
 
 - Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
@@ -77,8 +79,10 @@ recusa e explica.
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa: equipe, vocabulário, dados antigos |
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
-| "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
-| "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
+| "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |
+| "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |
+| "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
+| "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
 | "Completa a vara e a classe dos processos antigos" | `scripts(acao="rodar", nome="datajud")` | roda no computador da pessoa; a base é histórica, não mostra o que há de novo |
 | "Todo mês eu confiro isto na mão" | `scripts(acao="salvar", ...)` | a IA cria um script; depois de testado, um sócio aprova para todos |
 | "Arruma os cadastros repetidos" | `arrumar` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
@@ -139,7 +143,8 @@ ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritóri
 é a equipe e entrega o link de onde saem os convites dos demais.
 
 Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
-`PAUTA_URL_PUBLICA`. Outros aplicativos com login próprio: libere o endereço em `PAUTA_APPS_IA`.
+`PAUTA_URL_PUBLICA`. Qualquer outra IA
+com MCP entra do mesmo jeito: o convite copia um recado pronto, e ela se conecta com o código da pessoa (R-121).
 
 **As publicações do DJEN são lidas por um computador do escritório**, porque o CNJ recusa servidor de hospedagem,
 mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O serviço

@@ -21,6 +21,16 @@
     gerar.textContent = "Mostrar outro código";
   }));
 
+  const recado = $("#recado");
+  if (recado) recado.addEventListener("click", () => com(recado, async () => {
+    const r = await enviar("/codigo", {});
+    const texto = r.demo ? "Conecte-se ao Pauta… (exemplo: na demonstração não há código)" : r.recado;
+    $("#recado-texto").textContent = texto; $("#recado-ver").hidden = false;
+    if (!r.demo) $("#codigo").textContent = r.codigo;
+    copiar(texto);
+    recado.textContent = "Copiar outro recado";
+  }));
+
   const token = $("#token");
   if (token) token.addEventListener("click", () => {
     if (!window.confirm("O token aparece uma vez só, e este convite se encerra. Continuar?")) return;

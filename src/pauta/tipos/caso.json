@@ -53,6 +53,12 @@
       },
       "uniqueItems": true,
       "description": "pessoas incluídas no caso (veem o caso mesmo se for sigiloso; estagiários só veem casos em que estão incluídos)"
+    },
+    "pasta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "pasta do caso no Drive, OneDrive…; vazia, vale a do cliente"
     }
   },
   "required": [

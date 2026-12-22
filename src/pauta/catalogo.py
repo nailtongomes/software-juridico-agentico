@@ -82,7 +82,7 @@ class Tipo:
             marca = "*" if nome in self.obrigatorios else ""
             if "x-ref" in prop or "x-ref" in prop.get("items", {}):
                 alvo = prop.get("x-ref") or prop["items"]["x-ref"]
-                desc = f"id de {alvo}" if alvo != "*" else "id de qualquer nota"
+                desc = f"id ou nome de {alvo}" if alvo != "*" else "id de qualquer nota"
             elif "enum" in prop:
                 desc = "|".join(prop["enum"])
             else:
@@ -114,6 +114,8 @@ def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
         return f"'{onde}' deve estar no formato {formato}"
     if v == "type":
         return f"'{onde}' deve ser do tipo {erro.validator_value}"
+    if v == "pattern" and erro.schema.get("x-link"):
+        return f"'{onde}' é o endereço inteiro, começando com https://"
     if v == "pattern":
         return f"'{onde}' está num formato inválido"
     if v in ("minimum", "maximum"):
@@ -160,10 +162,26 @@ def tipos() -> dict[str, Tipo]:
     return resultado
 
 
+# o que a pessoa diz e não é um tipo: a recusa já aponta o caminho
+SINONIMOS = {
+    **dict.fromkeys(
+        ("contrato", "procuracao", "arquivo", "peticao", "peca", "parecer", "minuta"),
+        "Arquivo é tipo documento, com `link` e `cliente` ou `caso`. Peça feita: `entregar`.",
+    ),
+    **dict.fromkeys(
+        ("modelo", "pasta", "tese"),
+        "Use tipo conhecimento, com `categoria` e `link`. Pasta de um caso ou cliente: campo "
+        "`pasta` dele.",
+    ),
+}
+
+
 def tipo(nome: str) -> Tipo:
     try:
         return tipos()[nome]
     except KeyError:
+        if dica := SINONIMOS.get(str(nome).lower().replace("ç", "c").replace("ã", "a")):
+            raise Invalido(f"Não existe o tipo '{nome}'.", dica) from None
         raise Invalido(
             f"Não existe o tipo '{nome}'.",
             f"Tipos disponíveis: {', '.join(tipos())}. "

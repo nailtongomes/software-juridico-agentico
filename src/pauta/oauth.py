@@ -1,7 +1,7 @@
 """Login dos aplicativos de IA (Claude, ChatGPT…) por OAuth 2.1, com cadastro automático.
 
-Sem senha: quem prova quem é a pessoa é o código do convite (R-121). O Pauta só devolve o login
-para endereços conhecidos (R-122): sem isso, qualquer site pediria o acesso de um advogado.
+Sem senha: quem prova quem é a pessoa é o código do convite (R-121). Qualquer aplicativo de IA
+pode pedir; se o Pauta não o conhece, a tela mostra o endereço para a pessoa conferir (R-122).
 O protocolo (metadados, PKCE, /register, /authorize, /token) é do SDK do MCP.
 """
 
@@ -44,25 +44,45 @@ RENOVACAO = timedelta(days=90)  # 90 dias sem usar: conecta de novo
 CARENCIA = timedelta(minutes=2)  # a resposta da troca se perdeu: o app tenta outra vez
 
 
-def _permitido(endereco: str, extras: tuple[str, ...]) -> bool:
+PERIGOSOS = ("javascript", "data", "vbscript", "file", "blob", "about", "intent", "view-source")
+
+
+def _permitido(endereco: str) -> bool:
+    """Qualquer aplicativo pode pedir (R-122): quem libera é a pessoa, com o código dela."""
     u = urlsplit(endereco)
-    if u.hostname in LOCAIS:
-        return u.scheme == "http"
-    return u.scheme == "https" and (u.hostname in APPS or u.hostname in extras)
+    if u.username or u.password:
+        return False
+    if u.scheme == "http":  # sem cifra, só dentro do próprio computador
+        return u.hostname in LOCAIS
+    if u.scheme == "https":
+        return bool(u.hostname)
+    return bool(u.scheme) and u.scheme not in PERIGOSOS  # programa instalado: cursor://…
 
 
 def nome_do_app(app: OAuthClientInformationFull, endereco: str) -> str:
     """O nome que o app se dá não prova nada: para os conhecidos, vale o endereço."""
     host = urlsplit(endereco).hostname or ""
-    if host in APPS:
+    if conhecido(endereco):
         return APPS[host]
-    return f"{(app.client_name or 'Programa')[:40]} ({host})"
+    return f"{(app.client_name or 'Programa')[:40]} ({host or 'programa instalado'})"
+
+
+def conhecido(endereco: str) -> bool:
+    u = urlsplit(endereco)
+    return u.scheme == "https" and u.hostname in APPS
+
+
+def para_onde(endereco: str) -> str:
+    """O que a pessoa precisa conferir quando o aplicativo não é dos conhecidos."""
+    u = urlsplit(endereco)
+    if u.hostname in LOCAIS or u.scheme not in ("http", "https"):
+        return "um programa neste computador"
+    return u.hostname or ""
 
 
 class Porteiro(OAuthProvider):
     def __init__(self, banco: Path, cfg: Config):
         self.banco = banco
-        self.extras = tuple(h.strip().lower() for h in cfg.apps_ia.split(",") if h.strip())
         self.url = cfg.url_publica.rstrip("/")
         super().__init__(
             base_url=self.url,
@@ -80,10 +100,10 @@ class Porteiro(OAuthProvider):
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
         enderecos = [str(u) for u in client_info.redirect_uris or []]
-        if not enderecos or not all(_permitido(u, self.extras) for u in enderecos):
+        if not enderecos or not all(_permitido(u) for u in enderecos):
             raise RegistrationError(
                 "invalid_redirect_uri",
-                "Aplicativo desconhecido. O operador do Pauta libera em PAUTA_APPS_IA.",
+                "O endereço de retorno precisa ser https, ou http em localhost.",
             )
         dados = client_info.model_dump_json(exclude_none=True)
         if len(dados) > 8_000:
@@ -93,8 +113,8 @@ class Porteiro(OAuthProvider):
     async def authorize(
         self, client: OAuthClientInformationFull, params: AuthorizationParams
     ) -> str:
-        if not _permitido(str(params.redirect_uri), self.extras):
-            raise AuthorizeError("invalid_request", "Endereço de retorno desconhecido.")
+        if not _permitido(str(params.redirect_uri)):
+            raise AuthorizeError("invalid_request", "Endereço de retorno inválido.")
         pedido = await self._rodar(_pedir, client, params.model_dump_json())
         return f"{self.url}/entrar/{pedido}"
 
@@ -197,10 +217,12 @@ def _achar_pedido(
     return x, params, nome
 
 
-def quem_pede(banco: Path, pedido: str) -> str:
-    """Nome do aplicativo que quer entrar, para a pessoa conferir antes de digitar o código."""
+def quem_pede(banco: Path, pedido: str) -> tuple[str, str]:
+    """(nome do aplicativo, endereço a conferir ou vazio se é um conhecido)."""
     with db.leitura(banco) as con:
-        return _achar_pedido(con, pedido)[2]
+        _, params, nome = _achar_pedido(con, pedido)
+    volta = str(params.redirect_uri)
+    return nome, "" if conhecido(volta) else para_onde(volta)
 
 
 def aprovar(banco: Path, pedido: str, codigo: str) -> str:

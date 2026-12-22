@@ -14,6 +14,15 @@
   </section>
 
   <section class="item">
+    <h3>Do jeito mais fácil: peça à sua IA</h3>
+    <p>Copie o recado e cole na conversa com ela. Serve para agentes que se configuram sozinhos, como Hermes ou OpenClaw.</p>
+    <button class="botao forte" type="button" id="recado">Copiar o recado para a minha IA</button>
+    <details id="recado-ver" hidden><summary>Ver o recado</summary><p class="endereco" id="recado-texto"></p></details>
+    <p class="meta">O recado leva o seu código, que vale 30 minutos e uma vez só. Mande só para a sua IA.</p>
+  </section>
+
+  <h2>Ou passo a passo</h2>
+  <section class="item">
     <h3>1. Copie o endereço do Pauta</h3>
     <p class="endereco">{{ endereco }}</p>
     <button class="botao" type="button" data-copiar="{{ endereco }}">Copiar endereço</button>
@@ -21,7 +30,7 @@
 
   <section class="item">
     <h3>2. Cole na sua IA</h3>
-    <details open><summary>Claude</summary>
+    <details><summary>Claude</summary>
       <ol class="passos">
         <li>Abra o Claude e vá em <b>Personalizar › Conectores</b> (ou Configurações › Conectores).</li>
         <li>Toque em <b>+</b> e em <b>Adicionar conector personalizado</b>.</li>
@@ -36,8 +45,8 @@
       </ol>
       <p class="meta">Alguns planos só deixam ler, sem registrar. Se for o seu caso, avise o escritório.</p>
     </details>
-    <details><summary>Outro programa (Claude Code e similares)</summary>
-      <p>Se ele pedir um token em vez de um código:</p>
+    <details><summary>Outra IA ou programa</summary>
+      <p>Procure por <b>MCP</b> ou <b>conectores</b> nas configurações e cole o endereço. Se ela pedir login, use o código abaixo. Se pedir um token:</p>
       <button class="botao" type="button" id="token">Gerar um token</button>
       <p class="endereco" id="token-valor" hidden></p>
     </details>
@@ -46,8 +55,8 @@
   <section class="item">
     <h3>3. Digite o código quando ele pedir</h3>
     <p class="codigo" id="codigo" aria-live="polite">{{ codigo or '•••••-•••••' }}</p>
-    <button class="botao forte" type="button" id="gerar">Mostrar o meu código</button>
-    <p class="meta">Vale 30 minutos e uma vez só. Não mande para ninguém nem cole na conversa com a IA.</p>
+    <button class="botao" type="button" id="gerar">Mostrar o meu código</button>
+    <p class="meta">Vale 30 minutos e uma vez só. É a sua chave: não mande para outra pessoa.</p>
   </section>
 
   <section class="item">
