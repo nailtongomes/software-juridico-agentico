@@ -511,3 +511,10 @@ cópia boa vira alerta para sócios e controladoria; cópia só no mesmo servido
 **R-148 · Painel mostra trabalho parado, não vigia pessoas.** É dos sócios e da controladoria. Traz o que
 parou, a carga dos próximos 7 dias (R-80) e quantidades da semana, só do que quem olha pode ver (R-95).
 Não mede horas nem uso.
+
+**R-149 · Primeiro convite sem terminal.** Com `PAUTA_PRIMEIRO_SOCIO`, o convite do primeiro sócio sai no
+registro do servidor. Vale enquanto ninguém tiver conectado uma IA; cada reinício troca o convite. Depois
+disso a variável não faz mais nada.
+
+**R-150 · Demonstração nunca toca em dados reais.** Usa um banco temporário, que começa do zero a cada início,
+e ignora o configurado. Não aceita arquivos nem consulta o CNJ, e avisa para não escrever dado de cliente.

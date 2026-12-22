@@ -64,10 +64,13 @@ class Cnj:
             timeout=httpx.Timeout(60, connect=15),
             headers={"Accept": "application/json", "User-Agent": "pauta"},
         )
+        self.ligado = bool(url)
         self.esperar = esperar
         self.primeira = True
 
     def _pedir(self, caminho: str, params: dict[str, Any] | None = None) -> httpx.Response:
+        if not self.ligado:
+            raise Falhou("A leitura do diário está desligada aqui")
         if not self.primeira:
             self.esperar(PAUSA)
         self.primeira = False
@@ -87,6 +90,23 @@ class Cnj:
                 cheio = r is not None and r.status_code == 429
                 self.esperar(CASTIGO if cheio else 5.0 * (tentativa + 1))
         raise Falhou("O site do CNJ não respondeu")
+
+    def responde(self) -> None:
+        """Levanta Bloqueado ou Falhou; serve para conferir a instalação."""
+        dia = date.today().isoformat()
+        r = self._pedir(
+            "api/v1/comunicacao",
+            {
+                "numeroOab": "1",
+                "ufOab": "DF",
+                "dataDisponibilizacaoInicio": dia,
+                "dataDisponibilizacaoFim": dia,
+                "itensPorPagina": 5,
+                "pagina": 1,
+            },
+        )
+        if r.status_code != 200:
+            raise Falhou("O site do CNJ não respondeu")
 
     def por_oab(self, oab: str, de: date, ate: date) -> list[dict[str, Any]]:
         uf, numero = oab.split()

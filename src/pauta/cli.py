@@ -11,10 +11,12 @@ pauta diario [--desde AAAA-MM-DD] [--repetir]        # lê o DJEN (só funciona 
 pauta copiar [--repetir]            # cópia de segurança conferida, todo dia
 pauta restaurar [--dia AAAA-MM-DD]  # só num lugar vazio, nunca por cima
 pauta exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
-pauta servir
+pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
+pauta conferir                      # o que falta para o escritório começar
 """
 
 import argparse
+import os
 import sys
 import time
 from datetime import date, datetime
@@ -123,6 +125,28 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _servir(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from pauta import rotinas
+
+    cfg = config()
+    if not cfg.demo:
+        if url := rotinas.primeiro_convite(cfg):
+            print(f"\nConvite do primeiro sócio (vale 7 dias, abra no navegador):\n\n{url}\n")
+        if args.tudo or cfg.rotinas:
+            rotinas.ligar(cfg)
+    uvicorn.run("pauta.main:app", factory=True, host=args.host, port=args.porta)
+
+
+def _conferir(banco: Path) -> int:
+    from pauta import conferencia
+
+    itens = conferencia.conferir(config().model_copy(update={"banco": banco}))
+    print(conferencia.como_texto(itens))
+    return 1 if any(x.situacao == "falha" for x in itens) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pauta", description="Operação do Pauta")
     p.add_argument("--banco", help="caminho do banco (padrão: PAUTA_BANCO)")
@@ -151,7 +175,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("demo", help="cria uma equipe fictícia com tokens")
     servir = sub.add_parser("servir", help="sobe o servidor")
     servir.add_argument("--host", default="127.0.0.1")
-    servir.add_argument("--porta", type=int, default=8000)
+    servir.add_argument("--porta", type=int, default=int(os.environ.get("PORT") or 8000))
+    servir.add_argument("--tudo", action="store_true", help="com o diário e a cópia de segurança")
+    sub.add_parser("conferir", help="mostra o que falta para o escritório começar")
 
     pessoa = sub.add_parser("pessoa").add_subparsers(dest="acao", required=True)
     criar = pessoa.add_parser("criar")
@@ -176,6 +202,11 @@ def main(argv: list[str] | None = None) -> int:
         except ErroPauta as erro:
             print(erro.como_texto(), file=sys.stderr)
             return 1
+    if args.comando == "conferir":
+        return _conferir(banco)
+    if args.comando == "servir" and config().demo:  # não encosta no banco configurado
+        _servir(args)
+        return 0
     db.migrar(banco)
 
     if args.comando in ("comecar", "convite"):
@@ -207,9 +238,7 @@ def main(argv: list[str] | None = None) -> int:
         n = pessoas.revogar_token(banco, args.prefixo)
         print("Token revogado." if n else "Nenhum token ativo com esse prefixo.")
     elif args.comando == "servir":
-        import uvicorn
-
-        uvicorn.run("pauta.main:app", factory=True, host=args.host, port=args.porta)
+        _servir(args)
     return 0
 
 

@@ -45,6 +45,7 @@ from pauta import (
     protocolos,
     trabalho,
     views,
+    vitrine,
 )
 from pauta.acesso import Ator
 from pauta.config import Config
@@ -295,6 +296,16 @@ def renderizar_convite(
         base_acoes=base,
         estatico=estatico,
         demo=demo,
+    )
+
+
+def renderizar_inicio(
+    escritorio_nome: str, equipe: list[dict[str, str]], estatico: str = "/estatico"
+) -> str:
+    return telas.get_template("inicio.html").render(
+        escritorio=escritorio_nome,
+        equipe=[{**p, "guia": escritorio.guia(p["papel"])} for p in equipe],
+        estatico=estatico,
     )
 
 
@@ -550,6 +561,11 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     def banco(request: Request) -> Path:
         return request.app.state.banco
+
+    @r.get("/", response_class=HTMLResponse)
+    def inicio() -> HTMLResponse:
+        gente = vitrine.equipe() if cfg.demo else []
+        return HTMLResponse(renderizar_inicio(cfg.escritorio, gente), headers=SEM_CACHE)
 
     @r.get("/v/{token}", response_class=HTMLResponse)
     def ver_agenda(

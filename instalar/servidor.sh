@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Instala o Pauta num servidor (VPS) com Ubuntu ou Debian: Docker, HTTPS, diário e cópia de segurança.
+# Rodar de novo atualiza: faz uma cópia de segurança antes e não mexe nas configurações.
+#
+#   sudo bash instalar/servidor.sh
+#   sudo bash instalar/servidor.sh --dominio pauta.silva.adv.br --escritorio "Silva Advogados" --socio "Ana Silva"
+set -euo pipefail
+
+PASTA="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DOMINIO="" ESCRITORIO="" SOCIO=""
+PEDIDOS=("$@")
+
+passo() { printf '\n== %s\n' "$*"; }
+aviso() { printf 'ATENÇÃO: %s\n' "$*"; }
+parar() { printf '\nPAREI: %s\n' "$*" >&2; exit 1; }
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dominio) DOMINIO="${2:-}"; shift 2 || parar "Faltou o domínio." ;;
+        --escritorio) ESCRITORIO="${2:-}"; shift 2 || parar "Faltou o nome do escritório." ;;
+        --socio) SOCIO="${2:-}"; shift 2 || parar "Faltou o nome do sócio." ;;
+        -h | --help) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        *) parar "Não conheço a opção $1." ;;
+    esac
+done
+
+if [ "$(id -u)" != 0 ]; then
+    command -v sudo >/dev/null || parar "Rode como root."
+    exec sudo -- bash "$0" "${PEDIDOS[@]}"
+fi
+cd "$PASTA"
+
+perguntar() { # variável, pergunta
+    local resposta=""
+    [ -n "${!1}" ] && return
+    [ -t 0 ] || parar "Faltou responder: $2"
+    read -r -p "$2 " resposta
+    printf -v "$1" '%s' "$resposta"
+}
+
+# aspas simples: nem o compose nem o Python interpretam o que está dentro
+entre_aspas() { printf "'%s'" "$(printf '%s' "$1" | tr -d '\r\n' | sed "s/'/’/g")"; }
+
+ip_publico() {
+    curl -4fsS -m 8 https://checkip.amazonaws.com 2>/dev/null | tr -d '[:space:]' || true
+}
+
+instalar_docker() {
+    if docker compose version >/dev/null 2>&1; then return; fi
+    passo "Instalando o Docker"
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case "$ID" in ubuntu | debian) ;; *) parar "Este instalador é para Ubuntu ou Debian, e aqui é $ID." ;; esac
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq ca-certificates curl >/dev/null
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL "https://download.docker.com/linux/$ID/gpg" -o /etc/apt/keyrings/docker.asc
+    chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc]" \
+        "https://download.docker.com/linux/$ID $VERSION_CODENAME stable" >/etc/apt/sources.list.d/docker.list
+    apt-get update -qq
+    apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
+    docker compose version >/dev/null || parar "O Docker não instalou direito."
+}
+
+porta_livre() {
+    if command -v ss >/dev/null && [ -n "$(ss -Hltn "sport = :$1")" ]; then
+        parar "A porta $1 já está em uso por outro programa neste servidor. O Pauta precisa da 80 e da 443."
+    fi
+}
+
+configurar() {
+    passo "Configuração"
+    perguntar ESCRITORIO "Nome do escritório:"
+    perguntar SOCIO "Nome completo do primeiro sócio:"
+    [ -n "$ESCRITORIO" ] && [ -n "$SOCIO" ] || parar "Preciso do nome do escritório e do sócio."
+    if [ -z "$DOMINIO" ] && [ -t 0 ]; then
+        echo "Endereço do Pauta, já apontando para este servidor. Exemplo: pauta.silva.adv.br"
+        read -r -p "Endereço (vazio: um provisório, só para testar): " DOMINIO
+    fi
+    DOMINIO="${DOMINIO#https://}"
+    DOMINIO="${DOMINIO%%/*}"
+    local ip
+    ip="$(ip_publico)"
+    if [ -z "$DOMINIO" ]; then
+        [ -n "$ip" ] || parar "Não descobri o IP deste servidor. Informe --dominio."
+        DOMINIO="pauta.${ip//./-}.sslip.io"
+        aviso "Endereço provisório: $DOMINIO. Troque pelo do escritório antes de pôr dados de clientes."
+    fi
+    [[ "$DOMINIO" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || parar "'$DOMINIO' não parece um endereço."
+    if [ -n "$ip" ] && ! grep -q "^$ip " <<<"$(getent ahostsv4 "$DOMINIO")"; then
+        aviso "$DOMINIO ainda não aponta para este servidor ($ip). No painel do domínio, crie um registro A."
+    fi
+    porta_livre 80
+    porta_livre 443
+    (
+        umask 077
+        cat >.env <<FIM
+# Criado por instalar/servidor.sh. Mais opções: .env.example
+COMPOSE_PROFILES=https
+PAUTA_DOMINIO=$DOMINIO
+PAUTA_URL_PUBLICA=https://$DOMINIO
+PAUTA_ESCRITORIO=$(entre_aspas "$ESCRITORIO")
+FIM
+    )
+}
+
+esperar_servidor() {
+    for _ in $(seq 1 60); do
+        docker compose exec -T pauta true 2>/dev/null &&
+            [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q pauta)")" = healthy ] && return
+        sleep 2
+    done
+    docker compose logs --tail 30 pauta >&2
+    parar "O Pauta não subiu. As linhas acima dizem por quê."
+}
+
+# ---------------------------------------------------------------- começo
+
+[ "$(df -Pk "$PASTA" | awk 'NR==2 {print $4}')" -gt 3000000 ] || parar "Preciso de pelo menos 3 GB livres em disco."
+instalar_docker
+
+if [ -f .env ]; then
+    passo "O Pauta já está configurado aqui: vou atualizar"
+    if [ -n "$(docker compose ps -q --status running pauta 2>/dev/null)" ]; then
+        docker compose exec -T pauta pauta copiar || parar "A cópia de segurança falhou. Não atualizei nada."
+    fi
+else
+    configurar
+fi
+
+passo "Montando e ligando (a primeira vez leva alguns minutos)"
+docker compose up -d --build --remove-orphans
+esperar_servidor
+
+if ! grep -q ' socio ' <<<"$(docker compose exec -T pauta pauta equipe)"; then
+    perguntar SOCIO "Nome completo do primeiro sócio:"
+    passo "Primeiro sócio"
+    docker compose exec -T pauta pauta comecar --nome "$SOCIO"
+fi
+
+passo "Conferindo"
+docker compose exec -T pauta pauta copiar || true # se falhar, aparece na conferência
+FIM="Quase pronto. Resolva o que está marcado com FALTA e confira de novo."
+for tentativa in 1 2 3 4 5 6; do
+    resultado="$(docker compose exec -T pauta pauta conferir)" && FIM="Pronto." && break
+    [ "$tentativa" != 1 ] || echo "Esperando o certificado HTTPS, até um minuto..."
+    [ "$tentativa" = 6 ] || sleep 10
+done
+printf '\n%s\n' "$resultado"
+
+cat <<FIM
+
+$FIM Guarde estes comandos (rode dentro de $PASTA):
+  docker compose exec pauta pauta conferir                    o que falta
+  docker compose exec pauta pauta convite --pessoa "Nome"     convite novo
+  docker compose logs --tail 50                               o que aconteceu
+  bash instalar/servidor.sh                                   atualizar
+
+Falta levar as cópias para fora deste servidor: docs/piloto.md
+FIM

@@ -1,0 +1,88 @@
+# Instala o Pauta do zero, como faria um escritório: servidor (Docker + HTTPS), Linux e Windows.
+name: instalacao
+
+on:
+  push:
+    paths:
+      - "instalar/**"
+      - "tests/instalacao/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "compose.yaml"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/instalacao.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck instalar/*.sh
+      # pauta.localhost: o Caddy faz o próprio certificado, sem depender de domínio
+      - run: sudo bash instalar/servidor.sh --dominio pauta.localhost --escritorio "Silva & Ávila" --socio "Ana Conceição"
+      - name: Responde com HTTPS, pede login à IA e fez a cópia
+        run: |
+          sudo docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt raiz.crt
+          sudo chmod a+r raiz.crt
+          pedir() { curl -sS --cacert raiz.crt --resolve pauta.localhost:443:127.0.0.1 "$@"; }
+          pedir -f https://pauta.localhost/saude
+          [ "$(pedir -o /dev/null -w '%{http_code}' -X POST https://pauta.localhost/mcp)" = 401 ]
+          sudo docker compose exec -T pauta pauta copiar
+      - if: failure()
+        run: sudo docker compose logs --tail 50
+
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instala, liga, desliga e atualiza
+        run: |
+          bash instalar/local.sh --escritorio "Silva & Ávila" --socio "Ana Conceição"
+          ~/pauta/pauta servir --tudo &
+          for _ in $(seq 1 20); do curl -fs localhost:8000/saude && break; sleep 1; done
+          curl -fsS localhost:8000/saude
+          ~/pauta/pauta conferir
+          kill %1; wait || true
+          bash instalar/local.sh </dev/null
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensaio no Windows PowerShell 5.1, com um WSL de mentira
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\instalacao\ensaio_windows.ps1
+
+  # o caminho inteiro num Windows de verdade: WSL, instalação, atalhos, servidor no ar e atualização
+  wsl:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ubuntu com um usuário comum, como o que a pessoa cria no primeiro uso
+        shell: powershell
+        run: |
+          $env:WSL_UTF8 = '1'
+          wsl.exe --install -d Ubuntu-24.04 --no-launch
+          wsl.exe -d Ubuntu-24.04 -u root --exec /usr/sbin/useradd -m -s /bin/bash maria
+          wsl.exe --manage Ubuntu-24.04 --set-default-user maria
+          wsl.exe -d Ubuntu-24.04 --exec id -un
+      - name: Instala e liga
+        shell: pwsh  # só para o acento chegar inteiro; quem instala é o PowerShell 5.1, abaixo
+        run: |
+          Copy-Item -Recurse . "$env:USERPROFILE\Meus & Documentos"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Meus & Documentos\instalar\windows.ps1" -Escritorio 'Silva & Ávila' -Socio 'Ana Conceição'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Invoke-RestMethod http://localhost:8000/saude
+          wsl.exe -d Ubuntu-24.04 --exec bash -c 'grep -F "Silva & Ávila" ~/pauta/.env && ~/pauta/pauta equipe | grep "Ana Conceição"'
+          if ($LASTEXITCODE -ne 0) { throw 'o nome chegou estragado' }
+          Get-ChildItem "$env:USERPROFILE\Pauta-copias", ([Environment]::GetFolderPath('Startup'))
+          if (-not (Test-Path "$env:USERPROFILE\Pauta-copias\pauta-*.db.gz")) { throw 'sem cópia de segurança no Windows' }

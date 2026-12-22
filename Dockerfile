@@ -1,18 +1,21 @@
-FROM python:3.13-slim
-
-COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PAUTA_BANCO=/dados/pauta.db PATH=/app/.venv/bin:$PATH
-
+FROM python:3.13-slim AS montagem
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+RUN pip install --no-cache-dir "uv>=0.11,<0.12"
 WORKDIR /app
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY src ./src
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-editable
 
-RUN useradd --create-home pauta && mkdir -p /dados /copias && chown pauta /dados /copias
-USER pauta
+FROM python:3.13-slim
+# FORWARDED_ALLOW_IPS: o HTTPS termina no Caddy ou no provedor, em outro endereço
+ENV PAUTA_BANCO=/dados/pauta.db PYTHONUNBUFFERED=1 FORWARDED_ALLOW_IPS=*
+RUN useradd --create-home pauta && mkdir -p /dados /copias && chown pauta: /dados /copias
+COPY --from=montagem /app/.venv /app/.venv
+COPY --chmod=755 instalar/pauta-no-conteiner.sh /usr/local/bin/pauta
+WORKDIR /dados
 VOLUME ["/dados"]
 EXPOSE 8000
 
-HEALTHCHECK CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/saude')"
-CMD ["/app/.venv/bin/uvicorn", "pauta.main:app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK --start-period=30s CMD ["/app/.venv/bin/python", "-c", "import os, urllib.request as u; u.urlopen(f\"http://127.0.0.1:{os.environ.get('PORT') or 8000}/saude\")"]
+CMD ["pauta", "servir", "--host", "0.0.0.0"]

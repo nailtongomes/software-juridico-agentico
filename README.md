@@ -9,6 +9,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
+- **Instalar**: [docs/instalacao.md](docs/instalacao.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 
@@ -145,22 +146,19 @@ uv run pauta token revogar --prefixo pauta_AbCdEf
 Papéis: `socio`, `advogado`, `controladoria`, `secretaria`, `estagiario`, `agente`. Um token
 com `--escopo leitura` só consulta.
 
-## Na VPS
+## Instalar
 
-```bash
-cp .env.example .env
-```
+Passo a passo, custos e como escolher: **[docs/instalacao.md](docs/instalacao.md)**.
 
-```bash
-docker compose up -d --build
-```
+| Onde | Como |
+|---|---|
+| VPS com Ubuntu ou Debian | `sudo bash instalar/servidor.sh` |
+| Sliplane e outros contêineres | `Dockerfile`, volume em `/dados` e `PAUTA_ROTINAS=1` |
+| Windows (WSL) | dois cliques em `instalar/windows.cmd` |
+| Linux, sem Docker | `bash instalar/local.sh` |
+| Demonstração grátis | `render.yaml` no Render, com dados inventados |
 
-```bash
-docker compose exec pauta pauta pessoa criar --nome "Ana Lima" --papel socio
-```
-
-Exponha a porta 8000 só por HTTPS (Caddy ou Cloudflare Tunnel). O banco fica no volume `dados`, e a
-cópia diária, no volume `copias`. Levar as cópias para fora do servidor, ensaiar a volta e exportar tudo:
+`pauta conferir` mostra o que falta. Levar as cópias para fora do servidor, ensaiar a volta e exportar tudo:
 [docs/piloto.md](docs/piloto.md).
 
 ## Testes

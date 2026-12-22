@@ -1,0 +1,9 @@
+# só entra na imagem o que ela usa; dados de clientes nunca
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+!instalar/pauta-no-conteiner.sh
+**/__pycache__
