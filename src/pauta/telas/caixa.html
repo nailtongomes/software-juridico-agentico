@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block titulo %}Para você · {{ escritorio }}{% endblock %}
+{% macro quando(x) %}<span class="quando {{ 'atrasado' if x.atrasado else 'para-hoje' if x.para_hoje }}">{{ x.quando }}</span>{% endmacro %}
+{% macro nota(p) %}
+<dl class="nota">
+  <dt>Como está</dt><dd>{{ p.quadro }}</dd>
+  <dt>O que falta</dt><dd>{{ p.pendencias }}</dd>
+  <dt>Riscos</dt><dd>{{ p.riscos }}</dd>
+  <dt>O que fazer primeiro</dt><dd>{{ p.proximos_passos }}</dd>
+</dl>
+{% endmacro %}
+{% macro tarefa(t) %}
+<article class="item" data-id="{{ t.id }}">
+  <div class="linha"><span>{{ t.frase or 'Tarefa' }}</span>{{ quando(t) }}</div>
+  <h3>{{ t.titulo }}</h3>
+  {% if t.caso %}<p class="meta">{{ t.caso }}</p>{% endif %}
+  {% if pode %}<div class="escolhas"><button class="botao forte" data-acao="feito">Já fiz</button></div>{% endif %}
+</article>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>Olá, {{ d.eu.nome.split()[0] }}</h1>
+  <div class="sub">{{ dia }} · {{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{{ resumo }}</p>
+
+  {% for a in d.alertas %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
+
+  {% if esperando %}
+  <section>
+    <h2>Esperando você</h2>
+    {% for p in d.passagens_para_confirmar %}
+    <article class="item" data-id="{{ p.id }}" data-para="{{ p.para.split()[0] }}">
+      <div class="linha"><span>Falta o seu ok</span></div>
+      <h3>Passar “{{ p.item.titulo }}” para {{ p.para }}</h3>
+      {{ nota(p) }}
+      {% if pode %}<div class="escolhas">
+        <button class="botao forte" data-acao="confirmar">Está certo, passar para {{ p.para.split()[0] }}</button>
+        <button class="botao" data-acao="cancelar">Não passar</button>
+      </div>{% endif %}
+    </article>
+    {% endfor %}
+    {% for p in d.pedidos_para_mim %}
+    <article class="item" data-id="{{ p.id }}" data-de="{{ p.de.split()[0] }}">
+      <div class="linha"><span>{{ p.de.split()[0] }} pediu</span>{{ quando(p) }}</div>
+      <h3>{{ p.titulo }}</h3>
+      {% if p.detalhes %}<p>{{ p.detalhes }}</p>{% endif %}
+      {% if p.caso %}<p class="meta">{{ p.caso }}</p>{% endif %}
+      {% if p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
+      {% if pode %}
+      <div class="escolhas">
+        <button class="botao forte" data-acao="abrir" data-situacao="atendido">Já fiz</button>
+        {% if p.situacao != 'aceito' %}<button class="botao" data-acao="aceito">Vou fazer</button>{% endif %}
+        <button class="botao" data-acao="abrir" data-situacao="recusado">Não posso</button>
+      </div>
+      <form hidden>
+        <label>O que você quer responder?<textarea rows="3" maxlength="2000"></textarea></label>
+        <div class="escolhas">
+          <button class="botao forte" type="submit">Enviar para {{ p.de.split()[0] }}</button>
+          <button class="botao" type="button" data-acao="voltar">Voltar</button>
+        </div>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+    {% for t in tarefas_agora %}{{ tarefa(t) }}{% endfor %}
+  </section>
+  {% endif %}
+
+  {% if d.meus_prazos %}
+  <section>
+    <h2>Seus prazos</h2>
+    <ul class="lista-simples">
+      {% for p in d.meus_prazos %}
+      <li><b>{{ p.titulo|replace('Prazo: ', '') }}</b>{{ quando(p) }}
+        {% if p.interna %}<small>Deixar pronto: {{ p.interna_quando }}</small>{% endif %}
+        {% if p.caso %}<small>{{ p.caso }}</small>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if d.novidades %}
+  <section>
+    <h2>Novidades</h2>
+    <ul class="lista-simples">
+      {% for n in d.novidades %}
+      <li><small>{{ n.frase }}</small><b>{{ n.titulo|replace('Passagem: ', '') }}</b>
+        {% if n.detalhe %}<small>{{ n.detalhe }}</small>{% endif %}
+        {% if n.motivo == 'passagem' %}<details open><summary>Nota de passagem</summary>{{ nota(n.campos) }}</details>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <button class="botao" data-acao="visto" data-ate="{{ d.novidades[0].aviso }}">Ok, já vi tudo</button>
+  </section>
+  {% endif %}
+
+  {% if d.pedidos_que_fiz %}
+  <section>
+    <h2>Você espera resposta</h2>
+    <ul class="lista-simples">
+      {% for p in d.pedidos_que_fiz %}
+      <li><small>{{ p.para }}{% if p.situacao == 'aceito' %} avisou que vai fazer{% endif %}</small><b>{{ p.titulo }}</b>{{ quando(p) }}
+        <button class="botao menor" data-acao="copiar" data-texto="Oi, {{ p.para.split()[0] }}! Conseguiu ver o que pedi? {{ p.titulo }}{% if p.caso %} ({{ p.caso }}){% endif %}. Obrigado!">Copiar lembrete para o WhatsApp</button></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% for c in d.cobrindo %}
+  <section>
+    <h2>Você cobre {{ c.pessoa }} · {{ c.periodo }}</h2>
+    <ul class="lista-simples">
+      {% for i in c.itens %}<li><b>{{ i.titulo }}</b>{{ quando(i) }}{% if i.caso %}<small>{{ i.caso }}</small>{% endif %}</li>
+      {% else %}<li>Nada marcado no período.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+
+  {% if tarefas_depois %}
+  <details class="depois"><summary>Tarefas para depois ({{ tarefas_depois|length }})</summary>
+    {% for t in tarefas_depois %}{{ tarefa(t) }}{% endfor %}
+  </details>
+  {% endif %}
+  <p class="pe">Este link é só seu. Não encaminhe.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/caixa.js"></script>
+{% endblock %}

@@ -35,7 +35,7 @@ a { color: var(--marca); }
 .chip-dia.sel { background: var(--marca); color: #fff; border-color: var(--marca); }
 .chip-dia .qtd { position: absolute; top: -5px; right: -5px; background: var(--alerta); color: #fff;
   border-radius: 999px; font-size: 10px; padding: 1px 5px; }
-.chip-dia .alvo { position: absolute; inset: 0; opacity: 0; }
+.chip-dia .alvo { position: absolute; inset: 0; opacity: 0; overflow: hidden; }
 .chip-dia.receber { outline: 3px dashed var(--marca); }
 .dias { padding: 0 12px 90px; }
 .dia { margin: 8px 0 18px; }
@@ -64,6 +64,7 @@ a { color: var(--marca); }
 .cartao .av { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--marca-clara);
   color: var(--marca); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .cartao.travado { opacity: .7; }
+.cartao.sortable-drag { opacity: .75 !important; }
 .cartao.fantasma { opacity: .35; }
 .cartao.arrastando { box-shadow: 0 10px 24px rgba(0,0,0,.18); transform: rotate(1deg); }
 .tipo-audiencia { background: var(--audiencia); } .tipo-reuniao { background: var(--reuniao); }
@@ -78,6 +79,7 @@ a { color: var(--marca); }
 .folha.aberta { transform: none; } .fundo-folha.aberto { display: block; }
 .folha h3 { margin: 0 0 2px; font-size: 17px; } .folha .meta { color: var(--suave); font-size: 13px; }
 .folha .acoes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; }
+button { font-family: inherit; }
 .botao { display: block; width: 100%; text-align: left; font-size: 15px; padding: 12px 14px;
   border-radius: 12px; border: 1px solid var(--linha); background: #fff; color: var(--tinta); }
 .botao.primario { background: var(--marca); border-color: var(--marca); color: #fff; text-align: center; }
@@ -102,3 +104,44 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
   justify-content: space-between; gap: 8px; }
 .pe { color: var(--suave); font-size: 12px; text-align: center; margin-top: 18px; }
 .ok { font-size: 44px; text-align: center; }
+/* abas */
+.abas { display: flex; gap: 6px; margin-top: 12px; }
+.abas a { flex: 1; text-align: center; padding: 10px; border-radius: 12px; color: #fff; font-size: 16px;
+  text-decoration: none; background: rgba(255,255,255,.14); }
+.abas a.ativo { background: #fff; color: var(--marca); font-weight: 650; }
+/* para você */
+.caixa-entrada { max-width: 620px; margin: 0 auto; padding: 4px 16px 90px; font-size: 17px; }
+.caixa-entrada .resumo { font-size: 20px; font-weight: 650; margin: 16px 0 12px; }
+.caixa-entrada h2 { font-size: 17px; margin: 26px 0 10px; }
+.caixa-entrada h3 { font-size: 18px; line-height: 1.3; margin: 4px 0; }
+.caixa-entrada p { margin: 6px 0; } .caixa-entrada .meta { color: var(--suave); font-size: 15px; }
+.item { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio);
+  padding: 14px; margin-bottom: 12px; }
+.item .linha { display: flex; justify-content: space-between; gap: 8px; color: var(--suave); font-size: 15px; }
+.quando { font-weight: 650; font-size: 15px; color: var(--suave); }
+.quando.para-hoje { color: #8a5a12; } .quando.atrasado { color: var(--alerta); }
+.escolhas { display: grid; gap: 8px; margin-top: 12px; }
+.escolhas .botao, .caixa-entrada section > .botao { text-align: center; font-size: 17px; min-height: 50px; }
+.botao.forte { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 650; }
+.botao.menor { font-size: 15px; padding: 10px; text-align: center; margin-top: 8px; }
+.botao:disabled { opacity: .5; }
+.item textarea { margin-top: 6px; }
+.atencao { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+.lista-simples { list-style: none; margin: 0 0 10px; padding: 0; background: var(--cartao);
+  border: 1px solid var(--linha); border-radius: var(--raio); }
+.lista-simples li { padding: 12px 14px; border-bottom: 1px solid var(--linha); }
+.lista-simples li:last-child { border-bottom: 0; }
+.lista-simples b, .lista-simples small, .lista-simples .quando { display: block; }
+.lista-simples small { color: var(--suave); font-size: 15px; }
+.nota { margin: 10px 0 0; font-size: 16px; } .nota dt { color: var(--suave); font-size: 14px; }
+.nota dd { margin: 0 0 8px; }
+summary { padding: 10px 0; color: var(--marca); font-weight: 600; cursor: pointer; }
+.aviso { align-items: center; justify-content: space-between; gap: 12px; }
+.aviso button { flex: none; font: inherit; font-weight: 650; min-height: 44px; padding: 8px 16px;
+  border: 0; border-radius: 10px; background: #fff; color: var(--tinta); }
+/* agenda: o que dá para mudar diz isso */
+.cartao .mudar { flex: none; align-self: center; font: inherit; font-size: 14px; font-weight: 600; min-height: 44px;
+  padding: 8px 12px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; color: var(--marca); }
+.ausente { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: #ebe9e2; margin-bottom: 6px; }
+.ausente.descoberta { background: #fbeee9; color: var(--alerta); }
+.folha .rotulo-hora { margin: 6px 0 0; font-weight: 500; color: var(--suave); }

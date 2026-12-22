@@ -22,6 +22,10 @@
       "x-ref": "pessoa",
       "description": "quem recebe"
     },
+    "quadro": {
+      "type": "string",
+      "description": "como está hoje, em poucas linhas"
+    },
     "pendencias": {
       "type": "string",
       "description": "o que está pendente"
@@ -29,6 +33,10 @@
     "riscos": {
       "type": "string",
       "description": "riscos conhecidos"
+    },
+    "proximos_passos": {
+      "type": "string",
+      "description": "o que fazer primeiro"
     },
     "situacao": {
       "type": "string",
@@ -51,5 +59,6 @@
       "ferramenta": "passar",
       "regra": "R-88"
     }
-  }
+  },
+  "x-ferramenta": "passar"
 }

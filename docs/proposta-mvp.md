@@ -148,8 +148,8 @@ As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com o
 | Grupo | Ferramentas |
 |---|---|
 | Começo | `onde_estamos` (quem sou, minha caixa, o que mudou) |
-| Conhecimento | `buscar`, `ler`, `contexto`, `registrar`, `atualizar`, `vincular`, `linha_do_tempo` |
-| Conexão | `caixa`, `pedir`, `responder_pedido`, `passar`, `quem_sabe`, `ausencia` |
+| Conhecimento | `buscar`, `ler`, `contexto_do_caso`, `registrar`, `atualizar`, `vincular`, `linha_do_tempo` |
+| Conexão | `marcar_visto`, `responder_pedido`, `passar`, `quem_sabe` (a caixa vem no `onde_estamos`; pedido e ausência entram por `registrar`) |
 | Trabalho | `prazos`, `conferir_prazo`, `cumprir_prazo`, `agenda`, `revisar`, `publicacoes` |
 | Visão | `painel`, `gerar_view` |
 | Evolução | `propor_extensao`, `ensaiar`, `ativar_para_mim`, `promover`, `reverter` ([extensibilidade](extensibilidade.md)) |

@@ -16,10 +16,11 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 
-from pauta import agenda, documentos, views
+from pauta import agenda, conexao, documentos, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta
+from pauta.relogio import DIAS, dizer_dia, hoje
 
 telas = Environment(
     loader=PackageLoader("pauta", "telas"),
@@ -51,6 +52,7 @@ def renderizar_agenda(
     estatico: str = "/estatico",
     demo: bool = False,
     links: dict[str, str] | None = None,
+    abas: dict[str, str] | None = None,
 ) -> str:
     semana = inicio or agenda.inicio_da_semana().isoformat()  # a view mostra seg–dom
     dados = agenda.listar(banco, ator, pessoa=pessoa, inicio=semana, dias=7)
@@ -92,6 +94,62 @@ def renderizar_agenda(
         estatico=estatico,
         demo=demo,
         pode_mover=ator.escopo == "total",
+        abas=abas,
+        aba="agenda",
+    )
+
+
+def _detalhe(n: dict[str, Any]) -> str:
+    """O que a pessoa precisa saber da novidade sem abrir mais nada."""
+    c = n["campos"]
+    if n["trecho"]:
+        return f"“{n['trecho']}”"
+    if n["tipo"] == "compromisso":
+        return f"{dizer_dia(c['quando'])}, às {c['quando'][11:16]}"
+    if n["tipo"] == "pedido":
+        return c.get("resposta", "")
+    if n["tipo"] == "ausencia":
+        return f"De {dizer_dia(c['inicio'])} até {dizer_dia(c['fim'])}"
+    data = c.get("data_fatal") or c.get("ate_quando")
+    return dizer_dia(data) if data else ""
+
+
+def renderizar_caixa(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    d = conexao.onde_estamos(banco, ator)
+    agora = [t for t in d["minhas_tarefas"] if t["para_hoje"]]
+    depois = [t for t in d["minhas_tarefas"] if not t["para_hoje"]]
+    for n in d["novidades"]:
+        n["detalhe"] = _detalhe(n)
+    for p in d["meus_prazos"]:
+        p["interna_quando"] = dizer_dia(p["interna"])
+    esperando = len(d["passagens_para_confirmar"]) + len(d["pedidos_para_mim"]) + len(agora)
+    resumo = {
+        0: "Nada esperando por você agora.",
+        1: "Uma coisa espera por você.",
+    }.get(esperando, f"{esperando} coisas esperam por você.")
+    h = hoje()
+    return telas.get_template("caixa.html").render(
+        d=d,
+        esperando=esperando,
+        resumo=resumo,
+        tarefas_agora=agora,
+        tarefas_depois=depois,
+        dia=f"{DIAS[h.weekday()]}, {h.day} {MESES[h.month - 1]}",
+        escritorio=escritorio,
+        base_acoes=base,
+        abas=abas,
+        aba="caixa",
+        estatico=estatico,
+        demo=demo,
+        pode=ator.escopo == "total",
     )
 
 
@@ -139,12 +197,37 @@ class Mover(BaseModel):
     dono: str | None = None
 
 
+class Resposta(BaseModel):
+    id: str
+    situacao: str
+    resposta: str | None = None
+
+
+class Conclusao(BaseModel):
+    id: str
+    feito: bool = True
+
+
+class Decisao(BaseModel):
+    id: str
+    confirmar: bool
+
+
+class Visto(BaseModel):
+    ate: int
+
+
 class Reorganizar(BaseModel):
     data: str
     ordem: list[str]
 
 
+DA_AGENDA = ("agenda", "caixa")  # o link pessoal também abre a agenda; o de agenda, só ela
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
+
+
+def _abas(token: str) -> dict[str, str]:
+    return {"caixa": f"/v/{token}/caixa", "agenda": f"/v/{token}"}
 
 
 def rotas_web(cfg: Config) -> APIRouter:
@@ -159,7 +242,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         request: Request, token: str, pessoa: str | None = None, inicio: str | None = None
     ) -> HTMLResponse:
         try:
-            ator, params = views.abrir(banco(request), token, "agenda")
+            ator, params = views.abrir(banco(request), token, *DA_AGENDA)
             html = renderizar_agenda(
                 banco(request),
                 ator,
@@ -167,19 +250,54 @@ def rotas_web(cfg: Config) -> APIRouter:
                 base=f"/v/{token}",
                 pessoa=pessoa or params.get("pessoa"),
                 inicio=inicio,
+                abas=_abas(token) if params["_modelo"] == "caixa" else None,
             )
         except ErroPauta as erro:
             return _erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
+    @r.get("/v/{token}/caixa", response_class=HTMLResponse)
+    def ver_caixa(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "caixa")
+            html = renderizar_caixa(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/responder")
+    def responder(request: Request, token: str, corpo: Resposta) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        return conexao.responder_pedido(
+            banco(request), ator, corpo.id, corpo.situacao, corpo.resposta
+        )
+
+    @r.post("/v/{token}/tarefa")
+    def tarefa(request: Request, token: str, corpo: Conclusao) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        return conexao.concluir_tarefa(banco(request), ator, corpo.id, corpo.feito)
+
+    @r.post("/v/{token}/passagem")
+    def passagem(request: Request, token: str, corpo: Decisao) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        acao = "confirmar" if corpo.confirmar else "cancelar"
+        return conexao.passar(banco(request), ator, **{acao: corpo.id})
+
+    @r.post("/v/{token}/visto")
+    def visto(request: Request, token: str, corpo: Visto) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "caixa")
+        return conexao.marcar_visto(banco(request), ator, corpo.ate)
+
     @r.post("/v/{token}/mover")
     def mover(request: Request, token: str, corpo: Mover) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "agenda")
+        ator, _ = views.abrir(banco(request), token, *DA_AGENDA)
         return agenda.mover(banco(request), ator, corpo.id, quando=corpo.quando, dono=corpo.dono)
 
     @r.post("/v/{token}/reorganizar")
     def reorganizar(request: Request, token: str, corpo: Reorganizar) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "agenda")
+        ator, _ = views.abrir(banco(request), token, *DA_AGENDA)
         return agenda.reorganizar(banco(request), ator, corpo.data, corpo.ordem)
 
     @r.get("/enviar/{token}", response_class=HTMLResponse)

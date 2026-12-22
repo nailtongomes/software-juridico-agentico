@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from pauta import caderno, markdown, pessoas
+from pauta import caderno, conexao, markdown, pessoas
 from pauta.acesso import Ator
 
 
@@ -53,7 +53,7 @@ rotas = APIRouter(prefix="/v1")
 
 @rotas.get("/eu")
 def eu(banco: Banco, quem: Quem) -> dict[str, Any]:
-    return caderno.onde_estamos(banco, quem)
+    return conexao.onde_estamos(banco, quem)
 
 
 @rotas.get("/equipe")
@@ -92,7 +92,7 @@ def ler(banco: Banco, quem: Quem, nota_id: str, formato: str = "json") -> Any:
 
 @rotas.post("/notas", status_code=201)
 def registrar(banco: Banco, quem: Quem, nova: NovaNota) -> dict[str, Any]:
-    return caderno.registrar(banco, quem, **nova.model_dump())
+    return conexao.registrar(banco, quem, **nova.model_dump())
 
 
 @rotas.patch("/notas/{nota_id}")

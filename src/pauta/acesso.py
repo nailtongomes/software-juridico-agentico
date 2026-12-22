@@ -19,7 +19,18 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     "socio": TODOS,
     "advogado": TODOS,
     "controladoria": frozenset(
-        {"publicacao", "prazo", "compromisso", "tarefa", "processo", "nota", "comentario", "pedido"}
+        {
+            "publicacao",
+            "prazo",
+            "compromisso",
+            "tarefa",
+            "processo",
+            "nota",
+            "comentario",
+            "pedido",
+            "passagem",
+            "ausencia",
+        }
     ),
     "secretaria": frozenset(
         {
@@ -33,9 +44,13 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "comentario",
             "pedido",
             "documento",
+            "passagem",
+            "ausencia",
         }
     ),
-    "estagiario": frozenset({"tarefa", "nota", "comentario", "conhecimento", "pedido"}),
+    "estagiario": frozenset(
+        {"tarefa", "nota", "comentario", "conhecimento", "pedido", "passagem", "ausencia"}
+    ),
     "agente": frozenset({"nota", "conhecimento", "tarefa", "comentario"}),
 }
 
@@ -104,8 +119,13 @@ def clausula_visivel(ator: Ator, a: str = "n") -> tuple[str, dict[str, str]]:
         regra_caso = f"({a}.caso_id IS NULL OR {_CASO_NAO_SIGILOSO.format(a=a)})"
     elif ator.papel == "estagiario":
         sem_caso = ", ".join(f"'{t}'" for t in SEM_CASO_ESTAGIARIO)
+        # sem caso, vê também o que é dirigido a ele: tarefa, pedido, compromisso
+        para_mim = ", ".join(
+            f"json_extract({a}.campos_json, '$.{c}')" for c in ("quem", "para", "dono")
+        )
         regra_caso = (
-            f"(({a}.caso_id IS NULL AND {a}.tipo IN ({sem_caso})) OR {_CASO_MEU.format(a=a)})"
+            f"(({a}.caso_id IS NULL AND ({a}.tipo IN ({sem_caso}) OR :eu IN ({para_mim}))) "
+            f"OR {_CASO_MEU.format(a=a)})"
         )
     else:
         regra_caso = f"({a}.caso_id IS NULL OR {_CASO_ABERTO_A_MIM.format(a=a)})"

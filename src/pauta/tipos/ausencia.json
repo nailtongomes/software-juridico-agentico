@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ausencia",
+  "description": "Período em que alguém estará fora e quem cobre (R-89). Não registre motivo de saúde.",
+  "x-prefixo": "aus",
+  "x-titulo": "Ausência: {pessoa}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "pessoa": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem estará fora"
+    },
+    "inicio": {
+      "type": "string",
+      "format": "date",
+      "description": "primeiro dia fora"
+    },
+    "fim": {
+      "type": "string",
+      "format": "date",
+      "description": "último dia fora"
+    },
+    "cobre": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem cobre no período"
+    },
+    "motivo": {
+      "type": "string",
+      "enum": [
+        "ferias",
+        "licenca",
+        "viagem",
+        "outro"
+      ],
+      "description": "motivo geral"
+    }
+  },
+  "required": [
+    "pessoa",
+    "inicio",
+    "fim"
+  ]
+}

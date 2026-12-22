@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, pessoas
+from pauta import conexao, pessoas
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -46,7 +46,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     h = hoje()
 
     def reg(quem: Ator, tipo: str, campos: dict[str, Any], **kw: Any) -> dict[str, Any]:
-        return caderno.registrar(banco, quem, tipo, campos, **kw)
+        return conexao.registrar(banco, quem, tipo, campos=campos, **kw)
 
     def em(d: date, hora: str) -> str:
         return f"{d.isoformat()}T{hora}"
@@ -268,7 +268,71 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             campos["caso"] = caso["id"]
         reg(quem, "compromisso", campos)
 
+    # ---- conexão: o que já foi visto sai da caixa; o resto é o dia de hoje
+    for pessoa in gente.values():
+        conexao.marcar_visto(banco, pessoa)
+    dia = h.isoformat()
+    reg(
+        carla,
+        "pedido",
+        {
+            "o_que": "Revisar a minuta das horas extras",
+            "para": bruno.pessoa_id,
+            "ate_quando": dia,
+            "caso": trab["id"],
+        },
+        corpo_md="Só a parte do intervalo. São duas páginas.",
+    )
+    reg(
+        bruno,
+        "pedido",
+        {
+            "o_que": "Conseguir a matrícula atualizada do imóvel",
+            "para": eva.pessoa_id,
+            "ate_quando": _dia_util(h, -1).isoformat(),
+            "caso": obra["id"],
+        },
+    )
+    reg(
+        dora,
+        "tarefa",
+        {
+            "o_que": "Confirmar o assistente técnico",
+            "quem": bruno.pessoa_id,
+            "ate_quando": dia,
+            "caso": fies["id"],
+        },
+    )
+    reg(
+        ana,
+        "comentario",
+        {"sobre": obra["id"]},
+        corpo_md="@Bruno Costa, a construtora aceita conversar sobre acordo.",
+    )
+    reg(
+        carla,
+        "ausencia",
+        {
+            "pessoa": carla.pessoa_id,
+            "inicio": _dia_util(h, 1).isoformat(),
+            "fim": _dia_util(h, 3).isoformat(),
+            "cobre": bruno.pessoa_id,
+            "motivo": "viagem",
+        },
+    )
+    passagem = conexao.passar(
+        banco,
+        bruno,
+        fies["id"],
+        "Carla",
+        quadro="Perícia contábil marcada. O agravo está no TRF5, sem efeito suspensivo.",
+        pendencias="Quesitos e nome do assistente técnico.",
+        riscos="O prazo dos quesitos é curto.",
+        proximos_passos="Ligar para o perito e fechar os quesitos com o João.",
+    )
+
     return {
+        "passagem": passagem,
         "clientes": {"joao": joao, "maria": maria, "construtora": constr, "pedro": pedro},
         "casos": {"fies": fies, "trabalhista": trab, "obra": obra, "inventario": sigilo},
     }

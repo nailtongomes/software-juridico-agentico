@@ -92,3 +92,28 @@ modificada como serviço precisa abrir as modificações. Isso protege o modelo 
 suporte sem impedir o uso comercial. As telas e o `/llms.txt` apontam para o código-fonte
 (§13). Extensões que falam só por API ou MCP são programas separados (R-90, R-91) e escolhem a
 própria licença.
+
+## Semana 3
+
+**D-20 · A caixa de entrada mora no `onde_estamos`.** Não há ferramentas `caixa`, `pedir` nem
+`ausencia`. Pedido e ausência são tipos de nota, criados por `registrar`. O feed do escritório é a
+`linha_do_tempo` sem id. A semana 3 acrescentou só quatro ferramentas: `marcar_visto`,
+`responder_pedido`, `passar` e `quem_sabe`.
+
+**D-21 · Respostas do MCP sem cópia e com teto.** As ferramentas usam `output_schema=None`: as de
+texto não repetem mais o conteúdo em `structured_content`, o que corta cerca de metade de cada
+resposta de leitura. A lista de ferramentas entra em toda conversa, por isso um teste falha se ela
+passar de 12 mil caracteres.
+
+**D-22 · Novidades numa tabela própria.** `aviso` guarda pessoa, motivo, nota e autor, gravada na
+mesma transação da mudança. Um índice único parcial (só não vistas) junta repetições. A
+visibilidade é conferida ao gravar e de novo ao ler, porque o acesso pode mudar no meio.
+
+**D-23 · Campo protegido diz qual ferramenta usar.** `x-ferramenta` no tipo faz `registrar` e
+`atualizar` recusarem a passagem e apontarem `passar`. A IA corrige sozinha, sem regra no prompt.
+
+**D-24 · Desfazer é uma nova mudança.** O servidor devolve como estava (`antes`) e a tela repete a
+operação no sentido contrário. As duas ficam na linha do tempo, e as permissões valem de novo.
+
+**D-25 · As fotos também testam.** `scripts/telas.py` arrasta um compromisso com eventos de toque,
+confere no banco se mudou de dia, desfaz e confere de novo. Se falhar, o workflow `telas` falha.

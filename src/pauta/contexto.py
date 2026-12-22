@@ -18,7 +18,7 @@ from pauta import db, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import nota_visivel
 from pauta.erros import Invalido
-from pauta.relogio import hoje
+from pauta.relogio import hoje, local
 
 LIMITE_ITENS = 8  # por seção: o contexto cabe em ~2 mil palavras
 ENCERRADOS_PRAZO = ("cumprido", "dispensado", "perdido")
@@ -140,6 +140,8 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         # R-97: o texto do caso é interno; da agenda, só o que envolve o cliente
         resultado["caso"]["resumo"] = ""
         resultado["caso"].pop("controlador", None)
+        for p in resultado["processos"]:
+            p.pop("proxima_revisao", None)  # data de controle do escritório
         externos = [
             x for x in resultado["proximos_compromissos"]["itens"] if x["tipo"] in TIPOS_COM_CLIENTE
         ]
@@ -172,10 +174,26 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     notas = _notas(
         con,
         ator,
-        "n.caso_id = :caso AND n.tipo IN ('nota', 'documento')",
+        "n.caso_id = :caso AND n.tipo IN ('nota', 'documento', 'comentario')",
         do_caso,
         "n.atualizada_em DESC",
     )
+    passagens = _notas(
+        con,
+        ator,
+        "n.tipo = 'passagem' AND json_extract(n.campos_json, '$.item') = :caso "
+        "AND json_extract(n.campos_json, '$.situacao') = 'confirmada'",
+        do_caso,
+        "n.atualizada_em DESC LIMIT 1",
+    )
+    if passagens:
+        x = passagens[0]
+        resultado["passagem"] = {
+            **x["campos"],
+            "de": quem.get(x["campos"]["de"]),
+            "para": quem.get(x["campos"]["para"]),
+            "quando": local(x["atualizada_em"])[:10],
+        }
     clausula, p = clausula_visivel(ator)
     conhecimento = con.execute(
         f"SELECT DISTINCT n.id, n.titulo, json_extract(n.campos_json, '$.categoria') AS cat "
@@ -275,22 +293,27 @@ def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dic
 def _eventos(
     con: sqlite3.Connection,
     ator: Ator,
-    nota_id: str,
+    nota_id: str | None,
     limite: int = 30,
     desde: str | None = None,
+    pessoa: str | None = None,
 ) -> list[dict[str, Any]]:
     clausula, p = clausula_visivel(ator)
     alvo = con.execute("SELECT tipo FROM nota WHERE id = ?", (nota_id,)).fetchone()
-    if alvo and alvo["tipo"] == "caso":
+    if nota_id is None:
+        filtro = "1"
+    elif alvo and alvo["tipo"] == "caso":
         filtro = "(n.caso_id = :alvo OR n.id = :alvo)"
     else:
         filtro = "n.id = :alvo"
     desde_sql = "AND e.quando >= :desde" if desde else ""
+    if pessoa:
+        filtro += " AND e.pessoa_id = :pessoa"
     linhas = con.execute(
         f"SELECT e.quando, e.pessoa_id, e.via, e.acao, e.depois_json, n.id, n.tipo, n.titulo "
         f"FROM evento e JOIN nota n ON n.id = e.nota_id "
         f"WHERE {filtro} AND {clausula} {desde_sql} ORDER BY e.id DESC LIMIT :limite",
-        {**p, "alvo": nota_id, "desde": desde, "limite": limite},
+        {**p, "alvo": nota_id, "desde": desde, "limite": limite, "pessoa": pessoa},
     ).fetchall()
     quem = pessoas.nomes(con)
     itens = []
@@ -299,7 +322,7 @@ def _eventos(
         o_que = sorted(depois) if x["acao"] not in ("registrou", "vinculou") else []
         itens.append(
             {
-                "quando": x["quando"],
+                "quando": local(x["quando"]),
                 "quem": quem.get(x["pessoa_id"], x["pessoa_id"] or "sistema"),
                 "via": x["via"],
                 "acao": x["acao"],
@@ -313,10 +336,17 @@ def _eventos(
 
 
 def linha_do_tempo(
-    banco: Path, ator: Ator, nota_id: str, desde: str | None = None, limite: int = 30
+    banco: Path,
+    ator: Ator,
+    nota_id: str | None = None,
+    desde: str | None = None,
+    limite: int = 30,
+    pessoa: str | None = None,
 ) -> dict[str, Any]:
-    """O que aconteceu numa nota (ou em todo o caso), de quem e por onde, mais recente primeiro."""
+    """O que aconteceu numa nota, num caso ou (sem id) no escritório, mais recente primeiro."""
+    limite = max(1, min(limite, 200))
     with db.leitura(banco) as con:
-        alvo = nota_visivel(con, ator, nota_id)
-        itens = _eventos(con, ator, nota_id, limite=max(1, min(limite, 200)), desde=desde)
-    return {"id": nota_id, "titulo": alvo["titulo"], "tipo": alvo["tipo"], "eventos": itens}
+        titulo = nota_visivel(con, ator, nota_id)["titulo"] if nota_id else "o escritório"
+        quem = pessoas.resolver(con, pessoa) if pessoa else None
+        itens = _eventos(con, ator, nota_id, limite, desde, quem)
+    return {"id": nota_id, "titulo": titulo, "eventos": itens}

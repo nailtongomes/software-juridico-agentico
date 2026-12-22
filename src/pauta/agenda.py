@@ -15,9 +15,8 @@ from pauta import caderno, db, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import AGENDA_DE_OUTROS, nota_visivel
 from pauta.erros import Invalido, SemPermissao
-from pauta.relogio import hoje
+from pauta.relogio import DIAS, hoje
 
-DIAS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 DIAS_CURTOS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
 RECEBEM_TRANSFERENCIA = ("socio", "advogado")
 ROTULO_TIPO = {
@@ -110,6 +109,13 @@ def listar(
             f"  OR json_extract(n.campos_json, '$.data_interna') BETWEEN :ini AND :fim)",
             {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
         ).fetchall()
+        filtro_fora = "AND json_extract(n.campos_json, '$.pessoa') = :dono" if dono else ""
+        fora = con.execute(
+            f"SELECT n.campos_json FROM nota n WHERE n.tipo = 'ausencia' AND {clausula} "
+            f"{filtro_fora} AND json_extract(n.campos_json, '$.inicio') <= :fim "
+            f"AND json_extract(n.campos_json, '$.fim') >= :ini",
+            {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
+        ).fetchall()
 
     grade: dict[str, dict[str, Any]] = {}
     for i in range(dias):
@@ -121,7 +127,15 @@ def listar(
             "hoje": d == hoje(),
             "compromissos": [],
             "prazos": [],
+            "ausencias": [],
         }
+    for linha in fora:
+        c = json.loads(linha["campos_json"])
+        cobre = nomes.get(c.get("cobre"))
+        texto = f"{nomes.get(c['pessoa'])} fora" + (f" · {cobre} cobre" if cobre else "")
+        for dia, celula in grade.items():
+            if c["inicio"] <= dia <= c["fim"]:
+                celula["ausencias"].append({"texto": texto, "coberta": bool(cobre)})
     for linha in comps:
         c = json.loads(linha["campos_json"])
         data, _, hora = c["quando"].partition("T")
@@ -230,9 +244,9 @@ def _mover_em(
         acao = "transferiu" if novo != campos.get("dono") else acao
     if not mudancas:
         raise Invalido("Diga o novo `quando` (AAAA-MM-DDTHH:MM) ou o novo `dono`.")
-    return caderno.aplicar_mudanca(
-        con, ator, linha, mudancas, liberar=("quando", "dono"), acao=acao
-    )
+    r = caderno.aplicar_mudanca(con, ator, linha, mudancas, liberar=("quando", "dono"), acao=acao)
+    # para a tela oferecer "Desfazer"
+    return {**r, "antes": {"id": linha["id"], "quando": campos["quando"]}}
 
 
 def mover(
@@ -266,6 +280,7 @@ def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[st
     """
     date.fromisoformat(data)
     mudados: list[dict[str, Any]] = []
+    antes: dict[str, str] = {}
     with db.transacao(banco) as con:
         horas: dict[str, str] = {}
         for cid in ordem:
@@ -273,6 +288,7 @@ def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[st
             quando = json.loads(linha["campos_json"]).get("quando", "")
             dia, _, hora = quando.partition("T")
             horas[cid] = hora[:5] or "09:00"
+            antes[cid] = quando
             if dia != data:
                 mudados.append(_mover_em(con, ator, cid, f"{data}T{horas[cid]}"))
         horarios = sorted(horas.values())
@@ -282,5 +298,6 @@ def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[st
     return {
         "data": data,
         "mudados": [m["id"] for m in mudados],
-        "mensagem": f"{len(mudados)} compromisso(s) reorganizado(s)." if mudados else "Nada mudou.",
+        "antes": [{"id": c, "quando": antes[c]} for c in dict.fromkeys(m["id"] for m in mudados)],
+        "mensagem": "Agenda reorganizada." if mudados else "Nada mudou.",
     }

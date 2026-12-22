@@ -175,14 +175,30 @@ contrária, escritório, cliente ou terceiro. "Escritório" sem tarefa ou prazo 
 **R-87 · Pedido tem resposta.** Um pedido entre colegas tem o quê, para quem, até quando e o
 caso. Ele termina como `atendido` (com resposta), `recusado` (com motivo) ou `cancelado`.
 Pedido vencido sem resposta aparece para quem pediu e no painel do sócio.
+- Só quem recebeu responde. Só quem pediu, ou um sócio, cancela.
+- `aceito` ("vou fazer") é opcional e não encerra o pedido.
+- Se quem recebe não pode ver o caso, o pedido é recusado na hora, com o motivo.
 
 **R-88 · Passagem de bastão com nota.** Transferir um caso, prazo ou tarefa para outra pessoa
 exige uma nota de passagem: situação, pendências, riscos e próximos passos. A IA pode
 rascunhar, mas quem passa confirma. A transferência só vale depois da confirmação, e quem
 recebe é avisado na caixa de entrada.
+- Passa o caso quem é responsável por ele ou um sócio. A controladoria também redistribui prazo e
+  tarefa, mas não caso.
+- Com o caso vão os prazos, as tarefas abertas e os compromissos futuros da mesma pessoa. Quem
+  recebe tem uma novidade só, com a nota inteira.
+- Um rascunho novo substitui o anterior. Enquanto é rascunho, nada muda e ninguém é avisado.
+- Em caso sigiloso, quem passou continua como participante, e quem recebe só ganha acesso na
+  confirmação. Prazo ou tarefa de caso sigiloso só vai para quem já vê o caso.
+- A nota mais recente abre o `contexto_do_caso` da equipe e nunca aparece na versão do cliente.
+- Compromisso avulso não precisa de nota: transfere-se pela agenda (R-96).
 
 **R-89 · Ausência tem cobertura.** Ausência registrada com prazos fatais ou revisões no
 período exige alguém que cubra. Sem cobertura, o sistema alerta a pessoa e a controladoria.
+- É alerta, não bloqueio: a ausência fica registrada mesmo sem cobertura.
+- Os sócios também veem o alerta. Quem cobre vê, na própria caixa, o que vence no período.
+- Se quem cobre não pode ver algum item (sigiloso), quem registrou é avisado da quantidade.
+- Cada um registra a própria ausência; sócio, controladoria e secretaria registram a de outros.
 
 ## Núcleo e extensões de serviço
 
@@ -262,3 +278,26 @@ recebe uma tarefa de conferência no mesmo dia. Limites:
 - até 15 arquivos por envio e 25 MB por arquivo;
 - só extensões de documento, imagem, áudio e vídeo;
 - o nome do arquivo é limpo antes de gravar.
+
+**R-100 · Caixa de entrada é passiva.** O que os outros fizeram e afeta a pessoa vira novidade:
+agenda, prazo, tarefa, caso, menção, cobertura, passagem e resposta a pedido. Nada é enviado por
+e-mail nem interrompe. As novidades aparecem no `onde_estamos` e na tela "Para você".
+- O que a própria pessoa faz não gera novidade.
+- Duas mudanças no mesmo compromisso são uma novidade só.
+- "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
+- Item que já passou para outra pessoa sai da lista de novidades.
+
+**R-101 · Menção avisa quem pode ver.** `@Bruno` ou `@Bruno Costa` no texto de uma nota avisa a
+pessoa e mostra o trecho. Se ela não pode ver a nota, não é avisada, e quem escreveu fica sabendo.
+Nome que serve para duas pessoas não avisa ninguém: o sistema pede o nome completo.
+
+**R-102 · Quem sabe mostra a prova.** `quem_sabe` aponta colegas pelo que já registraram ou pelos
+casos em que atuam, sempre com o motivo. Só usa notas que quem pergunta pode ver (R-95).
+
+**R-103 · Link pessoal não é link de agenda.** O link "Para você" abre a caixa e a agenda da
+pessoa e não deve ser encaminhado. O link de agenda abre só a agenda. O link de envio de
+documentos aceita até 20 envios.
+
+**R-104 · Tela fala a língua de quem usa.** Botão diz o que acontece ("Está certo, passar para
+Carla"), data aparece em palavras ("hoje", "venceu ontem") e nenhum id aparece. Mudança de horário
+e tarefa concluída podem ser desfeitas. O que não se desfaz com um toque pede confirmação.

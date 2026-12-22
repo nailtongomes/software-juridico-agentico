@@ -11,6 +11,7 @@ para o responsável (R-82).
 import hashlib
 import json
 import re
+import secrets
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -76,7 +77,7 @@ class GuardaLocal:
     def guardar(self, cliente_id: str, nome: str, conteudo: BinaryIO) -> tuple[str, int, str]:
         pasta = self.raiz / (cliente_id or "sem_cliente")
         pasta.mkdir(parents=True, exist_ok=True)
-        temporario = pasta / f".recebendo-{hashlib.sha1(nome.encode()).hexdigest()[:8]}"
+        temporario = pasta / f".recebendo-{secrets.token_hex(8)}"
         resumo = hashlib.sha256()
         tamanho = 0
         with temporario.open("wb") as saida:

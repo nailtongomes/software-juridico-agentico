@@ -1,0 +1,648 @@
+"""Conexão entre as pessoas do escritório: o que espera cada um, pedidos, passagem de bastão,
+ausências e "quem sabe".
+
+- `onde_estamos` é a caixa de entrada (IA e tela usam a mesma).
+- Pedido termina com resposta (R-87). Passagem só vale com nota completa e confirmação (R-88).
+- Ausência com trabalho no período pede cobertura (R-89).
+"""
+
+import json
+import re
+import sqlite3
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+from pauta import avisos, caderno, db, pessoas
+from pauta.acesso import Ator, clausula_visivel, exigir_escrita
+from pauta.agenda import RECEBEM_TRANSFERENCIA
+from pauta.caderno import nota_visivel
+from pauta.erros import Conflito, Invalido, SemPermissao
+from pauta.relogio import agora, dizer_dia, hoje
+
+PRAZO_ABERTO = (
+    "json_extract(n.campos_json, '$.situacao') NOT IN ('cumprido', 'dispensado', 'perdido')"
+)
+campo = "json_extract(n.campos_json, '$.{}')".format
+
+
+def _notas(
+    con: sqlite3.Connection,
+    ator: Ator,
+    onde: str,
+    params: dict[str, Any] | None = None,
+    ordem: str = "n.atualizada_em DESC",
+    limite: int = 20,
+) -> list[dict[str, Any]]:
+    clausula, p = clausula_visivel(ator)
+    linhas = con.execute(
+        f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.dono_id, n.versao, "
+        f"n.caso_id, c.titulo AS caso FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+        f"WHERE {clausula} AND {onde} ORDER BY {ordem} LIMIT {int(limite)}",
+        {**p, **(params or {})},
+    ).fetchall()
+    return [{**dict(x), "campos": json.loads(x["campos_json"])} for x in linhas]
+
+
+def _item(n: dict[str, Any], quando: str | None, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": n["id"],
+        "tipo": n["tipo"],
+        "titulo": n["titulo"],
+        "caso": n["caso"] if n["caso_id"] != n["id"] else None,
+        "data": quando,
+        "quando": dizer_dia(quando),
+        "atrasado": bool(quando and quando[:10] < hoje().isoformat()),
+        "para_hoje": bool(quando and quando[:10] <= hoje().isoformat()),
+        "situacao": n["campos"].get("situacao"),
+        **extra,
+    }
+
+
+# ---------------------------------------------------------------- caixa de entrada
+
+
+def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
+    """Primeira chamada de cada conversa: quem sou, o que espera por mim e o que há de novo."""
+    eu = ator.pessoa_id
+    dia = hoje()
+    with db.leitura(banco) as con:
+        quem = pessoas.nomes(con)
+        por_data = f"coalesce({campo('ate_quando')}, '9999')"
+        aberto = f"{campo('situacao')} IN ('aberto', 'aceito')"
+
+        pedidos_para_mim = [
+            _item(
+                n,
+                n["campos"].get("ate_quando"),
+                de=quem.get(n["dono_id"], ""),
+                detalhes=n["corpo_md"],
+            )
+            for n in _notas(
+                con, ator, f"n.tipo = 'pedido' AND {campo('para')} = :eu AND {aberto}", {}, por_data
+            )
+        ]
+        pedidos_meus = [
+            _item(
+                n,
+                n["campos"].get("ate_quando"),
+                para=quem.get(n["campos"].get("para"), ""),
+            )
+            for n in _notas(
+                con, ator, f"n.tipo = 'pedido' AND n.dono_id = :eu AND {aberto}", {}, por_data
+            )
+        ]
+        passagens = [
+            _passagem_legivel(con, n, quem)
+            for n in _notas(
+                con,
+                ator,
+                f"n.tipo = 'passagem' AND {campo('de')} = :eu AND {campo('situacao')} = 'rascunho'",
+            )
+        ]
+        meus_prazos = [
+            _item(
+                n,
+                n["campos"].get("data_fatal"),
+                interna=n["campos"].get("data_interna"),
+            )
+            for n in _notas(
+                con,
+                ator,
+                f"n.tipo = 'prazo' AND {campo('responsavel')} = :eu AND {PRAZO_ABERTO}",
+                {},
+                campo("data_fatal"),
+                10,
+            )
+        ]
+        minhas_tarefas = [
+            _item(n, n["campos"].get("ate_quando"))
+            for n in _notas(
+                con,
+                ator,
+                f"n.tipo = 'tarefa' AND {campo('quem')} = :eu AND {campo('situacao')} != 'feito'",
+                {},
+                por_data,
+                10,
+            )
+        ]
+        compromissos = [
+            {**_item(n, n["campos"]["quando"]), "hora": n["campos"]["quando"][11:16]}
+            for n in _notas(
+                con,
+                ator,
+                f"n.tipo = 'compromisso' AND {campo('dono')} = :eu "
+                f"AND substr({campo('quando')}, 1, 10) = :dia",
+                {"dia": dia.isoformat()},
+                campo("quando"),
+            )
+        ]
+        meus_casos = [
+            {"id": n["id"], "titulo": n["titulo"]}
+            for n in _notas(
+                con,
+                ator,
+                f"n.tipo = 'caso' AND {campo('responsavel')} = :eu "
+                f"AND {campo('situacao')} = 'ativo'",
+                limite=10,
+            )
+        ]
+        novidades = avisos.novos(con, ator)
+        # tarefa nova já está na lista de tarefas: diz ali quem deixou, sem repetir embaixo
+        deixadas = {x["id"]: x["frase"] for x in novidades if x["motivo"] == "tarefa"}
+        for t in minhas_tarefas:
+            t["frase"] = deixadas.get(t["id"], "")
+        listadas = {t["id"] for t in minhas_tarefas}
+        novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
+        alertas, cobrindo = _ausencias(con, ator, quem)
+        if ator.papel == "socio":
+            vencidos = _notas(
+                con,
+                ator,
+                f"n.tipo = 'pedido' AND {aberto} AND {campo('ate_quando')} < :dia "
+                f"AND n.dono_id != :eu AND {campo('para')} != :eu",
+                {"dia": dia.isoformat()},
+                por_data,
+            )
+            alertas += [
+                f"Pedido sem resposta: {quem.get(n['campos']['para'])} deve responder a "
+                f"{quem.get(n['dono_id'])}: {n['titulo']} "
+                f"({dizer_dia(n['campos']['ate_quando'])})"
+                for n in vencidos
+            ]
+    return {
+        "eu": {"id": eu, "nome": ator.nome, "papel": ator.papel, "escopo": ator.escopo},
+        "hoje": compromissos,
+        "pedidos_para_mim": pedidos_para_mim,
+        "passagens_para_confirmar": passagens,
+        "meus_prazos": meus_prazos,
+        "minhas_tarefas": minhas_tarefas,
+        "novidades": novidades,
+        "pedidos_que_fiz": pedidos_meus,
+        "cobrindo": cobrindo,
+        "alertas": alertas,
+        "meus_casos": meus_casos,
+    }
+
+
+def marcar_visto(banco: Path, ator: Ator, ate: int | None = None) -> dict[str, Any]:
+    """Tira as novidades da caixa. `ate` limita às que a pessoa de fato viu na tela."""
+    with db.transacao(banco) as con:
+        cur = con.execute(
+            "UPDATE aviso SET visto_em = :agora WHERE pessoa_id = :eu AND visto_em IS NULL "
+            "AND (:ate IS NULL OR id <= :ate)",
+            {"agora": agora(), "eu": ator.pessoa_id, "ate": ate},
+        )
+    return {"vistas": cur.rowcount, "mensagem": f"{cur.rowcount} novidade(s) marcada(s) como lida."}
+
+
+def concluir_tarefa(banco: Path, ator: Ator, tarefa_id: str, feito: bool = True) -> dict[str, Any]:
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, tarefa_id)
+        if linha["tipo"] != "tarefa":
+            raise Invalido(f"{tarefa_id} não é uma tarefa.")
+        avisos.visto(con, ator, tarefa_id)
+        return caderno.aplicar_mudanca(
+            con, ator, linha, {"situacao": "feito" if feito else "a_fazer"}
+        )
+
+
+# ---------------------------------------------------------------- pedidos (R-87)
+
+
+def responder_pedido(
+    banco: Path, ator: Ator, pedido_id: str, situacao: str, resposta: str | None = None
+) -> dict[str, Any]:
+    if situacao not in ("aceito", "atendido", "recusado", "cancelado"):
+        raise Invalido(
+            f"Um pedido não fica '{situacao}'.", "Use aceito, atendido, recusado ou cancelado."
+        )
+    resposta = (resposta or "").strip()
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, pedido_id)
+        if linha["tipo"] != "pedido":
+            raise Invalido(f"{pedido_id} não é um pedido.")
+        campos = json.loads(linha["campos_json"])
+        if campos["situacao"] not in ("aberto", "aceito"):
+            raise Conflito(
+                f"Este pedido já terminou ({campos['situacao']}).", "Se precisar, faça outro."
+            )
+        nomes = pessoas.nomes(con)
+        if situacao == "cancelado":
+            if ator.pessoa_id != linha["dono_id"] and ator.papel != "socio":
+                raise SemPermissao(
+                    f"Só {nomes.get(linha['dono_id'])}, que fez o pedido, ou um sócio cancela.",
+                    "Se você não pode atender, responda 'recusado' com o motivo.",
+                    regra="R-87",
+                )
+        elif ator.pessoa_id != campos["para"]:
+            raise SemPermissao(
+                f"Quem responde este pedido é {nomes.get(campos['para'])}.", regra="R-87"
+            )
+        if situacao in ("atendido", "recusado") and not resposta:
+            raise Invalido(
+                "Falta a resposta." if situacao == "atendido" else "Falta o motivo.",
+                "Pergunte à pessoa e envie em `resposta`, em uma frase.",
+                regra="R-87",
+            )
+        mudancas: dict[str, Any] = {"situacao": situacao}
+        if resposta:
+            mudancas["resposta"] = resposta
+        r = caderno.aplicar_mudanca(
+            con, ator, linha, mudancas, liberar=("situacao", "resposta"), acao="respondeu"
+        )
+        outro = campos["para"] if situacao == "cancelado" else linha["dono_id"]
+        avisos.avisar(con, ator, outro, f"pedido_{situacao}", pedido_id)
+    return {**r, "situacao": situacao, "mensagem": f"Pedido {situacao}: {linha['titulo']}."}
+
+
+# ---------------------------------------------------------------- passagem de bastão (R-88)
+
+RESPONSAVEL = {"caso": "responsavel", "prazo": "responsavel", "tarefa": "quem"}
+PARTES_DA_NOTA = {
+    "quadro": "como está hoje",
+    "pendencias": "o que está pendente",
+    "riscos": "riscos (ou 'nenhum')",
+    "proximos_passos": "o que fazer primeiro",
+}
+
+
+def _passagem_legivel(
+    con: sqlite3.Connection, n: dict[str, Any], quem: dict[str, str]
+) -> dict[str, Any]:
+    c = n["campos"]
+    item = con.execute("SELECT id, tipo, titulo FROM nota WHERE id = ?", (c["item"],)).fetchone()
+    return {
+        "id": n["id"],
+        "item": dict(item),
+        "de": quem.get(c["de"], ""),
+        "para": quem.get(c["para"], ""),
+        "situacao": c["situacao"],
+        **{p: c.get(p, "") for p in PARTES_DA_NOTA},
+    }
+
+
+def _vai_junto(con: sqlite3.Connection, ator: Ator, caso_id: str, de: str) -> list[dict[str, Any]]:
+    """Ao passar um caso, o que ele tem em aberto com a mesma pessoa vai junto."""
+    return _notas(
+        con,
+        ator,
+        "n.caso_id = :caso AND n.visibilidade = 'escritorio' AND ("
+        f"(n.tipo = 'prazo' AND {campo('responsavel')} = :de AND {PRAZO_ABERTO}) OR "
+        f"(n.tipo = 'tarefa' AND {campo('quem')} = :de AND {campo('situacao')} != 'feito') OR "
+        f"(n.tipo = 'compromisso' AND {campo('dono')} = :de "
+        f"AND substr({campo('quando')}, 1, 10) >= :dia))",
+        {"caso": caso_id, "de": de, "dia": hoje().isoformat()},
+        "n.tipo, n.id",
+        500,
+    )
+
+
+def _pode_passar(ator: Ator, tipo: str, de: str) -> bool:
+    return (
+        ator.pessoa_id == de
+        or ator.papel == "socio"
+        or (ator.papel == "controladoria" and tipo in ("prazo", "tarefa"))
+    )
+
+
+def passar(
+    banco: Path,
+    ator: Ator,
+    item: str | None = None,
+    para: str | None = None,
+    quadro: str = "",
+    pendencias: str = "",
+    riscos: str = "",
+    proximos_passos: str = "",
+    confirmar: str | None = None,
+    cancelar: str | None = None,
+) -> dict[str, Any]:
+    """Rascunha (item + para + nota), confirma ou cancela uma passagem."""
+    if sum(bool(x) for x in (item, confirmar, cancelar)) != 1:
+        raise Invalido(
+            "Diga uma coisa por vez: `item` (com `para` e a nota), `confirmar` ou `cancelar`."
+        )
+    exigir_escrita(ator, "passagem")
+    with db.transacao(banco) as con:
+        if confirmar or cancelar:
+            return _concluir_passagem(con, ator, confirmar or cancelar, bool(confirmar))
+        nota = {
+            "quadro": quadro.strip(),
+            "pendencias": pendencias.strip(),
+            "riscos": riscos.strip(),
+            "proximos_passos": proximos_passos.strip(),
+        }
+        return _rascunhar(con, ator, item, para, nota)
+
+
+def _rascunhar(
+    con: sqlite3.Connection, ator: Ator, item: str, para: str | None, nota: dict[str, str]
+) -> dict[str, Any]:
+    linha = nota_visivel(con, ator, item)
+    if linha["tipo"] not in RESPONSAVEL:
+        raise Invalido(
+            f"Não se passa {linha['tipo']}: só caso, prazo ou tarefa.",
+            "Para compromisso, use `mover_compromisso` com `dono`.",
+            regra="R-88",
+        )
+    if linha["visibilidade"] == "privado":
+        raise Invalido("Esta nota é privada: só quem criou a vê.", "Registre-a como do escritório.")
+    if not para:
+        raise Invalido("Falta dizer para quem (`para`).")
+    de = json.loads(linha["campos_json"]).get(RESPONSAVEL[linha["tipo"]]) or ator.pessoa_id
+    quem = pessoas.nomes(con)
+    if not _pode_passar(ator, linha["tipo"], de):
+        raise SemPermissao(
+            f"Quem passa é {quem.get(de)}, responsável hoje, ou um sócio.", regra="R-88"
+        )
+    destino = pessoas.resolver(con, para)
+    if destino == de:
+        raise Invalido(f"{quem.get(destino)} já é responsável.")
+    papel = avisos.como_ator(con, destino).papel
+    if papel == "agente" or (linha["tipo"] != "tarefa" and papel not in RECEBEM_TRANSFERENCIA):
+        raise Invalido(f"{quem.get(destino)} é {papel}: passe para um advogado ou sócio.")
+    # um caso sigiloso abre para quem vira responsável; prazo ou tarefa, não
+    if linha["tipo"] != "caso" and not avisos.enxerga(con, destino, item):
+        raise SemPermissao(
+            f"{quem.get(destino)} não tem acesso ao caso.",
+            "Inclua a pessoa como participante do caso antes de passar.",
+            regra="R-40, R-95",
+        )
+    faltam = [f"{c} ({d})" for c, d in PARTES_DA_NOTA.items() if not nota[c]]
+    if faltam:
+        raise Invalido(
+            "A nota de passagem está incompleta. Falta: " + ", ".join(faltam) + ".",
+            "Leia `contexto_do_caso`, rascunhe o que falta e confira com a pessoa.",
+            regra="R-88",
+        )
+    for antiga in _notas(
+        con,
+        ator,
+        f"n.tipo = 'passagem' AND {campo('item')} = :i AND {campo('situacao')} = 'rascunho'",
+        {"i": item},
+    ):
+        _mudar_situacao(con, ator, antiga["id"], "cancelada")
+    r = caderno.registrar_em(
+        con, ator, "passagem", {"item": item, "de": de, "para": destino, **nota}
+    )
+    junto = _vai_junto(con, ator, item, de) if linha["tipo"] == "caso" else []
+    return {
+        "id": r["id"],
+        "situacao": "rascunho",
+        "vai_junto": [f"{n['tipo']}: {n['titulo']}" for n in junto],
+        **_alerta_ausente(con, ator, destino, quem),
+        "mensagem": (
+            f"Rascunho pronto: {linha['titulo']}, de {quem.get(de)} para {quem.get(destino)}. "
+            f"Ainda não vale. Mostre a nota à pessoa e, com o ok dela, chame "
+            f"passar(confirmar='{r['id']}')."
+        ),
+    }
+
+
+def _alerta_ausente(
+    con: sqlite3.Connection, ator: Ator, pessoa: str, quem: dict[str, str]
+) -> dict[str, list[str]]:
+    fora = _notas(
+        con,
+        ator,
+        f"n.tipo = 'ausencia' AND {campo('pessoa')} = :p AND {campo('fim')} >= :dia "
+        f"AND {campo('inicio')} <= :ate",
+        {"p": pessoa, "dia": hoje().isoformat(), "ate": (hoje() + timedelta(days=14)).isoformat()},
+    )
+    if not fora:
+        return {}
+    c = fora[0]["campos"]
+    return {"alertas": [f"{quem.get(pessoa)} estará fora de {_br(c['inicio'])} a {_br(c['fim'])}."]}
+
+
+def _mudar_situacao(
+    con: sqlite3.Connection, ator: Ator, passagem_id: str, situacao: str
+) -> dict[str, Any]:
+    linha = nota_visivel(con, ator, passagem_id)
+    return caderno.aplicar_mudanca(
+        con, ator, linha, {"situacao": situacao}, liberar=("situacao",), acao=situacao
+    )
+
+
+def _concluir_passagem(
+    con: sqlite3.Connection, ator: Ator, passagem_id: str, confirma: bool
+) -> dict[str, Any]:
+    linha = nota_visivel(con, ator, passagem_id)
+    if linha["tipo"] != "passagem":
+        raise Invalido(f"{passagem_id} não é uma passagem.")
+    c = json.loads(linha["campos_json"])
+    if c["situacao"] != "rascunho":
+        raise Conflito(f"Esta passagem já foi {c['situacao']}.")
+    quem = pessoas.nomes(con)
+    item = nota_visivel(con, ator, c["item"])
+    if not _pode_passar(ator, item["tipo"], c["de"]):
+        raise SemPermissao(f"Quem confirma é {quem.get(c['de'])} ou um sócio.", regra="R-88")
+    if not confirma:
+        _mudar_situacao(con, ator, passagem_id, "cancelada")
+        return {"id": passagem_id, "situacao": "cancelada", "mensagem": "Passagem cancelada."}
+
+    dados = json.loads(item["campos_json"])
+    chave = RESPONSAVEL[item["tipo"]]
+    if dados.get(chave) and dados[chave] != c["de"]:
+        raise Conflito(
+            f"O responsável mudou desde o rascunho (agora é {quem.get(dados[chave])}).",
+            "Faça uma nova passagem.",
+        )
+    junto = _vai_junto(con, ator, item["id"], c["de"]) if item["tipo"] == "caso" else []
+    mudancas: dict[str, Any] = {chave: c["para"]}
+    if item["tipo"] == "caso" and item["sigiloso"]:
+        # quem passa segue vendo o caso sigiloso, para tirar dúvidas de quem recebe
+        mudancas["participantes"] = sorted({*dados.get("participantes", []), c["de"]})
+    # a passagem é confirmada antes: quem passa um item sem caso ainda a enxerga
+    _mudar_situacao(con, ator, passagem_id, "confirmada")
+    caderno.aplicar_mudanca(
+        con, ator, item, mudancas, liberar=(chave,), acao="passou", avisar=False
+    )
+    for n in junto:
+        campo_dono = "dono" if n["tipo"] == "compromisso" else RESPONSAVEL[n["tipo"]]
+        caderno.aplicar_mudanca(
+            con,
+            ator,
+            nota_visivel(con, ator, n["id"]),
+            {campo_dono: c["para"]},
+            liberar=(campo_dono,),
+            acao="passou",
+            avisar=False,
+        )
+    avisos.avisar(con, ator, c["para"], "passagem", passagem_id)
+    return {
+        "id": passagem_id,
+        "situacao": "confirmada",
+        "item": item["id"],
+        "foi_junto": len(junto),
+        "mensagem": f"{item['titulo']} agora é de {quem.get(c['para'])}"
+        + (f", com {len(junto)} item(ns) em aberto." if junto else "."),
+    }
+
+
+# ---------------------------------------------------------------- ausência e cobertura (R-89)
+
+
+def _br(d: str) -> str:
+    return f"{d[8:10]}/{d[5:7]}"
+
+
+def trabalho_no_periodo(
+    con: sqlite3.Connection, ator: Ator, pessoa: str, inicio: str, fim: str
+) -> list[dict[str, Any]]:
+    """Prazos fatais, compromissos e revisões de alguém no período, do que o ator pode ver."""
+    notas = _notas(
+        con,
+        ator,
+        f"((n.tipo = 'prazo' AND {campo('responsavel')} = :p AND {PRAZO_ABERTO} "
+        f"AND {campo('data_fatal')} BETWEEN :i AND :f) OR "
+        f"(n.tipo = 'compromisso' AND {campo('dono')} = :p "
+        f"AND substr({campo('quando')}, 1, 10) BETWEEN :i AND :f) OR "
+        f"(n.tipo = 'processo' AND {campo('situacao')} = 'ativo' "
+        f"AND {campo('proxima_revisao')} BETWEEN :i AND :f "
+        "AND json_extract(c.campos_json, '$.responsavel') = :p))",
+        {"p": pessoa, "i": inicio, "f": fim},
+        limite=100,
+    )
+    datas = {"prazo": "data_fatal", "compromisso": "quando", "processo": "proxima_revisao"}
+    itens = [_item(n, n["campos"][datas[n["tipo"]]]) for n in notas]
+    return sorted(itens, key=lambda x: x["data"])
+
+
+def alertas_de_ausencia(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[str]:
+    itens = trabalho_no_periodo(con, ator, c["pessoa"], c["inicio"], c["fim"])
+    if not itens:
+        return []
+    quem = pessoas.nomes(con)
+    nome, periodo = quem.get(c["pessoa"]), f"{_br(c['inicio'])} a {_br(c['fim'])}"
+    if not c.get("cobre"):
+        return [
+            f"{nome} estará fora de {periodo} com {len(itens)} item(ns) no período e sem ninguém "
+            "cobrindo."
+        ]
+    alertas = []
+    cegos = [i for i in itens if not avisos.enxerga(con, c["cobre"], i["id"])]
+    if cegos:
+        alertas.append(
+            f"{quem.get(c['cobre'])} cobre {nome} de {periodo}, mas não tem acesso a "
+            f"{len(cegos)} item(ns) sigiloso(s)."
+        )
+    sobrepoe = _notas(
+        con,
+        ator,
+        f"n.tipo = 'ausencia' AND {campo('pessoa')} = :p AND {campo('fim')} >= :i "
+        f"AND {campo('inicio')} <= :f",
+        {"p": c["cobre"], "i": c["inicio"], "f": c["fim"]},
+    )
+    if sobrepoe:
+        alertas.append(f"{quem.get(c['cobre'])} cobre {nome}, mas também estará fora no período.")
+    return alertas
+
+
+def _ausencias(
+    con: sqlite3.Connection, ator: Ator, quem: dict[str, str]
+) -> tuple[list[str], list[dict[str, Any]]]:
+    dia, logo = hoje(), hoje() + timedelta(days=14)
+    futuras = _notas(
+        con,
+        ator,
+        f"n.tipo = 'ausencia' AND {campo('fim')} >= :dia AND {campo('inicio')} <= :logo",
+        {"dia": dia.isoformat(), "logo": logo.isoformat()},
+        campo("inicio"),
+    )
+    alertas: list[str] = []
+    cobrindo = []
+    for n in futuras:
+        c = n["campos"]
+        if c["pessoa"] == ator.pessoa_id or ator.papel in ("controladoria", "socio"):
+            alertas += alertas_de_ausencia(con, ator, c)
+        if c.get("cobre") == ator.pessoa_id:
+            inicio = max(c["inicio"], dia.isoformat())
+            cobrindo.append(
+                {
+                    "pessoa": quem.get(c["pessoa"]),
+                    "periodo": f"{_br(c['inicio'])} a {_br(c['fim'])}",
+                    "itens": trabalho_no_periodo(con, ator, c["pessoa"], inicio, c["fim"]),
+                }
+            )
+    return alertas, cobrindo
+
+
+def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any]:
+    """`caderno.registrar` com os alertas que dependem do resto do escritório (ausência)."""
+    r = caderno.registrar(banco, ator, tipo, **dados)
+    if tipo == "ausencia":
+        with db.leitura(banco) as con:
+            c = json.loads(nota_visivel(con, ator, r["id"])["campos_json"])
+            alertas = alertas_de_ausencia(con, ator, c)
+        if alertas:
+            r["alertas"] = [*r.get("alertas", []), *alertas]
+    return r
+
+
+# ---------------------------------------------------------------- quem sabe (R-95)
+
+_VAZIAS = {"para", "sobre", "como", "quem", "sabe", "com", "que", "dos", "das", "por", "uma", "nos"}
+
+
+def quem_sabe(banco: Path, ator: Ator, assunto: str) -> dict[str, Any]:
+    """Quem do escritório já trabalhou com um assunto, com as notas que mostram isso.
+
+    Conta só o que quem pergunta pode ver: experiência em caso sigiloso não é inferida.
+    """
+    palavras = [
+        p
+        for p in re.findall(r"\w+", assunto)
+        if len(p) > 2 and pessoas.normalizar(p) not in _VAZIAS
+    ]
+    if not palavras:
+        raise Invalido("Diga o assunto em uma ou mais palavras.", "Ex.: 'FIES', 'horas extras'.")
+    clausula, params = clausula_visivel(ator)
+    with db.leitura(banco) as con:
+        achados: list[sqlite3.Row] = []
+        for juncao in (" AND ", " OR "):  # primeiro tudo; se nada, qualquer palavra
+            achados = con.execute(
+                f"SELECT n.id, n.tipo, n.titulo, n.dono_id, n.caso_id, "
+                f"json_extract(c.campos_json, '$.responsavel') AS responsavel, "
+                f"c.titulo AS caso_titulo "
+                f"FROM nota_busca b JOIN nota n ON n.id = b.nota_id "
+                f"LEFT JOIN nota c ON c.id = n.caso_id "
+                f"WHERE nota_busca MATCH :q AND {clausula} "
+                f"ORDER BY bm25(nota_busca) LIMIT 80",
+                {**params, "q": juncao.join(f'"{p}"*' for p in palavras)},
+            ).fetchall()
+            if achados:
+                break
+        equipe = {p["id"]: p for p in pessoas.listar(con) if p["papel"] != "agente"}
+    pontos: dict[str, dict[str, tuple[int, str]]] = {}
+
+    def somar(pessoa: str | None, nota_id: str, peso: int, prova: str) -> None:
+        if pessoa in equipe:
+            provas = pontos.setdefault(pessoa, {})
+            if peso > provas.get(nota_id, (0, ""))[0]:
+                provas[nota_id] = (peso, prova)
+
+    for n in achados:
+        if n["caso_id"]:
+            somar(n["responsavel"], n["caso_id"], 3, f"responsável: {n['caso_titulo']}")
+        if n["tipo"] == "conhecimento":
+            somar(n["dono_id"], n["id"], 3, f"escreveu: {n['titulo']}")
+        elif n["tipo"] in ("nota", "comentario"):
+            somar(n["dono_id"], n["id"], 1, f"anotou: {n['titulo']}")
+    ordem = sorted(pontos.items(), key=lambda kv: -sum(p for p, _ in kv[1].values()))
+    return {
+        "assunto": assunto,
+        "pessoas": [
+            {
+                "id": pid,
+                "nome": equipe[pid]["nome"],
+                "papel": equipe[pid]["papel"],
+                "porque": [
+                    {"id": nid, "texto": texto}
+                    for nid, (_, texto) in sorted(provas.items(), key=lambda kv: -kv[1][0])[:3]
+                ],
+            }
+            for pid, provas in ordem[:5]
+        ],
+    }
