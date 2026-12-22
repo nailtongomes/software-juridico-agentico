@@ -52,7 +52,9 @@
     }
   });
 
+  retomar();
   const form = $("#guardar");
+  if (!form) return;  // quem não usa scripts
   form.arquivo.addEventListener("change", () => {
     $(".soltar span", form).textContent = form.arquivo.files[0] ? form.arquivo.files[0].name : "Escolher o arquivo .py";
   });
@@ -66,5 +68,4 @@
       recarregar(`${r.mensagem} Peça à sua IA para rodar uma vez.`);
     });
   });
-  retomar();
 })();

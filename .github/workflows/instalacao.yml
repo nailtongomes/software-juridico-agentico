@@ -34,6 +34,7 @@ jobs:
           pedir -f https://pauta.localhost/saude
           [ "$(pedir -o /dev/null -w '%{http_code}' -X POST https://pauta.localhost/mcp)" = 401 ]
           sudo docker compose exec -T pauta pauta copiar
+          sudo docker compose exec -T pauta pauta ensaiar
       - if: failure()
         run: sudo docker compose logs --tail 50
 

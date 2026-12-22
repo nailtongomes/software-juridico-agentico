@@ -65,7 +65,8 @@ cd /opt/pauta && git pull && sudo bash instalar/servidor.sh
 **Trocar o endereço**: mude `PAUTA_DOMINIO` e `PAUTA_URL_PUBLICA` no `.env` e rode o instalador de novo. Cada
 pessoa precisa conectar a IA outra vez.
 
-Antes de pôr dados de clientes, leve as cópias para fora do servidor: [piloto.md](piloto.md).
+Servidor pronto? O caminho até o primeiro dia de uso está em **[entrada-no-ar.md](entrada-no-ar.md)**. Antes de
+pôr dados de clientes, leve as cópias para fora do servidor: [piloto.md](piloto.md).
 
 ## 2. Sliplane, ou outro serviço de contêiner
 

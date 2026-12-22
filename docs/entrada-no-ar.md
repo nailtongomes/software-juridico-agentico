@@ -1,0 +1,91 @@
+# Entrada no ar
+
+Do servidor contratado ao primeiro dia de uso. Cerca de uma semana, com poucas horas por dia. O que medir
+depois, a decisão de desligar o sistema antigo e as resistências estão em [piloto.md](piloto.md).
+
+**Três papéis, que podem ser duas pessoas:** quem cuida do **servidor**, o **sócio** que decide e a
+**controladoria**, que confere publicações e prazos.
+
+## O placar
+
+Um comando diz o que falta. O sócio vê a mesma lista ao pedir à IA "me ajuda a montar o escritório".
+
+```bash
+cd /opt/pauta && docker compose exec pauta pauta conferir
+```
+
+**Dados reais só entram** sem nenhum `FALTA`, com a cópia fora do servidor e com o ensaio de volta feito.
+**O primeiro dia só começa** com a lista inteira em `ok`, ou com cada `atenção` aceita pelo sócio.
+
+## Uma semana antes: o servidor
+
+| Passo | Quem | Pronto quando |
+|---|---|---|
+| Contratar uma VPS **no Brasil** (2 GB) e apontar o domínio | servidor | o endereço leva ao IP dela |
+| Rodar o instalador: [instalacao.md](instalacao.md) | servidor | "Pronto." no fim |
+| Ler o diário: `docker compose exec pauta pauta diario` | servidor | não aparece "O CNJ recusa" |
+| Levar as cópias para fora: [piloto.md](piloto.md#fora-do-servidor) | servidor | `ok` no placar |
+| Ensaiar a volta: `docker compose exec pauta pauta ensaiar` | servidor | "volta inteira" |
+
+Se o CNJ recusar um servidor que está no Brasil, **pare aqui** e troque de provedor antes de pôr dados.
+
+## Três dias antes: equipe e carteira
+
+1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Informa equipe, papéis e **OABs**.
+2. Uma planilha **pequena** primeiro, com uns 10 processos. Confira na tela e só então traga o resto.
+3. "Arruma os cadastros repetidos". Só junte o que tiver certeza.
+4. A controladoria confere as datas dos prazos que vieram, um por um, na lista "Para você".
+5. Compare 10 publicações da última semana com o sistema antigo. **Se faltar uma, não avance:** quase sempre
+   é OAB errada ou tribunal fora da lista.
+
+## Um dia antes: as pessoas
+
+Cada um recebe o convite pela tela Equipe. Uma mensagem para mandar no grupo:
+
+> Amanhã começamos a usar o Pauta junto com o sistema atual. Nada sai do sistema atual por enquanto.
+> Você só precisa de uma pergunta, de manhã, para a sua IA: **"O que tem para mim?"**
+> Se preferir não conversar com a IA, abra o link pessoal que você recebeu: é a mesma lista, com botões.
+> Prazo: confira sempre a data que aparece. Dúvida ou coisa estranha, me chame na hora.
+
+Sente 10 minutos com cada pessoa e faça, no aparelho dela, só isto: conectar, perguntar "o que tem para mim?"
+e concluir uma tarefa. Não ensine mais nada no primeiro dia.
+
+**Scripts ficam desligados.** São para quem tem prática com tecnologia. Depois da segunda semana, se fizer
+falta, o sócio libera uma pessoa e a si mesmo, em Equipe › Scripts.
+
+## O primeiro dia
+
+O passo a passo está em [piloto.md](piloto.md#o-primeiro-dia). Quem cuida do servidor confere o placar às 8h,
+depois da leitura das 7h, e fica disponível até o fim do dia.
+
+## Se algo der errado
+
+O sistema antigo continua valendo, então voltar é barato. **Não espere para ver se melhora.**
+
+| Aconteceu | O que fazer |
+|---|---|
+| Prazo com data errada, ou publicação que faltou | usar o sistema antigo, avisar todos e entender antes de seguir |
+| "Diário não lido" | conferir no site do DJEN; a IA lê pelo computador de alguém (`diario`, "por aqui") |
+| Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora |
+| O Pauta não abre | `docker compose ps` e `docker compose logs --tail 50` |
+| Uma atualização piorou | voltar à versão anterior, abaixo |
+| O banco quebrou | [voltar a cópia](piloto.md#ensaio-de-volta) |
+
+**Voltar à versão anterior.** Os dados ficam: o banco novo só ganha colunas e tabelas, e a versão anterior
+continua abrindo. Escolha a linha de antes da atualização:
+
+```bash
+cd /opt/pauta && git log --first-parent --oneline -5
+```
+
+```bash
+git checkout CODIGO && sudo bash instalar/servidor.sh
+```
+
+Para voltar a receber atualizações: `git checkout main`.
+
+## Depois
+
+- **Toda sexta, 15 minutos:** comparar as publicações dos dois sistemas e olhar o Painel.
+- **Não atualize na segunda nem em véspera de prazo.** Prefira terça ou quarta, depois das 18h.
+- **Todo mês:** `pauta ensaiar`.

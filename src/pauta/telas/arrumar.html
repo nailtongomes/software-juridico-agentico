@@ -85,6 +85,7 @@
   </article>
   {% endfor %}
 
+  {% if usa_scripts %}
   <h2>Scripts do escritório</h2>
   <p class="meta">Script é uma tarefa que o computador faz sozinho, sempre do mesmo jeito. Para usar, peça à sua IA: “atualiza os processos pelo CNJ” ou “cria um script que me mostra os processos parados”.</p>
   <ul class="lista-simples">
@@ -109,6 +110,7 @@
       <button class="botao forte" type="submit">Guardar</button>
     </form>
   </details>
+  {% endif %}
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>

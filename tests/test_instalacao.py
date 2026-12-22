@@ -1,8 +1,9 @@
 """Instalação: um processo só, primeiro convite, conferência, demonstração e página inicial."""
 
+import io
 import re
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -10,9 +11,11 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import cli, conferencia, config, copia, db, pessoas, rotinas
+from pauta import caderno, cli, conferencia, config, copia, db, documentos, pessoas, rotinas
 from pauta.config import Config
+from pauta.erros import Invalido
 from pauta.main import criar_app
+from pauta.relogio import hoje
 
 RAIZ = Path(__file__).parent.parent
 AGORA = datetime(2026, 7, 1, 9, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
@@ -229,3 +232,47 @@ def test_scripts_do_windows_no_formato_que_ele_le():
     assert ps1.startswith(b"\xef\xbb\xbf")
     for sh in (RAIZ / "instalar").glob("*.sh"):
         assert b"\r" not in sh.read_bytes(), sh
+
+
+# ---------------------------------------------------------------- entrada no ar
+
+
+def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
+    b, copias = esc.banco, tmp_path / "copias"
+    cfg = Config(banco=b, url_publica="https://pauta.1-2-3-4.sslip.io")
+    falta = {x.texto for x in conferencia.primeiro_dia(cfg) if x.situacao != "ok"}
+    assert len(falta) == 6 and "O endereço ainda é o provisório" in falta
+    assert "Sem OAB: Ana Lima, Bruno Costa, Carla Dias" in falta
+    with pytest.raises(Invalido):  # não há cópia para ensaiar
+        copia.ensaiar(b, copias)
+
+    _, _, processo = esc.caso_completo()
+    ontem = (hoje() - timedelta(days=1)).isoformat()
+    with db.transacao(b) as con:
+        con.execute("UPDATE pessoa SET oab = 'RN 1' WHERE papel IN ('socio', 'advogado')")
+        con.execute(
+            "INSERT INTO diario_fonte (chave, coberta_ate) VALUES ('OAB RN 1', ?)", (ontem,)
+        )
+    campos_caso = caderno.ler(b, esc.ana, processo["id"])["caso_id"]
+    guarda = documentos.GuardaLocal(tmp_path / "arquivos")
+    arquivo = documentos.Arquivo("a.pdf", io.BytesIO(b"%PDF-1.4 x"))
+    documentos.receber(b, guarda, esc.bruno, {"caso": campos_caso}, [arquivo], "João")
+    copia.fazer(b, tmp_path / "arquivos", copias)
+    with db.transacao(b) as con:
+        con.execute("UPDATE copia SET fora_em = quando")
+    r = copia.ensaiar(b, copias)
+    assert r["tipos"]["processo"] == 1 and r["arquivos"] == 1
+    assert not (copias / ".voltando.db").exists()
+    monkeypatch.setattr(
+        conferencia.convites,
+        "conectados",
+        lambda con: dict.fromkeys(x["id"] for x in con.execute("SELECT id FROM pessoa")),
+    )
+    itens = conferencia.primeiro_dia(cfg.model_copy(update={"url_publica": "https://p.adv.br"}))
+    assert {x.situacao for x in itens} == {"ok"}, conferencia.como_texto(itens)
+
+    # um arquivo estragado na cópia não passa por ensaio bom
+    guardado = next(x for x in (copias / "arquivos").rglob("*") if x.is_file())
+    guardado.write_bytes(b"estragou")
+    with pytest.raises(Invalido, match="1 de 1 arquivos"):
+        copia.ensaiar(b, copias)

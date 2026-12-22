@@ -41,6 +41,15 @@
     <button class="botao" type="button" data-copiar="">Copiar a chave</button></div>
     {% endif %}
   </article>
+  <details class="item"><summary>Scripts, para quem tem prática com tecnologia</summary>
+    <p>Script é uma tarefa que o computador faz sozinho, como atualizar os processos pelo CNJ. Quem usa roda no próprio computador e entrega o resultado para todos. Quem não usa não perde nada e nem vê a opção. Comece com uma pessoa e um sócio, que aprova.</p>
+    <ul class="lista-simples">
+      {% for p in equipe if not p.ia %}
+      <li data-id="{{ p.id }}"><b>{{ p.nome }}</b><small>{{ 'Usa scripts' if p.usa_scripts else 'Não usa' }}</small>
+        <button class="botao menor" type="button" data-scripts="{{ '' if p.usa_scripts else '1' }}">{{ 'Tirar' if p.usa_scripts else 'Liberar' }}</button></li>
+      {% endfor %}
+    </ul>
+  </details>
   <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária” ou “cadastra uma IA para analisar recursos”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

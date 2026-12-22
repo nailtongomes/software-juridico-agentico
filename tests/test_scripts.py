@@ -41,6 +41,14 @@ for c in json.load(open("cliente.json")):
 NUMERO = "0801234-56.2025.8.20.0001"  # o do caso_completo
 
 
+@pytest.fixture
+def esc(esc: Escritorio) -> Escritorio:
+    """Aqui todos usam scripts: quem não usa tem o próprio teste (R-158)."""
+    with db.transacao(esc.banco) as con:
+        con.execute("UPDATE pessoa SET usa_scripts = 1 WHERE papel != 'agente'")
+    return esc
+
+
 def linhas(*itens: dict) -> bytes:
     return "\n".join(json.dumps(x, ensure_ascii=False) for x in itens).encode()
 
@@ -124,7 +132,7 @@ def test_versao_vale_so_para_o_autor_ate_rodar_e_um_socio_aprovar(esc: Escritori
     with pytest.raises(Conflito, match="não rodou"):
         scripts.aprovar(b, esc.ana, "sem_telefone", 1)
     with db.leitura(b) as con:
-        assert scripts.alertas(con) == []
+        assert scripts.alertas(con, esc.ana) == []
     rodou(esc, esc.bruno, "sem_telefone", 1, {"tipo": "falha", "motivo": "faltou o arquivo"})
     with pytest.raises(Conflito, match="não rodou"):  # falhar não é ensaio
         scripts.aprovar(b, esc.ana, "sem_telefone", 1)
@@ -622,6 +630,8 @@ def test_demonstracao_nao_hospeda_codigo(tmp_path):
         banco = app.state.banco
         with db.leitura(banco) as con:
             quem = diario.quem_registra(con)
+        with db.transacao(banco) as con:
+            con.execute("UPDATE pessoa SET usa_scripts = 1")
         maquina = views.gerar(banco, quem, "scripts")["caminho"]
         assert (
             c.post(f"{maquina}/guardar?nome=x1&para_que=y", content="print(1)").status_code == 403
@@ -629,3 +639,44 @@ def test_demonstracao_nao_hospeda_codigo(tmp_path):
         tela = views.gerar(banco, quem, "arrumar")["caminho"]
         corpo = {"nome": "x1", "codigo": "print(1)", "para_que": "y"}
         assert c.post(f"{tela}/guardar", json=corpo).status_code == 403
+
+
+async def test_quem_nao_usa_scripts_nem_ve(esc: Escritorio, no_ar: str):
+    """R-158: a maioria dos advogados não precisa saber que isto existe."""
+    b, base = esc.banco, no_ar.removesuffix("/mcp")
+    with db.transacao(b) as con:
+        con.execute("UPDATE pessoa SET usa_scripts = 0")
+    async with Client(no_ar, auth=esc.tokens["ana"]) as ia:
+        assert "scripts" not in {f.name for f in await ia.list_tools()}
+        with pytest.raises(Exception, match="R-158"):
+            await ia.call_tool("scripts")
+    tela = base + views.gerar(b, esc.ana, "arrumar")["caminho"]
+    assert "cript" not in pedir(tela)[1].split("<main")[1].split("</main>")[0]
+    link = base + views.gerar(b, esc.ana, "painel")["caminho"]
+    assert "Cadastros repetidos</a>" in pedir(link)[1]
+    for f, *a in (
+        (scripts.listar,),
+        (scripts.obter, "datajud"),
+        (scripts.dados, "cliente"),
+        (scripts.aprovar, "datajud", 0),
+        (coleta.receber, "datajud", 0, b""),
+        (views.gerar, "scripts"),
+    ):
+        with pytest.raises(SemPermissao, match="prática com tecnologia"):
+            f(b, esc.ana, *a)
+
+    equipe = base + views.gerar(b, esc.ana, "equipe")["caminho"]
+    libera = json.dumps({"id": esc.bruno.pessoa_id, "sim": True}).encode()
+    assert "Falta liberar um sócio" in pedir(f"{equipe}/scripts", libera)[1]
+    assert "Usa scripts" in pedir(equipe)[1]
+    async with Client(no_ar, auth=esc.tokens["bruno"]) as ia:
+        assert "scripts" in {f.name for f in await ia.list_tools()}
+    # tirou: o link que já existia para de funcionar
+    maquina = base + views.gerar(b, esc.bruno, "scripts")["caminho"]
+    assert pedir(f"{maquina}/datajud.py")[0] == 200
+    scripts.liberar(b, esc.ana, esc.bruno.pessoa_id, False)
+    assert pedir(f"{maquina}/datajud.py")[0] == 403
+    with pytest.raises(SemPermissao):
+        scripts.liberar(b, esc.bruno, esc.bruno.pessoa_id, True)
+    with pytest.raises(NaoEncontrado):
+        scripts.liberar(b, esc.ana, esc.robo.pessoa_id, True)

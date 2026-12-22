@@ -156,7 +156,8 @@ $FIM Guarde estes comandos (rode dentro de $PASTA):
   docker compose exec pauta pauta conferir                    o que falta
   docker compose exec pauta pauta convite --pessoa "Nome"     convite novo
   docker compose logs --tail 50                               o que aconteceu
+  docker compose exec pauta pauta ensaiar                     testa a volta da cópia
   bash instalar/servidor.sh                                   atualizar
 
-Falta levar as cópias para fora deste servidor: docs/piloto.md
+Até o primeiro dia de uso: docs/entrada-no-ar.md
 FIM

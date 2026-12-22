@@ -301,3 +301,9 @@ memória. Desfazer volta campo a campo e respeita o que alguém mudou depois.
 
 **D-71 · Publicação achada por script tem código próprio.** Se um script errar data ou texto, a leitura oficial do
 diário ainda traz a certa. O preço é, no pior caso, uma repetida; perder uma publicação custa mais.
+
+**D-72 · Liberação de script por pessoa, na tela.** Papel não serve: destreza com tecnologia não segue cargo. E a
+IA não libera, porque quem aprova código deve ser uma pessoa olhando a tela.
+
+**D-73 · Migração só acrescenta.** Coluna ou tabela nova, nunca mudança ou remoção: assim dá para voltar o
+programa a uma versão anterior sem voltar o banco, e sem perder o que foi digitado depois.

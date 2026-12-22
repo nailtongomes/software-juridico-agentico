@@ -177,6 +177,7 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     with db.leitura(banco) as con:
         ligados = conectados(con)
         das_ias = {x["id"]: x for x in ias.listar(con)}
+        com_scripts = {x["id"] for x in con.execute("SELECT id FROM pessoa WHERE usa_scripts = 1")}
         convites = {
             x["pessoa_id"]
             for x in con.execute(
@@ -192,6 +193,7 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                 "apps": sorted(set(ligados.get(p["id"], {}).get("apps", []))),
                 "uso": ligados.get(p["id"], {}).get("uso"),
                 "convidada": p["id"] in convites,
+                "usa_scripts": p["id"] in com_scripts,
                 "ia": das_ias.get(p["id"]),
             }
             for p in pessoas.listar(con)

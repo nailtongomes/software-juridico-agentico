@@ -14,6 +14,7 @@ from conftest import Escritorio
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
+from pauta import scripts
 from pauta.config import Config
 from pauta.main import criar_app
 from pauta.servidor_mcp import SO_DE
@@ -88,14 +89,15 @@ def texto(resultado) -> str:
 async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["bruno"]) as cliente:
         nomes = {f.name for f in await cliente.list_tools()}
-        assert nomes == FERRAMENTAS - set(SO_DE) | {
-            "scripts"
-        }  # sem executor ligado, `protocolar` não existe
+        assert nomes == FERRAMENTAS - set(SO_DE)  # sem executor ligado, `protocolar` não existe
         # some da lista, e o serviço recusa mesmo assim
         with pytest.raises(ToolError, match="sócio"):
             await cliente.call_tool("montar_escritorio")
     async with Client(url, auth=esc.tokens["ana"]) as ana:
-        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS - {"protocolar"}
+        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS - {
+            "protocolar",
+            "scripts",
+        }
         guia = texto(await ana.call_tool("montar_escritorio"))
         assert "Como conduzir" in guia and "prazo.data_fatal" in guia
         lista = [{"nome": "Maria Alves", "papel": "secretária"}]
@@ -215,6 +217,8 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
 
 async def test_mcp_enxuto(esc: Escritorio, url: str):
     """A lista de ferramentas entra em toda conversa: tem teto. E texto não vai duplicado."""
+    for quem in (esc.ana, esc.bruno):  # o pior caso: com scripts
+        scripts.liberar(esc.banco, esc.ana, quem.pessoa_id, True)
     for quem, teto in (("bruno", 10_000), ("ana", 12_000)):
         async with Client(url, auth=esc.tokens[quem]) as cliente:
             # o que o modelo lê: nome, descrição e parâmetros

@@ -547,3 +547,15 @@ ensaio mostra cada mudança; se algo mudou até o ok, ensaia-se de novo.
 
 **R-157 · Dado para script é o que a pessoa já vê, menos o sigiloso.** Sem nota particular e sem o texto livre das
 notas. O link é pessoal, vale 24 horas, só baixa e entrega: não aprova nem abre as telas.
+
+**R-158 · Script só aparece para quem o sócio liberar.** Começa desligado para todos. Quem não usa não vê a
+ferramenta na IA nem a opção na tela, e não perde nada: o resultado de quem usa vale para todos. Aprovar
+também pede que o sócio esteja liberado.
+
+## Entrada no ar
+
+**R-159 · Cópia só conta depois do ensaio de volta.** O ensaio abre a cópia mais nova à parte, confere cada
+arquivo e não toca no banco em uso. Sem ele, o placar de entrada no ar segue em atenção.
+
+**R-160 · O placar aconselha, não trava.** `pauta conferir` mostra o que falta para o primeiro dia. Só falha de
+instalação devolve erro; o resto é decisão do sócio.
