@@ -50,6 +50,11 @@
       "type": "string",
       "x-ref": "processo",
       "description": "processo relacionado"
+    },
+    "origem": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "publicação ou avulso que gerou isto"
     }
   },
   "required": [

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chegada",
+  "description": "Algo que chegou por fora (WhatsApp, e-mail, papel) e espera destino. Use `triar` para guardar no caso ou virar trabalho.",
+  "x-prefixo": "cheg",
+  "x-titulo": "Chegou: {resumo}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "resumo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "o que chegou: o texto ou do que se trata"
+    },
+    "de": {
+      "type": "string",
+      "description": "quem mandou e por onde"
+    },
+    "arquivo": {
+      "type": "string",
+      "x-ref": "documento",
+      "description": "arquivo que veio junto"
+    },
+    "caso_sugerido": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "de qual caso parece ser",
+      "x-sugestao": true
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso a que pertence"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "cliente a que pertence"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "nova",
+        "guardada",
+        "virou_trabalho",
+        "descartada"
+      ],
+      "description": "destino (R-10)"
+    },
+    "motivo": {
+      "type": "string",
+      "description": "por que foi descartada"
+    },
+    "sugestao": {
+      "type": "string",
+      "description": "o que a IA do escritório sugeriu"
+    }
+  },
+  "required": [
+    "resumo"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "nova",
+      "ferramenta": "triar",
+      "regra": "R-10"
+    },
+    "caso": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-10"
+    },
+    "cliente": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-10"
+    },
+    "motivo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-10"
+    },
+    "sugestao": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-112"
+    }
+  }
+}

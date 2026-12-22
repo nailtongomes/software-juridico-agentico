@@ -17,6 +17,8 @@ from pauta.config import Config
 from pauta.main import criar_app
 
 FERRAMENTAS = {
+    "triar",
+    "contar_prazo",
     "pegar_trabalho",
     "ler_arquivo",
     "entregar",
@@ -186,14 +188,24 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
     """A lista de ferramentas entra em toda conversa: tem teto. E texto não vai duplicado."""
     async with Client(url, auth=esc.tokens["bruno"]) as bruno:
         ferramentas = await bruno.list_tools()
-        tamanho = sum(len(f.model_dump_json(exclude_none=True)) for f in ferramentas)
-        assert tamanho < 12_000, f"{tamanho} caracteres"
+        # o que o modelo lê: nome, descrição e parâmetros
+        tamanho = sum(
+            len(json.dumps([f.name, f.description, f.input_schema], ensure_ascii=False))
+            for f in ferramentas
+        )
+        assert tamanho < 10_500, f"{tamanho} caracteres"
+        assert all(f.title for f in ferramentas)  # há IA que ignora ferramenta sem título
         r = await bruno.call_tool("onde_estamos")
         assert r.structured_content is None
         # as instruções só citam ferramentas que existem
         from pauta.servidor_mcp import INSTRUCOES
 
-        citadas = set(re.findall(r"`([a-z_]+)`", INSTRUCOES)) - {"versao", "desde", "alertas"}
+        citadas = set(re.findall(r"`([a-z_]+)`", INSTRUCOES)) - {
+            "versao",
+            "desde",
+            "alertas",
+            "dias",
+        }
         assert citadas <= FERRAMENTAS
 
 

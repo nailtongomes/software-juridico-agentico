@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "feriado",
+  "description": "Dia sem expediente, usado na conta dos prazos. Feriados nacionais já estão no sistema.",
+  "x-prefixo": "fer",
+  "x-titulo": "Feriado: {nome}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "ex.: Carnaval, suspensão por portaria"
+    },
+    "data": {
+      "type": "string",
+      "format": "date",
+      "description": "dia"
+    },
+    "ate": {
+      "type": "string",
+      "format": "date",
+      "description": "último dia, se for um período"
+    },
+    "tribunal": {
+      "type": "string",
+      "pattern": "^(TJ[A-Z]{2}|TJDFT|TRE[A-Z]{2}|TRF\\d|TRT\\d{1,2}|ST[FJ]|TST)$",
+      "description": "TJRN, TRF5, TRT21…; vazio vale para todos"
+    },
+    "comarca": {
+      "type": "string",
+      "description": "só para processos cujo órgão cita esta cidade"
+    }
+  },
+  "required": [
+    "nome",
+    "data"
+  ]
+}

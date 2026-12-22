@@ -7,6 +7,7 @@ Metadados próprios (prefixo `x-`):
   ou para `"pessoa"` (alguém da equipe). Gera vínculo automático;
 - `x-protegidos`: campos de estado que só mudam por ferramenta específica (R-92);
   `so_servico: true` impede até de informar o campo ao registrar (ex.: onde o arquivo está);
+- `x-sugestao`: referência ainda não confirmada; não coloca a nota no caso;
 - `x-ferramenta`: a nota inteira só nasce e muda por essa ferramenta (ex.: `passagem`).
 """
 

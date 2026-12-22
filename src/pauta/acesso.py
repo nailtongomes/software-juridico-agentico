@@ -21,6 +21,8 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     "controladoria": frozenset(
         {
             "publicacao",
+            "chegada",
+            "feriado",
             "documento",
             "prazo",
             "compromisso",
@@ -35,6 +37,8 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     ),
     "secretaria": frozenset(
         {
+            "chegada",
+            "feriado",
             "cliente",
             "lead",
             "parte",
@@ -51,6 +55,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     ),
     "estagiario": frozenset(
         {
+            "chegada",
             "tarefa",
             "nota",
             "comentario",
@@ -61,11 +66,11 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "ausencia",
         }
     ),
-    "agente": frozenset({"nota", "conhecimento", "tarefa", "comentario", "documento"}),
+    "agente": frozenset({"nota", "conhecimento", "tarefa", "comentario", "documento", "chegada"}),
 }
 
 # Notas sem caso que o estagiário pode ver (ele só vê os casos em que foi incluído).
-SEM_CASO_ESTAGIARIO = ("conhecimento", "nota", "comentario")
+SEM_CASO_ESTAGIARIO = ("conhecimento", "nota", "comentario", "feriado")
 
 
 @dataclass(frozen=True)

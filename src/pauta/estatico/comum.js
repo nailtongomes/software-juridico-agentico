@@ -40,6 +40,24 @@ window.Tela = (function () {
     return dados;
   }
 
+  // formulário com arquivo: usado no trabalho e no que chegou
+  async function subir(form, caminho) {
+    if (P.demo) return avisar("Demonstração: nada foi enviado.");
+    const botao = $("[type=submit]", form), texto = botao.textContent;
+    botao.disabled = true; botao.textContent = "Enviando…";
+    try {
+      const r = await fetch(P.base + caminho, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } })
+        .catch(() => { throw new Error("Sem internet. Nada foi enviado; tente de novo."); });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof d.mensagem === "string" ? d.mensagem : "Não foi possível enviar. Tente de novo.");
+      sessionStorage.setItem("pauta-alertas", JSON.stringify(d.alertas || []));
+      recarregar(d.mensagem);
+    } catch (e) {
+      botao.disabled = false; botao.textContent = texto;
+      avisar(e.message, { erro: true });
+    }
+  }
+
   function recarregar(texto, desfazer) {
     sessionStorage.setItem("pauta-aviso", JSON.stringify({ texto, desfazer: desfazer || null }));
     sessionStorage.setItem("pauta-rolagem", String(window.scrollY));
@@ -64,5 +82,5 @@ window.Tela = (function () {
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
   });
-  return { $, $$, avisar, enviar, recarregar, copiar, retomar };
+  return { $, $$, avisar, enviar, subir, recarregar, copiar, retomar };
 })();

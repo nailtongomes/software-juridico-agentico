@@ -18,7 +18,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel
 from starlette.datastructures import UploadFile
 
-from pauta import agenda, conexao, documentos, trabalho, views
+from pauta import agenda, chegou, conexao, documentos, trabalho, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado
@@ -135,7 +135,8 @@ def renderizar_caixa(
     for p in d["meus_prazos"]:
         p["interna_quando"] = dizer_dia(p["interna"])
     esperando = len(agora) + sum(
-        len(d[k]) for k in ("passagens_para_confirmar", "pedidos_para_mim", "para_conferir")
+        len(d[k])
+        for k in ("chegou", "passagens_para_confirmar", "pedidos_para_mim", "para_conferir")
     )
     resumo = {
         0: "Nada esperando por você agora.",
@@ -183,6 +184,31 @@ def renderizar_trabalho(
         base_arquivo=base_arquivo,
         voltar=voltar,
         dia=dizer_dia,
+        dia_curto=_dia_curto,
+        aceitos=",".join(sorted(documentos.EXTENSOES)),
+        pode=ator.escopo == "total",
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar_chegou(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("chegou.html").render(
+        d=chegou.painel(banco, ator),
+        escritorio=escritorio,
+        base_acoes=base,
+        base_arquivo="#" if demo else f"{base}/arquivo",
+        abas=abas,
+        aba="chegou",
+        hoje=hoje().isoformat(),
         dia_curto=_dia_curto,
         aceitos=",".join(sorted(documentos.EXTENSOES)),
         pode=ator.escopo == "total",
@@ -257,6 +283,18 @@ class Conferencia(BaseModel):
     motivo: str = ""
 
 
+class Destino(BaseModel):
+    id: str
+    destino: str
+    campos: dict[str, Any] = {}
+    motivo: str = ""
+
+
+class Contagem(BaseModel):
+    id: str
+    campos: dict[str, Any]
+
+
 class Engano(BaseModel):
     id: str
 
@@ -270,12 +308,17 @@ class Reorganizar(BaseModel):
     ordem: list[str]
 
 
-DA_AGENDA = ("agenda", "caixa")  # o link pessoal também abre a agenda; o de agenda, só ela
+PESSOAL = ("caixa", "chegou")  # o link que é só da pessoa: caixa, o que chegou e a agenda dela
+DA_AGENDA = ("agenda", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 
 
 def _abas(token: str) -> dict[str, str]:
-    return {"caixa": f"/v/{token}/caixa", "agenda": f"/v/{token}"}
+    return {
+        "caixa": f"/v/{token}/caixa",
+        "chegou": f"/v/{token}/chegou",
+        "agenda": f"/v/{token}",
+    }
 
 
 def rotas_web(cfg: Config) -> APIRouter:
@@ -298,7 +341,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 base=f"/v/{token}",
                 pessoa=pessoa or params.get("pessoa"),
                 inicio=inicio,
-                abas=_abas(token) if params["_modelo"] == "caixa" else None,
+                abas=_abas(token) if params["_modelo"] in PESSOAL else None,
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -307,7 +350,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.get("/v/{token}/caixa", response_class=HTMLResponse)
     def ver_caixa(request: Request, token: str) -> HTMLResponse:
         try:
-            ator, _ = views.abrir(banco(request), token, "caixa")
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_caixa(
                 banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
             )
@@ -317,25 +360,25 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     @r.post("/v/{token}/responder")
     def responder(request: Request, token: str, corpo: Resposta) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return conexao.responder_pedido(
             banco(request), ator, corpo.id, corpo.situacao, corpo.resposta
         )
 
     @r.post("/v/{token}/tarefa")
     def tarefa(request: Request, token: str, corpo: Conclusao) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return conexao.concluir_tarefa(banco(request), ator, corpo.id, corpo.feito)
 
     @r.post("/v/{token}/passagem")
     def passagem(request: Request, token: str, corpo: Decisao) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         acao = "confirmar" if corpo.confirmar else "cancelar"
         return conexao.passar(banco(request), ator, **{acao: corpo.id})
 
     @r.post("/v/{token}/visto")
     def visto(request: Request, token: str, corpo: Visto) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return conexao.marcar_visto(banco(request), ator, corpo.ate)
 
     @r.post("/v/{token}/mover")
@@ -348,9 +391,50 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *DA_AGENDA)
         return agenda.reorganizar(banco(request), ator, corpo.data, corpo.ordem)
 
+    @r.get("/v/{token}/chegou", response_class=HTMLResponse)
+    def ver_chegou(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_chegou(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/chegou")
+    async def guardar_que_chegou(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
+        f = form.get("arquivo")
+        tem = isinstance(f, UploadFile) and f.filename
+        return await anyio.to_thread.run_sync(
+            partial(
+                chegou.guardar,
+                banco(request),
+                ator,
+                guarda,
+                str(form.get("resumo") or ""),
+                str(form.get("de") or ""),
+                documentos.Arquivo(f.filename, f.file) if tem else None,
+            )
+        )
+
+    @r.post("/v/{token}/triar")
+    def triar(request: Request, token: str, corpo: Destino) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return chegou.triar(
+            banco(request), ator, corpo.id, corpo.destino, corpo.campos, corpo.motivo
+        )
+
+    @r.post("/v/{token}/contar")
+    def contar(request: Request, token: str, corpo: Contagem) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return chegou.contar(banco(request), ator, corpo.id, corpo.campos)
+
     @r.post("/v/{token}/conferir")
     def conferir(request: Request, token: str, corpo: Conferencia) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return trabalho.conferir(banco(request), ator, corpo.id, corpo.certo, corpo.motivo)
 
     # ---- um trabalho: pela caixa (qualquer um que a pessoa veja) ou por link próprio (só ele)
@@ -397,7 +481,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.get("/v/{token}/trabalho/{nota_id}", response_class=HTMLResponse)
     def ver_trabalho_da_caixa(request: Request, token: str, nota_id: str) -> HTMLResponse:
         try:
-            ator, _ = views.abrir(banco(request), token, "caixa")
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
             v = f"/v/{token}"
             return pagina(
                 request, ator, nota_id, f"{v}/trabalho/{nota_id}", f"{v}/arquivo", f"{v}/caixa"
@@ -407,20 +491,20 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     @r.post("/v/{token}/trabalho/{nota_id}")
     async def entregar_pela_caixa(request: Request, token: str, nota_id: str) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return await receber_entrega(request, ator, nota_id)
 
     @r.post("/v/{token}/trabalho/{nota_id}/engano")
     def engano_da_caixa(
         request: Request, token: str, nota_id: str, corpo: Engano
     ) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "caixa")
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return engano(request, ator, nota_id, corpo.id)
 
     @r.get("/v/{token}/arquivo/{doc_id}")
     def baixar_da_caixa(request: Request, token: str, doc_id: str) -> Response:
         try:
-            ator, _ = views.abrir(banco(request), token, "caixa")
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
             return baixar(request, ator, doc_id)
         except ErroPauta as erro:
             return _erro_html(erro)

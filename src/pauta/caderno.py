@@ -6,16 +6,15 @@ Toda regra mora aqui. MCP, API e telas chamam estas funções e não têm regra 
 import json
 import re
 import sqlite3
-from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, catalogo, db, pessoas
+from pauta import avisos, catalogo, contagem, db, fio, pessoas
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
-from pauta.relogio import agora, hoje, uteis_antes
+from pauta.relogio import agora
 
 _NOME_CAMPO = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -94,7 +93,8 @@ def _resolver_refs(
                 raise Invalido(
                     f"O campo '{ref.campo}' espera um {ref.alvo}, mas {valor} é {linha['tipo']}."
                 )
-            alvos[linha["id"]] = linha
+            if not tipo.schema["properties"][ref.campo].get("x-sugestao"):
+                alvos[linha["id"]] = linha  # sugestão não põe a nota no caso
             normalizados.append(valor)
         campos[ref.campo] = normalizados if ref.lista else normalizados[0]
     return alvos
@@ -299,8 +299,9 @@ def registrar_em(
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})
 
-    if t.nome == "prazo" and campos.get("data_fatal") and not campos.get("data_interna"):
-        campos = _com_data_interna(campos)
+    da_conta: list[str] = []
+    if t.nome == "prazo":
+        campos, da_conta = contagem.preencher_prazo(con, campos)
 
     for campo, info in t.protegidos.items():
         if info.get("so_servico") and campo in campos and not servico:
@@ -362,7 +363,9 @@ def registrar_em(
         nota_id,
         depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
     )
-    alertas = avisos.apos_gravar(con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], "")
+    alertas = da_conta + avisos.apos_gravar(
+        con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], ""
+    )
     return {
         **_resumo(nota),
         "mensagem": f"Registrado ({t.nome}): {titulo_final}.",
@@ -386,16 +389,6 @@ def _quem_faz_enxerga(
             "outra pessoa.",
             regra="R-109, R-40",
         )
-
-
-def _com_data_interna(campos: dict[str, Any]) -> dict[str, Any]:
-    """Padrão do escritório: dois dias úteis antes da fatal, sem cair no passado (R-02)."""
-    try:
-        fatal = date.fromisoformat(campos["data_fatal"])
-    except (TypeError, ValueError):
-        return campos  # a validação explica o erro
-    interna = min(fatal, max(uteis_antes(fatal, 2), hoje()))
-    return {**campos, "data_interna": interna.isoformat()}
 
 
 def atualizar(
@@ -626,6 +619,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         ).fetchall()
         quem = pessoas.nomes(con)
         origem_campos = _proveniencia(con, nota_id, quem)
+        passos = fio.fio(con, ator, nota_id)
     return {
         **_resumo(linha),
         "campos": json.loads(linha["campos_json"]),
@@ -651,6 +645,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
             for h in historico
         ],
         "origem_campos": origem_campos,
+        "fio": passos,
         "_nomes": quem,
     }
 

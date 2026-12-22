@@ -1,0 +1,537 @@
+"""O que chegou e ainda precisa de destino: publicações e avulsos (WhatsApp, e-mail, papel).
+
+Nada fica sem destino (R-10, R-11). O destino vira trabalho com nome e data, ou se explica por
+que não vira. Uma IA autônoma só sugere (R-112).
+"""
+
+import json
+import re
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+from pauta import avisos, caderno, contagem, db, fio, pessoas
+from pauta.acesso import Ator, clausula_visivel, exigir_escrita
+from pauta.caderno import nota_visivel
+from pauta.erros import Conflito, Invalido
+from pauta.relogio import hoje, local
+
+ESTADO = {"publicacao": "destino", "chegada": "situacao"}
+CRIA = ("prazo", "tarefa", "compromisso")
+DESTINOS = (*CRIA, "ciencia", "guardar", "descartar")
+QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
+
+
+# ---------------------------------------------------------------- registrar
+
+
+def registrar_publicacao(
+    banco: Path, ator: Ator, campos: dict[str, Any] | None = None, **dados: Any
+) -> dict[str, Any]:
+    """Acha o processo pelo número no texto, recusa repetida e não deixa sigilosa sem dono."""
+    campos = {k: v for k, v in (campos or {}).items() if v is not None}
+    alertas = []
+    with db.transacao(banco) as con:
+        achado = None if campos.get("processo") else _processo_citado(con, campos)
+        processo = campos.get("processo") or (achado["id"] if achado else None)
+        if campos.get("disponibilizada_em") and not campos.get("data"):
+            campos["data"] = _publicada_em(con, campos, processo)
+        _recusar_repetida(con, ator, campos, processo)
+        visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
+        if visivel:
+            campos["processo"] = achado["id"]
+        r = caderno.registrar_em(con, ator, "publicacao", campos, servico=False, **dados)
+        if achado and not visivel:
+            _encaminhar(con, ator, r["id"], achado)
+            alertas.append("É de um caso restrito: a equipe dele foi avisada e dá o destino.")
+        elif not campos.get("processo"):
+            alertas.append(
+                "Não achei o processo pelo número. Confira antes de descartar: pode ser um "
+                "processo ainda não cadastrado."
+            )
+    if alertas:
+        r["alertas"] = [*r.get("alertas", []), *alertas]
+    return r
+
+
+def _publicada_em(con: sqlite3.Connection, campos: dict[str, Any], processo: str | None) -> str:
+    try:
+        d = date.fromisoformat(campos["disponibilizada_em"])
+    except ValueError:
+        raise Invalido("`disponibilizada_em` deve ser AAAA-MM-DD.") from None
+    feriados = contagem.feriados_de(con, _campos_de(con, processo))
+    d += timedelta(days=1)
+    while contagem.nao_util(d, feriados):
+        d += timedelta(days=1)
+    return d.isoformat()
+
+
+def _so_letras(texto: str) -> str:
+    return re.sub(r"\W+", "", pessoas.normalizar(texto))
+
+
+def _recusar_repetida(
+    con: sqlite3.Connection, ator: Ator, campos: dict[str, Any], processo: str | None
+) -> None:
+    """Repetida é mesmo dia, mesmo processo e mesmo texto. Na dúvida, entra: perder é pior."""
+    if not campos.get("teor"):
+        return
+    novo = _so_letras(campos["teor"])
+    if not processo and len(novo) < 80:  # "Intime-se." de dois processos não é repetição
+        return
+    for x in con.execute(
+        "SELECT id, campos_json FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
+        "AND json_extract(campos_json, '$.data') = ?",
+        (campos.get("data"),),
+    ):
+        c = json.loads(x["campos_json"])
+        if c.get("processo") == processo and _so_letras(c["teor"]) == novo:
+            qual = f" ({x['id']})" if avisos.enxerga(con, ator.pessoa_id, x["id"]) else ""
+            raise Conflito(f"Esta publicação já foi registrada{qual}.", regra="R-110")
+
+
+def _processo_citado(con: sqlite3.Connection, campos: dict[str, Any]) -> sqlite3.Row | None:
+    citados = {re.sub(r"\D", "", n) for n in contagem.CNJ.findall(campos.get("teor", ""))}
+    if not citados:
+        return None
+    achados = [
+        x
+        for x in con.execute(
+            "SELECT id, titulo, caso_id, campos_json FROM nota "
+            "WHERE tipo = 'processo' AND arquivada = 0"
+        )
+        if re.sub(r"\D", "", json.loads(x["campos_json"])["numero"]) in citados
+    ]
+    # cita dois processos nossos (ex.: principal e recurso): quem tria escolhe
+    return achados[0] if len(achados) == 1 else None
+
+
+def _encaminhar(con: sqlite3.Connection, ator: Ator, pub_id: str, processo: sqlite3.Row) -> None:
+    """Sigilosa registrada por quem não vê o caso: vai à equipe, sem contar qual é (R-111)."""
+    con.execute(
+        "UPDATE nota SET caso_id = :caso, campos_json = json_set(campos_json, '$.processo', :p), "
+        "dono_id = coalesce((SELECT json_extract(campos_json, '$.responsavel') FROM nota "
+        "WHERE id = :caso), dono_id) WHERE id = :id",
+        {"caso": processo["caso_id"], "p": processo["id"], "id": pub_id},
+    )
+    con.execute(
+        "INSERT OR IGNORE INTO vinculo (origem_id, destino_id, rotulo, automatico, criado_por, "
+        "criado_em) SELECT :id, :p, 'processo', 1, :eu, criada_em FROM nota WHERE id = :id",
+        {"id": pub_id, "p": processo["id"], "eu": ator.pessoa_id},
+    )
+    caderno.evento(con, ator, "encaminhou à equipe do caso", pub_id)
+    responsavel = _campos_de(con, processo["caso_id"]).get("responsavel")
+    if responsavel:
+        avisos.avisar(con, ator, responsavel, "chegou", pub_id)
+
+
+def _campos_de(con: sqlite3.Connection, nota_id: str | None) -> dict[str, Any]:
+    x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    return json.loads(x["campos_json"]) if x else {}
+
+
+# ---------------------------------------------------------------- dar destino (R-10, R-12)
+
+
+def triar(
+    banco: Path,
+    ator: Ator,
+    nota_id: str,
+    destino: str,
+    campos: dict[str, Any] | None = None,
+    motivo: str = "",
+) -> dict[str, Any]:
+    """Dá destino. `prazo`, `tarefa` e `compromisso` criam o item, já ligado ao que chegou."""
+    campos = {k: v for k, v in (campos or {}).items() if v not in (None, "")}
+    motivo = motivo.strip()
+    if destino not in DESTINOS:
+        raise Invalido(f"Destino desconhecido. Use: {', '.join(DESTINOS)}.", regra="R-10")
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, nota_id)
+        if linha["tipo"] not in ESTADO:
+            raise Invalido("Só publicação ou algo que chegou recebe destino.")
+        if ator.papel == "agente":
+            return _sugerir(con, ator, linha, destino, campos, motivo)
+        exigir_escrita(ator, linha["tipo"])
+        atuais = json.loads(linha["campos_json"])
+        do_que_chegou = _onde_pertence(con, ator, linha, atuais, destino, campos)
+        novo = _estado(linha["tipo"], destino, atuais, motivo, do_que_chegou)
+        caderno.aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            {**do_que_chegou, **novo, "motivo": motivo or None, "sugestao": None},
+            liberar=(ESTADO[linha["tipo"]], "motivo", "sugestao", "caso", "cliente"),
+            acao="deu destino",
+        )
+        if linha["tipo"] == "chegada" and destino != "descartar":
+            _levar_arquivo(con, ator, atuais, do_que_chegou)
+        avisos.visto(con, ator, nota_id)
+        if destino not in CRIA:
+            return {"id": nota_id, "mensagem": FEITO[destino]}
+        criado = _criar(con, ator, linha["tipo"], nota_id, destino, campos)
+        feito = _campos_de(con, criado["id"])
+    r = {**criado, "origem": nota_id}
+    if destino == "prazo":
+        nomes = _nomes(banco)
+        r["data_fatal"], r["conta"] = feito["data_fatal"], feito.get("memoria_calculo")
+        r["mensagem"] = (
+            f"{criado['titulo']}: fatal {contagem.dizer(feito['data_fatal'])}, com "
+            f"{nomes.get(feito['responsavel'])}. Falta outra pessoa conferir a data."
+        )
+    return r
+
+
+FEITO = {
+    "ciencia": "Registrado: só ciência, sem providência.",
+    "guardar": "Guardado na ficha.",
+    "descartar": "Descartado, com o motivo guardado.",
+}
+
+
+def _nomes(banco: Path) -> dict[str, str]:
+    with db.leitura(banco) as con:
+        return pessoas.nomes(con)
+
+
+def _estado(
+    tipo: str, destino: str, atuais: dict[str, Any], motivo: str, onde: dict[str, Any]
+) -> dict[str, str]:
+    ja = atuais[ESTADO[tipo]]
+    if destino in ("ciencia", "descartar"):
+        if ja in ("virou_prazo", "virou_tarefa_ou_compromisso", "virou_trabalho"):
+            raise Conflito(
+                "Isto já virou trabalho.", "Encerre o prazo ou a tarefa, com a justificativa."
+            )
+        if not motivo:
+            raise Invalido(
+                "Falta o motivo.", "Pergunte à pessoa e envie em `motivo`.", regra="R-10"
+            )
+    if tipo == "publicacao":
+        if destino == "guardar":
+            raise Invalido(
+                "Publicação não se guarda sem leitura.",
+                "Use prazo, tarefa, compromisso, ciencia ou descartar.",
+                regra="R-10",
+            )
+        novo = {
+            "prazo": "virou_prazo",
+            "ciencia": "ciencia_sem_providencia",
+            "descartar": "descartada",
+        }.get(destino, "virou_tarefa_ou_compromisso")
+        # uma publicação pode gerar prazo e tarefa: o prazo é o que importa mostrar
+        return {"destino": ja if ja == "virou_prazo" and destino in CRIA else novo}
+    if destino == "ciencia":
+        raise Invalido("Ciência é para publicação.", "Use guardar, com o caso ou o cliente.")
+    if destino == "guardar" and not (onde.get("caso") or onde.get("cliente")):
+        raise Invalido("Guardar onde?", "Informe `caso` ou `cliente` em `campos`.")
+    return {
+        "situacao": {"guardar": "guardada", "descartar": "descartada"}.get(
+            destino, "virou_trabalho"
+        )
+    }
+
+
+def _onde_pertence(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    atuais: dict[str, Any],
+    destino: str,
+    campos: dict[str, Any],
+) -> dict[str, Any]:
+    """Processo da publicação; caso e cliente do avulso. Também completa os campos do item novo."""
+    onde: dict[str, Any] = {}
+    if linha["tipo"] == "publicacao":
+        processo = atuais.get("processo") or campos.get("processo")
+        if processo:
+            onde["processo"] = processo
+            if destino in CRIA:
+                campos.setdefault("processo", processo)
+        elif destino == "prazo":
+            raise Invalido(
+                "De qual processo é esta publicação?",
+                "Busque pelo número e envie `processo` em `campos`; se não existir, registre.",
+            )
+        caso_id = nota_visivel(con, ator, processo)["caso_id"] if processo else None
+    else:
+        caso_id = campos.get("caso") or atuais.get("caso")
+        if campos.get("processo") and not caso_id:
+            caso_id = nota_visivel(con, ator, campos["processo"])["caso_id"]
+        cliente = campos.pop("cliente", None) or atuais.get("cliente")
+        if caso_id:
+            onde["caso"] = caso_id
+            cliente = cliente or _campos_de(con, caso_id).get("cliente")
+        if cliente and avisos.enxerga(con, ator.pessoa_id, cliente):
+            onde["cliente"] = cliente
+        if destino == "prazo" and caso_id and not campos.get("processo"):
+            campos["processo"] = _unico_processo(con, ator, caso_id)
+    if destino in CRIA:
+        campos.pop("caso", None)
+        if caso_id and destino != "prazo":
+            campos["caso"] = caso_id
+        if not campos.get(QUEM_FAZ[destino]):
+            campos[QUEM_FAZ[destino]] = _campos_de(con, caso_id).get("responsavel") or (
+                ator.pessoa_id
+            )
+    return onde
+
+
+def _unico_processo(con: sqlite3.Connection, ator: Ator, caso_id: str) -> str:
+    clausula, p = clausula_visivel(ator)
+    achados = con.execute(
+        f"SELECT n.id FROM nota n WHERE n.tipo = 'processo' AND n.caso_id = :caso AND {clausula}",
+        {**p, "caso": caso_id},
+    ).fetchall()
+    if len(achados) != 1:
+        raise Invalido("De qual processo é o prazo?", "Envie `processo` em `campos`.")
+    return achados[0]["id"]
+
+
+def _criar(
+    con: sqlite3.Connection,
+    ator: Ator,
+    veio_de: str,
+    nota_id: str,
+    destino: str,
+    campos: dict[str, Any],
+) -> dict[str, Any]:
+    liga = "publicacao" if destino == "prazo" and veio_de == "publicacao" else "origem"
+    corpo = str(campos.pop("detalhes", ""))
+    return caderno.registrar_em(
+        con, ator, destino, {**campos, liga: nota_id}, corpo_md=corpo, servico=False
+    )
+
+
+def _levar_arquivo(
+    con: sqlite3.Connection, ator: Ator, atuais: dict[str, Any], onde: dict[str, Any]
+) -> None:
+    """O arquivo acompanha: quem deu destino já olhou, então ele fica conferido (R-82)."""
+    if not atuais.get("arquivo") or not onde:
+        return
+    doc = nota_visivel(con, ator, atuais["arquivo"])
+    novo: dict[str, Any] = dict(onde)
+    if json.loads(doc["campos_json"])["situacao"] == "recebido":
+        novo["situacao"] = "conferido"
+    caderno.aplicar_mudanca(
+        con, ator, doc, novo, liberar=("situacao",), acao="guardou", conferir_papel=False
+    )
+
+
+def _sugerir(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    destino: str,
+    campos: dict[str, Any],
+    motivo: str,
+) -> dict[str, Any]:
+    if json.loads(linha["campos_json"])[ESTADO[linha["tipo"]]] != "nova":
+        raise Conflito("Isto já tem destino.")
+    o_que = campos.get("descricao") or campos.get("o_que")
+    partes = [ROTULO[destino] + (f": {o_que}" if o_que else ""), motivo]
+    novo: dict[str, Any] = {"sugestao": ". ".join(p for p in partes if p)[:500]}
+    if linha["tipo"] == "chegada" and campos.get("caso"):
+        novo["caso_sugerido"] = nota_visivel(con, ator, campos["caso"])["id"]
+    caderno.aplicar_mudanca(
+        con, ator, linha, novo, liberar=("sugestao",), acao="sugeriu", conferir_papel=False
+    )
+    return {"id": linha["id"], "mensagem": "Sugestão guardada. Uma pessoa decide."}
+
+
+ROTULO = {
+    "prazo": "Prazo",
+    "tarefa": "Tarefa",
+    "compromisso": "Compromisso",
+    "ciencia": "Só ciência",
+    "guardar": "Guardar no caso",
+    "descartar": "Descartar",
+}
+
+
+# ---------------------------------------------------------------- o que espera destino (R-11)
+
+
+def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    """Tudo que a pessoa vê e ainda não tem destino; `meu`: é ela quem deve dar.
+
+    Publicação é do controlador do caso (ou da controladoria). No dia útil seguinte, passa a
+    aparecer também para o responsável e os sócios. Quem não vê o caso não é cobrado por ele.
+    """
+    clausula, p = clausula_visivel(ator)
+    linhas = con.execute(
+        "SELECT n.id, n.tipo, n.titulo, n.dono_id, n.caso_id, n.campos_json, n.criada_em, "
+        "c.titulo AS caso, c.campos_json AS caso_json "
+        "FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+        f"WHERE n.tipo IN ('publicacao', 'chegada') AND {clausula} AND coalesce("
+        "json_extract(n.campos_json, '$.destino'), json_extract(n.campos_json, '$.situacao')"
+        ") = 'nova' ORDER BY n.tipo DESC, n.criada_em, n.rowid",
+        p,
+    ).fetchall()
+    papel_de = {x["id"]: x["papel"] for x in pessoas.listar(con)}
+    triagem = {i for i, papel in papel_de.items() if papel == "controladoria"}
+    socios = {i for i, papel in papel_de.items() if papel == "socio"}
+    itens = []
+    for x in linhas:
+        c, do_caso = json.loads(x["campos_json"]), json.loads(x["caso_json"] or "{}")
+        dia = date.fromisoformat(local(x["criada_em"])[:10])
+        atrasada = dia < hoje()
+        if x["tipo"] == "publicacao":
+            controlador = do_caso.get("controlador")
+            donos = {controlador} if controlador else set(triagem)
+            donos = {d for d in donos if avisos.enxerga(con, d, x["id"])}
+            responsavel = {do_caso.get("responsavel")} - {None}
+            donos = donos or responsavel or socios
+            if atrasada:
+                donos |= responsavel | socios
+        else:
+            donos = {x["dono_id"]} | {
+                i for i, papel in papel_de.items() if papel in ("controladoria", "secretaria")
+            }
+        sugerido = c.get("caso_sugerido")
+        if sugerido and not avisos.enxerga(con, ator.pessoa_id, sugerido):
+            sugerido = None
+        itens.append(
+            {
+                "id": x["id"],
+                "tipo": x["tipo"],
+                "texto": c.get("teor") or c.get("resumo"),
+                "de": c.get("fonte") or c.get("de"),
+                "data": c.get("data") or dia.isoformat(),
+                "atraso": f"sem destino desde {_desde(dia)}" if atrasada else "",
+                "caso": x["caso"],
+                "caso_id": x["caso_id"],
+                "processo": c.get("processo"),
+                "arquivo": c.get("arquivo"),
+                "link": c.get("link"),
+                "sugestao": c.get("sugestao"),
+                "caso_sugerido": sugerido,
+                "caso_sugerido_titulo": _titulo(con, sugerido),
+                "responsavel": do_caso.get("responsavel"),
+                "meu": ator.pessoa_id in donos,
+            }
+        )
+    return itens
+
+
+def _desde(d: date) -> str:
+    dias = (hoje() - d).days
+    return "ontem" if dias == 1 else f"{d:%d/%m}, há {dias} dias"
+
+
+def _titulo(con: sqlite3.Connection, nota_id: str | None) -> str | None:
+    x = con.execute("SELECT titulo FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    return x["titulo"] if x else None
+
+
+def painel(banco: Path, ator: Ator) -> dict[str, Any]:
+    """A tela "Chegou": o que falta destino, os casos para escolher e no que deu o resto."""
+    clausula, p = clausula_visivel(ator)
+    with db.leitura(banco) as con:
+        itens = pendentes(con, ator)
+        casos = con.execute(
+            "SELECT n.id, n.titulo, (SELECT titulo FROM nota WHERE id = "
+            "json_extract(n.campos_json, '$.cliente')) AS cliente FROM nota n "
+            f"WHERE n.tipo = 'caso' AND {clausula} "
+            "AND json_extract(n.campos_json, '$.situacao') = 'ativo' ORDER BY n.titulo",
+            p,
+        ).fetchall()
+        processos = con.execute(
+            "SELECT n.id, n.titulo, c.titulo AS caso FROM nota n JOIN nota c ON c.id = n.caso_id "
+            f"WHERE n.tipo = 'processo' AND {clausula} ORDER BY c.titulo, n.titulo",
+            p,
+        ).fetchall()
+        tratadas = con.execute(
+            "SELECT n.id, n.tipo, n.titulo, n.campos_json, c.titulo AS caso "
+            "FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+            f"WHERE n.tipo IN ('publicacao', 'chegada') AND {clausula} AND coalesce("
+            "json_extract(n.campos_json, '$.destino'), json_extract(n.campos_json, '$.situacao')"
+            ") != 'nova' ORDER BY n.atualizada_em DESC, n.rowid DESC LIMIT 10",
+            p,
+        ).fetchall()
+        deu = []
+        for x in tratadas:
+            c = json.loads(x["campos_json"])
+            passos = fio.fio(con, ator, x["id"])[1:]
+            deu.append(
+                {
+                    "texto": c.get("teor") or c.get("resumo"),
+                    "caso": x["caso"],
+                    "destino": fio.DESTINO[c[ESTADO[x["tipo"]]]],
+                    "motivo": c.get("motivo"),
+                    "passos": passos,
+                }
+            )
+        equipe = [
+            {"id": x["id"], "nome": x["nome"]}
+            for x in pessoas.listar(con)
+            if x["papel"] != "agente"
+        ]
+    return {
+        "itens": itens,
+        "casos": [dict(x) for x in casos],
+        "processos": [dict(x) for x in processos],
+        "tratadas": deu,
+        "equipe": equipe,
+    }
+
+
+# ---------------------------------------------------------------- guardar algo que chegou
+
+
+def guardar(
+    banco: Path,
+    ator: Ator,
+    guarda: Any,
+    resumo: str,
+    de: str = "",
+    arquivo: Any = None,
+) -> dict[str, Any]:
+    """Texto colado, arquivo ou os dois. Entra na lista e espera destino."""
+    from pauta import documentos
+
+    resumo = resumo.strip()[:20_000]
+    if not resumo and not arquivo:
+        raise Invalido("Escreva o que chegou ou escolha um arquivo.")
+    exigir_escrita(ator, "chegada")
+    exigir_escrita(ator, "documento")
+    g = documentos.guardar_todos(guarda, "", [arquivo])[0] if arquivo else None
+    with db.transacao(banco) as con:
+        campos: dict[str, Any] = {"resumo": resumo or g.nome}
+        if de.strip():
+            campos["de"] = de.strip()[:200]
+        if g:
+            doc = caderno.registrar_em(
+                con,
+                ator,
+                "documento",
+                {
+                    "arquivo": g.nome,
+                    "guardado_em": g.onde,
+                    "tamanho": g.tamanho,
+                    "sha256": g.sha256,
+                },
+            )
+            campos["arquivo"] = doc["id"]
+        r = caderno.registrar_em(con, ator, "chegada", campos)
+    return {**r, "mensagem": "Guardado. Falta dizer para onde vai."}
+
+
+def contar(banco: Path, ator: Ator, nota_id: str, campos: dict[str, Any]) -> dict[str, Any]:
+    """A conta de um prazo que viria deste item, antes de criar."""
+    with db.leitura(banco) as con:
+        linha = nota_visivel(con, ator, nota_id)
+        atuais = json.loads(linha["campos_json"])
+    r = contagem.simular(
+        banco,
+        ator,
+        campos.get("dias", 0),
+        campos.get("a_partir_de") or atuais.get("data") or "",
+        campos.get("contado_de", "publicacao"),
+        atuais.get("processo") or campos.get("processo"),
+        bool(campos.get("corridos")),
+        bool(campos.get("em_dobro")),
+        bool(campos.get("sem_recesso")),
+    )
+    return {**r, "dia": contagem.dizer(r["data_fatal"])}

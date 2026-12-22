@@ -139,8 +139,25 @@ volta na semana 7, se houver fila sem dono.
 **D-30 · Lista de ferramentas enxugada.** Cinco ferramentas novas levaram a lista a 14.872
 caracteres. Em vez de subir o teto, `ListaEnxuta` tira do esquema o que não informa (`anyOf` com
 nulo, padrões vazios, anotações iguais ao padrão do protocolo). São 22 ferramentas em menos de 12
-mil caracteres. A validação continua a mesma.
+mil caracteres. A validação continua a mesma. (Medida substituída pela da D-34.)
 
 **D-31 · Comprovante chega por link.** O MCP não tem um jeito comum de a IA enviar arquivos.
 `gerar_view(modelo="trabalho")` devolve um endereço que serve à pessoa (tela) e à IA com acesso à
 internet (POST no mesmo endereço).
+
+## Semana 5
+
+**D-32 · O fio não tem tabela.** Os campos `publicacao`, `origem`, `trabalho` e `arquivo` já viram
+vínculos automáticos. `fio.py` sobe até o começo e desce até o fim por eles, com a visibilidade
+conferida em cada passo.
+
+**D-33 · Atraso é calculado na leitura.** Não há agendador: "sem destino desde ontem" sai da data de
+entrada quando alguém abre a caixa ou a IA chama `onde_estamos`. Funciona numa VPS sem cron. Limite:
+quem não abre nada não é cobrado.
+
+**D-34 · O teto do MCP mede o que o modelo lê.** São nome, descrição e parâmetros: 24 ferramentas em
+menos de 10,5 mil caracteres. Título e anotações saem da conta e ficam na resposta, porque algumas
+IAs ignoram ferramenta sem título.
+
+**D-35 · Feriados: nacionais no código, o resto em notas.** Tabelas de tribunal mudam por portaria, e
+uma tabela embutida e desatualizada adiaria prazo sem avisar. O tribunal sai do número CNJ.

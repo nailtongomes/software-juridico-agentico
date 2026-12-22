@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "prazo",
-  "description": "Prazo processual. Tem data fatal e interna, dupla conferência e fechamento com evidência (R-01 a R-07).",
+  "description": "Prazo processual (R-01 a R-07). Em vez de data_fatal, informe `dias` e o sistema conta: `a_partir_de` (ou a publicação), `contado_de` (disponibilizacao, publicacao, intimacao), `corridos`, `em_dobro`, `sem_recesso`.",
   "x-prefixo": "prz",
   "x-titulo": "Prazo: {descricao}",
   "type": "object",
@@ -56,6 +56,11 @@
     "justificativa": {
       "type": "string",
       "description": "por que foi dispensado ou perdido (R-05)"
+    },
+    "origem": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "o que chegou e gerou este prazo, se não foi publicação"
     }
   },
   "required": [

@@ -10,12 +10,17 @@
     "processo": {
       "type": "string",
       "x-ref": "processo",
-      "description": "processo, se identificado"
+      "description": "processo; se faltar, o sistema procura pelo número no teor"
     },
     "data": {
       "type": "string",
       "format": "date",
-      "description": "data da publicação"
+      "description": "data da publicação (dia útil seguinte à disponibilização no diário)"
+    },
+    "disponibilizada_em": {
+      "type": "string",
+      "format": "date",
+      "description": "se o diário só traz esta data, informe só ela: o sistema calcula `data`"
     },
     "teor": {
       "type": "string",
@@ -43,6 +48,10 @@
     "motivo": {
       "type": "string",
       "description": "motivo do destino, quando exigido"
+    },
+    "sugestao": {
+      "type": "string",
+      "description": "o que a IA do escritório sugeriu"
     }
   },
   "required": [
@@ -52,8 +61,20 @@
   "x-protegidos": {
     "destino": {
       "inicial": "nova",
-      "ferramenta": "publicacoes",
+      "ferramenta": "triar",
       "regra": "R-10"
+    },
+    "motivo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-10"
+    },
+    "sugestao": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-112"
     }
   }
 }

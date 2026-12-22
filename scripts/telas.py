@@ -109,6 +109,7 @@ def main() -> int:
     link_bruno = views.gerar(cfg.banco, bruno, "agenda", {"pessoa": "eu"})["caminho"]
     link_caixa = views.gerar(cfg.banco, bruno, "caixa")["caminho"]
     link_caixa_carla = views.gerar(cfg.banco, gente["carla"], "caixa")["caminho"]
+    link_chegou = views.gerar(cfg.banco, gente["dora"], "chegou")["caminho"]
     link_envio = views.gerar(
         cfg.banco,
         eva,
@@ -133,6 +134,8 @@ def main() -> int:
             return ctx, ctx.new_page()
 
         def foto(pagina, nome: str, legenda: str, inteira: bool = False) -> None:
+            if inteira:
+                pagina.evaluate("scrollTo(0, 0)")
             pagina.wait_for_timeout(250)
             pagina.screenshot(path=str(destino / f"{nome}.png"), full_page=inteira)
             fotos.append((nome, legenda))
@@ -250,6 +253,33 @@ def main() -> int:
         ctx.close()
 
         ctx, p = nova_pagina()
+        p.goto(base + link_chegou)
+        foto(p, "20-chegou", "Chegou: cada publicação e recado precisa de um destino", True)
+        sentenca = p.locator("article", has_text="Julgo parcialmente")
+        pub = sentenca.get_attribute("data-id")
+        sentenca.get_by_role("button", name="Tem prazo").click()
+        sentenca.locator("[name=descricao]:visible").fill("Recurso ordinário")
+        sentenca.locator("[name=dias]").fill("8")
+        sentenca.locator("[name=dias]").blur()
+        sentenca.locator(".conta b").wait_for()
+        # a data e o botão na mesma foto, abaixo do cabeçalho fixo
+        sentenca.locator(".conta").evaluate("e => scrollBy(0, e.getBoundingClientRect().top - 260)")
+        foto(p, "21-conta-do-prazo", "A data e a conta aparecem antes de criar o prazo")
+        with p.expect_navigation():
+            sentenca.get_by_role("button", name="Criar o prazo").click()
+        c = caderno.ler(cfg.banco, gente["carla"], pub)
+        if c["campos"]["destino"] != "virou_prazo" or len(c["fio"]) != 2:
+            raise SystemExit("a publicação não virou prazo")
+        with p.expect_navigation():
+            p.get_by_role("button", name="Sim, guardar nesse caso").click()
+        p.locator("#novo [name=resumo]").fill("Cliente novo perguntou sobre pensão")
+        with p.expect_navigation():
+            p.locator("#novo [type=submit]").click()
+        p.locator("article", has_text="pensão").wait_for()
+        foto(p, "22-no-que-deu", "No que deu: da publicação ao prazo e ao comprovante", True)
+        ctx.close()
+
+        ctx, p = nova_pagina()
         p.goto(base + link_envio)
         foto(
             p, "06-envio-documentos", "Cliente: link para subir documentos direto para a pasta dele"
@@ -331,7 +361,17 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             ),
             encoding="utf-8",
         )
-    abas = {"caixa": "para-voce.html", "agenda": "minha-agenda.html"}
+    abas = {
+        "caixa": "para-voce.html",
+        "chegou": "chegou.html",
+        "agenda": "minha-agenda.html",
+    }
+    (site / "demo" / "chegou.html").write_text(
+        web.renderizar_chegou(
+            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "para-voce.html").write_text(
         web.renderizar_caixa(
             demo_db,
@@ -427,6 +467,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
 <a href="demo/para-voce.html">Para você (Bruno)</a>
+<a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a></div>
 <h2>Telas</h2>

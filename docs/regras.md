@@ -41,11 +41,16 @@ conferida; avisa, mas não impede.
 **R-06 · Responsável obrigatório.** Prazo sem responsável não pode ser conferido. O sistema
 nunca deixa um prazo "do escritório": sempre tem um nome.
 
-**R-07 · Memória de cálculo.** Ao cadastrar, o servidor mostra a contagem: data da
-publicação ou intimação, início, dias úteis contados, feriados e suspensões considerados, e
-se há prazo em dobro. A IA sugere; quem confere vê a conta, não só o resultado. Feriados
-nacionais e por tribunal ficam numa tabela editável. O calendário forense do Rito (licença
-MIT) pode servir de base.
+**R-07 · O sistema conta e mostra a conta.** Quem cadastra informa os dias; o servidor calcula a
+data e guarda a explicação na nota. Quem confere vê a conta e a publicação, não só o resultado.
+- Exclui o dia do começo e inclui o do vencimento. Disponibilizada no diário, a publicação vale no
+  dia útil seguinte, e a conta começa no próximo dia útil (CPC, art. 224).
+- Dias úteis por padrão. Dias corridos, prazo em dobro e prazo que não para no recesso são opções.
+- De 20/12 a 20/01 a contagem para (CPC, art. 220).
+- **Na dúvida, a data sai antes, nunca depois.** Só pulam a contagem os feriados nacionais, a
+  Sexta-feira Santa e os que o escritório registrou como `feriado` (para todos, por tribunal ou por
+  comarca). Carnaval, Corpus Christi e outros sem registro contam como dia útil, com aviso.
+- O sistema não sabe qual prazo a lei dá para cada ato, nem se o prazo é em dobro: isso é da pessoa.
 
 ## Publicações
 
@@ -58,9 +63,14 @@ MIT) pode servir de base.
 | `ciencia_sem_providencia` | motivo |
 | `descartada` | motivo: duplicada ou processo que não é do escritório |
 
-**R-11 · Nada fica sem leitura.** Publicação ainda `nova` ao fim do dia útil em que chegou
-gera alerta para a controladoria. No dia útil seguinte, o alerta vai também para os sócios.
-O painel do sócio sempre mostra a contagem das publicações não tratadas.
+Uma publicação pode gerar mais de um item. "Só ciência" ainda pode virar prazo; o que já virou
+trabalho não se descarta. Avulso (WhatsApp, e-mail, papel) segue a mesma ideia: vai para um caso,
+vira trabalho ou é descartado com motivo.
+
+**R-11 · Nada fica sem leitura.** Publicação ainda `nova` aparece para o controlador do
+caso, ou para a controladoria se não houver caso. De um dia para o outro, passa a aparecer também
+para o responsável e para os sócios, com o atraso escrito. Sem controladoria no escritório, vai
+direto para o responsável ou para os sócios.
 
 **R-12 · Quem triou.** Toda triagem registra quem fez e por onde (tela, IA, integração).
 
@@ -329,3 +339,20 @@ não poderia fazer.
 **R-109 · Ninguém recebe trabalho que não enxerga.** Prazo, tarefa ou compromisso para quem está
 fora da equipe de um caso sigiloso (ou estagiário fora da equipe) é recusado na hora, com o caminho:
 incluir a pessoa no caso ou escolher outra.
+
+## O que chegou (semana 5)
+
+**R-110 · Repetida não entra duas vezes; na dúvida, entra.** Mesmo dia, mesmo processo e mesmo texto
+é a mesma publicação. Texto curto sem número de processo ("Intime-se.") nunca é tratado como
+repetido: perder uma publicação custa mais que ver duas iguais.
+
+**R-111 · Publicação de caso sigiloso não se perde.** O sistema procura o processo pelo número no
+texto. Se é de um caso que quem registrou não pode ver, a publicação vai direto ao responsável, e
+quem registrou fica sabendo só que é de um caso restrito. Sem isso, ela seria descartada como "não é
+nosso".
+
+**R-112 · A IA do escritório sugere; pessoa dá o destino.** A sugestão aparece na tela e não põe o
+item no caso. A IA pessoal de alguém dá destino em nome da pessoa, com o ok dela.
+
+**R-113 · Todo trabalho mostra de onde veio e no que deu.** Do comprovante se chega ao prazo e à
+publicação, e da publicação a tudo que ela gerou. O que a pessoa não pode ver não aparece no fio.
