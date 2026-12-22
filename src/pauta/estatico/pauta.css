@@ -189,3 +189,5 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .item summary { font-weight: 600; padding: 8px 0; cursor: pointer; }
 .convite:not([hidden]) { display: grid; gap: 10px; margin-bottom: 10px; }
 .convite .botao { justify-content: center; text-align: center; }
+.item > .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.item > .acoes form { margin: 0; }

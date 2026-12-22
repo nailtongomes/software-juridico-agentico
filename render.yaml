@@ -1,0 +1,12 @@
+# Demonstração gratuita no Render: dados inventados, que somem quando o serviço dorme (R-150).
+# Não use para o escritório de verdade: no plano grátis não há disco.
+services:
+  - type: web
+    name: pauta-demo
+    runtime: docker
+    plan: free
+    region: virginia
+    healthCheckPath: /saude
+    envVars:
+      - key: PAUTA_DEMO
+        value: "1"

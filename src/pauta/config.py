@@ -1,8 +1,10 @@
 """Configuração por variáveis de ambiente (prefixo PAUTA_)."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,7 +15,10 @@ class Config(BaseSettings):
     arquivos: Path | None = None  # padrão: pasta "arquivos" ao lado do banco
     modelo_peca: Path | None = None  # .docx com o papel timbrado do escritório
     escritorio: str = "Escritório"
-    url_publica: str = "http://localhost:8000"
+    # sem PAUTA_URL_PUBLICA, usa o endereço que o Render informa
+    url_publica: str = Field(
+        default_factory=lambda: os.environ.get("RENDER_EXTERNAL_URL") or "http://localhost:8000"
+    )
     fuso: str = "America/Sao_Paulo"
     validade_view_horas: int = 24
     validade_envio_dias: int = 7
@@ -22,6 +27,9 @@ class Config(BaseSettings):
     diario_tribunais: str = ""  # vazio: os da carteira; ex.: TJRN,TRT21; "nenhum" desliga cadernos
     copias: Path | None = None  # padrão: pasta "copias" ao lado do banco
     copia_hora: str = "02:00"  # horário de Brasília
+    primeiro_socio: str = ""  # onde não há terminal: o convite sai no registro (log) do servidor
+    rotinas: bool = False  # diário e cópia no mesmo processo do servidor (um contêiner só)
+    demo: bool = False  # escritório inventado, num banco temporário
     apps_ia: str = ""  # outros endereços de aplicativo de IA que podem pedir login (vírgulas)
 
     @property

@@ -202,6 +202,9 @@ class Robo:
             primeira = not any(NOME.match(x.name) for x in self._pasta())
             if self.apos and momento < self.apos:
                 return
+            # escritório que ainda não começou. Se já houve cópia, banco vazio é defeito e avisa
+            if primeira and not self._tem_gente():
+                return
             # feita hoje e com erro nos arquivos: tenta de novo também
             if tem and not self._ultima_falhou():
                 return
@@ -216,6 +219,10 @@ class Robo:
 
     def _pasta(self) -> list[Path]:
         return list(self.destino.iterdir()) if self.destino.is_dir() else []
+
+    def _tem_gente(self) -> bool:
+        with db.leitura(self.banco) as con:
+            return con.execute("SELECT 1 FROM pessoa LIMIT 1").fetchone() is not None
 
     def _ultima_falhou(self) -> bool:
         with db.leitura(self.banco) as con:

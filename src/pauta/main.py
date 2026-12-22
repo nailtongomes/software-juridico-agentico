@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from pauta import __version__, db
+from pauta import __version__, db, vitrine
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
@@ -33,6 +33,8 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
 
 def criar_app(cfg: Config | None = None) -> FastAPI:
     cfg = cfg or config()
+    if cfg.demo:
+        cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
     db.migrar(banco)
     mcp_app = criar_mcp(banco, cfg).http_app(path="/mcp", stateless_http=True)
@@ -62,6 +64,8 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
     app.include_router(rotas)
     app.include_router(rotas_da_porta(cfg))
     app.include_router(rotas_web(cfg))
+    if cfg.demo:
+        vitrine.montar(app, cfg)
     montar_estatico(app)
     app.mount("/", mcp_app)
     return app

@@ -1,0 +1,64 @@
+"""Tudo num processo só: servidor, leitura do diário e cópia de segurança (D-62).
+
+Para onde só cabe um contêiner (Sliplane e parecidos) e para o computador de alguém. No servidor
+próprio, o compose separa os três.
+"""
+
+import threading
+import time
+from collections.abc import Callable
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from pauta import captura, convites, copia, db, diario, pessoas
+from pauta.config import Config
+
+
+def dizer(mensagem: str) -> None:
+    print(f"{datetime.now():%d/%m %H:%M} {mensagem}", flush=True)
+
+
+def robos(cfg: Config) -> list[Callable[[datetime], None]]:
+    """O passo de cada rotina. Horário mal escrito aparece aqui, antes de o servidor subir."""
+    banco = Path(cfg.banco)
+    leitor = captura.Robo(
+        banco, diario.Cnj(cfg.djen_url), cfg.diario_horas, cfg.diario_tribunais, dizer
+    )
+    copiador = copia.Robo(banco, cfg.pasta_arquivos, cfg.pasta_copias, cfg.copia_hora, dizer)
+    return [leitor.passo, copiador.passo]
+
+
+def _repetir(passo: Callable[[datetime], None], fuso: ZoneInfo) -> None:
+    while True:
+        try:
+            passo(datetime.now(fuso))
+        except Exception as erro:  # a rotina não pode morrer calada
+            dizer(f"rotina: {erro}")
+        time.sleep(60)
+
+
+def ligar(cfg: Config) -> None:
+    fuso = ZoneInfo(cfg.fuso)
+    for passo in robos(cfg):
+        threading.Thread(target=_repetir, args=(passo, fuso), daemon=True).start()
+
+
+def primeiro_convite(cfg: Config) -> str | None:
+    """Convite do primeiro sócio, para onde não há terminal (R-149).
+
+    Vale enquanto ninguém tiver conectado uma IA: cada reinício faz um convite novo e o anterior
+    deixa de valer. Depois disso, a variável não faz mais nada.
+    """
+    nome = cfg.primeiro_socio.strip()
+    if not nome:
+        return None
+    banco = Path(cfg.banco)
+    with db.leitura(banco) as con:
+        if convites.conectados(con):
+            return None
+        socios = [p["id"] for p in pessoas.listar(con) if p["papel"] == "socio"]
+    quem = socios[0] if socios else pessoas.criar_pessoa(banco, nome, "socio", None, None)["id"]
+    return convites.convidar(
+        banco, None, quem, escritorio=cfg.escritorio, url_publica=cfg.url_publica
+    )["url"]

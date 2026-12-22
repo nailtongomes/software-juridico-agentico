@@ -61,7 +61,16 @@ def migrar(caminho: Path) -> int:
         atual = con.execute("PRAGMA user_version").fetchone()[0]
         for numero, sql in _migracoes():
             if numero > atual:
-                con.executescript(f"BEGIN; {sql}; PRAGMA user_version = {numero}; COMMIT;")
+                try:
+                    con.executescript(
+                        f"BEGIN IMMEDIATE; {sql}; PRAGMA user_version = {numero}; COMMIT;"
+                    )
+                except sqlite3.OperationalError:
+                    if con.in_transaction:
+                        con.execute("ROLLBACK")
+                    # outro processo pode ter aplicado a mesma, ao subir junto
+                    if con.execute("PRAGMA user_version").fetchone()[0] < numero:
+                        raise
                 atual = numero
         return atual
     finally:

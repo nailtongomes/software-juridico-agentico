@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}{{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>{{ "Experimente o Pauta" if equipe else "Pauta" }}</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+{% if equipe %}
+  <section class="item">
+    <p>Tudo aqui é inventado e some quando a demonstração reinicia. Outras pessoas podem estar mexendo ao mesmo tempo: <b>não escreva dados de clientes de verdade</b>.</p>
+  </section>
+  {% for p in equipe %}
+  <section class="item">
+    <h3>{{ p.nome }}</h3>
+    <p class="meta">{{ p.guia.nome }}. {{ p.guia.pode }}</p>
+    <div class="acoes">
+      <form method="post" action="/demo/{{ p.chave }}/tela"><button class="botao forte">Ver as telas</button></form>
+      <form method="post" action="/demo/{{ p.chave }}/ia"><button class="botao">Ligar a minha IA</button></form>
+    </div>
+  </section>
+  {% endfor %}
+{% else %}
+  <section class="item">
+    <h3>Para ver o seu dia</h3>
+    <p>Pergunte à sua IA: “o que tem para mim no Pauta?”. Para abrir as telas, peça: “me manda o link da minha caixa”.</p>
+  </section>
+  <section class="item">
+    <h3>Primeira vez aqui?</h3>
+    <p>Abra o convite que o escritório mandou. Venceu ou se perdeu? Peça outro a um sócio.</p>
+  </section>
+{% endif %}
+</main>
+{% endblock %}

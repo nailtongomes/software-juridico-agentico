@@ -42,6 +42,7 @@ from pauta import (  # noqa: E402
     roteiros,
     trabalho,
     views,
+    vitrine,
     web,
 )
 from pauta.acesso import Ator  # noqa: E402
@@ -489,6 +490,10 @@ def main() -> int:
             trabalho.conferir(cfg.banco, revisor, entregue["id"], True)
         copia.fazer(cfg.banco, cfg.pasta_arquivos, tmp / "copias")
         ctx, p = nova_pagina()
+        vitrine_html = web.renderizar_inicio(vitrine.NOME, vitrine.equipe())
+        p.route("**/vitrine", lambda r: r.fulfill(body=vitrine_html, content_type="text/html"))
+        p.goto(base + "/vitrine")
+        foto(p, "37-demonstracao", "Demonstração aberta: escolha uma pessoa ou ligue a sua IA")
         p.goto(base + views.gerar(cfg.banco, ana, "painel")["caminho"])
         foto(p, "33-painel", "Painel do sócio: o que parou, quem está cheio e a semana", True)
         p.goto(base + views.gerar(cfg.banco, dono, "trabalho", {"trabalho": prazo})["caminho"])

@@ -1,30 +1,56 @@
 services:
   pauta:
     build: .
+    image: pauta:local
     env_file: .env
     environment:
       PAUTA_BANCO: /dados/pauta.db
+      PAUTA_COPIAS: /copias  # para `pauta copiar` e `restaurar` valerem daqui também
+      PAUTA_COMANDO: docker compose exec pauta pauta
+      PAUTA_ROTINAS: "0"  # aqui o diário e a cópia têm o próprio contêiner
     volumes:
       - dados:/dados
+      - copias:/copias
     ports:
-      - "127.0.0.1:8000:8000"  # exponha pelo Caddy ou Cloudflare Tunnel, com HTTPS
+      - "127.0.0.1:${PAUTA_PORTA:-8000}:8000"  # para fora, só pelo Caddy, com HTTPS
+    logging: &registro
+      options: {max-size: 10m, max-file: "3"}
+    restart: unless-stopped
+
+  caddy:  # HTTPS com certificado automático: COMPOSE_PROFILES=https e PAUTA_DOMINIO no .env
+    image: caddy:2
+    profiles: ["https"]
+    command: ["caddy", "reverse-proxy", "--from", "${PAUTA_DOMINIO:-localhost}", "--to", "pauta:8000"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - certificados:/data
+    depends_on: [pauta]
+    logging: *registro
     restart: unless-stopped
 
   diario:  # lê o DJEN todo dia; o CNJ só atende endereços do Brasil
-    build: .
-    command: ["/app/.venv/bin/pauta", "diario", "--repetir"]
+    image: pauta:local
+    pull_policy: never
+    command: ["pauta", "diario", "--repetir"]
     env_file: .env
     environment:
       PAUTA_BANCO: /dados/pauta.db
     volumes:
       - dados:/dados
+    depends_on: &servidor_no_ar
+      pauta: {condition: service_healthy}
     healthcheck:
       disable: true
+    logging: *registro
     restart: unless-stopped
 
   copia:  # cópia conferida, todo dia (docs/piloto.md)
-    build: .
-    command: ["/app/.venv/bin/pauta", "copiar", "--repetir"]
+    image: pauta:local
+    pull_policy: never
+    command: ["pauta", "copiar", "--repetir"]
     env_file: .env
     environment:
       PAUTA_BANCO: /dados/pauta.db
@@ -32,8 +58,10 @@ services:
     volumes:
       - dados:/dados
       - copias:/copias
+    depends_on: *servidor_no_ar
     healthcheck:
       disable: true
+    logging: *registro
     restart: unless-stopped
 
   fora:  # leva as cópias a outro lugar, cifradas: docker compose --profile fora up -d
@@ -55,3 +83,4 @@ services:
 volumes:
   dados:
   copias:
+  certificados:

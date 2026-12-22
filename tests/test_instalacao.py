@@ -1,0 +1,231 @@
+"""Instalação: um processo só, primeiro convite, conferência, demonstração e página inicial."""
+
+import re
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from pauta import cli, conferencia, config, copia, db, pessoas, rotinas
+from pauta.config import Config
+from pauta.main import criar_app
+
+RAIZ = Path(__file__).parent.parent
+AGORA = datetime(2026, 7, 1, 9, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
+
+
+def cfg_de(tmp_path: Path, **extra) -> Config:
+    return Config(banco=tmp_path / "pauta.db", url_publica="https://pauta.exemplo", **extra)
+
+
+# ---------------------------------------------------------------- primeiro convite (R-149)
+
+
+def test_primeiro_convite_ate_alguem_conectar(tmp_path):
+    cfg = cfg_de(tmp_path, primeiro_socio="Ana Conceição")
+    db.migrar(cfg.banco)
+    um = rotinas.primeiro_convite(cfg)
+    dois = rotinas.primeiro_convite(cfg)
+    assert um.startswith("https://pauta.exemplo/convite/") and um != dois
+    with db.leitura(cfg.banco) as con:
+        (ana,) = pessoas.listar(con)  # reiniciar não cria outra pessoa
+    with TestClient(criar_app(cfg)) as c:
+        assert c.get(httpx.URL(um).path).status_code != 200  # o anterior deixou de valer
+        assert c.get(httpx.URL(dois).path).status_code == 200
+    pessoas.criar_token(cfg.banco, ana["id"])
+    assert rotinas.primeiro_convite(cfg) is None
+
+
+def test_sem_variavel_nao_cria_ninguem(tmp_path):
+    cfg = cfg_de(tmp_path)
+    db.migrar(cfg.banco)
+    assert rotinas.primeiro_convite(cfg) is None
+    with db.leitura(cfg.banco) as con:
+        assert pessoas.listar(con) == []
+
+
+# ---------------------------------------------------------------- cópia de quem ainda não começou
+
+
+def test_copia_espera_o_escritorio_comecar(tmp_path):
+    banco, destino = tmp_path / "pauta.db", tmp_path / "copias"
+    db.migrar(banco)
+    ditos: list[str] = []
+    robo = copia.Robo(banco, tmp_path / "arquivos", destino, "02:00", ditos.append)
+    robo.passo(AGORA)
+    assert ditos == [] and not destino.exists()
+
+    pessoas.criar_pessoa(banco, "Ana", "socio")
+    robo.passo(AGORA)  # logo em seguida, sem esperar uma hora
+    assert len(ditos) == 1 and list(destino.glob("pauta-*.db.gz"))
+
+
+def test_banco_que_esvaziou_ainda_avisa(tmp_path):
+    banco, destino = tmp_path / "pauta.db", tmp_path / "copias"
+    destino.mkdir()
+    (destino / "pauta-2026-01-01.db.gz").write_bytes(b"")
+    db.migrar(banco)
+    ditos: list[str] = []
+    copia.Robo(banco, tmp_path / "arquivos", destino, "02:00", ditos.append).passo(AGORA)
+    assert "vazia" in ditos[0]
+
+
+def test_dois_processos_subindo_juntos(tmp_path, monkeypatch):
+    """Quem perdeu a corrida da migração segue; erro de verdade continua aparecendo."""
+    banco = tmp_path / "pauta.db"
+    versao = db.migrar(banco)
+    ultima = db._migracoes()[-1]
+
+    class Atrasada(sqlite3.Connection):
+        lidas = 0
+
+        def execute(self, sql, *args):
+            if sql == "PRAGMA user_version" and not Atrasada.lidas:
+                Atrasada.lidas = 1
+                return super().execute(f"SELECT {versao - 1}")
+            return super().execute(sql, *args)
+
+    monkeypatch.setattr(
+        db, "conectar", lambda c: sqlite3.connect(c, isolation_level=None, factory=Atrasada)
+    )
+    assert db.migrar(banco) == versao
+    monkeypatch.setattr(db, "_migracoes", lambda: [ultima, (versao + 1, "SELECT nada FROM x")])
+    with pytest.raises(sqlite3.OperationalError):
+        db.migrar(banco)
+
+
+# ---------------------------------------------------------------- pauta conferir
+
+
+def conferir(cfg: Config, pauta=None, cnj=200) -> str:
+    def responder(r: httpx.Request) -> httpx.Response:
+        return httpx.Response(200 if r.url.path == "/saude" else 401)
+
+    itens = conferencia.conferir(
+        cfg,
+        httpx.MockTransport(pauta or responder),
+        httpx.MockTransport(lambda r: httpx.Response(cnj, json={"items": []})),
+    )
+    return conferencia.como_texto(itens)
+
+
+def test_conferir_do_vazio_ao_pronto(tmp_path, monkeypatch):
+    monkeypatch.setenv("PAUTA_COMANDO", "docker compose exec pauta pauta")
+    cfg = cfg_de(tmp_path)
+    t = conferir(cfg)
+    assert "FALTA    Ninguém cadastrado" in t
+    assert "docker compose exec pauta pauta comecar" in t
+
+    ana = pessoas.criar_pessoa(cfg.banco, "Ana", "socio")
+    pessoas.criar_token(cfg.banco, ana["id"])
+    assert "erro" not in copia.fazer(cfg.banco, cfg.pasta_arquivos, cfg.pasta_copias)
+    t = conferir(cfg)
+    assert "FALTA" not in t and "atenção" not in t, t
+
+
+def test_conferir_diz_o_que_fazer(tmp_path):
+    cfg = cfg_de(tmp_path)
+
+    def fora_do_ar(_):
+        raise httpx.ConnectError("x")
+
+    assert "não responde" in conferir(cfg, fora_do_ar)
+    assert "não é o Pauta" in conferir(cfg, lambda _: httpx.Response(200))
+    assert "fora do Brasil" in conferir(cfg, cnj=403)
+    inseguro = cfg.model_copy(update={"url_publica": "http://pauta.exemplo"})
+    assert "não usa HTTPS" in conferir(inseguro)
+    local = cfg.model_copy(update={"url_publica": "http://localhost:8000"})
+    assert "só abre neste computador" in conferir(local)
+
+
+def test_conferir_disco_sem_gravacao(tmp_path):
+    (tmp_path / "x").write_text("")
+    cfg = Config(banco=tmp_path / "x" / "pauta.db", url_publica="https://pauta.exemplo")
+    assert "Não consigo gravar" in conferir(cfg)
+
+
+# ---------------------------------------------------------------- demonstração (R-150)
+
+
+@pytest.fixture
+def demo(tmp_path):
+    cfg = cfg_de(tmp_path, demo=True)
+    db.migrar(cfg.banco)
+    pessoas.criar_pessoa(cfg.banco, "Cliente De Verdade", "socio")
+    app = criar_app(cfg)
+    assert Path(app.state.banco) != cfg.banco
+    with TestClient(app) as c:
+        yield c
+    with db.leitura(cfg.banco) as con:  # o banco configurado sai como entrou
+        assert [p["nome"] for p in pessoas.listar(con)] == ["Cliente De Verdade"]
+        assert con.execute("SELECT count(*) FROM nota").fetchone()[0] == 0
+
+
+def test_demo_abre_as_telas_e_liga_a_ia(demo):
+    t = demo.get("/").text
+    assert "Ana Lima" in t and "Cliente De Verdade" not in t
+    assert "não escreva dados de clientes de verdade" in t
+
+    r = demo.post("/demo/bruno/tela")
+    assert r.status_code == 200 and "/caixa" in str(r.url) and "Bruno" in r.text
+    r = demo.post("/demo/ana/ia")
+    assert "https://pauta.exemplo/mcp" in r.text
+    codigo = demo.post(f"{r.url.path}/codigo").json()["codigo"]
+    assert re.fullmatch(r"\w{5}-\w{5}", codigo)
+    assert demo.post("/demo/ninguem/tela").status_code == 404
+
+
+def test_demo_recusa_arquivos_e_textos_enormes(demo):
+    r = demo.post("/enviar/x", files={"arquivo": ("a.pdf", b"%PDF")})
+    assert r.status_code == 403 and "arquivos" in r.json()["mensagem"]
+    r = demo.post("/enviar/x", files={"arquivo": ("a.pdf", b"x")}, headers={"Accept": "text/html"})
+    assert r.headers["content-type"].startswith("text/html")
+    assert demo.post("/mcp", content=b"x" * 300_000).status_code == 413
+    assert demo.post("/mcp", content=iter([b"x"])).status_code == 411
+
+
+def test_servir_demo_nao_encosta_no_banco(tmp_path, monkeypatch):
+    banco = tmp_path / "nao-existe" / "pauta.db"
+    monkeypatch.setenv("PAUTA_DEMO", "1")
+    monkeypatch.setenv("PAUTA_PRIMEIRO_SOCIO", "Ana")
+    monkeypatch.setenv("PAUTA_BANCO", str(banco))
+    monkeypatch.setattr("uvicorn.run", lambda *a, **k: None)
+    config.config.cache_clear()
+    try:
+        assert cli.main(["servir"]) == 0
+    finally:
+        config.config.cache_clear()
+    assert not banco.exists()
+
+
+# ---------------------------------------------------------------- página inicial e endereço
+
+
+def test_inicio_sem_demo_nao_mostra_ninguem(tmp_path):
+    cfg = cfg_de(tmp_path, escritorio="Lima Advogados")
+    db.migrar(cfg.banco)
+    pessoas.criar_pessoa(cfg.banco, "Ana Lima", "socio")
+    with TestClient(criar_app(cfg)) as c:
+        t = c.get("/").text
+        assert "Lima Advogados" in t and "Ana Lima" not in t
+        assert c.post("/demo/ana/tela").status_code in (404, 405)
+
+
+def test_endereco_do_render(monkeypatch):
+    monkeypatch.delenv("PAUTA_URL_PUBLICA", raising=False)
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://pauta-demo.onrender.com")
+    assert Config(_env_file=None).url_publica == "https://pauta-demo.onrender.com"
+    monkeypatch.setenv("PAUTA_URL_PUBLICA", "https://pauta.exemplo")
+    assert Config(_env_file=None).url_publica == "https://pauta.exemplo"
+
+
+def test_scripts_do_windows_no_formato_que_ele_le():
+    """O PowerShell 5.1 só entende acento com BOM; o Linux não roda script com fim de linha CRLF."""
+    ps1 = (RAIZ / "instalar/windows.ps1").read_bytes()
+    assert ps1.startswith(b"\xef\xbb\xbf")
+    for sh in (RAIZ / "instalar").glob("*.sh"):
+        assert b"\r" not in sh.read_bytes(), sh

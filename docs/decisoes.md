@@ -262,3 +262,23 @@ se for muito, o Litestream entra ao lado, sem mudar o código. O envio para fora
 
 **D-61 · Ferramentas do piloto.** `painel` aparece para sócio e controladoria. `protocolar` só existe com um
 executor ligado, e por isso fica fora do teto de tamanho da lista.
+
+## Instalação
+
+**D-62 · Um contêiner ou quatro.** Na VPS, servidor, diário, cópia e Caddy são separados: um pode cair sem
+levar os outros. Onde só cabe um contêiner, `servir --tudo` (ou `PAUTA_ROTINAS=1`) roda as rotinas em linhas
+de execução do mesmo processo.
+
+**D-63 · Um instalador que também atualiza.** `instalar/servidor.sh` pode ser repetido: com `.env` presente,
+copia o banco, atualiza e confere. Ansible e parecidos seriam mais uma coisa para aprender.
+
+**D-64 · Windows por WSL, sem Docker.** O Docker Desktop pesa e exige licença em empresa grande. No WSL basta o
+`uv`. O banco fica no disco do Linux (SQLite em `/mnt/c` é lento e trava mal) e as cópias, no do Windows. O
+Pauta liga por um atalho em Inicializar, visível e fácil de apagar, em vez de um serviço escondido.
+
+**D-65 · `uv` do PyPI na imagem, em duas etapas.** Um registro a menos para falhar, e a imagem final não leva o
+`uv`. O contêiner começa como root só para acertar o dono do disco e segue como `pauta`; banco e cópias nascem
+legíveis apenas por ele.
+
+**D-66 · Demonstração sem disco.** O plano grátis do Render apaga tudo quando dorme, o que aqui é vantagem: ela
+se limpa sozinha.
