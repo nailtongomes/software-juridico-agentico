@@ -26,6 +26,8 @@ MODELOS = {
     "envio_documentos": "/enviar/{token}",
     "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
+    "convite": "/convite/{token}",  # o primeiro acesso de uma pessoa (nasce em `convites`)
+    "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
 }
 
 MAX_ENVIOS = 20  # por link: limita o disco que um link vazado consegue ocupar
@@ -53,6 +55,10 @@ def gerar(
     if modelo not in MODELOS:
         raise Invalido(f"Não existe a view '{modelo}'.", f"Views: {', '.join(MODELOS)}.")
     parametros = dict(parametros or {})
+    if modelo == "convite":
+        raise Invalido("Convite se cria na tela da equipe.", regra="R-121")
+    if modelo == "equipe" and (ator.papel != "socio" or ator.escopo != "total"):
+        raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
     if modelo == "envio_documentos":
         if ator.escopo != "total":
             raise SemPermissao("Conexão só de leitura não gera link de envio.")

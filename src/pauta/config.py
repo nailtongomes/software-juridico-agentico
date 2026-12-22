@@ -17,6 +17,7 @@ class Config(BaseSettings):
     fuso: str = "America/Sao_Paulo"
     validade_view_horas: int = 24
     validade_envio_dias: int = 7
+    apps_ia: str = ""  # outros endereços de aplicativo de IA que podem pedir login (vírgulas)
 
     @property
     def pasta_arquivos(self) -> Path:

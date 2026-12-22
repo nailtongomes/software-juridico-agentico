@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Seu acesso · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Olá, {{ nome }}</h1>
+  <div class="sub">{{ escritorio }}{% if por %} · convite de {{ por }}{% endif %}</div>
+</header>
+<main class="caixa-entrada">
+  <section class="item">
+    <h3>O que é</h3>
+    <p>O Pauta é o caderno do escritório. Você conversa com a sua IA de sempre, e ela lê e anota aqui.</p>
+    <p class="meta">{{ papel.nome }}{% if leitura %} · só leitura{% endif %}. {{ papel.pode }}</p>
+  </section>
+
+  <section class="item">
+    <h3>1. Copie o endereço do Pauta</h3>
+    <p class="endereco">{{ endereco }}</p>
+    <button class="botao" type="button" data-copiar="{{ endereco }}">Copiar endereço</button>
+  </section>
+
+  <section class="item">
+    <h3>2. Cole na sua IA</h3>
+    <details open><summary>Claude</summary>
+      <ol class="passos">
+        <li>Abra o Claude e vá em <b>Personalizar › Conectores</b> (ou Configurações › Conectores).</li>
+        <li>Toque em <b>+</b> e em <b>Adicionar conector personalizado</b>.</li>
+        <li>Nome: <b>Pauta</b>. Cole o endereço e toque em <b>Conectar</b>.</li>
+      </ol>
+      <p class="meta">No plano Team, o dono da conta adiciona o conector uma vez, e ele já aparece na sua lista: toque em Conectar.</p>
+    </details>
+    <details><summary>ChatGPT</summary>
+      <ol class="passos">
+        <li>No computador, vá em <b>Configurações › Conectores</b> (ou Apps).</li>
+        <li>Crie um conector novo, cole o endereço e escolha <b>OAuth</b>.</li>
+      </ol>
+      <p class="meta">Alguns planos só deixam ler, sem registrar. Se for o seu caso, avise o escritório.</p>
+    </details>
+    <details><summary>Outro programa (Claude Code e similares)</summary>
+      <p>Se ele pedir um token em vez de um código:</p>
+      <button class="botao" type="button" id="token">Gerar um token</button>
+      <p class="endereco" id="token-valor" hidden></p>
+    </details>
+  </section>
+
+  <section class="item">
+    <h3>3. Digite o código quando ele pedir</h3>
+    <p class="codigo" id="codigo" aria-live="polite">{{ codigo or '•••••-•••••' }}</p>
+    <button class="botao forte" type="button" id="gerar">Mostrar o meu código</button>
+    <p class="meta">Vale 30 minutos e uma vez só. Não mande para ninguém nem cole na conversa com a IA.</p>
+  </section>
+
+  <section class="item">
+    <h3>4. Experimente</h3>
+    <p>Comece uma conversa nova e diga:</p>
+    <ul class="frases">{% for f in papel.frases %}<li>“{{ f }}”</li>{% endfor %}</ul>
+  </section>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/acesso.js"></script>
+{% endblock %}

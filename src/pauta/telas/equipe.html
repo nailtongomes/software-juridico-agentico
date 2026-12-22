@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Equipe · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Equipe</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{{ resumo }}</p>
+  {% for p in equipe %}
+  <article class="item" data-id="{{ p.id }}">
+    <div class="linha"><span>{{ papeis[p.papel].nome }}</span><span class="quando">{{ 'Conectado' if p.apps else 'Convidado' if p.convidada else 'Falta convidar' }}</span></div>
+    <h3>{{ p.nome }}{% if p.eu %} (você){% endif %}</h3>
+    <p class="meta">{{ papeis[p.papel].pode }}</p>
+    {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
+    <div class="convite" hidden>
+      <a class="botao forte" data-whatsapp target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      <button class="botao" type="button" data-copiar="">Copiar a mensagem</button>
+    </div>
+    <div class="escolhas">
+      <button class="botao {{ 'forte' if not p.apps }}" type="button" data-convidar>{{ 'Convidar de novo' if p.apps or p.convidada else 'Preparar convite' }}</button>
+      {% if not p.eu and (p.apps or p.convidada) %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso</button>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+  <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária”.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/acesso.js"></script>
+{% endblock %}

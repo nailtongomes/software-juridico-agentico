@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Conectar · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo"><h1>Conectar o {{ app }}</h1><div class="sub">{{ escritorio }}</div></header>
+<main class="caixa-entrada">
+  <form class="item" method="post">
+    <p>O <b>{{ app }}</b> vai ver e fazer no Pauta o mesmo que você pode ver e fazer.</p>
+    <label>Seu código
+      <input type="text" name="codigo" required autofocus autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="ABCDE-FGHJK" class="campo-codigo">
+    </label>
+    {% if erro %}<p class="atencao">{{ erro }}</p>{% endif %}
+    <button class="botao forte" type="submit">Conectar</button>
+    <p class="meta">O código está no convite que você recebeu, no botão “Mostrar o meu código”.</p>
+  </form>
+  <p class="meta">Não foi você que começou isto? Feche a página: nada foi liberado.</p>
+</main>
+{% endblock %}

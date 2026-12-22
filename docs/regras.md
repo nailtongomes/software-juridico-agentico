@@ -388,3 +388,28 @@ diferença: aqui, só o comprovante encerra (R-05).
 
 **R-119 · Dá para desfazer.** Desfazer arquiva o que a importação criou e devolve os valores que ela
 mudou. O que já foi alterado ou usado no Pauta fica, com o que depende disso.
+
+## Primeiro acesso (semana 7)
+
+**R-120 · Sócio monta a equipe, e vê antes de gravar.** Pessoas, papéis e OAB entram pela conversa. A
+IA mostra como fica, com o que cada papel vê e faz, e só grava com o ok. Há sempre pelo menos um
+sócio. IA autônoma não entra por aqui.
+
+**R-121 · O acesso não passa pela conversa.** A IA prepara a equipe e entrega um link ao sócio, que
+envia o convite de cada pessoa. O convite vale 7 dias e uma conexão. Quem abre pede um código de 30
+minutos e uso único, e o digita quando a IA pedir. Token nenhum aparece no chat. Só o toque no botão
+cria o código: a prévia de link do WhatsApp não gasta nada.
+
+**R-122 · Login só volta para aplicativo conhecido.** Claude, ChatGPT, programas no próprio computador e
+os endereços que o operador liberar. A tela mostra qual aplicativo está pedindo.
+
+**R-123 · Tirar o acesso é na hora.** Caem a IA, os links e os convites da pessoa. Casos e prazos
+continuam no nome dela até alguém passar adiante: nada fica sem responsável por acidente. Ninguém tira
+o próprio acesso.
+
+**R-124 · O escritório tem o seu vocabulário.** Palavra própria da casa vira nota do tipo `termo`, e a
+IA de todos passa a entender. Os 15 mais recentes vão na abertura da conversa.
+
+**R-125 · Print é informação a conferir.** O que a IA transcreve de print, foto ou página passa pela
+mesma área de espera das planilhas (R-115), com aviso. Se o dígito verificador do processo não bate, a
+linha fica de fora: provavelmente foi lida errado.

@@ -3,7 +3,8 @@
 import re
 from typing import Any
 
-from pauta import catalogo
+from pauta import catalogo, glossario
+from pauta.escritorio import PAPEIS
 from pauta.relogio import dizer_dia
 
 
@@ -99,9 +100,25 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         + (", só leitura)" if eu["escopo"] == "leitura" else ")")
     ]
 
+    papel = PAPEIS.get(eu["papel"])
+    if dados["primeira_vez"] and papel:
+        linhas += [
+            "",
+            f"**Primeira conversa.** Dê as boas-vindas em até 4 linhas. {papel['pode']} "
+            f"Sugira experimentar: {'; '.join(papel['frases'])}.",
+        ]
+    if dados["montagem"]:
+        linhas += [
+            "",
+            f"**Escritório em montagem.** Falta: {', '.join(dados['montagem'])}. Ofereça continuar "
+            "(`montar_escritorio`), sem insistir.",
+        ]
+
     def secao(titulo: str, itens: list[str]) -> None:
         if itens:
             linhas.extend(["", f"## {titulo}", *(f"- {i}" for i in itens)])
+
+    secao("Aqui se diz", dados["termos"])
 
     def item(x: dict[str, Any], extra: str = "") -> str:
         caso = f" · {x['caso']}" if x.get("caso") else ""
@@ -487,9 +504,71 @@ def _mascarar(exemplo: str, destino: str) -> str:
     return re.sub(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", "•••.•••.•••-••", exemplo)
 
 
+COMO_MONTAR = """\
+Conduza como uma conversa, uma pergunta por vez, em português simples. Proponha o padrão e deixe a \
+pessoa corrigir. Mostre antes de gravar. Ela pode parar e voltar outro dia.
+
+**equipe** — Pergunte quem trabalha aí e o que cada um faz; você escolhe o papel ({papeis}). \
+Pergunte quem controla os prazos e as OABs. Envie tudo em `equipe`, mostre como fica e, com o ok, \
+repita com confirmar=true. Entregue o link da equipe: é lá que ela envia o convite de cada pessoa.
+
+**termos** — Pergunte como chamam as coisas ("pasta", "push", "fatal"…) e o que não pode faltar no \
+dia a dia. Guarde o que for próprio da casa com `registrar` tipo termo. O comum você já sabe:
+{glossario}
+
+**carteira** — Pergunte de onde vêm os dados: outro sistema, planilha, site do tribunal ou papel.
+- Planilha exportada (Excel, CSV) ou página salva do site (.html): `importar` dá o link de envio.
+- Print, foto ou código da página que a pessoa mandou na conversa: transcreva em CSV, uma linha \
+por item, só o que está escrito, e envie em `importar` com acao="trazer". Dígito ilegível fica em \
+branco: nunca complete número, data ou nome.
+- Nada disso: `registrar` os casos mais urgentes primeiro.
+
+Etapa que não interessa: `pular`."""
+
+
+def montagem(d: dict[str, Any]) -> str:
+    linhas = ["# Montar o escritório", ""]
+    for e in d["etapas"]:
+        estado = "pronta" if e["pronta"] else "pulada" if e["pulada"] else "falta"
+        linhas.append(f"- [{estado}] {e['titulo']} ({e['detalhe']})")
+    linhas += ["", "## Hoje na equipe", equipe(d["equipe"])]
+    guia = COMO_MONTAR.replace("{papeis}", ", ".join(PAPEIS)).replace(
+        "{glossario}", "\n".join(f"- {a} → {b}" for a, b in glossario.COMUNS)
+    )
+    return "\n".join([*linhas, "", "## Como conduzir", guia])
+
+
+def equipe_montada(d: dict[str, Any], link: str = "") -> str:
+    linhas = ["# A equipe ficou assim" if d["confirmado"] else "# Como a equipe ficaria", ""]
+    for x in d["itens"]:
+        antes = ", ".join(f"{k} era {v or 'vazio'}" for k, v in x["antes"].items())
+        linhas.append(
+            f"- {x['nome']} · {x['papel']}"
+            + (f" · OAB {x['oab']}" if x["oab"] else "")
+            + (f" · {x['email']}" if x["email"] else "")
+            + f" [{x['situacao']}{': ' + antes if antes else ''}]"
+        )
+    linhas += ["", "O que cada papel pode:"]
+    linhas += [f"- {p}: {PAPEIS[p]['pode']}" for p in dict.fromkeys(x["papel"] for x in d["itens"])]
+    if d["alertas"]:
+        linhas += ["", "Atenção:", *(f"- {a}" for a in d["alertas"])]
+    linhas.append("")
+    if d["confirmado"]:
+        linhas.append(
+            f"Entregue à pessoa este link (só dela, vale 8 horas): {link}\nLá ela prepara e envia "
+            "o convite de cada um. O acesso não passa por esta conversa."
+        )
+    else:
+        linhas.append("Nada foi gravado. Com o ok da pessoa, repita com confirmar=true.")
+    return "\n".join(linhas)
+
+
 def importacoes(itens: list[dict[str, Any]], link: str) -> str:
     linhas = [
-        f"Para trazer um arquivo, a pessoa abre este link (só dela) e envia a planilha: {link}",
+        f"Para trazer um arquivo, a pessoa abre este link (só dela) e envia a planilha ou a página "
+        f"salva (.html): {link}",
+        "Print, foto ou código de página que veio na conversa: transcreva em CSV e use a "
+        "ação `trazer`, com `tabela` e `sistema`. Só o que está escrito; o ilegível, em branco.",
         "Ordem: clientes, processos e depois prazos, tarefas e compromissos.",
     ]
     if itens:

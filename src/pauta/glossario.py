@@ -1,0 +1,49 @@
+"""Palavras de outros sistemas e do foro → como o Pauta chama. Ajuda a IA a não perguntar o óbvio.
+
+O que é próprio de um escritório não entra aqui: vira nota do tipo `termo` (R-124).
+"""
+
+import json
+import sqlite3
+from typing import Any
+
+COMUNS = (
+    ("push, andamento, movimentação", "o que o tribunal registrou; vira publicacao só se intima"),
+    ("intimação, expediente, comunicação do DJEN, recorte", "publicacao"),
+    ("disponibilização", "publicacao.disponibilizada_em; a publicação é o dia útil seguinte"),
+    ("pasta, dossiê, ação, demanda", "caso (o processo no tribunal fica dentro dele)"),
+    ("CNJ, NPU, número único", "processo.numero"),
+    ("fatal, vencimento, data limite", "prazo.data_fatal"),
+    ("prazo interno, data de segurança", "prazo.data_interna"),
+    ("providência, atividade, pendência, to-do, workflow", "tarefa"),
+    ("pauta de audiências, perícia, reunião", "compromisso"),
+    ("contato, cliente em prospecção", "lead"),
+    ("adverso, ex adverso, reclamada, réu", "parte"),
+    ("correspondente, preposto", "parceiro"),
+    ("baixar, dar baixa, cumprir prazo", "entregar o comprovante; é ele que encerra"),
+    ("substabelecer, redistribuir", "passar"),
+    ("GED, peças, anexos", "documento"),
+    ("tese, modelo, banco de petições", "conhecimento"),
+)
+MAX_TERMOS = 15  # vão na abertura da conversa de todos: cada um custa
+
+
+def do_escritorio(con: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Os termos da casa. São da equipe inteira, por isso só os visíveis a todos."""
+    return [
+        json.loads(x["campos_json"])
+        for x in con.execute(
+            "SELECT campos_json FROM nota WHERE tipo = 'termo' AND arquivada = 0 "
+            "AND visibilidade = 'escritorio' AND caso_id IS NULL "
+            "ORDER BY atualizada_em DESC, id LIMIT ?",
+            (MAX_TERMOS,),
+        )
+    ]
+
+
+def dizer(termos: list[dict[str, Any]]) -> list[str]:
+    return [
+        f"“{t['termo'][:60]}”: {t['significa'][:160]}"
+        + (f" → {t['no_pauta'][:80]}" if t.get("no_pauta") else "")
+        for t in termos
+    ]

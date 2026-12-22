@@ -181,3 +181,21 @@ recusado com a explicação de como salvar em .xlsx.
 
 **D-40 · Nota nova não apaga a entrada antiga no índice de busca.** Apagar varria o índice inteiro a cada
 nota: a carga de 5 mil processos levava 10 s com o banco travado.
+
+## Semana 7
+
+**D-41 · OAuth 2.1 no próprio Pauta, sem senha.** Claude e ChatGPT conectam por login, não por token
+colado em cabeçalho. O protocolo é do SDK do MCP; o Pauta guarda aplicativos, códigos e tokens (como
+sha256) e usa o código do convite no lugar da senha. Acesso de 8 horas, renovado sozinho; 90 dias sem
+uso pedem nova conexão. Token de renovação antigo reapresentado depois de 2 minutos derruba a conexão.
+Token criado à mão continua valendo, para programas sem login. Revê a D-12.
+
+**D-42 · Cada um carrega só as ferramentas que pode usar.** `importar` e `montar_escritorio` somem da
+lista de quem não é sócio. É economia de contexto, não proteção: o serviço recusa do mesmo jeito. Tetos
+da lista: 10 mil caracteres para a equipe e 11,5 mil para o sócio (revê a D-34).
+
+**D-43 · O roteiro de montagem vem na resposta, não nas instruções.** `montar_escritorio` sem parâmetros
+devolve o que falta e como conduzir a conversa. Só pesa em quem está montando.
+
+**D-44 · Página salva é lida sem IA.** O leitor de .html acha a maior tabela, inclusive dentro de outra.
+Sem tabela, a saída é a IA transcrever o print (R-125).

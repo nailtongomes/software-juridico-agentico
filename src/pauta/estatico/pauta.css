@@ -173,3 +173,13 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .item form label small { font-weight: 400; color: var(--suave); overflow-wrap: anywhere; }
 .item > .botao { text-align: center; font-size: 17px; min-height: 50px; margin-top: 10px; }
 .lista-simples a { color: var(--marca); }
+
+/* primeiro acesso e equipe */
+.endereco { font-family: ui-monospace, monospace; font-size: 1rem; overflow-wrap: anywhere; background: #f1efe9; border-radius: 8px; padding: 10px 12px; user-select: all; }
+.codigo { font-family: ui-monospace, monospace; font-size: 1.7rem; letter-spacing: .08em; text-align: center; margin: 12px 0; user-select: all; }
+.campo-codigo { font-family: ui-monospace, monospace; font-size: 1.3rem; letter-spacing: .08em; text-transform: uppercase; }
+.passos, .frases { padding-left: 1.3em; line-height: 1.5; }
+.item details { margin: 8px 0; }
+.item summary { font-weight: 600; padding: 8px 0; cursor: pointer; }
+.convite:not([hidden]) { display: grid; gap: 10px; margin-bottom: 10px; }
+.convite .botao { justify-content: center; text-align: center; }

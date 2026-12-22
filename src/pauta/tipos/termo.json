@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "termo",
+  "description": "Como este escritório chama as coisas. A IA de todos passa a entender.",
+  "x-prefixo": "ter",
+  "x-titulo": "{termo}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "termo": {
+      "type": "string",
+      "description": "a palavra, como se fala no escritório ou no outro sistema"
+    },
+    "significa": {
+      "type": "string",
+      "description": "o que quer dizer, em uma frase"
+    },
+    "no_pauta": {
+      "type": "string",
+      "description": "o que é aqui: tipo, campo ou ferramenta (ex.: prazo.data_interna)"
+    },
+    "sistema": {
+      "type": "string",
+      "description": "de qual sistema vem, se vier de algum"
+    }
+  },
+  "required": [
+    "termo",
+    "significa"
+  ]
+}

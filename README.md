@@ -9,14 +9,14 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 
-## Estado: semana 6 do núcleo
+## Estado: semana 7 do núcleo
 
 | Pronto | Ainda não |
 |---|---|
 | Notas tipadas (20 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
-| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | fila e acesso mínimo para IAs autônomas (semana 7) |
-| Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas de publicações e protocolo, `.ics`, backup (semana 8) |
+| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | fila e acesso mínimo para IAs autônomas (semana 8) |
+| Estados protegidos (R-92), agenda com dono (R-30, R-96) | porta de protocolo, `.ics`, backup (semana 9) |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
 | **"Para você"**: pedidos, tarefas, novidades e passagens, com botões em linguagem simples | |
@@ -25,7 +25,8 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | Links de view com validade e revogação (R-98) | |
 | **Trabalho e entrega**: a IA lê os arquivos do caso, devolve a peça em Word, outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
-| **Trazer dados de outro sistema**: Excel ou CSV, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
+| **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
+| **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
 ### Como fica no dia a dia
@@ -38,6 +39,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "15 dias de ontem dá quando?" | `contar_prazo` | a data e a conta |
+| "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa: equipe, vocabulário, dados antigos |
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
@@ -77,16 +79,24 @@ uv run pauta servir
 O MCP fica em `http://localhost:8000/mcp`, a API em `/v1` (documentação em `/docs`) e o guia
 da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com `PAUTA_BANCO`).
 
-## Conectar a IA
+## Começar um escritório de verdade
 
-Qualquer cliente MCP com Streamable HTTP e cabeçalho de autorização. No Claude Code:
+```bash
+uv run pauta comecar --nome "Ana Lima" --oab "RN 1234"
+```
+
+O comando cadastra o primeiro sócio e mostra o convite dele. O convite ensina a ligar o Claude, o
+ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritório"**. A IA pergunta quem
+é a equipe e entrega o link de onde saem os convites dos demais.
+
+Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
+`PAUTA_URL_PUBLICA`. Outros aplicativos com login próprio: libere o endereço em `PAUTA_APPS_IA`.
+
+Programas que só aceitam token (o convite também gera um):
 
 ```bash
 claude mcp add --transport http pauta http://localhost:8000/mcp --header "Authorization: Bearer <token da pessoa>"
 ```
-
-Depois, é só conversar: "onde estamos?", "cadastra o cliente João da Silva e abre o caso da
-revisional do FIES comigo como responsável", "o que temos sobre prescrição?".
 
 ## Equipe e tokens
 
