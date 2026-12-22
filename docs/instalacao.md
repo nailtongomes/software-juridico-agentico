@@ -141,6 +141,7 @@ docker compose exec pauta pauta conferir
 | "não responde" | o domínio não aponta para o servidor, ou as portas 80 e 443 estão fechadas no provedor |
 | "não é o Pauta" | o domínio aponta para outro servidor, ou há um site antigo nele |
 | "O CNJ recusa este servidor" | servidor fora do Brasil |
+| Perdeu o convite, no Windows | abra o Ubuntu e rode `~/pauta/pauta convite --pessoa "Seu nome"` |
 | "Não consigo gravar" | volume não montado, ou disco cheio |
 
 Fontes: [Sliplane, preços](https://sliplane.io/pricing) e

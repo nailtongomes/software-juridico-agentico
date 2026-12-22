@@ -1,3 +1,5 @@
+name: pauta  # fixo: os volumes seguem o nome, e a pasta pode mudar
+
 services:
   pauta:
     build: .

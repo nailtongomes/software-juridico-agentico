@@ -76,12 +76,13 @@ jobs:
           wsl.exe --manage Ubuntu-24.04 --set-default-user maria
           wsl.exe -d Ubuntu-24.04 --exec id -un
       - name: Instala e liga
-        shell: powershell
+        shell: pwsh  # só para o acento chegar inteiro; quem instala é o PowerShell 5.1, abaixo
         run: |
           Copy-Item -Recurse . "$env:USERPROFILE\Meus & Documentos"
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Meus & Documentos\instalar\windows.ps1" -Escritorio 'Silva & Ávila' -Socio 'Ana Conceição'
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Invoke-RestMethod http://localhost:8000/saude
-          wsl.exe -d Ubuntu-24.04 --exec bash -c 'cat ~/pauta/.env; ~/pauta/pauta equipe'
+          wsl.exe -d Ubuntu-24.04 --exec bash -c 'grep -F "Silva & Ávila" ~/pauta/.env && ~/pauta/pauta equipe | grep "Ana Conceição"'
+          if ($LASTEXITCODE -ne 0) { throw 'o nome chegou estragado' }
           Get-ChildItem "$env:USERPROFILE\Pauta-copias", ([Environment]::GetFolderPath('Startup'))
           if (-not (Test-Path "$env:USERPROFILE\Pauta-copias\pauta-*.db.gz")) { throw 'sem cópia de segurança no Windows' }
