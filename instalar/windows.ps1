@@ -62,7 +62,7 @@ $casa = (& wsl.exe -d $distro --exec printenv HOME | Out-String).Trim()
 Passo 'Criando os atalhos'
 $shell = New-Object -ComObject WScript.Shell
 function Atalho($pasta, $nome, $alvo, $argumentos, $janela) {
-    $a = $shell.CreateShortcut((Join-Path $shell.SpecialFolders.Item($pasta) "$nome.lnk"))
+    $a = $shell.CreateShortcut((Join-Path $shell.SpecialFolders.Item([string]$pasta) "$nome.lnk"))
     $a.TargetPath = $alvo
     $a.Arguments = $argumentos
     $a.WindowStyle = $janela  # 7: minimizada

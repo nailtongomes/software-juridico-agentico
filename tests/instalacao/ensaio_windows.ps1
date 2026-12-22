@@ -1,9 +1,13 @@
 ﻿# Ensaio do instalar/windows.ps1 com um WSL de mentira. Roda no Windows PowerShell 5.1 (CI) e no pwsh.
 $ErrorActionPreference = 'Stop'
 $script = Join-Path $PSScriptRoot '..' | Join-Path -ChildPath '..' | Join-Path -ChildPath 'instalar' | Join-Path -ChildPath 'windows.ps1'
-$casa = Join-Path ([IO.Path]::GetTempPath()) ('pauta-ensaio-' + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory $casa | Out-Null
-$env:USERPROFILE = $casa
+# no Windows (máquina descartável do CI) vale a pasta real: sem ela, não há onde pôr atalhos
+$casa = $env:USERPROFILE
+if (-not $casa) {
+    $casa = Join-Path ([IO.Path]::GetTempPath()) ('pauta-ensaio-' + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory $casa | Out-Null
+    $env:USERPROFILE = $casa
+}
 $global:chamadas = @(); $global:abertos = @(); $global:lista = @(); $global:usuario = 'maria'; $global:saida = 0
 
 function global:wsl.exe {
