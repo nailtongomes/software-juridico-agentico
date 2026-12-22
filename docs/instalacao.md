@@ -4,17 +4,15 @@
 
 | | Para quê | Diário (DJEN) | Custo aproximado* |
 |---|---|---|---|
-| **VPS no Brasil** (LuraHosting e outras) | **o escritório de verdade: recomendado** | sozinho, todo dia | a partir de R$ 35/mês |
-| VPS na Europa (Contabo) | mais máquina pelo mesmo preço | por um computador de vocês, no Brasil | US$ 5/mês, 8 GB |
-| Contêiner gerenciado (Sliplane) | ninguém quer cuidar de servidor | por um computador de vocês, no Brasil | € 9/mês + imposto |
-| Windows, por WSL | experimentar sozinho, com IA instalada no computador | sozinho, com o computador ligado no Brasil | grátis |
+| **VPS**, no Brasil (LuraHosting) ou na Europa (Contabo) | **o escritório de verdade: recomendado** | por um computador do escritório | de R$ 35/mês, ou US$ 5/mês com 8 GB |
+| Contêiner gerenciado (Sliplane) | ninguém quer cuidar de servidor | por um computador do escritório | € 9/mês + imposto |
+| Windows, por WSL | experimentar sozinho, com IA instalada no computador | sozinho, com o computador ligado | grátis |
 | Render, plano grátis | mostrar a outras pessoas, com dados inventados | não lê | grátis |
 
 \* Pesquisado em dezembro de 2026, em parte por fontes de terceiros. Confira no site antes de contratar.
 
-**O que decide é o país.** O CNJ recusa endereços de fora do Brasil. Lá fora o Pauta funciona, mas a
-leitura do diário depende de um computador do escritório ligado todo dia: mais uma coisa que pode falhar,
-justamente na falha mais cara. Não achei indício de centro de dados da Contabo no Brasil.
+**O país não resolve o diário.** O CNJ recusa servidor de hospedagem, mesmo no Brasil. Escolha pelo preço, pelo
+suporte e pela LGPD, e separe **um computador do escritório para ler o DJEN**: veja [O diário](#o-diário).
 
 **Tamanho.** Medido com os quatro contêineres ligados e escritório vazio: 200 MB de memória. Um servidor
 com 1 vCPU, **2 GB** e 30 GB de disco dá folga para 10 pessoas. Com 1 GB deve rodar, sem sobra para os
@@ -22,6 +20,42 @@ cadernos grandes.
 
 **LGPD.** Desde janeiro de 2026 a ANPD reconhece a União Europeia como adequada (Resolução CD/ANPD 32), o que
 simplifica hospedar lá. Render e outros nos EUA: só a demonstração.
+
+## O diário
+
+O servidor guarda, avisa e atende as IAs. Quem lê o DJEN é um computador comum do escritório, na internet do
+escritório ou de casa, no Brasil:
+
+```
+computador do escritório ──lê──▶ DJEN (CNJ)
+          │
+          └──entrega──▶ Pauta (servidor) ──▶ "Chegou", IAs e avisos
+```
+
+**Preparar, uma vez só (Windows, cinco minutos).** A controladoria ou um sócio abre o link pessoal, toca em
+"Buscar publicações" e em "Preparar um computador com Windows". O comando que aparece instala o Python, se
+faltar, e agenda a leitura para as 8h; se ela falhar, tenta às 13h. Computador desligado lê quando ligar. Não pede
+senha de administrador. Sem o link à mão? Peça à IA: "lê o diário pelo meu computador".
+
+**Mac ou Linux.** Baixe o `coletor.py` do mesmo link e agende. No `cron`, por exemplo:
+
+```
+0 8,13 * * 1-5 python3 ~/pauta/coletor.py
+```
+
+**Prepare dois computadores**, de pessoas diferentes, se puder. O segundo encontra tudo lido e não faz nada; se o
+primeiro faltar, ele cobre.
+
+**Se falhar, alguém fica sabendo:**
+
+| O que falhou | Como aparece | O que fazer |
+|---|---|---|
+| O CNJ recusou ou não respondeu | alerta na hora, com o motivo | "Buscar publicações", pelo navegador |
+| O computador ficou desligado | alerta no dia útil seguinte, no máximo no outro | idem |
+| O navegador também não conseguiu | a página mostra o caminho manual | ler em [comunica.pje.jus.br](https://comunica.pje.jus.br) e registrar |
+| Ninguém abriu o Pauta para ver o alerta | aviso no celular ou no grupo | configure em [entrada-no-ar.md](entrada-no-ar.md#avisos) |
+
+O servidor também tenta, uma vez por dia. Se a rede dele for aceita, melhor: vira mais um leitor.
 
 ## 1. VPS com Ubuntu ou Debian
 
@@ -50,7 +84,7 @@ conferência:
 
 ```
 ok       https://pauta.silva.adv.br responde com HTTPS e pede login à IA
-ok       O CNJ atende este servidor: o diário é lido sozinho, todo dia
+atenção  O CNJ recusa este servidor, como recusa hospedagem em geral, mesmo no Brasil
 atenção  Ana Silva ainda não conectou uma IA
 ```
 
@@ -141,7 +175,7 @@ docker compose exec pauta pauta conferir
 |---|---|
 | "não responde" | o domínio não aponta para o servidor, ou as portas 80 e 443 estão fechadas no provedor |
 | "não é o Pauta" | o domínio aponta para outro servidor, ou há um site antigo nele |
-| "O CNJ recusa este servidor" | servidor fora do Brasil |
+| "O CNJ recusa este servidor" | é o esperado: prepare um computador do escritório, em [O diário](#o-diário) |
 | Perdeu o convite, no Windows | abra o Ubuntu e rode `~/pauta/pauta convite --pessoa "Seu nome"` |
 | "Não consigo gravar" | volume não montado, ou disco cheio |
 

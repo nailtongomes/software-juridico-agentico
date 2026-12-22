@@ -200,9 +200,8 @@ devolve o que falta e como conduzir a conversa. Só pesa em quem está montando.
 **D-44 · Página salva é lida sem IA.** O leitor de .html acha a maior tabela, inclusive dentro de outra.
 Sem tabela, a saída é a IA transcrever o print (R-125).
 
-**D-45 · O coletor precisa estar no Brasil.** O CNJ recusa endereços de fora (403 do CloudFront,
-conferido em 22/12/2026). Por isso o serviço `diario` do compose tem de rodar numa VPS brasileira. Não
-contornamos a restrição.
+**D-45 · O coletor precisa estar no Brasil.** Revista pela D-74: estar no Brasil não basta, porque o CNJ também
+recusa hospedagem daqui. Não contornamos a restrição.
 
 **D-46 · Caderno lido em fluxo, em processo separado, e descartado.** Medido com 60 mil comunicações
 inventadas: 16 s e 70 MB de memória. O caderno não é guardado: fica só o que é do escritório.
@@ -283,7 +282,7 @@ legíveis apenas por ele.
 **D-66 · Demonstração sem disco.** O plano grátis do Render apaga tudo quando dorme, o que aqui é vantagem: ela
 se limpa sozinha.
 
-**D-67 · Scripts sem sandbox no servidor, por enquanto.** O CNJ recusa endereços de fora do Brasil e isolar código
+**D-67 · Scripts sem sandbox no servidor, por enquanto.** O CNJ recusa servidor de hospedagem e isolar código
 custa memória e manutenção num servidor pequeno. No computador da pessoa os dois problemas somem. O limite:
 nada roda sozinho de madrugada. Quando um script da casa precisar disso, o caminho é um contêiner à parte
 (rotina de nível 3), que baixa e entrega pelo mesmo link de hoje.
@@ -307,3 +306,25 @@ IA não libera, porque quem aprova código deve ser uma pessoa olhando a tela.
 
 **D-73 · Migração só acrescenta.** Coluna ou tabela nova, nunca mudança ou remoção: assim dá para voltar o
 programa a uma versão anterior sem voltar o banco, e sem perder o que foi digitado depois.
+
+**D-74 · A leitura do DJEN mora no escritório, não no servidor.** O CNJ recusa endereço de datacenter, mesmo no
+Brasil (experiência de quem mantém o Pauta; daqui só vimos a recusa de fora). Trocar de provedor não resolve, e
+proxy residencial custa, é frágil e não cabe no núcleo. Um computador comum resolve de graça. O preço é
+depender de uma máquina ligada: por isso dois computadores, repetição às 13h, falha relatada e aviso fora.
+
+**D-75 · O computador peneira o caderno; o servidor confere.** Mandar o caderno inteiro (mais de 100 MB) gastaria a
+internet do escritório. O programa baixa, separa o que pode interessar e o servidor aplica de novo a regra
+exata. Os números de processo vão embaralhados (SHA-256 com sal): quem entrega pode não ver casos sigilosos. É
+discrição, não cofre: quem já conhece um número consegue conferir se ele está na lista.
+
+**D-76 · Um vigia só, dentro do servidor, para qualquer canal.** Fica no processo que está sempre de pé e enxerga os
+robôs que pararam. Um POST serve para ntfy, Slack, Discord, Google Chat e n8n, sem biblioteca nem conta nossa.
+Servidor caído não avisa: isso é papel de um monitor externo em `/saude`.
+
+**D-77 · Chamado vira issue, com ou sem token.** Sem token, um link preenchido: serve a quem instalou sozinho e tem
+conta no GitHub. Com token, o servidor abre: serve a quem contrata a manutenção e não tem conta. Um repositório
+privado (`PAUTA_CHAMADOS_REPO`) separa os chamados de cada cliente, e a regra de não levar dados continua.
+
+**D-78 · O domínio jurídico mora no servidor, não no prompt de cada um.** O Pauta não traz IA: serve a qualquer
+agente que fale MCP. O que o agente precisa saber (o que é DJEN, o que encerra um prazo, quem confere) vem nas
+respostas e nas recusas, no momento em que importa. Trocar de agente não perde o que o escritório ensinou.

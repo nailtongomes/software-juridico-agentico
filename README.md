@@ -1,13 +1,23 @@
 # Pauta (codinome)
 
-Motor de conhecimento do escritório de advocacia, operado pela IA de cada advogado via MCP.
-É pequeno, roda numa VPS, atende até 10 pessoas e funciona com a IA que cada uma já usa
-(Claude, ChatGPT ou outra com MCP).
+O caderno compartilhado do escritório de advocacia: publicações, prazos, tarefas, casos e agenda, com as
+regras do ofício já dentro. Cada pessoa trabalha pela IA que já usa, ou pelas telas. É pequeno, roda numa VPS
+e atende até 10 pessoas.
+
+**Não é uma "ferramenta de IA".** O Pauta não traz IA nenhuma: é um sistema comum, previsível, feito para ser
+usado por agentes. Serve qualquer um que fale MCP, como Claude, ChatGPT, Hermes ou OpenClaw.
+
+**Por que não deixar o agente construir tudo?** Porque ele não conhece o ofício. Aqui ele encontra pronto o que
+costuma errar: que publicação não é andamento, que [DJEN, Domicílio e DataJud](docs/fontes-judiciais.md) são coisas
+diferentes, que prazo se conta e outra pessoa confere, que só o comprovante encerra. O que não pode, o servidor
+recusa e explica.
 
 - Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
 - Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
+- **De onde vem cada informação** (DJEN, DJE, DataJud, PDPJ, tribunais): [docs/fontes-judiciais.md](docs/fontes-judiciais.md)
+- O que é livre e o que se contrata: [docs/servicos.md](docs/servicos.md)
 
 - **Instalar**: [docs/instalacao.md](docs/instalacao.md)
 - **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
@@ -31,7 +41,9 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Trabalho e entrega**: a IA lê os arquivos do caso, devolve a peça em Word, outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
 | **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
-| **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, com histórico de 5 anos, alerta e plano B se a leitura falhar (R-126 a R-132) | |
+| **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, lidas por um computador do escritório, com histórico de 5 anos (R-126 a R-132, R-161) | |
+| **Falha à vista**: alerta com o motivo e o botão que resolve, e aviso no celular ou no grupo (R-162 a R-164) | |
+| **Chamados** pela conversa, para quem mantém o Pauta, sem dado de cliente (R-166) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
 | **Roteiros**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
@@ -39,7 +51,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
 | **Cópia de segurança conferida**, volta da cópia e exportação completa (R-146, R-147) | |
-| **Scripts que a IA cria e melhora**: coletores recomendados (DataJud, DJEN) e os da casa, com versão, teste e aprovação do sócio. Só para quem ele liberar (R-151 a R-154, R-157, R-158) | |
+| **Scripts que a IA cria e melhora**: coletores recomendados (DJEN, DataJud) e os da casa, com versão, teste e aprovação do sócio. Só para quem ele liberar (R-151 a R-154, R-157, R-158) | |
 | **Arrumação do cadastro**: acha repetidos, junta, padroniza em lote e desfaz (R-155, R-156) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
@@ -55,7 +67,9 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "15 dias de ontem dá quando?" | `contar_prazo` | a data e a conta |
 | "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
 | "Acha os meus processos no diário" | `diario`, `importar` | lê até 5 anos de publicações e monta a carteira para conferência |
-| "Busca o diário pelo meu computador" | `diario` | plano B, quando o servidor não alcança o CNJ |
+| "Lê o diário pelo meu computador" | `diario` | lê agora e, com o seu ok, deixa lendo todo dia |
+| "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
+| "Isso não funcionou, avisa o pessoal do sistema" | `chamado` | mostra o texto e, com o seu ok, envia |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `diario` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
@@ -65,7 +79,7 @@ Motor de conhecimento do escritório de advocacia, operado pela IA de cada advog
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, `ler_arquivo(id)` | o caso e os arquivos, prontos para trabalhar |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, texto=..., revisor="Ana")` | Word no papel do escritório, na caixa da Ana |
-| "Atualiza os processos pelo CNJ" | `scripts(acao="rodar", nome="datajud")` | roda no computador da pessoa e completa vara, classe e último andamento |
+| "Completa a vara e a classe dos processos antigos" | `scripts(acao="rodar", nome="datajud")` | roda no computador da pessoa; a base é histórica, não mostra o que há de novo |
 | "Todo mês eu confiro isto na mão" | `scripts(acao="salvar", ...)` | a IA cria um script; depois de testado, um sócio aprova para todos |
 | "Arruma os cadastros repetidos" | `arrumar` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
@@ -127,14 +141,9 @@ ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritóri
 Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
 `PAUTA_URL_PUBLICA`. Outros aplicativos com login próprio: libere o endereço em `PAUTA_APPS_IA`.
 
-As publicações do DJEN são lidas pelo serviço `diario` do `compose.yaml`, uma vez por dia, às 7h
-(`PAUTA_DIARIO_HORAS`), e de hora em hora se falhar. **O CNJ só atende endereços do Brasil: prefira
-hospedar o servidor aqui.** Fora do país, a IA lê pelo computador da pessoa ou a guia pelo navegador.
-Para testar à mão:
-
-```bash
-uv run pauta diario
-```
+**As publicações do DJEN são lidas por um computador do escritório**, porque o CNJ recusa servidor de hospedagem,
+mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O serviço
+`diario` do `compose.yaml` também tenta, uma vez por dia (`PAUTA_DIARIO_HORAS`). Se ninguém conseguir, o Pauta avisa.
 
 Programas que só aceitam token (o convite também gera um):
 

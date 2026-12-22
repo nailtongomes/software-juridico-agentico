@@ -433,12 +433,13 @@ achados num caderno, o excesso não entra e o aviso pede um padrão mais especí
 **R-129 · A IA escreve a busca; quem roda é o sistema.** A leitura diária não usa IA: dá sempre o mesmo
 resultado e não custa nada por publicação. Cada publicação diz por que foi achada.
 
-**R-130 · Uma vez por dia, e de hora em hora se falhar.** Às 7h o sistema lê o que saiu desde a última
-leitura, com dois dias de folga. Falhou: tenta a cada hora até conseguir. Ao ligar, o servidor lê logo,
-para cobrir o tempo em que ficou parado.
+**R-130 · Uma vez por dia, e de hora em hora se falhar.** Às 7h o servidor tenta (R-161); às 8h, o computador do
+escritório. Quem lê traz o que saiu desde a última leitura, com dois dias de folga. Se falhar, o servidor tenta a
+cada hora até conseguir, salvo se o CNJ o recusou: aí só no dia seguinte. Ao ligar, lê logo, para cobrir o tempo
+em que ficou parado.
 
-**R-131 · Servidor recusado tem plano B.** Quando o CNJ não atende o servidor, a IA lê pelo computador da
-pessoa, no Brasil, ou a guia pelo navegador. Período lido por fora só vale inteiro: se faltar publicação,
+**R-131 · Leitura por fora do servidor.** O computador do escritório lê, com o programa ou pelo navegador, e a IA
+da pessoa a ajuda. Período lido por fora só vale inteiro: se faltar publicação,
 continua pendente. Só a controladoria ou um sócio entrega, e só de OAB da equipe.
 
 **R-132 · Histórico serve para achar processos, não para cobrar.** No primeiro acesso, o sistema lê até 5
@@ -559,3 +560,31 @@ arquivo e não toca no banco em uso. Sem ele, o placar de entrada no ar segue em
 
 **R-160 · O placar aconselha, não trava.** `pauta conferir` mostra o que falta para o primeiro dia. Só falha de
 instalação devolve erro; o resto é decisão do sócio.
+
+## Falha à vista e fontes
+
+**R-161 · O diário é lido por um computador do escritório.** O CNJ recusa servidor de hospedagem, mesmo no Brasil.
+O servidor tenta uma vez por dia, porque custa pouco, mas ninguém conta com isso. O programa do computador lê
+pelos dois caminhos (R-126); o navegador, só pela OAB, e o alerta lembra que falta a segunda busca.
+
+**R-162 · Nenhuma falha é calada.** Toda rotina que não terminou deixa marca no banco e vira alerta com o motivo e
+o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, script, chamado e o próprio aviso. O
+programa do computador conta ao Pauta quando falha. Se parar sem contar, a falta de leitura alerta. Um alerta
+por causa, com o botão que resolve ao lado: dez alertas iguais são o mesmo que nenhum.
+
+**R-163 · O link do computador vale enquanto ele lê.** Cada leitura renova por 90 dias. Ele só serve para o diário,
+nasce separado do link pessoal e cai com o acesso da pessoa.
+
+**R-164 · Quem não abriu o Pauta também fica sabendo.** Com `PAUTA_AVISO_URL`, uma frase por problema vai uma vez
+por dia ao celular ou ao grupo, e outra quando se resolve. Não leva cliente, processo, OAB nem link: passa por
+serviço de terceiros.
+
+**R-165 · Cada informação tem a sua fonte.** Publicação é do DJEN; citação e intimação pessoal, do Domicílio; tempo
+real, só do sistema do tribunal; DataJud é histórico e nunca diz o que há de novo. Quem não acha diz onde
+procurou e até que dia ([fontes-judiciais.md](fontes-judiciais.md)).
+
+**R-166 · Chamado é público e só sai com o ok.** Qualquer pessoa relata um erro ou uma ideia pela IA. O texto exato
+aparece antes. CPF, CNPJ, número de processo, telefone, e-mail, link, senha e nome completo de cliente, parte ou
+colega são recusados. Isso pega o comum, não tudo: por isso uma pessoa lê antes. IA cadastrada como agente
+rascunha, mas não envia. São até 10 por dia por escritório. Se o GitHub não aceitar, a pessoa recebe o link já
+preenchido, e a falha fica na lista.

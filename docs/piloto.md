@@ -10,8 +10,8 @@ baterem.
 
 | O quê | Como | Pronto quando |
 |---|---|---|
-| Servidor no Brasil, com HTTPS | [instalacao.md](instalacao.md) | `pauta conferir` não mostra FALTA |
-| Diário | `docker compose exec pauta pauta diario` | aparece uma publicação que vocês já conhecem |
+| Servidor com HTTPS | [instalacao.md](instalacao.md) | `pauta conferir` não mostra FALTA |
+| Diário | um computador do escritório lendo: [instalacao.md](instalacao.md#o-diário) | aparece uma publicação que vocês já conhecem |
 | Cópia de segurança | `docker compose exec pauta pauta copiar` | diz "Cópia pronta e conferida" |
 | Cópia fora do servidor | seção abaixo | o aviso some do Painel |
 | **Ensaio de volta** | `docker compose exec pauta pauta ensaiar` | diz "volta inteira" |

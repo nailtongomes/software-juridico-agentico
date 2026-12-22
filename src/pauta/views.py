@@ -29,7 +29,7 @@ MODELOS = {
     "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
     "convite": "/convite/{token}",  # o primeiro acesso de uma pessoa (nasce em `convites`)
-    "diario": "/diario/{token}",  # ler o DJEN por um aparelho no Brasil (plano B do servidor)
+    "diario": "/diario/{token}",  # ler o DJEN por um aparelho do escritório
     "arrumar": "/arrumar/{token}",  # cadastros repetidos e scripts: a pessoa decide na tela
     "scripts": "/scripts/{token}",  # a máquina que roda os scripts: baixa e entrega, não aprova
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
@@ -162,6 +162,18 @@ def abrir(banco: Path, token: str, *modelos: str) -> tuple[Ator, dict[str, Any]]
 def contar_uso(banco: Path, token: str) -> None:
     with db.transacao(banco) as con:
         con.execute("UPDATE link SET usos = usos + 1 WHERE hash = ?", (_hash(token),))
+
+
+def renovar(banco: Path, token: str, horas: int = 24 * 90) -> None:
+    """O link do computador que lê o diário vale enquanto ele lê: vencer sozinho seria falha
+    calada (R-163). Parou de usar por 90 dias, vence."""
+    fim = (datetime.now(UTC) + timedelta(hours=horas)).isoformat(timespec="seconds")
+    with db.transacao(banco) as con:
+        con.execute(
+            "UPDATE link SET expira_em = ? WHERE hash = ? AND modelo = 'diario' "
+            "AND revogado_em IS NULL",
+            (fim, _hash(token)),
+        )
 
 
 def revogar(banco: Path, ator: Ator, prefixo: str) -> int:

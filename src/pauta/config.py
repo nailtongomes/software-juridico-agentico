@@ -30,6 +30,9 @@ class Config(BaseSettings):
     primeiro_socio: str = ""  # onde não há terminal: o convite sai no registro (log) do servidor
     rotinas: bool = False  # diário e cópia no mesmo processo do servidor (um contêiner só)
     demo: bool = False  # escritório inventado, num banco temporário
+    aviso_url: str = ""  # para onde vai o aviso de falha: ntfy, Slack, Discord, Google Chat…
+    chamados_repo: str = "nailtongomes/software-juridico-agentico"
+    chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
     apps_ia: str = ""  # outros endereços de aplicativo de IA que podem pedir login (vírgulas)
 
     @property

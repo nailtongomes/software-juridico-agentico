@@ -258,6 +258,17 @@ def test_robo_parado_tambem_alerta(esc: Escritorio, monkeypatch):
         assert "12/03" in diario.alertas(con)[0]
 
 
+def test_falha_de_hoje_aparece_hoje(esc: Escritorio, monkeypatch):
+    oab(esc, esc.bruno, "RN 2002")
+    diario.coletar(esc.banco, Falso().cnj(), com_cadernos=False)
+    monkeypatch.setenv("PAUTA_HOJE", "2026-03-13")
+    diario.coletar(esc.banco, Falso(status=500).cnj(), com_cadernos=False)
+    with db.leitura(esc.banco) as con:
+        assert "de hoje ainda não foi lido" in diario.alertas(con)[0]
+        monkeypatch.setenv("PAUTA_HOJE", "2026-03-14")  # sábado: a sexta é que faltou
+        assert "desde 12/03" in diario.alertas(con)[0]
+
+
 def test_formato_novo_do_cnj_nao_passa_em_silencio(esc: Escritorio):
     oab(esc, esc.bruno, "RN 2002")
     estranho = {k: v for k, v in item(1).items() if k != "data_disponibilizacao"}

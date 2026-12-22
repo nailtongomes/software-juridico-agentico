@@ -42,7 +42,7 @@
     {% endif %}
   </article>
   <details class="item"><summary>Scripts, para quem tem prática com tecnologia</summary>
-    <p>Script é uma tarefa que o computador faz sozinho, como atualizar os processos pelo CNJ. Quem usa roda no próprio computador e entrega o resultado para todos. Quem não usa não perde nada e nem vê a opção. Comece com uma pessoa e um sócio, que aprova.</p>
+    <p>Script é uma tarefa que o computador faz sozinho, como completar a vara e a classe dos processos. Quem usa roda no próprio computador e entrega o resultado para todos. Quem não usa não perde nada e nem vê a opção. Comece com uma pessoa e um sócio, que aprova.</p>
     <ul class="lista-simples">
       {% for p in equipe if not p.ia %}
       <li data-id="{{ p.id }}"><b>{{ p.nome }}</b><small>{{ 'Usa scripts' if p.usa_scripts else 'Não usa' }}</small>

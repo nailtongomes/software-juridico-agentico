@@ -6,6 +6,7 @@ on:
     paths:
       - "instalar/**"
       - "tests/instalacao/**"
+      - "src/pauta/coletor.*"
       - "Dockerfile"
       - ".dockerignore"
       - "compose.yaml"
@@ -61,6 +62,9 @@ jobs:
       - name: Ensaio no Windows PowerShell 5.1, com um WSL de mentira
         shell: cmd
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\instalacao\ensaio_windows.ps1
+      - name: O computador do escritório que lê o diário, com tarefa agendada de verdade
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\instalacao\ensaio_leitor.ps1
 
   # o caminho inteiro num Windows de verdade: WSL, instalação, atalhos, servidor no ar e atualização
   wsl:

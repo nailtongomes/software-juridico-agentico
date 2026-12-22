@@ -1,9 +1,23 @@
-/* Plano B do diário: o navegador da pessoa, no Brasil, lê o CNJ e entrega ao Pauta. */
+/* O navegador da pessoa lê o CNJ e entrega ao Pauta: o servidor, em hospedagem, é recusado. */
 (function () {
   const { $, $$, avisar, enviar } = window.Tela;
   const POR_PAGINA = 100, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
   const quantas = (n) => (n === 1 ? "1 publicação nova" : `${n} publicações novas`);
   const botao = $("#buscar"), andamento = $("#andamento");
+
+  $("#preparar").addEventListener("click", async (ev) => {
+    if (window.PAUTA.demo) return avisar("Demonstração: o comando só existe no seu escritório.");
+    const caixa = $("#comando");
+    ev.target.disabled = true;
+    try {
+      if (!caixa.value) caixa.value = (await enviar("/preparar", {})).comando;
+      caixa.hidden = false; caixa.select();
+      await navigator.clipboard.writeText(caixa.value).then(
+        () => avisar("Copiado. Agora cole na janela do PowerShell."),
+        () => avisar("Selecione o texto abaixo e copie."));
+    } catch (e) { avisar(e.message, { erro: true }); }
+    ev.target.disabled = false;
+  });
   if (!botao) return;
 
   function endereco(j, pagina) {

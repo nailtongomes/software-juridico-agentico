@@ -23,7 +23,7 @@ from fastapi.responses import (
 )
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, PackageLoader, select_autoescape
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 
 from pauta import (
@@ -54,7 +54,7 @@ from pauta import (
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado
-from pauta.relogio import DIAS, dizer_dia, hoje
+from pauta.relogio import DIAS, dizer_dia, hoje, local
 
 telas = Environment(
     loader=PackageLoader("pauta", "telas"),
@@ -156,6 +156,7 @@ def renderizar_caixa(
     abas: dict[str, str],
     estatico: str = "/estatico",
     demo: bool = False,
+    buscar: str | None = None,
     base_trabalho: str | None = None,
 ) -> str:
     d = conexao.onde_estamos(banco, ator)
@@ -187,6 +188,7 @@ def renderizar_caixa(
         base_trabalho=base_trabalho or f"{base}/trabalho",
         base_arquivo="#" if demo else f"{base}/arquivo",
         dia_curto=_dia_curto,
+        buscar=buscar,
         abas=abas,
         aba="caixa",
         estatico=estatico,
@@ -327,6 +329,7 @@ def renderizar_painel(
     abas: dict[str, str],
     estatico: str = "/estatico",
     demo: bool = False,
+    buscar: str | None = None,
     base_trabalho: str | None = None,
     arrumar: str | None = None,
 ) -> str:
@@ -341,6 +344,7 @@ def renderizar_painel(
         escritorio=escritorio,
         abas=abas,
         aba="painel",
+        buscar=buscar,
         arrumar=arrumar,
         base_trabalho=base_trabalho or f"{base}/trabalho",
         estatico=estatico,
@@ -406,6 +410,7 @@ def renderizar_diario(
     diario.exigir_papel(ator)
     with db.leitura(banco) as con:
         faltam = captura.janelas(con)
+        entrega = diario.ultima_entrega(con)
     dias = [j for j in faltam if j["tipo"] == "dia"]
     resumo = "Está tudo lido até hoje."
     if dias:
@@ -415,6 +420,7 @@ def renderizar_diario(
     return telas.get_template("diario.html").render(
         janelas=faltam,
         resumo=resumo,
+        entrega=entrega and f"{entrega['nome']}, {_dia_curto(local(entrega['quando'])[:10])}",
         cnj=cfg.djen_url.rstrip("/"),
         escritorio=cfg.escritorio,
         base_acoes=base,
@@ -550,6 +556,17 @@ class JanelaLida(BaseModel):
     total: int
 
 
+class CadernoLido(BaseModel):
+    tribunal: str
+    dia: str
+    itens: list[dict[str, Any]]
+    publicado: bool = True
+
+
+class NaoLeu(BaseModel):
+    motivo: str = Field(max_length=2_000)
+
+
 class Arrumacao(BaseModel):
     """O que a tela de arrumar manda; cada ação usa a sua parte."""
 
@@ -593,6 +610,7 @@ class Reorganizar(BaseModel):
 # o link que é só da pessoa: caixa, o que chegou, a agenda dela e, para sócio, a importação
 PESSOAL = ("caixa", "chegou", "importacao", "painel")
 DA_AGENDA = ("agenda", *PESSOAL)
+DO_DIARIO = ("diario", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 # telas que dão acesso não abrem dentro de outro site
 DE_ACESSO = {**SEM_CACHE, "Content-Security-Policy": "frame-ancestors 'none'"}
@@ -607,6 +625,14 @@ async def _corpo(request: Request, demais: str) -> bytes:
             raise Invalido(demais, "Divida em partes.")
         partes.append(parte)
     return b"".join(partes)
+
+
+async def _lido[M: BaseModel](request: Request, modelo: type[M]) -> M:
+    corpo = await _corpo(request, "São publicações demais de uma vez.")
+    try:
+        return modelo.model_validate_json(corpo)
+    except ValueError:
+        raise Invalido("Não entendi o que chegou.", "Baixe o programa de novo.") from None
 
 
 def _abas(token: str, ator: Ator) -> dict[str, str]:
@@ -656,7 +682,12 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_caixa(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/v/{token}",
+                _abas(token, ator),
+                buscar=f"/diario/{token}",
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -673,6 +704,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 f"/v/{token}",
                 _abas(token, ator),
                 arrumar=f"/arrumar/{token}",
+                buscar=f"/diario/{token}",
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1078,7 +1110,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.get("/diario/{token}", response_class=HTMLResponse)
     def ver_diario(request: Request, token: str) -> HTMLResponse:
         try:
-            ator, _ = views.abrir(banco(request), token, "diario")
+            ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
             html = renderizar_diario(banco(request), ator, cfg, f"/diario/{token}")
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1086,10 +1118,32 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     @r.get("/diario/{token}/janelas")
     def janelas_do_diario(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
+        diario.exigir_papel(ator)
+        views.renovar(banco(request), token)
+        with db.leitura(banco(request)) as con:
+            return JSONResponse({"janelas": captura.janelas(con)}, headers=SEM_CACHE)
+
+    @r.get("/diario/{token}/cadernos")
+    def cadernos_do_diario(request: Request, token: str) -> JSONResponse:
         ator, _ = views.abrir(banco(request), token, "diario")
         diario.exigir_papel(ator)
         with db.leitura(banco(request)) as con:
-            return JSONResponse({"janelas": captura.janelas(con)}, headers=SEM_CACHE)
+            return JSONResponse(captura.procura(con, cfg.diario_tribunais), headers=SEM_CACHE)
+
+    @r.post("/diario/{token}/preparar")
+    def preparar_computador(request: Request, token: str) -> JSONResponse:
+        """O link que fica no computador é outro: só serve para o diário."""
+        ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
+        r = views.gerar(banco(request), ator, "diario", None, 24 * 90, None, cfg.url_publica)
+        return JSONResponse({"comando": captura.comando(r["url"])}, headers=SEM_CACHE)
+
+    @r.get("/diario/{token}/instalar.ps1")
+    def instalador_do_coletor(request: Request, token: str) -> PlainTextResponse:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        diario.exigir_papel(ator)
+        url = f"{cfg.url_publica.rstrip('/')}/diario/{token}"
+        return PlainTextResponse(captura.instalador(url), headers=SEM_CACHE)
 
     @r.get("/diario/{token}/coletor.py")
     def coletor(request: Request, token: str) -> PlainTextResponse:
@@ -1100,15 +1154,30 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     @r.post("/diario/{token}/entregar")
     async def entregar_diario(request: Request, token: str) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "diario")
-        corpo = await _corpo(request, "São publicações demais de uma vez.")
-        try:
-            j = JanelaLida.model_validate_json(corpo)
-        except ValueError:
-            raise Invalido("Não entendi o que chegou.", "Baixe o coletor de novo.") from None
+        ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
+        j = await _lido(request, JanelaLida)
         return await anyio.to_thread.run_sync(
             partial(captura.receber, banco(request), ator, **j.model_dump())
         )
+
+    @r.post("/diario/{token}/caderno")
+    async def entregar_caderno(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "diario")
+        c = await _lido(request, CadernoLido)
+        return await anyio.to_thread.run_sync(
+            partial(
+                captura.receber_caderno,
+                banco(request),
+                ator,
+                **c.model_dump(),
+                tribunais=cfg.diario_tribunais,
+            )
+        )
+
+    @r.post("/diario/{token}/falhou")
+    def diario_falhou(request: Request, token: str, corpo: NaoLeu) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
+        return captura.falhou(banco(request), ator, corpo.motivo, cfg.diario_tribunais)
 
     # ---- arrumar o cadastro e decidir sobre os scripts: a pessoa, na tela
 

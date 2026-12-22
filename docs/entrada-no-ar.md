@@ -21,13 +21,32 @@ cd /opt/pauta && docker compose exec pauta pauta conferir
 
 | Passo | Quem | Pronto quando |
 |---|---|---|
-| Contratar uma VPS **no Brasil** (2 GB) e apontar o domínio | servidor | o endereço leva ao IP dela |
+| Contratar uma VPS (2 GB) e apontar o domínio | servidor | o endereço leva ao IP dela |
 | Rodar o instalador: [instalacao.md](instalacao.md) | servidor | "Pronto." no fim |
-| Ler o diário: `docker compose exec pauta pauta diario` | servidor | não aparece "O CNJ recusa" |
+| Preparar **dois computadores do escritório** para ler o DJEN: [instalacao.md](instalacao.md#o-diário) | servidor | "Pronto." no fim, nos dois |
+| Ligar os avisos no celular: [abaixo](#avisos) | servidor | o teste chegou |
 | Levar as cópias para fora: [piloto.md](piloto.md#fora-do-servidor) | servidor | `ok` no placar |
 | Ensaiar a volta: `docker compose exec pauta pauta ensaiar` | servidor | "volta inteira" |
 
-Se o CNJ recusar um servidor que está no Brasil, **pare aqui** e troque de provedor antes de pôr dados.
+"O CNJ recusa este servidor" é o esperado, em qualquer provedor. O que não pode faltar é um computador do
+escritório lendo: **sem isso, pare aqui**.
+
+### Avisos
+
+O alerta dentro do Pauta só ajuda quem abre o Pauta. Escolha para onde mandar uma frase quando algo falhar:
+
+1. Instale no celular o [ntfy](https://ntfy.sh) (livre, sem cadastro) e assine um tema com nome comprido e difícil
+   de adivinhar: quem souber o nome lê os avisos. Também servem Slack, Discord, Google Chat ou n8n, pelo endereço
+   de webhook de cada um.
+2. No `.env` do servidor, `PAUTA_AVISO_URL=https://ntfy.sh/seu-tema`, e `docker compose up -d`.
+3. Teste: `docker compose exec pauta pauta avisar`.
+
+O aviso sai uma vez por dia, das 9h às 20h, até alguém resolver, e outra vez quando se resolve. Não leva cliente
+nem processo.
+
+**Se o servidor inteiro cair**, ele não consegue avisar. Ponha um vigia de fora no endereço
+`https://SEU-ENDERECO/saude`: o [Uptime Kuma](https://github.com/louislam/uptime-kuma) (livre) em outra máquina, ou
+um serviço de monitoramento.
 
 ## Três dias antes: equipe e carteira
 
@@ -55,8 +74,8 @@ falta, o sócio libera uma pessoa e a si mesmo, em Equipe › Scripts.
 
 ## O primeiro dia
 
-O passo a passo está em [piloto.md](piloto.md#o-primeiro-dia). Quem cuida do servidor confere o placar às 8h,
-depois da leitura das 7h, e fica disponível até o fim do dia.
+O passo a passo está em [piloto.md](piloto.md#o-primeiro-dia). Quem cuida do servidor confere o placar às 8h30,
+depois da leitura das 8h, e fica disponível até o fim do dia.
 
 ## Se algo der errado
 
@@ -65,7 +84,8 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 | Aconteceu | O que fazer |
 |---|---|
 | Prazo com data errada, ou publicação que faltou | usar o sistema antigo, avisar todos e entender antes de seguir |
-| "Diário não lido" | conferir no site do DJEN; a IA lê pelo computador de alguém (`diario`, "por aqui") |
+| "Diário não lido" | "Buscar publicações", na própria tela; se não der, [comunica.pje.jus.br](https://comunica.pje.jus.br) |
+| Algo do Pauta não funciona como deveria | dizer à IA "abre um chamado": ela mostra o texto antes de enviar |
 | Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora |
 | O Pauta não abre | `docker compose ps` e `docker compose logs --tail 50` |
 | Uma atualização piorou | voltar à versão anterior, abaixo |

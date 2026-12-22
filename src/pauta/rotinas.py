@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pauta import captura, convites, copia, db, diario, pessoas
+from pauta import captura, convites, copia, db, diario, pessoas, vigia
 from pauta.config import Config
 
 
@@ -39,9 +39,18 @@ def _repetir(passo: Callable[[datetime], None], fuso: ZoneInfo) -> None:
 
 
 def ligar(cfg: Config) -> None:
-    fuso = ZoneInfo(cfg.fuso)
     for passo in robos(cfg):
-        threading.Thread(target=_repetir, args=(passo, fuso), daemon=True).start()
+        _em_paralelo(passo, cfg)
+
+
+def ligar_vigia(cfg: Config) -> None:
+    """No processo do servidor, que é quem está de pé: vê também os robôs que pararam (R-164)."""
+    if cfg.aviso_url:
+        _em_paralelo(vigia.Vigia(cfg.banco, cfg.aviso_url, cfg.escritorio, dizer).passo, cfg)
+
+
+def _em_paralelo(passo: Callable[[datetime], None], cfg: Config) -> None:
+    threading.Thread(target=_repetir, args=(passo, ZoneInfo(cfg.fuso)), daemon=True).start()
 
 
 def primeiro_convite(cfg: Config) -> str | None:

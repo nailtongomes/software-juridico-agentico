@@ -7,13 +7,14 @@ pauta token criar --pessoa pes_xxxx [--escopo leitura] [--nome "Claude da Ana"]
 pauta token revogar --prefixo pauta_AbCdEf
 pauta equipe
 pauta demo            # escritório fictício para testar com a IA
-pauta diario [--desde AAAA-MM-DD] [--repetir]        # lê o DJEN (só funciona no Brasil)
+pauta diario [--desde AAAA-MM-DD] [--repetir]        # lê o DJEN (o CNJ recusa hospedagem)
 pauta copiar [--repetir]            # cópia de segurança conferida, todo dia
 pauta restaurar [--dia AAAA-MM-DD]  # só num lugar vazio, nunca por cima
 pauta exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
 pauta conferir                      # o que falta para o escritório começar
+pauta avisar                        # testa o aviso de falhas (PAUTA_AVISO_URL)
 """
 
 import argparse
@@ -142,6 +143,7 @@ def _servir(args: argparse.Namespace) -> None:
             print(f"\nConvite do primeiro sócio (vale 7 dias, abra no navegador):\n\n{url}\n")
         if args.tudo or cfg.rotinas:
             rotinas.ligar(cfg)
+        rotinas.ligar_vigia(cfg)
     uvicorn.run("pauta.main:app", factory=True, host=args.host, port=args.porta)
 
 
@@ -155,6 +157,19 @@ def _conferir(banco: Path) -> int:
         return falta
     print("\nAntes de começar com dados reais (docs/entrada-no-ar.md):")
     print(conferencia.como_texto(conferencia.primeiro_dia(cfg)))
+    return 0
+
+
+def _avisar() -> int:
+    from pauta import vigia
+
+    cfg = config()
+    if not cfg.aviso_url:
+        raise Invalido("PAUTA_AVISO_URL está vazio.", "Veja docs/entrada-no-ar.md, “Avisos”.")
+    texto = f"Pauta, {cfg.escritorio}: teste. É por aqui que chega o aviso quando algo falhar."
+    if erro := vigia.enviar(vigia.conferir_url(cfg.aviso_url), texto):
+        raise Invalido(f"O aviso não saiu: {erro}.", "Confira o endereço em PAUTA_AVISO_URL.")
+    print("Aviso enviado. Confira se chegou no celular ou no grupo.")
     return 0
 
 
@@ -191,6 +206,8 @@ def main(argv: list[str] | None = None) -> int:
     servir.add_argument("--tudo", action="store_true", help="com o diário e a cópia de segurança")
     sub.add_parser("conferir", help="mostra o que falta para o escritório começar")
 
+    sub.add_parser("avisar", help="manda um aviso de teste para PAUTA_AVISO_URL")
+
     pessoa = sub.add_parser("pessoa").add_subparsers(dest="acao", required=True)
     criar = pessoa.add_parser("criar")
     criar.add_argument("--nome", required=True)
@@ -216,6 +233,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     if args.comando == "conferir":
         return _conferir(banco)
+    if args.comando == "avisar":
+        try:
+            return _avisar()
+        except ErroPauta as erro:
+            print(erro.como_texto(), file=sys.stderr)
+            return 1
     if args.comando == "servir" and config().demo:  # não encosta no banco configurado
         _servir(args)
         return 0

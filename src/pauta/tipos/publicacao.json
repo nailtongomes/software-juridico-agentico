@@ -28,7 +28,7 @@
     },
     "fonte": {
       "type": "string",
-      "description": "DJEN, DJe, diário oficial, lançamento manual…"
+      "description": "DJEN, Domicílio (DJE), painel do tribunal, diário do tribunal, manual…"
     },
     "link": {
       "type": "string",
