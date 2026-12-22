@@ -18,7 +18,19 @@ from fastmcp.tools import ToolResult
 from mcp.types import ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 
-from pauta import agenda, caderno, conexao, contexto, documentos, markdown, pessoas, trabalho, views
+from pauta import (
+    agenda,
+    caderno,
+    chegou,
+    conexao,
+    contagem,
+    contexto,
+    documentos,
+    markdown,
+    pessoas,
+    trabalho,
+    views,
+)
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta
@@ -39,6 +51,9 @@ ferramenta. Repasse os `alertas` que voltarem.
 A pessoa diz → você faz:
 - "O que tem para mim?" → `onde_estamos`. Depois de contar as novidades, `marcar_visto`.
 - "Me manda a agenda" / "me manda minha lista" → `gerar_view`; entregue o link.
+- "Chegou esta publicação" → `registrar` tipo publicacao com o teor inteiro; explique em uma \
+frase, proponha o destino e, com o ok da pessoa, `triar`. Nunca conte dias de cabeça: mande `dias`.
+- "Chegou isto do cliente" → `registrar` tipo chegada (com arquivo: `gerar_view` "chegou").
 - "Vamos fazer o prazo X" → `pegar_trabalho`, `ler_arquivo` no que importa, escreva a peça, mostre \
 à pessoa e `entregar` o texto.
 - "Protocolei" → o prazo só se encerra com o comprovante: `gerar_view` "trabalho" e entregue o link.
@@ -307,6 +322,48 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         )
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def triar(
+        id: Annotated[str, Field(description="publicação ou avulso que chegou")],
+        destino: Literal["prazo", "tarefa", "compromisso", "ciencia", "guardar", "descartar"],
+        campos: Annotated[
+            dict[str, Any] | None,
+            Field(
+                description="do item a criar. prazo: descricao, dias, em_dobro, corridos; tarefa: "
+                "o_que, quem, ate_quando; guardar: caso ou cliente. Processo e responsável vêm "
+                "do caso"
+            ),
+        ] = None,
+        motivo: Annotated[str, Field(description="obrigatório em ciencia e descartar")] = "",
+    ) -> dict[str, Any]:
+        """Dá destino ao que chegou, com o ok da pessoa. Pode criar mais de um item."""
+        return await rodar(chegou.triar, id, destino, campos, motivo)
+
+    @mcp.tool(annotations=LEITURA, output_schema=None)
+    async def contar_prazo(
+        dias: int,
+        a_partir_de: Annotated[str, Field(description="AAAA-MM-DD")],
+        contado_de: Annotated[
+            Literal["disponibilizacao", "publicacao", "intimacao"],
+            Field(description="o que houve nesse dia"),
+        ] = "publicacao",
+        processo: Annotated[str | None, Field(description="para os feriados do tribunal")] = None,
+        corridos: bool = False,
+        em_dobro: bool = False,
+        sem_recesso: Annotated[bool, Field(description="não para de 20/12 a 20/01")] = False,
+    ) -> dict[str, Any]:
+        """Conta um prazo e mostra a conta, sem gravar."""
+        return await rodar(
+            contagem.simular,
+            dias,
+            a_partir_de,
+            contado_de,
+            processo,
+            corridos,
+            em_dobro,
+            sem_recesso,
+        )
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def pegar_trabalho(
         id: Annotated[str, Field(description="prazo ou tarefa da pessoa")],
     ) -> str:
@@ -411,10 +468,11 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def gerar_view(
         modelo: Annotated[
-            Literal["agenda", "caixa", "trabalho", "envio_documentos"],
+            Literal["agenda", "caixa", "chegou", "trabalho", "envio_documentos"],
             Field(
                 description="agenda: ver e reorganizar; caixa: o que espera a pessoa (pessoal, "
-                "não encaminhar); trabalho: baixar e enviar arquivos de um prazo ou tarefa; "
+                "não encaminhar); chegou: publicações e avulsos; trabalho: baixar e enviar "
+                "arquivos de um prazo ou tarefa; "
                 "envio_documentos: para o cliente"
             ),
         ],
@@ -438,6 +496,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             "trabalho": {"trabalho": id},
             "agenda": {"pessoa": pessoa},
             "caixa": {},
+            "chegou": {},
         }[modelo]
         padrao = cfg.validade_view_horas
         if modelo == "envio_documentos":

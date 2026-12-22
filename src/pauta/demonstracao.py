@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, conexao, db, documentos, minuta, pessoas, trabalho
+from pauta import caderno, chegou, conexao, db, documentos, minuta, pessoas, trabalho
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -171,17 +171,6 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
 
-    reg(
-        dora,
-        "prazo",
-        {
-            "descricao": "Quesitos e assistente técnico",
-            "processo": p_fies["id"],
-            "responsavel": bruno.pessoa_id,
-            "data_fatal": _dia_util(h, 2).isoformat(),
-            "data_interna": h.isoformat(),
-        },
-    )
     replica = reg(
         dora,
         "prazo",
@@ -193,7 +182,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "data_interna": h.isoformat(),
         },
     )
-    reg(
+    do_agravo = reg(
         dora,
         "publicacao",
         {
@@ -203,13 +192,39 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "fonte": "DJEN",
         },
     )
-    reg(
+    pericia = reg(
         dora,
         "publicacao",
         {
             "processo": p_fies["id"],
             "data": _dia_util(h, -5).isoformat(),
-            "teor": "Defiro a perícia contábil. Nomeio perito. Partes: quesitos em 15 dias.",
+            "teor": "Defiro a perícia contábil. Nomeio perito. Partes: quesitos em 7 dias.",
+            "fonte": "DJEN",
+        },
+    )
+    chegou.triar(
+        banco,
+        dora,
+        pericia["id"],
+        "prazo",
+        {
+            "descricao": "Quesitos e assistente técnico",
+            "dias": 7,
+            "responsavel": bruno.pessoa_id,
+            "data_interna": h.isoformat(),
+        },
+    )
+    reg(
+        dora,
+        "publicacao",
+        {
+            "data": h.isoformat(),
+            "teor": (
+                "Processo 0000456-78.2026.5.21.0003. Julgo parcialmente procedentes os pedidos "
+                "para condenar a reclamada ao pagamento de horas extras de 2021 a 2024, com "
+                "reflexos. Improcedente o pedido relativo ao intervalo intrajornada. Custas pela "
+                "reclamada. Intimem-se as partes."
+            ),
             "fonte": "DJEN",
         },
     )
@@ -392,6 +407,22 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         riscos="O prazo dos quesitos é curto.",
         proximos_passos="Ligar para o perito e fechar os quesitos com o João.",
     )
+
+    reg(
+        eva,
+        "chegada",
+        {
+            "resumo": "Dra., consegui o boleto de fevereiro do FIES. Mando a foto amanhã.",
+            "de": "João Batista, WhatsApp",
+            "caso_sugerido": fies["id"],
+        },
+    )
+    antes = _dia_util(h, -2)
+    with db.transacao(banco) as con:  # a do agravo ficou sem leitura de um dia para o outro
+        con.execute(
+            "UPDATE nota SET criada_em = ? WHERE id = ?",
+            (f"{antes.isoformat()}T12:00:00+00:00", do_agravo["id"]),
+        )
 
     return {
         "passagem": passagem,

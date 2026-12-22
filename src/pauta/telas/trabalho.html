@@ -25,6 +25,7 @@
   {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
   {% endif %}
   {% if t.detalhes %}<p>{{ t.detalhes }}</p>{% endif %}
+  {% if t.origem %}<details class="item teor"><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
 
   {% if pode and not t.encerrado %}
   <section class="item">

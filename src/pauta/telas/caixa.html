@@ -30,6 +30,14 @@
 <main class="caixa-entrada">
   <p class="resumo">{{ resumo }}</p>
 
+  {% if d.chegou %}
+  <a class="item chamada" href="{{ abas.chegou }}">
+    <b>{{ 'Chegou 1 item' if d.chegou|length == 1 else 'Chegaram ' ~ d.chegou|length ~ ' itens' }} sem destino</b>
+    {% set atrasados = d.chegou|selectattr('atraso')|list|length %}
+    {% if atrasados %}<span class="quando atrasado">{{ '1 atrasado' if atrasados == 1 else atrasados ~ ' atrasados' }}</span>{% endif %}
+    <span class="ir">Ver e dar destino ›</span>
+  </a>
+  {% endif %}
   {% for a in d.alertas %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
 
   {% if esperando %}
@@ -76,7 +84,8 @@
       <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
       {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
       <p>A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
-      {% if c.memoria_calculo %}<p class="meta">{{ c.memoria_calculo }}</p>{% endif %}
+      <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
+      {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
       {% else %}
       <div class="linha"><span>{{ c.de.split()[0] }} terminou. Confira</span></div>
       <h3>{{ c.trabalho|replace('Prazo: ', '') }}</h3>

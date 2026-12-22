@@ -16,7 +16,19 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, contexto, db, documentos, leitura, minuta, pessoas, views
+from pauta import (
+    avisos,
+    caderno,
+    contagem,
+    contexto,
+    db,
+    documentos,
+    fio,
+    leitura,
+    minuta,
+    pessoas,
+    views,
+)
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -24,7 +36,6 @@ from pauta.relogio import dizer_dia, hoje
 
 EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
 ENCERRADO = {"prazo": ("cumprido", "dispensado", "perdido"), "tarefa": ("feito",)}
-CNJ = re.compile(r"\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}")
 VALIDADE_ARQUIVO_HORAS = 1
 
 
@@ -39,6 +50,19 @@ def _trabalho(con: sqlite3.Connection, ator: Ator, nota_id: str) -> tuple[sqlite
             "Use o id de um prazo ou de uma tarefa (veja `onde_estamos`).",
         )
     return linha, json.loads(linha["campos_json"])
+
+
+def _origem(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, str] | None:
+    """O que chegou e gerou este trabalho, se a pessoa pode ver."""
+    comeco = fio.raiz(con, ator, nota_id)
+    if not comeco or comeco["tipo"] not in ("publicacao", "chegada"):
+        return None
+    c = comeco["campos"]
+    return {
+        "id": comeco["id"],
+        "frase": fio.frase(comeco, pessoas.nomes(con)),
+        "texto": c.get("teor") or c.get("resumo"),
+    }
 
 
 def _sem_prefixo(linha: sqlite3.Row) -> str:
@@ -160,6 +184,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "data_fatal": c["data_fatal"],
                 "quando": dizer_dia(c["data_fatal"]),
                 "memoria_calculo": c.get("memoria_calculo"),
+                "teor": (_origem(con, ator, x["id"]) or {}).get("texto"),
                 "caso": x["caso"],
             }
         )
@@ -212,6 +237,7 @@ def pegar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "ate": campos.get("data_interna") or campos.get("ate_quando"),
             "fatal": campos.get("data_fatal"),
             "passo": passo(con, ator, nota)["passo"],
+            "origem": _origem(con, ator, nota_id),
             "arquivos": [] if linha["caso_id"] else _arquivos(_entregas(con, ator, nota_id)),
         }
         caso_id = linha["caso_id"]
@@ -364,7 +390,7 @@ def _conferir_comprovante(
             "SELECT campos_json FROM nota WHERE id = ?", (campos["processo"],)
         ).fetchone()
         numero = re.sub(r"\D", "", json.loads(p["campos_json"])["numero"])
-        citados = {re.sub(r"\D", "", x) for x in CNJ.findall(texto)}
+        citados = {re.sub(r"\D", "", x) for x in contagem.CNJ.findall(texto)}
         if citados and len(numero) == 20 and numero not in citados:
             alertas.append(
                 "O comprovante cita outro número de processo. Confira se é o arquivo certo."
@@ -832,6 +858,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "fatal": campos.get("data_fatal"),
             "ate": campos.get("data_interna") or campos.get("ate_quando"),
             "passo": passo(con, ator, nota)["passo"],
+            "origem": _origem(con, ator, nota_id),
             "entregas": entregas,
             "arquivos": _arquivos(
                 [{**dict(x), "campos": json.loads(x["campos_json"])} for x in do_caso]

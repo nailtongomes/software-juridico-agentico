@@ -151,3 +151,21 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .item form .botao { margin-top: 10px; text-align: center; font-size: 17px; min-height: 50px; }
 .item .soltar span { overflow-wrap: anywhere; }
 .item form textarea { font-weight: 400; }
+/* chegou */
+.teor { white-space: pre-line; overflow-wrap: anywhere; }
+.teor summary { cursor: pointer; white-space: normal; font-weight: 400; color: var(--tinta); list-style: none; }
+.teor summary::-webkit-details-marker { display: none; }
+.teor summary b, .item.teor summary { color: var(--marca); }
+.teor[open] summary b { display: none; }
+.item form select, .item form input[type=date], .item form input[type=number] { display: block; width: 100%; box-sizing: border-box;
+  margin-top: 4px; min-height: 48px; font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linha); background: #fff; color: var(--tinta); }
+.item form input[type=text] { font-weight: 400; }
+.item form > label { display: block; margin-top: 12px; }
+.marca { display: flex !important; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+.marca input { width: 22px; height: 22px; }
+.conta { background: var(--marca-clara); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.conta p { font-size: 14px; margin: 6px 0 0; }
+.lista-simples .passo { padding-left: 12px; border-left: 3px solid var(--marca-clara); }
+.lista-simples .passo.n2 { margin-left: 14px; }
+.chamada { display: block; text-decoration: none; color: var(--tinta); border-left: 5px solid var(--marca); }
+.chamada .ir { display: block; color: var(--marca); margin-top: 4px; }

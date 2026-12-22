@@ -21,6 +21,7 @@ from pauta.relogio import agora
 MODELOS = {
     "agenda": "/v/{token}",
     "caixa": "/v/{token}/caixa",  # também abre a agenda da própria pessoa
+    "chegou": "/v/{token}/chegou",  # o mesmo link pessoal da caixa, aberto nesta aba
     "envio_documentos": "/enviar/{token}",
     "trabalho": "/trabalho/{token}",  # um prazo ou tarefa: baixar o material e entregar
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo

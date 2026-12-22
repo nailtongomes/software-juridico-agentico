@@ -13,7 +13,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, db, pessoas, trabalho
+from pauta import avisos, caderno, chegou, db, pessoas, trabalho
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
 from pauta.caderno import nota_visivel
@@ -153,7 +153,9 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 x.update(trabalho.passo(con, ator, x))
                 x.pop("campos")
         conferir = trabalho.para_conferir(con, ator)
-        novidades = avisos.novos(con, ator)
+        chegaram = [x for x in chegou.pendentes(con, ator) if x["meu"]]
+        sem_destino = {x["id"] for x in chegaram}
+        novidades = [x for x in avisos.novos(con, ator) if x["id"] not in sem_destino]
         # tarefa nova já está na lista de tarefas: diz ali quem deixou, sem repetir embaixo
         deixadas = {x["id"]: x["frase"] for x in novidades if x["motivo"] == "tarefa"}
         for t in minhas_tarefas:
@@ -181,6 +183,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "hoje": compromissos,
         "pedidos_para_mim": pedidos_para_mim,
         "passagens_para_confirmar": passagens,
+        "chegou": chegaram,
         "para_conferir": conferir,
         "meus_prazos": meus_prazos,
         "minhas_tarefas": minhas_tarefas,
@@ -578,6 +581,8 @@ def _ausencias(
 
 def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any]:
     """`caderno.registrar` com os alertas que dependem do resto do escritório (ausência)."""
+    if tipo == "publicacao":
+        return chegou.registrar_publicacao(banco, ator, **dados)
     r = caderno.registrar(banco, ator, tipo, **dados)
     if tipo == "ausencia":
         with db.leitura(banco) as con:

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block titulo %}Chegou · {{ escritorio }}{% endblock %}
+{% macro pessoas(nome, padrao) %}
+<select name="{{ nome }}" required>
+  <option value="">Escolha</option>
+  {% for p in d.equipe %}<option value="{{ p.id }}"{{ ' selected' if p.id == padrao }}>{{ p.nome }}</option>{% endfor %}
+</select>
+{% endmacro %}
+{% macro processos() %}
+<label>De qual processo?<select name="processo" required>
+  <option value="">Escolha</option>
+  {% for p in d.processos %}<option value="{{ p.id }}">{{ p.caso }} · {{ p.titulo }}</option>{% endfor %}
+</select></label>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>Chegou</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{% if d['itens']|length == 1 %}1 item espera destino.{% elif d['itens'] %}{{ d['itens']|length }} itens esperam destino.{% else %}Tudo tem destino.{% endif %}</p>
+
+  {% for x in d['itens'] %}
+  <article class="item" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
+    <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
+    <h3>{{ x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
+    {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
+    {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
+    {% if x.arquivo %}<a class="botao menor" href="{{ base_arquivo }}/{{ x.arquivo }}" download>Baixar o arquivo</a>{% endif %}
+    {% if x.sugestao %}<p class="meta">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
+    {% if pode %}
+    {% if x.caso_sugerido %}
+    <p>Parece ser de <b>{{ x.caso_sugerido_titulo }}</b>.</p>
+    <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar nesse caso</button></div>
+    {% endif %}
+    <div class="escolhas">
+      <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
+      <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
+      {% if x.tipo == 'publicacao' %}<button class="botao" data-abrir="ciencia">Só ciência</button>
+      <button class="botao" data-abrir="descartar">Não é nosso, ou veio repetida</button>
+      {% else %}<button class="botao" data-abrir="guardar">{{ 'Guardar em outro caso' if x.caso_sugerido else 'Guardar em um caso' }}</button>
+      <button class="botao" data-abrir="descartar">Não precisa guardar</button>{% endif %}
+    </div>
+
+    <form data-destino="prazo" hidden>
+      <label>O que fazer?<input type="text" name="descricao" required maxlength="200" placeholder="Ex.: contestação"></label>
+      {% if not x.processo %}{{ processos() }}{% endif %}
+      {% if x.tipo == 'chegada' %}<label>Dia em que o cliente foi intimado<input type="date" name="a_partir_de" required></label><input type="hidden" name="contado_de" value="intimacao">{% endif %}
+      <label>Quantos dias?<input type="number" name="dias" required min="1" max="365" inputmode="numeric"></label>
+      <label class="marca"><input type="checkbox" name="em_dobro"> Prazo em dobro</label>
+      <label class="marca"><input type="checkbox" name="corridos"> Dias corridos (penal, por exemplo)</label>
+      <div class="conta" hidden aria-live="polite"></div>
+      <label>Quem faz?{{ pessoas('responsavel', x.responsavel) }}</label>
+      <div class="escolhas"><button class="botao forte" type="submit">Criar o prazo</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+    </form>
+    <form data-destino="tarefa" hidden>
+      <label>O que fazer?<input type="text" name="o_que" required maxlength="200" placeholder="Ex.: pedir o contrato ao cliente"></label>
+      <label>Quem faz?{{ pessoas('quem', x.responsavel) }}</label>
+      <label>Até quando?<input type="date" name="ate_quando" required min="{{ hoje }}"></label>
+      <div class="escolhas"><button class="botao forte" type="submit">Criar a tarefa</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+    </form>
+    {% if x.tipo == 'chegada' %}
+    <form data-destino="guardar" hidden>
+      <label>Em qual caso?<select name="caso" required><option value="">Escolha</option>
+        {% for c in d.casos %}<option value="{{ c.id }}">{{ c.titulo }}{% if c.cliente %} · {{ c.cliente }}{% endif %}</option>{% endfor %}</select></label>
+      <div class="escolhas"><button class="botao forte" type="submit">Guardar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+    </form>
+    {% else %}
+    <form data-destino="ciencia" hidden>
+      <label>Por que não precisa de nada?<textarea name="motivo" rows="2" required maxlength="500" placeholder="Ex.: só informa a juntada de documento"></textarea></label>
+      <div class="escolhas"><button class="botao forte" type="submit">Registrar ciência</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+    </form>
+    {% endif %}
+    <form data-destino="descartar" hidden>
+      <label>Por quê?<textarea name="motivo" rows="2" required maxlength="500" placeholder="{{ 'Ex.: é de outra pessoa com o mesmo nome' if x.tipo == 'publicacao' else 'Ex.: propaganda' }}"></textarea></label>
+      <div class="escolhas"><button class="botao forte" type="submit">Descartar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+
+  {% if pode %}
+  <section class="item">
+    <h3>Chegou outra coisa?</h3>
+    <p class="meta">Cole a mensagem ou escolha o arquivo. Depois você diz de quem é.</p>
+    <form id="novo">
+      <label>O que chegou?<textarea name="resumo" rows="3" maxlength="20000" placeholder="Cole aqui a mensagem do WhatsApp ou do e-mail"></textarea></label>
+      <label>Quem mandou?<input type="text" name="de" maxlength="200" placeholder="Ex.: João Batista, WhatsApp"></label>
+      <label class="soltar"><span>Escolher arquivo ou foto</span><input type="file" name="arquivo" accept="{{ aceitos }}"></label>
+      <button class="botao forte" type="submit">Guardar</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if d.tratadas %}
+  <h2>No que deu</h2>
+  <ul class="lista-simples">
+    {% for t in d.tratadas %}
+    <li>{% if t.caso %}<small>{{ t.caso }}</small>{% endif %}<b>{{ t.texto[:110] }}{{ '…' if t.texto|length > 110 }}</b>
+      <small>{{ t.destino[0]|upper }}{{ t.destino[1:] }}{% if t.motivo %}: {{ t.motivo }}{% endif %}</small>
+      {% for p in t.passos %}<small class="passo n{{ p.nivel }}">{{ p.titulo|replace('Prazo: ', '') }}: {{ p.frase }}</small>{% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/chegou.js"></script>
+{% endblock %}
