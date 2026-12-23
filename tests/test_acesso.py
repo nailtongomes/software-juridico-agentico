@@ -14,6 +14,7 @@ from pauta import (
     contexto,
     db,
     painel,
+    pessoas,
     precedentes,
 )
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -366,3 +367,28 @@ def test_painel_e_precedentes_so_do_que_se_ve(fechado):
     nova = caderno.registrar(esc.banco, esc.carla, "publicacao", {"data": dia(-1), "teor": teor})
     assert precedentes.parecidas(esc.banco, esc.carla, nova["id"])["itens"] == []
     assert painel.ver(esc.banco, esc.ana)
+
+
+def test_quem_ja_usava_continua_vendo_o_que_via(tmp_path, monkeypatch):
+    banco = tmp_path / "antigo.db"
+    todas = db._migracoes()
+    monkeypatch.setattr(db, "_migracoes", lambda: [m for m in todas if m[0] < 14])
+    assert db.migrar(banco) == 13
+    papeis = ("socio", "advogado", "secretaria", "controladoria", "estagiario")
+    with db.transacao(banco) as con:
+        for papel in papeis:
+            con.execute(
+                "INSERT INTO pessoa (id, nome, papel, criada_em) VALUES (?, ?, ?, '2026-01-01')",
+                (papel, papel, papel),
+            )
+    monkeypatch.setattr(db, "_migracoes", lambda: todas)
+    db.migrar(banco)
+    db.migrar(banco)  # subir de novo não muda nada
+    with db.leitura(banco) as con:
+        abertos = {x["papel"] for x in con.execute("SELECT papel FROM pessoa WHERE ve_tudo = 1")}
+    assert abertos == {"advogado", "secretaria"}
+    # quem chega a um escritório todo aberto entra vendo como os outros
+    p = pessoas.criar_pessoa(banco, "Nova Pessoa", "advogado", "nova@demo.adv.br")
+    with db.leitura(banco) as con:
+        x = con.execute("SELECT ve_tudo FROM pessoa WHERE id = ?", (p["id"],)).fetchone()
+    assert x["ve_tudo"] == 1
