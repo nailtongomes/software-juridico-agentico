@@ -64,6 +64,7 @@ recusa e explica.
 | "Me manda a agenda do escritório" | `gerar_view(modelo="agenda", pessoa="escritorio")` | link para abrir no celular |
 | "O João quer saber como está o caso" | `contexto_do_caso(id, para="cliente")` | resumo sem dado interno |
 | "Manda notícia todo mês para o João" | `atualizar` o cliente; quando vence, `registrar` tipo noticia e `conferir` | recado pronto, com o link da página dele |
+| "Fecha meu dia" | `onde_estamos`, `atualizar` | só o que era para hoje: feito, fica para depois ou travou; o que travou sobe para quem controla o caso |
 | "Organiza nosso Drive" | `registrar` tipo conhecimento (modelo) e contrato, com `link` | os modelos e os contratos de honorários achados, e que cliente está sem contrato |
 | "Manda um link pro João subir os documentos" | `gerar_view(modelo="envio_documentos", id=id)` | link de 7 dias para o cliente |
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |

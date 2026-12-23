@@ -127,6 +127,12 @@
   </section>
   {% endif %}
 
+  {% if d.fechar['itens'] %}
+  <a class="item chamada" href="{{ base_fechar }}">
+    <b>Fechar o dia</b><span>{{ 'Falta uma resposta' if d.fechar['itens']|length == 1 else 'Faltam ' ~ d.fechar['itens']|length ~ ' respostas' }}: já fiz, fica para depois ou travou</span>
+    <span class="ir">Responder em um minuto ›</span>
+  </a>
+  {% endif %}
   {% if d.meus_prazos %}
   <section>
     <h2>Seus prazos</h2>

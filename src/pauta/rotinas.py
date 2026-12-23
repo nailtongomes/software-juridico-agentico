@@ -46,7 +46,8 @@ def ligar(cfg: Config) -> None:
 def ligar_vigia(cfg: Config) -> None:
     """No processo do servidor, que é quem está de pé: vê também os robôs que pararam (R-164)."""
     if cfg.aviso_url:
-        _em_paralelo(vigia.Vigia(cfg.banco, cfg.aviso_url, cfg.escritorio, dizer).passo, cfg)
+        v = vigia.Vigia(cfg.banco, cfg.aviso_url, cfg.escritorio, dizer, lembretes=cfg.lembretes)
+        _em_paralelo(v.passo, cfg)
 
 
 def _em_paralelo(passo: Callable[[datetime], None], cfg: Config) -> None:

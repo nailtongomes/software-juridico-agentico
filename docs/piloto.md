@@ -30,14 +30,38 @@ Não comece sem o ensaio de volta. Cópia que ninguém testou não é cópia.
 
 Prazo e agenda continuam **também** no sistema antigo até a decisão final.
 
+## A rotina
+
+O sistema não organiza ninguém sozinho. O que organiza é a rotina, e ela precisa de **uma pessoa que cuide dela**, em
+geral a controladoria.
+
+| Quando | Quem | O quê | Tempo |
+|---|---|---|---|
+| 8h | cada um | "o que tem para mim?" | 2 min |
+| 13h | controladoria | prazo de hoje ainda sem protocolo | 2 min |
+| 18h | cada um | "fecha meu dia": feito, fica para depois ou travou | 1 min |
+| 18h15 | sócio | Painel: travado, parado e quem está cheio | 2 min |
+
+IA que sabe agendar conversas pode fazer isso sozinha às 8h e às 18h. Se o fechamento passar de um minuto, há coisa
+demais marcada para o mesmo dia: mude as datas, não as pessoas.
+
+## Em que ordem as pessoas entram
+
+1. **Só o dono, ou quem o representa (1 semana).** Liga a própria IA ao Drive, ao e-mail e à agenda, só para ler, e
+   anota onde os prazos moram hoje: planilha, caderno, sistema antigo, cabeça de alguém.
+2. **Mais 2 ou 3 pessoas (3 semanas).** Começam pela rotina de cima, sem mudar as pastas que já usam.
+3. **Medir.** Compare a primeira semana com a última: prazos quase perdidos, tarefas paradas e publicações sem
+   destino. Só então entram os outros.
+
 ## O que medir
 
-Os três primeiros estão no Painel, nos últimos 7 dias.
+Os quatro primeiros estão no Painel, nos últimos 7 dias.
 
 | Medida | Meta em 2 semanas | Se não chegar |
 |---|---|---|
 | Publicações com destino em até 1 dia | todas | ver quem é o controlador e quem cobre a falta dele |
 | Prazos cumpridos antes do último dia | 8 em cada 10 | olhar a data interna e a carga de cada um |
+| Prazos quase perdidos (só no último dia) | cada semana menos | olhar o que travou e com quem |
 | Prazos perdidos | nenhum | parar e entender antes de seguir |
 | Publicações que só um dos sistemas achou | nenhuma | comparar toda sexta e anotar o motivo |
 | Pessoas que usaram na semana | todas | conversar uma a uma; ver "usou" na tela Equipe |
@@ -51,6 +75,7 @@ antigo fica só para consulta. Se não der, a exportação leva tudo embora.
 |---|---|
 | "Mais um sistema para alimentar" | nas primeiras semanas, só a controladoria lança; os outros recebem |
 | "Não confio na IA com prazo" | mostrar que a conta aparece inteira e que outra pessoa confere |
+| "Fechar o dia é mais uma obrigação" | mostrar que são três respostas, e que "travou" traz ajuda em vez de cobrança |
 | "O painel é para vigiar a gente" | dizer antes: mostra trabalho parado e quem está cheio; não mede horas nem uso |
 | "Prefiro meu calendário" | Agenda → "Ver a agenda no calendário do celular" |
 

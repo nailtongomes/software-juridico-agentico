@@ -41,7 +41,10 @@ O alerta dentro do Pauta só ajuda quem abre o Pauta. Escolha para onde mandar u
 2. No `.env` do servidor, `PAUTA_AVISO_URL=https://ntfy.sh/seu-tema`, e `docker compose up -d`.
 3. Teste: `docker compose exec pauta pauta avisar`.
 
-O aviso sai uma vez por dia, das 9h às 20h, até alguém resolver, e outra vez quando se resolve. Não leva cliente
+Pelo mesmo canal saem os lembretes de abrir e fechar o dia, às 8h e às 18h, só em dia útil e só se houver o que
+responder. Para mudar: `PAUTA_LEMBRETES=08:30,17:30`, ou `nenhum`.
+
+O aviso de falha sai uma vez por dia, das 9h às 20h, até alguém resolver, e outra vez quando se resolve. Não leva cliente
 nem processo.
 
 **Se o servidor inteiro cair**, ele não consegue avisar. Ponha um vigia de fora no endereço

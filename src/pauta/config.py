@@ -31,6 +31,7 @@ class Config(BaseSettings):
     rotinas: bool = False  # diário e cópia no mesmo processo do servidor (um contêiner só)
     demo: bool = False  # escritório inventado, num banco temporário
     aviso_url: str = ""  # para onde vai o aviso de falha: ntfy, Slack, Discord, Google Chat…
+    lembretes: str = "08:00,18:00"  # abrir e fechar o dia, pelo mesmo canal; "nenhum" desliga
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
 

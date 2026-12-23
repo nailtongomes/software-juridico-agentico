@@ -130,7 +130,8 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         linhas += [
             "",
             f"**Primeira conversa.** Dê as boas-vindas em até 4 linhas. {papel['pode']} "
-            f"Sugira experimentar: {'; '.join(papel['frases'])}.",
+            f"Sugira experimentar: {'; '.join(papel['frases'])}. Se você consegue agendar "
+            "conversas, ofereça duas nos dias úteis: 8h, o que tem para hoje; 18h, fechar o dia.",
         ]
     if eu["papel"] == "agente":
         linhas += ["", _para_a_ia(dados["ia"])]
@@ -244,6 +245,30 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             for x in dados["minhas_tarefas"]
         ],
     )
+    f = dados["fechar"]
+    if f["itens"]:
+        linhas += [
+            "",
+            "## Fechar o dia",
+            "No fim da tarde, ou quando a pessoa pedir, pergunte só destes, todos de uma vez:",
+            "- feito: tarefa, `atualizar` situacao feito; prazo, o comprovante (`gerar_view` "
+            '"trabalho")',
+            f"- fica para depois: `atualizar` ate_quando (tarefa) ou data_interna (prazo) para "
+            f"{f['seguinte']}, o próximo dia útil",
+            "- travou: `atualizar` travou com o motivo; quem controla o caso fica sabendo",
+            "",
+        ]
+        linhas += [
+            f"- {x['titulo']}, {x['quando']}"
+            + (f" · {x['caso']}" if x["caso"] else "")
+            + (f" · de {x['de']}, que você cobre" if x["de"] else "")
+            + (f" · travado: {x['travou']}" if x["travou"] else "")
+            + ("" if x["pode_adiar"] else " · não dá para adiar")
+            + f" `{x['id']}`"
+            for x in f["itens"][:15]
+        ]
+        if len(f["itens"]) > 15:
+            linhas.append(f"- e mais {len(f['itens']) - 15}: `gerar_view` caixa mostra todos")
     secao(
         "Novidades",
         [
@@ -673,6 +698,11 @@ vigiar no texto (nome de cliente, empresa do grupo, assunto) e crie a busca com 
 pessoa a pessoa, na tela Equipe: `gerar_view` "equipe".
 
 Se você tem o e-mail, a agenda ou o Drive da pessoa conectados, ofereça trazer o que já está lá.
+
+**A rotina** — Ao terminar, combine com a pessoa e com a equipe: às 8h cada um pergunta à própria \
+IA o que tem para hoje; às 18h fecha o dia, em um minuto. Travou, quem controla o caso vê na hora; \
+sem solução, o sócio vê no dia útil seguinte. Uma pessoa, em geral a controladoria, cuida para a \
+rotina acontecer. Comece só com o sócio, depois 2 ou 3 pessoas, e só então todos.
 
 Etapa que não interessa: `pular`."""
 

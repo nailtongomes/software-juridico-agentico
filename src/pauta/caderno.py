@@ -362,6 +362,22 @@ def _regras_do_tipo(
             raise Invalido("Quem está fora não cobre a si mesmo.", "Indique outra pessoa.")
 
 
+def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
+    """Desde quando travou e quantas vezes foi adiado: quem preenche é o sistema (R-181, R-182)."""
+    dia = hoje().isoformat()
+    andou = novos.get("situacao") != antigos.get("situacao")
+    if andou and "travou" in antigos and novos.get("travou") == antigos["travou"]:
+        novos.pop("travou")
+    if "travou" not in novos:
+        novos.pop("travou_em", None)
+    elif novos["travou"] != antigos.get("travou"):
+        novos["travou_em"] = dia
+    for c in ("data_interna", "ate_quando"):
+        antes, depois = antigos.get(c), novos.get(c)
+        if antes and depois and antes <= dia < depois:
+            novos["adiada"] = antigos.get("adiada", 0) + 1
+
+
 def _regras_da_noticia(
     con: sqlite3.Connection,
     ator: Ator,
@@ -588,6 +604,8 @@ def registrar_em(
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
+    if t.nome in ("prazo", "tarefa"):
+        _andamento(campos, {})
     _recusar_ja_trazida(con, ator, t.nome, campos)
     if t.nome == "contrato" and campos["situacao"] == "assinado" and not campos.get("link"):
         da_conta = ["Falta o `link` do contrato assinado no Drive."]
@@ -772,6 +790,8 @@ def aplicar_mudanca(
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
     _regras_do_tipo(con, ator, t, novos, antigos)
+    if t.nome in ("prazo", "tarefa"):
+        _andamento(novos, antigos)
     caso_id = _caso_de(t, nota_id, alvos)
 
     titulo_novo = linha["titulo"]

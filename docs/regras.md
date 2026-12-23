@@ -654,3 +654,30 @@ triagem liberada, ela vê os casos, os clientes e os contratos que não são sig
 **R-179 · Modelos são links.** Contrato de honorários, procuração e petição inicial são os três básicos: a tela e a
 montagem do escritório dizem qual falta. A IA com acesso ao Drive procura, mostra a lista e grava com o ok da pessoa.
 Não move arquivo nem muda compartilhamento. Pedido a um colega pode levar o link do arquivo, já compartilhado com ele.
+
+## A rotina do dia
+
+**R-180 · Fechar o dia cabe em um minuto.** Só se pergunta do que era para hoje, ou antes, e ainda depende da pessoa.
+Prazo entra pela data interna; tarefa sem data, uma semana depois de criada. O que espera outra pessoa conferir fica
+fora. Responde quem faz, quem cobre a ausência dela, a controladoria ou um sócio.
+
+**R-181 · Três respostas: feito, fica para depois ou travou.** Depois é o próximo dia útil. Prazo só fica "feito" com o
+comprovante (R-05). Prazo que vence hoje não fica para depois, e a data fatal nunca muda por aqui. O sistema conta as
+vezes que algo foi adiado no próprio dia; na terceira, quem controla o caso vê.
+
+**R-182 · O que parou sobe sozinho.** Primeiro, para quem controla o caso; sem ele, para a controladoria; sem ela, para
+os sócios. Só sobe para quem enxerga o caso.
+
+| O que houve | Quem controla vê | O sócio também vê |
+|---|---|---|
+| Travou | na hora | no dia útil seguinte, ou na hora se a data fatal é hoje ou o próximo dia útil |
+| Prazo sem peça pronta | no dia útil anterior à data fatal | no dia fatal |
+| Prazo do dia sem comprovante, ou vencido | no dia | no dia |
+| Tarefa atrasada | com 2 dias úteis | com 5 dias úteis |
+
+**R-183 · Lembrete só quando há o que responder.** Em dia útil, às 8h e às 18h (`PAUTA_LEMBRETES`), pelo canal de avisos
+(R-164). Das 13h em diante, prazo do dia sem comprovante vira aviso: ainda dá tempo de agir. Nenhum leva nome, cliente
+ou processo. Lembrete que não saiu tenta de novo e aparece como alerta.
+
+**R-184 · O painel mede a folga.** "Quase perdido" é o prazo protocolado só no último dia. Serve para ajustar data interna
+e carga, não para avaliar pessoas (R-148).

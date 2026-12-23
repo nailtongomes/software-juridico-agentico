@@ -20,6 +20,7 @@ from pauta import (
     copia,
     db,
     diario,
+    fechamento,
     ias,
     noticias,
     pessoas,
@@ -122,6 +123,16 @@ def _atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         "n.criada_em",
         200,
     )
+    chegadas = conexao.notas(
+        con,
+        ator,
+        f"n.tipo = 'chegada' AND {campo('situacao')} = 'nova' AND n.criada_em < :ontem",
+        {"ontem": ontem},
+        "n.criada_em",
+        200,
+    )
+    ja = {n["id"] for n in abertos}
+    parados = [x for x in fechamento.parados(con, ator) if x["travou"] or x["id"] not in ja]
     pedidos = conexao.notas(
         con,
         ator,
@@ -141,7 +152,10 @@ def _atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
             "Vence em até 3 dias úteis",
             [item(n, "responsavel", n["campos"]["data_fatal"], f) for n, f in perto_de_vencer],
         ),
+        ("Travado, precisa de ajuda", [x for x in parados if x["travou"]]),
+        ("Tarefa parada", [x for x in parados if not x["travou"]]),
         ("Publicação há mais de um dia sem destino", [_publicacao(n) for n in chegou]),
+        ("Outros itens há mais de um dia sem destino", [_chegada(n) for n in chegadas]),
         ("Pedido sem resposta", grupo(pedidos, "para", "ate_quando")),
         ("Contrato de honorários pendente", _contratos(con, ator)),
     ]
@@ -154,6 +168,22 @@ def _contratos(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
         | {"falta": x["frase"]}
         for x in contratos.situacao(con, ator)["pendentes"]
     ]
+
+
+def _chegada(n: dict[str, Any]) -> dict[str, str]:
+    return {
+        "id": n["id"],
+        "titulo": n["titulo"],
+        "caso": n["caso"],
+        "quem": "",
+        "quando": f"chegou {_data_curta(n['criada_em'])}",
+        "falta": "",
+    }
+
+
+def _data_curta(quando: str) -> str:
+    dias = _dias(local(quando)[:10], hoje().isoformat())
+    return "ontem" if dias == 1 else f"há {dias} dias"
 
 
 def _publicacao(n: dict[str, Any]) -> dict[str, str]:
@@ -234,6 +264,7 @@ def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
     ).fetchall()
     cumpridos = [x for x in fechados if x["situacao"] == "cumprido"]
     folga = [x for x in cumpridos if x["protocolo"] and _dias(x["protocolo"], x["fatal"]) >= 1]
+    no_dia = [x for x in cumpridos if x["protocolo"] and _dias(x["protocolo"], x["fatal"]) == 0]
     perdidos = sum(x["situacao"] == "perdido" for x in fechados)
     das_ias = con.execute(
         "SELECT json_extract(n.campos_json, '$.situacao') AS situacao, "
@@ -256,6 +287,11 @@ def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
             "nome": "Prazos cumpridos",
             "valor": str(len(cumpridos)),
             "nota": f"{len(folga)} antes do último dia" if cumpridos else "",
+        },
+        {
+            "nome": "Prazos quase perdidos",
+            "valor": str(len(no_dia)),
+            "nota": "protocolados só no último dia" if no_dia else "",
         },
         {"nome": "Prazos perdidos", "valor": str(perdidos), "nota": ""},
         {
