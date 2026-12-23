@@ -12,7 +12,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, contagem, db, fio, mesmo_ato, pessoas, roteiros, triagem
+from pauta import (
+    avisos,
+    caderno,
+    contagem,
+    db,
+    fio,
+    leads,
+    mesmo_ato,
+    pessoas,
+    roteiros,
+    triagem,
+)
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, EstadoProtegido, Invalido
@@ -298,6 +309,7 @@ def triar(
                 **novo,
                 "motivo": motivo or None,
                 "sugestao": None,
+                **({"conferir": None} if atuais.get("conferir") else {}),
                 **({"possivel_igual": None} if atuais.get("possivel_igual") else {}),
             },
             liberar=(
@@ -306,6 +318,8 @@ def triar(
                 "sugestao",
                 "caso",
                 "cliente",
+                "lead",
+                "conferir",
                 "possivel_igual",
             ),
             acao="deu destino",
@@ -319,6 +333,8 @@ def triar(
             else []
         )
         avisos.visto(con, ator, nota_id)
+        if linha["tipo"] == "chegada" and destino != "descartar":
+            pedidos = [*pedidos, *_proximo_vai_direto(con, ator, atuais, do_que_chegou)]
         if destino not in CRIA:
             return {
                 "id": nota_id,
@@ -386,8 +402,10 @@ def _estado(
         return {"destino": ja if ja == "virou_prazo" and destino in CRIA else novo}
     if destino == "ciencia":
         raise Invalido("Ciência é para publicação.", "Use guardar, com o caso ou o cliente.")
-    if destino == "guardar" and not (onde.get("caso") or onde.get("cliente")):
-        raise Invalido("Guardar onde?", "Informe `caso` ou `cliente` em `campos`.")
+    if destino == "guardar" and not (onde.keys() & {"caso", "cliente", "lead"}):
+        raise Invalido(
+            "Guardar onde?", "Informe `caso`, `cliente` ou `lead` (possível cliente) em `campos`."
+        )
     return {
         "situacao": {"guardar": "guardada", "descartar": "descartada"}.get(
             destino, "virou_trabalho"
@@ -427,6 +445,9 @@ def _onde_pertence(
             cliente = cliente or _campos_de(con, caso_id).get("cliente")
         if cliente and avisos.enxerga(con, ator.pessoa_id, cliente):
             onde["cliente"] = cliente
+        lead = campos.pop("lead", None) or atuais.get("lead")
+        if lead and not caso_id:
+            onde["lead"] = caderno.achar(con, ator, lead, ("lead",))["id"]
         if destino == "prazo" and caso_id and not campos.get("processo"):
             campos["processo"] = _unico_processo(con, ator, caso_id)
     if destino in CRIA:
@@ -470,15 +491,52 @@ def _levar_arquivo(
     con: sqlite3.Connection, ator: Ator, atuais: dict[str, Any], onde: dict[str, Any]
 ) -> None:
     """O arquivo acompanha: quem deu destino já olhou, então ele fica conferido (R-82)."""
-    if not atuais.get("arquivo") or not onde:
+    if not onde:
         return
-    doc = nota_visivel(con, ator, atuais["arquivo"])
-    novo: dict[str, Any] = dict(onde)
-    if json.loads(doc["campos_json"])["situacao"] == "recebido":
-        novo["situacao"] = "conferido"
-    caderno.aplicar_mudanca(
-        con, ator, doc, novo, liberar=("situacao",), acao="guardou", conferir_papel=False
-    )
+    for i in _arquivos(atuais):
+        doc = _veio_junto(con, ator, atuais, i)
+        if not doc:
+            continue
+        novo: dict[str, Any] = dict(onde)
+        if json.loads(doc["campos_json"])["situacao"] == "recebido":
+            novo["situacao"] = "conferido"
+        caderno.aplicar_mudanca(
+            con, ator, doc, novo, liberar=("situacao",), acao="guardou", conferir_papel=False
+        )
+
+
+def _arquivos(c: dict[str, Any]) -> list[str]:
+    return list(dict.fromkeys(filter(None, (c.get("arquivo"), *c.get("arquivos", [])))))
+
+
+def _veio_junto(
+    con: sqlite3.Connection, ator: Ator, c: dict[str, Any], doc_id: str
+) -> sqlite3.Row | None:
+    """O anexo de um e-mail se abre com ele: quem vê o que chegou precisa ver o que veio junto."""
+    if not avisos.enxerga(con, ator.pessoa_id, doc_id) and doc_id not in c.get("arquivos", []):
+        return None
+    return con.execute(
+        "SELECT * FROM nota WHERE id = ? AND arquivada = 0 AND visibilidade = 'escritorio'",
+        (doc_id,),
+    ).fetchone()
+
+
+def _proximo_vai_direto(
+    con: sqlite3.Connection, ator: Ator, atuais: dict[str, Any], onde: dict[str, Any]
+) -> list[str]:
+    """Uma pessoa disse de quem era: com o endereço no cadastro, o próximo não para aqui."""
+    endereco = leads.remetente(atuais.get("remetente"))
+    dono = onde.get("lead") or onde.get("cliente")
+    if not endereco or not dono:
+        return []
+    c = _campos_de(con, dono)
+    if endereco in leads.emails(c.get("email") or c.get("contato")):
+        return []
+    campo = "contato" if onde.get("lead") else "email"
+    return [
+        f"Se {endereco} é mesmo de {_titulo(con, dono)}, inclua no cadastro (`{campo}`): o "
+        "próximo e-mail com o código vai direto."
+    ]
 
 
 def _sugerir(
@@ -554,7 +612,11 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
             donos = {x["dono_id"]} | {
                 i for i, papel in papel_de.items() if papel in ("controladoria", "secretaria")
             }
-        sugerido = c.get("caso_sugerido")
+        sugerido = c.get("caso_sugerido") or c.get("lead_sugerido")
+        if sugerido:
+            quem_cuida = _campos_de(con, sugerido).get("responsavel")
+            if quem_cuida and avisos.enxerga(con, quem_cuida, x["id"]):
+                donos.add(quem_cuida)
         if sugerido and not avisos.enxerga(con, ator.pessoa_id, sugerido):
             sugerido = None
         leitura = triagem.ler(c.get("teor") or "", regras) if x["tipo"] == "publicacao" else None
@@ -582,7 +644,9 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "caso": x["caso"],
                 "caso_id": x["caso_id"],
                 "processo": c.get("processo"),
-                "link": c.get("link") or _link_do(con, ator, c.get("arquivo")),
+                "links": _links(con, ator, c),
+                "assunto": c.get("assunto"),
+                "conferir": c.get("conferir"),
                 "sugestao": c.get("sugestao"),
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
@@ -594,11 +658,14 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     return itens
 
 
-def _link_do(con: sqlite3.Connection, ator: Ator, doc_id: str | None) -> str | None:
-    if not doc_id or not avisos.enxerga(con, ator.pessoa_id, doc_id):
-        return None
-    x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (doc_id,)).fetchone()
-    return json.loads(x["campos_json"]).get("link")
+def _links(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[dict[str, str]]:
+    r = [{"nome": "o arquivo", "url": c["link"]}] if c.get("link") else []
+    for i in _arquivos(c):
+        doc = _veio_junto(con, ator, c, i)
+        campos = json.loads(doc["campos_json"]) if doc else {}
+        if campos.get("link"):
+            r.append({"nome": campos["arquivo"], "url": campos["link"]})
+    return r
 
 
 def _desde(d: date) -> str:
@@ -628,6 +695,12 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
             "json_extract(n.campos_json, '$.cliente')) AS cliente FROM nota n "
             f"WHERE n.tipo = 'caso' AND {clausula} "
             "AND json_extract(n.campos_json, '$.situacao') = 'ativo' ORDER BY n.titulo",
+            p,
+        ).fetchall()
+        possiveis = con.execute(
+            f"SELECT n.id, n.titulo FROM nota n WHERE n.tipo = 'lead' AND {clausula} "
+            "AND json_extract(n.campos_json, '$.etapa') NOT IN ('virou_cliente', 'perdido') "
+            "ORDER BY n.titulo",
             p,
         ).fetchall()
         processos = con.execute(
@@ -664,6 +737,7 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
     return {
         "itens": itens,
         "casos": [dict(x) for x in casos],
+        "possiveis": [dict(x) for x in possiveis],
         "processos": [dict(x) for x in processos],
         "tratadas": deu,
         "equipe": equipe,

@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, chegou, conexao, db, pessoas, trabalho
+from pauta import caderno, chegou, conexao, db, pessoas, remessas, trabalho
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -541,6 +541,36 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "caso_sugerido": fies["id"],
         },
     )
+    # quem ainda não fechou, e um documento por e-mail que alguém precisa conferir
+    reg(
+        eva,
+        "lead",
+        {
+            "nome": "Rita Alves",
+            "contato": "84 99999-1111, rita@exemplo.com",
+            "canal": "indicacao",
+            "interesse": "Divórcio com partilha",
+            "etapa": "proposta_enviada",
+            "responsavel": bruno.pessoa_id,
+        },
+    )
+    remessas.guardar_email(banco, ana, "documentos@limaecosta.example")
+    codigo = caderno.ler(banco, ana, fies["id"])["codigo"]
+    remessas.receber(
+        banco,
+        eva,
+        {
+            "assunto": f"Re: {codigo} - Documentos",
+            "remetente": "filha.do.joao@exemplo.com",
+            "resumo": "Manda o comprovante de renda do pai.",
+            "arquivos": [
+                {
+                    "nome": "Comprovante de renda.pdf",
+                    "link": "https://drive.google.com/file/d/renda",
+                }
+            ],
+        },
+    )
     antes = _dia_util(h, -2)
     with db.transacao(banco) as con:  # a do agravo ficou sem leitura de um dia para o outro
         con.execute(
@@ -555,25 +585,37 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     }
 
 
+def _cnj(n: int, ano: int, tribunal: str, origem: str) -> str:
+    dv = 98 - int(f"{n:07d}{ano}{tribunal}{origem}00") % 97
+    return f"{n:07d}-{dv:02d}.{ano}.{tribunal[0]}.{tribunal[1:]}.{origem}"
+
+
+# como sai de uma anotação: com e sem nome, um repetido e um com número trocado
+LISTA_EXEMPLO = "\n".join(
+    (
+        _cnj(655321, 2025, "820", "5001"),
+        f"{_cnj(655987, 2025, '820', '5001')} Sandra Melo",
+        _cnj(611, 2024, "521", "0007"),
+        _cnj(655321, 2025, "820", "5001"),
+        "0655400-00.2025.8.20.5001",
+    )
+)
+
+
 def planilha_exemplo() -> bytes:
     """Relatório de processos de um sistema antigo, como sai do Excel em português. Tudo inventado,
     com os tropeços de sempre: nome fora da equipe, linha sem número, processo arquivado."""
-
-    def cnj(n: int, ano: int, tribunal: str, origem: str) -> str:
-        dv = 98 - int(f"{n:07d}{ano}{tribunal}{origem}00") % 97
-        return f"{n:07d}-{dv:02d}.{ano}.{tribunal[0]}.{tribunal[1:]}.{origem}"
-
     linhas = [
         "Código;Pasta;Número do processo;Cliente;Área;Vara;Situação;Advogado;Parte contrária",
-        f"101;A-17;{cnj(811200, 2024, '820', '5001')};Helena Prado;Família;2ª Vara de Família;"
+        f"101;A-17;{_cnj(811200, 2024, '820', '5001')};Helena Prado;Família;2ª Vara de Família;"
         "Em andamento;Bruno Costa;Otávio Prado",
-        f"102;A-17;{cnj(811944, 2025, '820', '5001')};Helena Prado;Família;1ª Câmara Cível;"
+        f"102;A-17;{_cnj(811944, 2025, '820', '5001')};Helena Prado;Família;1ª Câmara Cível;"
         "Em andamento;Bruno Costa;Otávio Prado",
-        f"103;A-22;{cnj(512, 2023, '521', '0007')};Oficina Três Irmãos;Trabalhista;"
+        f"103;A-22;{_cnj(512, 2023, '521', '0007')};Oficina Três Irmãos;Trabalhista;"
         "7ª Vara do Trabalho;Em andamento;Carla Dias;Davi Lopes",
-        f"104;B-03;{cnj(730018, 2021, '820', '5106')};Condomínio Mar Azul;Cível;4ª Vara Cível;"
+        f"104;B-03;{_cnj(730018, 2021, '820', '5106')};Condomínio Mar Azul;Cível;4ª Vara Cível;"
         "Arquivado;Carla Dias;Construtora Farol",
-        f"105;B-09;{cnj(702345, 2025, '820', '5001')};Teresa Nunes;Consumidor;"
+        f"105;B-09;{_cnj(702345, 2025, '820', '5001')};Teresa Nunes;Consumidor;"
         "3º Juizado Especial;Em andamento;Dr. Fábio (saiu);Loja Boa Compra",
         "106;B-11;;Marcos Vieira;Cível;;Em andamento;Bruno Costa;",
     ]

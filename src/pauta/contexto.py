@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import contratos, db, noticias, pessoas
+from pauta import codigos, contratos, db, leads, noticias, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
@@ -202,6 +202,9 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         }
     if cliente:
         resultado["contratos"] = _contratos(con, ator, cliente["id"], caso_id)
+    resultado["codigo"] = codigos.de(con, caso_id)
+    do_cliente = cliente["campos"].get("lead_origem") if cliente else None
+    resultado["veio_de"] = _veio_de(con, ator, campos.get("lead_origem") or do_cliente)
     resultado["pasta"] = campos.get("pasta") or (cliente and cliente["campos"].get("pasta"))
     clausula, p = clausula_visivel(ator)
     conhecimento = con.execute(
@@ -314,6 +317,7 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
     tarefas = _notas(con, ator, f"{dele}'tarefa' {abertas}", p, "n.rowid DESC")
     return {
         "pasta": json.loads(cliente["campos_json"]).get("pasta"),
+        "veio_de": _veio_de(con, ator, json.loads(cliente["campos_json"]).get("lead_origem")),
         "contratos": _contratos(con, ator, cliente["id"]),
         "arquivos": _corte(
             [
@@ -332,6 +336,12 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
             ]
         ),
     }
+
+
+def _veio_de(con: sqlite3.Connection, ator: Ator, lead_id: str | None) -> dict[str, Any] | None:
+    """De onde veio este cliente, para quem pode ver a conversa que o trouxe (R-213)."""
+    x = leads.origem(con, ator, lead_id)
+    return x and {c: x.get(c) for c in ("id", "titulo", "canal", "interesse")}
 
 
 def _so(nota: dict[str, Any], *campos: str) -> dict[str, Any]:

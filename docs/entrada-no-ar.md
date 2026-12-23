@@ -84,14 +84,19 @@ um serviço de monitoramento.
 1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Ela conduz um passo por vez: o que ele já
    usa, a **OAB** e o diário, a carteira, os modelos, o jeito da casa e, por último, quem chamar.
 2. O diário já traz boa parte dos processos. Para o resto, uma planilha **pequena** primeiro, com uns 10 processos. Confira na tela e só então traga o resto.
+   A planilha aceita os links do Drive (pasta do cliente, do caso e contrato). Sem planilha, cole só os números dos processos.
+   Traga também os possíveis clientes e as propostas em aberto: é outra lista, no mesmo lugar.
 3. "Arruma os cadastros repetidos". Só junte o que tiver certeza.
 4. A controladoria confere as datas dos prazos que vieram, um por um, na lista "Para você".
 5. Compare 10 publicações da última semana com o sistema antigo. **Se faltar uma, não avance:** quase sempre
    é OAB errada ou tribunal fora da lista.
 
+6. O sócio informa na tela Equipe o e-mail em que o escritório recebe documentos, e quem cuida dele lê
+   [como funciona](documentos-por-email.md).
+
 ## Um dia antes: as pessoas
 
-Cada um recebe o convite pela tela Equipe. Uma mensagem para mandar no grupo:
+Cada um recebe o convite pela tela Equipe, que prepara todos de uma vez, um link para cada pessoa. Uma mensagem para mandar no grupo:
 
 > Amanhã começamos a usar o Pauta junto com o sistema atual. Nada sai do sistema atual por enquanto.
 > Você só precisa de uma pergunta, de manhã, para a sua IA: **"O que tem para mim?"**

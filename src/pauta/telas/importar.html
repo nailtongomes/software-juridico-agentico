@@ -11,6 +11,7 @@
     <h3>1. Exporte do sistema antigo</h3>
     <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
     <p><b>clientes, processos</b> e depois <b>prazos, tarefas e compromissos</b>.</p>
+    <p class="meta">Também vale a planilha de possíveis clientes. Coluna com link do Drive ou do contrato entra como link.</p>
   </section>
   <section class="item">
     <h3>2. Envie aqui</h3>
@@ -21,12 +22,20 @@
       <button class="botao forte" type="submit">Ler o arquivo</button>
     </form>
   </section>
+  <section class="item">
+    <h3>Só tem os números dos processos?</h3>
+    <p class="meta">Cole um por linha. Se quiser, escreva o cliente ao lado do número.</p>
+    <form id="lista">
+      <label>Processos<textarea name="texto" rows="5" required maxlength="200000" placeholder="0801234-56.2025.8.20.0001 Maria da Silva"></textarea></label>
+      <button class="botao" type="submit">Conferir a lista</button>
+    </form>
+  </section>
   {% if itens %}
   <h2>Arquivos</h2>
   <ul class="lista-simples">
     {% for x in itens %}
     <li><a href="{{ link(x.id) }}"><b>{{ x.arquivo }}</b></a>
-      <small>{{ x.sistema }} · {{ x.assunto }} · {{ dia_curto(x.criada_em) }}</small>
+      <small>{{ x.sistema }} · {{ assuntos[x.assunto] }} · {{ dia_curto(x.criada_em) }}</small>
       <small>{{ {'espera': 'Falta você conferir', 'gravada': 'Já está no Pauta', 'desfeita': 'Desfeita'}[x.situacao] }}{% if x.linhas and x.situacao != 'desfeita' %}: {{ x.entram }} de {{ x.linhas }} linhas{% endif %}</small></li>
     {% endfor %}
   </ul>

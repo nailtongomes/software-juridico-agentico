@@ -8,6 +8,7 @@ dela, e ficam registradas com a via "link".
 import hashlib
 import json
 import secrets
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -49,6 +50,20 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def quem_recebe(con: sqlite3.Connection, ator: Ator, alvo: str, lead: bool = True) -> sqlite3.Row:
+    """O cliente ou caso; se não houver, o possível cliente. Quem já fechou tem os dois cadastros
+    com o mesmo nome, e vale o de cliente."""
+    try:
+        nota = achar(con, ator, alvo, ("cliente", "caso"))
+    except NaoEncontrado:
+        if not lead:
+            raise
+        nota = achar(con, ator, alvo, ("lead",))
+    if nota["tipo"] not in ("cliente", "caso", *(("lead",) if lead else ())):
+        raise Invalido(f"{alvo} não é cliente nem caso.")
+    return nota
+
+
 def gerar(
     banco: Path,
     ator: Ator,
@@ -85,9 +100,7 @@ def gerar(
                 "Mande o nome ou o id dele.",
             )
         with db.leitura(banco) as con:
-            nota = achar(con, ator, alvo, ("cliente", "caso"))
-            if nota["tipo"] not in ("cliente", "caso"):
-                raise Invalido(f"{alvo} não é cliente nem caso.")
+            nota = quem_recebe(con, ator, alvo, modelo == "envio_documentos")
             if modelo == "cliente":
                 do_caso = json.loads(nota["campos_json"]).get("cliente")
                 parametros = {"cliente": do_caso if nota["tipo"] == "caso" else nota["id"]}
@@ -95,7 +108,7 @@ def gerar(
                 parametros["caso"] = nota["id"]
                 parametros["cliente"] = json.loads(nota["campos_json"]).get("cliente")
             else:
-                parametros["cliente"] = nota["id"]
+                parametros[nota["tipo"]] = nota["id"]
             parametros["titulo"] = nota["titulo"]
         max_usos = max_usos or MAX_ENVIOS
     if modelo == "trabalho":

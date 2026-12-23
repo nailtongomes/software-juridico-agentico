@@ -37,12 +37,14 @@
       {% if pode %}<div class="escolhas"><button class="botao" data-direto="juntar">É a mesma</button><button class="botao" data-direto="separar">São diferentes</button></div>{% endif %}
     </div>
     {% endif %}
-    {% if x.link %}<a class="botao menor" href="{{ x.link }}" rel="noopener noreferrer" target="_blank">Abrir o arquivo</a>{% endif %}
+    {% if x.assunto and x.assunto != x.texto %}<p class="meta">Assunto: {{ x.assunto }}</p>{% endif %}
+    {% for l in x.links %}<a class="botao menor" href="{{ l.url }}" rel="noopener noreferrer" target="_blank">Abrir {{ l.nome }}</a> {% endfor %}
+    {% if x.conferir %}<p class="atencao">{{ x.conferir }}</p>{% endif %}
     {% if x.sugestao %}<p class="meta">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
     {% if pode %}
     {% if x.caso_sugerido %}
-    <p>Parece ser de <b>{{ x.caso_sugerido_titulo }}</b>.</p>
-    <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar nesse caso</button></div>
+    <p>{{ 'É mesmo de' if x.conferir else 'Parece ser de' }} <b>{{ x.caso_sugerido_titulo }}</b>{{ '?' if x.conferir else '.' }}</p>
+    <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar {{ 'com ele' if x.caso_sugerido.startswith('lead_') else 'nesse caso' }}</button></div>
     {% endif %}
     <div class="escolhas">
       <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
@@ -76,7 +78,8 @@
     {% if x.tipo == 'chegada' %}
     <form data-destino="guardar" hidden>
       <label>Em qual caso?<select name="caso" required><option value="">Escolha</option>
-        {% for c in d.casos %}<option value="{{ c.id }}">{{ c.titulo }}{% if c.cliente %} · {{ c.cliente }}{% endif %}</option>{% endfor %}</select></label>
+        {% for c in d.casos %}<option value="{{ c.id }}">{{ c.titulo }}{% if c.cliente %} · {{ c.cliente }}{% endif %}</option>{% endfor %}
+        {% if d.possiveis %}<optgroup label="Possíveis clientes">{% for c in d.possiveis %}<option value="{{ c.id }}">{{ c.titulo }}</option>{% endfor %}</optgroup>{% endif %}</select></label>
       <div class="escolhas"><button class="botao forte" type="submit">Guardar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     {% else %}

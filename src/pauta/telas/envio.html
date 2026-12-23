@@ -11,7 +11,11 @@
     <p>Toque no botão e coloque as fotos ou os arquivos na pasta do escritório.</p>
     <a class="botao primario" href="{{ pasta }}" rel="noopener noreferrer" target="_blank">Abrir a pasta para enviar</a>
     {% else %}
-    <p>Mande as fotos ou os arquivos pelo WhatsApp ou pelo e-mail em que você já fala com o escritório.</p>
+    <p>Mande as fotos ou os arquivos {% if email %}por e-mail. É só tocar no botão e anexar{% else %}pelo WhatsApp ou pelo e-mail em que você já fala com o escritório{% endif %}.</p>
+    {% endif %}
+    {% if email %}
+    <a class="botao{{ '' if pasta else ' primario' }}" href="{{ email.mailto }}">{{ 'Prefiro mandar por e-mail' if pasta else 'Mandar por e-mail' }}</a>
+    <p class="corrido">Ou escreva para <b>{{ email.para }}</b>, do seu e-mail de sempre, com <b>{{ email.codigo }}</b> no assunto.</p>
     {% endif %}
     <h2 class="etapa">2. Avise aqui</h2>
     <form method="post" action="{{ acao }}" id="form">

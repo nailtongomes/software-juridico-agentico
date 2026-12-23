@@ -48,11 +48,13 @@ from pauta import (
     markdown,
     noticias,
     oauth,
+    organizacao,
     painel,
     pedidos,
     pessoas,
     planilha,
     protocolos,
+    remessas,
     scripts,
     trabalho,
     views,
@@ -292,6 +294,7 @@ def renderizar_importacao(
         voltar=voltar,
         link=link or (lambda i: f"{base}/{i}"),
         plural=importacao.PLURAL,
+        assuntos=importacao.colunas.ASSUNTOS,
         aceitos=",".join(planilha.EXTENSOES),
         dia_curto=_dia_curto,
         estatico=estatico,
@@ -402,6 +405,7 @@ def renderizar_equipe(
     gente = convites.equipe(banco, ator)
     with db.leitura(banco) as con:
         com_email = correio.recebem(con)
+        email_documentos = organizacao.email_documentos(con)
     for p in gente:
         p["recebe_email"] = p["id"] in com_email
         p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
@@ -412,8 +416,12 @@ def renderizar_equipe(
         resumo = f"{quantos} conectar a IA. Prepare o convite e envie: ele é pessoal."
     return telas.get_template("equipe.html").render(
         equipe=sorted(gente, key=lambda p: bool(p["apps"])),
+        a_convidar=sum(
+            1 for p in fora if not p["eu"] and not p["convidada"] and p["papel"] != "agente"
+        ),
         papeis={**escritorio.PAPEIS, "agente": ias.GUIA},
         alcance=escritorio.alcance,
+        email_documentos=email_documentos,
         executor=protocolos.equipe_ve(banco),
         dia_curto=_dia_curto,
         resumo=resumo,
@@ -694,6 +702,14 @@ class Destino(BaseModel):
 class Contagem(BaseModel):
     id: str
     campos: dict[str, Any]
+
+
+class Email(BaseModel):
+    email: str = Field(default="", max_length=200)
+
+
+class Lista(BaseModel):
+    texto: str = Field(max_length=200_000)
 
 
 class Ajuste(BaseModel):
@@ -1003,6 +1019,12 @@ def rotas_web(cfg: Config) -> APIRouter:
             )
         )
         return {"id": d["id"], "ir": f"/v/{token}/importar/{d['id']}", "mensagem": "Li o arquivo."}
+
+    @r.post("/v/{token}/importar/lista")
+    def colar_lista(request: Request, token: str, corpo: Lista) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        d = importacao.colar(banco(request), ator, corpo.texto)
+        return {"id": d["id"], "ir": f"/v/{token}/importar/{d['id']}", "mensagem": "Li a lista."}
 
     @r.post("/v/{token}/importar/{importacao_id}/ajustar")
     def ajustar_importacao(
@@ -1566,6 +1588,14 @@ def rotas_web(cfg: Config) -> APIRouter:
         )
         return JSONResponse(c, headers=SEM_CACHE)
 
+    @r.post("/equipe/{token}/convidar-todos")
+    def convidar_todos(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        c = convites.convidar_todos(
+            banco(request), ator, escritorio=cfg.escritorio, url_publica=cfg.url_publica
+        )
+        return JSONResponse(c, headers=SEM_CACHE)
+
     @r.post("/equipe/{token}/tirar")
     def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
@@ -1580,6 +1610,11 @@ def rotas_web(cfg: Config) -> APIRouter:
     def liberar_scripts(request: Request, token: str, corpo: Liberacao) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return scripts.liberar(banco(request), ator, corpo.id, corpo.sim)
+
+    @r.post("/equipe/{token}/email")
+    def email_de_documentos(request: Request, token: str, corpo: Email) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        return remessas.guardar_email(banco(request), ator, corpo.email)
 
     @r.post("/equipe/{token}/executor")
     def ligar_executor(request: Request, token: str, corpo: Executor) -> JSONResponse:

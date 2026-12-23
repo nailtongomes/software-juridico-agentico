@@ -103,6 +103,31 @@ def convidar(
     }
 
 
+def convidar_todos(
+    banco: Path, ator: Ator, escritorio: str = "O escritório", url_publica: str = ""
+) -> dict[str, Any]:
+    """Um convite para cada pessoa que ainda não tem. Quem já recebeu não perde o seu (R-215)."""
+    faltam = [
+        p
+        for p in equipe(banco, ator)
+        if not (p["eu"] or p["apps"] or p["convidada"] or p["papel"] == "agente")
+    ]
+    feitos = [
+        {
+            "id": p["id"],
+            **convidar(banco, ator, p["id"], escritorio=escritorio, url_publica=url_publica),
+        }
+        for p in faltam
+    ]
+    return {
+        "convites": feitos,
+        "mensagem": f"{len(feitos)} convites prontos, um para cada pessoa. Envie cada um antes de "
+        "sair desta página."
+        if feitos
+        else "Todos já receberam o convite.",
+    }
+
+
 def _fechar_convites(con: sqlite3.Connection, pessoa_id: str) -> None:
     con.execute(
         "UPDATE link SET revogado_em = ? WHERE pessoa_id = ? AND modelo = 'convite' "

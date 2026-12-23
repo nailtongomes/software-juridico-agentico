@@ -22,6 +22,7 @@ DESTINATARIO = {
     "caso": ("responsavel", "caso"),
     "ausencia": ("cobre", "cobertura"),
     "contrato": ("responsavel", "contrato"),
+    "lead": ("responsavel", "lead"),
     "pedido": ("para", "pedido"),
 }
 
@@ -33,6 +34,9 @@ FRASES = {
     "tarefa": "{quem} deixou uma tarefa com você",
     "caso": "{quem} deixou um caso com você",
     "contrato": "{quem} deixou um contrato de honorários com você",
+    "lead": "{quem} deixou um possível cliente com você",
+    "acompanha": "{quem} incluiu você na conversa com um possível cliente",
+    "documento": "Chegou documento por e-mail",
     "padrao": "{quem} definiu como nomear pastas e arquivos",
     "participa": "{quem} incluiu você no caso",
     "cobertura": "{quem} indicou você para cobrir",
@@ -154,7 +158,14 @@ def apos_gravar(
                 avisar(con, ator, velho, "saiu_da_agenda", nota_id)
         elif tipo == "compromisso" and antes and campos["quando"] != antes.get("quando"):
             avisar(con, ator, novo, "remarcado", nota_id)
-    if tipo == "organizacao":  # o padrão só pega se cada um souber e puder dizer o que não serve
+    # o padrão só pega se cada um souber e puder dizer o que não serve
+    padrao = {c: campos.get(c) for c in ("pasta", "subpastas", "arquivo")}
+    de_antes = {c: antes.get(c) for c in padrao}
+    if (
+        tipo == "organizacao"
+        and campos.get("arquivo")
+        and (padrao, corpo) != (de_antes, corpo_antigo)
+    ):
         for p in pessoas.listar(con):
             if p["papel"] != "agente":
                 avisar(con, ator, p["id"], "padrao", nota_id)
@@ -163,9 +174,10 @@ def apos_gravar(
     if acabou and antes and antes["situacao"] != "feito" and not campos.get("origem"):
         dono = con.execute("SELECT dono_id FROM nota WHERE id = ?", (nota_id,)).fetchone()
         avisar(con, ator, dono["dono_id"], "feita", nota_id)
-    if tipo == "caso":
+    if tipo in ("caso", "lead"):
+        motivo = "participa" if tipo == "caso" else "acompanha"
         for p in set(campos.get("participantes", [])) - set(antes.get("participantes", [])):
-            avisar(con, ator, p, "participa", nota_id)
+            avisar(con, ator, p, motivo, nota_id)
     if "@" in corpo and corpo != corpo_antigo:
         agora_citados, ambiguas = mencoes(con, corpo)
         ja_citados, _ = mencoes(con, corpo_antigo)

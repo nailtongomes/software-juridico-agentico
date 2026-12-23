@@ -42,15 +42,25 @@
     });
   });
 
-  $$("[data-convidar]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
-    const item = b.closest(".item"), id = item.dataset.id;
-    const r = await enviar("/convidar", { id });
-    if (r.demo) avisar("Demonstração: nenhum convite foi criado.");
+  function mostrar(item, r) {
     const caixa = $(".convite", item);
     $("[data-whatsapp]", caixa).href = r.demo ? "#" : r.whatsapp;
     $("[data-copiar]", caixa).dataset.copiar = r.demo ? "Convite de demonstração" : r.mensagem;
-    caixa.hidden = false; b.hidden = true;
+    caixa.hidden = false; $("[data-convidar]", item).hidden = true;
+  }
+  $$("[data-convidar]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
+    const item = b.closest(".item");
+    const r = await enviar("/convidar", { id: item.dataset.id });
+    if (r.demo) avisar("Demonstração: nenhum convite foi criado.");
+    mostrar(item, r);
   })));
+  const todos = $("#todos");
+  if (todos) todos.addEventListener("click", () => com(todos, async () => {
+    const r = await enviar("/convidar-todos", {});
+    if (r.demo) return avisar("Demonstração: nenhum convite foi criado.");
+    r.convites.forEach((c) => mostrar($(`article[data-id="${c.id}"]`), c));
+    const p = document.createElement("p"); p.textContent = r.mensagem; todos.replaceWith(p);
+  }));
 
   $$("[data-tirar]").forEach((b) => b.addEventListener("click", () => {
     if (!window.confirm(`${b.dataset.tirar} deixa de entrar agora, em todos os aparelhos. Continuar?`)) return;
@@ -88,6 +98,14 @@
       const caixa = $("#chave"), chave = r.demo ? "porta_exemplo" : r.token;
       $(".endereco", caixa).textContent = chave; $("[data-copiar]", caixa).dataset.copiar = chave;
       caixa.hidden = false; ligar.hidden = true;
+    });
+  });
+  const correio = $("#email-documentos");
+  if (correio) correio.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", correio), async () => {
+      const r = await enviar("/email", { email: correio.email.value });
+      avisar(r.demo ? "Demonstração: nada foi salvo." : r.mensagem);
     });
   });
   const desligar = $("#desligar");

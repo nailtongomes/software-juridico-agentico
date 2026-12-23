@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from pauta import catalogo, contagem, glossario, guia, ias
+from pauta import catalogo, contagem, glossario, guia, ias, remessas
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
 from pauta.coleta import FORMATO
@@ -36,7 +36,8 @@ def nota(dados: dict[str, Any], pagina: int = 1) -> str:
         "",
         f"`{dados['id']}` · {dados['tipo']} · versão {dados['versao']} · dono: {dados['dono']}"
         + (" · **sigiloso**" if dados["sigiloso"] else "")
-        + (" · privado" if dados["visibilidade"] == "privado" else ""),
+        + (" · privado" if dados["visibilidade"] == "privado" else "")
+        + (f" · código: {dados['codigo']}" if dados.get("codigo") else ""),
         "",
     ]
     if dados["campos"]:
@@ -357,6 +358,8 @@ def quem_sabe(dados: dict[str, Any]) -> str:
 def tipos(nome: str | None = None) -> str:
     if nome == "fontes":
         return glossario.FONTES
+    if nome == "email":
+        return remessas.ROTEIRO
     if nome:
         t = catalogo.tipo(nome)
         linhas = [f"# {t.nome}", "", t.descricao, "", "Campos (* obrigatório):"]
@@ -518,6 +521,13 @@ def trabalho(d: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
+def _veio_de(d: dict[str, Any]) -> list[str]:
+    if not (x := d.get("veio_de")):
+        return []
+    canal = (x["canal"] or "origem não anotada").replace("_", " ").replace("indicacao", "indicação")
+    return [f"veio de: {canal}, como possível cliente `{x['id']}`"]
+
+
 def _um_caso(c: dict[str, Any], para: str) -> str:
     caso = c["caso"]
     linhas = [f"## {caso['titulo']}"]
@@ -531,6 +541,9 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
     if c.get("cliente"):
         info.insert(0, f"cliente: {c['cliente']['nome']}")
     linhas.append(" · ".join(info))
+    if c.get("codigo"):
+        linhas.append(f"código para o assunto do e-mail: {c['codigo']}")
+    linhas += _veio_de(c)
     if c.get("pasta"):
         linhas.append(f"pasta: {c['pasta']}")
     if c.get("contratos", {}).get("itens"):
@@ -644,6 +657,7 @@ def _contratos(secao: dict[str, Any]) -> list[str]:
 def _sem_caso(d: dict[str, Any]) -> list[str]:
     """Pasta, contratos e consultivo: o que é do cliente e não de um caso."""
     linhas = [f"pasta: {d['pasta']}"] if d.get("pasta") else []
+    linhas += _veio_de(d)
     if d.get("tarefas", {}).get("itens"):
         linhas += ["", "### Trabalho sem caso"]
         linhas += [
@@ -726,7 +740,13 @@ def agenda(dados: dict[str, Any]) -> str:
 
 # ---------------------------------------------------------------- importação
 
-_PESSOAL = ("cliente.cpf_cnpj", "cliente.email", "cliente.telefone")
+_PESSOAL = (
+    "cliente.cpf_cnpj",
+    "cliente.email",
+    "cliente.telefone",
+    "lead.contato",
+    "lead.email",
+)
 
 
 def _mascarar(exemplo: str, destino: str) -> str:
@@ -1344,7 +1364,9 @@ def importacoes(itens: list[dict[str, Any]], link: str) -> str:
         f"salva (.html): {link}",
         "Print, foto ou código de página que veio na conversa: transcreva em CSV e chame "
         "de novo com `tabela` e `sistema`. Só o que está escrito; o ilegível, em branco.",
-        "Ordem: clientes, processos e depois prazos, tarefas e compromissos.",
+        "Só os números dos processos: um por linha em `tabela`, com o cliente ao lado se souber.",
+        "Ordem: clientes, processos e depois prazos, tarefas e compromissos. Possíveis clientes: "
+        "nome, contato, origem, responsável, quem acompanha.",
     ]
     if itens:
         linhas += ["", "## Arquivos"]
@@ -1379,8 +1401,15 @@ def importacao(d: dict[str, Any]) -> str:
             'Para corrigir, `importar` com `id`, `mapa` {coluna: destino, "guardar" '
             "(observação) ou "
             '"" (fora)} e `ajustes` {assunto, controlador, responsavel (do que veio sem), pessoas: '
-            "{nome antigo: pessoa}}. Hoje: "
-            + (", ".join(f"{k} {nomes.get(v, v)}" for k, v in padroes.items()) or "nada definido")
+            "{nome antigo: pessoa}, cliente (de todos sem cliente), clientes: {número: nome}"
+            + (", contratos_assinados" if d["tem_contrato"] else "")
+            + "}. Hoje: "
+            + (
+                ", ".join(
+                    f"{k} {nomes.get(v, v)}" for k, v in padroes.items() if isinstance(v, str)
+                )
+                or "nada definido"
+            )
             + ".",
         ]
     if d["faltam"]:
@@ -1404,7 +1433,14 @@ def importacao(d: dict[str, Any]) -> str:
         linhas += [
             f"- {m['quantas']} × {m['motivo']}. {m['como']} (linhas "
             f"{', '.join(map(str, m['linhas']))}{'…' if m['quantas'] > len(m['linhas']) else ''})"
+            + (f": {', '.join(m['quais'])}" if m.get("quais") else "")
             for m in r["motivos"]
+        ]
+    if r.get("sem_cliente") and not feito:
+        linhas += ["", "De quem são? Pergunte à pessoa; não adivinhe pelo nome da parte."]
+        linhas += [
+            f"- {x['numero']}" + (f": {'; '.join(x['partes'])}" if x["partes"] else "")
+            for x in r["sem_cliente"]
         ]
     if r["pessoas"]:
         nomes = ", ".join(f"{p['nome']} ({p['linhas']})" for p in r["pessoas"])

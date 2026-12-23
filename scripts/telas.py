@@ -323,8 +323,9 @@ def main() -> int:
             raise SystemExit("a escolha da data não foi guardada")
         if c["campos"]["destino"] != "virou_prazo" or len(c["fio"]) != 2:
             raise SystemExit("a publicação não virou prazo")
+        recado = p.locator("article", has_text="boleto de fevereiro")
         with p.expect_navigation():
-            p.get_by_role("button", name="Sim, guardar nesse caso").click()
+            recado.get_by_role("button", name="Sim, guardar nesse caso").click()
         p.locator("#novo [name=resumo]").fill("Cliente novo perguntou sobre pensão")
         with p.expect_navigation():
             p.locator("#novo [type=submit]").click()
@@ -367,6 +368,18 @@ def main() -> int:
         casos = caderno.buscar(cfg.banco, gente["ana"], tipo="caso", texto="Helena")["itens"]
         if len(casos) != 1:  # dois processos da mesma pasta, um caso só
             raise SystemExit("a importação não juntou a pasta em um caso")
+        ctx.close()
+
+        # sem planilha: só os números, um por linha
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
+        p.fill("#lista textarea", demonstracao.LISTA_EXEMPLO)
+        with p.expect_navigation():
+            p.locator("#lista [type=submit]").click()
+        p.get_by_text("De quem são estes processos?").wait_for()
+        foto(
+            p, "49-lista-de-processos", "Só os números: o que está errado e de quem é cada um", True
+        )
         ctx.close()
 
         # primeiro acesso: a sócia convida, a estagiária nova pega o código e liga a IA
@@ -754,6 +767,18 @@ def main() -> int:
             True,
         )
         ctx.close()
+
+        # a equipe que falta, de uma vez
+        falta = [{"nome": n, "papel": "advogado"} for n in ("Lia Prado", "Otto Reis")]
+        escritorio.montar_equipe(cfg.banco, gente["ana"], falta, confirmar=True)
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
+        p.locator("#todos").click()
+        p.locator(".item", has_text="Otto Reis").get_by_role(
+            "link", name="Enviar pelo WhatsApp"
+        ).wait_for()
+        foto(p, "50-convites-de-uma-vez", "Todos os convites de uma vez, um link por pessoa", True)
+        ctx.close()
         navegador.close()
 
     if args.site:
@@ -945,6 +970,11 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
                 "titulo": d["casos"]["fies"]["titulo"],
                 "pedido": "Precisamos do contrato do FIES e dos boletos de 2025.",
                 "pasta": "#",
+                "email": {
+                    "para": "documentos@limaecosta.example",
+                    "codigo": "CASO-1",
+                    "mailto": "#",
+                },
             },
             "Eva Rocha",
             cfg.escritorio,
