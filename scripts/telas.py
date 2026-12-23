@@ -28,6 +28,7 @@ DIA_FIXO = "2026-03-10"  # uma terça: as fotos só mudam quando a tela muda
 os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
 
 import uvicorn  # noqa: E402
+from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 from pauta import (  # noqa: E402
@@ -581,10 +582,14 @@ def main() -> int:
         p.get_by_role("link", name="Notícias para clientes").click()
         aprovar = p.get_by_role("button", name="Está bom, aprovar")
         aprovar.wait_for()
-        if p.evaluate(
-            "(e => e.scrollHeight > e.clientHeight + 1)(document.querySelector('[name=texto]'))"
-        ):
-            raise SystemExit("o texto a aprovar aparece cortado")
+        try:  # a caixa cresce quando o script da página termina de carregar
+            p.wait_for_function(
+                "(t => t.scrollHeight <= t.clientHeight + 1)"
+                "(document.querySelector('[name=texto]'))",
+                timeout=5000,
+            )
+        except Demorou:
+            raise SystemExit("o texto a aprovar aparece cortado") from None
         foto(p, "39-noticias", "Notícias: a IA escreve, o advogado lê, ajusta e aprova", True)
         aprovar.click()
         zap = p.get_by_role("link", name="Mandar pelo WhatsApp")
