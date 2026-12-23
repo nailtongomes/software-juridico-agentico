@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "item.html" import item %}
+{% block titulo %}{{ nome }} · {{ escritorio }}{% endblock %}
+{% macro escolha(nome, rotulo, opcoes) %}
+{% if opcoes %}<label>{{ rotulo }}<select name="{{ nome }}">
+  {% for o in opcoes %}<option value="{{ o.valor }}"{{ ' selected' if o.atual }}>{{ o.nome }}</option>
+  {% endfor %}</select></label>{% endif %}
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>{{ nome }}</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<nav class="pessoas" aria-label="O que procurar">
+  {% for t in tipos %}<a href="{{ t.link }}" class="{{ 'ativo' if t.ativo }}">{{ t.nome }}</a>{% endfor %}
+</nav>
+<main class="caixa-entrada">
+  <p class="resumo">{{ 'Nada encontrado.' if not r.total else '1 item' if r.total == 1 else r.total ~ ' itens' }}</p>
+  <p class="meta">{{ dito[0]|upper }}{{ dito[1:] }}. Só aparece o que você pode ver.</p>
+  <details class="depois"><summary>Filtrar por pessoa, data ou situação</summary>
+  <section class="item">
+    <form method="get" action="{{ '#' if demo else base_acoes ~ '/lista' }}">
+      <input type="hidden" name="tipo" value="{{ filtro.tipo }}">
+      {{ escolha('quem', 'De quem?', quem) }}
+      {{ escolha('quando', 'Até quando?', quando) }}
+      {{ escolha('situacao', 'Em que situação?', situacao) }}
+      {{ escolha('parado_ha', 'Sem ninguém mexer?', parado) }}
+      <label>Com que palavra?<input type="text" name="texto" maxlength="80" value="{{ filtro.texto or '' }}" placeholder="Ex.: nome do cliente"></label>
+      <button class="botao forte" type="submit">Mostrar</button>
+    </form>
+  </section></details>
+  {% if r.total %}<ul class="lista-simples">{% for i in r['itens'] %}{{ item(i, base_trabalho, demo) }}{% endfor %}</ul>{% endif %}
+  {% if r.paginas > 1 %}
+  <nav class="paginas" aria-label="Páginas">
+    {% if anterior %}<a class="botao" href="{{ anterior }}">‹ Anterior</a>{% else %}<span></span>{% endif %}
+    <span>Página {{ r.pagina }} de {{ r.paginas }}</span>
+    {% if seguinte %}<a class="botao" href="{{ seguinte }}">Próxima ›</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {% endif %}
+  {% if pode %}<button class="botao menor" data-painel="fixar">Deixar esta lista no meu painel</button>{% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", painel: "{{ abas.caixa }}", demo: {{ 'true' if demo else 'false' }}, filtro: {{ filtro|tojson }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/painel.js"></script>
+{% endblock %}

@@ -36,7 +36,7 @@ recusa e explica.
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
-| **"Para você"**: pedidos, tarefas, novidades e passagens, com botões em linguagem simples | |
+| **"Meu painel"**: uma página inicial pronta para cada papel, com pedidos, prazos, agenda e, para o sócio, o escritório; ajusta-se pela conversa (R-222 a R-226) | |
 | Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, quem entende do quê (R-87 a R-89, R-100 a R-102) | |
 | **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
 | Links de view com validade e revogação (R-98) | |
@@ -105,6 +105,9 @@ recusa e explica.
 | "Todo mês eu confiro isto na mão" | `scripts(acao="salvar", ...)` | a IA cria um script; depois de testado, um sócio aprova para todos |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
+| "Tira a agenda e põe os prazos primeiro" | `painel(mudar=…)` | a página da pessoa muda na hora; "volta ao padrão" desfaz |
+| "Deixa no painel as propostas sem retorno há 7 dias" | `painel(mudar=…)` | um bloco que se refaz a cada abertura, só com o que a pessoa pode ver |
+| "Perdi o celular, cancela meus links" | `link_da_tela("cancelar")` | nenhum link de tela dela abre mais |
 | "Quero a agenda no meu celular" | `link_da_tela("calendario")` | página para assinar no iPhone, no Google ou no Outlook |
 | "Pode protocolar" | `protocolar` | com um executor ligado: mostra o que vai e, com o seu ok, manda |
 | "Protocolei, o comprovante está na pasta" | `entregar(id, link=…, comprovante=true)` | encerra o prazo, com o link da prova |
@@ -113,7 +116,7 @@ recusa e explica.
 | "Olha de hora em hora se tem algo novo" | `novidades(desde=cursor)` | só o que mudou; sem novidade, a IA não incomoda |
 | "Já revisei o que a Carla pediu, está neste link" | `entregar(id, link=…)` | o pedido se encerra e a Carla recebe o link |
 | "Quem mexeu neste caso?" | `linha_do_tempo(id)` | cada passo, com a pessoa e a IA que ela usou |
-| "Me manda minha lista" | `link_da_tela("caixa")` | link pessoal "Para você", com a agenda junto |
+| "Abre meu painel" | `link_da_tela("caixa")` | link pessoal de 24 horas, com a agenda junto |
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
 | "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso, prazos e tarefas mudam de mãos com a nota |
 | "Vou viajar na quinta, a Carla cobre" | `registrar(tipo="ausencia", ...)` | alerta se algo ficar descoberto |

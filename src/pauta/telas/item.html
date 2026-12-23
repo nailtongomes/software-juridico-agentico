@@ -1,0 +1,6 @@
+{% macro item(i, base_trabalho, demo) %}
+<li>{% if i.quando %}<span class="quando {{ 'atrasado' if i.atrasado else 'para-hoje' if i.para_hoje }}">{{ i.quando }}</span>{% endif %}
+  {% if i.tipo in ('prazo', 'tarefa') and not demo %}<a href="{{ base_trabalho }}/{{ i.id }}"><b>{{ i.titulo }}</b></a>{% else %}<b>{{ i.titulo }}</b>{% endif %}
+  <small>{{ [i.quem, i.caso, i.situacao, i.detalhe]|select|join(' · ') }}</small>
+  {% if i.abrir %}<a href="{{ i.abrir }}" target="_blank" rel="noopener noreferrer">{{ 'Abrir a pasta' if i.tipo in ('caso', 'lead') else 'Abrir o arquivo' }}</a>{% endif %}</li>
+{% endmacro %}

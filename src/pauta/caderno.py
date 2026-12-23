@@ -1164,7 +1164,7 @@ def _proveniencia(
     return origem
 
 
-def _consulta_fts(texto: str) -> str:
+def consulta_fts(texto: str) -> str:
     palavras = re.findall(r"\w+", texto, flags=re.UNICODE)
     return " ".join(f'"{p}"*' for p in palavras)
 
@@ -1185,7 +1185,7 @@ def buscar(
     onde = [clausula]
     juntar = ""
     ordem = "n.atualizada_em DESC"
-    if texto and (consulta := _consulta_fts(texto)):
+    if texto and (consulta := consulta_fts(texto)):
         juntar = "JOIN nota_busca b ON b.nota_id = n.id"
         onde.append("nota_busca MATCH :consulta")
         params["consulta"] = consulta

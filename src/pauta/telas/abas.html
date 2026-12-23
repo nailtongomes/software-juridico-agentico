@@ -1,8 +1,7 @@
 {% if abas %}
 <nav class="abas">
-  <a href="{{ abas.caixa }}" class="{{ 'ativo' if aba == 'caixa' }}">Para você</a>
+  <a href="{{ abas.caixa }}" class="{{ 'ativo' if aba == 'caixa' }}">Meu painel</a>
   <a href="{{ abas.chegou }}" class="{{ 'ativo' if aba == 'chegou' }}">Chegou</a>
   <a href="{{ abas.agenda }}" class="{{ 'ativo' if aba == 'agenda' }}">Agenda</a>
-  {% if abas.painel %}<a href="{{ abas.painel }}" class="{{ 'ativo' if aba == 'painel' }}">Painel</a>{% endif %}
 </nav>
 {% endif %}

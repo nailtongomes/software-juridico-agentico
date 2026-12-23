@@ -14,10 +14,10 @@ A seção "Fechar o dia" de `onde_estamos` traz só o que era para hoje. Pergunt
 
 **Outros pedidos**
 - "O que tenho na semana?": `agenda`; do escritório inteiro, pessoa="escritorio".
-- "Me manda a agenda", "minha lista": `link_da_tela`, e entregue o link. É só da pessoa: não se encaminha.
+- "Abre meu painel", "me manda a agenda": `link_da_tela`, e entregue o link. É só da pessoa: não se encaminha. Mudar o painel: página `painel`.
 - "Me avisa por e-mail", "resumo toda manhã": `avisos`.
 - "Remarca a reunião": `mover_compromisso`.
-- "Como vai o escritório?": `painel` (sócio e controladoria).
+- "Como vai o escritório?": `painel` (o do escritório, só sócio e controladoria veem).
 
 **Combinar a rotina com a equipe**
 Às 8h cada um pergunta à própria IA o que tem para hoje; às 18h fecha o dia, em um minuto. Travou, quem controla o caso vê na hora; sem solução, o sócio vê no dia útil seguinte. Uma pessoa, em geral a controladoria, cuida para isso acontecer. Se você agenda conversas, ofereça deixar as duas marcadas.

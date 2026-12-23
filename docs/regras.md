@@ -301,7 +301,7 @@ e quem gerou o link fica sabendo o que falta. Trocar a pasta vale também para o
 
 **R-100 · Caixa de entrada é passiva.** O que os outros fizeram e afeta a pessoa vira novidade:
 agenda, prazo, tarefa, caso, menção, cobertura, passagem, pedido e resposta a pedido. Nada é enviado
-por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem no `onde_estamos` e na tela "Para você".
+por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem no `onde_estamos` e em "Meu painel".
 - O que a própria pessoa faz não gera novidade.
 - Duas mudanças no mesmo compromisso são uma novidade só.
 - "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
@@ -314,7 +314,7 @@ Nome que serve para duas pessoas não avisa ninguém: o sistema pede o nome comp
 **R-102 · Quem sabe mostra a prova.** `quem_sabe` aponta colegas pelo que já registraram ou pelos
 casos em que atuam, sempre com o motivo. Só usa notas que quem pergunta pode ver (R-95).
 
-**R-103 · Link pessoal não é link de agenda.** O link "Para você" abre a caixa e a agenda da
+**R-103 · Link pessoal não é link de agenda.** O link "Meu painel" abre a caixa e a agenda da
 pessoa e não deve ser encaminhado. O link de agenda abre só a agenda. O link de envio de
 documentos aceita até 20 envios.
 
@@ -888,3 +888,27 @@ aplicativo que não mostra as instruções à IA, `onde_estamos` também diz os 
 
 **R-221 · Sem caminho pronto, a pessoa fica sabendo.** A IA diz que o Pauta não faz aquilo, guarda o de agora em nota ou tarefa
 para nada se perder e oferece um chamado, sem dado de cliente. Nada é registrado às escondidas.
+
+## O painel de cada pessoa
+
+**R-222 · Uma página inicial só, pronta para o papel.** "Meu painel" junta o que espera a pessoa, os prazos, a agenda, o que
+chegou e, para sócio e controladoria, o escritório. Abre pronta, sem configurar nada: sócio vê os números e o que parou;
+controladoria, primeiro o que parou; advogado, a própria carteira; secretaria, a agenda; estagiário, só o que está com ele. Pela
+conversa a pessoa tira, põe, reordena e volta ao padrão. A mudança é só dela. Bloco de uma versão nova aparece também para quem já
+tinha ajustado.
+
+**R-223 · A IA escolhe filtros, não escreve tela.** Lista e consulta fixada são um filtro conferido: tipo, pessoa, período,
+situação, dias sem ninguém mexer e uma palavra. Nunca SQL, HTML ou programa. São até 8 fixadas por pessoa. Cada abertura refaz a
+busca com o que a pessoa pode ver naquele momento (R-40, R-190), na lista e na contagem. Consulta que deixou de valer diz isso no
+lugar dela.
+
+**R-224 · O que tem data ou espera a pessoa não some.** "Esperando você", os prazos dela e os de quem ela cobre mudam de lugar, mas
+não saem. Os alertas ficam sempre no alto, inclusive os do escritório para quem tirou os blocos dele. Lista cortada diz quantos são
+ao todo, e prazo "até N dias" traz junto os vencidos.
+
+**R-225 · Perdeu o link, corta todos.** O link do painel vale 24 horas. A pessoa cancela, na página ou pela IA, todos os links de
+tela dela de uma vez. Continuam valendo o do calendário e o do computador que lê o diário, que parariam em silêncio, e os que estão
+com clientes.
+
+**R-226 · Quantos abriram, não quem.** Os "Últimos 7 dias" contam quantas pessoas abriram o painel e quantas mudaram o seu. Nenhuma
+tela diz quem. É para saber se o painel serve, não para medir ninguém (R-148).

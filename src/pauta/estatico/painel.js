@@ -1,0 +1,24 @@
+/* Meu painel: voltar ao padrão, deixar uma lista nele e cancelar os links. */
+(function () {
+  const { avisar, enviar, recarregar } = window.Tela;
+  const P = window.PAUTA;
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-painel]");
+    if (!b) return;
+    const oque = b.dataset.painel;
+    if (oque === "cancelar" && !confirm("Cancelar os seus links? Esta página também deixa de abrir.")) return;
+    if (P.demo) return avisar("Demonstração: nada foi salvo.");
+    b.disabled = true;
+    try {
+      if (oque === "cancelar") {
+        const r = await enviar("/cancelar", {});
+        document.querySelector("main").textContent = r.mensagem + " Para abrir de novo, peça um link à sua IA.";
+        return window.scrollTo(0, 0);
+      }
+      const r = await enviar("/painel", { mudar: oque === "padrao" ? { padrao: true } : { fixar: P.filtro } });
+      if (oque === "padrao") return recarregar(r.mensagem);
+      sessionStorage.setItem("pauta-aviso", JSON.stringify({ texto: r.mensagem }));
+      location.href = P.painel;
+    } catch (e) { b.disabled = false; avisar(e.message, { erro: true }); }
+  });
+})();

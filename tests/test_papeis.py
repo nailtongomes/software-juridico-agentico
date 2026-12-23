@@ -59,7 +59,7 @@ async def test_um_prazo_quatro_papeis_quatro_ias(esc: Escritorio, tmp_path):
 
         async with ia("caio") as caio:
             dele = {f.name for f in await caio.list_tools()}
-            assert not dele & {"decidir", "arrumar", "roteiros", "painel", "link_para_cliente"}
+            assert not dele & {"decidir", "arrumar", "roteiros", "link_para_cliente"}
             await caio.call_tool("pegar_trabalho", {"id": tarefa, "link": DRIVE + "minuta"})
             r = await caio.call_tool("entregar", {"id": tarefa})
             peca = r.structured_content["id"]

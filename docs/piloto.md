@@ -81,7 +81,7 @@ geral a controladoria.
 | 8h | cada um | "o que tem para mim?" | 2 min |
 | 13h | controladoria | prazo de hoje ainda sem protocolo | 2 min |
 | 18h | cada um | "fecha meu dia": feito, fica para depois ou travou | 1 min |
-| 18h15 | sócio | Painel: travado, parado e quem está cheio | 2 min |
+| 18h15 | sócio | Meu painel: travado, parado e quem está cheio | 2 min |
 
 IA que sabe agendar conversas pode fazer isso sozinha às 8h e às 18h. Se o fechamento passar de um minuto, há coisa
 demais marcada para o mesmo dia: mude as datas, não as pessoas.
@@ -96,7 +96,7 @@ demais marcada para o mesmo dia: mude as datas, não as pessoas.
 
 ## O que medir
 
-Os quatro primeiros estão no Painel, nos últimos 7 dias.
+Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu painel", nos últimos 7 dias.
 
 | Medida | Meta em 2 semanas | Se não chegar |
 |---|---|---|
@@ -105,6 +105,7 @@ Os quatro primeiros estão no Painel, nos últimos 7 dias.
 | Prazos quase perdidos (só no último dia) | cada semana menos | olhar o que travou e com quem |
 | Prazos perdidos | nenhum | parar e entender antes de seguir |
 | Publicações que só um dos sistemas achou | nenhuma | comparar toda sexta e anotar o motivo |
+| Pessoas que abriram o painel | metade ou mais | normal, se elas perguntam tudo à IA; senão, mandar o link no resumo da manhã |
 | Pessoas que usaram na semana | todas | conversar uma a uma; ver "usou" na tela Equipe |
 
 **Decisão:** duas semanas seguidas sem publicação perdida e sem prazo que só o sistema antigo tinha. Aí o
@@ -117,6 +118,7 @@ antigo fica só para consulta. Se não der, a exportação leva tudo embora.
 | "Mais um sistema para alimentar" | nas primeiras semanas, só a controladoria lança; os outros recebem |
 | "Não confio na IA com prazo" | mostrar que a conta aparece inteira e que outra pessoa confere |
 | "Fechar o dia é mais uma obrigação" | mostrar que são três respostas, e que "travou" traz ajuda em vez de cobrança |
+| "Mais uma tela para configurar" | não precisa: já vem pronta; quem quiser muda falando com a IA |
 | "O painel é para vigiar a gente" | dizer antes: mostra trabalho parado e quem está cheio; não mede horas nem uso |
 | "Prefiro meu calendário" | Agenda → "Ver a agenda no calendário do celular" |
 

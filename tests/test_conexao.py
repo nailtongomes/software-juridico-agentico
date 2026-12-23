@@ -329,7 +329,7 @@ def test_tela_para_voce(esc: Escritorio, app):
     pagina = app.get(url).text
     assert "Olá, Bruno" in pagina and "3 coisas esperam por você" in pagina
     assert "&lt;b&gt;minuta" in pagina and "Está certo, passar para Carla" in pagina
-    assert "Para você" in app.get(raiz).text  # abas na agenda
+    assert "Meu painel" in app.get(raiz).text  # abas na agenda
 
     corpo = {"id": p["id"], "situacao": "atendido", "resposta": "Feito."}
     assert app.post(raiz + "/responder", json=corpo).status_code == 200
@@ -346,7 +346,7 @@ def test_link_de_agenda_nao_abre_a_caixa(esc: Escritorio, app):
     """A sócia pode mandar a agenda a alguém sem expor os próprios pedidos (R-98)."""
     raiz = views.gerar(esc.banco, esc.ana, "agenda")["caminho"]
     assert app.get(raiz + "/caixa").status_code == 404
-    assert "Para você" not in app.get(raiz).text
+    assert "Meu painel" not in app.get(raiz).text
     assert app.post(raiz + "/visto", json={"ate": 9}).status_code == 404
 
 
