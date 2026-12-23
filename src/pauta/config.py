@@ -32,6 +32,7 @@ class Config(BaseSettings):
     demo: bool = False  # escritório inventado, num banco temporário
     aviso_url: str = ""  # para onde vai o aviso de falha: ntfy, Slack, Discord, Google Chat…
     lembretes: str = "08:00,18:00"  # abrir e fechar o dia, pelo mesmo canal; "nenhum" desliga
+    alarme: str = "17:00"  # e-mail do prazo fatal de hoje sem comprovante (R-210); ou "nenhum"
     email_servidor: str = ""  # smtp.exemplo.com:587; vazio: ninguém recebe aviso por e-mail
     email_usuario: str = ""
     email_senha: str = ""  # de preferência, uma senha só para isto (senha de aplicativo)

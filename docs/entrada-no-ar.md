@@ -68,6 +68,13 @@ PAUTA_EMAIL_SENHA=a-senha-de-aplicativo
 Cada um liga o próprio aviso, na conversa com a IA ou no fim da lista "Para você", e confirma pelo link que chega. Peça
 que olhem o spam na primeira vez. O e-mail não leva cliente, caso nem número de processo (R-199).
 
+**Alarme de fim de dia.** Às 17h, quem faz, quem controla o caso e os sócios recebem um e-mail se um prazo de hoje ainda
+estiver sem comprovante (R-210). Só chega a quem confirmou o e-mail: a tela **Equipe** e o `pauta conferir` dizem quem falta.
+Para mudar a hora: `PAUTA_ALARME=16:30`, ou `nenhum`.
+
+**Resumo da manhã.** É opcional, e cada um escolhe a hora (R-211). Leva um link que abre a lista da pessoa por 24 horas, sem
+senha. Diga à equipe para não encaminhar esse e-mail; quem divide a caixa de entrada com alguém não deve ligar.
+
 **Se o servidor inteiro cair**, ele não consegue avisar. Ponha um vigia de fora no endereço
 `https://SEU-ENDERECO/saude`: o [Uptime Kuma](https://github.com/louislam/uptime-kuma) (livre) em outra máquina, ou
 um serviço de monitoramento.

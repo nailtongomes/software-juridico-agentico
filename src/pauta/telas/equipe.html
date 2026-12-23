@@ -18,6 +18,7 @@
     {% set ve = alcance(p.papel, p.ve_tudo) %}
     {% if ve %}<p class="meta">{{ ve }}</p>{% endif %}
     {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
+    {% if not p.ia %}<p class="meta">{{ 'Recebe o alarme de prazo por e-mail' if p.recebe_email else 'Ainda não recebe o alarme de prazo por e-mail: cada um liga o seu, na própria lista' }}</p>{% endif %}
     <div class="convite" hidden>
       <a class="botao forte" data-whatsapp target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
       <button class="botao" type="button" data-copiar="">Copiar a mensagem</button>

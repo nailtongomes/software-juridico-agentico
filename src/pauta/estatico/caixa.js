@@ -33,6 +33,7 @@
       form.dataset.situacao = b.dataset.situacao;
       $("label", form).firstChild.textContent = b.dataset.pergunta;
       $("textarea", form).placeholder = b.dataset.exemplo;
+      $$("[data-so]", form).forEach((x) => (x.hidden = x.dataset.so !== b.dataset.situacao));
       form.hidden = false; $(".escolhas", cartao).hidden = true;
       $("textarea", form).focus();
     }
@@ -40,11 +41,13 @@
   });
 
   $$("form").forEach((f) => f.addEventListener("submit", (ev) => {
+    if (f.closest("#avisos-email")) return;
     ev.preventDefault();
     const cartao = f.closest("[data-id]"), resposta = $("textarea", f).value.trim();
-    if (!resposta) { avisar("Escreva uma frase antes de enviar.", { erro: true }); return; }
+    const campo = $("[name=link]", f), link = campo && !campo.closest("[hidden]") ? campo.value.trim() : "";
+    if (!resposta && !link) { avisar("Escreva uma frase antes de enviar.", { erro: true }); return; }
     if (f.dataset.situacao === "errado") return agir(cartao, "/conferir", { id: cartao.dataset.id, certo: false, motivo: resposta }, "Devolvido para " + cartao.dataset.de + ".");
-    agir(cartao, "/responder", { id: cartao.dataset.id, situacao: f.dataset.situacao, resposta }, "Resposta enviada para " + cartao.dataset.de + ".");
+    agir(cartao, "/responder", { id: cartao.dataset.id, situacao: f.dataset.situacao, resposta, link }, "Resposta enviada para " + cartao.dataset.de + ".");
   }));
   const email = $("#avisos-email form");
   if (email) {

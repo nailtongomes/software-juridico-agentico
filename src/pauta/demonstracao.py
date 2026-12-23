@@ -462,9 +462,27 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "o_que": "Revisar a minuta das horas extras",
             "para": bruno.pessoa_id,
             "ate_quando": dia,
-            "caso": trab["id"],
+            "origem": replica["id"],
+            "link": "https://example.com/drive/maria-aparecida/horas-extras",
         },
         corpo_md="Só a parte do intervalo. São duas páginas.",
+    )
+    procuracao = reg(
+        bruno,
+        "pedido",
+        {
+            "o_que": "Colher a assinatura do João na procuração",
+            "para": eva.pessoa_id,
+            "ate_quando": dia,
+            "caso": fies["id"],
+        },
+    )
+    trabalho.entregar(
+        banco,
+        eva,
+        procuracao["id"],
+        link="https://example.com/drive/joao/procuracao-assinada",
+        texto="Assinada hoje, no balcão.",
     )
     reg(
         bruno,

@@ -79,6 +79,10 @@ def frase(n: dict[str, Any], quem: dict[str, str]) -> str:
         return f"{quem.get(c['responsavel'], '')}, {estado}"
     if tipo == "tarefa":
         return f"{quem.get(c.get('quem'), 'sem responsável')}, {c['situacao'].replace('_', ' ')}"
+    if tipo == "pedido":
+        return f"pedido a {quem.get(c['para'], '')}, {c['situacao']}" + (
+            f": {c['resposta']}" if c.get("resposta") else ""
+        )
     if tipo == "compromisso":
         return f"{quem.get(c['dono'], '')}, {_br(c['quando'])}"
     if tipo == "documento":

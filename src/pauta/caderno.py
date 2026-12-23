@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, catalogo, contagem, db, fio, organizacao, pessoas
+from pauta import avisos, catalogo, contagem, db, fio, organizacao, pedidos, pessoas
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
@@ -344,14 +344,7 @@ def _regras_do_tipo(
         if ator.papel == "agente" and antigos is not None:
             _ia_mexe_na_tarefa(ator, campos, antigos)
     elif tipo.nome == "pedido":
-        if campos["para"] == ator.pessoa_id and antigos is None:
-            raise Invalido("Pedido é para um colega.", "Para você mesmo, registre uma tarefa.")
-        if campos.get("caso") and not alcanca(con, ator, campos["para"], campos["caso"]):
-            raise SemPermissao(
-                "Quem recebe o pedido não tem acesso a este caso.",
-                "Inclua a pessoa como participante do caso ou faça o pedido sem citar o caso.",
-                regra="R-40, R-95",
-            )
+        pedidos.conferir(con, ator, campos, antigos)
     elif tipo.nome == "organizacao":
         organizacao.conferir(con, ator, campos, antigos)
     elif tipo.nome == "noticia":
@@ -553,16 +546,22 @@ def registrar(
 def _recusar_ja_trazida(
     con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any]
 ) -> None:
-    """O mesmo e-mail ou evento de agenda entra uma vez. Na agenda, uma vez por dono (R-133)."""
+    """O mesmo e-mail, evento de agenda ou pedido entra uma vez. Na agenda, uma vez por dono; no
+    pedido, por quem pede: a IA que não recebeu a resposta pode mandar de novo (R-133, R-208)."""
     if not campos.get("id_externo"):
         return
     clausula, p = clausula_visivel(ator)
     ja = con.execute(
         "SELECT n.id FROM nota n WHERE n.tipo = :tipo AND n.arquivada = 0 "
         "AND json_extract(n.campos_json, '$.id_externo') = :externo "
-        f"AND coalesce(json_extract(n.campos_json, '$.dono'), '') = :dono AND {clausula} LIMIT 1",
+        f"AND coalesce(json_extract(n.campos_json, '$.dono'), '') = :dono "
+        f"AND (n.tipo != 'pedido' OR n.dono_id = :eu) AND {clausula} LIMIT 1",
         {**p, "tipo": tipo, "externo": campos["id_externo"], "dono": campos.get("dono") or ""},
     ).fetchone()
+    if ja and tipo == "pedido":
+        raise Conflito(
+            f"Este pedido já está feito ({ja['id']}).", "Não precisa repetir.", regra="R-208"
+        )
     if ja:
         raise Conflito(
             f"Isto já foi trazido ({ja['id']}).", "Se mudou na origem, atualize.", regra="R-133"

@@ -29,6 +29,7 @@ from pauta import (
     minuta,
     noticias,
     organizacao,
+    pedidos,
     pessoas,
     protocolos,
     roteiros,
@@ -54,7 +55,7 @@ def abrir_trabalho(con: sqlite3.Connection, ator: Ator, nota_id: str) -> tuple[s
     if linha["tipo"] not in EXECUTOR:
         raise Invalido(
             f"{linha['titulo']} é {linha['tipo']}, não um trabalho.",
-            "Use o id de um prazo ou de uma tarefa (veja `onde_estamos`).",
+            "Use o id de um prazo, tarefa ou pedido (veja `onde_estamos`).",
         )
     return linha, json.loads(linha["campos_json"])
 
@@ -274,74 +275,109 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
 def pegar(banco: Path, ator: Ator, nota_id: str, link: str = "") -> dict[str, Any]:
     """Marca que a pessoa começou e devolve o que ela precisa para fazer.
 
-    `link`: onde a minuta está sendo escrita. O escritório inteiro passa a achá-la (R-168)."""
+    `link`: onde a minuta está sendo escrita. O escritório inteiro passa a achá-la (R-168).
+    Pedido de colega também se pega: quem pediu fica sabendo que está em andamento (R-208)."""
     with db.transacao(banco) as con:
-        linha, campos = abrir_trabalho(con, ator, nota_id)
-        exigir_aberto(linha, campos)
-        exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
-        if ator.papel == "agente" and not ias.ficha(con, ator.pessoa_id):
-            raise SemPermissao(
-                "Esta IA não tem uma pessoa que responda por ela.",
-                "Um sócio informa o responsável em `montar_escritorio`.",
-                regra="R-134",
-            )
-        chave = EXECUTOR[linha["tipo"]]
-        dono = campos.get(chave)
-        nomes = pessoas.nomes(con)
-        if dono and dono != ator.pessoa_id:
-            raise SemPermissao(
-                f"Este trabalho é de {nomes.get(dono)}.",
-                "Para só consultar, use `contexto_do_caso`. Para assumir, use `passar`.",
-                regra="R-88",
-            )
-        mudancas: dict[str, Any] = {}
-        if not dono:
-            if ator.papel == "agente":
-                raise SemPermissao("Uma IA só pega trabalho dado a ela.", regra="R-106")
-            mudancas[chave] = ator.pessoa_id
-        if campos["situacao"] in ("conferido", "a_fazer"):
-            mudancas["situacao"] = "em_elaboracao" if linha["tipo"] == "prazo" else "fazendo"
-        if link.strip() and link.strip() != campos.get("minuta"):
-            mudancas["minuta"] = link.strip()
-        if mudancas:
-            caderno.aplicar_mudanca(
-                con,
-                ator,
-                linha,
-                mudancas,
-                liberar=("situacao", chave),
-                acao="pegou",
-                conferir_papel=False,
-            )
-        avisos.visto(con, ator, nota_id)
-        nota = {"id": nota_id, "tipo": linha["tipo"], "campos": {**campos, **mudancas}}
-        resultado = {
-            "id": nota_id,
-            "tipo": linha["tipo"],
-            "titulo": linha["titulo"],
-            "detalhes": linha["corpo_md"],
-            "ate": _ate(campos),
-            "fatal": campos.get("data_fatal"),
-            "passo": passo(con, ator, nota)["passo"],
-            "origem": _origem(con, ator, nota_id),
-            "arquivos": [] if linha["caso_id"] else _arquivos(entregas_de(con, ator, nota_id)),
-            "minuta": nota["campos"].get("minuta"),
-            "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
-            "padrao": organizacao.para(
-                con,
-                ator,
-                linha,
-                _sem_prefixo(linha),
-                campos.get("cliente"),
-                1 + len(entregas_de(con, ator, nota_id, "entrega")),
-            ),
-            "modelos": modelos_para(
-                con, ator, linha["titulo"], campos_do_caso(con, linha).get("area")
-            ),
-        }
-        caso_id = linha["caso_id"]
+        linha = nota_visivel(con, ator, nota_id)
+        if linha["tipo"] == "pedido":
+            resultado = _pegar_pedido(con, ator, linha, link.strip())
+            caso_id = linha["caso_id"]
+        else:
+            resultado, caso_id = _pegar_trabalho(con, ator, nota_id, link)
     resultado["contexto"] = contexto.contexto(banco, ator, caso_id) if caso_id else None
     return resultado
+
+
+def _pegar_pedido(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, link: str
+) -> dict[str, Any]:
+    campos = pedidos.pegar(con, ator, linha, link)
+    area = campos_do_caso(con, linha).get("area")
+    return {
+        "id": linha["id"],
+        "tipo": "pedido",
+        "titulo": linha["titulo"],
+        "detalhes": linha["corpo_md"],
+        "ate": campos.get("ate_quando"),
+        "fatal": None,
+        "passo": "",
+        "de": pessoas.nomes(con).get(linha["dono_id"], ""),
+        "link": campos.get("link"),
+        "sobre": pedidos.sobre(con, ator, campos),
+        "origem": _origem(con, ator, linha["id"]),
+        "arquivos": [],
+        "minuta": campos.get("entrega"),
+        "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
+        "padrao": None,
+        "modelos": modelos_para(con, ator, linha["titulo"], area),
+    }
+
+
+def _pegar_trabalho(
+    con: sqlite3.Connection, ator: Ator, nota_id: str, link: str
+) -> tuple[dict[str, Any], str | None]:
+    linha, campos = abrir_trabalho(con, ator, nota_id)
+    exigir_aberto(linha, campos)
+    exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
+    if ator.papel == "agente" and not ias.ficha(con, ator.pessoa_id):
+        raise SemPermissao(
+            "Esta IA não tem uma pessoa que responda por ela.",
+            "Um sócio informa o responsável em `montar_escritorio`.",
+            regra="R-134",
+        )
+    chave = EXECUTOR[linha["tipo"]]
+    dono = campos.get(chave)
+    nomes = pessoas.nomes(con)
+    if dono and dono != ator.pessoa_id:
+        raise SemPermissao(
+            f"Este trabalho é de {nomes.get(dono)}.",
+            "Para só consultar, use `contexto_do_caso`. Para assumir, use `passar`.",
+            regra="R-88",
+        )
+    mudancas: dict[str, Any] = {}
+    if not dono:
+        if ator.papel == "agente":
+            raise SemPermissao("Uma IA só pega trabalho dado a ela.", regra="R-106")
+        mudancas[chave] = ator.pessoa_id
+    if campos["situacao"] in ("conferido", "a_fazer"):
+        mudancas["situacao"] = "em_elaboracao" if linha["tipo"] == "prazo" else "fazendo"
+    if link.strip() and link.strip() != campos.get("minuta"):
+        mudancas["minuta"] = link.strip()
+    if mudancas:
+        caderno.aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            mudancas,
+            liberar=("situacao", chave),
+            acao="pegou",
+            conferir_papel=False,
+        )
+    avisos.visto(con, ator, nota_id)
+    nota = {"id": nota_id, "tipo": linha["tipo"], "campos": {**campos, **mudancas}}
+    resultado = {
+        "id": nota_id,
+        "tipo": linha["tipo"],
+        "titulo": linha["titulo"],
+        "detalhes": linha["corpo_md"],
+        "ate": _ate(campos),
+        "fatal": campos.get("data_fatal"),
+        "passo": passo(con, ator, nota)["passo"],
+        "origem": _origem(con, ator, nota_id),
+        "arquivos": [] if linha["caso_id"] else _arquivos(entregas_de(con, ator, nota_id)),
+        "minuta": nota["campos"].get("minuta"),
+        "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
+        "padrao": organizacao.para(
+            con,
+            ator,
+            linha,
+            _sem_prefixo(linha),
+            campos.get("cliente"),
+            1 + len(entregas_de(con, ator, nota_id, "entrega")),
+        ),
+        "modelos": modelos_para(con, ator, linha["titulo"], campos_do_caso(con, linha).get("area")),
+    }
+    return resultado, linha["caso_id"]
 
 
 def _arquivos(itens: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -537,6 +573,10 @@ def entregar(
     da minuta que já está no trabalho. No comprovante, `texto` é o que está escrito nele: serve
     para conferir o número do processo e não fica guardado."""
     link, texto = link.strip(), texto.strip()
+    with db.leitura(banco) as con:
+        alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
+    if alvo["tipo"] == "pedido":  # feito por fora: volta o link ou um resumo
+        return pedidos.entregar(banco, ator, alvo, link, texto or recado, comprovante)
     if comprovante and not link:
         raise Invalido(
             "Falta o link do comprovante.",
@@ -549,7 +589,6 @@ def entregar(
         raise Invalido("Este texto é longo demais.", "Escreva no Drive e mande o `link`.")
     protocolado = protocolado_em or hoje().isoformat()
     with db.leitura(banco) as con:
-        alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
         avulso = _dados_do_avulso(con, ator, alvo, nome, link, comprovante)
         if avulso:
             pasta = avulso.get("cliente") or json.loads(alvo["campos_json"])["cliente"]
@@ -636,6 +675,8 @@ def entregar(
                 conferir_papel=False,
             )
         avisos.visto(con, ator, trabalho_id)
+        if escolhido:
+            avisos.avisar(con, ator, escolhido, "conferir", doc["id"])
         controlador = campos_do_caso(con, linha).get("controlador")
         if comprovante and linha["tipo"] == "prazo" and controlador:
             avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)

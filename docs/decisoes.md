@@ -436,3 +436,19 @@ resto pergunta.
 `roteiros`, `ajustar_importacao` em `importar`, `propor_arrumacao` em `arrumar` e `quem_sabe` em `equipe`. O problema da D-100
 era o parâmetro `acao`, que continua fora. Abriu espaço para `regras_de_triagem` e para as opções de prazo no mesmo teto de 10 e
 12 mil caracteres.
+
+**D-106 · Posição própria para o aviso, em vez de data.** Dois avisos do mesmo assunto viram um só, regravado no mesmo lugar: o
+número da linha não serve de cursor. A hora também não, porque dois agentes escrevem no mesmo segundo. Cada gravação recebe a
+próxima posição, dentro da transação, e o cursor guarda a última. Ele é conferido com o id da pessoa para apanhar troca por
+engano, não como segredo: quem manda no acesso é o token, e a permissão é lida de novo a cada consulta.
+
+**D-107 · Pedido usa as ferramentas do trabalho.** `pegar_trabalho` e `entregar` passam a aceitar pedido, e `novidades` tomou o
+lugar de `marcar_visto`. O diário também ficou numa ferramenta só (`diario`, com `ler`). Quem usa não precisa saber se o que
+recebeu é prazo, tarefa ou pedido, e a lista de ferramentas continua no mesmo teto.
+
+**D-108 · O alarme sai do mesmo carteiro.** Calculado a cada minuto, como os outros avisos (D-89), e não por um agendador à parte:
+servidor parado às 17h manda quando volta, e a chave do que saiu impede a repetição. A espera depois de uma falha tem teto de meia
+hora, porque com a de antes, que chegava a horas, um erro pela manhã engoliria o alarme da tarde.
+
+**D-109 · Um link no e-mail, e só no resumo.** O e-mail pode ser lido por outra pessoa, então os avisos continuam sem link (R-199).
+O resumo é pedido por quem recebe, vale 24 horas e é a porta de quem não conversa com a IA. O risco é dito a quem liga.

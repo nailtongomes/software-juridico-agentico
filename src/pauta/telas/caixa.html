@@ -79,17 +79,19 @@
       <div class="linha"><span>{{ p.de.split()[0] }} pediu</span>{{ quando(p) }}</div>
       <h3>{{ p.titulo }}</h3>
       {% if p.detalhes %}<p>{{ p.detalhes }}</p>{% endif %}
+      {% if p.sobre %}<p class="meta">Sobre: {{ p.sobre.titulo }}</p>{% endif %}
       {% if p.caso %}<p class="meta">{{ p.caso }}</p>{% endif %}
       {% if p.link %}<a class="botao menor" href="{{ p.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}
       {% if p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
       {% if pode %}
       <div class="escolhas">
-        <button class="botao forte" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você quer responder?" data-exemplo="Ex.: revisei, está tudo certo">Já fiz</button>
+        <button class="botao forte" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você fez? Uma frase basta" data-exemplo="Ex.: revisei, está tudo certo">Já fiz</button>
         {% if p.situacao != 'aceito' %}<button class="botao" data-acao="aceito">Vou fazer</button>{% endif %}
         <button class="botao" data-acao="abrir" data-situacao="recusado" data-pergunta="Por que não pode?" data-exemplo="Ex.: estou em audiência o dia todo">Não posso</button>
       </div>
       <form hidden>
-        <label>O que você quer responder?<textarea rows="3" maxlength="2000"></textarea></label>
+        <label>O que você fez?<textarea rows="3" maxlength="2000"></textarea></label>
+        <label data-so="atendido">Link do arquivo, se houver<input type="url" name="link" maxlength="2000" placeholder="https://…"></label>
         <div class="escolhas">
           <button class="botao forte" type="submit">Enviar para {{ p.de.split()[0] }}</button>
           <button class="botao" type="button" data-acao="voltar">Voltar</button>
@@ -162,11 +164,12 @@
       {% for n in d.novidades %}
       <li><small>{{ n.frase }}</small><b>{{ n.titulo|replace('Passagem: ', '') }}</b>
         {% if n.detalhe %}<small>{{ n.detalhe }}</small>{% endif %}
+        {% if n.link %}<a class="botao menor" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">Abrir o que foi feito</a>{% endif %}
         {% if n.motivo == 'passagem' %}<details open><summary>Nota de passagem</summary>{{ nota(n.campos) }}</details>{% endif %}
       </li>
       {% endfor %}
     </ul>
-    <button class="botao" data-acao="visto" data-ate="{{ d.novidades[0].aviso }}">Ok, já vi tudo</button>
+    <button class="botao" data-acao="visto" data-ate="{{ d.novidades[0].ordem }}">Ok, já vi tudo</button>
   </section>
   {% endif %}
 
@@ -200,11 +203,16 @@
   {% if pode %}
   <details class="depois" id="avisos-email"><summary>Avisos por e-mail{% if email.ligado %}: {{ 'falta confirmar' if not email.confirmado else 'ligados' }}{% endif %}</summary>
     <form class="item">
-      <p class="meta">Prazo vencendo chega no seu e-mail, mesmo sem abrir o Pauta.</p>
+      <p class="meta">Prazo vencendo e pedido de colega chegam no seu e-mail, mesmo sem abrir o Pauta. No fim da tarde, um alarme se um prazo de hoje ainda estiver sem comprovante.</p>
       <label>Seu e-mail<input type="email" name="email" required maxlength="200" value="{{ email.email or '' }}" placeholder="voce@escritorio.adv.br"></label>
       <label>O que avisar?<select name="quando">
-        <option value="urgente">Só o que é urgente</option>
+        <option value="urgente">O urgente e pedidos de colegas</option>
         <option value="tudo"{{ ' selected' if email.quando == 'tudo' }}>Tudo o que for novidade para mim</option></select></label>
+      <label>Resumo do meu dia, toda manhã?<select name="resumo">
+        <option value="nunca">Não mandar</option>
+        {% for h in horas_do_resumo %}<option value="{{ h }}"{{ ' selected' if email.resumo == h }}>Sim, às {{ h }}</option>
+        {% endfor %}</select></label>
+      <p class="meta">O resumo leva um link que abre esta lista por 24 horas. Não encaminhe esse e-mail.</p>
       <button class="botao forte" type="submit">{{ 'Salvar' if email.ligado else 'Quero receber' }}</button>
       {% if email.ligado %}<button class="botao" type="button" data-parar>Parar de receber</button>{% endif %}
     </form>

@@ -29,6 +29,7 @@ from pauta import (
     guia,
     ias,
     noticias,
+    pedidos,
     pessoas,
     protocolos,
     roteiros,
@@ -103,6 +104,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 de=quem.get(n["dono_id"], ""),
                 detalhes=n["corpo_md"],
                 link=n["campos"].get("link"),
+                sobre=pedidos.sobre(con, ator, n["campos"]),
             )
             for n in notas(
                 con, ator, f"n.tipo = 'pedido' AND {campo('para')} = :eu AND {aberto}", {}, por_data
@@ -113,6 +115,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 n,
                 n["campos"].get("ate_quando"),
                 para=quem.get(n["campos"].get("para"), ""),
+                sobre=pedidos.sobre(con, ator, n["campos"]),
             )
             for n in notas(
                 con, ator, f"n.tipo = 'pedido' AND n.dono_id = :eu AND {aberto}", {}, por_data
@@ -183,7 +186,14 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         conferir = trabalho.para_conferir(con, ator)
         chegaram = [x for x in chegou.pendentes(con, ator) if x["meu"]]
         sem_destino = {x["id"] for x in chegaram}
-        novidades = [x for x in avisos.novos(con, ator) if x["id"] not in sem_destino]
+        # pedido e entrega já têm lista própria, com o que fazer: não se repetem embaixo
+        listado = {("pedido", x["id"]) for x in pedidos_para_mim}
+        listado |= {("conferir", x["id"]) for x in conferir}
+        novidades = [
+            x
+            for x in avisos.novos(con, ator)
+            if x["id"] not in sem_destino and (x["motivo"], x["id"]) not in listado
+        ]
         # tarefa nova já está na lista de tarefas: diz ali quem deixou, sem repetir embaixo
         deixadas = {x["id"]: x["frase"] for x in novidades if x["motivo"] == "tarefa"}
         for t in minhas_tarefas:
@@ -273,7 +283,7 @@ def marcar_visto(banco: Path, ator: Ator, ate: int | None = None) -> dict[str, A
     with db.transacao(banco) as con:
         cur = con.execute(
             "UPDATE aviso SET visto_em = :agora WHERE pessoa_id = :eu AND visto_em IS NULL "
-            "AND (:ate IS NULL OR id <= :ate)",
+            "AND (:ate IS NULL OR ordem <= :ate)",
             {"agora": agora(), "eu": ator.pessoa_id, "ate": ate},
         )
     return {"vistas": cur.rowcount, "mensagem": f"{cur.rowcount} novidade(s) marcada(s) como lida."}
@@ -288,55 +298,6 @@ def concluir_tarefa(banco: Path, ator: Ator, tarefa_id: str, feito: bool = True)
         return caderno.aplicar_mudanca(
             con, ator, linha, {"situacao": "feito" if feito else "a_fazer"}
         )
-
-
-# ---------------------------------------------------------------- pedidos (R-87)
-
-
-def responder_pedido(
-    banco: Path, ator: Ator, pedido_id: str, situacao: str, resposta: str | None = None
-) -> dict[str, Any]:
-    if situacao not in ("aceito", "atendido", "recusado", "cancelado"):
-        raise Invalido(
-            f"Um pedido não fica '{situacao}'.", "Use aceito, atendido, recusado ou cancelado."
-        )
-    resposta = (resposta or "").strip()
-    with db.transacao(banco) as con:
-        linha = nota_visivel(con, ator, pedido_id)
-        if linha["tipo"] != "pedido":
-            raise Invalido(f"{pedido_id} não é um pedido.")
-        campos = json.loads(linha["campos_json"])
-        if campos["situacao"] not in ("aberto", "aceito"):
-            raise Conflito(
-                f"Este pedido já terminou ({campos['situacao']}).", "Se precisar, faça outro."
-            )
-        nomes = pessoas.nomes(con)
-        if situacao == "cancelado":
-            if ator.pessoa_id != linha["dono_id"] and ator.papel != "socio":
-                raise SemPermissao(
-                    f"Só {nomes.get(linha['dono_id'])}, que fez o pedido, ou um sócio cancela.",
-                    "Se você não pode atender, responda 'recusado' com o motivo.",
-                    regra="R-87",
-                )
-        elif ator.pessoa_id != campos["para"]:
-            raise SemPermissao(
-                f"Quem responde este pedido é {nomes.get(campos['para'])}.", regra="R-87"
-            )
-        if situacao in ("atendido", "recusado") and not resposta:
-            raise Invalido(
-                "Falta a resposta." if situacao == "atendido" else "Falta o motivo.",
-                "Pergunte à pessoa e envie em `resposta`, em uma frase.",
-                regra="R-87",
-            )
-        mudancas: dict[str, Any] = {"situacao": situacao}
-        if resposta:
-            mudancas["resposta"] = resposta
-        r = caderno.aplicar_mudanca(
-            con, ator, linha, mudancas, liberar=("situacao", "resposta"), acao="respondeu"
-        )
-        outro = campos["para"] if situacao == "cancelado" else linha["dono_id"]
-        avisos.avisar(con, ator, outro, f"pedido_{situacao}", pedido_id)
-    return {**r, "situacao": situacao, "mensagem": f"Pedido {situacao}: {linha['titulo']}."}
 
 
 # ---------------------------------------------------------------- passagem de bastão (R-88)

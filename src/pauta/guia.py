@@ -29,8 +29,8 @@ senha.""",
 É o jeito mais rápido de montar a base: o diário mostra os processos, e quase sempre os clientes.
 1. Pergunte a OAB (estado e número) e grave: `montar_escritorio` com equipe [{nome, oab}] e \
 confirmar=true.
-2. `diario_pelo_computador` lê os últimos 45 dias, onde ainda pode haver prazo aberto.
-3. Ofereça ir mais longe: `buscar_publicacoes` com cinco_anos põe 5 anos na fila; leia de novo \
+2. `diario` com ler="pelo_computador" lê os últimos 45 dias, onde ainda pode haver prazo aberto.
+3. Ofereça ir mais longe: `diario` com ler="cinco_anos" põe 5 anos na fila; leia de novo \
 pelo computador.
 Vieram muitas? Não despeje a lista. Diga quantas são de cada tipo e comece pelas que têm prazo no \
 texto. As "a conferir" e as que mandam fazer algo se leem uma a uma. As de "só andamento": \

@@ -11,7 +11,7 @@ from datetime import date
 from typing import Any
 
 from pauta import pessoas
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, por_onde
 from pauta.relogio import agora
 
 # tipo → (campo com a pessoa, motivo do aviso)
@@ -22,6 +22,7 @@ DESTINATARIO = {
     "caso": ("responsavel", "caso"),
     "ausencia": ("cobre", "cobertura"),
     "contrato": ("responsavel", "contrato"),
+    "pedido": ("para", "pedido"),
 }
 
 FRASES = {
@@ -44,8 +45,11 @@ FRASES = {
     "contestado": "{quem} viu erro na data do prazo",
     "data_do_diario": "O diário trouxe outra data para a publicação deste prazo: confira a conta",
     "perdido": "{quem} registrou prazo perdido",
+    "pedido": "{quem} pediu algo a você",
+    "conferir": "{quem} terminou: falta você conferir",
+    "feita": "Ficou pronta a tarefa que você passou",
     "pedido_aceito": "{quem} vai fazer o que você pediu",
-    "pedido_atendido": "{quem} respondeu seu pedido",
+    "pedido_atendido": "{quem} fez o que você pediu",
     "pedido_recusado": "{quem} não pode fazer o que você pediu",
     "pedido_cancelado": "{quem} cancelou o pedido",
     "protocolado": "Protocolado: o comprovante chegou",
@@ -55,6 +59,7 @@ FRASES = {
 
 
 COM_TRECHO = ("mencao", "contestado")  # o aviso só faz sentido com o que foi escrito
+COM_RESPOSTA = ("pedido_atendido", "pedido_recusado", "pedido_aceito")
 
 
 def como_ator(con: sqlite3.Connection, pessoa_id: str) -> Ator | None:
@@ -83,10 +88,12 @@ def avisar(con: sqlite3.Connection, ator: Ator, pessoa_id: str, motivo: str, not
     if not enxerga(con, pessoa_id, nota_id):
         return False
     con.execute(
-        "INSERT INTO aviso (pessoa_id, motivo, nota_id, por, quando) VALUES (?, ?, ?, ?, ?) "
+        "INSERT INTO aviso (pessoa_id, motivo, nota_id, por, quando, via, agente, ordem) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT coalesce(max(ordem), 0) + 1 FROM aviso)) "
         "ON CONFLICT (pessoa_id, motivo, nota_id) WHERE visto_em IS NULL "
-        "DO UPDATE SET por = excluded.por, quando = excluded.quando",
-        (pessoa_id, motivo, nota_id, ator.pessoa_id, agora()),
+        "DO UPDATE SET por = excluded.por, quando = excluded.quando, via = excluded.via, "
+        "agente = excluded.agente, ordem = excluded.ordem",
+        (pessoa_id, motivo, nota_id, ator.pessoa_id, agora(), ator.via, ator.agente or None),
     )
     return True
 
@@ -151,6 +158,11 @@ def apos_gravar(
         for p in pessoas.listar(con):
             if p["papel"] != "agente":
                 avisar(con, ator, p["id"], "padrao", nota_id)
+    # tarefa que uma pessoa pediu a outra; a que nasceu de publicação se acompanha no painel
+    acabou = tipo == "tarefa" and campos["situacao"] == "feito"
+    if acabou and antes and antes["situacao"] != "feito" and not campos.get("origem"):
+        dono = con.execute("SELECT dono_id FROM nota WHERE id = ?", (nota_id,)).fetchone()
+        avisar(con, ator, dono["dono_id"], "feita", nota_id)
     if tipo == "caso":
         for p in set(campos.get("participantes", [])) - set(antes.get("participantes", [])):
             avisar(con, ator, p, "participa", nota_id)
@@ -172,6 +184,15 @@ def visto(con: sqlite3.Connection, ator: Ator, nota_id: str) -> None:
     )
 
 
+def sem_efeito(con: sqlite3.Connection, pessoa_id: str, motivo: str, nota_id: str) -> None:
+    """O assunto acabou antes de a pessoa ver: a novidade velha só confundiria."""
+    con.execute(
+        "UPDATE aviso SET visto_em = ? WHERE pessoa_id = ? AND motivo = ? AND nota_id = ? "
+        "AND visto_em IS NULL",
+        (agora(), pessoa_id, motivo, nota_id),
+    )
+
+
 def _trecho(texto: str, limite: int = 240) -> str:
     texto = " ".join(texto.split())
     return texto if len(texto) <= limite else texto[:limite].rsplit(" ", 1)[0] + "…"
@@ -179,6 +200,8 @@ def _trecho(texto: str, limite: int = 240) -> str:
 
 def _ainda_e_meu(ator: Ator, x: sqlite3.Row) -> bool:
     """A frase "deixou com você" perde o sentido se o item já passou para outra pessoa."""
+    if x["motivo"] == "conferir":
+        return json.loads(x["campos_json"])["situacao"] == "recebido"
     campo, motivo = DESTINATARIO.get(x["tipo"], (None, ""))
     if x["motivo"] not in (motivo, "remarcado"):
         return True
@@ -187,29 +210,53 @@ def _ainda_e_meu(ator: Ator, x: sqlite3.Row) -> bool:
 
 def novos(con: sqlite3.Connection, ator: Ator, limite: int = 20) -> list[dict[str, Any]]:
     """Novidades ainda não vistas, só do que a pessoa ainda pode ver."""
-    clausula, params = clausula_visivel(ator)
+    return ler(con, ator, "a.visto_em IS NULL", {}, "a.ordem DESC", limite)[0]
+
+
+def ler(
+    con: sqlite3.Connection,
+    ator: Ator,
+    onde: str,
+    params: dict[str, Any],
+    ordem: str,
+    limite: int,
+) -> tuple[list[dict[str, Any]], int | None]:
+    """(avisos, até onde leu). O segundo só vem quando sobrou o que ler."""
+    clausula, p = clausula_visivel(ator)
     linhas = con.execute(
-        f"SELECT a.id, a.motivo, a.quando, a.por, n.id AS nota, n.tipo, n.titulo, n.campos_json, "
-        f"n.corpo_md "
+        f"SELECT a.id, a.motivo, a.quando, a.por, a.via, a.agente, a.ordem, n.id AS nota, n.tipo, "
+        f"n.titulo, n.campos_json, n.corpo_md "
         f"FROM aviso a JOIN nota n ON n.id = a.nota_id "
-        f"WHERE a.pessoa_id = :eu AND a.visto_em IS NULL AND {clausula} "
-        f"ORDER BY a.id DESC LIMIT :limite",
-        {**params, "limite": limite},
+        f"WHERE a.pessoa_id = :eu AND {onde} AND {clausula} "
+        f"ORDER BY {ordem} LIMIT :limite",
+        {**p, **params, "limite": limite + 1},
     ).fetchall()
+    parou = linhas[limite - 1]["ordem"] if len(linhas) > limite else None
     quem = pessoas.nomes(con)
-    linhas = [x for x in linhas if _ainda_e_meu(ator, x)]
-    return [
-        {
-            "aviso": x["id"],
-            "id": x["nota"],
-            "tipo": x["tipo"],
-            "titulo": x["titulo"],
-            "motivo": x["motivo"],
-            "frase": FRASES[x["motivo"]].format(quem=quem.get(x["por"], "Alguém").split()[0]),
-            "quando": x["quando"],
-            "campos": json.loads(x["campos_json"]),
-            # citação só faz sentido com o que foi dito
-            "trecho": _trecho(x["corpo_md"]) if x["motivo"] in COM_TRECHO else "",
-        }
-        for x in linhas
-    ]
+    itens = []
+    for x in linhas[:limite]:
+        if not _ainda_e_meu(ator, x):
+            continue
+        campos = json.loads(x["campos_json"])
+        # citação e resposta só fazem sentido com o que foi dito
+        trecho = x["corpo_md"] if x["motivo"] in COM_TRECHO else ""
+        if x["motivo"] in COM_RESPOSTA:
+            trecho = campos.get("resposta") or ""
+        itens.append(
+            {
+                "aviso": x["id"],
+                "ordem": x["ordem"],
+                "id": x["nota"],
+                "tipo": x["tipo"],
+                "titulo": x["titulo"],
+                "motivo": x["motivo"],
+                "frase": FRASES[x["motivo"]].format(quem=quem.get(x["por"], "Alguém").split()[0]),
+                "quando": x["quando"],
+                "quem": quem.get(x["por"], ""),
+                "por_onde": por_onde(x["via"], x["agente"]) if x["via"] else "",
+                "campos": campos,
+                "trecho": _trecho(trecho),
+                "link": campos.get("entrega") if x["motivo"] == "pedido_atendido" else None,
+            }
+        )
+    return itens, parou
