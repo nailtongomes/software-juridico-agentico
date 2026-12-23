@@ -193,4 +193,4 @@ async def test_um_pedido_e_a_peca_volta_na_conversa(esc: Escritorio):
             assert "falta `id`" in recusa and "`caso` não existe aqui" in recusa
             assert "Aceita: id, para" in recusa and "http" not in recusa
             with pytest.raises(ToolError, match="Arquivo é tipo documento"):
-                await bruno.call_tool("registrar", {"tipo": "contrato", "campos": {}})
+                await bruno.call_tool("registrar", {"tipo": "procuração", "campos": {}})

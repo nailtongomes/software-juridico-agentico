@@ -35,6 +35,7 @@ from pauta import (
     chegou,
     coleta,
     conexao,
+    contratos,
     convites,
     db,
     diario,
@@ -172,6 +173,7 @@ def renderizar_caixa(
     do_cliente = sum(map(len, d["noticias"].values()))
     esperando = (
         bool(do_cliente)
+        + bool(d["contratos"]["pendentes"])
         + len(agora)
         + sum(
             len(d[k])
@@ -196,6 +198,8 @@ def renderizar_caixa(
         base_arquivo="#" if demo else f"{base}/arquivo",
         dia_curto=_dia_curto,
         buscar=buscar,
+        contratos=contratos.dizer(d["contratos"]),
+        base_contratos="contratos.html" if demo else f"{base}/contratos",
         noticias=noticias.dizer(d["noticias"]),
         base_noticias="noticias.html" if demo else f"{base}/noticias",
         abas=abas,
@@ -494,6 +498,28 @@ def renderizar_noticias(
     )
 
 
+def renderizar_contratos(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("contratos.html").render(
+        d=contratos.ver(banco, ator),
+        escritorio=escritorio,
+        base=base,
+        abas=abas,
+        aba="caixa",
+        pode=pode_escrever(ator, "contrato"),
+        dia_curto=_dia_curto,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_cliente(
     pagina: dict[str, Any],
     escritorio: str,
@@ -552,6 +578,15 @@ def _erro_html(erro: ErroPauta) -> HTMLResponse:
         mensagem=erro.mensagem, proximo_passo=erro.proximo_passo or "", estatico="/estatico"
     )
     return HTMLResponse(html, status_code=erro.status_http)
+
+
+class AcaoNoContrato(BaseModel):
+    acao: Literal["assinado", "nova_data", "reajustei", "encerrar", "ligar"]
+    id: str = ""
+    data: str = ""
+    casos: list[str] = []
+    link: str = ""
+    motivo: str = ""
 
 
 class Noticia(BaseModel):
@@ -974,6 +1009,24 @@ def rotas_web(cfg: Config) -> APIRouter:
             return noticias.mandei(b, ator, corpo.id)
         campos = {"cliente": corpo.cliente, "texto": corpo.texto.strip()}
         return caderno.registrar(b, ator, "noticia", campos)
+
+    @r.get("/v/{token}/contratos", response_class=HTMLResponse)
+    def ver_contratos(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_contratos(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/contrato")
+    def contrato(request: Request, token: str, corpo: AcaoNoContrato) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        if corpo.acao == "ligar":
+            return contratos.ligar(banco(request), ator, corpo.casos, corpo.link, corpo.motivo)
+        return contratos.agir(banco(request), ator, corpo.id, corpo.acao, corpo.data)
 
     @r.get("/cliente/{token}", response_class=HTMLResponse)
     def ver_cliente(request: Request, token: str, recebido: str = "") -> HTMLResponse:

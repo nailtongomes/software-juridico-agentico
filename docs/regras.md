@@ -631,3 +631,26 @@ encerrados ou suspensos não entra na conta, e o painel diz quantos têm caso at
 **R-174 · A página do cliente é um link dele.** Mostra as notícias aprovadas e o que falta ele fazer, e recebe
 documento ou dúvida, que viram tarefa para quem cuida do cliente. Vale 120 dias e 20 envios, e cada notícia leva um
 link novo. O sócio ou quem gerou pode cortar. Quem tem o link lê a página: por isso nada de sigiloso ali.
+
+## Contratos de honorários e modelos
+
+**R-175 · Contrato é o de honorários, do escritório com o cliente.** Cada cliente tem um ou mais. O arquivo fica no
+Drive; o Pauta guarda o link, o que foi contratado, os honorários e se foi assinado. Contrato com fornecedor não entra.
+Revisar ou redigir contrato para o cliente é trabalho: tarefa e entrega, como um parecer. O mesmo link, ou o mesmo
+nome, não entra duas vezes para o mesmo cliente.
+
+**R-176 · O contrato diz o que cobre.** Um caso, vários casos, a carteira inteira do cliente ou o consultivo. Caso ativo
+que nenhum contrato cobre aparece como "sem contrato" para quem cuida dele. A pessoa cola o link ou diz por que não
+terá (dativo, pro bono). O aviso também vem na hora de cadastrar o caso. Caso sigiloso fica em contrato separado, que
+só a equipe do caso vê. Consultivo não cobre processo.
+
+**R-177 · Contrato pendente não some.** Sem assinatura, com o fim em até 30 dias ou com reajuste em até 15, aparece na
+caixa de quem cuida: o responsável do contrato, do caso ou do cliente, nesta ordem; sem ninguém, o sócio. O que é de
+outra pessoa aparece ao sócio com 7 dias sem assinatura ou depois da data. Casos todos encerrados, nada a cobrar.
+
+**R-178 · Dispensar ou encerrar contrato é decisão de gente.** A IA cadastrada como agente registra e organiza. Com a
+triagem liberada, ela vê os casos, os clientes e os contratos que não são sigilosos.
+
+**R-179 · Modelos são links.** Contrato de honorários, procuração e petição inicial são os três básicos: a tela e a
+montagem do escritório dizem qual falta. A IA com acesso ao Drive procura, mostra a lista e grava com o ok da pessoa.
+Não move arquivo nem muda compartilhamento. Pedido a um colega pode levar o link do arquivo, já compartilhado com ele.

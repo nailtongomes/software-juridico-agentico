@@ -16,6 +16,7 @@ from pauta import (
     arrumacao,
     conexao,
     contagem,
+    contratos,
     copia,
     db,
     diario,
@@ -142,8 +143,17 @@ def _atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         ),
         ("Publicação há mais de um dia sem destino", [_publicacao(n) for n in chegou]),
         ("Pedido sem resposta", grupo(pedidos, "para", "ate_quando")),
+        ("Contrato de honorários pendente", _contratos(con, ator)),
     ]
     return [{"titulo": t, "itens": i} for t, i in grupos if i]
+
+
+def _contratos(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
+    return [
+        {**{c: x[c] for c in ("id", "titulo", "quem", "quando")}, "caso": x["cliente"]}
+        | {"falta": x["frase"]}
+        for x in contratos.situacao(con, ator)["pendentes"]
+    ]
 
 
 def _publicacao(n: dict[str, Any]) -> dict[str, str]:

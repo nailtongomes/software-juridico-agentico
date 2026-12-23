@@ -6,7 +6,6 @@ foi aprovado e ninguém mandou aparecem para quem cuida do cliente: notícia par
 """
 
 import json
-import re
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
@@ -138,16 +137,8 @@ def recado(banco: Path, ator: Ator, nota_id: str, url_publica: str) -> dict[str,
     return {
         "link": url["url"],
         "recado": texto,
-        "whatsapp": f"https://wa.me/{_numero(c.get('telefone'))}?text={quote(texto)}",
+        "whatsapp": f"https://wa.me/{pessoas.whatsapp(c.get('telefone'))}?text={quote(texto)}",
     }
-
-
-def _numero(telefone: str | None) -> str:
-    """Número no formato do WhatsApp; na dúvida, vazio: a pessoa escolhe o contato."""
-    n = re.sub(r"\D", "", telefone or "").lstrip("0")
-    if len(n) in (10, 11):
-        return "55" + n
-    return n if len(n) in (12, 13) and n.startswith("55") else ""
 
 
 def link_do_cliente(banco: Path, ator: Ator, cliente: str, url_publica: str) -> dict[str, str]:

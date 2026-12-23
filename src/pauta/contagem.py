@@ -235,6 +235,13 @@ def feriados_de(con: sqlite3.Connection, processo: dict[str, Any] | None) -> lis
     return achados
 
 
+def somar_meses(d: date, meses: int) -> date:
+    """O mesmo dia, meses depois (ou antes); 31 vira o último dia do mês que não tem 31."""
+    ano, mes = divmod(d.year * 12 + d.month - 1 + meses, 12)
+    seguinte = date(ano + (mes == 11), (mes + 1) % 12 + 1, 1)
+    return date(ano, mes + 1, min(d.day, (seguinte - timedelta(days=1)).day))
+
+
 def _campos(con: sqlite3.Connection, nota_id: str | None) -> dict[str, Any]:
     linha = con.execute("SELECT campos_json FROM nota WHERE id = ?", (nota_id,)).fetchone()
     return json.loads(linha["campos_json"]) if linha else {}

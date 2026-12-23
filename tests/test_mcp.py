@@ -250,6 +250,8 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "parecida_com",
             "noticias",
             "enviada_em",
+            "casos",
+            "abrange",
         }
         assert citadas <= FERRAMENTAS
 

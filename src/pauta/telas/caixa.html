@@ -44,6 +44,12 @@
     <span class="ir">Ver as notícias ›</span>
   </a>
   {% endif %}
+  {% if contratos %}
+  <a class="item chamada" href="{{ base_contratos }}">
+    <b>Contratos de honorários</b><span>{{ contratos }}</span>
+    <span class="ir">Ver os contratos ›</span>
+  </a>
+  {% endif %}
   {% for a in d.alertas %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
   {% if d.diario_parado and buscar %}<a class="item chamada" href="{{ buscar }}"><b>Falta ler o diário</b><span class="ir">Buscar publicações ›</span></a>{% endif %}
 
@@ -67,6 +73,7 @@
       <h3>{{ p.titulo }}</h3>
       {% if p.detalhes %}<p>{{ p.detalhes }}</p>{% endif %}
       {% if p.caso %}<p class="meta">{{ p.caso }}</p>{% endif %}
+      {% if p.link %}<a class="botao menor" href="{{ p.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}
       {% if p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
       {% if pode %}
       <div class="escolhas">

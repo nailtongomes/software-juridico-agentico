@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "contrato",
+  "description": "Contrato de honorários do escritório com o cliente: do que trata, que casos cobre, onde está e se foi assinado (R-175). Cada cliente tem um ou mais. Revisar ou redigir contrato PARA o cliente é trabalho: tarefa ou `entregar`. Contrato com fornecedor não entra.",
+  "x-prefixo": "ctr",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "description": "o que o escritório foi contratado para fazer, ex.: Propor a ação trabalhista; Cuidar da carteira de processos"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "quem contratou; com `casos`, sai deles"
+    },
+    "abrange": {
+      "type": "string",
+      "enum": [
+        "casos",
+        "carteira",
+        "consultivo"
+      ],
+      "description": "casos: só os de `casos`; carteira: todos os casos do cliente; consultivo: pareceres e revisões, sem caso"
+    },
+    "casos": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "x-ref": "caso"
+      },
+      "description": "os casos que este contrato cobre: um ou vários"
+    },
+    "honorarios": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "como o cliente paga, em uma frase, ex.: R$ 3.000 de entrada e 20% do êxito"
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "o arquivo no Drive, OneDrive…"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "a_assinar",
+        "assinado",
+        "dispensado",
+        "encerrado"
+      ],
+      "default": "a_assinar",
+      "description": "dispensado: não terá contrato (dativo, pro bono, correspondência); diga por quê em `o_que`"
+    },
+    "assinado_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia da assinatura"
+    },
+    "fim": {
+      "type": "string",
+      "format": "date",
+      "description": "quando acaba, se tem prazo (mensalidade, carteira)"
+    },
+    "reajuste_em": {
+      "type": "string",
+      "format": "date",
+      "description": "próximo reajuste dos honorários, se houver"
+    },
+    "indice": {
+      "type": "string",
+      "description": "índice do reajuste, ex.: IPCA"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem cuida; vazio: o responsável pelo caso ou pelo cliente"
+    }
+  },
+  "required": [
+    "o_que"
+  ]
+}

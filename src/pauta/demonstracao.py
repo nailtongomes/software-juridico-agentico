@@ -314,6 +314,41 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
 
+    # ---- contratos de honorários e modelos: o arquivo fica no Drive, aqui só o link
+    drive = "https://example.com/drive/"
+    for titulo, categoria in (
+        ("Contrato de honorários", "modelo"),
+        ("Procuração", "modelo"),
+        ("Pasta de modelos", "pasta"),
+    ):
+        link = drive + pessoas.normalizar(titulo).replace(" ", "-")
+        reg(bruno, "conhecimento", {"titulo": titulo, "categoria": categoria, "link": link})
+    reg(
+        bruno,
+        "contrato",
+        {
+            "o_que": "Cuidar da carteira de processos",
+            "cliente": constr["id"],
+            "abrange": "carteira",
+            "honorarios": "R$ 4.500 por mês",
+            "link": drive + "honorarios-construtora",
+            "situacao": "assinado",
+            "reajuste_em": (h + timedelta(days=9)).isoformat(),
+            "indice": "IPCA",
+        },
+    )
+    reg(
+        bruno,
+        "contrato",
+        {
+            "o_que": "Propor a revisional do FIES",
+            "casos": [fies["id"]],
+            "responsavel": bruno.pessoa_id,
+            "honorarios": "R$ 1.500 de entrada e 20% do êxito",
+            "link": drive + "honorarios-joao",
+        },
+    )
+
     agenda_semana = [  # dias relativos a hoje (dias úteis)
         (bruno, -1, "15:00", "Atendimento — Pedro Henrique", "atendimento", "Sala 2", None),
         (ana, 0, "08:30", "Reunião de sócios", "reuniao", "Sala 1", None),

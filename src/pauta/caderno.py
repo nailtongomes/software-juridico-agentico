@@ -346,6 +346,8 @@ def _regras_do_tipo(
             )
     elif tipo.nome == "noticia":
         _regras_da_noticia(con, ator, campos, antigos)
+    elif tipo.nome == "contrato":
+        _regras_do_contrato(con, ator, campos, antigos)
     elif tipo.nome == "ausencia":
         dono = (antigos or campos).get("pessoa")
         if dono != ator.pessoa_id and ator.papel not in AGENDA_DE_OUTROS:
@@ -417,6 +419,77 @@ def _regras_da_noticia(
             raise Invalido("`enviada_em` é o dia em que foi mandada, não um dia futuro.")
 
 
+def _regras_do_contrato(
+    con: sqlite3.Connection,
+    ator: Ator,
+    campos: dict[str, Any],
+    antigos: dict[str, Any] | None,
+) -> None:
+    """Contrato de honorários: de um cliente só, dizendo que casos cobre (R-175, R-176)."""
+    casos = [nota_visivel(con, ator, c) for c in campos.get("casos", [])]
+    donos = {json.loads(x["campos_json"])["cliente"] for x in casos}
+    if len(donos | {campos.get("cliente") or next(iter(donos), None)}) > 1:
+        raise Invalido("Há casos de outro cliente.", "Um contrato para cada cliente.")
+    if donos:
+        campos["cliente"] = donos.pop()
+    if not campos.get("cliente"):
+        raise Invalido("De qual cliente é o contrato?", "Mande `cliente` ou `casos`.")
+    if casos:
+        campos.setdefault("abrange", "casos")
+    if "abrange" not in campos or (campos["abrange"] == "casos") != bool(casos):
+        raise Invalido(
+            "Diga o que o contrato cobre.",
+            "Os casos dele em `casos`, ou `abrange`: carteira (todos os casos do cliente) ou "
+            "consultivo.",
+            regra="R-176",
+        )
+    sigiloso = any(x["sigiloso"] for x in casos)
+    if sigiloso and len(casos) > 1:
+        raise Invalido("Caso sigiloso fica em contrato separado.", "Registre um só para ele.")
+    antes = antigos or {}
+    if (
+        ator.papel == "agente"
+        and campos["situacao"] != antes.get("situacao")
+        and campos["situacao"] in ("dispensado", "encerrado")
+    ):
+        raise SemPermissao("Dispensar ou encerrar contrato é decisão de gente.", regra="R-178")
+    if campos.get("assinado_em", "") > hoje().isoformat():
+        raise Invalido("`assinado_em` é o dia da assinatura, não um dia futuro.")
+    if antigos is None and not casos and ator.papel in ("socio", "advogado"):
+        cliente = json.loads(nota_visivel(con, ator, campos["cliente"])["campos_json"])
+        if not cliente.get("responsavel"):  # senão ninguém seria lembrado dele
+            campos.setdefault("responsavel", ator.pessoa_id)
+    if campos["situacao"] != "encerrado":
+        _recusar_contrato_repetido(con, ator, campos, antigos, sigiloso)
+
+
+def _recusar_contrato_repetido(
+    con: sqlite3.Connection,
+    ator: Ator,
+    campos: dict[str, Any],
+    antigos: dict[str, Any] | None,
+    sigiloso: bool,
+) -> None:
+    """A IA que lê a mesma pasta de novo não duplica (R-175)."""
+    if antigos is not None:
+        return
+    clausula, p = clausula_visivel(ator)
+    for x in con.execute(
+        f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE {clausula} "
+        "AND n.tipo = 'contrato' AND json_extract(n.campos_json, '$.situacao') != 'encerrado' "
+        "AND json_extract(n.campos_json, '$.cliente') = :cliente",
+        {**p, "cliente": campos["cliente"]},
+    ):
+        c = json.loads(x["campos_json"])
+        mesmo_link = campos.get("link") and c.get("link") == campos["link"] and not sigiloso
+        if mesmo_link or pessoas.normalizar(c["o_que"]) == pessoas.normalizar(campos["o_que"]):
+            raise Conflito(
+                f"Este contrato já está no Pauta: {x['titulo']} ({x['id']}).",
+                "Cobre mais um caso ou mudou algo? `atualizar`. É outro? Use outro nome e link.",
+                regra="R-175",
+            )
+
+
 # ---------------------------------------------------------------- escrita
 
 
@@ -483,8 +556,8 @@ def registrar_em(
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
-    if t.nome == "noticia" and visibilidade == "privado":
-        raise Invalido("Notícia privada ninguém aprova.", "Registre sem `visibilidade`.")
+    if t.nome in ("noticia", "contrato") and visibilidade == "privado":
+        raise Invalido("Privado, ninguém mais acompanha.", "Registre sem `visibilidade`.")
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})
 
@@ -516,6 +589,8 @@ def registrar_em(
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
     _recusar_ja_trazida(con, ator, t.nome, campos)
+    if t.nome == "contrato" and campos["situacao"] == "assinado" and not campos.get("link"):
+        da_conta = ["Falta o `link` do contrato assinado no Drive."]
     titulo_final = (titulo or "").strip() or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
