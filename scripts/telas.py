@@ -250,7 +250,9 @@ def main() -> int:
 
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        foto(p, "12-para-voce", "Meu painel do advogado: o que espera por ele, prazos e agenda", True)
+        foto(
+            p, "12-para-voce", "Meu painel do advogado: o que espera por ele, prazos e agenda", True
+        )
         with p.expect_download() as baixado:
             p.locator("a[download]").first.click()
         if baixado.value.path().read_bytes()[:2] != b"PK":  # um .docx é um zip
