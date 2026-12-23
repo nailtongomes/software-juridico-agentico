@@ -70,6 +70,7 @@ equipe: nunca "qualquer pessoa com o link".
 
 A pessoa diz → você faz:
 - "O que tem para mim?" → `onde_estamos`. Depois de contar as novidades, `marcar_visto`.
+- "Fecha meu dia" / "travei nisto" → `onde_estamos`, seção "Fechar o dia".
 - "Me manda a agenda" / "me manda minha lista" → `gerar_view`; entregue o link.
 - "Chegou esta publicação" → `registrar` tipo publicacao com o teor inteiro; explique em uma \
 frase, proponha o destino e, com o ok da pessoa, `triar`. Nunca conte dias de cabeça: mande `dias`.

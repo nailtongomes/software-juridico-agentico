@@ -57,6 +57,21 @@
       "type": "string",
       "x-ref": "cliente",
       "description": "cliente, quando não há caso (parecer, contrato, consulta)"
+    },
+    "travou": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "o que impede de andar, em uma frase; quem controla o caso é avisado. Voltou a andar: null"
+    },
+    "travou_em": {
+      "type": "string",
+      "format": "date",
+      "description": "desde quando está travado"
+    },
+    "adiada": {
+      "type": "integer",
+      "description": "quantas vezes ficou para depois no próprio dia"
     }
   },
   "required": [
@@ -67,6 +82,18 @@
       "inicial": null,
       "ferramenta": "passar",
       "regra": "R-88"
+    },
+    "travou_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar com `travou`",
+      "regra": "R-182"
+    },
+    "adiada": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar a data",
+      "regra": "R-181"
     }
   }
 }

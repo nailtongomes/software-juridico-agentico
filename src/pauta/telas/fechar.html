@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Fechar o dia · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Fechar o dia</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  {% if not d.itens %}
+  <p class="resumo">Tudo respondido por hoje.</p>
+  <p><a class="botao" href="{{ abas.caixa }}">Voltar para o começo</a></p>
+  {% else %}
+  <p class="resumo">{{ 'Falta uma resposta.' if d.itens|length == 1 else 'Faltam ' ~ d.itens|length ~ ' respostas.' }}</p>
+  <p class="meta">É o que era para hoje e ainda está aberto.</p>
+  {% for x in d.itens %}
+  <article class="item" data-id="{{ x.id }}">
+    <div class="linha"><span>{{ 'Prazo' if x.tipo == 'prazo' else 'Tarefa' }}{% if x.de %} de {{ x.de.split()[0] }}, que você cobre{% endif %}</span><span class="quando {{ 'atrasado' if x.urgente }}">{{ x.quando }}</span></div>
+    <h3>{{ x.titulo }}</h3>
+    {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
+    {% if x.travou %}<p>Estava travado: “{{ x.travou }}”</p>{% endif %}
+    {% if pode %}
+    <div class="escolhas">
+      {% if x.tipo == 'tarefa' %}<button class="botao forte" data-acao="feito">Já fiz</button>
+      {% else %}<a class="botao forte" href="{{ base_trabalho }}/{{ x.id }}">Protocolei: enviar o comprovante</a>{% endif %}
+      {% if x.pode_adiar %}<button class="botao" data-acao="amanha">Fica para {{ seguinte }}</button>{% endif %}
+      <button class="botao" data-acao="abrir">{{ 'Continua travado' if x.travou else 'Travou' }}</button>
+    </div>
+    <form hidden>
+      <label>O que está travando?<textarea name="motivo" rows="3" maxlength="500" placeholder="Ex.: o cliente ainda não mandou os boletos">{{ x.travou or '' }}</textarea></label>
+      <p class="meta">Quem controla o caso vai ver, para ajudar a destravar.</p>
+      <div class="escolhas">
+        <button class="botao forte" type="submit">Pedir ajuda</button>
+        <button class="botao" type="button" data-acao="voltar">Voltar</button>
+      </div>
+    </form>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/fechar.js"></script>
+{% endblock %}

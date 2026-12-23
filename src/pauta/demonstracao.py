@@ -440,6 +440,17 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     )
     reg(
         carla,
+        "tarefa",
+        {
+            "o_que": "Juntar os recibos de aluguel",
+            "quem": carla.pessoa_id,
+            "ate_quando": dia,
+            "caso": trab["id"],
+            "travou": "O cliente ainda não mandou os recibos",
+        },
+    )
+    reg(
+        carla,
         "pedido",
         {
             "o_que": "Revisar a minuta das horas extras",

@@ -365,3 +365,10 @@ saberia. O preço é que só vê quem abre a caixa ou fala com a IA; por isso o 
 **D-88 · O Pauta não entra no Drive.** Quem procura arquivos é a IA da pessoa, com o acesso que ela já tem. O Pauta não
 pede senha nem autorização do Google e não sabe se o link abre para o colega: a IA confere antes de mandar. Cobrança e
 cálculo de honorários ficam fora; o campo é uma frase.
+
+**D-89 · Escalar é calcular, não disparar.** O que subiu sai das datas na hora da leitura. Não há fila nem robô que, parado,
+esconderia o problema. O lembrete é só um empurrão: se o canal cair, a caixa e o painel mostram o mesmo.
+
+**D-90 · Sem ferramenta nova no MCP.** `onde_estamos` já traz a seção "Fechar o dia" com o que perguntar e como gravar, e
+só quando há o que fechar. A IA que sabe agendar conversas pode rodar às 8h e às 18h; as outras contam com o
+lembrete e com a tela.

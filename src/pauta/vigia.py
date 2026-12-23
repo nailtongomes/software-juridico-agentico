@@ -14,21 +14,25 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from pauta import copia, db, diario
+from pauta import avisos, conexao, contagem, copia, db, diario, fechamento, pessoas
+from pauta.acesso import Ator
 from pauta.erros import Invalido
-from pauta.relogio import agora, local
+from pauta.relogio import agora, hoje, local
 
 DAS = 9  # antes disso, o computador do escritório ainda pode estar por ligar
 ATE = 20
 DE_NOVO = timedelta(hours=1)
 CANAL = "_canal"
+TARDE = 13  # hora em que prazo do dia sem comprovante vira aviso: ainda dá tempo de agir
 FRASES = {
+    "prazo": "Há prazo que vence hoje, ou já venceu, sem comprovante de protocolo. Abra o Pauta.",
     "diario": "As publicações não foram lidas. Abra o Pauta e toque em “Buscar publicações”.",
     "copia": "A cópia de segurança não foi feita. Avise quem cuida do servidor.",
     "copia_fora": "As cópias de segurança estão só no servidor. Avise quem cuida dele.",
     "protocolo": "Há um protocolo eletrônico sem confirmação. Abra o Pauta e confira no tribunal.",
 }
 RESOLVIDO = {
+    "prazo": "Nenhum prazo de hoje está sem comprovante.",
     "diario": "As publicações voltaram a ser lidas.",
     "copia": "A cópia de segurança voltou a ser feita.",
     "copia_fora": "As cópias de segurança voltaram a sair do servidor.",
@@ -36,7 +40,39 @@ RESOLVIDO = {
 }
 
 
-def problemas(con: sqlite3.Connection) -> list[str]:
+LEMBRETES = {  # chave: a frase. Saem só se houver o que responder (R-183)
+    "_abrir": "Bom dia! Pergunte à sua IA o que tem para hoje, ou abra o Pauta.",
+    "_fechar": "Hora de fechar o dia: há itens de hoje sem resposta. Leva um minuto, com a sua IA "
+    "ou no Pauta.",
+}
+
+
+def ler_lembretes(texto: str) -> dict[str, tuple[int, int]]:
+    """'08:00,18:00' → a hora de abrir e a de fechar o dia."""
+    if texto.strip().lower() in ("", "nenhum"):
+        return {}
+    try:
+        horas = [datetime.strptime(h.strip(), "%H:%M") for h in texto.split(",")]
+        abrir, fechar = horas
+    except ValueError:
+        raise Invalido("PAUTA_LEMBRETES deve ter duas horas: 08:00,18:00, ou nenhum.") from None
+    return {"_abrir": (abrir.hour, abrir.minute), "_fechar": (fechar.hour, fechar.minute)}
+
+
+def _da_equipe(con: sqlite3.Connection) -> list[Ator]:
+    todos = (avisos.como_ator(con, p["id"]) for p in pessoas.listar(con))
+    return [a for a in todos if a and a.papel != "agente"]
+
+
+def _prazo_descoberto(con: sqlite3.Connection, momento: datetime) -> bool:
+    """Só diz se há: nem quantos nem de quem."""
+    dia = hoje().isoformat()
+    ate = dia if momento.hour >= TARDE else (hoje() - timedelta(days=1)).isoformat()
+    onde = f"n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} AND {conexao.campo('data_fatal')} <= :ate"
+    return any(conexao.notas(con, a, onde, {"ate": ate}, limite=1) for a in _da_equipe(con))
+
+
+def problemas(con: sqlite3.Connection, momento: datetime) -> list[str]:
     parado = (datetime.fromisoformat(agora()) - DE_NOVO).isoformat(timespec="seconds")
     protocolo = con.execute(
         "SELECT 1 FROM protocolo WHERE situacao = 'conferir' "
@@ -44,6 +80,7 @@ def problemas(con: sqlite3.Connection) -> list[str]:
         (parado,),
     ).fetchone()
     ha = {
+        "prazo": _prazo_descoberto(con, momento),
         "diario": diario.alertas(con),
         "copia": copia.alertas(con),
         "copia_fora": copia.alerta_fora(con),
@@ -98,19 +135,47 @@ class Vigia:
         escritorio: str,
         dizer: Callable[[str], None] = print,
         transporte: httpx.BaseTransport | None = None,
+        lembretes: str = "nenhum",
     ) -> None:
+        self.lembretes, self.lembrar_apos = ler_lembretes(lembretes), None
         self.banco, self.url, self.dizer = banco, conferir_url(url), dizer
         self.escritorio, self.transporte = escritorio, transporte
         self.apos: datetime | None = None
 
+    def _lembrar(self, momento: datetime) -> None:
+        """Abrir e fechar o dia, uma vez cada, em dia útil e só se houver o que responder."""
+        minuto = momento.hour * 60 + momento.minute
+        chaves = [c for c, (h, m) in self.lembretes.items() if 0 <= minuto - h * 60 - m < 60]
+        if not chaves or (self.lembrar_apos and momento < self.lembrar_apos):
+            return
+        chave, dia = chaves[0], hoje()
+        with db.leitura(self.banco) as con:
+            x = con.execute("SELECT * FROM aviso_fora WHERE chave = ?", (chave,)).fetchone()
+            if x and local(x["avisado_em"])[:10] == dia.isoformat():
+                return
+            if contagem.nao_util(dia, contagem.feriados_de(con, None)):
+                return
+            if not any(fechamento.para_fechar(con, a)["itens"] for a in _da_equipe(con)):
+                return
+        texto = f"Pauta, {self.escritorio}: {LEMBRETES[chave]}"
+        erro = enviar(self.url, texto, self.transporte)
+        with db.transacao(self.banco) as con:
+            _marcar(con, CANAL if erro else chave, erro or None)
+            if not erro:
+                con.execute("DELETE FROM aviso_fora WHERE chave = ?", (CANAL,))
+        self.lembrar_apos = momento + timedelta(minutes=10) if erro else None
+        self.dizer(f"lembrete: {erro or chave.strip('_')}")
+
     def passo(self, momento: datetime) -> None:
+        self._lembrar(momento)
         if not DAS <= momento.hour < ATE or (self.apos and momento < self.apos):
             return
         with db.leitura(self.banco) as con:
-            ha = problemas(con)
+            ha = problemas(con, momento)
             avisados = {
                 x["chave"]: local(x["avisado_em"])[:10]
-                for x in con.execute("SELECT * FROM aviso_fora WHERE chave != ?", (CANAL,))
+                for x in con.execute("SELECT * FROM aviso_fora")
+                if x["chave"] in FRASES
             }
         dia = local(agora())[:10]
         novos = [c for c in ha if avisados.get(c) != dia]

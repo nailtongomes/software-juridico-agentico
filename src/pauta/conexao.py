@@ -23,6 +23,7 @@ from pauta import (
     db,
     diario,
     escritorio,
+    fechamento,
     ias,
     noticias,
     pessoas,
@@ -186,6 +187,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         alertas, cobrindo = _ausencias(con, ator, quem)
         para_clientes = noticias.do_ator(con, ator)
         meus_contratos = contratos.do_ator(con, ator)
+        alertas = fechamento.alertas(con, ator) + alertas
+        fechar = fechamento.para_fechar(con, ator)
         if ator.papel == "socio":
             alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
             alertas += scripts.alertas(con, ator)
@@ -234,6 +237,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "para_conferir": conferir,
         "noticias": para_clientes,
         "contratos": meus_contratos,
+        "fechar": fechar,
         "meus_prazos": meus_prazos,
         "minhas_tarefas": minhas_tarefas,
         "novidades": novidades,

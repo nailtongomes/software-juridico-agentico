@@ -193,6 +193,8 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
             frases.append("minuta pronta, falta protocolar")
     elif campos.get("minuta"):
         frases.append("minuta sendo escrita")
+    if campos.get("travou"):
+        frases.append(f"travou: {campos['travou']}")
     return {"passo": "; ".join(frases), "esperando": esperando}
 
 

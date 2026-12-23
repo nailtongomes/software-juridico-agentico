@@ -41,6 +41,7 @@ from pauta import (
     diario,
     documentos,
     escritorio,
+    fechamento,
     ias,
     importacao,
     markdown,
@@ -200,6 +201,7 @@ def renderizar_caixa(
         buscar=buscar,
         contratos=contratos.dizer(d["contratos"]),
         base_contratos="contratos.html" if demo else f"{base}/contratos",
+        base_fechar="fechar.html" if demo else f"{base}/fechar",
         noticias=noticias.dizer(d["noticias"]),
         base_noticias="noticias.html" if demo else f"{base}/noticias",
         abas=abas,
@@ -498,6 +500,30 @@ def renderizar_noticias(
     )
 
 
+def renderizar_fechar(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    d = fechamento.ver(banco, ator)
+    return telas.get_template("fechar.html").render(
+        d=d,
+        seguinte=dizer_dia(d["seguinte"]),
+        escritorio=escritorio,
+        base=base,
+        base_trabalho="trabalho" if demo else f"{base}/trabalho",
+        abas=abas,
+        aba="caixa",
+        pode=ator.escopo == "total",
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_contratos(
     banco: Path,
     ator: Ator,
@@ -578,6 +604,12 @@ def _erro_html(erro: ErroPauta) -> HTMLResponse:
         mensagem=erro.mensagem, proximo_passo=erro.proximo_passo or "", estatico="/estatico"
     )
     return HTMLResponse(html, status_code=erro.status_http)
+
+
+class RespostaDoDia(BaseModel):
+    id: str
+    resposta: Literal["feito", "amanha", "travou"]
+    motivo: str = ""
 
 
 class AcaoNoContrato(BaseModel):
@@ -1009,6 +1041,22 @@ def rotas_web(cfg: Config) -> APIRouter:
             return noticias.mandei(b, ator, corpo.id)
         campos = {"cliente": corpo.cliente, "texto": corpo.texto.strip()}
         return caderno.registrar(b, ator, "noticia", campos)
+
+    @r.get("/v/{token}/fechar", response_class=HTMLResponse)
+    def ver_fechar(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_fechar(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+            )
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/fechar")
+    def fechar(request: Request, token: str, corpo: RespostaDoDia) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return fechamento.responder(banco(request), ator, corpo.id, corpo.resposta, corpo.motivo)
 
     @r.get("/v/{token}/contratos", response_class=HTMLResponse)
     def ver_contratos(request: Request, token: str) -> HTMLResponse:

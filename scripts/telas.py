@@ -21,7 +21,7 @@ import sys
 import tempfile
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 DIA_FIXO = "2026-03-10"  # uma terça: as fotos só mudam quando a tela muda
@@ -630,6 +630,22 @@ def main() -> int:
             p.get_by_role("button", name="Guardar o link").first.click()
         ctx.close()
 
+        # fechar o dia: uma resposta por item, e o que travou pede ajuda
+        for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):
+            campos = {"o_que": o_que, "quem": bruno.pessoa_id, "caso": fies}
+            campos["ate_quando"] = (date.fromisoformat(DIA_FIXO) - timedelta(days=dias)).isoformat()
+            caderno.registrar(cfg.banco, ana, "tarefa", campos)
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa)
+        p.get_by_role("link", name="Fechar o dia").click()
+        p.get_by_role("button", name="Travou").first.wait_for()
+        foto(p, "43-fechar-o-dia", "Fechar o dia: já fiz, fica para depois ou travou", True)
+        p.get_by_role("button", name="Travou").first.click()
+        p.get_by_label("O que está travando?").first.fill("Falta o contato do perito")
+        with p.expect_navigation():
+            p.get_by_role("button", name="Pedir ajuda").first.click()
+        ctx.close()
+
         conversa = tmp / "conversa.html"
         conversa.write_text(
             pagina_conversa(
@@ -811,6 +827,12 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    (site / "demo" / "fechar.html").write_text(
+        web.renderizar_fechar(
+            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "contratos.html").write_text(
         web.renderizar_contratos(
             demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
@@ -884,6 +906,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>
+<a href="demo/fechar.html">Fechar o dia</a>
 <a href="demo/contratos.html">Contratos e modelos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
