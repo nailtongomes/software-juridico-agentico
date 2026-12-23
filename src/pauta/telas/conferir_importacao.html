@@ -28,9 +28,9 @@
   <p class="resumo">{{ r.entram }} de {{ linhas(r.linhas) }} {{ 'entram' if espera else 'entraram' }}.</p>
   <ul class="lista-simples numeros">
     {% for tipo, n in r.tipos.items() %}
-    <li><b>{{ plural[tipo][1].split()[0]|capitalize }}</b><small>{{ n.novos }} {{ plural[tipo][n.novos != 1].split()[1] }}{% if n.mudam %} · {{ n.mudam }} com dado atualizado{% endif %}{% if n.iguais %} · {{ n.iguais }} já {{ 'estava igual' if n.iguais == 1 else 'estavam iguais' }}{% endif %}</small></li>
+    <li><b>{{ plural[tipo][1].rsplit(' ', 1)[0]|capitalize }}</b><small>{{ n.novos }} {{ plural[tipo][n.novos != 1].rsplit(' ', 1)[1] }}{% if n.mudam %} · {{ n.mudam }} com dado atualizado{% endif %}{% if n.iguais %} · {{ n.iguais }} já {{ 'estava igual' if n.iguais == 1 else 'estavam iguais' }}{% endif %}</small></li>
     {% endfor %}
-    {% if r.repetidas %}<li><b>Repetidas no arquivo</b><small>{{ linhas(r.repetidas) }}, sem efeito</small></li>{% endif %}
+    {% if r.repetidas %}<li><b>{{ 'Repetidas na lista' if d.da_lista else 'Repetidas no arquivo' }}</b><small>{{ linhas(r.repetidas) }}, sem efeito{% if r.linhas_repetidas %}: {{ r.linhas_repetidas|join(', ') }}{{ '…' if r.repetidas > r.linhas_repetidas|length }}{% endif %}</small></li>{% endif %}
     {% if r.fora %}<li><b>Ficam de fora</b><small>{{ linhas(r.fora) }}, com o motivo abaixo</small></li>{% endif %}
   </ul>
   {% endif %}
@@ -46,10 +46,27 @@
   </section>
   {% endif %}
 
+  {% if r and r.sem_cliente and espera %}
+  <section class="item">
+    <h3>De quem {{ 'é este processo' if r.total_sem_cliente == 1 else 'são estes processos' }}?</h3>
+    <p>Sem o nome do cliente, {{ 'ele fica' if r.total_sem_cliente == 1 else 'eles ficam' }} de fora.</p>
+    {% if r.total_sem_cliente > 1 %}<form data-ajuste="cliente">
+      <label>São todos do mesmo cliente?<input type="text" name="cliente" maxlength="200" placeholder="Nome do cliente"></label>
+      <button class="botao" type="submit">São todos dele</button>
+    </form>{% endif %}
+    <form data-ajuste="clientes">
+      {% for x in r.sem_cliente %}<label>{{ x.numero }}{% if x.partes %} <small>Partes: {{ x.partes|join('; ') }}</small>{% endif %}<input type="text" name="{{ x.numero }}" maxlength="200" list="partes-{{ loop.index }}" placeholder="Nome do cliente"></label>
+      {% if x.partes %}<datalist id="partes-{{ loop.index }}">{% for p in x.partes %}<option value="{{ p }}"></option>{% endfor %}</datalist>{% endif %}{% endfor %}
+      {% if r.total_sem_cliente > r.sem_cliente|length %}<p class="meta">E mais {{ r.total_sem_cliente - r.sem_cliente|length }}: aparecem depois destes.</p>{% endif %}
+      <button class="botao forte" type="submit">Conferir de novo</button>
+    </form>
+  </section>
+  {% endif %}
+
   {% if r and r.motivos %}
   <h2>{{ 'Ficam' if espera else 'Ficaram' }} de fora</h2>
   <ul class="lista-simples">
-    {% for m in r.motivos %}<li><b>{{ m.motivo }}</b><small>{{ linhas(m.quantas) }} da planilha: {{ m.linhas|join(', ') }}{{ '…' if m.quantas > m.linhas|length }}</small>{% if m.como %}<small>{{ m.como }}</small>{% endif %}</li>{% endfor %}
+    {% for m in r.motivos %}<li><b>{{ m.motivo }}</b><small>{{ linhas(m.quantas) }} {{ 'da lista' if d.da_lista else 'da planilha' }}: {{ m.linhas|join(', ') }}{{ '…' if m.quantas > m.linhas|length }}</small>{% if m.quais %}<small>{{ m.quais|join(' · ') }}</small>{% endif %}{% if m.como %}<small>{{ m.como }}</small>{% endif %}</li>{% endfor %}
   </ul>
   {% endif %}
 
@@ -76,9 +93,10 @@
   <section class="item">
     <h3>Padrões</h3>
     <form data-ajuste="padroes">
-      <label>O arquivo tem<select name="assunto">{% for a in d.assuntos %}<option{{ ' selected' if a == d.assunto }}>{{ a }}</option>{% endfor %}</select></label>
+      <label>O arquivo tem<select name="assunto">{% for a, nome in d.assuntos.items() %}<option value="{{ a }}"{{ ' selected' if a == d.assunto }}>{{ nome }}</option>{% endfor %}</select></label>
       {% if d.assunto in ('processos', 'prazos') %}<label>Quem controla os prazos dos casos novos?<select name="controlador">{{ equipe(d.ajustes.controlador, 'Escolha') }}</select></label>{% endif %}
-      {% if d.assunto != 'clientes' %}<label>Quem fica com o que veio sem responsável?<select name="responsavel">{{ equipe(d.ajustes.responsavel, 'Ninguém: deixar de fora') }}</select></label>{% endif %}
+      {% if d.assunto != 'clientes' %}<label>Quem fica com o que veio sem responsável?<select name="responsavel">{{ equipe(d.ajustes.responsavel, 'Ninguém por enquanto' if d.assunto == 'leads' else 'Ninguém: deixar de fora') }}</select></label>{% endif %}
+      {% if d.tem_contrato %}<label>Os contratos de honorários já estão assinados?<select name="contratos_assinados"><option value="nao">Ainda não sei: entram como “a assinar”</option><option value="sim"{{ ' selected' if d.ajustes.contratos_assinados }}>Sim, todos</option></select></label>{% endif %}
       <button class="botao" type="submit">Conferir de novo</button>
     </form>
   </section>

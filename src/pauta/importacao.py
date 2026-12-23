@@ -16,7 +16,18 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, catalogo, chegou, colunas, contagem, db, pessoas, planilha
+from pauta import (
+    achados,
+    caderno,
+    catalogo,
+    chegou,
+    colunas,
+    contagem,
+    db,
+    leads,
+    pessoas,
+    planilha,
+)
 from pauta.acesso import Ator, clausula_visivel
 from pauta.colunas import DESTINOS, EXIGE, GUARDAR, IGNORAR, PRINCIPAL, Fora, digitos
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -27,9 +38,22 @@ from pauta.relogio import agora, hoje
 MAX_EXEMPLOS = 8
 MAX_DIFERENCAS = 40
 # a importação nunca troca o responsável nem muda a nota de lugar: isso é decisão, não dado
-SO_COMPARA = ("responsavel", "controlador", "quem", "dono", "caso", "processo", "cliente")
+SO_COMPARA = (
+    "responsavel",
+    "controlador",
+    "participantes",
+    "quem",
+    "dono",
+    "caso",
+    "processo",
+    "cliente",
+)
 ENCERRADO = ("cumprido", "dispensado", "perdido", "feito")
 TRANSCRITO = "transcrito-pela-ia.csv"
+LISTA = "lista-colada.txt"
+MAX_LISTA = 2_000  # processos de uma vez
+MAX_PERGUNTAS = 40
+SEM_CLIENTE = "Falta dizer de quem é o processo"
 MAX_TRANSCRITO = 60_000  # letras: além disso, a IA erra mais do que ajuda
 SEM_NUMERO = "Linha sem o número do processo"
 COMO_SEM_NUMERO = (
@@ -76,6 +100,9 @@ class _Carga:
         self.amostra: list[str] = []
         self.entraram: list[int] = []
         self.repetidas: list[int] = []
+        self.perguntados: set[tuple[str, str]] = set()
+        self.sem_cliente: dict[str, str] = {}  # número do processo → as partes, se o diário disse
+        self.partes: dict[str, str] = {}
         self.casos_novos: dict[str, set[str]] = {}
         self.vistos_fechados: set[str] = set()
         self._quem: dict[str, str | None] = {}
@@ -90,15 +117,21 @@ class _Carga:
         self.por_numero: dict[str, str] = {}
         self.por_chave: dict[tuple, str] = {}
         self.titulos: set[str] = set()
+        self.por_contrato: dict[str, list[str]] = {}
         for x in self.con.execute(
             f"SELECT n.id, n.tipo, n.titulo, n.caso_id, n.campos_json FROM nota n WHERE {clausula} "
-            "AND n.tipo IN ('cliente', 'caso', 'processo', 'prazo', 'tarefa', 'compromisso')",
+            "AND n.tipo IN ('cliente', 'caso', 'processo', 'prazo', 'tarefa', 'compromisso', "
+            "'lead', 'contrato')",
             p,
         ):
             self._lembrar(
                 x["id"], x["tipo"], x["titulo"], x["caso_id"], json.loads(x["campos_json"])
             )
         self.ja_existiam = set(self.notas)
+        self.partes = {
+            digitos(x["numero"]): x["partes"] or ""
+            for x in self.con.execute("SELECT numero, partes FROM processo_achado")
+        }
         self.veio: dict[str, dict[str, Any]] = {}
         self.por_codigo: dict[tuple[str, str], str] = {}
         for x in self.con.execute(
@@ -121,6 +154,11 @@ class _Carga:
             self.titulos.add(normalizar(titulo))
         elif tipo == "processo":
             self.por_numero[self._numero(c["numero"])] = i
+        elif tipo == "contrato":
+            if c.get("link") and i not in self.por_contrato.setdefault(c["link"], []):
+                self.por_contrato[c["link"]].append(i)
+        elif tipo == "lead":
+            pass  # quem se repete se acha por nome e contato: `_achar_lead`
         else:
             self.por_chave[self._chave(tipo, c)] = i
 
@@ -159,7 +197,7 @@ class _Carga:
                 nota_id = fazer(v, resto)
             except (Fora, ErroPauta) as erro:
                 self.con.execute("ROLLBACK TO linha")
-                self._ficou_de_fora(numero, erro)
+                self._ficou_de_fora(numero, erro, valores)
             else:
                 for f in self._na_linha:
                     f()
@@ -173,11 +211,19 @@ class _Carga:
         self._encerrar_casos()
         return self._resultado()
 
-    def _ficou_de_fora(self, numero: int, erro: Fora | ErroPauta) -> None:
+    def _ficou_de_fora(self, numero: int, erro: Fora | ErroPauta, valores: list[str]) -> None:
         motivo = erro.motivo if isinstance(erro, Fora) else erro.mensagem
         como = erro.como if isinstance(erro, Fora) else erro.proximo_passo
+        if self.imp["arquivo"] == LISTA:  # o mesmo número duas vezes é uma pergunta só
+            chave = (motivo, self._numero(valores[0]))
+            if chave in self.perguntados:
+                self.repetidas.append(numero)
+                return
+            self.perguntados.add(chave)
         x = self.fora.setdefault(motivo, {"motivo": motivo, "como": como, "linhas": []})
         x["linhas"].append(numero)
+        if self.imp["arquivo"] == LISTA:  # na lista colada não há linha numerada para achar
+            x.setdefault("quais", []).append(valores[0][:40])
 
     def _depois(self, f: Callable[..., None], *args: Any) -> None:
         """Só vale se a linha inteira entrar."""
@@ -189,6 +235,7 @@ class _Carga:
     # ---- limpeza
 
     def _limpar(self, valores: list[str]) -> tuple[dict[str, dict[str, Any]], list[str]]:
+        self.na_mao = dict(zip(self.colunas, valores, strict=True))
         v: dict[str, dict[str, Any]] = {}
         resto = []
         for coluna, bruto in zip(self.colunas, valores, strict=True):
@@ -199,6 +246,13 @@ class _Carga:
                 resto.append(f"- {coluna}: {bruto}")
                 continue
             tipo, campo = destino.split(".")
+            if destino == "caso.codigo" and (link := colunas.endereco(bruto)):
+                v.setdefault("caso", {}).setdefault("pasta", link)  # "pasta" que é o Drive
+                continue
+            if destino in colunas.DE_LINK and not colunas.endereco(bruto):
+                self._alertar(f"“{coluna}” sem endereço de internet: ficou como observação")
+                resto.append(f"- {coluna}: {bruto}")
+                continue
             limpo = self._valor(coluna, tipo, campo, bruto)
             if limpo is None:
                 resto.append(f"- {coluna}: {bruto}")  # não entendi, mas não some
@@ -207,6 +261,19 @@ class _Carga:
         return v, resto
 
     def _valor(self, coluna: str, tipo: str, campo: str, bruto: str) -> Any:
+        if f"{tipo}.{campo}" in colunas.DE_LINK:
+            return colunas.endereco(bruto)
+        if campo == "participantes":
+            return self._varias_pessoas(bruto)
+        if tipo == "lead" and campo == "canal":
+            return colunas.canal(bruto)
+        if tipo == "lead" and campo == "etapa":
+            etapa = colunas.etapa(bruto)
+            if not etapa:
+                self._alertar(f"Etapa “{bruto[:40]}” não reconhecida: entrou como novo")
+            return etapa
+        if campo == "numero" and self.imp["arquivo"] == LISTA:
+            return self._numero_da_lista(bruto)
         if campo == "numero":
             numero, confere = colunas.numero_do_processo(bruto)
             if not confere and self.imp["arquivo"] == TRANSCRITO:
@@ -265,15 +332,115 @@ class _Carga:
             )
         return self._quem[chave]
 
+    def _numero_da_lista(self, bruto: str) -> str:
+        if not colunas.CNJ.search(bruto):
+            raise Fora(
+                "Não parece número de processo",
+                "O número do CNJ tem 20 dígitos, como 0801234-56.2025.8.20.0001. Confira e cole "
+                "de novo.",
+            )
+        numero, confere = colunas.numero_do_processo(bruto)
+        if not confere:
+            raise Fora(
+                "Número de processo errado",
+                "O dígito verificador não bate: algum número foi trocado. Confira no processo e "
+                "cole de novo.",
+            )
+        return numero
+
+    def _varias_pessoas(self, bruto: str) -> list[str] | None:
+        """Quem acompanha. Um nome que não reconheço não derruba a linha: fica anotado."""
+        achadas = []
+        for nome in filter(None, (x.strip() for x in re.split(r"[;,/\n]", bruto))):
+            try:
+                achadas.append(pessoas.resolver(self.con, nome))
+            except ErroPauta:
+                self._alertar("Quem acompanha não está na equipe: ficou como observação")
+                return None
+        return list(dict.fromkeys(achadas))
+
     # ---- cada tipo
 
     def _cliente(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
-        return self._gravar_principal("cliente", *self._achar_cliente(v), resto)
+        i = self._gravar_principal("cliente", *self._achar_cliente(v), resto)
+        if i:
+            self._contrato(v, i)
+        return i
+
+    def _lead(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
+        c = dict(v.get("lead", {}))
+        if not c.get("nome"):
+            raise Fora("Linha sem o nome")
+        contato = ", ".join(x for x in (c.pop("contato", None), c.pop("email", None)) if x)
+        if contato:
+            c["contato"] = contato
+        if canal := c.get("canal"):
+            coluna = next((k for k, d in self.mapa.items() if d == "lead.canal"), "")
+            dito = self.na_mao.get(coluna, "")
+            if canal in ("outro", "indicacao") and dito:  # quem indicou é o que interessa
+                resto.append(f"- {coluna}: {dito}")
+        c["responsavel"] = c.get("responsavel") or self.ajustes.get("responsavel")
+        if not c["responsavel"]:
+            self._alertar("Sem responsável: só sócios, controladoria e secretaria vão ver")
+        achado = self._por_codigo("lead", c) or self._achar_lead(c)
+        if not achado and self.por_nome.get(normalizar(c["nome"])):
+            self._alertar("Já há cliente com este nome: confira se é a mesma pessoa")
+        c.setdefault("etapa", None if achado else "novo")
+        c = {k: x for k, x in c.items() if x is not None}
+        return self._gravar_principal("lead", achado, c, resto)
+
+    def _achar_lead(self, c: dict[str, Any]) -> str | None:
+        """O mesmo nome, com um contato em comum ou sem contato para comparar."""
+
+        def contatos(texto: str | None) -> set[str]:
+            return {*leads.emails(texto), digitos(leads.telefone(texto))[-8:]} - {""}
+
+        meus = contatos(c.get("contato"))
+        for n in self.notas.values():
+            if n["tipo"] == "lead" and _igual("nome", n["campos"]["nome"], c["nome"]):
+                dele = contatos(n["campos"].get("contato"))
+                if not meus or not dele or meus & dele:
+                    return n["id"]
+        return None
+
+    def _contrato(self, v: dict, cliente: str, caso: str | None = None) -> None:
+        """O link do contrato de honorários vira contrato do cliente, cobrindo o caso (R-214)."""
+        link = v.get("contrato", {}).get("link")
+        if not link:
+            return
+        sigiloso = bool(caso and self.notas[caso]["campos"].get("sigiloso"))
+        for i in self.por_contrato.get(link, []):
+            c = self.notas[i]["campos"]
+            if c.get("cliente") != cliente:
+                continue
+            casos = c.get("casos", [])
+            if caso is None or caso in casos or c.get("abrange", "casos") != "casos":
+                self._atualizar(i, {"link": link}, None)
+                return
+            if sigiloso or any(self.notas[x]["campos"].get("sigiloso") for x in casos):
+                continue  # caso sigiloso tem contrato separado (R-176)
+            self._atualizar(i, {"casos": [*casos, caso]}, None)
+            return
+        onde = self.notas[caso or cliente]["titulo"]
+        assinado = bool(self.ajustes.get("contratos_assinados"))
+        if not assinado:
+            self._alertar("Contrato de honorários entra como “a assinar”: marque se já assinaram")
+        campos = {
+            "o_que": f"Honorários: {onde}",
+            "link": link,
+            "cliente": cliente,
+            "situacao": "assinado" if assinado else "a_assinar",
+            **({"casos": [caso]} if caso else {"abrange": "carteira"}),
+        }
+        try:
+            self._criar("contrato", campos, [])
+        except ErroPauta:  # recusado antes de gravar: o processo não fica de fora por isso
+            self._alertar("O cliente já tem contrato com este nome ou link: confira os dele")
 
     def _achar_cliente(self, v: dict[str, dict[str, Any]]) -> tuple[str | None, dict[str, Any]]:
         c = dict(v.get("cliente", {}))
         if not c.get("nome"):
-            raise Fora("Linha sem o nome do cliente")
+            c["nome"] = self._de_quem(v.get("processo", {}).get("numero"))
         cpf = digitos(c.get("cpf_cnpj"))
         if c.get("cpf_cnpj"):
             c["tipo_pessoa"] = "juridica" if len(c["cpf_cnpj"]) > 14 else "fisica"
@@ -293,6 +460,17 @@ class _Carga:
             self._alertar("Cliente reconhecido só pelo nome: confira se é a mesma pessoa")
         return (xara[0] if xara else None), c
 
+    def _de_quem(self, numero: str | None) -> str:
+        """O cliente de um processo que veio sem ele: o que a pessoa disse, ou a pergunta."""
+        if not numero:
+            raise Fora("Linha sem o nome do cliente")
+        ditos = {self._numero(k): x for k, x in self.ajustes.get("clientes", {}).items()}
+        nome = ditos.get(self._numero(numero)) or self.ajustes.get("cliente")
+        if nome:
+            return nome
+        self.sem_cliente.setdefault(numero, self.partes.get(self._numero(numero), ""))
+        raise Fora(SEM_CLIENTE, "Escreva o nome de cada um, ou diga que são todos do mesmo.")
+
     def _processo(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
         p = dict(v.get("processo", {}))
         if not p.get("numero"):
@@ -304,12 +482,20 @@ class _Carga:
                 return None
             caso = self.notas[self.notas[achado]["campos"]["caso"]]
             do_caso.pop("codigo", None)
+            c = caso["campos"]
+            ja_estao = {c["responsavel"], c.get("controlador"), *c.get("participantes", [])}
+            if ja_estao >= set(do_caso.get("participantes", [])):
+                do_caso.pop("participantes", None)
             self._atualizar(caso["id"], do_caso, None)
             if nome := v.get("cliente", {}).get("nome"):
                 atual = self.notas[caso["campos"]["cliente"]]["titulo"]
                 if not _igual("nome", atual, nome):
                     self._diferenca(caso["titulo"], "cliente", atual, nome)
-            return self._gravar_principal("processo", achado, p, resto)
+                elif pasta := v["cliente"].get("pasta"):
+                    self._atualizar(caso["campos"]["cliente"], {"pasta": pasta}, None)
+            i = self._gravar_principal("processo", achado, p, resto)
+            self._contrato(v, caso["campos"]["cliente"], caso["id"])
+            return i
 
         caso_id = self._por_codigo("caso", do_caso)
         if not caso_id:
@@ -319,7 +505,9 @@ class _Carga:
         if caso_id not in self.ja_existiam:
             sit = p.get("situacao", "ativo")
             self._depois(lambda: self.casos_novos.setdefault(caso_id, set()).add(sit))
-        return self._gravar_principal("processo", None, {**p, "caso": caso_id}, resto)
+        i = self._gravar_principal("processo", None, {**p, "caso": caso_id}, resto)
+        self._contrato(v, self.notas[caso_id]["campos"]["cliente"], caso_id)
+        return i
 
     def _novo_caso(self, v: dict, do_caso: dict[str, Any], p: dict[str, Any]) -> str:
         cliente_id, c = self._achar_cliente(v)
@@ -331,13 +519,16 @@ class _Carga:
         titulo = do_caso.get("titulo") or f"{nome} — {do_caso.get('area') or p['numero']}"
         if normalizar(titulo) in self.titulos:
             titulo = f"{titulo} ({p['numero']})"
+        responde = self._responsavel(do_caso.get("responsavel"))
+        if outros := [x for x in do_caso.pop("participantes", []) if x != responde]:
+            do_caso["participantes"] = outros
         return self._criar(
             "caso",
             {
                 **do_caso,
                 "titulo": titulo,
                 "cliente": cliente_id,
-                "responsavel": self._responsavel(do_caso.get("responsavel")),
+                "responsavel": responde,
                 "controlador": self.ajustes.get("controlador"),
             },
             [],
@@ -523,7 +714,8 @@ class _Carga:
             atual = atuais.get(campo)
             if _igual(campo, atual, valor):
                 continue
-            intocado = atual is None or _igual(campo, atual, veio.get(campo))
+            # `casos` só cresce: incluir mais um caso no contrato não desfaz o que alguém escreveu
+            intocado = atual is None or campo == "casos" or _igual(campo, atual, veio.get(campo))
             if campo in SO_COMPARA or not intocado or fechada:
                 self._diferenca(n["titulo"], campo, self._legivel(atual), self._legivel(valor))
             else:
@@ -547,17 +739,25 @@ class _Carga:
                 acao="importou",
                 avisar=n["tipo"] == "compromisso",  # mudança de horário a pessoa precisa saber
             )
-            self.con.execute(
-                "INSERT INTO importacao_item (importacao_id, nota_id, criou, versao, antes, "
-                "veio_antes) VALUES (?, ?, 0, ?, ?, ?)",
-                (
-                    self.imp["id"],
-                    nota_id,
-                    r["versao"],
-                    json.dumps({k: atuais.get(k) for k in mudar}, ensure_ascii=False),
-                    json.dumps(dict(antigo), ensure_ascii=False) if antigo else None,
-                ),
-            )
+            # o contrato que cobre vários casos muda a cada linha: desfazer volta tudo de uma vez,
+            # e antes do último caso, que ele cita (o maior id sai primeiro)
+            ja_aqui = self.con.execute(
+                "UPDATE importacao_item SET versao = ?, id = (SELECT max(id) + 1 FROM "
+                "importacao_item) WHERE importacao_id = ? AND nota_id = ?",
+                (r["versao"], self.imp["id"], nota_id),
+            ).rowcount
+            if not ja_aqui:
+                self.con.execute(
+                    "INSERT INTO importacao_item (importacao_id, nota_id, criou, versao, antes, "
+                    "veio_antes) VALUES (?, ?, 0, ?, ?, ?)",
+                    (
+                        self.imp["id"],
+                        nota_id,
+                        r["versao"],
+                        json.dumps({k: atuais.get(k) for k in mudar}, ensure_ascii=False),
+                        json.dumps(dict(antigo), ensure_ascii=False) if antigo else None,
+                    ),
+                )
             campos = {k: x for k, x in {**atuais, **mudar}.items() if x is not None}
             self._depois(self._lembrar, nota_id, n["tipo"], r["titulo"], n["caso_id"], campos)
         # o que ficou diferente também é lembrado: vale o que o sistema antigo diz agora
@@ -565,6 +765,8 @@ class _Carga:
         self._depois(self._contar, nota_id, n["tipo"], "mudam" if mudar else "iguais")
 
     def _legivel(self, valor: Any) -> Any:
+        if isinstance(valor, list):
+            return ", ".join(str(self._legivel(x)) for x in valor)
         if isinstance(valor, str) and valor.startswith("pes_"):
             return pessoas.nomes(self.con).get(valor, valor)
         if isinstance(valor, str) and re.match(r"^\d{4}-\d{2}-\d{2}", valor):
@@ -612,6 +814,12 @@ class _Carga:
             "linhas": self.total,
             "entram": len(self.entraram),
             "repetidas": len(self.repetidas),
+            "linhas_repetidas": self.repetidas[:MAX_EXEMPLOS],
+            "sem_cliente": [
+                {"numero": n, "partes": achados.nomes_de(p)}
+                for n, p in list(self.sem_cliente.items())[:MAX_PERGUNTAS]
+            ],
+            "total_sem_cliente": len(self.sem_cliente),
             "fora": sum(len(x["linhas"]) for x in fora),
             "motivos": [
                 {**x, "quantas": len(x["linhas"]), "linhas": x["linhas"][:MAX_EXEMPLOS]}
@@ -630,7 +838,7 @@ class _Carga:
         }
 
 
-_ORDEM = ("cliente", "caso", "processo", "prazo", "tarefa", "compromisso")
+_ORDEM = ("lead", "cliente", "caso", "contrato", "processo", "prazo", "tarefa", "compromisso")
 
 
 # ---------------------------------------------------------------- serviço
@@ -711,9 +919,22 @@ def trazer(
     if assunto and assunto not in PRINCIPAL:
         raise Invalido(f"Não importo '{assunto}'.", f"Assuntos: {', '.join(PRINCIPAL)}.")
     tabela = planilha.abrir(arquivo)
+    nome = Path(arquivo.nome).name[-120:]
+    return _por_na_espera(banco, ator, rotulo, nome, tabela, assunto, avisos)
 
+
+def _por_na_espera(
+    banco: Path,
+    ator: Ator,
+    rotulo: str,
+    arquivo: str,
+    tabela: dict[str, Any],
+    assunto: str | None,
+    avisos: tuple[str, ...] = (),
+) -> dict[str, Any]:
     nomes = tabela["colunas"]
-    assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo.nome)
+    assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo)
+    links = colunas.com_links(nomes, [v for _, v in tabela["linhas"]])
     chave = normalizar(rotulo)
     importacao_id = novo_id("imp")
     with db.transacao(banco) as con:
@@ -722,7 +943,7 @@ def trazer(
             "AND situacao IN ('espera', 'gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",
             (chave,),
         ).fetchall()
-        mapa = colunas.sugerir(nomes, assunto)
+        mapa = colunas.sugerir(nomes, assunto, links)
         for x in antes:  # o mesmo relatório de novo: vale o que a pessoa já ensinou
             aprendido = json.loads(x["mapa"])
             if x["assunto"] == assunto and set(nomes) & set(aprendido):
@@ -730,6 +951,9 @@ def trazer(
                 mapa = {c: aprendido.get(c, GUARDAR if d in usados else d) for c, d in mapa.items()}
                 break
         ajustes = json.loads(antes[0]["ajustes"]) if antes else {}
+        # quem é o cliente e se assinaram vale só para o arquivo em que foi dito
+        for so_deste in ("cliente", "clientes", "contratos_assinados"):
+            ajustes.pop(so_deste, None)
         gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
         controladoria = [p["id"] for p in gente if p["papel"] == "controladoria" or len(gente) == 1]
         if "controlador" not in ajustes and len(controladoria) == 1:
@@ -741,7 +965,7 @@ def trazer(
                 importacao_id,
                 chave,
                 rotulo,
-                Path(arquivo.nome).name[-120:],
+                arquivo,
                 assunto,
                 json.dumps(nomes, ensure_ascii=False),
                 json.dumps(mapa, ensure_ascii=False),
@@ -763,6 +987,8 @@ def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str,
     """O que a IA leu de um print, foto ou página. Passa pelas mesmas conferências (R-125)."""
     if not (tabela or "").strip():
         raise Invalido("Falta a tabela.", "Envie em `tabela`, em CSV, com o cabeçalho na 1ª linha.")
+    if _e_lista(tabela):
+        return colar(banco, ator, tabela, sistema)
     if len(tabela) > MAX_TRANSCRITO:
         raise Invalido("É muito para transcrever.", "Peça o arquivo pelo link, ou envie em partes.")
     return trazer(
@@ -774,6 +1000,64 @@ def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str,
             "Lido de imagem ou texto pela IA: confira números, nomes e datas com o original antes "
             "de gravar.",
         ),
+    )
+
+
+def _e_lista(texto: str) -> bool:
+    """Só números de processo, um por linha: não há cabeçalho que diga o que é cada coluna."""
+    linhas = [x for x in texto.splitlines() if x.strip()]
+    com_numero = [x for x in linhas if colunas.CNJ.match(x.strip())]
+    return bool(com_numero) and linhas[0] in com_numero and len(com_numero) * 2 > len(linhas)
+
+
+_SEPARA = re.compile(r"^[\s;,:|\t–—-]+")
+
+
+def colar(banco: Path, ator: Ator, texto: str, sistema: str = "") -> dict[str, Any]:
+    """Uma lista de números de processo, um por linha; ao lado, se quiser, o nome do cliente.
+
+    O diário completa o que já sabe: quem é o cliente, a vara e o advogado (R-214)."""
+    exigir_socio(ator)
+    linhas = [(n, x.strip()) for n, x in enumerate(texto.splitlines(), 1) if x.strip()]
+    if not linhas:
+        raise Invalido("Cole os números dos processos.", "Um por linha.")
+    if len(linhas) > MAX_LISTA:
+        raise Invalido(f"São mais de {MAX_LISTA} linhas.", "Cole em partes.")
+    with db.leitura(banco) as con:
+        do_diario = {digitos(x["numero"]): x for x in achados.resolver(con, "")}
+        de_quem = {p["oab"]: p["nome"] for p in pessoas.listar(con) if p["oab"]}
+    tabela = []
+    for n, linha in linhas:
+        m = colunas.CNJ.search(linha)
+        numero, resto = (m[0], linha[m.end() :]) if m else (linha, "")
+        nome = " ".join(_SEPARA.sub("", resto).split())[:200]
+        x = do_diario.get(digitos(numero), {})
+        orgao = " · ".join(filter(None, (x.get("tribunal"), x.get("orgao"))))
+        outros = [de_quem[o] for o in (x.get("oabs") or "").split(";") if o in de_quem]
+        dono = de_quem.get(x.get("oab"), "")
+        tabela.append(
+            [
+                n,
+                [
+                    numero,
+                    nome or x.get("cliente") or "",
+                    dono,
+                    "; ".join(o for o in outros if o != dono),
+                    orgao or (contagem.tribunal_do(digitos(numero)) or "" if m else ""),
+                    x.get("area") or "",
+                    "Sim" if x.get("sigiloso") else "",
+                ],
+            ]
+        )
+    nomes = ["Número do processo", "Nome do cliente", "Advogado responsável", "Quem acompanha"]
+    nomes += ["Órgão julgador", "Área", "Segredo de justiça"]
+    return _por_na_espera(
+        banco,
+        ator,
+        " ".join(sistema.split())[:60] or "Lista de processos",
+        LISTA,
+        {"colunas": nomes, "linhas": tabela, "avisos": []},
+        "processos",
     )
 
 
@@ -814,7 +1098,9 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
             for i, c in enumerate(nomes)
         ],
         "destinos": {k: d.rotulo for k, d in destinos.items()},
-        "assuntos": list(PRINCIPAL),
+        "assuntos": colunas.ASSUNTOS,
+        "da_lista": imp["arquivo"] == LISTA,
+        "tem_contrato": "contrato.link" in mapa.values(),
         "equipe": equipe,
         "faltam": resultado.get("faltam", []),
         "resultado": None if resultado.get("faltam") or not resultado else resultado,
@@ -839,7 +1125,8 @@ def ajustar(
             raise Invalido(f"Não importo '{assunto}'.", f"Assuntos: {', '.join(PRINCIPAL)}.")
         atual = json.loads(imp["mapa"])
         if assunto != imp["assunto"]:
-            atual = colunas.sugerir(nomes, assunto)
+            linhas = [v for _, v in _linhas(con, importacao_id)]
+            atual = colunas.sugerir(nomes, assunto, colunas.com_links(nomes, linhas))
         for coluna, destino in (mapa or {}).items():
             if coluna not in nomes:
                 raise Invalido(f"O arquivo não tem a coluna “{coluna}”.")
@@ -871,10 +1158,18 @@ def ajustar(
                 de_para[nome] = pessoas.resolver(con, quem)
             else:
                 de_para.pop(nome, None)
+        if "cliente" in ajustes:
+            novos["cliente"] = " ".join(str(ajustes.pop("cliente") or "").split())[:200]
+        for numero, nome in (ajustes.pop("clientes", None) or {}).items():
+            novos.setdefault("clientes", {})[numero] = " ".join(str(nome or "").split())[:200]
+        if "contratos_assinados" in ajustes:
+            novos["contratos_assinados"] = ajustes.pop("contratos_assinados") in (True, "sim")
         if ajustes:
             raise Invalido(
                 f"Não conheço o ajuste '{next(iter(ajustes))}'.",
-                "Ajustes: assunto, responsavel, controlador e pessoas (nome antigo → pessoa).",
+                "Ajustes: assunto, responsavel, controlador, pessoas (nome antigo → pessoa), "
+                "cliente (de todos os processos sem cliente), clientes (número → nome) e "
+                "contratos_assinados.",
             )
         con.execute(
             "UPDATE importacao SET assunto = ?, mapa = ?, ajustes = ?, conferencia = NULL "
@@ -906,8 +1201,8 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
             if any(r[k] != visto[k] for k in ("tipos", "entram", "fora", "total_diferencas")):
                 raise _Mudou
             con.execute(
-                "UPDATE importacao SET situacao = 'gravada', gravada_em = ?, conferencia = ? "
-                "WHERE id = ?",
+                "UPDATE importacao SET situacao = 'gravada', gravada_em = ?, conferencia = ?, "
+                "ajustes = json_remove(ajustes, '$.cliente', '$.clientes') WHERE id = ?",
                 (agora(), json.dumps(r, ensure_ascii=False), importacao_id),
             )
             # dado pessoal não fica sobrando na área de espera
@@ -939,6 +1234,8 @@ def _do_evento(imp: sqlite3.Row, r: dict[str, Any]) -> dict[str, Any]:
 
 
 PLURAL = {
+    "lead": ("possível cliente novo", "possíveis clientes novos"),
+    "contrato": ("contrato novo", "contratos novos"),
     "cliente": ("cliente novo", "clientes novos"),
     "caso": ("caso novo", "casos novos"),
     "processo": ("processo novo", "processos novos"),

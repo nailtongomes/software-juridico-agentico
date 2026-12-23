@@ -11,12 +11,16 @@
     return c;
   };
 
+  // a lista junta casos e possíveis clientes
+  const onde = (id) => (id.startsWith("lead_") ? { lead: id } : { caso: id });
+
   async function triar(cartao, destino, campos, motivo) {
     const botoes = $$("button", cartao); botoes.forEach((b) => (b.disabled = true));
     try {
       const r = await enviar("/triar", { id: cartao.dataset.id, destino, campos, motivo });
       if (r.demo) { cartao.remove(); return avisar("Demonstração: nada foi salvo."); }
-      recarregar(r.mensagem);
+      // guardar o que veio por e-mail pode lembrar de completar o cadastro
+      recarregar(destino === "guardar" ? [r.mensagem, ...(r.alertas || [])].join(" ") : r.mensagem);
     } catch (e) { botoes.forEach((b) => (b.disabled = false)); avisar(e.message, { erro: true }); }
   }
 
@@ -30,12 +34,12 @@
     $$("[data-voltar]", cartao).forEach((b) => b.addEventListener("click", () => {
       b.closest("form").hidden = true; escolhas.forEach((e) => (e.hidden = false));
     }));
-    $$("[data-guardar]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, "guardar", { caso: b.dataset.guardar }, "")));
+    $$("[data-guardar]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, "guardar", onde(b.dataset.guardar), "")));
     $$("[data-direto]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, b.dataset.direto, {}, "")));
     $$("form", cartao).forEach((f) => f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const { motivo, ...campos } = dados(f);
-      triar(cartao, f.dataset.destino, campos, motivo || "");
+      triar(cartao, f.dataset.destino, f.dataset.destino === "guardar" ? onde(campos.caso) : campos, motivo || "");
     }));
 
     // a conta aparece enquanto a pessoa preenche: ela vê a data antes de criar

@@ -84,8 +84,8 @@ frase, proponha o destino e, com o ok da pessoa, `triar`.
 - Tem prazo → `contar_prazo` com a publicação em `de`: nunca conte de cabeça. Mostre as opções \
 (começar, cumprir, possível fatal) com os avisos, e a pessoa escolhe a leitura e a data de trabalho.
 - "Possível repetida" → mostre as duas; `triar` com juntar ou separar.
-- "Chegou isto do cliente" → `registrar` tipo chegada. Veio arquivo: salve no Drive e `registrar` \
-documento com o `link`.
+- "Chegou isto do cliente", documentos por e-mail → arquivo vai no Drive; `registrar` tipo \
+chegada. `tipos` "email" traz o roteiro.
 - "Vamos fazer o prazo X" → `pegar_trabalho` traz caso, modelos e onde escrever. Criou o arquivo: \
 `pegar_trabalho` com o `link`. Pronto e visto pela pessoa: `entregar`.
 - "Faz uma inicial (parecer, contrato) para a Maria", sem nada cadastrado → escreva e `entregar` \
@@ -285,7 +285,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def tipos(
         tipo: Annotated[
-            str | None, Field(description="vazio: todos; fontes: DJEN, DJE, DataJud, PDPJ")
+            str | None, Field(description="vazio: todos; fontes: DJEN, DataJud, PDPJ; email")
         ] = None,
     ) -> str:
         """Tipos de nota e seus campos; fontes judiciais."""
@@ -624,7 +624,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def importar(
-        tabela: Annotated[str, Field(description="CSV do print ou página")] = "",
+        tabela: Annotated[str, Field(description="CSV ou nº de processos")] = "",
         sistema: str = "",
         id: Annotated[str, Field(description="mostra e corrige esta")] = "",
         mapa: dict[str, str] | None = None,
@@ -824,7 +824,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_para_cliente(
-        id: Annotated[str, Field(description="cliente ou caso (nome serve)")],
+        id: Annotated[str, Field(description="cliente, caso ou lead")],
         para: Annotated[
             Literal["documentos", "noticias"], Field(description="noticias: a página dele")
         ] = "documentos",

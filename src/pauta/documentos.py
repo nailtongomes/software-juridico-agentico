@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, db, views
+from pauta import caderno, db, remessas, views
 from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import Invalido
 from pauta.relogio import hoje
@@ -34,7 +34,7 @@ def quem_cuida(con: sqlite3.Connection, ator: Ator, cliente_id: str) -> str | No
 
 def onde_mandar(con: sqlite3.Connection, ator: Ator, parametros: dict[str, Any]) -> str | None:
     """A pasta em que o cliente deposita: a do caso; sem ela, a do cliente."""
-    cliente = parametros.get("cliente")
+    cliente = parametros.get("cliente") or parametros.get("lead")
     if caso := parametros.get("caso"):
         c = json.loads(caderno.nota_visivel(con, ator, caso)["campos_json"])
         if c.get("pasta_envio"):
@@ -56,23 +56,46 @@ def link_de_envio(
     dados = {"caso": alvo, **({"pedido": pedido} if pedido else {})}
     r = views.gerar(banco, ator, "envio_documentos", dados, horas, None, url_publica)
     with db.leitura(banco) as con:
-        nota = caderno.achar(con, ator, alvo, ("cliente", "caso"))
+        nota = views.quem_recebe(con, ator, alvo)
         pasta = onde_mandar(con, ator, {nota["tipo"]: nota["id"]})
-    if not pasta:
+        email = _por_email(con, nota["id"])
+    pediu = f": {pedido}" if pedido else ""
+    r["mensagem"] = f"Olá! Precisamos de documentos seus{pediu}. Mande por aqui: {r['url']}"
+    if email:
+        r["email"] = email
+        r["mensagem"] += (
+            f"\nSe preferir e-mail, escreva para {email['para']} com {email['codigo']} no assunto."
+        )
+    if not pasta and not email:
         r["alertas"] = [
             "Ainda não há pasta para ele mandar os arquivos: a página vai pedir que use o WhatsApp "
             "ou o e-mail. Para receber por ela, crie uma pasta no Drive em que só ele possa pôr "
             "arquivos (no OneDrive e no Dropbox, “Solicitar arquivos”) e anote em `pasta_envio` do "
-            "caso ou do cliente. O link já enviado passa a mostrar a pasta."
+            "caso ou do cliente. O link já enviado passa a mostrar a pasta. Ou receba por e-mail: "
+            "um sócio anota `email_documentos` no tipo organizacao, ou na tela Equipe."
         ]
     return r
+
+
+def _por_email(con: sqlite3.Connection, nota_id: str | None) -> dict[str, str] | None:
+    """O código é de um caso. Do cliente, só quando ele tem um só: senão, qual seria?"""
+    casos = con.execute(
+        "SELECT id FROM nota WHERE tipo = 'caso' AND arquivada = 0 "
+        "AND json_extract(campos_json, '$.cliente') = ? "
+        "AND json_extract(campos_json, '$.situacao') = 'ativo'",
+        (nota_id,),
+    ).fetchall()
+    return remessas.como_mandar(con, casos[0]["id"] if len(casos) == 1 else nota_id)
 
 
 def pagina(banco: Path, ator: Ator, parametros: dict[str, Any]) -> dict[str, Any]:
     """O que a página de envio mostra. A pasta é lida na hora: trocou no cadastro, vale já."""
     with db.leitura(banco) as con:
         pasta = onde_mandar(con, ator, parametros)
+        alvo = parametros.get("caso") or parametros.get("lead") or parametros.get("cliente")
+        email = _por_email(con, alvo)
     return {
+        "email": email,
         "titulo": parametros.get("titulo", ""),
         "pedido": parametros.get("pedido"),
         "pasta": pasta,
@@ -93,6 +116,7 @@ def receber(
     if not o_que:
         raise Invalido("Escreva o que você mandou.", "Ex.: RG e comprovante de residência.")
     cliente_id, caso_id = parametros.get("cliente"), parametros.get("caso")
+    lead_id = parametros.get("lead")
     curto = " ".join(o_que.split())
     curto = curto if len(curto) <= 90 else curto[:90].rsplit(" ", 1)[0] + "…"
 
@@ -104,12 +128,16 @@ def receber(
         elif cliente_id:
             caderno.nota_visivel(con, ator, cliente_id)
             responsavel = quem_cuida(con, ator, cliente_id) or responsavel
+        elif lead_id:
+            lead = caderno.nota_visivel(con, ator, lead_id)
+            responsavel = json.loads(lead["campos_json"]).get("responsavel") or responsavel
         pasta = onde_mandar(con, ator, parametros)
         origem = f"{ator.pessoa_id} via link (enviado por: {remetente})"
         campos = {
             "arquivo": curto,
             "cliente": cliente_id,
             "caso": caso_id,
+            "lead": lead_id,
             "link": link or pasta,
             "enviado_por": remetente,
             "mensagem": o_que,

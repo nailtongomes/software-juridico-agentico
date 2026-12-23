@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "chegada",
-  "description": "Algo que chegou por fora (WhatsApp, e-mail, papel) e espera destino. Use `triar` para guardar no caso ou virar trabalho.",
+  "description": "Algo que chegou por fora (WhatsApp, e-mail, papel) e espera destino. E-mail: mande `assunto`, `remetente`, `arquivos` e `id_externo`; com o código no assunto e o endereço do cliente, vai direto ao caso (R-217). O resto se resolve com `triar`.",
   "x-prefixo": "cheg",
   "x-titulo": "Chegou: {resumo}",
   "type": "object",
@@ -16,16 +16,45 @@
       "type": "string",
       "description": "quem mandou e por onde"
     },
+    "remetente": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "endereço de e-mail de quem mandou, como está no cabeçalho"
+    },
+    "assunto": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "assunto do e-mail, sem mudar nada"
+    },
+    "arquivos": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "string",
+        "x-ref": "documento"
+      },
+      "description": "cada anexo já salvo no Drive, como {nome, link}: vira documento"
+    },
     "arquivo": {
       "type": "string",
       "x-ref": "documento",
-      "description": "arquivo que veio junto"
+      "description": "arquivo que veio junto, se é um só e já está registrado"
     },
     "caso_sugerido": {
       "type": "string",
       "x-ref": "caso",
       "description": "de qual caso parece ser",
       "x-sugestao": true
+    },
+    "lead_sugerido": {
+      "type": "string",
+      "x-ref": "lead",
+      "description": "de qual possível cliente parece ser",
+      "x-sugestao": true
+    },
+    "conferir": {
+      "type": "string",
+      "description": "por que não foi direto ao caso"
     },
     "caso": {
       "type": "string",
@@ -36,6 +65,11 @@
       "type": "string",
       "x-ref": "cliente",
       "description": "cliente a que pertence"
+    },
+    "lead": {
+      "type": "string",
+      "x-ref": "lead",
+      "description": "possível cliente a que pertence"
     },
     "situacao": {
       "type": "string",
@@ -93,6 +127,18 @@
       "so_servico": true,
       "ferramenta": "triar",
       "regra": "R-112"
+    },
+    "lead": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-10"
+    },
+    "conferir": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-217"
     }
   }
 }

@@ -9,7 +9,18 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, catalogo, contagem, db, fio, organizacao, pedidos, pessoas
+from pauta import (
+    avisos,
+    catalogo,
+    codigos,
+    contagem,
+    db,
+    fio,
+    leads,
+    organizacao,
+    pedidos,
+    pessoas,
+)
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
@@ -60,6 +71,7 @@ def nota_visivel(con: sqlite3.Connection, ator: Ator, nota_id: str) -> sqlite3.R
 
 
 TEM_NOME = ("cliente", "caso", "processo")
+COM_NOME = (*TEM_NOME, "lead")  # possível cliente só pelo nome quando é ele que se espera
 
 
 def achar(
@@ -75,11 +87,12 @@ def achar(
     ref = str(referencia).strip()
     clausula, p = clausula_visivel(ator)
     linha = con.execute(
-        f"SELECT * FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": ref}
+        f"SELECT * FROM nota n WHERE n.id = :id AND {clausula}",
+        {**p, "id": codigos.nota_de(con, ref) or ref},
     ).fetchone()
     if linha:
         return linha
-    com_nome = [t for t in tipos if t in TEM_NOME]
+    com_nome = [t for t in tipos if t in COM_NOME]
     alvo, digitos = pessoas.normalizar(ref), re.sub(r"\D", "", ref)
     if not com_nome or not alvo or re.fullmatch(r"[a-z]+_[0-9a-f]{8}", ref):
         return nota_visivel(con, ator, ref)
@@ -623,6 +636,8 @@ def registrar_em(
     _regras_do_tipo(con, ator, t, campos, None)
     if t.nome in ("prazo", "tarefa"):
         _andamento(campos, {})
+    if t.nome in ("cliente", "caso"):
+        da_conta = da_conta + leads.herdar(con, ator, t.nome, campos)
     _recusar_ja_trazida(con, ator, t.nome, campos)
     if t.nome == "contrato" and campos["situacao"] == "assinado" and not campos.get("link"):
         da_conta = ["Falta o `link` do contrato assinado no Drive."]
@@ -653,9 +668,11 @@ def registrar_em(
         ":sigiloso, :origem, :versao, :agora, :agora)",
         nota,
     )
+    codigos.criar(con, t.nome, nota_id)
     _vinculos_automaticos(con, ator, t, nota_id, campos)
     if t.nome == "caso":
         _participantes(con, nota_id, campos)
+    _fechou(con, ator, t.nome, nota_id, campos)
     da_conta = da_conta + _quem_faz_enxerga(con, ator, t.nome, nota_id, caso_id, campos)
     _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos, nova=True)
     evento(
@@ -677,6 +694,22 @@ def registrar_em(
         "mensagem": f"Registrado ({t.nome}): {titulo_final}.",
         **({"alertas": alertas} if alertas else {}),
     }
+
+
+def _fechou(
+    con: sqlite3.Connection, ator: Ator, tipo: str, nota_id: str, campos: dict[str, Any]
+) -> None:
+    """O possível cliente que virou cliente ou caso muda de etapa, e os documentos dele vão junto
+    (R-213)."""
+    if tipo not in ("cliente", "caso") or not (lead := campos.get("lead_origem")):
+        return
+    atual = con.execute("SELECT campos_json FROM nota WHERE id = ?", (lead,)).fetchone()
+    if json.loads(atual["campos_json"])["etapa"] != "virou_cliente":
+        fechou = {"etapa": "virou_cliente", "motivo_perda": None}
+        regravar(con, ator, lead, fechou, "virou cliente")
+    dono = nota_id if tipo == "cliente" else campos["cliente"]
+    for doc in leads.documentos_soltos(con, lead):
+        regravar(con, ator, doc, {"cliente": dono}, "passou ao cliente")
 
 
 QUEM_FAZ = {
@@ -937,6 +970,8 @@ def aplicar_mudanca(
         _participantes(con, nota_id, novos)
     if caso_id != linha["caso_id"]:
         _propagar_caso(con, nota_id, caso_id)
+    if novos.get("lead_origem") != antigos.get("lead_origem"):
+        _fechou(con, ator, t.nome, nota_id, novos)
     _indexar(con, nota_id, titulo_novo, corpo_novo, novos)
     evento(
         con,
@@ -1043,6 +1078,7 @@ def vincular(
 
 def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, Any]:
     with db.leitura(banco) as con:
+        nota_id = codigos.nota_de(con, nota_id) or nota_id
         linha = nota_visivel(con, ator, nota_id)
         clausula, params = clausula_visivel(ator)
         saem = con.execute(
@@ -1064,8 +1100,10 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         quem = pessoas.nomes(con)
         origem_campos = _proveniencia(con, nota_id, quem)
         passos = fio.fio(con, ator, nota_id)
+        codigo = codigos.de(con, nota_id)
     return {
         **_resumo(linha),
+        **({"codigo": codigo} if codigo else {}),
         "campos": json.loads(linha["campos_json"]),
         "corpo_md": linha["corpo_md"],
         "visibilidade": linha["visibilidade"],

@@ -21,6 +21,11 @@
       "x-ref": "caso",
       "description": "caso relacionado"
     },
+    "lead": {
+      "type": "string",
+      "x-ref": "lead",
+      "description": "possível cliente que mandou"
+    },
     "link": {
       "type": "string",
       "pattern": "^https?://[^\\s<>\\\"']+$",

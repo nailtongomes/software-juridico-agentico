@@ -452,3 +452,14 @@ hora, porque com a de antes, que chegava a horas, um erro pela manhã engoliria 
 
 **D-109 · Um link no e-mail, e só no resumo.** O e-mail pode ser lido por outra pessoa, então os avisos continuam sem link (R-199).
 O resumo é pedido por quem recebe, vale 24 horas e é a porta de quem não conversa com a IA. O risco é dito a quem liga.
+
+**D-110 · O e-mail fica com quem já lê o e-mail.** A issue pedia um script para a caixa de documentos. Ele exigiria senha da caixa
+no servidor, instalação e manutenção, para fazer o que a IA da pessoa já faz com o acesso que tem. O Pauta entrega o roteiro
+(`tipos` "email") e decide só o que precisa ser igual sempre: de quem é o documento e o que alguém deve conferir. O custo é claro:
+se a IA não rodar, nada chega.
+
+**D-111 · O que chega por e-mail entra por `registrar`.** `assunto`, `remetente` e `arquivos` são campos de `chegada`, e o serviço
+resolve o destino. Nenhuma ferramenta nova, e o teto do MCP continua o mesmo.
+
+**D-112 · Código curto em tabela própria.** Número em sequência por tipo, numa tabela só dele, gravada junto com a nota. Fora dos
+campos, ninguém edita. Arquivar ou desfazer não libera o número: um e-mail antigo não pode cair no caso de outra pessoa.

@@ -465,7 +465,8 @@ _SEGREDO = re.compile(r"(?i)segredo\s+de\s+justi[çc]a")
 def processo_do_item(item: dict[str, Any], equipe: set[str]) -> dict[str, Any]:
     segredo = bool(_SEGREDO.search(diario_leitor.limpar(item.get("texto"))))
     dia = date.fromisoformat(str(item["data_disponibilizacao"])[:10]).isoformat()
-    return {**achados.ler_processo(item, equipe, segredo), "dia": dia}
+    nossas = [o for o in diario_leitor.oabs_do_item(item) if o in equipe]
+    return {**achados.ler_processo(item, equipe, segredo), "dia": dia, "oabs": nossas}
 
 
 def _anotar_processo(con: sqlite3.Connection, item: dict[str, Any]) -> None:

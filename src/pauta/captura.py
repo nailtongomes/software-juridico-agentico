@@ -352,8 +352,9 @@ def trazer_processos(
     saida = io.StringIO()
     escrita = csv.writer(saida)
     escrita.writerow(
-        ["Número do processo", "Nome do cliente", "Advogado responsável", "Órgão julgador"]
+        ["Número do processo", "Nome do cliente", "Advogado responsável", "Quem acompanha"]
         + [
+            "Órgão julgador",
             "Área",
             "Segredo de justiça",
             "Partes",
@@ -363,12 +364,16 @@ def trazer_processos(
             "Publicações",
         ]
     )
+    juntos = 0
     for x in linhas:
         orgao = " · ".join(filter(None, (x["tribunal"], x["orgao"])))
         segredo = "Sim" if x["sigiloso"] else "Não"
+        outros = [de_quem[o] for o in x["oabs"].split(";") if o != x["oab"] and o in de_quem]
+        juntos += bool(outros)
         escrita.writerow(
-            [x["numero"], x["cliente"] or "", de_quem.get(x["oab"], ""), orgao]
+            [x["numero"], x["cliente"] or "", de_quem.get(x["oab"], ""), "; ".join(outros)]
             + [
+                orgao,
                 x["area"],
                 segredo,
                 x["partes"],
@@ -388,6 +393,14 @@ def trazer_processos(
             "Processos achados nas publicações, com movimento nos últimos 2 anos. A área é palpite "
             "pelo nome da vara e da classe. Sem cliente definido, a linha fica de fora até alguém "
             "dizer quem é.",
+            *(
+                [
+                    f"{juntos} têm mais de um advogado da equipe: responde quem teve a publicação "
+                    "mais recente, e os outros acompanham o caso."
+                ]
+                if juntos
+                else []
+            ),
         ),
     )
     for velha in velhas:  # a conferência anterior ficou velha com as respostas novas

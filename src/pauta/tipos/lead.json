@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lead",
-  "description": "Possível cliente, antes de fechar contrato (R-50, R-51).",
+  "description": "Possível cliente, antes de fechar contrato (R-50, R-51, R-212). Fechou: `registrar` cliente e caso com `lead_origem`.",
   "x-prefixo": "lead",
   "x-titulo": "{nome}",
   "type": "object",
@@ -13,7 +13,7 @@
     },
     "contato": {
       "type": "string",
-      "description": "telefone ou e-mail"
+      "description": "telefone e e-mail"
     },
     "canal": {
       "type": "string",
@@ -23,7 +23,7 @@
         "redes_sociais",
         "outro"
       ],
-      "description": "por onde chegou"
+      "description": "por onde chegou; quem indicou vai no texto"
     },
     "interesse": {
       "type": "string",
@@ -49,6 +49,27 @@
       "type": "string",
       "x-ref": "pessoa",
       "description": "quem conduz a conversa"
+    },
+    "participantes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-ref": "pessoa"
+      },
+      "uniqueItems": true,
+      "description": "quem mais acompanha a conversa: advogado e estagiário só veem os possíveis clientes em que estão"
+    },
+    "pasta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "pasta dele no Drive, OneDrive…"
+    },
+    "pasta_envio": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "pasta em que ele deposita documentos"
     }
   },
   "required": [

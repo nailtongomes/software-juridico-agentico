@@ -344,7 +344,8 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     if casa["faltam"]:
         ha += f"; falta: {', '.join(casa['faltam'])}"
     x = con.execute(
-        "SELECT titulo FROM nota WHERE tipo = 'organizacao' AND arquivada = 0"
+        "SELECT titulo FROM nota WHERE tipo = 'organizacao' AND arquivada = 0 "
+        "AND json_extract(campos_json, '$.arquivo') IS NOT NULL"
     ).fetchone()
     padrao = x["titulo"] if x else ""
     termos, processos, casos = quantos("termo"), quantos("processo"), quantos("caso")

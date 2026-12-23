@@ -27,8 +27,9 @@ acessa: diga que dá para ligar nas configurações do seu aplicativo, sem insis
 senha.""",
     "publicacoes": """\
 É o jeito mais rápido de montar a base: o diário mostra os processos, e quase sempre os clientes.
-1. Pergunte a OAB (estado e número) e grave: `montar_escritorio` com equipe [{nome, oab}] e \
-confirmar=true.
+1. Pergunte a OAB (estado e número) de cada advogado que divide a carteira, não só a de quem \
+fala com você, e grave todas de uma vez: `montar_escritorio` com equipe [{nome, papel, oab}] e \
+confirmar=true. Processo que é de dois entra uma vez só, com os dois nele.
 2. `diario` com ler="pelo_computador" lê os últimos 45 dias, onde ainda pode haver prazo aberto.
 3. Ofereça ir mais longe: `diario` com ler="cinco_anos" põe 5 anos na fila; leia de novo \
 pelo computador.
@@ -37,16 +38,23 @@ texto. As "a conferir" e as que mandam fazer algo se leem uma a uma. As de "só 
 mostre a lista, uma linha cada, e, com o ok da pessoa, dê ciência.
 Depois, pergunte o que mais vigiar (nome de cliente, empresa do grupo): `vigiar_termo`.""",
     "carteira": """\
-Traga clientes, processos e prazos que já existem. Comece pelo que der menos trabalho à pessoa:
+Traga clientes, processos e prazos que já existem, e também os possíveis clientes e propostas em \
+aberto. Comece pelo que der menos trabalho à pessoa:
 - O diário já foi lido: `processos_do_diario` mostra o que achou e poucas perguntas de "é seu \
 cliente ou é a parte contrária?". Leve as respostas em `trazer`.
 - Você acessa o e-mail, a agenda ou o Drive dela: ofereça procurar lá o que falta (contratos, \
 pastas de clientes, audiências marcadas).
-- Outro sistema ou planilha (Excel, CSV, página salva .html): `importar` dá o link de envio.
+- Outro sistema ou planilha (Excel, CSV, página salva .html): `importar` dá o link de envio. \
+Coluna com o link da pasta no Drive ou do contrato de honorários entra como link.
+- Só tem os números dos processos: cole em `importar`, um por linha. Ele aponta os errados e os \
+repetidos, e pergunta de quem é cada um.
 - Print, foto ou página na conversa: transcreva em CSV, uma linha por item, só o que está escrito, \
 e envie em `importar`. Dígito ilegível fica em branco: nunca complete número, \
 data ou nome.
-- Nada disso: `registrar` os casos mais urgentes primeiro.""",
+- Nada disso: `registrar` os casos mais urgentes primeiro.
+Depois pergunte: "tem gente que procurou o escritório e ainda não fechou?". Cada um é `registrar` \
+tipo lead (nome, contato, canal, etapa, responsavel, participantes), ou uma planilha em \
+`importar`. Fechou: `registrar` cliente e caso com `lead_origem`.""",
     "modelos": """\
 O arquivo fica onde já está, no Drive ou OneDrive: aqui entra só o link. Se você tem acesso, \
 procure e mostre o que achou antes de gravar; se não tem, peça os links.
@@ -61,7 +69,9 @@ arquivos recentes e diga o que mais se repete. Proponha um padrão curto, o mais
 que já fazem, e mostre um exemplo real de antes e depois. Sem nada para seguir: pasta \
 "{cliente}/{caso}", arquivo "{data} {peca} - {cliente}".
 Com o ok, `registrar` tipo organizacao (`pasta`, `arquivo`). Vale para o que for criado daqui em \
-diante: não mova nem renomeie nada. A equipe recebe o aviso e comenta o que não serve.""",
+diante: não mova nem renomeie nada. A equipe recebe o aviso e comenta o que não serve.
+Pergunte também em qual e-mail o escritório recebe documentos de clientes e grave ali mesmo, em \
+`email_documentos`. Se você acessa esse e-mail, `tipos` "email" diz como trazer os anexos.""",
     "termos": """\
 Pergunte como chamam as coisas ("pasta", "push", "fatal"…) e o que não pode faltar no dia a dia. \
 Guarde o que for próprio da casa com `registrar` tipo termo. O comum você já sabe:
@@ -72,7 +82,8 @@ escolhe o papel ({papeis}). Advogado e secretaria veem só os casos em que estã
 trabalho num caso já inclui a pessoa. Quem precisa ver todos, menos os sigilosos: `acesso` \
 todos. Sugira chamar 2 ou 3 pessoas primeiro, depois de uma semana de uso só dela. Envie tudo \
 em `equipe`, mostre como fica e, com o ok, repita com confirmar=true. \
-Entregue o link da equipe: é lá que ela envia o convite de cada um. Trabalha sozinha, ou ainda \
+Entregue o link da equipe: \
+lá ela prepara todos os convites de uma vez, um link para cada pessoa. Trabalha sozinha, ou ainda \
 não é hora: `pular`.""",
 }
 

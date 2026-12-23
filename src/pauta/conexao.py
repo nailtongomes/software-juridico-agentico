@@ -32,6 +32,7 @@ from pauta import (
     pedidos,
     pessoas,
     protocolos,
+    remessas,
     roteiros,
     scripts,
     trabalho,
@@ -648,6 +649,8 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     """`caderno.registrar` com os alertas que dependem do resto do escritório (ausência)."""
     if tipo == "publicacao":
         return chegou.registrar_publicacao(banco, ator, **dados)
+    if tipo == "chegada" and remessas.e_email(dados.get("campos")):
+        return remessas.receber(banco, ator, **dados)
     r = caderno.registrar(banco, ator, tipo, **dados)
     if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
         r["alertas"] = [*r.get("alertas", []), *ja_existe]

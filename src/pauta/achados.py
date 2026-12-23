@@ -134,13 +134,18 @@ def ler_processo(item: dict[str, Any], equipe: set[str], segredo: bool) -> dict[
 def anotar(con: sqlite3.Connection, p: dict[str, Any]) -> None:
     if not p["numero"]:
         return
+    # um processo com dois advogados nossos é um só, e os dois ficam nele (R-215)
+    ja = con.execute("SELECT oabs FROM processo_achado WHERE numero = ?", (p["numero"],)).fetchone()
+    todas = [*(ja["oabs"].split(";") if ja else []), *p.get("oabs", []), p["oab"]]
+    p = {**p, "oabs": ";".join(dict.fromkeys(filter(None, todas)))}
     con.execute(
         "INSERT INTO processo_achado (numero, tribunal, orgao, classe, partes, cliente, provavel, "
-        "oab, sigiloso, primeira, ultima, publicacoes) VALUES (:numero, :tribunal, :orgao, "
-        ":classe, :partes, :cliente, :provavel, :oab, :sigiloso, :dia, :dia, 1) "
+        "oab, oabs, sigiloso, primeira, ultima, publicacoes) VALUES (:numero, :tribunal, "
+        ":orgao, :classe, :partes, :cliente, :provavel, :oab, :oabs, :sigiloso, :dia, :dia, 1) "
         "ON CONFLICT (numero) DO UPDATE SET "
         "orgao = CASE WHEN :dia > ultima THEN :orgao ELSE orgao END, "
         "oab = CASE WHEN :dia > ultima THEN :oab ELSE oab END, "
+        "oabs = :oabs, "
         "partes = CASE WHEN length(:partes) > length(partes) THEN :partes ELSE partes END, "
         "cliente = coalesce(cliente, :cliente), provavel = coalesce(provavel, :provavel), "
         "sigiloso = max(sigiloso, :sigiloso), primeira = min(primeira, :dia), "

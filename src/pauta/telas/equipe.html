@@ -7,6 +7,10 @@
 </header>
 <main class="caixa-entrada">
   <p class="resumo">{{ resumo }}</p>
+  {% if a_convidar > 1 %}<section class="item">
+    <p>Cada pessoa recebe um link só dela, já com o papel certo.</p>
+    <button class="botao forte" type="button" id="todos">Preparar os {{ a_convidar }} convites de uma vez</button>
+  </section>{% endif %}
   {% for p in equipe %}
   <article class="item" data-id="{{ p.id }}">
     <div class="linha"><span>{{ papeis[p.papel].nome }}</span><span class="quando">{{ 'Conectado' if p.apps else 'Convidado' if p.convidada else 'Falta convidar' }}</span></div>
@@ -30,6 +34,13 @@
     </div>
   </article>
   {% endfor %}
+  <h2>Documentos por e-mail</h2>
+  <article class="item">
+    <p>Em qual e-mail o escritório recebe documentos? A página do cliente mostra este endereço e o código do caso, para pôr no assunto.</p>
+    <form id="email-documentos"><label>E-mail<input type="email" name="email" maxlength="200" value="{{ email_documentos or '' }}" placeholder="documentos@seuescritorio.com.br"></label>
+    <button class="botao" type="submit">Guardar</button></form>
+    <p class="meta">O Pauta não lê este e-mail. Quem traz os anexos é a sua IA: peça “vê os documentos que chegaram por e-mail”.</p>
+  </article>
   <h2>Protocolo automático</h2>
   <article class="item" id="executor">
     {% if executor %}

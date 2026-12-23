@@ -35,7 +35,14 @@ def conferir(
             "Deixe a sugestão em um comentário sobre ele.",
             regra="R-195",
         )
-    for campo in ("pasta", "arquivo"):
+    tem = [c for c in ("pasta", "arquivo") if campos.get(c)]
+    if len(tem) == 1 or (not tem and not campos.get("email_documentos")):
+        raise Invalido(
+            "Falta dizer o padrão: a pasta e o nome do arquivo andam juntos.",
+            "Ex.: `pasta` {cliente}/{caso} e `arquivo` {data} {peca} - {cliente}.",
+            regra="R-195",
+        )
+    for campo in tem:
         for v in _VARIAVEL.findall(campos[campo]):
             if v not in EXEMPLO or (campo == "pasta" and v in ("data", "peca", "versao")):
                 aceitas = ("cliente", "caso", "processo") if campo == "pasta" else EXEMPLO
@@ -44,7 +51,7 @@ def conferir(
                     "Use: " + ", ".join(f"{{{x}}}" for x in aceitas) + ".",
                     regra="R-195",
                 )
-    if not _VARIAVEL.search(campos["arquivo"]):
+    if tem and not _VARIAVEL.search(campos["arquivo"]):
         raise Invalido(
             "Assim todo arquivo teria o mesmo nome.", "Ex.: {data} {peca} - {cliente}.", "R-195"
         )
@@ -66,7 +73,17 @@ def da_casa(con: sqlite3.Connection, ator: Ator) -> dict[str, Any] | None:
         f"WHERE n.tipo = 'organizacao' AND {clausula}",
         p,
     ).fetchone()
-    return {"id": x["id"], "obs": x["corpo_md"], **json.loads(x["campos_json"])} if x else None
+    casa = json.loads(x["campos_json"]) if x else {}
+    return {"id": x["id"], "obs": x["corpo_md"], **casa} if casa.get("arquivo") else None
+
+
+def email_documentos(con: sqlite3.Connection) -> str | None:
+    """Onde o escritório recebe documentos de clientes, se um sócio disse (R-216)."""
+    x = con.execute(
+        "SELECT json_extract(campos_json, '$.email_documentos') AS e FROM nota "
+        "WHERE tipo = 'organizacao' AND arquivada = 0"
+    ).fetchone()
+    return x["e"] if x else None
 
 
 def preencher(modelo: str, valores: dict[str, str | None]) -> str:
@@ -87,6 +104,8 @@ def preencher(modelo: str, valores: dict[str, str | None]) -> str:
 
 def exemplo(campos: dict[str, Any]) -> str:
     """O padrão como a pessoa vai vê-lo no Drive: o modelo com chaves não diz nada a ela."""
+    if not campos.get("arquivo"):
+        return f"Documentos por e-mail: {campos.get('email_documentos', '')}"
     pasta, arquivo = (preencher(campos[c], EXEMPLO) for c in ("pasta", "arquivo"))
     dentro = f"/{campos['subpastas'][0]}" if campos.get("subpastas") else ""
     return f"Pastas e nomes: {pasta}{dentro}/{arquivo}"

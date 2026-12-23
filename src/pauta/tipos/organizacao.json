@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "organizacao",
-  "description": "Como a casa nomeia pastas e arquivos no Drive: um padrão só, decidido por um sócio. Vale para o que for criado; o Pauta não move nem renomeia nada.",
+  "description": "Como a casa nomeia pastas e arquivos no Drive, e o e-mail em que recebe documentos: um padrão só, decidido por um sócio. Vale para o que for criado; o Pauta não move nem renomeia nada.",
   "x-prefixo": "org",
   "x-titulo": "Pastas e nomes",
   "type": "object",
@@ -28,10 +28,12 @@
       "minLength": 1,
       "maxLength": 200,
       "description": "nome do arquivo, sem extensão; ex.: {data} {peca} - {cliente}. Vale também {caso}, {processo}, {versao}"
+    },
+    "email_documentos": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$",
+      "description": "e-mail em que o escritório recebe documentos de clientes; o Pauta não lê a caixa"
     }
-  },
-  "required": [
-    "pasta",
-    "arquivo"
-  ]
+  }
 }

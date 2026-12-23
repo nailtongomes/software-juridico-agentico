@@ -116,15 +116,15 @@ integração). Todo lead registra o canal de origem.
 
 **R-51 · Funil mínimo.** As etapas são `novo` → `em_conversa` → `proposta_enviada` →
 `virou_cliente` | `perdido` (com motivo). Ao virar cliente, o lead gera o `cliente` e o
-primeiro `caso`, ligados ao lead de origem.
+primeiro `caso`, ligados ao lead de origem (R-213). Quem vê cada um: R-212.
 
 ## Integrações (dia 1)
 
 **R-60 · Google e Microsoft.** A agenda de cada advogado sai como feed `.ics`, compatível com
 Google Calendar e Outlook. Anexos são referências a arquivos do Drive ou do OneDrive.
 
-**R-61 · Convivência com outros softwares jurídicos.** Há importação da carteira (clientes, casos,
-processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Pauta
+**R-61 · Convivência com outros softwares jurídicos.** Há importação da carteira (clientes, possíveis
+clientes, casos, processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Pauta
 reconhece as colunas pelo nome, e a pessoa ou a IA dela corrige; não depende de formato de um
 sistema específico. Exportação completa a qualquer momento é parte do piloto: o escritório nunca
 fica preso.
@@ -838,3 +838,35 @@ outra e já houver prazo, quem faz é avisado na hora.
 **R-207 · Publicação sem texto não entra na fila nem some.** Item do diário com menos de 10 letras e sem nenhuma palavra ("h",
 "...") não vira publicação e não para a leitura. `diario` lista os processos dos últimos 7 dias, para alguém olhar no tribunal.
 Ato curto de verdade, como "Cite-se.", entra. Advogado listado como destinatário não conta como parte, salvo em causa própria.
+
+## O primeiro dia
+
+**R-212 · Possível cliente é de quem está na conversa.** Veem: quem responde por ele, os participantes, os sócios, a
+controladoria e a secretaria, que recebe quem procura o escritório. Os outros advogados e o estagiário só veem quando entram na
+conversa. Quem entra é avisado. Arquivo, comentário e e-mail desse contato seguem a mesma regra.
+
+**R-213 · Fechou: nada se digita de novo.** Cliente ou caso com `lead_origem` leva o que já se sabia: e-mail, telefone,
+responsável, pasta e quem acompanhava. O que a pessoa informar vale mais. O possível cliente passa a `virou_cliente` e continua
+guardado; o dossiê do caso diz de onde ele veio. Os documentos soltos vão para o cadastro do cliente. Só o primeiro caso herda a
+origem. Caso sigiloso não puxa ninguém: avisa quem acompanhava, e a pessoa decide.
+
+**R-214 · Link é link, e lista é lista.** Na planilha, célula com endereço vai para a pasta do cliente ou do caso, mesmo que a
+coluna se chame "Pasta" e traga códigos em outras linhas. O link do contrato de honorários vira um contrato do cliente, um só para
+todos os casos que o citam, "a assinar" até alguém dizer que já assinaram. Caso sigiloso tem contrato à parte (R-176). Colar só os
+números dos processos também serve: um por linha, com ou sem pontuação. Número errado e repetido aparecem com a linha, e processo
+sem cliente vira pergunta. Nada entra sem o ok (R-115).
+
+**R-215 · A equipe inteira de uma vez.** O histórico do diário é lido para todas as OABs da equipe, e processo em comum é um só:
+responde quem teve a publicação mais recente, e os outros acompanham. A tela Equipe prepara todos os convites que faltam, um link
+para cada pessoa, com o papel dela. Quem já ligou a IA ou tem convite valendo fica de fora.
+
+**R-216 · Código curto para falar do caso.** Todo caso tem um (`CASO-104`), e todo possível cliente também (`LEAD-22`). Não muda,
+não volta a ser usado e serve como nome em qualquer pedido à IA. Dois casos que se juntam respondem pelos dois códigos, e o código
+do possível cliente continua valendo depois que ele fecha. O código não é segredo nem senha.
+
+**R-217 · Documento por e-mail vai direto só com duas provas.** O código no assunto e o endereço de quem mandou precisam apontar
+para o mesmo caso ou possível cliente. Aí o link entra no caso, e quem cuida recebe a tarefa de conferir (R-82). Só um confere, há
+mais de um código, ou o caso já encerrou: fica em "Chegou", com o motivo e a sugestão, e o responsável é avisado. O nome escrito
+antes do endereço não conta. Quem lê a caixa pode não ver o caso: o documento vai a quem cuida, sem dizer a quem leu de quem é. O
+mesmo e-mail não entra duas vezes. O Pauta não lê e-mail nem guarda arquivo (R-198): o roteiro está em
+[documentos-por-email.md](documentos-por-email.md).

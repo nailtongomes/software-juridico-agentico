@@ -207,10 +207,16 @@ def _cliente(k: str) -> str:
                 OR (c.tipo IN ('tarefa', 'contrato') AND {_e_comigo("c")})))))))"""
 
 
+def _acompanho(a: str) -> str:
+    """O possível cliente `a` é conversa minha, mesmo que outro responda por ela (R-212)."""
+    return f"""({a}.tipo = 'lead' AND EXISTS (SELECT 1 FROM json_each({a}.campos_json,
+        '$.participantes') j WHERE j.value = :eu))"""
+
+
 def _sem_caso(a: str) -> str:
     """O que vejo entre as notas sem caso: da casa, dirigidas a mim ou de cliente meu."""
     da_casa = ", ".join(f"'{t}'" for t in DA_CASA)
-    return f"""({a}.tipo IN ({da_casa}) OR {_e_comigo(a)}
+    return f"""({a}.tipo IN ({da_casa}) OR {_e_comigo(a)} OR {_acompanho(a)}
         OR ({a}.tipo = 'cliente' AND {_cliente(a)})
         OR EXISTS (SELECT 1 FROM nota k WHERE k.tipo = 'cliente' AND {_cliente("k")}
             AND k.id = json_extract({a}.campos_json, '$.cliente')))"""
@@ -219,9 +225,11 @@ def _sem_caso(a: str) -> str:
 # Fora de caso, mais três: a conversa e o arquivo seguem aquilo de que tratam; a publicação achada
 # pela minha OAB é minha; a secretaria recebe o que chega e quem procura o escritório.
 _SOLTA = f"""({_sem_caso("{a}")}
-    OR ({{a}}.tipo IN ('comentario', 'documento') AND EXISTS (SELECT 1 FROM nota s
+    OR ({{a}}.tipo IN ('comentario', 'documento', 'chegada') AND EXISTS (SELECT 1 FROM nota s
         WHERE s.id = coalesce(json_extract({{a}}.campos_json, '$.sobre'),
-            json_extract({{a}}.campos_json, '$.trabalho'))
+            json_extract({{a}}.campos_json, '$.trabalho'),
+            json_extract({{a}}.campos_json, '$.lead'),
+            json_extract({{a}}.campos_json, '$.lead_sugerido'))
         AND s.caso_id IS NULL AND s.arquivada = 0
         AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {_sem_caso("s")}))))
     OR ({{a}}.tipo = 'parte' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota x
@@ -230,6 +238,8 @@ _SOLTA = f"""({_sem_caso("{a}")}
     OR ({{a}}.tipo = 'publicacao' AND instr(
         json_extract({{a}}.campos_json, '$.achada_por') || ' ',
         'OAB ' || (SELECT oab FROM pessoa WHERE id = :eu) || ' ') > 0)
+    OR ({{a}}.tipo = 'chegada' AND EXISTS (SELECT 1 FROM nota c
+        WHERE c.id = json_extract({{a}}.campos_json, '$.caso_sugerido') AND {_CASO_C}))
     OR ({{a}}.tipo IN ('lead', 'chegada')
         AND (SELECT papel FROM pessoa WHERE id = :eu) = 'secretaria'))"""
 
@@ -287,12 +297,19 @@ def clausula_visivel(
             para_mim = ", ".join(
                 f"json_extract({x}.campos_json, '$.{c}')" for c in ("quem", "para", "dono")
             )
-            return f"({x}.caso_id IS NULL AND ({x}.tipo IN ({sem_caso}) OR :eu IN ({para_mim})))"
+            return (
+                f"({x}.caso_id IS NULL AND ({x}.tipo IN ({sem_caso}) OR :eu IN ({para_mim}) "
+                f"OR {_acompanho(x)} OR ({x}.tipo = 'lead' "
+                f"AND json_extract({x}.campos_json, '$.responsavel') = :eu)))"
+            )
 
-        # o comentário segue a nota comentada: o que se diz de um cliente não é para todos
+        # o comentário segue a nota comentada: o que se diz de um cliente não é para todos. O
+        # documento e o que chegou de um possível cliente seguem a conversa com ele
         regra_caso = (
-            f"({solta(a)} OR ({a}.tipo = 'comentario' AND {a}.caso_id IS NULL AND EXISTS ("
-            f"SELECT 1 FROM nota s WHERE s.id = json_extract({a}.campos_json, '$.sobre') "
+            f"({solta(a)} OR ({a}.tipo IN ('comentario', 'documento', 'chegada') "
+            f"AND {a}.caso_id IS NULL AND EXISTS (SELECT 1 FROM nota s WHERE s.id = coalesce("
+            f"json_extract({a}.campos_json, '$.sobre'), json_extract({a}.campos_json, '$.lead'), "
+            f"json_extract({a}.campos_json, '$.lead_sugerido')) "
             f"AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {solta('s')})))) "
             f"OR {_CASO_MEU.format(a=a)} OR {_TESE.format(a=a)})"
         )
