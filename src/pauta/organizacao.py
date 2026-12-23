@@ -1,0 +1,136 @@
+"""O padrão da casa para pastas e nomes de arquivo (R-195 e R-196).
+
+O arquivo mora no Drive de quem trabalha: o Pauta diz como ele deve se chamar, e a IA da pessoa
+aponta o que saiu do padrão. Ninguém move nem renomeia nada sem a pessoa pedir.
+"""
+
+import json
+import re
+import sqlite3
+from typing import Any
+
+from pauta.acesso import Ator, clausula_visivel
+from pauta.erros import Conflito, Invalido, SemPermissao
+from pauta.relogio import hoje
+
+# o que cada variável vira no exemplo que a equipe lê
+EXEMPLO = {
+    "data": "2026-03-10",
+    "peca": "Contestação",
+    "cliente": "João da Silva",
+    "caso": "Revisional FIES",
+    "processo": "0801234-56.2025.8.20.0001",
+    "versao": "v1",
+}
+_VARIAVEL = re.compile(r"\{([^{}]*)\}")
+_PROIBIDOS = re.compile(r'[\\/:*?"<>|]+')
+
+
+def conferir(
+    con: sqlite3.Connection, ator: Ator, campos: dict[str, Any], antigos: dict[str, Any] | None
+) -> None:
+    if ator.papel != "socio":
+        raise SemPermissao(
+            "Quem decide o padrão de pastas e nomes é um sócio.",
+            "Deixe a sugestão em um comentário sobre ele.",
+            regra="R-195",
+        )
+    for campo in ("pasta", "arquivo"):
+        for v in _VARIAVEL.findall(campos[campo]):
+            if v not in EXEMPLO or (campo == "pasta" and v in ("data", "peca", "versao")):
+                aceitas = ("cliente", "caso", "processo") if campo == "pasta" else EXEMPLO
+                raise Invalido(
+                    f"Não conheço {{{v}}} em `{campo}`.",
+                    "Use: " + ", ".join(f"{{{x}}}" for x in aceitas) + ".",
+                    regra="R-195",
+                )
+    if not _VARIAVEL.search(campos["arquivo"]):
+        raise Invalido(
+            "Assim todo arquivo teria o mesmo nome.", "Ex.: {data} {peca} - {cliente}.", "R-195"
+        )
+    if antigos is None and (ja := con.execute(_VIVA).fetchone()):
+        raise Conflito(
+            "A casa já tem um padrão, e ele é um só.",
+            f"Para mudar, `atualizar` {ja['id']}.",
+            regra="R-195",
+        )
+
+
+_VIVA = "SELECT id FROM nota WHERE tipo = 'organizacao' AND arquivada = 0"
+
+
+def da_casa(con: sqlite3.Connection, ator: Ator) -> dict[str, Any] | None:
+    clausula, p = clausula_visivel(ator)
+    x = con.execute(
+        "SELECT n.id, n.campos_json, n.corpo_md FROM nota n "
+        f"WHERE n.tipo = 'organizacao' AND {clausula}",
+        p,
+    ).fetchone()
+    return {"id": x["id"], "obs": x["corpo_md"], **json.loads(x["campos_json"])} if x else None
+
+
+def preencher(modelo: str, valores: dict[str, str | None]) -> str:
+    """Troca as variáveis. A que falta sai junto com o traço que a separava."""
+
+    def um(m: re.Match[str]) -> str:
+        return _PROIBIDOS.sub(" ", valores.get(m[1]) or "\0").strip()
+
+    pedacos = []
+    for parte in modelo.split("/"):
+        texto = _VARIAVEL.sub(um, parte)
+        texto = re.sub(r"[\s\-–—_.,(\[]*\0[)\]]*", "", texto)
+        texto = " ".join(re.sub(r"^[\s\-–—_.,]+", "", texto).split())
+        if texto:
+            pedacos.append(texto)
+    return "/".join(pedacos)
+
+
+def exemplo(campos: dict[str, Any]) -> str:
+    """O padrão como a pessoa vai vê-lo no Drive: o modelo com chaves não diz nada a ela."""
+    pasta, arquivo = (preencher(campos[c], EXEMPLO) for c in ("pasta", "arquivo"))
+    dentro = f"/{campos['subpastas'][0]}" if campos.get("subpastas") else ""
+    return f"Pastas e nomes: {pasta}{dentro}/{arquivo}"
+
+
+def para(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    peca: str,
+    cliente_id: str | None = None,
+    versao: int = 1,
+) -> dict[str, Any] | None:
+    """Como se chamam o arquivo e a pasta deste trabalho. Só com nomes que a pessoa pode ver."""
+    casa = da_casa(con, ator)
+    if not casa:
+        return None
+    clausula, p = clausula_visivel(ator)
+
+    def titulo(nota_id: str | None) -> sqlite3.Row | None:
+        return con.execute(
+            f"SELECT n.titulo, n.campos_json FROM nota n WHERE n.id = :id AND {clausula}",
+            {**p, "id": nota_id},
+        ).fetchone()
+
+    caso = titulo(linha["caso_id"])
+    if caso and not cliente_id:
+        cliente_id = json.loads(caso["campos_json"]).get("cliente")
+    cliente = titulo(cliente_id)
+    processo = titulo(json.loads(linha["campos_json"]).get("processo"))
+    valores = {
+        "data": hoje().isoformat(),
+        "peca": peca,
+        "versao": f"v{versao}",
+        "caso": caso and caso["titulo"],
+        "cliente": cliente and cliente["titulo"],
+        "processo": processo and processo["titulo"],
+    }
+    nome = preencher(casa["arquivo"], valores)[:150].strip()
+    if versao > 1 and "{versao}" not in casa["arquivo"]:
+        nome += f" v{versao}"  # corrigida não pode se chamar como a anterior
+    return {
+        "arquivo": nome,
+        "pasta": preencher(casa["pasta"], valores),
+        "subpastas": casa.get("subpastas", []),
+        "obs": casa["obs"],
+    }

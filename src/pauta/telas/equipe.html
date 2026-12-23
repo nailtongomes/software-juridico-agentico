@@ -15,6 +15,8 @@
     <p class="meta">Responde por ela: {{ p.ia.responsavel }}</p>
     <p class="meta">Na fila: {{ p.ia.fila }} · esperando uma pessoa: {{ p.ia.com_pessoas }}</p>{% endif %}
     <p class="meta">{{ papeis[p.papel].pode }}</p>
+    {% set ve = alcance(p.papel, p.ve_tudo) %}
+    {% if ve %}<p class="meta">{{ ve }}</p>{% endif %}
     {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
     <div class="convite" hidden>
       <a class="botao forte" data-whatsapp target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
@@ -22,6 +24,7 @@
     </div>
     <div class="escolhas">
       <button class="botao {{ 'forte' if not p.apps }}" type="button" data-convidar>{{ 'Convidar de novo' if p.apps or p.convidada else 'Preparar convite' }}</button>
+      {% if ve %}<button class="botao" type="button" data-acesso="{{ '' if p.ve_tudo else '1' }}" data-nome="{{ p.nome }}">{{ 'Limitar aos casos em que está' if p.ve_tudo else 'Deixar ver todos os casos' }}</button>{% endif %}
       {% if not p.eu and (p.apps or p.convidada) %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso</button>{% endif %}
     </div>
   </article>

@@ -646,6 +646,23 @@ def main() -> int:
             p.get_by_role("button", name="Pedir ajuda").first.click()
         ctx.close()
 
+        # a Carla vê a agenda de todos: do que não acompanha, só o horário tomado
+        ctx, p = nova_pagina("semana")
+        todos = views.gerar(cfg.banco, gente["carla"], "agenda", {"pessoa": "escritorio"})
+        p.goto(base + todos["caminho"])
+        p.get_by_text("Fora dos seus casos").first.wait_for()
+        foto(p, "45-agenda-ocupado", "Agenda da equipe: do caso alheio, só o horário tomado")
+        ctx.close()
+
+        # quem vê o quê: o sócio abre ou limita por pessoa
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
+        cartao = p.locator(f'article[data-id="{bruno.pessoa_id}"]')
+        cartao.get_by_role("button", name="Deixar ver todos os casos").wait_for()
+        cartao.evaluate("c => scrollTo(0, c.offsetTop - 90)")
+        foto(p, "46-quem-ve-o-que", "Equipe: o sócio decide quem vê todos os casos")
+        ctx.close()
+
         # a primeira conversa: o que o diário mostrou e as poucas perguntas (partes inventadas)
         partes = {
             "processos": 48,

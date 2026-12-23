@@ -5,6 +5,7 @@ identificar e revogar.
 """
 
 import hashlib
+import json
 import re
 import secrets
 import sqlite3
@@ -14,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import db
-from pauta.acesso import PAPEIS, VIAS, Ator
+from pauta.acesso import PAPEIS, PODEM_VER_TUDO, VIAS, Ator
 from pauta.erros import Invalido, NaoAutenticado, NaoEncontrado
 from pauta.ids import novo_id
 from pauta.relogio import agora
@@ -46,9 +47,9 @@ def criar_pessoa(
     with db.transacao(banco) as con:
         try:
             con.execute(
-                "INSERT INTO pessoa (id, nome, email, oab, papel, criada_em) "
-                "VALUES (:id, :nome, :email, :oab, :papel, :agora)",
-                {**pessoa, "agora": agora()},
+                "INSERT INTO pessoa (id, nome, email, oab, papel, ve_tudo, criada_em) "
+                "VALUES (:id, :nome, :email, :oab, :papel, :ve_tudo, :agora)",
+                {**pessoa, "ve_tudo": padrao_de_quem_entra(con, papel), "agora": agora()},
             )
         except sqlite3.IntegrityError:
             raise Invalido(f"Já existe alguém com o e-mail {pessoa['email']}.") from None
@@ -107,9 +108,30 @@ def autenticar(banco: Path, token: str | None, via: str) -> Ator:
 
 def listar(con: sqlite3.Connection) -> list[dict[str, Any]]:
     linhas = con.execute(
-        "SELECT id, nome, email, oab, papel FROM pessoa WHERE ativo = 1 ORDER BY nome"
+        "SELECT id, nome, email, oab, papel, ve_tudo FROM pessoa WHERE ativo = 1 ORDER BY nome"
     ).fetchall()
     return [dict(linha) for linha in linhas]
+
+
+def padrao_de_quem_entra(con: sqlite3.Connection, papel: str) -> int:
+    """Só os próprios casos. Onde um sócio já abriu para todos, quem chega também vê (R-190)."""
+    x = con.execute(
+        "SELECT count(*) AS n, min(ve_tudo) AS todos FROM pessoa "
+        "WHERE ativo = 1 AND papel IN (SELECT value FROM json_each(?))",
+        (json.dumps(PODEM_VER_TUDO),),
+    ).fetchone()
+    return int(papel in PODEM_VER_TUDO and x["n"] > 0 and x["todos"] == 1)
+
+
+def ve_tudo(con: sqlite3.Connection, pessoa_id: str) -> bool:
+    """Um sócio abriu para esta pessoa todos os casos não sigilosos (R-190)."""
+    x = con.execute("SELECT ve_tudo FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone()
+    return bool(x and x["ve_tudo"])
+
+
+def so_os_seus(con: sqlite3.Connection, ator: Ator) -> bool:
+    """A pessoa só alcança os casos em que está: o que ela não acha pode existir."""
+    return ator.papel in PODEM_VER_TUDO and not ve_tudo(con, ator.pessoa_id)
 
 
 def resolver(con: sqlite3.Connection, referencia: str) -> str:

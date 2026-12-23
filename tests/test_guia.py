@@ -41,7 +41,7 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc):
     assert passo(esc) == "ferramentas" and "Nunca peça senha" in abertura(esc, esc.ana)
     usa(esc, esc.ana)
     a = abertura(esc, esc.ana)
-    assert "Usa: Gmail" in a and "(2 de 6): Publicações" in a and "falta a OAB" in a
+    assert "Usa: Gmail" in a and "(2 de 7): Publicações" in a and "falta a OAB" in a
     assert "Nunca peça senha" not in a  # só o passo de agora
     oab(esc, esc.ana, "RN 2002")
     assert "falta ler os últimos 45 dias" in abertura(esc, esc.ana)

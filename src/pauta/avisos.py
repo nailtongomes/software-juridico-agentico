@@ -7,6 +7,7 @@ pode ver a nota nunca é avisado dela (R-95); quem escreveu recebe um alerta diz
 import json
 import re
 import sqlite3
+from datetime import date
 from typing import Any
 
 from pauta import pessoas
@@ -31,6 +32,7 @@ FRASES = {
     "tarefa": "{quem} deixou uma tarefa com você",
     "caso": "{quem} deixou um caso com você",
     "contrato": "{quem} deixou um contrato de honorários com você",
+    "padrao": "{quem} definiu como nomear pastas e arquivos",
     "participa": "{quem} incluiu você no caso",
     "cobertura": "{quem} indicou você para cobrir",
     "mencao": "{quem} citou você",
@@ -61,11 +63,11 @@ def como_ator(con: sqlite3.Connection, pessoa_id: str) -> Ator | None:
     return Ator(linha["id"], linha["nome"], linha["papel"]) if linha else None
 
 
-def enxerga(con: sqlite3.Connection, pessoa_id: str, nota_id: str) -> bool:
+def enxerga(con: sqlite3.Connection, pessoa_id: str, nota_id: str, dia: date | None = None) -> bool:
     alvo = como_ator(con, pessoa_id)
     if not alvo:
         return False
-    clausula, params = clausula_visivel(alvo)
+    clausula, params = clausula_visivel(alvo, dia=dia)
     return bool(
         con.execute(
             f"SELECT 1 FROM nota n WHERE n.id = :id AND {clausula}", {**params, "id": nota_id}
@@ -144,6 +146,10 @@ def apos_gravar(
                 avisar(con, ator, velho, "saiu_da_agenda", nota_id)
         elif tipo == "compromisso" and antes and campos["quando"] != antes.get("quando"):
             avisar(con, ator, novo, "remarcado", nota_id)
+    if tipo == "organizacao":  # o padrão só pega se cada um souber e puder dizer o que não serve
+        for p in pessoas.listar(con):
+            if p["papel"] != "agente":
+                avisar(con, ator, p["id"], "padrao", nota_id)
     if tipo == "caso":
         for p in set(campos.get("participantes", [])) - set(antes.get("participantes", [])):
             avisar(con, ator, p, "participa", nota_id)

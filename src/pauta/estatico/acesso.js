@@ -61,6 +61,19 @@
     });
   }));
 
+  $$("[data-acesso]").forEach((b) => b.addEventListener("click", () => {
+    const todos = Boolean(b.dataset.acesso);
+    const pergunta = todos
+      ? `${b.dataset.nome} passa a ver todos os casos e clientes, menos os sigilosos. Continuar?`
+      : `${b.dataset.nome} passa a ver só os casos em que está. Continuar?`;
+    if (!window.confirm(pergunta)) return;
+    com(b, async () => {
+      const r = await enviar("/acesso", { id: b.closest("[data-id]").dataset.id, sim: todos });
+      if (r.demo) return avisar("Demonstração: nada foi salvo.");
+      recarregar(r.mensagem);
+    });
+  }));
+
   $$("[data-scripts]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
     const r = await enviar("/scripts", { id: b.closest("[data-id]").dataset.id, sim: Boolean(b.dataset.scripts) });
     if (r.demo) return avisar("Demonstração: nada foi salvo.");

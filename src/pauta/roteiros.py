@@ -15,7 +15,7 @@ from typing import Any
 import re2
 
 from pauta import avisos, caderno, contagem, db, ias, pessoas
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from pauta.diario_leitor import compilar, sem_acento
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -267,7 +267,10 @@ def _pedir(con: sqlite3.Connection, x: sqlite3.Row, pub: sqlite3.Row) -> str:
 def _pode_receber(con: sqlite3.Connection, quem: Ator, caso_id: str, sigiloso: bool) -> bool:
     if quem.papel == "agente":  # a IA ganha o acesso com a tarefa; a caso sigiloso, nunca
         return not sigiloso and ias.ficha(con, quem.pessoa_id) is not None
-    return avisos.enxerga(con, quem.pessoa_id, caso_id)
+    # quem o roteiro escolheu entra na equipe do caso ao receber a tarefa (R-191)
+    return avisos.enxerga(con, quem.pessoa_id, caso_id) or (
+        not sigiloso and quem.papel in PODEM_VER_TUDO
+    )
 
 
 def revisor(con: sqlite3.Connection, tarefa_id: str) -> str | None:

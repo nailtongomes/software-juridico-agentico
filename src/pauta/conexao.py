@@ -9,7 +9,7 @@ ausências e "quem sabe".
 import json
 import re
 import sqlite3
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -53,8 +53,9 @@ def notas(
     params: dict[str, Any] | None = None,
     ordem: str = "n.atualizada_em DESC",
     limite: int = 20,
+    dia: date | None = None,
 ) -> list[dict[str, Any]]:
-    clausula, p = clausula_visivel(ator)
+    clausula, p = clausula_visivel(ator, dia=dia)
     linhas = con.execute(
         f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.dono_id, n.versao, "
         f"n.criada_em, n.caso_id, c.titulo AS caso FROM nota n "
@@ -228,8 +229,15 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         usa = escritorio.usa(con, ator)
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)
+        ve_tudo = pessoas.ve_tudo(con, eu)
     return {
-        "eu": {"id": eu, "nome": ator.nome, "papel": ator.papel, "escopo": ator.escopo},
+        "eu": {
+            "id": eu,
+            "nome": ator.nome,
+            "papel": ator.papel,
+            "escopo": ator.escopo,
+            "ve_tudo": ve_tudo,
+        },
         "ia": ficha,
         "montagem": montagem,
         "passo": passo,
@@ -434,7 +442,7 @@ def _rascunhar(
     if papel == "agente" or (linha["tipo"] != "tarefa" and papel not in RECEBEM_TRANSFERENCIA):
         raise Invalido(f"{quem.get(destino)} é {papel}: passe para um advogado ou sócio.")
     # um caso sigiloso abre para quem vira responsável; prazo ou tarefa, não
-    if linha["tipo"] != "caso" and not avisos.enxerga(con, destino, item):
+    if linha["tipo"] != "caso" and not caderno.alcanca(con, ator, destino, item):
         raise SemPermissao(
             f"{quem.get(destino)} não tem acesso ao caso.",
             "Inclua a pessoa como participante do caso antes de passar.",
@@ -522,8 +530,9 @@ def _concluir_passagem(
         )
     junto = _vai_junto(con, ator, item["id"], c["de"]) if item["tipo"] == "caso" else []
     mudancas: dict[str, Any] = {chave: c["para"]}
-    if item["tipo"] == "caso" and item["sigiloso"]:
-        # quem passa segue vendo o caso sigiloso, para tirar dúvidas de quem recebe
+    de = avisos.como_ator(con, c["de"])
+    if item["tipo"] == "caso" and de and (item["sigiloso"] or pessoas.so_os_seus(con, de)):
+        # quem passa segue vendo o caso, para tirar dúvidas de quem recebe
         mudancas["participantes"] = sorted({*dados.get("participantes", []), c["de"]})
     # a passagem é confirmada antes: quem passa um item sem caso ainda a enxerga
     _mudar_situacao(con, ator, passagem_id, "confirmada")
@@ -560,7 +569,12 @@ def _br(d: str) -> str:
 
 
 def trabalho_no_periodo(
-    con: sqlite3.Connection, ator: Ator, pessoa: str, inicio: str, fim: str
+    con: sqlite3.Connection,
+    ator: Ator,
+    pessoa: str,
+    inicio: str,
+    fim: str,
+    dia: date | None = None,
 ) -> list[dict[str, Any]]:
     """Prazos fatais, compromissos e revisões de alguém no período, do que o ator pode ver."""
     achadas = notas(
@@ -575,6 +589,7 @@ def trabalho_no_periodo(
         "AND json_extract(c.campos_json, '$.responsavel') = :p))",
         {"p": pessoa, "i": inicio, "f": fim},
         limite=100,
+        dia=dia,
     )
     datas = {"prazo": "data_fatal", "compromisso": "quando", "processo": "proxima_revisao"}
     itens = [_item(n, n["campos"][datas[n["tipo"]]]) for n in achadas]
@@ -593,22 +608,26 @@ def alertas_de_ausencia(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) 
             "cobrindo."
         ]
     alertas = []
-    cegos = [i for i in itens if not avisos.enxerga(con, c["cobre"], i["id"])]
+    comeco = max(date.fromisoformat(c["inicio"]), hoje())
+    cegos = [i for i in itens if not avisos.enxerga(con, c["cobre"], i["id"], comeco)]
     if cegos:
         alertas.append(
             f"{quem.get(c['cobre'])} cobre {nome} de {periodo}, mas não tem acesso a "
             f"{len(cegos)} item(ns) sigiloso(s)."
         )
-    sobrepoe = notas(
-        con,
-        ator,
-        f"n.tipo = 'ausencia' AND {campo('pessoa')} = :p AND {campo('fim')} >= :i "
-        f"AND {campo('inicio')} <= :f",
-        {"p": c["cobre"], "i": c["inicio"], "f": c["fim"]},
-    )
-    if sobrepoe:
-        alertas.append(f"{quem.get(c['cobre'])} cobre {nome}, mas também estará fora no período.")
     return alertas
+
+
+def _o_que_a_cobertura_abre(con: sqlite3.Connection, c: dict[str, Any]) -> list[str]:
+    """Dito uma vez, a quem registra: na caixa de cada dia seria ruído (R-192)."""
+    cobre = avisos.como_ator(con, c["cobre"]) if c.get("cobre") else None
+    if not cobre or not pessoas.so_os_seus(con, cobre):
+        return []
+    nome = pessoas.nomes(con).get(c["pessoa"])
+    return [
+        f"De {_br(c['inicio'])} a {_br(c['fim'])}, {cobre.nome} vê os casos de {nome}, menos os "
+        "sigilosos. Depois, não."
+    ]
 
 
 def _ausencias(
@@ -634,10 +653,29 @@ def _ausencias(
                 {
                     "pessoa": quem.get(c["pessoa"]),
                     "periodo": f"{_br(c['inicio'])} a {_br(c['fim'])}",
-                    "itens": trabalho_no_periodo(con, ator, c["pessoa"], inicio, c["fim"]),
+                    # desde já, o que vai vencer: quem cobre precisa se preparar
+                    "itens": trabalho_no_periodo(
+                        con, ator, c["pessoa"], inicio, c["fim"], date.fromisoformat(inicio)
+                    ),
                 }
             )
     return alertas, cobrindo
+
+
+def _ninguem_cuida(con: sqlite3.Connection, cliente_id: str) -> list[str]:
+    """A secretaria cadastra para um advogado: sem dizer qual, ele procuraria e não acharia."""
+    x = con.execute(
+        "SELECT json_extract(campos_json, '$.responsavel') AS r FROM nota WHERE id = ?",
+        (cliente_id,),
+    ).fetchone()
+    fechado = con.execute(
+        "SELECT 1 FROM pessoa WHERE papel = 'advogado' AND ativo = 1 AND ve_tudo = 0"
+    ).fetchone()
+    if x["r"] or not fechado:
+        return []
+    return [
+        "Falta dizer qual advogado cuida deste cliente (`responsavel`): sem isso, ele não o vê."
+    ]
 
 
 def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any]:
@@ -647,13 +685,18 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     r = caderno.registrar(banco, ator, tipo, **dados)
     if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
         r["alertas"] = [*r.get("alertas", []), *ja_existe]
+    if tipo == "cliente" and ator.papel == "secretaria":
+        with db.leitura(banco) as con:
+            falta = _ninguem_cuida(con, r["id"])
+        if falta:
+            r["alertas"] = [*r.get("alertas", []), *falta]
     if tipo == "caso":
         with db.leitura(banco) as con:
             r["alertas"] = [*r.get("alertas", []), *contratos.aviso_do_caso(con, r["id"])]
     if tipo == "ausencia":
         with db.leitura(banco) as con:
             c = json.loads(nota_visivel(con, ator, r["id"])["campos_json"])
-            alertas = alertas_de_ausencia(con, ator, c)
+            alertas = alertas_de_ausencia(con, ator, c) + _o_que_a_cobertura_abre(con, c)
         if alertas:
             r["alertas"] = [*r.get("alertas", []), *alertas]
     return r
@@ -693,6 +736,15 @@ def quem_sabe(banco: Path, ator: Ator, assunto: str) -> dict[str, Any]:
             if achados:
                 break
         equipe = {p["id"]: p for p in pessoas.listar(con) if p["papel"] != "agente"}
+        parcial = pessoas.so_os_seus(con, ator)
+        # a tese é de todos; o caso de onde ela saiu, não
+        alheios = {
+            n["caso_id"]
+            for n in achados
+            if n["tipo"] == "conhecimento"
+            and n["caso_id"]
+            and not avisos.enxerga(con, ator.pessoa_id, n["caso_id"])
+        }
     pontos: dict[str, dict[str, tuple[int, str]]] = {}
 
     def somar(pessoa: str | None, nota_id: str, peso: int, prova: str) -> None:
@@ -702,7 +754,7 @@ def quem_sabe(banco: Path, ator: Ator, assunto: str) -> dict[str, Any]:
                 provas[nota_id] = (peso, prova)
 
     for n in achados:
-        if n["caso_id"]:
+        if n["caso_id"] and n["caso_id"] not in alheios:
             somar(n["responsavel"], n["caso_id"], 3, f"responsável: {n['caso_titulo']}")
         if n["tipo"] == "conhecimento":
             somar(n["dono_id"], n["id"], 3, f"escreveu: {n['titulo']}")
@@ -711,6 +763,7 @@ def quem_sabe(banco: Path, ator: Ator, assunto: str) -> dict[str, Any]:
     ordem = sorted(pontos.items(), key=lambda kv: -sum(p for p, _ in kv[1].values()))
     return {
         "assunto": assunto,
+        "parcial": parcial,
         "pessoas": [
             {
                 "id": pid,

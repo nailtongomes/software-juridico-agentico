@@ -40,11 +40,27 @@ O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, 
 | 2. Publicações | qual é a sua OAB? | as publicações dos últimos 45 dias, com as de prazo na frente |
 | 3. Carteira | "BANCO X" é cliente ou parte contrária? | processos, clientes e áreas, sem digitar |
 | 4. Modelos | onde ficam? | contrato, procuração e iniciais à mão |
-| 5. Jeito da casa | como vocês chamam as coisas? | a IA fala a língua do escritório |
-| 6. Equipe | quem chamar primeiro? | convite pronto para enviar |
+| 5. Pastas e nomes | cada um guarda de um jeito? | um padrão curto, parecido com o que já fazem |
+| 6. Jeito da casa | como vocês chamam as coisas? | a IA fala a língua do escritório |
+| 7. Equipe | quem chamar primeiro? | convite pronto para enviar |
 
 "Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Pauta em até 15 minutos. O diário é lido por
 um computador do escritório; se ele não estiver pronto, comece pelo passo 3 com uma planilha.
+
+## Quem vê o quê
+
+Cada advogado e a secretaria veem só os casos em que estão. Dar uma tarefa a alguém já inclui a pessoa no caso. Para
+quem precisa ver todos, menos os sigilosos, o sócio toca em **Deixar ver todos os casos** na tela Equipe.
+
+| O que vão dizer | O que responder |
+|---|---|
+| "Sumiu um caso que eu via" | peça ao responsável para incluir você, ou ao sócio para abrir |
+| "A secretaria não consegue marcar" | se ela cuida da agenda de todos, deixe-a ver todos os casos |
+| "Vocês estão escondendo coisas?" | é o sigilo do cliente; teses e modelos continuam de todos |
+| "Não vou mudar minhas pastas" | não precisa: o padrão vale só para o que for criado |
+
+Na segunda semana, conte quantas vezes alguém pediu para ver um caso. Se passar de uma por pessoa por dia, abra o acesso
+de quem mais pediu.
 
 ## A rotina
 

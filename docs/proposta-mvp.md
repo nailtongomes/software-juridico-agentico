@@ -121,7 +121,7 @@ Bruno, que eu entro de férias", "quem aqui já fez revisional de FIES?".
 | Papel | Vê | Pode |
 |---|---|---|
 | **Sócio/dono** | tudo | tudo; aprova extensões; configura papéis |
-| **Advogado** | todos os casos, exceto os sigilosos de outros (R-40) | trabalhar nos seus casos, conferir prazos de outros, pedir e passar |
+| **Advogado** | os casos em que está; todos os não sigilosos, se um sócio abrir (R-40, R-190) | trabalhar nos seus casos, conferir prazos de outros, pedir e passar |
 | **Controladoria** | publicações, prazos e agendas de todos | triar, distribuir e conferir prazos; adicionar à agenda de qualquer um (R-31) |
 | **Secretaria** | clientes, leads, agendas | cadastrar e adicionar compromissos |
 | **Estagiário** | casos em que foi incluído | tarefas e notas; não confere nem fecha prazo |
@@ -252,7 +252,7 @@ semana. Era o ponto mais arriscado do plano, por isso virou duas semanas.
 | Desdobramentos | um caso, vários processos (pai e filho) | R-20, R-21 |
 | Controladoria | adiciona direto na agenda, sem aceite e sem aviso | R-31 |
 | Leads | site, indicação, redes sociais | R-50, R-51 |
-| Visibilidade | tudo, exceto os sigilosos | R-40, R-41 |
+| Visibilidade | cada um vê os casos em que está; o sócio abre por pessoa | R-40, R-41, R-190 |
 | Falhas mais caras | publicação não lida, prazo contado errado, responsável indefinido | R-11, R-07, R-06 |
 | Integrações do dia 1 | Google, Microsoft, importação de outros softwares | R-60, R-61 |
 | Nivelamento de carga | só indicador; alerta quem empilha prazos irreais | R-80 |

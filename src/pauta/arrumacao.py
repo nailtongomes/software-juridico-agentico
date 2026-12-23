@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, catalogo, db, pessoas
+from pauta import caderno, catalogo, db, organizacao, pessoas
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita, pode_escrever
 from pauta.colunas import digitos
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -205,6 +205,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     with db.leitura(banco) as con:
         grupos = _achar(con, ator)
         notas = list(_cadastros(con, ator).values())
+        casa = organizacao.da_casa(con, ator)
         clausula = "" if ator.papel == "socio" else "AND a.pessoa_id = :eu"
         feitas = [
             _legivel(x)
@@ -232,6 +233,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         quantos = sum(n["tipo"] == tipo and not n["campos"].get(campo) for n in notas)
         if quantos:
             vazios.append(f"{quantos} {um if quantos == 1 else varios}")
+    if casa and (sem := _sem_pasta(notas)):
+        vazios.append(f"{len(sem)} caso(s) ativo(s) sem a pasta anotada: {', '.join(sem[:5])}")
     return {
         "repetidos": grupos[:MAX_GRUPOS],
         "total_repetidos": len(grupos),
@@ -244,6 +247,11 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 def parecidos(banco: Path, ator: Ator, nota_id: str) -> list[str]:
     """Na hora de cadastrar: avisa que já existe um igual, antes de o segundo ganhar vida."""
     with db.leitura(banco) as con:
+        if pessoas.so_os_seus(con, ator) and _ja_existe_longe(con, ator, nota_id):
+            return [
+                "O escritório já tem este cadastro, em um caso que você não acompanha. Fale com um "
+                "sócio ou com a controladoria: eles incluem você no caso ou juntam os dois."
+            ]
         for g in _achar(con, ator):
             ids = [n["id"] for n in g["notas"]]
             if nota_id in ids:
@@ -253,6 +261,43 @@ def parecidos(banco: Path, ator: Ator, nota_id: str) -> list[str]:
                     "mesmo, dá para juntar os dois cadastros."
                 ]
     return []
+
+
+def _sem_pasta(notas: list[dict[str, Any]]) -> list[str]:
+    """Casos ativos que ninguém ligou a uma pasta, nem pelo cliente (R-196)."""
+    com = {n["id"] for n in notas if n["tipo"] == "cliente" and n["campos"].get("pasta")}
+    return [
+        n["titulo"]
+        for n in notas
+        if n["tipo"] == "caso"
+        and n["campos"].get("situacao") == "ativo"
+        and not n["campos"].get("pasta")
+        and n["campos"]["cliente"] not in com
+    ]
+
+
+def _ja_existe_longe(con: sqlite3.Connection, ator: Ator, nota_id: str) -> bool:
+    """O mesmo CPF, CNPJ ou número de processo num cadastro que a pessoa não vê (R-194).
+
+    Nome igual não conta, para ninguém descobrir clientes digitando nomes; ligado a caso sigiloso,
+    só o sócio fica sabendo, em `arrumar`."""
+    nova = con.execute("SELECT tipo, campos_json FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    if nova["tipo"] not in ("cliente", "processo"):
+        return False
+    prova = (lambda c: _numero(c["numero"])) if nova["tipo"] == "processo" else _documento
+    dela = prova(json.loads(nova["campos_json"]))
+    clausula, p = clausula_visivel(ator)
+    return bool(dela) and any(
+        prova(json.loads(x["campos_json"])) == dela
+        for x in con.execute(
+            "SELECT n.campos_json FROM nota n LEFT JOIN nota k ON k.id = n.caso_id "
+            "WHERE n.tipo = :tipo AND n.arquivada = 0 AND n.visibilidade = 'escritorio' "
+            "AND coalesce(k.sigiloso, 0) = 0 AND NOT EXISTS (SELECT 1 FROM vinculo v "
+            "JOIN nota c ON c.id = v.origem_id WHERE v.destino_id = n.id AND c.sigiloso = 1) "
+            f"AND NOT coalesce({clausula}, 0)",
+            {**p, "tipo": nova["tipo"]},
+        )
+    )
 
 
 def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:

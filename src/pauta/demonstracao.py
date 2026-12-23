@@ -60,6 +60,8 @@ def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
         p = pessoas.criar_pessoa(banco, nome, papel, email, oab)
         tokens[chave] = pessoas.criar_token(banco, p["id"], nome="Claude")
         atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
+    with db.transacao(banco) as con:  # a secretaria marca a agenda de todos (R-190)
+        con.execute("UPDATE pessoa SET ve_tudo = 1 WHERE papel = 'secretaria'")
     return atores, tokens
 
 
@@ -77,12 +79,22 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     joao = reg(
         eva,
         "cliente",
-        {"nome": "João Batista Silva", "telefone": "(84) 99999-0001", "noticias": "mensal"},
+        {
+            "nome": "João Batista Silva",
+            "telefone": "(84) 99999-0001",
+            "noticias": "mensal",
+            "responsavel": bruno.pessoa_id,
+        },
     )
     maria = reg(
         eva,
         "cliente",
-        {"nome": "Maria Aparecida Souza", "telefone": "(84) 99999-0002", "noticias": "quinzenal"},
+        {
+            "nome": "Maria Aparecida Souza",
+            "telefone": "(84) 99999-0002",
+            "noticias": "quinzenal",
+            "responsavel": carla.pessoa_id,
+        },
     )
     constr = reg(eva, "cliente", {"nome": "Construtora Atlântico Ltda."})
     pedro = reg(eva, "cliente", {"nome": "Pedro Henrique Alves"})

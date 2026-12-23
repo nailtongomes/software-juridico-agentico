@@ -28,6 +28,7 @@ from pauta import (
     leitura,
     minuta,
     noticias,
+    organizacao,
     pessoas,
     protocolos,
     roteiros,
@@ -317,6 +318,14 @@ def pegar(banco: Path, ator: Ator, nota_id: str, link: str = "") -> dict[str, An
             "arquivos": [] if linha["caso_id"] else _arquivos(entregas_de(con, ator, nota_id)),
             "minuta": nota["campos"].get("minuta"),
             "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
+            "padrao": organizacao.para(
+                con,
+                ator,
+                linha,
+                _sem_prefixo(linha),
+                campos.get("cliente"),
+                1 + len(entregas_de(con, ator, nota_id, "entrega")),
+            ),
             "modelos": modelos_para(
                 con, ator, linha["titulo"], campos_do_caso(con, linha).get("area")
             ),
@@ -440,11 +449,17 @@ def _escolher_revisor(
             and avisos.enxerga(con, pessoa_id, linha["id"])
         )
 
+    def pode_conferir(pessoa_id: str) -> bool:
+        p = avisos.como_ator(con, pessoa_id)
+        return bool(
+            p and p.papel != "agente" and caderno.alcanca(con, ator, pessoa_id, linha["id"])
+        )
+
     if pedido:
         escolhido = pessoas.resolver(con, pedido)
         if escolhido == ator.pessoa_id:
             raise Invalido("Quem fez não confere o próprio trabalho.", regra="R-04")
-        if not serve(escolhido):
+        if not pode_conferir(escolhido):
             raise Invalido(
                 f"{pessoas.nomes(con).get(escolhido)} não pode conferir: é uma IA ou não tem "
                 "acesso a este trabalho.",
@@ -550,17 +565,25 @@ def entregar(
             pasta, titulo = _cliente_de(con, linha, campos), _sem_prefixo(linha)
             if not (texto.strip() or arquivo or link or comprovante):
                 link = campos.get("minuta") or ""
+        # só o nome: `alvo` é o caso ou o cliente quando a peça chegou sem trabalho cadastrado
+        peca = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or titulo
+        da_casa = organizacao.para(
+            con,
+            ator,
+            alvo if avulso else linha,
+            peca,
+            avulso.get("cliente") if avulso else campos.get("cliente"),
+            rodada,
+        )
     if not (texto.strip() or arquivo or link):
         raise Invalido(
             "Falta o que entregar.",
             "Mande em `link` o endereço do arquivo no Drive do escritório; sem Drive, o `texto`.",
         )
     if texto.strip():
-        titulo = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or titulo
-        titulo = re.sub(r'[\\/:*?"<>|]+', " ", titulo)[:120].strip()
-        arquivo = documentos.Arquivo(
-            f"{titulo} (v{rodada}).docx", minuta.montar(texto, modelo_peca)
-        )
+        titulo = re.sub(r'[\\/:*?"<>|]+', " ", peca)[:120].strip()
+        chamado = da_casa["arquivo"] if da_casa else f"{titulo} (v{rodada})"
+        arquivo = documentos.Arquivo(f"{chamado}.docx", minuta.montar(texto, modelo_peca))
     nome_dado = "Comprovante do protocolo" if comprovante else titulo
     novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or nome_dado}
     if link:
@@ -630,8 +653,16 @@ def entregar(
         "arquivo": novo["arquivo"],
         "situacao": situacao or campos["situacao"],
         "mensagem": mensagem,
+        **({"no_drive": _nome_no_drive(da_casa)} if link and da_casa and not comprovante else {}),
         **({"alertas": alertas} if alertas else {}),
     }
+
+
+def _nome_no_drive(da_casa: dict[str, Any]) -> str:
+    return (
+        f"Pelo padrão da casa, o arquivo se chama “{da_casa['arquivo']}”. Se você vê o Drive e o "
+        "nome está diferente, diga à pessoa e ofereça a troca; não renomeie sem o ok."
+    )
 
 
 def _dados_do_avulso(
