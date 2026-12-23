@@ -28,6 +28,7 @@ from pauta import (
     roteiros,
     scripts,
     trabalho,
+    triagem,
     vigia,
 )
 from pauta.acesso import Ator, clausula_visivel
@@ -63,7 +64,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r = [*copia.alertas(con), *diario.alertas(con), *vigia.alertas(con)]
     r += protocolos.alertas(con, ator)
-    r += [*roteiros.alertas(con), *ias.alertas(con, ator, todas=True)]
+    r += [*roteiros.alertas(con), *triagem.alertas(con, ator), *ias.alertas(con, ator, todas=True)]
     r += arrumacao.alertas(con, ator)
     r += noticias.alertas(con, ator, todas=True)
     return r + (

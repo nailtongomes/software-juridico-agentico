@@ -42,6 +42,7 @@ FRASES = {
     "devolvida": "{quem} devolveu para você corrigir",
     "cumprido": "{quem} cumpriu o prazo",
     "contestado": "{quem} viu erro na data do prazo",
+    "data_do_diario": "O diário trouxe outra data para a publicação deste prazo: confira a conta",
     "perdido": "{quem} registrou prazo perdido",
     "pedido_aceito": "{quem} vai fazer o que você pediu",
     "pedido_atendido": "{quem} respondeu seu pedido",

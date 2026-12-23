@@ -107,7 +107,8 @@ def listar(
             f"WHERE n.tipo = 'prazo' AND {clausula} {filtro_resp} "
             f"AND json_extract(n.campos_json, '$.situacao') NOT IN {ENCERRADOS_PRAZO} "
             f"AND (json_extract(n.campos_json, '$.data_fatal') BETWEEN :ini AND :fim "
-            f"  OR json_extract(n.campos_json, '$.data_interna') BETWEEN :ini AND :fim)",
+            f"  OR json_extract(n.campos_json, '$.data_interna') BETWEEN :ini AND :fim "
+            f"  OR json_extract(n.campos_json, '$.data_inicial') BETWEEN :ini AND :fim)",
             {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
         ).fetchall()
         filtro_fora = "AND json_extract(n.campos_json, '$.pessoa') = :dono" if dono else ""
@@ -178,7 +179,7 @@ def listar(
             celula["compromissos"].sort(key=lambda x: x["hora"])
     for linha in prazos:
         c = json.loads(linha["campos_json"])
-        for campo, marca in (("data_fatal", "fatal"), ("data_interna", "interna")):
+        for campo, marca in _datas(c):
             data = c.get(campo)
             if data in grade:
                 grade[data]["prazos"].append(
@@ -199,6 +200,16 @@ def listar(
         "dias": list(grade.values()),
         "equipe": [p for p in equipe if p["papel"] in RECEBEM_TRANSFERENCIA],
     }
+
+
+def _datas(c: dict[str, Any]) -> list[tuple[str, str]]:
+    """As datas do prazo que aparecem: a fatal sempre, e as que a pessoa escolheu usar (R-205)."""
+    datas = [("data_fatal", "fatal")]
+    if c.get("trabalhar_com") != "fatal":
+        datas.append(("data_interna", "interna"))
+    if c.get("trabalhar_com") == "inicial":
+        datas.append(("data_inicial", "inicial"))
+    return datas
 
 
 def _ocupados(

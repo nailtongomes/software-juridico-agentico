@@ -72,6 +72,13 @@ def _origem(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, str]
     }
 
 
+def _ate(campos: dict[str, Any]) -> str | None:
+    """A data que a pessoa escolheu para trabalhar no prazo, ou a da tarefa."""
+    if campos.get("data_fatal"):
+        return contagem.data_de_trabalho(campos)
+    return campos.get("ate_quando")
+
+
 def _sem_prefixo(linha: sqlite3.Row) -> str:
     return re.sub(r"^Prazo: ", "", linha["titulo"])
 
@@ -313,7 +320,7 @@ def pegar(banco: Path, ator: Ator, nota_id: str, link: str = "") -> dict[str, An
             "tipo": linha["tipo"],
             "titulo": linha["titulo"],
             "detalhes": linha["corpo_md"],
-            "ate": campos.get("data_interna") or campos.get("ate_quando"),
+            "ate": _ate(campos),
             "fatal": campos.get("data_fatal"),
             "passo": passo(con, ator, nota)["passo"],
             "origem": _origem(con, ator, nota_id),
@@ -1071,7 +1078,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "encerrado": campos["situacao"] in ENCERRADO[linha["tipo"]],
             "situacao": campos["situacao"],
             "fatal": campos.get("data_fatal"),
-            "ate": campos.get("data_interna") or campos.get("ate_quando"),
+            "ate": _ate(campos),
             "passo": passo(con, ator, nota)["passo"],
             "origem": _origem(con, ator, nota_id),
             "entregas": entregas,

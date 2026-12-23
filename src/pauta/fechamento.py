@@ -30,8 +30,10 @@ def _aberto() -> str:
     """Prazos e tarefas abertos que podem pedir algo até o dia `:ate`. O resto nem sai do banco."""
     campo = conexao.campo
     return (
+        # tudo que uma das datas alcança; qual vale para a pessoa, `_limite` diz (R-205)
         f"((n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} AND min({campo('data_fatal')}, "
-        f"coalesce({campo('data_interna')}, {campo('data_fatal')})) <= :ate) "
+        f"coalesce({campo('data_interna')}, {campo('data_fatal')}), "
+        f"coalesce({campo('data_inicial')}, {campo('data_fatal')})) <= :ate) "
         f"OR (n.tipo = 'tarefa' AND {campo('situacao')} != 'feito' "
         f"AND coalesce({campo('ate_quando')}, '') <= :ate) "
         f"OR (n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} AND {campo('travou')} IS NOT NULL) "
@@ -57,10 +59,10 @@ def _uteis_desde(quando: str, feriados: list[Feriado]) -> int:
 
 
 def _limite(n: dict[str, Any]) -> str:
-    """O dia em que o item precisa andar: a data interna do prazo, a data da tarefa."""
+    """O dia em que o item precisa andar: a data escolhida no prazo, a data da tarefa."""
     c = n["campos"]
     if n["tipo"] == "prazo":
-        return min(c.get("data_interna") or c["data_fatal"], c["data_fatal"])
+        return contagem.data_de_trabalho(c)
     if c.get("ate_quando"):
         return c["ate_quando"]
     return (date.fromisoformat(local(n["criada_em"])[:10]) + timedelta(days=SEM_DATA)).isoformat()
@@ -169,8 +171,10 @@ def responder(
                     "Protocole hoje ou diga o que travou, para alguém ajudar.",
                     regra="R-181",
                 )
-            campo = "data_interna" if linha["tipo"] == "prazo" else "ate_quando"
+            campo = contagem.campo_de_trabalho(c) if linha["tipo"] == "prazo" else "ate_quando"
             mudar = {campo: seguinte, "travou": None}
+            if campo == "data_inicial" and c.get("data_interna", seguinte) < seguinte:
+                mudar["data_interna"] = seguinte
             frase = f"Ficou para {dizer_dia(seguinte)}."
             if c.get("data_fatal") == seguinte:
                 frase += " É o último dia do prazo."

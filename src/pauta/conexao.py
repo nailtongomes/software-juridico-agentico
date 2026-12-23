@@ -18,6 +18,7 @@ from pauta import (
     avisos,
     caderno,
     chegou,
+    contagem,
     contratos,
     copia,
     correio,
@@ -33,6 +34,7 @@ from pauta import (
     roteiros,
     scripts,
     trabalho,
+    triagem,
     vigia,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -128,7 +130,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             _item(
                 n,
                 n["campos"].get("data_fatal"),
-                interna=n["campos"].get("data_interna"),
+                interna=contagem.data_de_trabalho(n["campos"]),
+                fazer=contagem.campo_de_trabalho(n["campos"]),
                 campos=n["campos"],
             )
             for n in notas(
@@ -216,6 +219,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 *do_diario,
                 *vigia.alertas(con),
                 *roteiros.alertas(con),
+                *triagem.alertas(con, ator),
                 *copia.alertas(con),
                 *alertas,
             ]

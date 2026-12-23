@@ -606,14 +606,12 @@ async def test_arrumar_pela_conversa_e_pela_tela(esc: Escritorio, no_ar: str):
     async with Client(no_ar, auth=esc.tokens["ana"]) as ia:
         r = texto(await ia.call_tool("arrumar"))
         assert "Rita Melo" in r and f'juntar=[["{a}", "{b}"]]' in r
-        r = texto(await ia.call_tool("propor_arrumacao", {"juntar": [[a, b]]}))
+        r = texto(await ia.call_tool("arrumar", {"juntar": [[a, b]]}))
         assert "Nada mudou ainda" in r
         i = re.search(r"`(arr_\w+)`", r)[1]
         assert "Pronto" in texto(await ia.call_tool("decidir", {"id": i, "decisao": "gravar"}))
         assert "Desfeito" in texto(await ia.call_tool("decidir", {"id": i, "decisao": "desfazer"}))
-        assert "diferentes" in texto(
-            await ia.call_tool("propor_arrumacao", {"diferentes": [[a, b]]})
-        )
+        assert "diferentes" in texto(await ia.call_tool("arrumar", {"diferentes": [[a, b]]}))
     c = cliente(esc, "Rita Melo", telefone="1")
     tela = no_ar.removesuffix("/mcp") + views.gerar(esc.banco, esc.ana, "arrumar")["caminho"]
     assert "É o mesmo: juntar" in pedir(tela)[1]

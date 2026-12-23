@@ -303,16 +303,23 @@ def main() -> int:
         pub = sentenca.get_attribute("data-id")
         sentenca.get_by_role("button", name="Tem prazo").click()
         sentenca.locator("[name=descricao]:visible").fill("Recurso ordinário")
-        sentenca.locator("[name=dias]").fill("8")
-        sentenca.locator("[name=dias]").blur()
+        sentenca.get_by_role("button", name="8 dias úteis").click()
         sentenca.locator(".conta b").wait_for()
+        sentenca.get_by_label("Começar").check()
         # a data e o botão na mesma foto, abaixo do cabeçalho fixo
         p.wait_for_timeout(300)  # a conta empurra a página ao aparecer
         sentenca.locator(".conta").evaluate("e => scrollBy(0, e.getBoundingClientRect().top - 260)")
-        foto(p, "21-conta-do-prazo", "A data e a conta aparecem antes de criar o prazo")
+        foto(
+            p,
+            "21-conta-do-prazo",
+            "O texto dá as datas, e a pessoa escolhe com qual trabalhar",
+        )
         with p.expect_navigation():
             sentenca.get_by_role("button", name="Criar o prazo").click()
         c = caderno.ler(cfg.banco, gente["carla"], pub)
+        feito = caderno.buscar(cfg.banco, gente["dora"], "Recurso ordinário", tipo="prazo")
+        if feito["itens"][0]["campos"].get("trabalhar_com") != "inicial":
+            raise SystemExit("a escolha da data não foi guardada")
         if c["campos"]["destino"] != "virou_prazo" or len(c["fio"]) != 2:
             raise SystemExit("a publicação não virou prazo")
         with p.expect_navigation():
@@ -439,7 +446,7 @@ def main() -> int:
                 base + "/estatico",
                 "Quando sair sentença desfavorável, quero a análise do recurso e uma mensagem "
                 "pronta para o cliente.",
-                "salvar_roteiro(…)",
+                "roteiros(…)",
                 ensaio,
                 "Roteiro: primeiro o ensaio, depois o ok",
             ),

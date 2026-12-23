@@ -26,7 +26,7 @@ from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import agora, hoje
 
 DAS, ATE = 7, 21  # antes e depois disso, o aviso espera a manhã
-URGENTES = ("contestado", "perdido", "protocolo_falhou", "protocolo_conferir")
+URGENTES = ("contestado", "data_do_diario", "perdido", "protocolo_falhou", "protocolo_conferir")
 ENDERECO = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\".]+")
 VALE = timedelta(hours=48)
 ENTRE_PEDIDOS = timedelta(minutes=5)

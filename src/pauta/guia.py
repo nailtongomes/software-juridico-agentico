@@ -33,7 +33,8 @@ confirmar=true.
 3. Ofereça ir mais longe: `buscar_publicacoes` com cinco_anos põe 5 anos na fila; leia de novo \
 pelo computador.
 Vieram muitas? Não despeje a lista. Diga quantas são de cada tipo e comece pelas que têm prazo no \
-texto. As de "só andamento" podem ir juntas, com o ok da pessoa, para ciência.
+texto. As "a conferir" e as que mandam fazer algo se leem uma a uma. As de "só andamento": \
+mostre a lista, uma linha cada, e, com o ok da pessoa, dê ciência.
 Depois, pergunte o que mais vigiar (nome de cliente, empresa do grupo): `vigiar_termo`.""",
     "carteira": """\
 Traga clientes, processos e prazos que já existem. Comece pelo que der menos trabalho à pessoa:
@@ -95,9 +96,8 @@ SO_COM_TRABALHO = {
     "responder_pedido",
     "mover_compromisso",
     "vincular",
-    "quem_sabe",
     "arrumar",
-    "propor_arrumacao",
+    "regras_de_triagem",
     "painel",
 }
 _DA_CASA = ("conhecimento", "ferramenta", "termo", "feriado", "ausencia")

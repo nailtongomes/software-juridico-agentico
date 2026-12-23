@@ -137,7 +137,15 @@ def feed(banco: Path, ator: Ator) -> str:
             linhas += _evento(
                 x["id"], x, f"PRAZO FATAL: {o_que}{duvida}", _dia_inteiro(c["data_fatal"])
             )
-            if c.get("data_interna") and c["data_interna"] != c["data_fatal"]:
+            if c.get("trabalhar_com") == "inicial" and c.get("data_inicial"):
+                linhas += _evento(
+                    f"{x['id']}-c", x, f"Começar: {o_que}", _dia_inteiro(c["data_inicial"])
+                )
+            if (
+                c.get("trabalhar_com") != "fatal"
+                and c.get("data_interna")
+                and c["data_interna"] != c["data_fatal"]
+            ):
                 linhas += _evento(
                     f"{x['id']}-i", x, f"Deixar pronto: {o_que}", _dia_inteiro(c["data_interna"])
                 )

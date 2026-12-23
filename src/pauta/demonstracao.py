@@ -198,6 +198,17 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "fonte": "DJEN",
         },
     )
+    # o mesmo ato, pelo aviso do tribunal: curto demais para juntar sozinho
+    chegou.registrar_publicacao(
+        banco,
+        dora,
+        {
+            "processo": agravo["id"],
+            "data": _dia_util(h, -2).isoformat(),
+            "teor": "Expedida intimação para a parte agravada.",
+            "fonte": "push do PJe",
+        },
+    )
     pericia = reg(
         dora,
         "publicacao",
@@ -229,7 +240,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
                 "Processo 0000456-78.2026.5.21.0003. Julgo parcialmente procedentes os pedidos "
                 "para condenar a reclamada ao pagamento de horas extras de 2021 a 2024, com "
                 "reflexos. Improcedente o pedido relativo ao intervalo intrajornada. Custas pela "
-                "reclamada. Intimem-se as partes."
+                "reclamada. Intimem-se as partes. Prazo de 8 dias para recurso."
             ),
             "fonte": "DJEN",
         },

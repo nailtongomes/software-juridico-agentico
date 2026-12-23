@@ -142,7 +142,7 @@ def _historico(con: sqlite3.Connection) -> dict[str, Any]:
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
     d = diario.situacao(banco, ator, tribunais)
     with db.leitura(banco) as con:
-        return {**d, "historico": _historico(con)}
+        return {**d, "historico": _historico(con), "sem_texto": diario.sem_texto(con)}
 
 
 # ---------------------------------------------------------------- receber uma janela lida

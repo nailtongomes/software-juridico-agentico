@@ -31,6 +31,7 @@
       b.closest("form").hidden = true; escolhas.forEach((e) => (e.hidden = false));
     }));
     $$("[data-guardar]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, "guardar", { caso: b.dataset.guardar }, "")));
+    $$("[data-direto]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, b.dataset.direto, {}, "")));
     $$("form", cartao).forEach((f) => f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const { motivo, ...campos } = dados(f);
@@ -42,7 +43,16 @@
     if (!prazo) return;
     const conta = $(".conta", prazo);
     let pedido = 0;
-    prazo.addEventListener("change", async () => {
+    const nomes = [["inicial", "Começar", "providências iniciais"], ["interna", "Deixar pronto", "prazo interno para cumprir"], ["fatal", "Possível fatal", "se não houver feriado local"]];
+    // o texto pode ter mais de uma leitura: a pessoa toca na certa, e pode corrigir
+    $$("[data-dias]", prazo).forEach((b) => b.addEventListener("click", () => {
+      $("[name=dias]", prazo).value = b.dataset.dias;
+      $("[name=em_dobro]", prazo).checked = b.dataset.dobro === "1";
+      $("[name=corridos]", prazo).checked = b.dataset.corridos === "1";
+      prazo.dispatchEvent(new Event("change"));
+    }));
+    prazo.addEventListener("change", async (ev) => {
+      if (ev.target.name === "trabalhar_com") return;
       const c = dados(prazo), meu = ++pedido;
       if (!c.dias || (cartao.dataset.tipo === "chegada" && !c.a_partir_de)) { conta.hidden = true; return; }
       if (P.demo) { conta.hidden = false; conta.textContent = "Demonstração: aqui aparece a data e a conta dos dias."; return; }
@@ -50,9 +60,17 @@
         const r = await enviar("/contar", { id: cartao.dataset.id, campos: c });
         if (meu !== pedido) return;
         conta.replaceChildren();
-        const b = document.createElement("b"); b.textContent = "Vence " + r.dia;
+        const b = document.createElement("b"); b.textContent = "Com qual data quer trabalhar?";
         const p = document.createElement("p"); p.textContent = r.conta;
-        conta.append(b, p);
+        conta.append(b);
+        nomes.forEach(([qual, nome, explica]) => {
+          const l = document.createElement("label"), i = document.createElement("input"), s = document.createElement("small");
+          l.className = "marca"; i.type = "radio"; i.name = "trabalhar_com"; i.value = qual;
+          i.checked = qual === (c.trabalhar_com || "interna");
+          const t = document.createElement("span"); s.textContent = explica;
+          t.append(`${nome}: ${r.dias_ditos[qual]}`, s); l.append(i, t); conta.append(l);
+        });
+        conta.append(p);
         (r.alertas || []).forEach((a) => { const q = document.createElement("p"); q.className = "atencao"; q.textContent = a; conta.append(q); });
       } catch (e) { if (meu === pedido) conta.textContent = e.message; }
       conta.hidden = false;

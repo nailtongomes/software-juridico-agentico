@@ -37,7 +37,7 @@ recusa e explica.
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
 | **"Para você"**: pedidos, tarefas, novidades e passagens, com botões em linguagem simples | |
-| Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, `quem_sabe` (R-87 a R-89, R-100 a R-102) | |
+| Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, quem entende do quê (R-87 a R-89, R-100 a R-102) | |
 | **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
 | Links de view com validade e revogação (R-98) | |
 | **Trabalho e entrega**: a IA escreve no Drive do escritório (ou devolve a peça em Word), outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
@@ -46,6 +46,7 @@ recusa e explica.
 | **Guia da primeira conversa**: a IA recebe um passo por vez, aproveita o que a pessoa já usa e monta a carteira pelo diário, com poucas perguntas (R-185 a R-189) | |
 | **Pastas e nomes**: um padrão curto para o Drive; a IA aponta o que saiu dele e não mexe (R-195, R-196) | |
 | **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, lidas por um computador do escritório, com histórico de 5 anos (R-126 a R-132, R-161) | |
+| **Triagem sem IA**: do que trata cada publicação, os prazos do texto em opções de data e o mesmo ato por duas fontes em um item só, com regras que o escritório ajusta (R-202 a R-207) | |
 | **Falha à vista**: alerta com o motivo e o botão que resolve, e aviso no celular ou no grupo (R-162 a R-164) | |
 | **Chamados** pela conversa, para quem mantém o Pauta, sem dado de cliente (R-166) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
@@ -73,7 +74,9 @@ recusa e explica.
 | "Manda um link pro João mandar os documentos" | `link_para_cliente(id)` | página de 7 dias que abre a pasta dele no Drive e avisa o escritório |
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
-| "15 dias de ontem dá quando?" | `contar_prazo` | a data e a conta |
+| "Que prazo é esse?" | `contar_prazo(de=id)` | as datas para começar, para cumprir e a possível fatal; você escolhe com qual trabalhar |
+| "Isso aqui não é sentença, corrige" | `regras_de_triagem` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
+| "15 dias de ontem dá quando?" | `contar_prazo` | as datas possíveis e a conta |
 | "Tem publicação nova no diário?" | `buscar_publicacoes` | busca agora pela OAB; o dia a dia roda sozinho |
 | "Acha os meus processos no diário" | `buscar_publicacoes`, `processos_do_diario` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
 | "Lê o diário pelo meu computador" | `diario_pelo_computador` | lê agora e, com o seu ok, deixa lendo todo dia |
@@ -82,17 +85,17 @@ recusa e explica.
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `vigiar_termo` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
-| "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `salvar_roteiro` | mostra o que teria pego e, com o seu ok, passa a valer |
+| "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `roteiros` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: ferramentas, diário, carteira, modelos, jeito da casa e equipe |
-| "Trazer os dados do outro sistema" | `importar`, `ajustar_importacao`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
+| "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |
 | "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |
 | "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
 | "Completa a vara e a classe dos processos antigos" | `scripts(acao="rodar", nome="datajud")` | roda no computador da pessoa; a base é histórica, não mostra o que há de novo |
 | "Todo mês eu confiro isto na mão" | `scripts(acao="salvar", ...)` | a IA cria um script; depois de testado, um sócio aprova para todos |
-| "Arruma os cadastros repetidos" | `arrumar`, `propor_arrumacao`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
+| "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
 | "Quero a agenda no meu celular" | `link_da_tela("calendario")` | página para assinar no iPhone, no Google ou no Outlook |
 | "Pode protocolar" | `protocolar` | com um executor ligado: mostra o que vai e, com o seu ok, manda |
@@ -103,7 +106,7 @@ recusa e explica.
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
 | "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso, prazos e tarefas mudam de mãos com a nota |
 | "Vou viajar na quinta, a Carla cobre" | `registrar(tipo="ausencia", ...)` | alerta se algo ficar descoberto |
-| "Quem entende de FIES aqui?" | `quem_sabe("FIES")` | colegas e o porquê |
+| "Quem entende de FIES aqui?" | `equipe(assunto="FIES")` | colegas e o porquê |
 | "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=...)` | remarcado, com evento |
 
 Telas em [`docs/telas/`](docs/telas). Para gerar de novo:

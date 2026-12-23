@@ -79,9 +79,9 @@ async def test_cenario_b_do_comeco_ao_fim(esc: Escritorio):
                 "instrucoes": INSTRUCOES,
                 "quem": "Agente do Escritório",
             }
-            ensaio = (await dora.call_tool("salvar_roteiro", pedido)).content[0].text
+            ensaio = (await dora.call_tool("roteiros", pedido)).content[0].text
             assert "Nada foi gravado" in ensaio
-            await dora.call_tool("salvar_roteiro", {**pedido, "confirmar": True})
+            await dora.call_tool("roteiros", {**pedido, "confirmar": True})
             r = await dora.call_tool(
                 "registrar",
                 {"tipo": "publicacao", "campos": {"teor": SENTENCA, "data": hoje().isoformat()}},

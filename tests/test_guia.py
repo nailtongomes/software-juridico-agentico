@@ -7,7 +7,18 @@ from test_captura import _todas
 from test_diario import item, oab
 from test_mcp import servir, texto
 
-from pauta import achados, captura, conexao, db, diario, escritorio, guia, importacao, markdown
+from pauta import (
+    achados,
+    captura,
+    conexao,
+    db,
+    diario,
+    escritorio,
+    guia,
+    importacao,
+    markdown,
+    triagem,
+)
 from pauta.erros import Conflito, Invalido, SemPermissao
 
 HOJE = "2026-03-12"
@@ -115,16 +126,19 @@ def test_todo_passo_tem_como_conduzir(esc):
     ("teor", "esperado"),
     [
         ("Intime-se para réplica no prazo de 15 (quinze) dias.", "fala em 15 dias"),
-        ("Audiência de conciliação designada para 10/04, às 9h.", "audiência ou perícia"),
-        ("Ante o exposto, JULGO PROCEDENTE o pedido.", "sentença"),
+        (
+            "Audiência de conciliação designada para 10/04/2027, às 9h.",
+            "audiência ou perícia em 10/04/2027 às 9h",
+        ),
+        ("Ante o exposto, JULGO PROCEDENTE o pedido.", "sentença procedente"),
         ("ACORDAM os desembargadores em negar provimento ao recurso.", "acórdão"),
-        ("Defiro a tutela. Prazo de 5 dias.", "fala em 5 dias, decisão"),
+        ("Defiro a tutela. Prazo de 5 dias.", "fala em 5 dias, liminar concedida"),
         ("Arquivem-se os autos.", "fim do processo"),
-        ("Vista às partes.", achados.SO_ANDAMENTO),
+        ("Juntada de petição do autor.", triagem.SO_ANDAMENTO),
     ],
 )
 def test_sinal_da_publicacao(teor, esperado):
-    assert achados.sinal(teor) == esperado
+    assert triagem.ler(teor).rotulo == esperado
 
 
 @pytest.mark.parametrize(

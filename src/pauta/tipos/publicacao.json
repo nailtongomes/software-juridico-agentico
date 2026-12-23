@@ -28,7 +28,7 @@
     },
     "fonte": {
       "type": "string",
-      "description": "DJEN, Domicílio (DJE), painel do tribunal, diário do tribunal, manual…"
+      "description": "DJEN, Domicílio (DJE), painel do tribunal, manual… Aviso por e-mail: push e o sistema (push PJe)"
     },
     "link": {
       "type": "string",
@@ -56,6 +56,19 @@
     "sugestao": {
       "type": "string",
       "description": "o que a IA do escritório sugeriu"
+    },
+    "evidencias": {
+      "type": "array",
+      "items": {"type": "object"},
+      "description": "o mesmo ato, por outra fonte (R-206)"
+    },
+    "possivel_igual": {
+      "type": "string",
+      "description": "publicação que parece ser o mesmo ato; `triar` juntar ou separar (R-206)"
+    },
+    "data_incerta": {
+      "type": "boolean",
+      "description": "só veio por aviso do tribunal (push): a data se confirma no diário (R-206)"
     }
   },
   "required": [
@@ -79,6 +92,24 @@
       "so_servico": true,
       "ferramenta": "triar",
       "regra": "R-112"
+    },
+    "evidencias": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-206"
+    },
+    "possivel_igual": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-206"
+    },
+    "data_incerta": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-206"
     }
   }
 }

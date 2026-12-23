@@ -323,6 +323,11 @@ def _regras_do_tipo(
     elif tipo.nome == "prazo":
         if campos.get("data_interna", "") > campos["data_fatal"]:
             raise Invalido("A data interna não pode ser depois da fatal.", regra="R-02")
+        if campos.get("data_inicial", "") > (campos.get("data_interna") or campos["data_fatal"]):
+            raise Invalido(
+                "As providências iniciais não podem ficar para depois da data de cumprir.",
+                regra="R-205",
+            )
     elif tipo.nome == "tarefa":
         if ator.papel == "agente" and campos.get("situacao") == "feito":
             raise SemPermissao(
@@ -385,7 +390,7 @@ def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
         novos.pop("travou_em", None)
     elif novos["travou"] != antigos.get("travou"):
         novos["travou_em"] = dia
-    for c in ("data_interna", "ate_quando"):
+    for c in ("data_inicial", "data_interna", "ate_quando"):
         antes, depois = antigos.get(c), novos.get(c)
         if antes and depois and antes <= dia < depois:
             novos["adiada"] = antigos.get("adiada", 0) + 1

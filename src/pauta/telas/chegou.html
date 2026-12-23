@@ -27,6 +27,16 @@
     <h3>{{ x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
     {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
+    {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}
+    {% if x.data_incerta %}<p class="atencao">Só veio pelo aviso do tribunal. A data se confirma quando sair no diário.</p>{% endif %}
+    {% if x.fontes|length > 1 %}<p class="meta">O mesmo ato veio por: {{ x.fontes|join(' e ') }}.{% if pode %} <button class="botao menor" type="button" data-direto="separar">São atos diferentes</button>{% endif %}</p>{% endif %}
+    {% if x.possivel_igual %}
+    <div class="igual">
+      <p><b>Parece repetida.</b> Compare com {{ x.outra.fonte or 'a outra' }}, de {{ dia_curto(x.outra.data) }}:</p>
+      <details class="teor"><summary>{{ x.outra.teor[:160] }}{{ '…' if x.outra.teor|length > 160 }} <b>Ler tudo</b></summary><p>{{ x.outra.teor }}</p></details>
+      {% if pode %}<div class="escolhas"><button class="botao" data-direto="juntar">É a mesma</button><button class="botao" data-direto="separar">São diferentes</button></div>{% endif %}
+    </div>
+    {% endif %}
     {% if x.link %}<a class="botao menor" href="{{ x.link }}" rel="noopener noreferrer" target="_blank">Abrir o arquivo</a>{% endif %}
     {% if x.sugestao %}<p class="meta">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
     {% if pode %}
@@ -47,6 +57,9 @@
       <label>O que fazer?<input type="text" name="descricao" required maxlength="200" placeholder="Ex.: contestação"></label>
       {% if not x.processo %}{{ processos() }}{% endif %}
       {% if x.tipo == 'chegada' %}<label>Dia em que o cliente foi intimado<input type="date" name="a_partir_de" required></label><input type="hidden" name="contado_de" value="intimacao">{% endif %}
+      {% if x.leituras %}<p>O texto diz:</p>
+      <div class="escolhas">{% for l in x.leituras %}{% if l.dias %}<button class="botao" type="button" data-dias="{{ l.dias }}" data-dobro="{{ l.em_dobro|int }}" data-corridos="{{ l.corridos|int }}">{{ l.rotulo }}</button>{% endif %}{% endfor %}</div>
+      {% for a in x.leituras|map(attribute='avisos')|sum(start=[])|unique %}<p class="meta">{{ a }}</p>{% endfor %}{% endif %}
       <label>Quantos dias?<input type="number" name="dias" required min="1" max="365" inputmode="numeric"></label>
       <label class="marca"><input type="checkbox" name="em_dobro"> Prazo em dobro</label>
       <label class="marca"><input type="checkbox" name="corridos"> Dias corridos (penal, por exemplo)</label>

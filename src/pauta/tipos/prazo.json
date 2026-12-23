@@ -24,12 +24,22 @@
     "data_fatal": {
       "type": "string",
       "format": "date",
-      "description": "data fatal"
+      "description": "possível data fatal, se não houver feriado local no caminho"
     },
     "data_interna": {
       "type": "string",
       "format": "date",
-      "description": "data interna, para revisão (R-02)"
+      "description": "data interna para cumprir (R-02)"
+    },
+    "data_inicial": {
+      "type": "string",
+      "format": "date",
+      "description": "data interna das providências iniciais: ler os autos, pedir documentos (R-205)"
+    },
+    "trabalhar_com": {
+      "type": "string",
+      "enum": ["inicial", "interna", "fatal"],
+      "description": "a data que o advogado escolheu para trabalhar; sem escolha, a interna"
     },
     "publicacao": {
       "type": "string",

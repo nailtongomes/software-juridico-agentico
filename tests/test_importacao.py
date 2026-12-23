@@ -391,11 +391,11 @@ async def test_pela_ia_do_socio(esc: Escritorio):
         ):
             assert "/importar" in texto(await ana.call_tool("importar"))
             i = trazer(esc, PROCESSOS)["id"]
-            r = texto(await ana.call_tool("ajustar_importacao", {"id": i}))
+            r = texto(await ana.call_tool("importar", {"id": i}))
             assert "4 linhas = 3 entram + 0 repetidas + 1 fora" in r
             assert "529" not in r and "DR. JOSÉ ANTIGO (1)" in r
             ajustes = {"pessoas": {"DR. JOSÉ ANTIGO": "Carla"}}
-            r = await ana.call_tool("ajustar_importacao", {"id": i, "ajustes": ajustes})
+            r = await ana.call_tool("importar", {"id": i, "ajustes": ajustes})
             assert "4 entram" in texto(r)
             r = await ana.call_tool("decidir", {"id": i, "decisao": "gravar"})
             assert "4 entraram" in texto(r)
@@ -403,7 +403,7 @@ async def test_pela_ia_do_socio(esc: Escritorio):
                 await ana.call_tool("decidir", {"id": i, "decisao": "desfazer"})
             )
             with pytest.raises(ToolError, match="sócio"):
-                await bruno.call_tool("ajustar_importacao", {"id": i})
+                await bruno.call_tool("importar", {"id": i})
 
 
 def test_pela_tela(esc: Escritorio):
