@@ -84,7 +84,8 @@ com o caso ou o cliente em `id` e `nome` dizendo o que é. Cliente novo: `regist
 - "Organiza nosso Drive" → ache modelos (honorários, procuração, inicial), contratos de \
 honorários e pastas de clientes. Mostre a lista e, com o ok, `registrar` com `link`: \
 conhecimento (modelo, pasta), contrato (`casos` ou `abrange`); `pasta` vai no \
-cliente ou caso. Não mova arquivos.
+cliente ou caso. Compare com o padrão da casa (`buscar` "pastas e nomes") e aponte o que \
+saiu dele. Não mova nem renomeie: a pessoa decide.
 - "Manda para o João" → confira no Drive se o link abre para ele; `registrar` pedido com `link`.
 - "Protocolei" → o prazo só se encerra com o comprovante: `gerar_view` "trabalho" e entregue o link.
 - "A data está certa" / "a peça está boa" → `conferir`, só com a palavra da pessoa.
@@ -483,7 +484,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def montar_escritorio(
         equipe: Annotated[
             list[dict[str, Any]] | None,
-            Field(description="nome, papel, email, oab; ia: responsavel, faz"),
+            Field(description="nome, papel, email, oab, acesso; ia: responsavel, faz"),
         ] = None,
         confirmar: bool = False,
         pular: Annotated[str | None, Field(description="passo")] = None,

@@ -9,8 +9,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, catalogo, contagem, db, fio, pessoas
-from pauta.acesso import Ator, clausula_visivel, exigir_escrita
+from pauta import avisos, catalogo, contagem, db, fio, organizacao, pessoas
+from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -250,6 +250,8 @@ def _titulo(con: sqlite3.Connection, tipo: Tipo, campos: dict[str, Any]) -> str:
     As referências já foram conferidas por `_resolver_refs`; o título de uma nota privada não é
     copiado para o de outra.
     """
+    if tipo.nome == "organizacao":
+        return organizacao.exemplo(campos)
     legiveis = dict(campos)
     for ref in tipo.refs:
         if ref.lista or not campos.get(ref.campo):
@@ -338,19 +340,22 @@ def _regras_do_tipo(
     elif tipo.nome == "pedido":
         if campos["para"] == ator.pessoa_id and antigos is None:
             raise Invalido("Pedido é para um colega.", "Para você mesmo, registre uma tarefa.")
-        if campos.get("caso") and not avisos.enxerga(con, campos["para"], campos["caso"]):
+        if campos.get("caso") and not alcanca(con, ator, campos["para"], campos["caso"]):
             raise SemPermissao(
-                "Quem recebe o pedido não tem acesso a este caso (sigiloso).",
+                "Quem recebe o pedido não tem acesso a este caso.",
                 "Inclua a pessoa como participante do caso ou faça o pedido sem citar o caso.",
                 regra="R-40, R-95",
             )
+    elif tipo.nome == "organizacao":
+        organizacao.conferir(con, ator, campos, antigos)
     elif tipo.nome == "noticia":
         _regras_da_noticia(con, ator, campos, antigos)
     elif tipo.nome == "contrato":
         _regras_do_contrato(con, ator, campos, antigos)
     elif tipo.nome == "ausencia":
-        dono = (antigos or campos).get("pessoa")
-        if dono != ator.pessoa_id and ator.papel not in AGENDA_DE_OUTROS:
+        # a de antes e a de agora: trocar a pessoa não é um jeito de registrar a dos outros
+        donos = {(antigos or campos).get("pessoa"), campos["pessoa"]}
+        if donos != {ator.pessoa_id} and ator.papel not in AGENDA_DE_OUTROS:
             raise SemPermissao(
                 "Cada um registra a própria ausência; a dos outros, só sócios, controladoria e "
                 "secretaria.",
@@ -360,6 +365,13 @@ def _regras_do_tipo(
             raise Invalido("A ausência termina antes de começar.", "Confira `inicio` e `fim`.")
         if campos.get("cobre") == campos["pessoa"]:
             raise Invalido("Quem está fora não cobre a si mesmo.", "Indique outra pessoa.")
+        se_indicou = campos.get("cobre") == ator.pessoa_id
+        if se_indicou and ator.papel == "secretaria" and (antigos or {}) != campos:
+            raise SemPermissao(
+                "Quem cobre passa a ver os casos de quem está fora: ninguém se indica sozinho.",
+                "Peça a quem vai sair, à controladoria ou a um sócio.",
+                regra="R-192",
+            )
 
 
 def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
@@ -572,7 +584,7 @@ def registrar_em(
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
-    if t.nome in ("noticia", "contrato") and visibilidade == "privado":
+    if t.nome in ("noticia", "contrato", "organizacao") and visibilidade == "privado":
         raise Invalido("Privado, ninguém mais acompanha.", "Registre sem `visibilidade`.")
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})
@@ -639,7 +651,7 @@ def registrar_em(
     _vinculos_automaticos(con, ator, t, nota_id, campos)
     if t.nome == "caso":
         _participantes(con, nota_id, campos)
-    _quem_faz_enxerga(con, t.nome, nota_id, campos)
+    da_conta = da_conta + _quem_faz_enxerga(con, ator, t.nome, nota_id, caso_id, campos)
     _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos, nova=True)
     evento(
         con,
@@ -648,6 +660,8 @@ def registrar_em(
         nota_id,
         depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
     )
+    if t.nome == "conhecimento" and visibilidade == "escritorio":
+        da_conta = da_conta + _cita_cliente(con, ator, titulo_final, nota["corpo_md"])
     alertas = da_conta
     if avisar:
         alertas = alertas + avisos.apos_gravar(
@@ -660,13 +674,78 @@ def registrar_em(
     }
 
 
-QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
+QUEM_FAZ = {
+    "prazo": "responsavel",
+    "tarefa": "quem",
+    "compromisso": "dono",
+    "pedido": "para",
+    "documento": "revisor",
+}
+
+
+def _cita_cliente(con: sqlite3.Connection, ator: Ator, *textos: str) -> list[str]:
+    """Tese e modelo ficam à vista de todos: nome de cliente não entra (R-190)."""
+    texto = f" {' '.join(re.findall(r'[a-z0-9]+', pessoas.normalizar(' '.join(textos))))} "
+    clausula, p = clausula_visivel(ator)
+    for x in con.execute(f"SELECT n.titulo FROM nota n WHERE n.tipo = 'cliente' AND {clausula}", p):
+        nome = " ".join(re.findall(r"[a-z0-9]+", pessoas.normalizar(x["titulo"])))
+        if " " in nome and f" {nome} " in texto:
+            return [
+                f"O texto cita {x['titulo']}, e o conhecimento fica à vista de todos: tire o nome "
+                "do cliente."
+            ]
+    return []
+
+
+INCLUEM = ("socio", "controladoria", "advogado", "secretaria")
+
+
+def alcanca(con: sqlite3.Connection, ator: Ator, pessoa_id: str, nota_id: str) -> bool:
+    """A pessoa vê a nota, ou passaria a ver ao receber trabalho nela (R-191)."""
+    if avisos.enxerga(con, pessoa_id, nota_id):
+        return True
+    alvo = avisos.como_ator(con, pessoa_id)
+    caso = con.execute(
+        "SELECT c.sigiloso FROM nota n JOIN nota c ON c.id = n.caso_id "
+        "WHERE n.id = ? AND n.visibilidade = 'escritorio' AND c.visibilidade = 'escritorio'",
+        (nota_id,),
+    ).fetchone()
+    return bool(
+        caso
+        and not caso["sigiloso"]
+        and alvo
+        and alvo.papel in PODEM_VER_TUDO
+        and ator.papel in INCLUEM
+        and ator.escopo == "total"
+    )
+
+
+def _abrir_o_caso(
+    con: sqlite3.Connection, ator: Ator, pessoa_id: str, nota_id: str, caso_id: str | None
+) -> list[str]:
+    """Quem recebe trabalho num caso não sigiloso entra na equipe dele, à vista de todos (R-191)."""
+    if (
+        not caso_id
+        or avisos.enxerga(con, pessoa_id, nota_id)
+        or not alcanca(con, ator, pessoa_id, nota_id)
+    ):
+        return []
+    caso = con.execute("SELECT titulo, campos_json FROM nota WHERE id = ?", (caso_id,)).fetchone()
+    equipe = json.loads(caso["campos_json"]).get("participantes", [])
+    regravar(con, ator, caso_id, {"participantes": [*equipe, pessoa_id]}, "incluiu no caso")
+    nome = pessoas.nomes(con).get(pessoa_id)
+    return [f"{nome} entrou na equipe do caso {caso['titulo']}: agora vê tudo o que há nele."]
 
 
 def _quem_faz_enxerga(
-    con: sqlite3.Connection, tipo: str, nota_id: str, campos: dict[str, Any]
-) -> None:
-    """Trabalho dado a quem não o vê some sem ninguém saber: é recusado na hora (R-109)."""
+    con: sqlite3.Connection,
+    ator: Ator,
+    tipo: str,
+    nota_id: str,
+    caso_id: str | None,
+    campos: dict[str, Any],
+) -> list[str]:
+    """Trabalho dado a quem não o vê some sem ninguém saber: abre o caso ou é recusado (R-109)."""
     pessoa = campos.get(QUEM_FAZ.get(tipo, ""))
     if (
         pessoa
@@ -681,7 +760,10 @@ def _quem_faz_enxerga(
             "Um sócio informa o responsável em `montar_escritorio`.",
             regra="R-134",
         )
-    if pessoa and not avisos.enxerga(con, pessoa, nota_id):
+    if not pessoa:
+        return []
+    aberto = _abrir_o_caso(con, ator, pessoa, nota_id, caso_id)
+    if not avisos.enxerga(con, pessoa, nota_id):
         raise Invalido(
             f"{pessoas.nomes(con).get(pessoa)} não enxergaria este item: não está na equipe do "
             "caso, ou o item é privado.",
@@ -689,6 +771,7 @@ def _quem_faz_enxerga(
             "outra pessoa.",
             regra="R-109, R-40",
         )
+    return aberto
 
 
 def atualizar(
@@ -852,13 +935,16 @@ def aplicar_mudanca(
         "versao": nova_versao,
         "caso_id": caso_id,
     }
-    alertas = (
-        avisos.apos_gravar(
+    quem = novos.get(QUEM_FAZ.get(t.nome, ""))
+    alertas = []
+    if quem and quem != antigos.get(QUEM_FAZ[t.nome]):
+        alertas = _abrir_o_caso(con, ator, quem, nota_id, caso_id)
+    if t.nome == "conhecimento" and linha["visibilidade"] == "escritorio":
+        alertas = _cita_cliente(con, ator, titulo_novo, corpo_novo)
+    if avisar:
+        alertas += avisos.apos_gravar(
             con, ator, t.nome, nota_id, novos, antigos, corpo_novo, linha["corpo_md"]
         )
-        if avisar
-        else []
-    )
     return {
         **resumo,
         "mudou": sorted(mudou),

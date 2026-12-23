@@ -30,9 +30,9 @@ recusa e explica.
 
 | Pronto | Ainda não |
 |---|---|
-| Notas tipadas (20 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
+| Notas tipadas (25 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
-| Visibilidade: sigilosos, participantes, privadas, estagiário (R-40, R-41, R-95) | aviso por webhook para acordar a IA |
+| **Acesso por caso**: cada um vê os casos em que está; sigilosos, privadas, cobertura de férias (R-40, R-41, R-190 a R-194) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
@@ -44,6 +44,7 @@ recusa e explica.
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
 | **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
 | **Guia da primeira conversa**: a IA recebe um passo por vez, aproveita o que a pessoa já usa e monta a carteira pelo diário, com poucas perguntas (R-185 a R-189) | |
+| **Pastas e nomes**: um padrão curto para o Drive; a IA aponta o que saiu dele e não mexe (R-195, R-196) | |
 | **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, lidas por um computador do escritório, com histórico de 5 anos (R-126 a R-132, R-161) | |
 | **Falha à vista**: alerta com o motivo e o botão que resolve, e aviso no celular ou no grupo (R-162 a R-164) | |
 | **Chamados** pela conversa, para quem mantém o Pauta, sem dado de cliente (R-166) | |

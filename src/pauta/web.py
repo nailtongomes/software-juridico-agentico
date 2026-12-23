@@ -48,6 +48,7 @@ from pauta import (
     noticias,
     oauth,
     painel,
+    pessoas,
     planilha,
     protocolos,
     scripts,
@@ -305,10 +306,11 @@ def renderizar_convite(
     por: str = "",
     estatico: str = "/estatico",
     demo: bool = False,
+    ve_tudo: bool = False,
 ) -> str:
     return telas.get_template("convite.html").render(
         nome=ator.nome if ator.papel == "agente" else ator.nome.split()[0],
-        papel=escritorio.guia(ator.papel),
+        papel=escritorio.guia(ator.papel, ve_tudo),
         ia=ator.papel == "agente",
         leitura=ator.escopo == "leitura",
         por=por,
@@ -407,6 +409,7 @@ def renderizar_equipe(
     return telas.get_template("equipe.html").render(
         equipe=sorted(gente, key=lambda p: bool(p["apps"])),
         papeis={**escritorio.PAPEIS, "agente": ias.GUIA},
+        alcance=escritorio.alcance,
         executor=protocolos.equipe_ve(banco),
         dia_curto=_dia_curto,
         resumo=resumo,
@@ -1305,12 +1308,15 @@ def rotas_web(cfg: Config) -> APIRouter:
             ator, params = views.abrir(banco(request), token, "convite")
         except ErroPauta as erro:
             return _erro_html(erro)
+        with db.leitura(banco(request)) as con:
+            ve_tudo = pessoas.ve_tudo(con, ator.pessoa_id)
         html = renderizar_convite(
             ator,
             cfg.escritorio,
             f"/convite/{token}",
             f"{cfg.url_publica.rstrip('/')}/mcp",
             params.get("por", ""),
+            ve_tudo=ve_tudo,
         )
         return HTMLResponse(html, headers=DE_ACESSO)
 
@@ -1550,6 +1556,11 @@ def rotas_web(cfg: Config) -> APIRouter:
     def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return convites.tirar_acesso(banco(request), ator, corpo.id)
+
+    @r.post("/equipe/{token}/acesso")
+    def mudar_acesso(request: Request, token: str, corpo: Liberacao) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        return escritorio.mudar_acesso(banco(request), ator, corpo.id, corpo.sim)
 
     @r.post("/equipe/{token}/scripts")
     def liberar_scripts(request: Request, token: str, corpo: Liberacao) -> dict[str, Any]:

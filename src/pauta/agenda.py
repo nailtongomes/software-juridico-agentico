@@ -99,6 +99,7 @@ def listar(
             f"ORDER BY json_extract(n.campos_json, '$.quando')",
             {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
         ).fetchall()
+        ocupados = _ocupados(con, ator, clausula, params, dono, primeiro, ultimo)
         filtro_resp = "AND json_extract(n.campos_json, '$.responsavel') = :dono" if dono else ""
         prazos = con.execute(
             f"SELECT n.id, n.titulo, n.campos_json, p.titulo AS processo_numero FROM nota n "
@@ -170,6 +171,11 @@ def listar(
             if x
         )
         grade[data]["compromissos"].append(item)
+    for item in ocupados:
+        grade[item["data"]]["compromissos"].append(item)
+    if ocupados:
+        for celula in grade.values():
+            celula["compromissos"].sort(key=lambda x: x["hora"])
     for linha in prazos:
         c = json.loads(linha["campos_json"])
         for campo, marca in (("data_fatal", "fatal"), ("data_interna", "interna")):
@@ -193,6 +199,49 @@ def listar(
         "dias": list(grade.values()),
         "equipe": [p for p in equipe if p["papel"] in RECEBEM_TRANSFERENCIA],
     }
+
+
+def _ocupados(
+    con: sqlite3.Connection,
+    ator: Ator,
+    clausula: str,
+    params: dict[str, str],
+    dono: str | None,
+    primeiro: date,
+    ultimo: date,
+) -> list[dict[str, Any]]:
+    """Horário tomado por caso que a pessoa não acompanha: só o quando e o quem (R-193).
+
+    Sem isto, ela marcaria em cima. O que é privado ou sigiloso não aparece nem assim."""
+    if not pessoas.so_os_seus(con, ator):
+        return []
+    nomes = pessoas.nomes(con)
+    itens = []
+    for x in con.execute(
+        "SELECT n.campos_json FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+        "WHERE n.tipo = 'compromisso' AND n.arquivada = 0 AND n.visibilidade = 'escritorio' "
+        "AND coalesce(c.sigiloso, 0) = 0 AND coalesce(c.visibilidade, 'escritorio') = 'escritorio' "
+        "AND (:dono IS NULL OR json_extract(n.campos_json, '$.dono') = :dono) "
+        "AND substr(json_extract(n.campos_json, '$.quando'), 1, 10) BETWEEN :ini AND :fim "
+        f"AND NOT coalesce({clausula}, 0)",
+        {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
+    ):
+        c = json.loads(x["campos_json"])
+        data, _, hora = c["quando"].partition("T")
+        nome = nomes.get(c.get("dono"), "?")
+        itens.append(
+            {
+                "ocupado": True,
+                "o_que": "Ocupado",
+                "data": data,
+                "hora": hora[:5] or "00:00",
+                "duracao_min": c.get("duracao_min"),
+                "dono": c.get("dono"),
+                "dono_nome": nome,
+                "dono_iniciais": iniciais(nome),
+            }
+        )
+    return itens
 
 
 def _mover_em(
@@ -228,18 +277,12 @@ def _mover_em(
                 "advogados ou sócios.",
                 regra="R-96",
             )
-        if linha["caso_id"]:
-            alvo = Ator(novo, papel["nome"], papel["papel"])
-            clausula, p = clausula_visivel(alvo)
-            if not con.execute(
-                f"SELECT 1 FROM nota n WHERE n.id = :id AND {clausula}",
-                {**p, "id": linha["caso_id"]},
-            ).fetchone():
-                raise SemPermissao(
-                    f"{papel['nome']} não tem acesso ao caso deste compromisso (sigiloso).",
-                    "Inclua a pessoa como participante do caso antes de transferir.",
-                    regra="R-40, R-95",
-                )
+        if linha["caso_id"] and not caderno.alcanca(con, ator, novo, linha["caso_id"]):
+            raise SemPermissao(
+                f"{papel['nome']} não tem acesso ao caso deste compromisso.",
+                "Inclua a pessoa como participante do caso antes de transferir.",
+                regra="R-40, R-95",
+            )
         mudancas["dono"] = novo
         acao = "transferiu" if novo != campos.get("dono") else acao
     if not mudancas:

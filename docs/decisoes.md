@@ -382,3 +382,17 @@ colegas antes disso pede trabalho sem mostrar valor. Combina com o piloto: o don
 
 **D-93 · Classificar por regex, não por modelo.** É de graça, roda no servidor, dá sempre a mesma resposta e se explica.
 Erra para o lado de perguntar: se o texto lista os advogados todos juntos, não há palpite. A IA da pessoa pode corrigir.
+
+**D-94 · Acesso por pessoa, não um botão do escritório.** Um "aberto ou fechado" para todos obrigaria a abrir tudo por causa
+da secretaria, que cuida da agenda de todos. Por pessoa, o sócio abre só para quem precisa. É uma coluna em `pessoa`, lida
+dentro da mesma cláusula de sempre: nenhuma consulta nova pode esquecer a regra.
+
+**D-95 · Dar trabalho inclui, em vez de recusar.** No modo fechado, recusar pediria dois passos a cada tarefa dividida, e a
+equipe pediria para abrir tudo. Incluir com aviso mantém o controle, porque quem dá o trabalho já vê o caso. O preço: a
+pessoa continua na equipe depois de terminar, até alguém a tirar.
+
+**D-96 · Cobertura calculada na leitura.** O acesso de quem cobre sai das datas da ausência. Não há robô que abra e feche: se
+ele parasse, o acesso ficaria aberto para sempre.
+
+**D-97 · O Pauta não confere os nomes no Drive.** Ele não entra no Drive (D-88) e não sabe como o arquivo se chama lá. Ele
+diz o nome certo, e a IA que vê o Drive compara. Alertar sem ver geraria aviso errado, e aviso errado ninguém lê.

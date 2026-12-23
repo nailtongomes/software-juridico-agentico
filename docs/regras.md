@@ -99,8 +99,11 @@ secretaria também entram direto e registram "adicionado por".
 
 ## Visibilidade
 
-**R-40 · Escritório aberto, exceto sigilosos.** Todo advogado vê todos os casos. Casos
-marcados como `sigiloso` ficam visíveis só ao responsável, às pessoas incluídas e aos sócios.
+**R-40 · Cada um vê os casos em que está.** Advogado e secretaria veem os casos de que respondem,
+que controlam ou em que foram incluídos, e os clientes deles. O sócio vê tudo. A controladoria vê
+todos, menos os sigilosos, porque cuida dos prazos. O estagiário vê só os casos em que foi
+incluído. Caso marcado como `sigiloso` fica com o responsável, as pessoas incluídas e os sócios.
+Detalhes em R-190 a R-194. (Até o PR 17, todo advogado via todos os casos não sigilosos.)
 
 **R-41 · A IA vê o que a pessoa vê.** As regras R-40 valem igualmente para a IA de cada
 pessoa, inclusive nos resultados de busca e nas exportações.
@@ -342,7 +345,7 @@ não poderia fazer.
 
 **R-109 · Ninguém recebe trabalho que não enxerga.** Prazo, tarefa ou compromisso para quem está
 fora da equipe de um caso sigiloso (ou estagiário fora da equipe) é recusado na hora, com o caminho:
-incluir a pessoa no caso ou escolher outra.
+incluir a pessoa no caso ou escolher outra. Nos outros casos, receber trabalho já inclui (R-191).
 
 ## O que chegou (semana 5)
 
@@ -686,7 +689,7 @@ e carga, não para avaliar pessoas (R-148).
 
 **R-185 · Um passo de cada vez.** Enquanto a montagem não acaba, a IA recebe só o próximo passo, com o que perguntar e
 como gravar. O passo sai do que já existe no Pauta, na hora da leitura. Ordem do sócio: ferramentas que já usa,
-publicações, carteira, modelos, jeito da casa, equipe. As outras pessoas têm um só: o que já usam. Prazo, pedido e
+publicações, carteira, modelos, pastas e nomes, jeito da casa, equipe. As outras pessoas têm um só: o que já usam. Prazo, pedido e
 alerta vêm sempre antes.
 
 **R-186 · "Agora não" adia por 7 dias.** Na segunda vez, o passo não volta sozinho. Continua em `montar_escritorio`.
@@ -703,3 +706,43 @@ processo em segredo de justiça só aparece para ele.
 **R-189 · A publicação ganha uma primeira separação.** Prazo no texto, audiência, acórdão, sentença, pagamento, decisão,
 fim do processo ou só andamento. Serve para escolher por onde começar: não conta prazo nem dá destino. Quando a
 carteira entra, a publicação que esperava sem processo vai para o caso certo; desfazer a importação a solta de novo.
+
+## Acesso por caso
+
+**R-190 · Fechado por padrão, aberto por pessoa.** Advogado e secretaria entram vendo só os casos em que estão. O sócio
+pode deixar alguém ver todos, menos os sigilosos: pela IA (`acesso` todos ou dele) ou na tela Equipe. Onde todos já veem
+tudo, quem chega também vê. Quem já usava o Pauta antes desta regra continua vendo o que via, até um sócio fechar.
+- Sem caso, a pessoa vê o que é dela, o que é de um cliente dela e o que é da casa: conhecimento, modelos, termos,
+  feriados, ausências, parceiros.
+- Tese e modelo ficam à vista de todos, mesmo nascidos num caso (do sigiloso, não). Se o texto cita um cliente, quem
+  grava é avisado para tirar o nome.
+- Publicação sem caso é da controladoria, dos sócios e do advogado cuja OAB a encontrou. O que chega ao escritório e quem
+  o procura ficam também com a secretaria.
+- Quem registrou uma nota continua vendo essa nota.
+
+**R-191 · Receber trabalho inclui no caso.** Prazo, tarefa, compromisso, pedido ou conferência dado a um advogado ou à
+secretaria põe a pessoa na equipe do caso. Quem deu é avisado, e fica no histórico. Não vale para caso sigiloso nem para
+estagiário: aí alguém inclui antes, de propósito. Estagiário e IA não abrem caso para ninguém. Quem passa um caso adiante
+continua na equipe, para tirar dúvidas.
+
+**R-192 · Quem cobre vê só no período.** Durante a ausência, quem cobre vê os casos da pessoa, menos os sigilosos. No dia
+seguinte ao fim, deixa de ver. Antes de começar, a caixa já lista o que vai vencer no período, só com o nome do item e a
+data. A secretaria registra a ausência dos outros, mas não se indica para cobrir.
+
+**R-193 · A agenda mostra "ocupado".** O compromisso de um caso que a pessoa não acompanha aparece só com a hora e o nome do
+colega, para ninguém marcar em cima. O sigiloso e o privado não aparecem nem assim.
+
+**R-194 · Cadastro repetido é avisado sem revelar.** Se o CPF, o CNPJ ou o número do processo já existe num caso que a pessoa
+não vê, ela sabe só que existe e com quem falar. Nome igual não conta, para ninguém descobrir clientes digitando nomes. Se
+houver caso sigiloso, só o sócio fica sabendo, em `arrumar`. Cliente cadastrado pela secretaria sem dizer qual advogado
+cuida dele também gera aviso.
+
+## Pastas e nomes
+
+**R-195 · Um padrão só, curto, decidido por um sócio.** Diz o caminho da pasta do caso, o que há dentro dela e o nome do
+arquivo. A IA olha como a equipe já guarda e propõe o mais parecido. Todos são avisados e podem comentar o que não serve.
+Só o sócio muda.
+
+**R-196 · O Pauta aponta, a pessoa decide.** Ao começar um trabalho, a IA já recebe o nome do arquivo e a pasta. Na entrega,
+recebe o nome certo para comparar. `arrumar` lista os casos ativos sem pasta anotada. Nada é movido nem renomeado sem o ok
+da pessoa, e o que já existia fica como está. O Word que o próprio Pauta monta já nasce com o nome no padrão.

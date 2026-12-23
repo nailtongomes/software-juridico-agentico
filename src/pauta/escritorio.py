@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import caderno, contratos, convites, db, glossario, ias, pessoas
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from pauta.erros import Invalido
 from pauta.ids import novo_id
 from pauta.pessoas import normalizar
@@ -27,13 +27,13 @@ PAPEIS: dict[str, dict[str, Any]] = {
     },
     "advogado": {
         "nome": "Advogado(a)",
-        "pode": "Vê os casos do escritório, menos os sigilosos de que não participa. "
-        "Cuida dos próprios casos, prazos e agenda.",
+        "pode": "Cuida dos próprios casos, prazos e agenda.",
         "frases": ["O que tem para mim?", "Quais prazos vencem esta semana?", "Me manda a agenda"],
     },
     "controladoria": {
         "nome": "Controladoria",
-        "pode": "Dá destino às publicações, cadastra e confere prazos e distribui o trabalho.",
+        "pode": "Vê todos os casos, menos os sigilosos. Dá destino às publicações, cadastra e "
+        "confere prazos e distribui o trabalho.",
         "frases": [
             "O que chegou e está sem destino?",
             "Quais prazos falta conferir?",
@@ -73,14 +73,69 @@ ETAPAS = {
     "publicacoes": "Publicações: o DJEN lido pela OAB, que mostra os processos e os clientes",
     "carteira": "Carteira: clientes, processos e prazos que já existem",
     "modelos": "Modelos e contratos de honorários: onde ficam no Drive",
+    "pastas": "Pastas e nomes: um padrão curto no Drive, igual para todos",
     "termos": "Jeito da casa: como o escritório chama as coisas",
     "equipe": "Equipe: quem chamar, o papel de cada um e quem controla os prazos",
 }
 VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
 
 
-def guia(papel: str) -> dict[str, Any]:
-    return ias.GUIA if papel == "agente" else PAPEIS[papel]
+def guia(papel: str, ve_tudo: bool = False) -> dict[str, Any]:
+    if papel not in PODEM_VER_TUDO:
+        return ias.GUIA if papel == "agente" else PAPEIS[papel]
+    g = PAPEIS[papel]
+    return {**g, "pode": f"{alcance(papel, ve_tudo)} {g['pode']}"}
+
+
+def alcance(papel: str, ve_tudo: bool) -> str:
+    """O que a pessoa vê, em uma frase (R-190)."""
+    if papel not in PODEM_VER_TUDO:
+        return ""
+    if ve_tudo:
+        return "Vê todos os casos, menos os sigilosos em que não está."
+    return "Vê só os casos em que está, e os clientes deles."
+
+
+def _acesso(texto: Any, nome: str, papel: str) -> int:
+    """'todos' ou 'dele' → 1 ou 0. Só existe para advogado e secretaria."""
+    t = normalizar(str(texto))
+    if t not in ("todos", "dele"):
+        raise Invalido(
+            f"Não entendi o acesso '{texto}' de {nome}.",
+            "`acesso`: dele (só os casos em que está) ou todos (menos os sigilosos).",
+            regra="R-190",
+        )
+    if papel not in PODEM_VER_TUDO:
+        raise Invalido(
+            f"O acesso de {nome} vem do papel: {PAPEIS[papel]['pode']}",
+            "`acesso` é só para advogado e secretaria.",
+            regra="R-190",
+        )
+    return int(t == "todos")
+
+
+def mudar_acesso(banco: Path, ator: Ator, pessoa: str, todos: bool) -> dict[str, Any]:
+    """Pela tela: abre ou fecha os casos não sigilosos para uma pessoa, na hora."""
+    convites.exigir_socio(ator)
+    with db.transacao(banco) as con:
+        x = con.execute(
+            "SELECT id, nome, papel, ve_tudo FROM pessoa WHERE id = ?",
+            (pessoas.resolver(con, pessoa),),
+        ).fetchone()
+        novo = _acesso("todos" if todos else "dele", x["nome"], x["papel"])
+        if novo != x["ve_tudo"]:
+            con.execute("UPDATE pessoa SET ve_tudo = ? WHERE id = ?", (novo, x["id"]))
+            quem = {"pessoa": x["id"]}
+            caderno.evento(
+                con,
+                ator,
+                "mudou na equipe",
+                None,
+                quem | {"ve_tudo": x["ve_tudo"]},
+                quem | {"ve_tudo": novo},
+            )
+    frase = "todos os casos, menos os sigilosos" if todos else "só os casos em que está"
+    return {"id": x["id"], "mensagem": f"{x['nome']} agora vê {frase}."}
 
 
 def _papel(texto: Any) -> str:
@@ -109,7 +164,8 @@ def ler_oab(texto: Any) -> str | None:
 def _achar(con: sqlite3.Connection, item: dict[str, Any]) -> sqlite3.Row | None:
     """Pessoa já cadastrada: pelo id, pelo e-mail ou pelo nome igual. Parecido não serve."""
     todas = con.execute(
-        "SELECT id, nome, email, oab, papel FROM pessoa WHERE ativo = 1 AND papel != 'agente'"
+        "SELECT id, nome, email, oab, papel, ve_tudo FROM pessoa "
+        "WHERE ativo = 1 AND papel != 'agente'"
     ).fetchall()
     email = str(item.get("email") or "").strip().lower()
     for x in todas:
@@ -137,10 +193,11 @@ def montar_equipe(
     with db.transacao(banco) as con:
         vistos: set[str] = set()
         for bruto in equipe:
-            sobra = set(bruto) - {"id", "nome", "papel", "email", "oab"}
+            sobra = set(bruto) - {"id", "nome", "papel", "email", "oab", "acesso"}
             if sobra:
                 raise Invalido(
-                    f"Não conheço: {', '.join(sorted(sobra))}.", "Campos: nome, papel, email, oab."
+                    f"Não conheço: {', '.join(sorted(sobra))}.",
+                    "Campos: nome, papel, email, oab, acesso.",
                 )
             atual = _achar(con, bruto)
             nome = " ".join(str(bruto.get("nome") or (atual["nome"] if atual else "")).split())
@@ -161,6 +218,14 @@ def montar_equipe(
             }
             if novo["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", novo["email"]):
                 raise Invalido(f"O e-mail de {nome} parece errado: {novo['email']}.")
+            if bruto.get("acesso"):
+                novo["ve_tudo"] = _acesso(bruto["acesso"], nome, novo["papel"])
+            elif novo["papel"] not in PODEM_VER_TUDO:
+                novo["ve_tudo"] = 0  # mudou de papel: se voltar a ser advogado, começa fechado
+            elif atual and atual["papel"] in PODEM_VER_TUDO:
+                novo["ve_tudo"] = atual["ve_tudo"]
+            else:
+                novo["ve_tudo"] = pessoas.padrao_de_quem_entra(con, novo["papel"])
             mudou = [k for k, v in novo.items() if atual and atual[k] != v]
             itens.append(
                 {
@@ -196,18 +261,19 @@ def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
     ).fetchone()
     if dono:
         raise Invalido(f"O e-mail {x['email']} já é de outra pessoa.")
-    dados = {k: x[k] for k in ("nome", "papel", "email", "oab")}
+    dados = {k: x[k] for k in ("nome", "papel", "email", "oab", "ve_tudo")}
     if x["situacao"] == "nova":
         x["id"] = novo_id("pes")
         con.execute(
-            "INSERT INTO pessoa (id, nome, email, oab, papel, criada_em) "
-            "VALUES (:id, :nome, :email, :oab, :papel, :agora)",
+            "INSERT INTO pessoa (id, nome, email, oab, papel, ve_tudo, criada_em) "
+            "VALUES (:id, :nome, :email, :oab, :papel, :ve_tudo, :agora)",
             {**dados, "id": x["id"], "agora": agora()},
         )
         caderno.evento(con, ator, "incluiu na equipe", None, None, {"pessoa": x["id"], **dados})
         return
     con.execute(
-        "UPDATE pessoa SET nome = :nome, papel = :papel, email = :email, oab = :oab WHERE id = :id",
+        "UPDATE pessoa SET nome = :nome, papel = :papel, email = :email, oab = :oab, "
+        "ve_tudo = :ve_tudo WHERE id = :id",
         {**dados, "id": x["id"]},
     )
     novo = {"pessoa": x["id"], **{k: dados[k] for k in x["antes"]}}
@@ -277,6 +343,10 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     ha = f"{len(casa['itens'])} guardados"
     if casa["faltam"]:
         ha += f"; falta: {', '.join(casa['faltam'])}"
+    x = con.execute(
+        "SELECT titulo FROM nota WHERE tipo = 'organizacao' AND arquivada = 0"
+    ).fetchone()
+    padrao = x["titulo"] if x else ""
     termos, processos, casos = quantos("termo"), quantos("processo"), quantos("caso")
     carteira = f"{casos} casos e {processos} processos"
     if achados > processos:
@@ -289,6 +359,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         "publicacoes": (lidas > 0 and h["total"] > 0, diario),
         "carteira": (casos > 0, carteira),
         "modelos": (bool(casa["itens"]), ha),
+        "pastas": (bool(padrao), padrao or "ainda sem padrão"),
         "termos": (termos > 0, f"{termos} guardados"),
         "equipe": (len(gente) > 1 and not fora, equipe),
     }

@@ -53,14 +53,23 @@ procure e mostre o que achou antes de gravar; se não tem, peça os links.
 - Contratos de honorários dos clientes: `registrar` tipo contrato, com `casos` ou `abrange`.
 - Pasta de cada cliente ou caso: `atualizar` o campo `pasta`.
 - Confira se a equipe consegue abrir. Se não, peça à pessoa que compartilhe: não mude você.""",
+    "pastas": """\
+Pergunte se cada um guarda de um jeito. Se você vê o Drive, olhe 3 ou 4 pastas de clientes e os \
+arquivos recentes e diga o que mais se repete. Proponha um padrão curto, o mais perto possível do \
+que já fazem, e mostre um exemplo real de antes e depois. Sem nada para seguir: pasta \
+"{cliente}/{caso}", arquivo "{data} {peca} - {cliente}".
+Com o ok, `registrar` tipo organizacao (`pasta`, `arquivo`). Vale para o que for criado daqui em \
+diante: não mova nem renomeie nada. A equipe recebe o aviso e comenta o que não serve.""",
     "termos": """\
 Pergunte como chamam as coisas ("pasta", "push", "fatal"…) e o que não pode faltar no dia a dia. \
 Guarde o que for próprio da casa com `registrar` tipo termo. O comum você já sabe:
 {glossario}""",
     "equipe": """\
 Pergunte com quem ela divide o trabalho, o que cada um faz e quem controla os prazos; você \
-escolhe o papel ({papeis}). Sugira chamar 2 ou 3 pessoas primeiro, depois de uma semana de uso \
-só dela. Envie tudo em `equipe`, mostre como fica e, com o ok, repita com confirmar=true. \
+escolhe o papel ({papeis}). Advogado e secretaria veem só os casos em que estão; receber \
+trabalho num caso já inclui a pessoa. Quem precisa ver todos, menos os sigilosos: `acesso` \
+todos. Sugira chamar 2 ou 3 pessoas primeiro, depois de uma semana de uso só dela. Envie tudo \
+em `equipe`, mostre como fica e, com o ok, repita com confirmar=true. \
 Entregue o link da equipe: é lá que ela envia o convite de cada um. Trabalha sozinha, ou ainda \
 não é hora: `pular`.""",
 }

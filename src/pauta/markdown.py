@@ -5,8 +5,10 @@ import re
 from typing import Any
 
 from pauta import achados, catalogo, glossario, guia, ias
+from pauta.acesso import PODEM_VER_TUDO
 from pauta.coleta import FORMATO
-from pauta.escritorio import PAPEIS
+from pauta.escritorio import PAPEIS, alcance
+from pauta.escritorio import guia as guia_do_papel
 from pauta.relogio import dizer_dia, local
 
 
@@ -131,7 +133,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         + (", só leitura)" if eu["escopo"] == "leitura" else ")")
     ]
 
-    papel = PAPEIS.get(eu["papel"])
+    papel = PAPEIS.get(eu["papel"]) and guia_do_papel(eu["papel"], eu["ve_tudo"])
     if dados["primeira_vez"] and papel:
         linhas += [
             "",
@@ -308,6 +310,9 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
 
 
 def quem_sabe(dados: dict[str, Any]) -> str:
+    so_os_seus = "Procurei só nos casos que a pessoa acompanha: um sócio vê o resto."
+    if not dados["pessoas"] and dados["parcial"]:
+        return f"Não achei ninguém com registro sobre '{dados['assunto']}'. {so_os_seus}"
     if not dados["pessoas"]:
         return (
             f"Não achei ninguém com registro sobre '{dados['assunto']}' no que você pode ver. "
@@ -317,6 +322,8 @@ def quem_sabe(dados: dict[str, Any]) -> str:
     for p in dados["pessoas"]:
         provas = "; ".join(f"{x['texto']} `{x['id']}`" for x in p["porque"])
         linhas.append(f"- **{p['nome']}** ({p['papel']}): {provas}")
+    if dados["parcial"]:
+        linhas.append(so_os_seus)
     return "\n".join(linhas)
 
 
@@ -437,6 +444,16 @@ def trabalho(d: dict[str, Any]) -> str:
         linhas += ["", "### Da casa: parta daqui"]
         linhas += [f"- {m['titulo']} `{m['id']}` {m['link'] or ''}".rstrip() for m in d["modelos"]]
     linhas += ["", "### Onde escrever"]
+    if (p := d["padrao"]) and not d["minuta"]:
+        linhas.append(f"Nome do arquivo, no padrão da casa: “{p['arquivo']}”.")
+        if not d["pasta"]:
+            dentro = f", com {', '.join(p['subpastas'])}" if p["subpastas"] else ""
+            linhas.append(
+                f"Pasta do caso no padrão: “{p['pasta']}”{dentro}. Procure no Drive; se não "
+                "existir, ofereça criar."
+            )
+        if p["obs"]:
+            linhas.append(p["obs"])
     if d["minuta"]:
         linhas.append(f"A minuta já está em {d['minuta']}. Continue nela.")
         linhas.append("Pronta, `entregar` neste id: vale esse mesmo link.")
@@ -659,6 +676,9 @@ def agenda(dados: dict[str, Any]) -> str:
             marca = "PRAZO FATAL" if p["marca"] == "fatal" else "data interna"
             linhas.append(f"- {marca}: {p['o_que']} · {p['responsavel']} `{p['id']}`")
         for c in d["compromissos"]:
+            if c.get("ocupado"):  # de um caso que a pessoa não acompanha (R-193)
+                linhas.append(f"- {c['hora']} {c['dono_nome']} ocupado")
+                continue
             quem = "" if dados["dono"] else f" · {c['dono_nome']}"
             onde = f" · {c['local']}" if c.get("local") else ""
             linhas.append(f"- {c['hora']} {c['o_que']} [{c['tipo']}]{onde}{quem} `{c['id']}`")
@@ -1049,14 +1069,24 @@ def a_arrumar(d: dict[str, Any], link: str) -> str:
     return "\n".join(linhas)
 
 
+def _acesso(papel: str, itens: list[dict[str, Any]]) -> str:
+    fechados = [x for x in itens if x["papel"] == papel in PODEM_VER_TUDO and not x["ve_tudo"]]
+    if not fechados:
+        return ""
+    return " Para ver todos os casos, menos os sigilosos: `acesso` todos."
+
+
 def equipe_montada(d: dict[str, Any], link: str = "") -> str:
     linhas = ["# A equipe ficou assim" if d["confirmado"] else "# Como a equipe ficaria", ""]
     for x in d["itens"]:
-        antes = ", ".join(f"{k} era {v or 'vazio'}" for k, v in x["antes"].items())
+        antes = ", ".join(
+            f"{k} era {v or 'vazio'}" for k, v in x["antes"].items() if k != "ve_tudo"
+        ) or ("acesso" if x["antes"] else "")
         linhas.append(
             f"- {x['nome']} · {x['papel']}"
             + (f" · OAB {x['oab']}" if x["oab"] else "")
             + (f" · {x['email']}" if x["email"] else "")
+            + (f" · {ve}" if (ve := alcance(x["papel"], x["ve_tudo"]).rstrip(".")) else "")
             + f" [{x['situacao']}{': ' + antes if antes else ''}]"
         )
     for x in d["ias"]:
@@ -1068,7 +1098,10 @@ def equipe_montada(d: dict[str, Any], link: str = "") -> str:
     linhas += ["", "O que cada papel pode:"]
     if d["ias"]:
         linhas.append(f"- ia: {ias.GUIA['pode']}")
-    linhas += [f"- {p}: {PAPEIS[p]['pode']}" for p in dict.fromkeys(x["papel"] for x in d["itens"])]
+    linhas += [
+        f"- {p}: {PAPEIS[p]['pode']}{_acesso(p, d['itens'])}"
+        for p in dict.fromkeys(x["papel"] for x in d["itens"])
+    ]
     if d["alertas"]:
         linhas += ["", "Atenção:", *(f"- {a}" for a in d["alertas"])]
     linhas.append("")

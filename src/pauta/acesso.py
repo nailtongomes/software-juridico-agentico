@@ -6,8 +6,10 @@ contagens e histórico.
 """
 
 from dataclasses import dataclass
+from datetime import date
 
 from pauta.erros import SemPermissao
+from pauta.relogio import hoje
 
 PAPEIS = ("socio", "advogado", "controladoria", "secretaria", "estagiario", "agente")
 VIAS = ("ia", "tela", "api", "cli", "extensao", "link")
@@ -92,7 +94,14 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
 }
 
 # Notas sem caso que o estagiário pode ver (ele só vê os casos em que foi incluído).
-SEM_CASO_ESTAGIARIO = ("conhecimento", "nota", "comentario", "feriado", "termo", "ferramenta")
+SEM_CASO_ESTAGIARIO = (
+    "conhecimento",
+    "organizacao",
+    "nota",
+    "feriado",
+    "termo",
+    "ferramenta",
+)
 
 
 @dataclass(frozen=True)
@@ -131,19 +140,100 @@ def exigir_escrita(ator: Ator, tipo: str) -> None:
         )
 
 
-# Caso visível para quem não é sócio: não sigiloso, ou a pessoa é responsável ou participante.
-_CASO_ABERTO_A_MIM = """EXISTS (
-    SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND (
-        c.sigiloso = 0
-        OR json_extract(c.campos_json, '$.responsavel') = :eu
-        OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id AND p.pessoa_id = :eu)
-    ))"""
+# Está na equipe do caso `c`: responde por ele ou foi incluído.
+_NA_EQUIPE = """(json_extract(c.campos_json, '$.responsavel') = :eu
+    OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id AND p.pessoa_id = :eu))"""
 
-_CASO_MEU = """EXISTS (
-    SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND (
-        json_extract(c.campos_json, '$.responsavel') = :eu
-        OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id AND p.pessoa_id = :eu)
-    ))"""
+_CASO_MEU = f"EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id AND {_NA_EQUIPE})"
+
+# Controladoria: todo caso não sigiloso, porque cuida dos prazos de todos.
+_CASO_ABERTO = f"""EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id
+    AND (c.sigiloso = 0 OR {_NA_EQUIPE}))"""
+
+# ---- advogado e secretaria: só os casos em que estão, a menos que um sócio abra (R-190)
+
+# O que não é de um cliente nem de um caso: serve a todos.
+DA_CASA = (
+    "conhecimento",
+    "organizacao",
+    "nota",
+    "feriado",
+    "termo",
+    "ferramenta",
+    "ausencia",
+    "parceiro",
+)
+PODEM_VER_TUDO = ("advogado", "secretaria")
+
+_VE_TUDO = "(SELECT ve_tudo FROM pessoa WHERE id = :eu) = 1"
+
+# Quem cobre uma ausência vê os casos não sigilosos de quem está fora, só naqueles dias (R-192).
+_QUEM_COBRO = """(SELECT json_extract(f.campos_json, '$.pessoa') FROM nota f
+    WHERE f.tipo = 'ausencia' AND f.arquivada = 0
+    AND json_extract(f.campos_json, '$.cobre') = :eu
+    AND '{dia}' BETWEEN json_extract(f.campos_json, '$.inicio')
+        AND json_extract(f.campos_json, '$.fim'))"""
+
+_CASO_C = f"""({_NA_EQUIPE} OR (c.sigiloso = 0 AND ({_VE_TUDO}
+    OR json_extract(c.campos_json, '$.controlador') = :eu
+    OR json_extract(c.campos_json, '$.responsavel') IN {_QUEM_COBRO}
+    OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id
+        AND p.pessoa_id IN {_QUEM_COBRO}))))"""
+
+
+def _e_comigo(a: str) -> str:
+    """A nota `a` é dirigida à pessoa, ou a quem ela está cobrindo."""
+    campos = [
+        f"json_extract({a}.campos_json, '$.{c}')"
+        for c in ("quem", "para", "dono", "responsavel", "revisor", "de")
+    ]
+    cobertos = " OR ".join(f"{c} IN {_QUEM_COBRO}" for c in campos[:4])
+    return f"(:eu IN ({', '.join(campos)}) OR {cobertos})"
+
+
+def _cliente(k: str) -> str:
+    """O cliente `k` é meu, ou está num caso que vejo, ou num trabalho ou contrato que é meu."""
+    return f"""({k}.arquivada = 0 AND ({k}.dono_id = :eu OR ({k}.visibilidade = 'escritorio' AND (
+        {_e_comigo(k)} OR EXISTS (
+            SELECT 1 FROM vinculo v JOIN nota c ON c.id = v.origem_id
+            WHERE v.destino_id = {k}.id AND v.rotulo = 'cliente' AND c.arquivada = 0
+            AND ((c.tipo = 'caso' AND {_CASO_C})
+                OR (c.tipo IN ('tarefa', 'contrato') AND {_e_comigo("c")})))))))"""
+
+
+def _sem_caso(a: str) -> str:
+    """O que vejo entre as notas sem caso: da casa, dirigidas a mim ou de cliente meu."""
+    da_casa = ", ".join(f"'{t}'" for t in DA_CASA)
+    return f"""({a}.tipo IN ({da_casa}) OR {_e_comigo(a)}
+        OR ({a}.tipo = 'cliente' AND {_cliente(a)})
+        OR EXISTS (SELECT 1 FROM nota k WHERE k.tipo = 'cliente' AND {_cliente("k")}
+            AND k.id = json_extract({a}.campos_json, '$.cliente')))"""
+
+
+# Fora de caso, mais três: a conversa e o arquivo seguem aquilo de que tratam; a publicação achada
+# pela minha OAB é minha; a secretaria recebe o que chega e quem procura o escritório.
+_SOLTA = f"""({_sem_caso("{a}")}
+    OR ({{a}}.tipo IN ('comentario', 'documento') AND EXISTS (SELECT 1 FROM nota s
+        WHERE s.id = coalesce(json_extract({{a}}.campos_json, '$.sobre'),
+            json_extract({{a}}.campos_json, '$.trabalho'))
+        AND s.caso_id IS NULL AND s.arquivada = 0
+        AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {_sem_caso("s")}))))
+    OR ({{a}}.tipo = 'parte' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota x
+        ON x.id IN (v.origem_id, v.destino_id) JOIN nota c ON c.id = x.caso_id
+        WHERE {{a}}.id IN (v.origem_id, v.destino_id) AND {_CASO_C}))
+    OR ({{a}}.tipo = 'publicacao' AND instr(
+        json_extract({{a}}.campos_json, '$.achada_por') || ' ',
+        'OAB ' || (SELECT oab FROM pessoa WHERE id = :eu) || ' ') > 0)
+    OR ({{a}}.tipo IN ('lead', 'chegada')
+        AND (SELECT papel FROM pessoa WHERE id = :eu) = 'secretaria'))"""
+
+# Tese e modelo servem a todos, mesmo nascidos num caso que a pessoa não vê; do sigiloso, não.
+_TESE = """({a}.tipo = 'conhecimento' AND EXISTS (
+    SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND c.sigiloso = 0))"""
+
+_SO_OS_MEUS = f"""(({{a}}.caso_id IS NULL AND ({_VE_TUDO} OR {_SOLTA}))
+    OR EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id AND {_CASO_C})
+    OR {_TESE})"""
 
 _SEM_SIGILO = (
     "({a}.caso_id IS NULL OR "
@@ -165,7 +255,7 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
     OR ({{a}}.tipo IN ('documento', 'comentario') AND coalesce(
         json_extract({{a}}.campos_json, '$.trabalho'), json_extract({{a}}.campos_json, '$.sobre')
         ) IN (SELECT t.id {_TAREFAS_DA_IA}))
-    OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN ('conhecimento', 'feriado', 'termo'))
+    OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN ('conhecimento', 'organizacao', 'feriado', 'termo'))
     OR (EXISTS (SELECT 1 FROM ia WHERE ia.pessoa_id = :eu AND ia.triagem = 1) AND (
         {{a}}.tipo IN ('caso', 'cliente', 'processo', 'contrato')
         OR ({{a}}.tipo IN ('publicacao', 'chegada') AND coalesce(
@@ -173,24 +263,37 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
             json_extract({{a}}.campos_json, '$.situacao')) = 'nova'))))"""
 
 
-def clausula_visivel(ator: Ator, a: str = "n") -> tuple[str, dict[str, str]]:
-    """Cláusula SQL (com parâmetro :eu) que filtra as notas que o ator pode ver (R-40, R-41)."""
+def clausula_visivel(
+    ator: Ator, a: str = "n", dia: date | None = None
+) -> tuple[str, dict[str, str]]:
+    """Cláusula SQL (com parâmetro :eu) que filtra as notas que o ator pode ver (R-40, R-41).
+
+    `dia`: em que dia, porque a cobertura de uma ausência só vale no período. Padrão: hoje."""
     if ator.papel == "socio":
         regra_caso = "1"
     elif ator.papel == "agente":
         regra_caso = f"({_SEM_SIGILO.format(a=a)} AND {_DA_IA.format(a=a)})"
     elif ator.papel == "estagiario":
         sem_caso = ", ".join(f"'{t}'" for t in SEM_CASO_ESTAGIARIO)
+
         # sem caso, vê também o que é dirigido a ele: tarefa, pedido, compromisso
-        para_mim = ", ".join(
-            f"json_extract({a}.campos_json, '$.{c}')" for c in ("quem", "para", "dono")
-        )
+        def solta(x: str) -> str:
+            para_mim = ", ".join(
+                f"json_extract({x}.campos_json, '$.{c}')" for c in ("quem", "para", "dono")
+            )
+            return f"({x}.caso_id IS NULL AND ({x}.tipo IN ({sem_caso}) OR :eu IN ({para_mim})))"
+
+        # o comentário segue a nota comentada: o que se diz de um cliente não é para todos
         regra_caso = (
-            f"(({a}.caso_id IS NULL AND ({a}.tipo IN ({sem_caso}) OR :eu IN ({para_mim}))) "
-            f"OR {_CASO_MEU.format(a=a)})"
+            f"({solta(a)} OR ({a}.tipo = 'comentario' AND {a}.caso_id IS NULL AND EXISTS ("
+            f"SELECT 1 FROM nota s WHERE s.id = json_extract({a}.campos_json, '$.sobre') "
+            f"AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {solta('s')})))) "
+            f"OR {_CASO_MEU.format(a=a)} OR {_TESE.format(a=a)})"
         )
+    elif ator.papel == "controladoria":
+        regra_caso = f"({a}.caso_id IS NULL OR {_CASO_ABERTO.format(a=a)})"
     else:
-        regra_caso = f"({a}.caso_id IS NULL OR {_CASO_ABERTO_A_MIM.format(a=a)})"
+        regra_caso = _SO_OS_MEUS.format(a=a, dia=(dia or hoje()).isoformat())
     sql = (
         f"({a}.arquivada = 0 AND ({a}.dono_id = :eu OR "
         f"({a}.visibilidade = 'escritorio' AND {regra_caso})))"

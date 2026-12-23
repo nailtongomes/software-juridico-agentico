@@ -45,6 +45,14 @@
     {% endfor %}
     <div class="lista {{ 'vazia' if not d.compromissos }}" data-data="{{ d.data }}">
       {% for c in d.compromissos %}
+      {% if c.ocupado %}
+      <article class="cartao travado ocupado">
+        <div class="hora">{{ c.hora }}</div>
+        <div class="corpo"><div class="titulo">{{ c.dono_nome.split()[0] }} tem compromisso</div>
+          <div class="meta">Fora dos seus casos</div></div>
+        {% if not agenda.dono %}<div class="av" title="{{ c.dono_nome }}">{{ c.dono_iniciais }}</div>{% endif %}
+      </article>
+      {% else %}
       <article class="cartao {{ '' if c.pode_mover else 'travado' }}" data-id="{{ c.id }}"
         data-mover="{{ 1 if c.pode_mover else 0 }}" data-titulo="{{ c.o_que }}" data-hora="{{ c.hora }}"
         data-data="{{ c.data }}" data-dono="{{ c.dono }}" data-texto="{{ c.texto }}" data-resumo="{{ c.resumo }}">
@@ -56,6 +64,7 @@
         {% if not agenda.dono %}<div class="av" title="{{ c.dono_nome }}">{{ c.dono_iniciais }}</div>{% endif %}
         <button type="button" class="mudar">{{ 'Mudar' if c.pode_mover else 'Ver' }}</button>
       </article>
+      {% endif %}
       {% endfor %}
     </div>
   </section>

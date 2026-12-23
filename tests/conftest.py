@@ -71,8 +71,10 @@ def esc(banco: Path) -> Escritorio:
         tokens[chave] = pessoas.criar_token(banco, p["id"])
         atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
     esc = Escritorio(banco=banco, tokens=tokens, **atores)
-    with db.transacao(banco) as con:  # quem responde pela IA (R-134)
-        con.execute(
+    with db.transacao(banco) as con:
+        # aqui o escritório trabalha aberto; o acesso só aos próprios casos está em test_acesso
+        con.execute("UPDATE pessoa SET ve_tudo = 1 WHERE papel IN ('advogado', 'secretaria')")
+        con.execute(  # quem responde pela IA (R-134)
             "INSERT INTO ia (pessoa_id, responsavel_id, faz, criada_em) "
             "VALUES (?, ?, 'Minutas', ?)",
             (esc.robo.pessoa_id, esc.bruno.pessoa_id, "2026-01-01T00:00:00+00:00"),
