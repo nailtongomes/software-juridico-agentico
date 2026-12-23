@@ -449,8 +449,8 @@ continua pendente. Só a controladoria ou um sócio entrega, e só de OAB da equ
 **R-132 · Histórico serve para achar processos, não para cobrar.** No primeiro acesso, o sistema lê até 5
 anos. Os últimos 45 dias entram em “Chegou”, porque ainda pode haver prazo aberto (15 dias úteis em
 dobro). O que é mais antigo vira uma lista de processos, trazida pela importação comum, com conferência
-e desfazer (R-114 a R-119). O cliente só vem preenchido quando a publicação tem uma parte só e apenas
-advogados nossos; nos outros, a pessoa diz.
+e desfazer (R-114 a R-119). O processo com publicação recente também entra nessa lista. O cliente só vem
+preenchido quando a publicação tem uma parte só e apenas advogados nossos; nos outros, vale a R-188.
 
 **R-133 · E-mail, agenda e Drive entram pela IA da pessoa, uma vez só.** A IA que tem acesso separa o que é
 do escritório, mostra e só grava com o ok. Cada item leva o identificador da origem: o mesmo e-mail ou
@@ -681,3 +681,25 @@ ou processo. Lembrete que não saiu tenta de novo e aparece como alerta.
 
 **R-184 · O painel mede a folga.** "Quase perdido" é o prazo protocolado só no último dia. Serve para ajustar data interna
 e carga, não para avaliar pessoas (R-148).
+
+## O norte da IA
+
+**R-185 · Um passo de cada vez.** Enquanto a montagem não acaba, a IA recebe só o próximo passo, com o que perguntar e
+como gravar. O passo sai do que já existe no Pauta, na hora da leitura. Ordem do sócio: ferramentas que já usa,
+publicações, carteira, modelos, jeito da casa, equipe. As outras pessoas têm um só: o que já usam. Prazo, pedido e
+alerta vêm sempre antes.
+
+**R-186 · "Agora não" adia por 7 dias.** Na segunda vez, o passo não volta sozinho. Continua em `montar_escritorio`.
+
+**R-187 · Ferramenta sem ter sobre o que agir devolve o passo de agora.** Vale enquanto não há cliente, caso,
+publicação nem tarefa. Registrar, importar, ler o diário e montar a equipe funcionam sempre.
+
+**R-188 · A base inicial sai do diário, com poucas perguntas.** Sem IA, por expressão regular, o sistema separa os
+processos por área e aponta quem parece cliente, com o porquê: a OAB aparece como advogado daquela parte, ou a parte já é
+cliente em outro processo. No resto, pergunta por nome, do que mais se repete ao que menos: "é cliente ou é a parte
+contrária?". Uma resposta vale para todos os processos daquele nome. Palpite nunca vira cliente sem o ok do sócio, e
+processo em segredo de justiça só aparece para ele.
+
+**R-189 · A publicação ganha uma primeira separação.** Prazo no texto, audiência, acórdão, sentença, pagamento, decisão,
+fim do processo ou só andamento. Serve para escolher por onde começar: não conta prazo nem dá destino. Quando a
+carteira entra, a publicação que esperava sem processo vai para o caso certo; desfazer a importação a solta de novo.

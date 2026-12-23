@@ -8,10 +8,11 @@ import json
 import re
 import sqlite3
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, contagem, db, fio, pessoas, roteiros
+from pauta import achados, avisos, caderno, contagem, db, fio, pessoas, roteiros
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, Invalido
@@ -87,6 +88,7 @@ def _publicada_em(con: sqlite3.Connection, campos: dict[str, Any], processo: str
     return d.isoformat()
 
 
+@lru_cache(maxsize=1024)  # no primeiro dia chegam centenas de uma vez, comparadas entre si
 def _so_letras(texto: str) -> str:
     return re.sub(r"\W+", "", pessoas.normalizar(texto))
 
@@ -135,18 +137,76 @@ def _com_numeros(con: sqlite3.Connection, citados: set[str]) -> sqlite3.Row | No
     return achados[0] if len(achados) == 1 else None
 
 
-def _encaminhar(con: sqlite3.Connection, ator: Ator, pub_id: str, processo: sqlite3.Row) -> None:
-    """Sigilosa registrada por quem não vê o caso: vai à equipe, sem contar qual é (R-111)."""
+def ligar_ao_processo(con: sqlite3.Connection, ator: Ator) -> int:
+    """Depois de importar a carteira: o que esperava destino sem processo encontra o seu (R-189)."""
+    soltas = con.execute(
+        "SELECT id, campos_json FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
+        "AND caso_id IS NULL AND json_extract(campos_json, '$.destino') = 'nova'"
+    ).fetchall()
+    if not soltas:
+        return 0
+    por_numero: dict[str, list[sqlite3.Row]] = {}
+    for x in con.execute(
+        "SELECT id, caso_id, json_extract(campos_json, '$.numero') AS numero FROM nota "
+        "WHERE tipo = 'processo' AND arquivada = 0"
+    ):
+        por_numero.setdefault(re.sub(r"\D", "", x["numero"] or ""), []).append(x)
+    ligadas = 0
+    for x in soltas:
+        c = json.loads(x["campos_json"])
+        citados = [re.sub(r"\D", "", n) for n in contagem.CNJ.findall(c.get("teor", ""))]
+        # o do cabeçalho é o que o diário informa; sem ele, só se todos os citados derem num só
+        do_topo = contagem.CNJ.search(c.get("teor", "").split("\n", 1)[0])
+        quais = [re.sub(r"\D", "", do_topo[0])] if c.get("achada_por") and do_topo else citados
+        destes = {p["id"]: p for n in quais for p in por_numero.get(n, [])}
+        if len(destes) != 1:
+            continue
+        processo = next(iter(destes.values()))
+        _por_no_processo(con, ator, x["id"], processo)
+        roteiros.disparar(con, ator, x["id"])
+        ligadas += 1
+    return ligadas
+
+
+def soltar_do_processo(con: sqlite3.Connection, importacao_id: str) -> None:
+    """Antes de desfazer: publicação ainda sem destino não segura o processo importado."""
+    presas = con.execute(
+        "SELECT n.id FROM nota n JOIN importacao_item i ON i.importacao_id = ? AND i.criou "
+        "AND i.nota_id = json_extract(n.campos_json, '$.processo') WHERE n.tipo = 'publicacao' "
+        "AND json_extract(n.campos_json, '$.destino') = 'nova'",
+        (importacao_id,),
+    ).fetchall()
+    for x in presas:
+        con.execute(
+            "UPDATE nota SET caso_id = NULL, campos_json = json_remove(campos_json, "
+            "'$.processo') WHERE id = ?",
+            (x["id"],),
+        )
+        con.execute("DELETE FROM vinculo WHERE origem_id = ? AND automatico = 1", (x["id"],))
+
+
+def _por_no_processo(
+    con: sqlite3.Connection, ator: Ator, pub_id: str, processo: sqlite3.Row
+) -> None:
     con.execute(
-        "UPDATE nota SET caso_id = :caso, campos_json = json_set(campos_json, '$.processo', :p), "
-        "dono_id = coalesce((SELECT json_extract(campos_json, '$.responsavel') FROM nota "
-        "WHERE id = :caso), dono_id) WHERE id = :id",
+        "UPDATE nota SET caso_id = :caso, campos_json = json_set(campos_json, '$.processo', :p) "
+        "WHERE id = :id",
         {"caso": processo["caso_id"], "p": processo["id"], "id": pub_id},
     )
     con.execute(
         "INSERT OR IGNORE INTO vinculo (origem_id, destino_id, rotulo, automatico, criado_por, "
         "criado_em) SELECT :id, :p, 'processo', 1, :eu, criada_em FROM nota WHERE id = :id",
         {"id": pub_id, "p": processo["id"], "eu": ator.pessoa_id},
+    )
+
+
+def _encaminhar(con: sqlite3.Connection, ator: Ator, pub_id: str, processo: sqlite3.Row) -> None:
+    """Sigilosa registrada por quem não vê o caso: vai à equipe, sem contar qual é (R-111)."""
+    _por_no_processo(con, ator, pub_id, processo)
+    con.execute(
+        "UPDATE nota SET dono_id = coalesce((SELECT json_extract(campos_json, '$.responsavel') "
+        "FROM nota WHERE id = :caso), dono_id) WHERE id = :id",
+        {"caso": processo["caso_id"], "id": pub_id},
     )
     caderno.evento(con, ator, "encaminhou à equipe do caso", pub_id)
     responsavel = _campos_de(con, processo["caso_id"]).get("responsavel")
@@ -437,6 +497,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "id": x["id"],
                 "tipo": x["tipo"],
                 "texto": c.get("teor") or c.get("resumo"),
+                "sinal": achados.sinal(c.get("teor") or "") if x["tipo"] == "publicacao" else "",
                 "de": c.get("fonte") or c.get("de"),
                 "data": c.get("data") or dia.isoformat(),
                 "atraso": f"sem destino desde {_desde(dia)}" if atrasada else "",

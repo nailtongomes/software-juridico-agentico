@@ -372,3 +372,13 @@ esconderia o problema. O lembrete é só um empurrão: se o canal cair, a caixa 
 **D-90 · Sem ferramenta nova no MCP.** `onde_estamos` já traz a seção "Fechar o dia" com o que perguntar e como gravar, e
 só quando há o que fechar. A IA que sabe agendar conversas pode rodar às 8h e às 18h; as outras contam com o
 lembrete e com a tela.
+
+**D-91 · Conduzir, em vez de esconder ferramentas por fase.** Há muitos relatos de ChatGPT e Claude guardando a lista de
+ferramentas da primeira conexão. Lista curta na montagem deixaria a pessoa sem `triar` ou `entregar` depois, sem saber
+por quê. Por isso a lista só varia por papel, e a fase age na chamada: a ferramenta fora de hora responde com o passo.
+
+**D-92 · Primeiro o que dá resultado, depois a equipe.** Com a OAB, a pessoa vê os próprios processos em minutos. Cadastrar
+colegas antes disso pede trabalho sem mostrar valor. Combina com o piloto: o dono, depois 2 ou 3 pessoas. Revê a D-43.
+
+**D-93 · Classificar por regex, não por modelo.** É de graça, roda no servidor, dá sempre a mesma resposta e se explica.
+Erra para o lado de perguntar: se o texto lista os advogados todos juntos, não há palpite. A IA da pessoa pode corrigir.

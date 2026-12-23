@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ferramenta",
+  "description": "O que a pessoa já usa no trabalho: e-mail, agenda, Drive, sistema jurídico. Só o nome: nunca senha.",
+  "x-prefixo": "fer",
+  "x-titulo": "{nome}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "ex.: Gmail, OneDrive, Astrea; ou nenhuma"
+    },
+    "para_que": {
+      "type": "string",
+      "description": "para que serve no dia a dia, se for próprio do escritório"
+    }
+  },
+  "required": [
+    "nome"
+  ]
+}

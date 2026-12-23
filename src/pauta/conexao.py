@@ -24,6 +24,7 @@ from pauta import (
     diario,
     escritorio,
     fechamento,
+    guia,
     ias,
     noticias,
     pessoas,
@@ -221,13 +222,18 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]
-        montagem = escritorio.falta(con, ator) if ator.papel == "socio" else []
+        etapas = escritorio.etapas(con, ator) if ator.papel == "socio" else []
+        montagem = [e["id"] for e in etapas if not e["pronta"] and not e["pulada"]]
+        passo = guia.passo(con, ator, etapas)
+        usa = escritorio.usa(con, ator)
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)
     return {
         "eu": {"id": eu, "nome": ator.nome, "papel": ator.papel, "escopo": ator.escopo},
         "ia": ficha,
         "montagem": montagem,
+        "passo": passo,
+        "usa": usa,
         "primeira_vez": primeira_vez,
         "termos": termos,
         "hoje": compromissos,

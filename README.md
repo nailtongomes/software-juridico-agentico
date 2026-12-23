@@ -43,6 +43,7 @@ recusa e explica.
 | **Trabalho e entrega**: a IA lê os arquivos do caso, devolve a peça em Word, outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
 | **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
+| **Guia da primeira conversa**: a IA recebe um passo por vez, aproveita o que a pessoa já usa e monta a carteira pelo diário, com poucas perguntas (R-185 a R-189) | |
 | **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, lidas por um computador do escritório, com histórico de 5 anos (R-126 a R-132, R-161) | |
 | **Falha à vista**: alerta com o motivo e o botão que resolve, e aviso no celular ou no grupo (R-162 a R-164) | |
 | **Chamados** pela conversa, para quem mantém o Pauta, sem dado de cliente (R-166) | |
@@ -71,7 +72,7 @@ recusa e explica.
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "15 dias de ontem dá quando?" | `contar_prazo` | a data e a conta |
 | "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
-| "Acha os meus processos no diário" | `diario`, `importar` | lê até 5 anos de publicações e monta a carteira para conferência |
+| "Acha os meus processos no diário" | `diario`, `importar` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
 | "Lê o diário pelo meu computador" | `diario` | lê agora e, com o seu ok, deixa lendo todo dia |
 | "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
 | "Isso não funcionou, avisa o pessoal do sistema" | `chamado` | mostra o texto e, com o seu ok, envia |
@@ -80,7 +81,7 @@ recusa e explica.
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
 | "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `roteiros` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
-| "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa: equipe, vocabulário, dados antigos |
+| "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: ferramentas, diário, carteira, modelos, jeito da casa e equipe |
 | "Trazer os dados do outro sistema" | `importar` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |
 | "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |

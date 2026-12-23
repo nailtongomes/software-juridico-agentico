@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, catalogo, colunas, contagem, db, documentos, pessoas, planilha
+from pauta import caderno, catalogo, chegou, colunas, contagem, db, documentos, pessoas, planilha
 from pauta.acesso import Ator, clausula_visivel
 from pauta.colunas import DESTINOS, EXIGE, GUARDAR, IGNORAR, PRINCIPAL, Fora, digitos
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -40,7 +40,7 @@ COMO_SEM_NUMERO = (
 SEM_DESCRICAO = "Prazo sem descrição no sistema antigo"
 
 
-def _exigir_socio(ator: Ator) -> None:
+def exigir_socio(ator: Ator) -> None:
     if ator.papel != "socio" or ator.escopo != "total":
         raise SemPermissao(
             "Só um sócio importa dados de outro sistema.",
@@ -705,7 +705,7 @@ def trazer(
     avisos: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     """Lê a planilha, propõe o mapa das colunas e ensaia. Nada entra no caderno."""
-    _exigir_socio(ator)
+    exigir_socio(ator)
     rotulo = " ".join((sistema or "").split())[:60]
     if not rotulo:
         raise Invalido("De qual sistema veio este arquivo?", "Ex.: Astrea, ou “planilha da Ana”.")
@@ -723,7 +723,7 @@ def trazer(
     with db.transacao(banco) as con:
         antes = con.execute(
             "SELECT mapa, ajustes, assunto FROM importacao WHERE sistema = ? "
-            "AND situacao IN ('gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",
+            "AND situacao IN ('espera', 'gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",
             (chave,),
         ).fetchall()
         mapa = colunas.sugerir(nomes, assunto)
@@ -734,7 +734,8 @@ def trazer(
                 mapa = {c: aprendido.get(c, GUARDAR if d in usados else d) for c, d in mapa.items()}
                 break
         ajustes = json.loads(antes[0]["ajustes"]) if antes else {}
-        controladoria = [p["id"] for p in pessoas.listar(con) if p["papel"] == "controladoria"]
+        gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
+        controladoria = [p["id"] for p in gente if p["papel"] == "controladoria" or len(gente) == 1]
         if "controlador" not in ajustes and len(controladoria) == 1:
             ajustes["controlador"] = controladoria[0]
         con.execute(
@@ -781,7 +782,7 @@ def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str,
 
 
 def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
-    _exigir_socio(ator)
+    exigir_socio(ator)
     with db.leitura(banco) as con:
         imp = _ler(con, importacao_id)
         mapa = json.loads(imp["mapa"])
@@ -832,7 +833,7 @@ def ajustar(
     ajustes: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Corrige o mapa das colunas, o assunto e quem é quem, e ensaia de novo."""
-    _exigir_socio(ator)
+    exigir_socio(ator)
     ajustes = dict(ajustes or {})
     with db.transacao(banco) as con:
         imp = _ler(con, importacao_id, "espera")
@@ -895,7 +896,7 @@ def ajustar(
 
 def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
     """Grava o que foi conferido. Se o resultado não seria o mesmo, confere de novo e pede o ok."""
-    _exigir_socio(ator)
+    exigir_socio(ator)
     try:
         with db.transacao(banco) as con:
             imp = _ler(con, importacao_id, "espera")
@@ -919,6 +920,7 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
                 [(importacao_id, n) for n in (*carga.entraram, *carga.repetidas)],
             )
             caderno.evento(con, ator, "importou_arquivo", None, depois=_do_evento(imp, r))
+            ligadas = chegou.ligar_ao_processo(con, ator)
     except _Mudou:
         _conferir(banco, ator, importacao_id)
         raise Conflito(
@@ -926,7 +928,10 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
             "Nada foi gravado. Já conferi de novo: veja os números e confirme outra vez.",
             regra="R-115",
         ) from None
-    return {**ver(banco, ator, importacao_id), "mensagem": f"Pronto: {dizer_tipos(r)}."}
+    mensagem = f"Pronto: {dizer_tipos(r)}."
+    if ligadas:
+        mensagem += f" {ligadas} publicações que esperavam destino já estão no caso certo."
+    return {**ver(banco, ator, importacao_id), "mensagem": mensagem}
 
 
 class _Mudou(Exception):
@@ -963,11 +968,12 @@ def desfazer(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
 
     O que alguém já usou ou alterou no Pauta fica, com o que depende disso: trabalho não se perde.
     """
-    _exigir_socio(ator)
+    exigir_socio(ator)
     ficou: list[str] = []
     voltou = 0
     with db.transacao(banco) as con:
         imp = _ler(con, importacao_id, "gravada")
+        chegou.soltar_do_processo(con, importacao_id)
         for item in con.execute(
             "SELECT * FROM importacao_item WHERE importacao_id = ? ORDER BY id DESC",
             (importacao_id,),
@@ -1043,7 +1049,7 @@ def _voltar(
 
 def descartar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
     """Apaga da área de espera um arquivo que não vai ser usado."""
-    _exigir_socio(ator)
+    exigir_socio(ator)
     with db.transacao(banco) as con:
         _ler(con, importacao_id, "espera")
         con.execute("DELETE FROM importacao_linha WHERE importacao_id = ?", (importacao_id,))
@@ -1059,7 +1065,7 @@ def descartar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
 
 
 def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
-    _exigir_socio(ator)
+    exigir_socio(ator)
     with db.leitura(banco) as con:
         linhas = con.execute(
             "SELECT id, rotulo, arquivo, assunto, situacao, criada_em, conferencia "

@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from pauta import catalogo, glossario, ias
+from pauta import achados, catalogo, glossario, guia, ias
 from pauta.coleta import FORMATO
 from pauta.escritorio import PAPEIS
 from pauta.relogio import dizer_dia, local
@@ -90,6 +90,12 @@ def busca(resultado: dict[str, Any]) -> str:
     return texto
 
 
+def _tipos_de(chegou: list[dict[str, Any]]) -> str:
+    grupos = achados.separar([x["texto"] for x in chegou if x["sinal"]])
+    outros = sum(1 for x in chegou if not x["sinal"])
+    return ", ".join([*(f"{n} {g}" for g, n in grupos), *([f"{outros} recados"] if outros else [])])
+
+
 def _resumo_curto(x: dict[str, Any]) -> str:
     texto = " ".join((x["texto"] or "").split())
     return texto if len(texto) <= 160 else texto[:157].rstrip() + "…"
@@ -135,12 +141,21 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         ]
     if eu["papel"] == "agente":
         linhas += ["", _para_a_ia(dados["ia"])]
-    if dados["montagem"]:
+    if dados["usa"] and dados["usa"] != [guia.NENHUMA]:
+        linhas += ["", f"Usa: {', '.join(dados['usa'])}. O que você também acessa, aproveite."]
+    if p := dados["passo"]:
+        hoje_ = f" Hoje: {p['detalhe']}." if p["detalhe"] else ""
         linhas += [
             "",
-            f"**Escritório em montagem.** Falta: {', '.join(dados['montagem'])}. Ofereça continuar "
-            "(`montar_escritorio`), sem insistir.",
+            f"## Passo de agora ({p['n']} de {p['de']}): {p['titulo']}",
+            f"Prazo, pedido ou alerta abaixo vem antes. Depois, conduza só este passo.{hoje_}",
+            guia.como(p["id"]),
         ]
+        if eu["papel"] == "socio":
+            linhas.append(
+                f'"Agora não": `montar_escritorio` com pular="{p["id"]}"; volta em 7 dias. Outro '
+                "passo ou visão geral: `montar_escritorio`."
+            )
 
     def secao(titulo: str, itens: list[str]) -> None:
         if itens:
@@ -168,15 +183,18 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             for x in dados["passagens_para_confirmar"]
         ],
     )
-    chegou = dados["chegou"]
+    # primeiro o que costuma ter pressa; a ordem de chegada desempata
+    chegou = sorted(dados["chegou"], key=lambda x: achados.pressa(x["texto"]) if x["sinal"] else 0)
     secao(
         "Chegou, falta destino (`triar`)",
         [
             (f"**{x['atraso']}** " if x["atraso"] else "")
-            + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}: “{_resumo_curto(x)}” `{x['id']}`"
+            + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
+            + (f" [{x['sinal']}]" if x["sinal"] else "")
+            + f": “{_resumo_curto(x)}” `{x['id']}`"
             for x in chegou[:8]
         ]
-        + ([f"e mais {len(chegou) - 8}"] if len(chegou) > 8 else []),
+        + ([f"e mais {len(chegou) - 8}. Ao todo: {_tipos_de(chegou)}"] if len(chegou) > 8 else []),
     )
     secao(
         "Para você conferir",
@@ -661,50 +679,14 @@ def _mascarar(exemplo: str, destino: str) -> str:
     return re.sub(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b", "•••.•••.•••-••", exemplo)
 
 
-COMO_MONTAR = """\
-Conduza como uma conversa, uma pergunta por vez, em português simples. Proponha o padrão e deixe a \
-pessoa corrigir. Mostre antes de gravar. Ela pode parar e voltar outro dia.
-
-**equipe** — Pergunte quem trabalha aí e o que cada um faz; você escolhe o papel ({papeis}). \
-Pergunte quem controla os prazos e as OABs. Envie tudo em `equipe`, mostre como fica e, com o ok, \
-repita com confirmar=true. Entregue o link da equipe: é lá que ela envia o convite de cada pessoa.
-
-**termos** — Pergunte como chamam as coisas ("pasta", "push", "fatal"…) e o que não pode faltar no \
-dia a dia. Guarde o que for próprio da casa com `registrar` tipo termo. O comum você já sabe:
-{glossario}
-
-**carteira** — Pergunte de onde vêm os dados: outro sistema, planilha, site do tribunal ou papel.
-- Planilha exportada (Excel, CSV) ou página salva do site (.html): `importar` dá o link de envio.
-- Print, foto ou código da página que a pessoa mandou na conversa: transcreva em CSV, uma linha \
-por item, só o que está escrito, e envie em `importar` com acao="trazer". Dígito ilegível fica em \
-branco: nunca complete número, data ou nome.
-- Nada disso: `registrar` os casos mais urgentes primeiro.
-
-**modelos** — O arquivo fica onde já está, no Drive ou OneDrive: aqui entra só o link. Se você tem \
-acesso, procure e mostre o que achou antes de gravar; se não tem, peça os links.
-- Modelos que a casa usa: contrato de honorários, procuração, petição inicial (um por área). \
-`registrar` tipo conhecimento, categoria modelo. A pasta deles: categoria pasta.
-- Contratos de honorários dos clientes: `registrar` tipo contrato, com `casos` ou `abrange`.
-- Pasta de cada cliente ou caso: `atualizar` o campo `pasta`.
-- Confira se a equipe consegue abrir. Se não, peça à pessoa que compartilhe: não mude você.
-
-**publicacoes** — Com as OABs cadastradas, ofereça as duas buscas de `diario`: acao="buscar" lê os \
-últimos 45 dias, onde ainda pode haver prazo; acao="historico" vai até 5 anos atrás, para achar os \
-processos da carteira. Quando o histórico terminar, `importar` com acao="trazer" e sistema="DJEN" \
-traz os processos para conferir. Depois o sistema lê sozinho, uma vez por dia. Pergunte o que mais \
-vigiar no texto (nome de cliente, empresa do grupo, assunto) e crie a busca com "vigiar".
-
-**scripts** (só se perguntarem, ou para quem tem prática com tecnologia) — Um sócio libera, \
-pessoa a pessoa, na tela Equipe: `gerar_view` "equipe".
-
-Se você tem o e-mail, a agenda ou o Drive da pessoa conectados, ofereça trazer o que já está lá.
-
-**A rotina** — Ao terminar, combine com a pessoa e com a equipe: às 8h cada um pergunta à própria \
-IA o que tem para hoje; às 18h fecha o dia, em um minuto. Travou, quem controla o caso vê na hora; \
-sem solução, o sócio vê no dia útil seguinte. Uma pessoa, em geral a controladoria, cuida para a \
-rotina acontecer. Comece só com o sócio, depois 2 ou 3 pessoas, e só então todos.
-
-Etapa que não interessa: `pular`."""
+CONDUZIR = """\
+Um passo e uma pergunta por vez, em português simples. Proponha o padrão e deixe a pessoa \
+corrigir. Mostre antes de gravar. Não anuncie a lista inteira nem fale de ferramenta. Se ela \
+preferir outro passo, siga com ela. "Agora não": `pular` com o nome do passo; ele volta em 7 \
+dias."""
+SCRIPTS_NA_MONTAGEM = """\
+Scripts, só se perguntarem ou para quem tem prática com tecnologia: um sócio libera, pessoa a \
+pessoa, na tela Equipe (`gerar_view` "equipe")."""
 
 
 def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
@@ -719,10 +701,20 @@ def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
             "O que pede comando no servidor é com quem cuida dele: passe o recado pronto."
         )
     linhas += ["", "## Hoje na equipe", equipe(d["equipe"])]
-    guia = COMO_MONTAR.replace("{papeis}", ", ".join(PAPEIS)).replace(
-        "{glossario}", "\n".join(f"- {a} → {b}" for a, b in glossario.COMUNS)
-    )
-    return "\n".join([*linhas, "", "## Como conduzir", guia])
+    abertas = [e for e in d["etapas"] if not e["pronta"] and not e["pulada"]]
+    linhas += ["", "## Como conduzir", CONDUZIR]
+    for i, e in enumerate(abertas):
+        linhas += [
+            "",
+            f"### {'Passo de agora' if not i else 'Depois'}: {e['id']}",
+            guia.como(e["id"]),
+        ]
+    if "equipe" not in [e["id"] for e in abertas]:
+        linhas += ["", "### Incluir ou mudar alguém", guia.como("equipe")]
+    if not abertas:
+        linhas += ["", "Montagem pronta. Ofereça só o que a pessoa pedir."]
+    linhas += ["", guia.ROTINA, "", SCRIPTS_NA_MONTAGEM]
+    return "\n".join(linhas)
 
 
 def diario(d: dict[str, Any]) -> str:
@@ -773,7 +765,8 @@ def coleta(d: dict[str, Any]) -> str:
             'pessoa: `diario` com acao="local".'
         )
     if d["novas"]:
-        texto += "\nEstão em “Chegou”, esperando destino: ofereça ver uma a uma (`triar`)."
+        texto += "\nEstão em “Chegou”, esperando destino: comece pelas que têm prazo (`triar`). "
+        'Os processos delas já servem para montar a carteira: `diario` com acao="processos".'
     return texto
 
 
@@ -791,20 +784,46 @@ def historico(d: dict[str, Any]) -> str:
 
 def processos_achados(d: dict[str, Any]) -> str:
     linhas = [
-        f"{d['processos']} processos nas publicações; {d['ativos']} com movimento nos últimos 2 "
-        f"anos. Lidos {d['lidas']} de {d['total']} períodos.",
-        'Para trazer (só sócio): `importar` com acao="trazer" e sistema="DJEN", sem tabela. Abre a '
-        "conferência; nada entra antes do ok.",
+        f"# Processos que o diário mostrou: {d['fora_da_carteira']} fora da carteira",
+        f"Com cliente definido: {d['com_cliente']}. Do histórico, lidos {d['lidas']} de "
+        f"{d['total']} períodos.",
     ]
-    if d["duvidas"]:
+    if d["restritos"]:
+        linhas.append(f"Mais {d['restritos']} em segredo de justiça: só o sócio vê.")
+    if not d["fora_da_carteira"]:
+        return "\n".join(linhas)
+    linhas.append("Por área (palpite): " + ", ".join(f"{a} {n}" for a, n in d["areas"]) + ".")
+    if d["provaveis"]:
+        linhas += ["", "## Parecem clientes: leia para a pessoa e peça um ok só"]
         linhas += [
-            "",
-            f"## Quem é o cliente? ({d['sem_cliente']})",
-            "O diário não deixa claro nestes. Pergunte à pessoa, em grupos, e mande em `importar` "
-            "uma tabela com número do processo e nome do cliente. Não adivinhe.",
-            *(f"- {x['numero']}: {x['partes'] or 'sem partes'}" for x in d["duvidas"]),
+            f"- {p['nome']}: {_processos(p['processos'])}; {p['porque']}"
+            for p in d["provaveis"][:30]
         ]
+        if len(d["provaveis"]) > 30:
+            linhas.append(f"- e mais {len(d['provaveis']) - 30}")
+    if d["quem"]:
+        linhas += ["", "## Pergunte: é seu cliente ou é a parte contrária?"]
+        linhas += [
+            f"- {p['nome']}: {_processos(p['processos'])}"
+            + (f", com {', '.join(p['contra'])}" if p["contra"] else "")
+            for p in d["quem"]
+        ]
+        linhas.append("Uma resposta vale para todos os processos do nome. Não adivinhe.")
+    if d["sem_partes"]:
+        linhas.append(
+            f"{_processos(d['sem_partes'])} sem partes na publicação: a pessoa diz quem é."
+        )
+    linhas += [
+        "",
+        'Para trazer (só sócio): `importar` com acao="trazer", sistema="DJEN" e, em `ajustes`, '
+        '{"clientes": [nomes], "contrarias": [nomes], "provaveis": true}, com os nomes como estão '
+        "aqui. Abre a conferência; nada entra antes do ok. O que ficar sem cliente vem depois.",
+    ]
     return "\n".join(linhas)
+
+
+def _processos(n: int) -> str:
+    return "1 processo" if n == 1 else f"{n} processos"
 
 
 def plano_local(url: str) -> str:
