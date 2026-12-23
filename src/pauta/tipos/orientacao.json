@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "orientacao",
+  "description": "Regra da casa sobre um assunto da wiki: a IA de todos lê junto da página. Uma por assunto; só sócio e controladoria escrevem.",
+  "x-prefixo": "ori",
+  "x-titulo": "Regra da casa: {assunto}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "assunto": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 40,
+      "description": "uma página da wiki (ex.: publicacoes) ou um nome novo e curto (ex.: atendimento-inss)"
+    },
+    "texto": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3000,
+      "description": "o que fazer e quem decide, sem dado de cliente; vazio (null) retira a regra"
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "o manual completo no Drive, se houver"
+    }
+  },
+  "required": [
+    "assunto"
+  ]
+}

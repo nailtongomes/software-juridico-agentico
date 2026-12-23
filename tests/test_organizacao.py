@@ -10,6 +10,7 @@ from pauta import (
     conexao,
     db,
     escritorio,
+    guia,
     markdown,
     organizacao,
     trabalho,
@@ -130,7 +131,7 @@ def test_arrumar_mostra_caso_sem_pasta(esc: Escritorio):
 def test_etapa_da_montagem(esc: Escritorio):
     def etapa():
         d = escritorio.situacao(esc.banco, esc.ana)
-        return next(e for e in d["etapas"] if e["id"] == "pastas"), markdown.montagem(d)
+        return next(e for e in d["etapas"] if e["id"] == "pastas"), guia.como("pastas")
 
     e, texto = etapa()
     assert not e["pronta"] and "{data} {peca} - {cliente}" in texto

@@ -1,0 +1,3 @@
+Pergunte se cada um guarda de um jeito. Se você vê o Drive, olhe 3 ou 4 pastas de clientes e os arquivos recentes e diga o que mais se repete. Proponha um padrão curto, o mais perto possível do que já fazem, e mostre um exemplo real de antes e depois. Sem nada para seguir: pasta "{cliente}/{caso}", arquivo "{data} {peca} - {cliente}".
+Com o ok, `registrar` tipo organizacao (`pasta`, `arquivo`). Vale para o que for criado daqui em diante: não mova nem renomeie nada. A equipe recebe o aviso e comenta o que não serve.
+Pergunte também em qual e-mail o escritório recebe documentos de clientes e grave ali mesmo, em `email_documentos`. Se você acessa esse e-mail, `tipos` "email" diz como trazer os anexos.

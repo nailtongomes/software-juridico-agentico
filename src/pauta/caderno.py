@@ -20,6 +20,7 @@ from pauta import (
     organizacao,
     pedidos,
     pessoas,
+    wiki,
 )
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_escrita
 from pauta.catalogo import Tipo
@@ -360,6 +361,8 @@ def _regras_do_tipo(
         pedidos.conferir(con, ator, campos, antigos)
     elif tipo.nome == "organizacao":
         organizacao.conferir(con, ator, campos, antigos)
+    elif tipo.nome == "orientacao":
+        wiki.conferir(con, ator, campos, antigos)
     elif tipo.nome == "noticia":
         _regras_da_noticia(con, ator, campos, antigos)
     elif tipo.nome == "contrato":
@@ -602,7 +605,8 @@ def registrar_em(
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
-    if t.nome in ("noticia", "contrato", "organizacao") and visibilidade == "privado":
+    da_equipe = ("noticia", "contrato", "organizacao", "orientacao")
+    if t.nome in da_equipe and visibilidade == "privado":
         raise Invalido("Privado, ninguém mais acompanha.", "Registre sem `visibilidade`.")
     informados = {k: v for k, v in (campos or {}).items() if v is not None}
     campos = _na_ordem(t, {**t.padroes, **informados})

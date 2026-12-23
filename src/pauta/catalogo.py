@@ -120,6 +120,8 @@ def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
         return f"'{onde}' está num formato inválido"
     if v in ("minimum", "maximum"):
         return f"'{onde}' fora do limite ({v} {erro.validator_value})"
+    if v == "maxLength":
+        return f"'{onde}' passa de {erro.validator_value} caracteres"
     if v == "uniqueItems":
         return f"'{onde}' tem itens repetidos"
     return f"'{onde}': {erro.message}"

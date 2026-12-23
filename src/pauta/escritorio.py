@@ -69,13 +69,13 @@ UFS = frozenset(
 )
 # nesta ordem: em poucos minutos a pessoa vê os próprios processos; a equipe entra depois
 ETAPAS = {
-    "ferramentas": "O que você já usa: e-mail, agenda, Drive e sistema, para a IA aproveitar",
+    "equipe": "Equipe: quem divide o trabalho, o papel e a OAB de cada um",
     "publicacoes": "Publicações: o DJEN lido pela OAB, que mostra os processos e os clientes",
     "carteira": "Carteira: clientes, processos e prazos que já existem",
+    "ferramentas": "O que você já usa: e-mail, agenda, Drive e sistema, para a IA aproveitar",
     "modelos": "Modelos e contratos de honorários: onde ficam no Drive",
     "pastas": "Pastas e nomes: um padrão curto no Drive, igual para todos",
     "termos": "Jeito da casa: como o escritório chama as coisas",
-    "equipe": "Equipe: quem chamar, o papel de cada um e quem controla os prazos",
 }
 VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
 
@@ -307,7 +307,9 @@ def situacao(banco: Path, ator: Ator) -> dict[str, Any]:
 def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
     ligados = convites.conectados(con)
-    fora = [p["nome"] for p in gente if p["id"] not in ligados]
+    chamados = convites.convidados(con)
+    esperando = [p["nome"] for p in gente if p["id"] in chamados and p["id"] not in ligados]
+    fora = [p["nome"] for p in gente if p["id"] not in ligados and p["id"] not in chamados]
     volta = (datetime.fromisoformat(agora()) - VOLTA_EM).isoformat(timespec="seconds")
     pulou = {
         x["acao"].removeprefix("pulou a etapa ")
@@ -354,7 +356,9 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         carteira += f"; o diário já mostrou {achados} processos"
     equipe = f"{len(gente)} na equipe"
     if fora:
-        equipe += f"; falta conectar: {', '.join(fora)}"
+        equipe += f"; falta convidar: {', '.join(fora)}"
+    if esperando:
+        equipe += f"; convite enviado, falta conectar: {', '.join(esperando)}"
     pronto = {
         "ferramentas": (bool(dele), ", ".join(dele) or "ainda não perguntado"),
         "publicacoes": (lidas > 0 and h["total"] > 0, diario),

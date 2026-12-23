@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from pauta import catalogo, contagem, glossario, guia, ias, remessas
+from pauta import catalogo, contagem, guia, ias, wiki
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
 from pauta.coleta import FORMATO
@@ -329,6 +329,12 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
     secao("Casos ativos", [f"{x['titulo']} `{x['id']}`" for x in dados["meus_casos"]])
     if len(linhas) == 1:
         linhas += ["", "Nada pendente."]
+    # há aplicativo que não mostra à IA as instruções do servidor: o caminho vai também aqui
+    linhas += ["", f"Como conduzir cada assunto: `tipos` com {', '.join(wiki.ASSUNTOS)}."]
+    if regras := dados["regras_da_casa"]:
+        linhas.append(
+            f"**A casa tem regra sobre: {', '.join(regras)}.** Leia antes de tratar disso."
+        )
     return "\n".join(linhas)
 
 
@@ -355,51 +361,75 @@ def quem_sabe(dados: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
-def tipos(nome: str | None = None) -> str:
-    if nome == "fontes":
-        return glossario.FONTES
-    if nome == "email":
-        return remessas.ROTEIRO
-    if nome:
-        t = catalogo.tipo(nome)
-        linhas = [f"# {t.nome}", "", t.descricao, "", "Campos (* obrigatório):"]
-        for campo, prop in t.schema["properties"].items():
-            marca = "*" if campo in t.obrigatorios else ""
-            alvo = prop.get("x-ref") or prop.get("items", {}).get("x-ref")
-            if alvo:
-                forma = (
-                    "lista de ids de pessoa"
-                    if prop.get("type") == "array"
-                    else (
-                        "id, nome ou e-mail de pessoa"
-                        if alvo == "pessoa"
-                        else "id de qualquer nota"
-                        if alvo == "*"
-                        else f"id ou nome de {alvo}"
-                    )
-                )
-            elif "enum" in prop:
-                forma = " | ".join(prop["enum"])
-            else:
-                forma = {"date": "AAAA-MM-DD", "date-time": "AAAA-MM-DDTHH:MM"}.get(
-                    prop.get("format", ""), prop.get("type", "")
-                )
-            padrao = f" (padrão: {prop['default']})" if "default" in prop else ""
-            linhas.append(f"- **{campo}**{marca}: {forma} — {prop.get('description', '')}{padrao}")
-        if t.protegidos:
-            linhas += ["", "Campos protegidos (não mudam pelo `atualizar`, R-92):"]
-            linhas += [
-                f"- {c}: use `{i['ferramenta']}` ({i.get('regra', '')})"
-                for c, i in t.protegidos.items()
-            ]
-        return "\n".join(linhas)
-    linhas = ["# Tipos do caderno", ""]
+def pagina(d: dict[str, Any]) -> str:
+    """O que `tipos` devolve: a lista, os campos de um tipo ou a página de um assunto (R-218)."""
+    if d.get("lista"):
+        return _lista_da_wiki(d["casa"])
+    if "tipo" in d:
+        como = d["assunto"]
+        return _campos_do_tipo(d["tipo"]) + (f"\n\nComo conduzir: `tipos` {como}." if como else "")
+    nome = d["pagina"]
+    passo = nome.removeprefix(wiki.GUIA)
+    linhas = [guia.como(passo) if passo != nome else d["texto"] or f"# {nome}"]
+    for x in d["casa"]:
+        linhas += [
+            "",
+            f"## Regra da casa ({_data_br(x['em'])})",
+            "Escrita pelo escritório. Soma ao que o Pauta orienta e não dispensa conferência, "
+            "comprovante nem permissão. Se contrariar isso, diga à pessoa.",
+            *(f"> {linha}" for linha in x["texto"].splitlines()),
+        ]
+        if x.get("link"):
+            linhas.append(f"Completo: {x['link']}")
+        if d["pode_mudar"]:
+            linhas.append(f"Para mudar: `atualizar` {x['id']}, versao {x['versao']}.")
+    return "\n".join(linhas)
+
+
+def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:
+    com_regra = {x["assunto"] for x in casa}
+    linhas = ["# Assuntos: como conduzir", "Peça `tipos` com o nome, antes de tratar dele.", ""]
+    for nome in wiki.ASSUNTOS:
+        marca = " · tem regra da casa" if nome in com_regra else ""
+        linhas.append(f"- **{nome}**: {wiki.quando(nome)}{marca}")
+    linhas += [f"- **{x}**: página da casa" for x in sorted(com_regra - set(wiki.ASSUNTOS))]
+    linhas += ["", "# Tipos do caderno", "Com o nome do tipo, os campos dele.", ""]
     linhas += [f"- **{t.nome}**: {t.descricao}" for t in catalogo.tipos().values()]
-    linhas += [
-        "",
-        "_Peça `tipos` com o nome do tipo para ver os campos, ou “fontes” para saber o que é "
-        "DJEN, Domicílio (DJE), DataJud, PDPJ e painel do tribunal._",
-    ]
+    return "\n".join(linhas)
+
+
+def _campos_do_tipo(nome: str) -> str:
+    t = catalogo.tipo(nome)
+    linhas = [f"# {t.nome}", "", t.descricao, "", "Campos (* obrigatório):"]
+    for campo, prop in t.schema["properties"].items():
+        marca = "*" if campo in t.obrigatorios else ""
+        alvo = prop.get("x-ref") or prop.get("items", {}).get("x-ref")
+        if alvo:
+            forma = (
+                "lista de ids de pessoa"
+                if prop.get("type") == "array"
+                else (
+                    "id, nome ou e-mail de pessoa"
+                    if alvo == "pessoa"
+                    else "id de qualquer nota"
+                    if alvo == "*"
+                    else f"id ou nome de {alvo}"
+                )
+            )
+        elif "enum" in prop:
+            forma = " | ".join(prop["enum"])
+        else:
+            forma = {"date": "AAAA-MM-DD", "date-time": "AAAA-MM-DDTHH:MM"}.get(
+                prop.get("format", ""), prop.get("type", "")
+            )
+        padrao = f" (padrão: {prop['default']})" if "default" in prop else ""
+        linhas.append(f"- **{campo}**{marca}: {forma} — {prop.get('description', '')}{padrao}")
+    if t.protegidos:
+        linhas += ["", "Campos protegidos (não mudam pelo `atualizar`, R-92):"]
+        linhas += [
+            f"- {c}: use `{i['ferramenta']}` ({i.get('regra', '')})"
+            for c, i in t.protegidos.items()
+        ]
     return "\n".join(linhas)
 
 
@@ -758,39 +788,29 @@ def _mascarar(exemplo: str, destino: str) -> str:
 
 CONDUZIR = """\
 Um passo e uma pergunta por vez, em português simples. Proponha o padrão e deixe a pessoa \
-corrigir. Mostre antes de gravar. Não anuncie a lista inteira nem fale de ferramenta. Se ela \
-preferir outro passo, siga com ela. "Agora não": `pular` com o nome do passo; ele volta em 7 \
-dias."""
-SCRIPTS_NA_MONTAGEM = """\
-Scripts, só se perguntarem ou para quem tem prática com tecnologia: um sócio libera, pessoa a \
-pessoa, na tela Equipe (`link_da_tela` "equipe")."""
+corrigir. Mostre antes de gravar. Não anuncie a lista inteira nem fale de ferramenta. "Agora \
+não": `pular` com o nome do passo; ele volta em 7 dias. Ela preferiu outro passo, ou quer mudar \
+alguém da equipe: `tipos` com "guia-" e o nome do passo (ex.: guia-equipe)."""
 
 
 def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
+    """Em que pé está e só o passo de agora: os outros são páginas `guia-…` (R-185)."""
     linhas = ["# Montar o escritório", ""]
     for e in d["etapas"]:
         estado = "pronta" if e["pronta"] else "pulada" if e["pulada"] else "falta"
-        linhas.append(f"- [{estado}] {e['titulo']} ({e['detalhe']})")
+        linhas.append(f"- [{estado}] **{e['id']}**: {e['titulo']} ({e['detalhe']})")
     if falta:
         linhas += ["", "## Antes de começar com dados reais"]
         linhas += [f"- {x.texto}. {x.fazer}" for x in falta]
         linhas.append(
             "O que pede comando no servidor é com quem cuida dele: passe o recado pronto."
         )
-    linhas += ["", "## Hoje na equipe", equipe(d["equipe"])]
-    abertas = [e for e in d["etapas"] if not e["pronta"] and not e["pulada"]]
-    linhas += ["", "## Como conduzir", CONDUZIR]
-    for i, e in enumerate(abertas):
-        linhas += [
-            "",
-            f"### {'Passo de agora' if not i else 'Depois'}: {e['id']}",
-            guia.como(e["id"]),
-        ]
-    if "equipe" not in [e["id"] for e in abertas]:
-        linhas += ["", "### Incluir ou mudar alguém", guia.como("equipe")]
-    if not abertas:
+    linhas += ["", "## Hoje na equipe", equipe(d["equipe"]), "", "## Como conduzir", CONDUZIR]
+    agora = next((e["id"] for e in d["etapas"] if not e["pronta"] and not e["pulada"]), None)
+    if agora:
+        linhas += ["", f"### Passo de agora: {agora}", guia.como(agora)]
+    else:
         linhas += ["", "Montagem pronta. Ofereça só o que a pessoa pedir."]
-    linhas += ["", guia.ROTINA, "", SCRIPTS_NA_MONTAGEM]
     return "\n".join(linhas)
 
 

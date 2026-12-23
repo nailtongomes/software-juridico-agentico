@@ -685,8 +685,9 @@ e carga, não para avaliar pessoas (R-148).
 ## O norte da IA
 
 **R-185 · Um passo de cada vez.** Enquanto a montagem não acaba, a IA recebe só o próximo passo, com o que perguntar e
-como gravar. O passo sai do que já existe no Pauta, na hora da leitura. Ordem do sócio: ferramentas que já usa,
-publicações, carteira, modelos, pastas e nomes, jeito da casa, equipe. As outras pessoas têm um só: o que já usam. Prazo, pedido e
+como gravar. O passo sai do que já existe no Pauta, na hora da leitura. Ordem do sócio: equipe,
+publicações, carteira, ferramentas que já usa, modelos, pastas e nomes, jeito da casa. A equipe fica pronta quando todos
+estão conectados ou com convite valendo; convite que vence sem uso traz o passo de volta. As outras pessoas têm um só: o que já usam. Prazo, pedido e
 alerta vêm sempre antes.
 
 **R-186 · "Agora não" adia por 7 dias.** Na segunda vez, o passo não volta sozinho. Continua em `montar_escritorio`.
@@ -870,3 +871,20 @@ mais de um código, ou o caso já encerrou: fica em "Chegou", com o motivo e a s
 antes do endereço não conta. Quem lê a caixa pode não ver o caso: o documento vai a quem cuida, sem dizer a quem leu de quem é. O
 mesmo e-mail não entra duas vezes. O Pauta não lê e-mail nem guarda arquivo (R-198): o roteiro está em
 [documentos-por-email.md](documentos-por-email.md).
+
+## A wiki da IA
+
+**R-218 · Uma página por assunto, lida quando ele aparece.** Cada página diz as ferramentas na ordem, o que perguntar quando a
+pessoa não detalha e o que não fazer sem ela. Vem com a versão do Pauta (`src/pauta/paginas/*.md`) e se lê por `tipos`, com o
+nome do assunto. Página que cita ferramenta ou campo que não existe não passa no teste, e toda ferramenta tem uma página.
+
+**R-219 · A casa acrescenta, não apaga.** Sócio e controladoria escrevem regras da casa (tipo `orientacao`): uma por assunto, da
+lista ou um novo. Ela aparece junto da página para a IA de todos, com a data, e a equipe é avisada. Fica no banco: atualizar o
+Pauta não a toca, nem quando a página padrão muda ou sai. Regra da casa não dispensa conferência, comprovante nem permissão; quem
+garante isso é o sistema, não o texto. Tirar o `texto` retira a regra, e o histórico fica.
+
+**R-220 · Instruções iniciais em até 2.000 caracteres.** Só o caminho e o que nunca muda. O resto é página da wiki. Como há
+aplicativo que não mostra as instruções à IA, `onde_estamos` também diz os assuntos e de quais deles a casa tem regra.
+
+**R-221 · Sem caminho pronto, a pessoa fica sabendo.** A IA diz que o Pauta não faz aquilo, guarda o de agora em nota ou tarefa
+para nada se perder e oferece um chamado, sem dado de cliente. Nada é registrado às escondidas.

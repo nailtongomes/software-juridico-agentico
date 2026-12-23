@@ -37,16 +37,24 @@ O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, 
 
 | Passo | O que ela pergunta | O que ele ganha |
 |---|---|---|
-| 1. O que já usa | o que você já usa? | ela aproveita o e-mail, a agenda e o Drive que já acessa |
-| 2. Publicações | qual é a sua OAB? | as publicações dos últimos 45 dias, com as de prazo na frente |
+| 1. Equipe | com quem você divide o trabalho? qual a OAB de cada um? | cada publicação, prazo e cliente já entra com dono |
+| 2. Publicações | falta a OAB de alguém? | as publicações dos últimos 45 dias, com as de prazo na frente |
 | 3. Carteira | "BANCO X" é cliente ou parte contrária? | processos, clientes e áreas, sem digitar |
-| 4. Modelos | onde ficam? | contrato, procuração e iniciais à mão |
-| 5. Pastas e nomes | cada um guarda de um jeito? | um padrão curto, parecido com o que já fazem |
-| 6. Jeito da casa | como vocês chamam as coisas? | a IA fala a língua do escritório |
-| 7. Equipe | quem chamar primeiro? | convite pronto para enviar |
+| 4. O que já usa | o que você já usa? | ela aproveita o e-mail, a agenda e o Drive que já acessa |
+| 5. Modelos | onde ficam? | contrato, procuração e iniciais à mão |
+| 6. Pastas e nomes | cada um guarda de um jeito? | um padrão curto, parecido com o que já fazem |
+| 7. Jeito da casa | como vocês chamam as coisas? | a IA fala a língua do escritório |
 
 "Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Pauta em até 15 minutos. O diário é lido por
 um computador do escritório; se ele não estiver pronto, comece pelo passo 3 com uma planilha.
+
+## As regras da casa
+
+A IA já sabe conduzir cada assunto. O que é próprio do escritório, sócio ou controladoria dita uma vez: "aqui a data de
+trabalho é sempre 2 dias úteis antes da fatal; guarde essa regra". A IA de todos passa a seguir, a equipe é avisada, e atualizar o
+Pauta não apaga. Comece com duas ou três regras; muitas de uma vez ninguém confere.
+
+No piloto, anote quando a IA errar o caminho ou agir sem consultar a página do assunto. É o que diz qual página melhorar.
 
 ## Quem vê o quê
 

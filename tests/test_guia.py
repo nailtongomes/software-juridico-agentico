@@ -11,14 +11,17 @@ from pauta import (
     achados,
     captura,
     conexao,
+    convites,
     db,
     diario,
     escritorio,
     guia,
     importacao,
     markdown,
+    pessoas,
     triagem,
 )
+from pauta.acesso import Ator
 from pauta.erros import Conflito, Invalido, SemPermissao
 
 HOJE = "2026-03-12"
@@ -49,10 +52,8 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc):
     for q in (esc.ana, esc.bruno, esc.carla, esc.dora, esc.eva, esc.caio):
         with db.transacao(esc.banco) as con:
             con.execute("UPDATE token SET ultimo_uso = ? WHERE pessoa_id = ?", (HOJE, q.pessoa_id))
-    assert passo(esc) == "ferramentas" and "Nunca peça senha" in abertura(esc, esc.ana)
-    usa(esc, esc.ana)
-    a = abertura(esc, esc.ana)
-    assert "Usa: Gmail" in a and "(2 de 7): Publicações" in a and "falta a OAB" in a
+    a = abertura(esc, esc.ana)  # a equipe já está conectada: o passo é o seguinte
+    assert "(2 de 7): Publicações" in a and "falta a OAB" in a
     assert "Nunca peça senha" not in a  # só o passo de agora
     oab(esc, esc.ana, "RN 2002")
     assert "falta ler os últimos 45 dias" in abertura(esc, esc.ana)
@@ -61,19 +62,43 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc):
     captura.pedir_historico(esc.banco, esc.ana)
     assert passo(esc) == "carteira"
     esc.caso_completo()
-    assert passo(esc) == "modelos"
+    assert passo(esc) == "ferramentas" and "Nunca peça senha" in abertura(esc, esc.ana)
+    usa(esc, esc.ana)
+    assert "Usa: Gmail" in abertura(esc, esc.ana) and passo(esc) == "modelos"
+
+
+def test_equipe_vem_primeiro_e_convite_enviado_basta(banco):
+    """Esperar todos conectarem prenderia o sócio no primeiro passo."""
+    p = pessoas.criar_pessoa(banco, "Ana Lima", "socio", "ana@teste.adv.br")
+    ana = Ator(p["id"], "Ana Lima", "socio", "total", "ia")
+    pessoas.criar_token(banco, p["id"])
+
+    def agora():
+        return conexao.onde_estamos(banco, ana)["passo"]
+
+    assert agora()["id"] == "equipe" and agora()["n"] == 1
+    time = [{"nome": "Bruno Costa", "papel": "advogado", "oab": "RN 2002"}]
+    escritorio.montar_equipe(banco, ana, time, True)
+    assert agora()["id"] == "equipe" and "falta convidar: Bruno Costa" in agora()["detalhe"]
+    convites.convidar_todos(banco, ana)
+    assert agora()["id"] == "publicacoes"
+    assert "falta conectar: Bruno Costa" in markdown.montagem(escritorio.situacao(banco, ana))
+    # o convite venceu sem uso: o passo volta sozinho
+    with db.transacao(banco) as con:
+        con.execute("UPDATE link SET expira_em = '2026-01-01T00:00:00+00:00'")
+    assert agora()["id"] == "equipe"
 
 
 def test_agora_nao_volta_em_uma_semana_e_na_segunda_vez_nao(esc, monkeypatch):
-    escritorio.pular(esc.banco, esc.ana, "ferramentas")
-    assert passo(esc) == "publicacoes"
-    with db.transacao(esc.banco) as con:
-        con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
-    assert passo(esc) == "ferramentas"
-    escritorio.pular(esc.banco, esc.ana, "ferramentas")
+    escritorio.pular(esc.banco, esc.ana, "publicacoes")
+    assert passo(esc) == "carteira"
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
     assert passo(esc) == "publicacoes"
+    escritorio.pular(esc.banco, esc.ana, "publicacoes")
+    with db.transacao(esc.banco) as con:
+        con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
+    assert passo(esc) == "carteira"
 
 
 def test_quem_nao_e_socio_so_conta_o_que_usa(esc):
@@ -87,14 +112,14 @@ def test_quem_nao_e_socio_so_conta_o_que_usa(esc):
         usa(esc, q)
         assert passo(esc, q) is None
     assert passo(esc, esc.robo) is None  # IA do escritório não passa por isso
-    assert passo(esc) == "ferramentas"  # o de um não vale pelo outro
+    assert not escritorio.situacao(esc.banco, esc.ana)["etapas"][3]["pronta"]  # cada um diz o seu
 
 
 async def test_ferramenta_fora_da_fase_devolve_o_passo(esc):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["ana"]) as ana:
             antes = {f.name for f in await ana.list_tools()}
-            with pytest.raises(ToolError, match="ainda está vazio.*O que você já usa"):
+            with pytest.raises(ToolError, match="ainda está vazio.*Publicações"):
                 await ana.call_tool("painel")
             campos = {"nome": "Maria Alves"}
             await ana.call_tool("registrar", {"tipo": "cliente", "campos": campos})
@@ -114,9 +139,14 @@ def test_fase_so_segura_o_que_nao_teria_sobre_o_que_agir(esc):
 
 
 def test_todo_passo_tem_como_conduzir(esc):
-    assert set(guia.COMO) == set(escritorio.ETAPAS)
+    for etapa in escritorio.ETAPAS:
+        dito = guia.como(etapa)
+        assert dito and "{papeis}" not in dito and "{glossario}" not in dito
     texto_ = markdown.montagem(escritorio.situacao(esc.banco, esc.ana))
-    assert "Passo de agora: ferramentas" in texto_ and "{" not in texto_.split("equipe [{")[0]
+    assert "Passo de agora: publicacoes" in texto_ and "**termos**" in texto_
+    # só o passo de agora: os outros se pedem pelo nome
+    assert guia.como("publicacoes") in texto_ and guia.como("carteira") not in texto_
+    assert len(texto_) < 4_000
 
 
 # ---------------------------------------------------------------- o que o texto mostra
@@ -282,9 +312,6 @@ def test_publicacao_recente_vira_carteira_e_acha_o_seu_caso(esc):
 
 
 def test_escritorio_de_uma_pessoa_ja_sabe_quem_controla(banco):
-    from pauta import pessoas
-    from pauta.acesso import Ator
-
     p = pessoas.criar_pessoa(banco, "Ana Lima", "socio", "ana@teste.adv.br")
     ana = Ator(p["id"], "Ana Lima", "socio", "total", "ia")
     tabela = "Número do processo,Nome do cliente\n0801234-56.2025.8.20.0001,Maria\n"
