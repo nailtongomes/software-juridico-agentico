@@ -9,7 +9,6 @@ from pauta import (
     caderno,
     conexao,
     db,
-    documentos,
     escritorio,
     markdown,
     organizacao,
@@ -100,13 +99,10 @@ def test_quem_pega_o_trabalho_ja_sabe_o_nome(esc: Escritorio):
     assert p["arquivo"] == f"{hoje().isoformat()} Cópias" and p["pasta"] == "Revisional FIES"
 
 
-def test_na_entrega_aponta_o_nome_certo_e_nao_renomeia(esc: Escritorio, tmp_path):
-    guarda = documentos.GuardaLocal(tmp_path)
+def test_na_entrega_aponta_o_nome_certo_e_nao_renomeia(esc: Escritorio):
     _, caso, _ = esc.caso_completo()
     definir(esc)
-    r = trabalho.entregar(
-        esc.banco, esc.bruno, guarda, caso["id"], link=LINK, nome="Petição inicial"
-    )
+    r = trabalho.entregar(esc.banco, esc.bruno, caso["id"], link=LINK, nome="Petição inicial")
     dia = hoje().isoformat()
     assert f"“{dia} Petição inicial - João da Silva”" in r["no_drive"]
     assert "não renomeie" in r["no_drive"]
@@ -114,10 +110,10 @@ def test_na_entrega_aponta_o_nome_certo_e_nao_renomeia(esc: Escritorio, tmp_path
     t = caderno.registrar(
         esc.banco, esc.ana, "tarefa", {"o_que": "Réplica", "caso": caso["id"], "quem": "Bruno"}
     )
-    r = trabalho.entregar(esc.banco, esc.bruno, guarda, t["id"], texto="# Réplica")
+    r = trabalho.entregar(esc.banco, esc.bruno, t["id"], texto="# Réplica")
     assert r["arquivo"].endswith(f"{dia} Réplica - João da Silva.docx")
     trabalho.conferir(esc.banco, esc.ana, r["id"], False, "Falta o pedido")
-    r = trabalho.entregar(esc.banco, esc.bruno, guarda, t["id"], texto="# Réplica corrigida")
+    r = trabalho.entregar(esc.banco, esc.bruno, t["id"], texto="# Réplica corrigida")
     assert r["arquivo"].endswith(f"{dia} Réplica - João da Silva v2.docx")
     assert "no_drive" not in r
 

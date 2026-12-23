@@ -18,10 +18,9 @@ Base: `https://<seu Pauta>/v1/portas/executor_tribunal` · `Authorization: Beare
 |---|---|
 | `POST /reservar` | Entrega o próximo pedido, pelo prazo mais curto. `204`: nada na fila |
 | `GET /em-andamento` | O que foi reservado e não terminou. Consulte ao ligar |
-| `GET /pedidos/{id}/arquivos/{arquivo}` | O PDF. Confira o `sha256` |
 | `POST /pedidos/{id}/andamento` | `{"texto"}`: aparece para a pessoa |
 | `POST /pedidos/{id}/falha` | `{"motivo", "nao_saiu"}` |
-| `POST /pedidos/{id}/comprovante` | multipart: `arquivo`, `protocolado_em` (ISO 8601 com fuso), `numero` |
+| `POST /pedidos/{id}/comprovante` | `{"link", "texto", "protocolado_em", "numero"}`, com a hora em ISO 8601 e fuso |
 
 O que vem em `/reservar` (dados fictícios):
 
@@ -32,10 +31,19 @@ O que vem em `/reservar` (dados fictícios):
   "descricao": "Contestação",
   "data_fatal": "2026-03-20",
   "assina": {"nome": "Bruno Costa", "oab": "RN 1234"},
-  "arquivos": [{"id": "doc_9z8y7x6w", "nome": "contestacao.pdf", "sha256": "…", "tamanho": 48211, "papel": "peca"}],
+  "arquivos": [{"id": "doc_9z8y7x6w", "nome": "contestacao.pdf", "link": "https://drive.google.com/file/d/…", "papel": "peca"}],
   "pedido_em": "2026-03-18T14:02:11+00:00"
 }
 ```
+
+## Os arquivos ficam no Drive
+
+O Pauta não guarda arquivos (R-198). O executor baixa cada PDF pelo `link`, com um acesso próprio que o escritório
+dá a ele no Drive, de preferência só às pastas dos casos. Nunca com "qualquer pessoa com o link". Sem acesso, o Drive
+costuma devolver a página de entrada em vez do arquivo: confira que o conteúdo começa com `%PDF-` antes de enviar.
+
+O comprovante faz o caminho de volta: o executor salva na pasta do caso e devolve o `link`, com o `texto` que está
+escrito nele.
 
 ## O que o executor precisa cumprir
 
@@ -43,11 +51,11 @@ O que vem em `/reservar` (dados fictícios):
    `nao_saiu: false`. Uma pessoa confere no site.
 2. **`nao_saiu: true` só com certeza.** Vale antes do envio (credencial recusada, processo não achado).
    Depois de clicar em enviar, não vale mais.
-3. **Repetir a entrega do comprovante é seguro.** O mesmo arquivo não duplica nada.
-4. **O comprovante precisa ter o número do processo em texto.** Foto, ou recibo de outro processo, fica
-   guardado, mas não encerra o prazo: a resposta vem com `situacao: "conferir"`.
+3. **Repetir a entrega do comprovante é seguro.** O mesmo link não duplica nada.
+4. **O `texto` precisa trazer o número do processo.** Vazio, ou de outro processo, o link fica
+   anotado, mas não encerra o prazo: a resposta vem com `situacao: "conferir"`.
 
 Situações: `aguardando`, `em_andamento`, `conferir`, `protocolado`, `falhou`, `cancelado`.
 
-Comece por [`exemplos/executor_tribunal.py`](../../exemplos/executor_tribunal.py): só falta escrever a
-função que conversa com o tribunal. O teste `test_executor_de_exemplo` cobra este contrato a cada mudança.
+Comece por [`exemplos/executor_tribunal.py`](../../exemplos/executor_tribunal.py): só falta escrever
+como baixar do Drive e como conversar com o tribunal. O teste `test_executor_de_exemplo` cobra este contrato a cada mudança.

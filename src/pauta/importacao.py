@@ -10,14 +10,13 @@ import io
 import json
 import re
 import sqlite3
-import tempfile
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, catalogo, chegou, colunas, contagem, db, documentos, pessoas, planilha
+from pauta import caderno, catalogo, chegou, colunas, contagem, db, pessoas, planilha
 from pauta.acesso import Ator, clausula_visivel
 from pauta.colunas import DESTINOS, EXIGE, GUARDAR, IGNORAR, PRINCIPAL, Fora, digitos
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -700,7 +699,7 @@ def trazer(
     banco: Path,
     ator: Ator,
     sistema: str,
-    arquivo: documentos.Arquivo,
+    arquivo: planilha.Planilha,
     assunto: str | None = None,
     avisos: tuple[str, ...] = (),
 ) -> dict[str, Any]:
@@ -711,10 +710,7 @@ def trazer(
         raise Invalido("De qual sistema veio este arquivo?", "Ex.: Astrea, ou “planilha da Ana”.")
     if assunto and assunto not in PRINCIPAL:
         raise Invalido(f"Não importo '{assunto}'.", f"Assuntos: {', '.join(PRINCIPAL)}.")
-    with tempfile.TemporaryDirectory() as pasta:
-        guarda = documentos.GuardaLocal(Path(pasta))
-        onde, _, _ = guarda.guardar("", arquivo.nome, arquivo.conteudo)
-        tabela = planilha.ler(guarda.abrir(onde))
+    tabela = planilha.abrir(arquivo)
 
     nomes = tabela["colunas"]
     assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo.nome)
@@ -773,7 +769,7 @@ def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str,
         banco,
         ator,
         sistema,
-        documentos.Arquivo(TRANSCRITO, io.BytesIO(tabela.encode())),
+        planilha.Planilha(TRANSCRITO, io.BytesIO(tabela.encode())),
         avisos=(
             "Lido de imagem ou texto pela IA: confira números, nomes e datas com o original antes "
             "de gravar.",

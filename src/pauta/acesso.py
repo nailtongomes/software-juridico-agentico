@@ -111,10 +111,16 @@ class Ator:
     papel: str
     escopo: str = "total"  # total | leitura
     via: str = "ia"
+    agente: str = ""  # qual IA ou programa: a mesma pessoa pode ter mais de um (R-197)
 
     @property
     def rotulo(self) -> str:
-        return f"{self.nome}, via {self.via}"
+        return f"{self.nome}, via {por_onde(self.via, self.agente)}"
+
+
+def por_onde(via: str, agente: str | None) -> str:
+    """ "ia (Claude (claude.ai))" lê mal: o nome do programa basta quando há um."""
+    return f"{via} · {agente}" if agente else via
 
 
 def pode_escrever(ator: Ator, tipo: str) -> bool:

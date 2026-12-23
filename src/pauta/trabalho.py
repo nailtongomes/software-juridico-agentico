@@ -1,14 +1,16 @@
 """O trabalho em si: pegar, ler o material, entregar, conferir e encerrar.
 
 Trabalho é um `prazo` ou uma `tarefa`. O que se produz é um `documento` ligado a ele, como
-"entrega" (minuta, petição, análise) ou "comprovante". Cada nova versão é outro documento: nada se
-sobrescreve, e do comprovante se chega ao trabalho e ao caso.
+"entrega" (minuta, petição, análise) ou "comprovante": o link do arquivo, ou o texto da minuta de
+quem não usa Drive (R-198). Cada nova versão é outro documento: nada se sobrescreve, e do
+comprovante se chega ao trabalho e ao caso.
 
 - A data do prazo é conferida por outra pessoa (R-03); a entrega, por quem não a fez (R-04).
 - Prazo só se cumpre com comprovante (R-05).
 - Uma IA autônoma entrega, mas não confere, não protocola e não encerra (R-106).
 """
 
+import io
 import json
 import re
 import sqlite3
@@ -22,10 +24,8 @@ from pauta import (
     contagem,
     contexto,
     db,
-    documentos,
     fio,
     ias,
-    leitura,
     minuta,
     noticias,
     organizacao,
@@ -42,6 +42,7 @@ from pauta.relogio import dizer_dia, hoje
 EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
 ENCERRADO = {"prazo": ("cumprido", "dispensado", "perdido"), "tarefa": ("feito",)}
 VALIDADE_ARQUIVO_HORAS = 1
+MAX_TEXTO = 400_000
 COMUNS_DEMAIS = {"para", "sobre", "com", "fazer", "caso", "cliente", "contra", "modelo", "pasta"}
 
 
@@ -151,7 +152,8 @@ def entregas_de(
     """Do mais recente para o mais antigo."""
     clausula, p = clausula_visivel(ator)
     linhas = con.execute(
-        f"SELECT n.id, n.titulo, n.dono_id, n.campos_json, n.criada_em FROM nota n "
+        f"SELECT n.id, n.titulo, n.dono_id, n.campos_json, n.criada_em, "
+        f"n.corpo_md != '' AS escrito FROM nota n "
         f"WHERE n.tipo = 'documento' AND json_extract(n.campos_json, '$.trabalho') = :t "
         f"AND {clausula} ORDER BY n.rowid DESC",
         {**p, "t": trabalho_id},
@@ -344,13 +346,13 @@ def _arquivos(itens: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "situacao": x["campos"]["situacao"],
             "motivo": x["campos"].get("motivo"),
             "link": x["campos"].get("link"),
-            "tem_arquivo": bool(x["campos"].get("guardado_em")),
+            "word": _tem_word(x["campos"], x["escrito"]),
         }
         for x in itens
     ]
 
 
-# ---------------------------------------------------------------- ler arquivos (R-107)
+# ---------------------------------------------------------------- o Word da minuta (R-107)
 
 
 def _documento(con: sqlite3.Connection, ator: Ator, doc_id: str) -> tuple[sqlite3.Row, dict]:
@@ -373,34 +375,26 @@ def _documento(con: sqlite3.Connection, ator: Ator, doc_id: str) -> tuple[sqlite
     return linha, json.loads(linha["campos_json"])
 
 
-def caminho_do_arquivo(
-    banco: Path, ator: Ator, guarda: documentos.Guarda, doc_id: str, acao: str = "baixou"
-) -> tuple[Path, str]:
-    """(onde está, nome original). Toda leitura fica registrada: quem, por onde, quando."""
+def _tem_word(campos: dict[str, Any], escrito: Any) -> bool:
+    return campos.get("papel") == "entrega" and not campos.get("link") and bool(escrito)
+
+
+def word(
+    banco: Path, ator: Ator, doc_id: str, modelo_peca: Path | None = None
+) -> tuple[io.BytesIO, str]:
+    """(conteúdo, nome) da minuta entregue em texto. O Word nasce agora e não fica no servidor."""
     with db.transacao(banco) as con:
         linha, campos = _documento(con, ator, doc_id)
-        if not campos.get("guardado_em"):
+        if not _tem_word(campos, linha["corpo_md"]):
             onde = f" Ele está em {campos['link']}" if campos.get("link") else ""
-            raise NaoEncontrado(f"O arquivo de {linha['titulo']} não está no Pauta.{onde}")
-        caminho = guarda.abrir(campos["guardado_em"])
-        caderno.evento(con, ator, acao, doc_id)
-    return caminho, campos["arquivo"]
+            raise NaoEncontrado(f"{linha['titulo']} não é uma minuta escrita aqui.{onde}")
+        caderno.evento(con, ator, "baixou", doc_id)
+    return minuta.montar(linha["corpo_md"], modelo_peca), campos["arquivo"]
 
 
-def ler_arquivo(
-    banco: Path, ator: Ator, guarda: documentos.Guarda, doc_id: str, pagina: int = 1
-) -> dict[str, Any]:
-    caminho, nome = caminho_do_arquivo(banco, ator, guarda, doc_id, "leu_arquivo")
-    return {"nome": nome, "pagina": pagina, **leitura.ler_pagina(caminho, pagina)}
-
-
-def link_do_arquivo(banco: Path, ator: Ator, doc_id: str, url_publica: str = "") -> dict[str, Any]:
+def link_do_word(banco: Path, ator: Ator, doc_id: str, url_publica: str = "") -> str:
     with db.leitura(banco) as con:
-        linha, campos = _documento(con, ator, doc_id)
-    if not campos.get("guardado_em"):
-        if campos.get("link"):
-            return {"url": campos["link"], "mensagem": "Este arquivo está fora do Pauta."}
-        raise NaoEncontrado(f"{linha['titulo']} não tem arquivo guardado.")
+        _documento(con, ator, doc_id)
     r = views.gerar(
         banco,
         ator,
@@ -410,7 +404,7 @@ def link_do_arquivo(banco: Path, ator: Ator, doc_id: str, url_publica: str = "")
         max_usos=5,
         url_publica=url_publica,
     )
-    return {"nome": campos["arquivo"], "url": r["url"], "expira_em": r["expira_em"]}
+    return r["url"]
 
 
 # ---------------------------------------------------------------- entregar (R-04, R-05, R-105)
@@ -517,12 +511,10 @@ def _br(d: str) -> str:
 def entregar(
     banco: Path,
     ator: Ator,
-    guarda: documentos.Guarda,
     trabalho_id: str,
     *,
     comprovante: bool = False,
     texto: str = "",
-    arquivo: documentos.Arquivo | None = None,
     link: str = "",
     nome: str = "",
     recado: str = "",
@@ -531,23 +523,25 @@ def entregar(
     modelo_peca: Path | None = None,
     url_publica: str = "",
 ) -> dict[str, Any]:
-    """Anexa o resultado ao trabalho: link do arquivo, texto (vira .docx) ou arquivo.
+    """Anexa o resultado ao trabalho: o link do arquivo ou o texto (que se baixa em Word).
 
     `trabalho_id` pode ser o caso ou o cliente (id ou nome): vale para o que ninguém tinha
     cadastrado, e o Pauta cria a tarefa já com a entrega (R-169). Sem link nem texto, vale o link
-    da minuta que já está no trabalho."""
-    link = link.strip()
-    if sum(bool(x) for x in (texto.strip(), arquivo, link)) > 1:
-        raise Invalido("Entregue uma coisa por vez: `link`, `texto` ou um arquivo.")
-    if comprovante and texto.strip():
+    da minuta que já está no trabalho. No comprovante, `texto` é o que está escrito nele: serve
+    para conferir o número do processo e não fica guardado."""
+    link, texto = link.strip(), texto.strip()
+    if comprovante and not link:
         raise Invalido(
-            "Comprovante é o arquivo ou o endereço do protocolo, não um texto.",
-            "Gere o endereço de envio com `gerar_view` modelo trabalho e entregue à pessoa, ou "
-            "envie o arquivo por ele.",
+            "Falta o link do comprovante.",
+            "Salve o arquivo na pasta do caso no Drive e mande o `link`.",
             regra="R-05",
         )
+    if texto and link and not comprovante:
+        raise Invalido("Entregue uma coisa por vez: `link` ou `texto`.")
+    if len(texto) > MAX_TEXTO:
+        raise Invalido("Este texto é longo demais.", "Escreva no Drive e mande o `link`.")
     protocolado = protocolado_em or hoje().isoformat()
-    with db.leitura(banco) as con:  # recusa antes de gravar qualquer arquivo
+    with db.leitura(banco) as con:
         alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
         avulso = _dados_do_avulso(con, ator, alvo, nome, link, comprovante)
         if avulso:
@@ -563,7 +557,7 @@ def entregar(
                 raise Invalido("A data do protocolo está no futuro.")
             rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
             pasta, titulo = _cliente_de(con, linha, campos), _sem_prefixo(linha)
-            if not (texto.strip() or arquivo or link or comprovante):
+            if not (texto or link):
                 link = campos.get("minuta") or ""
         # só o nome: `alvo` é o caso ou o cliente quando a peça chegou sem trabalho cadastrado
         peca = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or titulo
@@ -575,28 +569,20 @@ def entregar(
             avulso.get("cliente") if avulso else campos.get("cliente"),
             rodada,
         )
-    if not (texto.strip() or arquivo or link):
+    if not (texto or link):
         raise Invalido(
             "Falta o que entregar.",
             "Mande em `link` o endereço do arquivo no Drive do escritório; sem Drive, o `texto`.",
         )
-    if texto.strip():
+    corpo = ""
+    if link:
+        nome_dado = "Comprovante do protocolo" if comprovante else titulo
+        novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or nome_dado, "link": link}
+    else:
+        minuta.montar(texto, modelo_peca)  # se o Word não sai, a recusa é agora e não ao baixar
         titulo = re.sub(r'[\\/:*?"<>|]+', " ", peca)[:120].strip()
         chamado = da_casa["arquivo"] if da_casa else f"{titulo} (v{rodada})"
-        arquivo = documentos.Arquivo(f"{chamado}.docx", minuta.montar(texto, modelo_peca))
-    nome_dado = "Comprovante do protocolo" if comprovante else titulo
-    novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or nome_dado}
-    if link:
-        novo["link"] = link
-    else:
-        g = documentos.guardar_todos(guarda, pasta, [arquivo])[0]
-        novo = {
-            "arquivo": g.nome,
-            "guardado_em": g.onde,
-            "tamanho": g.tamanho,
-            "sha256": g.sha256,
-        }
-    lido = _texto_do_comprovante(guarda, novo) if comprovante else ""
+        novo, corpo = {"arquivo": f"{chamado}.docx"}, texto
 
     with db.transacao(banco) as con:
         extras = []
@@ -619,10 +605,12 @@ def entregar(
         else:
             novo["rodada"] = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
             novo["revisor"] = escolhido
-        doc = caderno.registrar_em(con, ator, "documento", novo, visibilidade=linha["visibilidade"])
+        doc = caderno.registrar_em(
+            con, ator, "documento", novo, corpo_md=corpo, visibilidade=linha["visibilidade"]
+        )
         if comprovante:
-            alertas = _conferir_comprovante(con, linha, campos, lido, protocolado)
-            if link and linha["tipo"] == "prazo":
+            alertas = _conferir_comprovante(con, linha, campos, texto, protocolado)
+            if linha["tipo"] == "prazo" and not contagem.CNJ.search(texto):
                 alertas.append("O Pauta não abre links: confira se o comprovante é deste processo.")
             situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
             mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
@@ -645,7 +633,7 @@ def entregar(
         if comprovante and linha["tipo"] == "prazo" and controlador:
             avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)
     # a pessoa recebe o arquivo na própria conversa, sem outra chamada
-    abrir = link or (url_publica and link_do_arquivo(banco, ator, doc["id"], url_publica)["url"])
+    abrir = link or (url_publica and link_do_word(banco, ator, doc["id"], url_publica))
     return {
         "id": doc["id"],
         **({"trabalho": trabalho_id} if avulso else {}),
@@ -756,15 +744,6 @@ def _data(texto: str) -> date:
         return date.fromisoformat(texto)
     except ValueError:
         raise Invalido("Data do protocolo inválida.", "Use AAAA-MM-DD.") from None
-
-
-def _texto_do_comprovante(guarda: documentos.Guarda, novo: dict[str, Any]) -> str:
-    if not novo.get("guardado_em"):
-        return ""
-    try:
-        return leitura.ler_pagina(guarda.abrir(novo["guardado_em"]))["texto"]
-    except Invalido:  # foto ou arquivo que não se lê: a pessoa confere no olho
-        return ""
 
 
 # ---------------------------------------------------------------- conferir (R-03, R-04, R-82)
@@ -1068,13 +1047,18 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         ]
         clausula, p = clausula_visivel(ator)
         do_caso = con.execute(
-            f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE n.tipo = 'documento' "
+            f"SELECT n.id, n.titulo, n.campos_json, n.corpo_md != '' AS escrito FROM nota n "
+            f"WHERE n.tipo = 'documento' "
             f"AND n.caso_id = :caso AND {clausula} "
             f"AND coalesce(json_extract(n.campos_json, '$.trabalho'), '') != :t "
             f"ORDER BY n.rowid DESC LIMIT 30",
             {**p, "caso": linha["caso_id"], "t": nota_id},
         ).fetchall()
         caso = con.execute("SELECT titulo FROM nota WHERE id = ?", (linha["caso_id"],)).fetchone()
+        processo = con.execute(
+            "SELECT json_extract(campos_json, '$.numero') AS n FROM nota WHERE id = ?",
+            (campos.get("processo"),),
+        ).fetchone()
         nota = {"id": nota_id, "tipo": linha["tipo"], "campos": campos}
         return {
             "id": nota_id,
@@ -1083,6 +1067,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "detalhes": linha["corpo_md"],
             "caso": caso["titulo"] if caso else None,
             "caso_id": linha["caso_id"],
+            "processo": processo["n"] if processo else None,
             "encerrado": campos["situacao"] in ENCERRADO[linha["tipo"]],
             "situacao": campos["situacao"],
             "fatal": campos.get("data_fatal"),

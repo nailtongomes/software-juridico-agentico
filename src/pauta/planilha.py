@@ -9,10 +9,11 @@ import csv
 import io
 import json
 import sys
+import tempfile
 from datetime import date, datetime, time
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO, NamedTuple
 
 from pauta.erros import Invalido
 from pauta.leitura import decodificar, isolado, limitar
@@ -22,6 +23,25 @@ MAX_LINHAS = 5_000  # por arquivo: a gravação cabe em uma transação curta
 MAX_COLUNAS = 80
 MAX_CELULA = 4_000
 MAX_TOTAL = 20_000_000
+
+
+MAX_ARQUIVO = 25 * 1024 * 1024
+
+
+class Planilha(NamedTuple):
+    nome: str
+    conteudo: BinaryIO
+
+
+def abrir(p: Planilha) -> dict[str, Any]:
+    """Lê num arquivo temporário, que some ao fim: a planilha não fica no servidor (R-198)."""
+    dados = p.conteudo.read(MAX_ARQUIVO + 1)
+    if len(dados) > MAX_ARQUIVO:
+        raise Invalido(f"'{p.nome}' passa de 25 MB.", "Divida a planilha em partes.")
+    with tempfile.TemporaryDirectory(prefix="pauta-") as pasta:
+        caminho = Path(pasta) / f"planilha{Path(p.nome).suffix.lower()}"
+        caminho.write_bytes(dados)
+        return ler(caminho)
 
 
 def ler(caminho: Path) -> dict[str, Any]:

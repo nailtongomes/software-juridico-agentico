@@ -46,5 +46,20 @@
     if (f.dataset.situacao === "errado") return agir(cartao, "/conferir", { id: cartao.dataset.id, certo: false, motivo: resposta }, "Devolvido para " + cartao.dataset.de + ".");
     agir(cartao, "/responder", { id: cartao.dataset.id, situacao: f.dataset.situacao, resposta }, "Resposta enviada para " + cartao.dataset.de + ".");
   }));
+  const email = $("#avisos-email form");
+  if (email) {
+    const ligar = async (corpo) => {
+      const botoes = $$("button", email); botoes.forEach((b) => (b.disabled = true));
+      try {
+        const r = await enviar("/avisos", corpo);
+        if (!r.demo) return recarregar(r.mensagem);
+        avisar("Demonstração: nada foi salvo.");
+      } catch (e) { avisar(e.message, { erro: true }); }
+      botoes.forEach((b) => (b.disabled = false));
+    };
+    email.addEventListener("submit", (ev) => { ev.preventDefault(); ligar(Object.fromEntries(new FormData(email))); });
+    const parar = $("[data-parar]", email);
+    if (parar) parar.addEventListener("click", () => ligar({ quando: "nunca" }));
+  }
   retomar();
 })();

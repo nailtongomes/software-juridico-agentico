@@ -57,7 +57,7 @@ def responder(esc, i, resposta, motivo="", quem=None):
 def entregar(esc, i, **mais):
     """O arquivo fica no Drive: aqui, só o link."""
     link = {"link": "https://example.com/drive/peca", "nome": "Peça.docx"}
-    trabalho.entregar(esc.banco, esc.bruno, None, i, **link, **mais)
+    trabalho.entregar(esc.banco, esc.bruno, i, **link, **mais)
 
 
 def test_so_pergunta_do_que_era_para_hoje(esc):

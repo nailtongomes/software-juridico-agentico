@@ -95,35 +95,28 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
 
     cfg = config()
     # com --banco, as pastas são as que ficam ao lado dele
-    arquivos = cfg.arquivos or banco.parent / "arquivos"
     destino = cfg.copias or banco.parent / "copias"
     if args.comando == "ensaiar":
         r = copia.ensaiar(banco, destino)
         contas = ", ".join(f"{n} {t}" for t, n in sorted(r["tipos"].items())) or "banco vazio"
-        print(f"A cópia {r['copia']} volta inteira: {contas}; {r['arquivos']} arquivos conferidos.")
+        print(f"A cópia {r['copia']} volta inteira: {contas}.")
         return 0
     if args.comando == "restaurar":
-        r = copia.restaurar(banco, arquivos, destino, args.dia)
-        print(f"Voltou {r['copia']}: {r['notas']} notas e {r['arquivos']} arquivos.")
-        if r["faltam"]:
-            print(f"Atenção: {r['faltam']} arquivos não estavam na cópia.", file=sys.stderr)
-        return 1 if r["faltam"] else 0
+        r = copia.restaurar(banco, destino, args.dia)
+        print(f"Voltou {r['copia']}: {r['notas']} notas.")
+        return 0
     db.migrar(banco)
     if args.comando == "exportar":
-        contas = copia.exportar(banco, arquivos, args.para)
+        contas = copia.exportar(banco, args.para)
         print(f"{args.para}:", ", ".join(f"{n} {t}" for t, n in contas.items()))
         print("O arquivo tem tudo, inclusive casos sigilosos. Guarde com cuidado.")
-        if n := contas.get("arquivos que faltam"):
-            print(f"Atenção: {n} arquivos não estão no servidor.", file=sys.stderr)
-            return 1
         return 0
     if not args.repetir:
-        r = copia.fazer(banco, arquivos, destino)
+        r = copia.fazer(banco, destino)
         print(r.get("erro") or f"Cópia pronta e conferida: {destino / r['arquivo']}")
         return 1 if "erro" in r else 0
     robo = copia.Robo(
         banco,
-        arquivos,
         destino,
         cfg.copia_hora,
         lambda m: print(f"{datetime.now():%d/%m %H:%M} {m}", flush=True),
@@ -144,6 +137,7 @@ def _servir(args: argparse.Namespace) -> None:
         if args.tudo or cfg.rotinas:
             rotinas.ligar(cfg)
         rotinas.ligar_vigia(cfg)
+        rotinas.ligar_correio(cfg)
     uvicorn.run("pauta.main:app", factory=True, host=args.host, port=args.porta)
 
 
@@ -189,12 +183,12 @@ def main(argv: list[str] | None = None) -> int:
     ler.add_argument("--desde", type=date.fromisoformat, help="AAAA-MM-DD")
     ler.add_argument("--repetir", action="store_true", help="roda todo dia, em PAUTA_DIARIO_HORAS")
 
-    copiar = sub.add_parser("copiar", help="cópia de segurança do banco e dos arquivos")
+    copiar = sub.add_parser("copiar", help="cópia de segurança do banco")
     copiar.add_argument("--repetir", action="store_true", help="todo dia, em PAUTA_COPIA_HORA")
     restaurar = sub.add_parser("restaurar", help="volta uma cópia, num lugar vazio")
     restaurar.add_argument("--dia", help="AAAA-MM-DD (padrão: a mais recente)")
     sub.add_parser("ensaiar", help="testa a volta da cópia, sem tocar no banco em uso")
-    exportar = sub.add_parser("exportar", help="planilhas, JSON e arquivos num .zip")
+    exportar = sub.add_parser("exportar", help="planilhas e JSON num .zip")
     exportar.add_argument("--para", type=Path, required=True)
 
     sub.add_parser("migrar", help="cria ou atualiza o banco")

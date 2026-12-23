@@ -379,7 +379,7 @@ def test_print_transcrito_passa_pela_conferencia(esc: Escritorio):
 
 
 def test_pagina_salva_do_tribunal(esc: Escritorio, tmp_path):
-    from pauta import documentos
+    from pauta import planilha
 
     pagina = """<html><head><style>td{}</style><script>var x="<td>não</td>"</script></head><body>
     <table><tr><td><h1>Painel</h1>
@@ -390,12 +390,12 @@ def test_pagina_salva_do_tribunal(esc: Escritorio, tmp_path):
       </tbody></table></td></tr></table></body></html>"""
     import io
 
-    arq = documentos.Arquivo("painel.html", io.BytesIO(pagina.encode()))
+    arq = planilha.Planilha("painel.html", io.BytesIO(pagina.encode()))
     d = importacao.trazer(esc.banco, esc.ana, "PJe", arq)
     assert [c["nome"] for c in d["colunas"]] == ["Processo", "Cliente", "Advogado"]
     assert d["resultado"]["linhas"] == 2
     assert "João da Silva" in d["colunas"][1]["exemplos"]
-    vazia = documentos.Arquivo("x.html", io.BytesIO(b"<div>nada</div>"))
+    vazia = planilha.Planilha("x.html", io.BytesIO(b"<div>nada</div>"))
     with pytest.raises(Invalido, match="print"):
         importacao.trazer(esc.banco, esc.ana, "PJe", vazia)
 

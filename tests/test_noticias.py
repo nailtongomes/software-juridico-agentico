@@ -210,12 +210,12 @@ def test_duvida_e_documento_do_cliente_viram_tarefa(esc, web):
     url = noticias.link_do_cliente(esc.banco, esc.eva, cliente["id"], URL)["link"].removeprefix(URL)
     r = web.post(url, data={"recado": "Preciso ir à perícia?"}, follow_redirects=False)
     assert r.status_code == 303 and "Recebido" in web.get(r.headers["location"]).text
-    web.post(url, data={"recado": ""}, files={"arquivos": ("rg.pdf", b"%PDF-1.4 x")})
+    web.post(url, data={"recado": "Meu RG", "mandou": "1"})
     assert web.post(url, data={"recado": " "}).status_code == 422
     minhas = conexao.onde_estamos(esc.banco, esc.bruno)["minhas_tarefas"]
     titulos = [t["titulo"] for t in minhas]
     assert "Responder João da Silva: “Preciso ir à perícia?”" in titulos
-    assert any("documento(s) enviado(s) por João da Silva" in t for t in titulos)
+    assert "Conferir o que João da Silva mandou: Meu RG" in titulos
     for _ in range(18):  # link vazado não enche a caixa para sempre
         web.post(url, data={"recado": "oi"})
     assert web.get(url).status_code == 404
@@ -265,6 +265,6 @@ def test_entrega_por_link_abre_em_vez_de_baixar(esc, web):
         "tarefa",
         {"o_que": "Minutar", "quem": esc.caio.pessoa_id, "caso": caso["id"]},
     )
-    trabalho.entregar(esc.banco, esc.caio, None, t["id"], link=drive)
+    trabalho.entregar(esc.banco, esc.caio, t["id"], link=drive)
     url = views.gerar(esc.banco, esc.bruno, "caixa")["url"]
     assert re.search(rf'href="{drive}"[^>]*>Abrir', web.get(url).text)

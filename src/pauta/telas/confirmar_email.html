@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Avisos por e-mail · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Avisos por e-mail</div></header>
+<div class="pagina">
+  <div class="caixa">
+    {% if d.confirmado %}
+    <div class="ok">✓</div>
+    <h2 style="text-align:center">Pronto. Os avisos vão para {{ d.email }}</h2>
+    <p class="pe">Para mudar ou parar, diga à sua IA ou toque em “Avisos por e-mail”, no fim da sua lista.</p>
+    {% else %}
+    <p>{{ d.nome }}, quer receber em <b>{{ d.email }}</b> os avisos de prazo do escritório?</p>
+    <form method="post"><button class="botao primario" type="submit">Sim, receber aqui</button></form>
+    <p class="pe">Não pediu? Feche esta página: nada será enviado.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

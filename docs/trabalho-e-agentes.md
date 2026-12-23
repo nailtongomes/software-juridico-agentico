@@ -82,6 +82,8 @@ IA de alguém, ou a do escritório, sugere cliente, caso e tipo; uma pessoa conf
 
 ### 4.1 Arquivos que entram e saem pelo MCP
 
+> Revisto: os arquivos ficam no Drive de cada um, e o Pauta troca só links (R-198, D-98). O texto abaixo é o estudo original.
+
 É o maior risco técnico, porque cada IA lida com arquivos de um jeito. São três caminhos:
 
 | Caminho | Como | Funciona em |

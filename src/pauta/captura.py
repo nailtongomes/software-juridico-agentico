@@ -25,9 +25,9 @@ from pauta import (
     db,
     diario,
     diario_leitor,
-    documentos,
     importacao,
     pessoas,
+    planilha,
 )
 from pauta.acesso import Ator
 from pauta.erros import Invalido
@@ -347,7 +347,7 @@ def trazer_processos(
     if not linhas:
         raise Invalido(
             "Não há processo novo no diário: ou já estão na carteira, ou ele ainda não foi lido.",
-            'Veja `diario`; para ir mais longe, acao="historico".',
+            "Veja `diario`; para ir mais longe, `buscar_publicacoes` com cinco_anos.",
         )
     saida = io.StringIO()
     escrita = csv.writer(saida)
@@ -382,7 +382,7 @@ def trazer_processos(
         banco,
         ator,
         "DJEN",
-        documentos.Arquivo("processos-do-djen.csv", io.BytesIO(saida.getvalue().encode())),
+        planilha.Planilha("processos-do-djen.csv", io.BytesIO(saida.getvalue().encode())),
         "processos",
         avisos=(
             "Processos achados nas publicações, com movimento nos últimos 2 anos. A área é palpite "

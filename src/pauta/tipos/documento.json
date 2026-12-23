@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "documento",
-  "description": "Arquivo do cliente ou do caso, guardado no Drive do escritório (informe `link`): contrato, procuração, recebido do cliente ou entregue como resultado de um trabalho (R-82, R-105).",
+  "description": "Arquivo do cliente ou do caso, guardado no Drive do escritório (informe `link`): contrato, procuração, recebido do cliente ou entregue como resultado de um trabalho (R-82, R-105, R-198).",
   "x-prefixo": "doc",
   "x-titulo": "{arquivo}",
   "type": "object",
@@ -9,7 +9,7 @@
   "properties": {
     "arquivo": {
       "type": "string",
-      "description": "nome original do arquivo"
+      "description": "nome do arquivo"
     },
     "cliente": {
       "type": "string",
@@ -21,24 +21,11 @@
       "x-ref": "caso",
       "description": "caso relacionado"
     },
-    "tamanho": {
-      "type": "integer",
-      "minimum": 0,
-      "description": "tamanho em bytes"
-    },
-    "sha256": {
-      "type": "string",
-      "description": "impressão digital do arquivo"
-    },
     "link": {
       "type": "string",
       "pattern": "^https?://[^\\s<>\\\"']+$",
-      "description": "endereço do arquivo, se estiver fora do Pauta (Drive, OneDrive, tribunal)",
+      "description": "endereço do arquivo (Drive, OneDrive, tribunal)",
       "x-link": true
-    },
-    "guardado_em": {
-      "type": "string",
-      "description": "onde o arquivo está guardado (o sistema preenche)"
     },
     "enviado_por": {
       "type": "string",
@@ -104,24 +91,6 @@
       "so_servico": true,
       "ferramenta": "conferir",
       "regra": "R-82"
-    },
-    "guardado_em": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "entregar",
-      "regra": "R-107"
-    },
-    "sha256": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "entregar",
-      "regra": "R-107"
-    },
-    "tamanho": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "entregar",
-      "regra": "R-107"
     },
     "trabalho": {
       "inicial": null,

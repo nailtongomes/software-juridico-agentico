@@ -1,18 +1,22 @@
-/* Um prazo ou tarefa: baixar o material, enviar a peça, enviar o comprovante. */
+/* Um prazo ou tarefa: baixar o material, anotar o link da peça e o do comprovante. */
 (function () {
-  const { $, $$, avisar, enviar, subir, recarregar, retomar } = window.Tela;
+  const { $, $$, avisar, enviar, recarregar, retomar } = window.Tela;
   const P = window.PAUTA;
 
-  $$("input[type=file]").forEach((c) => c.addEventListener("change", () => {
-    const f = c.files[0], form = c.closest("form");
-    $(".soltar span", form).textContent = f ? f.name : "Toque para escolher o arquivo";
-    $("[type=submit]", form).hidden = !f;
+  $$("form[data-envio]").forEach((f) => f.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const botao = $("[type=submit]", f), texto = botao.textContent, c = Object.fromEntries(new FormData(f));
+    botao.disabled = true; botao.textContent = "Um momento…";
+    try {
+      const r = await enviar("", { link: c.link, comprovante: !!c.comprovante, rascunho: !!c.rascunho });
+      if (r.demo) { avisar("Demonstração: nada foi salvo."); }
+      else { sessionStorage.setItem("pauta-alertas", JSON.stringify(r.alertas || [])); return recarregar(r.mensagem); }
+    } catch (e) { avisar(e.message, { erro: true }); }
+    botao.disabled = false; botao.textContent = texto;
   }));
 
-  $$("form[data-envio]").forEach((f) => f.addEventListener("submit", (ev) => { ev.preventDefault(); subir(f, ""); }));
-
   $$("[data-engano]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Este comprovante foi enviado por engano? O trabalho volta a ficar em aberto.")) return;
+    if (!confirm("Este comprovante foi colado por engano? O trabalho volta a ficar em aberto.")) return;
     try { const r = await enviar("/engano", { id: b.dataset.engano }); recarregar(r.mensagem || "Demonstração: nada foi salvo."); }
     catch (e) { avisar(e.message, { erro: true }); }
   }));

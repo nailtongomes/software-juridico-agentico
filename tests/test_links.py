@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
-from test_trabalho import campos, guarda, prazo_de, situacao, web  # noqa: F401
+from test_trabalho import campos, prazo_de, situacao, web  # noqa: F401
 
-from pauta import caderno, conexao, contexto, documentos, markdown, trabalho, views
+from pauta import caderno, conexao, contexto, markdown, trabalho, views
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 
 DRIVE = "https://docs.google.com/document/d/abc/edit"
@@ -21,7 +21,7 @@ def conferido(esc: Escritorio, **caso):
     return c, prazo["id"]
 
 
-def test_minuta_em_andamento_e_so_um_link(esc: Escritorio, guarda: documentos.Guarda):  # noqa: F811
+def test_minuta_em_andamento_e_so_um_link(esc: Escritorio):
     caso, prazo = conferido(esc)
     trabalho.pegar(esc.banco, esc.bruno, prazo)
     d = trabalho.pegar(esc.banco, esc.bruno, prazo, DRIVE)
@@ -33,47 +33,43 @@ def test_minuta_em_andamento_e_so_um_link(esc: Escritorio, guarda: documentos.Gu
     ao_cliente = contexto.contexto(esc.banco, esc.bruno, caso["id"], "cliente")
     assert DRIVE not in markdown.contexto(ao_cliente)
     # pronta: não precisa repetir o link
-    r = trabalho.entregar(esc.banco, esc.bruno, guarda, prazo)
+    r = trabalho.entregar(esc.banco, esc.bruno, prazo)
     assert r["abrir"] == DRIVE and campos(esc, r["id"])["link"] == DRIVE
     assert campos(esc, r["id"])["arquivo"] == "Contestação"
     assert situacao(esc, prazo) == "em_elaboracao"  # só o comprovante encerra (R-05)
 
 
-def test_link_perigoso_nao_entra(esc: Escritorio, guarda: documentos.Guarda):  # noqa: F811
+def test_link_perigoso_nao_entra(esc: Escritorio):
     _, prazo = conferido(esc)
     for ruim in ("javascript:alert(1)", "C:\\\\peças\\\\x.docx", 'https://x.com/"onclick=1'):
         with pytest.raises(Invalido, match="https://"):
             trabalho.pegar(esc.banco, esc.bruno, prazo, ruim)
         with pytest.raises(Invalido, match="https://"):
-            trabalho.entregar(esc.banco, esc.bruno, guarda, prazo, link=ruim)
+            trabalho.entregar(esc.banco, esc.bruno, prazo, link=ruim)
     with pytest.raises(Invalido, match="Falta o que entregar"):
-        trabalho.entregar(esc.banco, esc.bruno, guarda, prazo)
+        trabalho.entregar(esc.banco, esc.bruno, prazo)
 
 
-def test_entrega_sem_nada_cadastrado(esc: Escritorio, guarda: documentos.Guarda):  # noqa: F811
+def test_entrega_sem_nada_cadastrado(esc: Escritorio):
     caso, prazo = conferido(esc)
     with pytest.raises(Invalido, match="o que é"):
-        trabalho.entregar(esc.banco, esc.bruno, guarda, caso["id"], link=DRIVE)
+        trabalho.entregar(esc.banco, esc.bruno, caso["id"], link=DRIVE)
     r = trabalho.entregar(
-        esc.banco, esc.bruno, guarda, "revisional fies", link=DRIVE, nome="Petição de juntada"
+        esc.banco, esc.bruno, "revisional fies", link=DRIVE, nome="Petição de juntada"
     )
     assert r["situacao"] == "feito" and "Contestação" in r["alertas"][0]
     assert campos(esc, r["trabalho"])["caso"] == caso["id"]
     assert situacao(esc, prazo) == "conferido"  # o prazo do caso continua correndo
     # a IA repetiu a chamada: não vira outra tarefa
     with pytest.raises(Conflito, match="já foi entregue"):
-        trabalho.entregar(
-            esc.banco, esc.bruno, guarda, caso["id"], link=DRIVE, nome="Petição de juntada"
-        )
+        trabalho.entregar(esc.banco, esc.bruno, caso["id"], link=DRIVE, nome="Petição de juntada")
     with pytest.raises(NaoEncontrado):  # IA sem tarefa no caso nem sabe que ele existe
-        trabalho.entregar(esc.banco, esc.robo, guarda, caso["id"], link=DRIVE, nome="Peça")
+        trabalho.entregar(esc.banco, esc.robo, caso["id"], link=DRIVE, nome="Peça")
     with pytest.raises(Invalido, match="diga qual"):
-        trabalho.entregar(
-            esc.banco, esc.bruno, guarda, caso["id"], link=DRIVE, nome="x", comprovante=True
-        )
+        trabalho.entregar(esc.banco, esc.bruno, caso["id"], link=DRIVE, nome="x", comprovante=True)
 
 
-def test_consultivo_fica_com_o_cliente(esc: Escritorio, guarda: documentos.Guarda):  # noqa: F811
+def test_consultivo_fica_com_o_cliente(esc: Escritorio):
     c = caderno.registrar(
         esc.banco,
         esc.ana,
@@ -81,7 +77,7 @@ def test_consultivo_fica_com_o_cliente(esc: Escritorio, guarda: documentos.Guard
         {"nome": "Padaria Pão Quente Ltda", "responsavel": "Ana", "pasta": PASTA},
     )
     r = trabalho.entregar(
-        esc.banco, esc.bruno, guarda, "Padaria Pao Quente Ltda", texto="# Parecer", nome="Parecer"
+        esc.banco, esc.bruno, "Padaria Pao Quente Ltda", texto="# Parecer", nome="Parecer"
     )
     assert "Ana Lima vai conferir" in r["mensagem"]  # quem cuida do cliente
     t = caderno.registrar(
@@ -168,14 +164,14 @@ def test_pela_tela_cola_o_link(esc: Escritorio, web: TestClient):  # noqa: F811
     _, prazo = conferido(esc)
     v = views.gerar(esc.banco, esc.bruno, "trabalho", {"trabalho": prazo}, 24)["caminho"]
     assert "Está escrevendo a peça?" in web.get(v).text
-    r = web.post(v, data={"link": DRIVE, "rascunho": "1"})
+    r = web.post(v, json={"link": DRIVE, "rascunho": True})
     assert r.status_code == 200 and "já vê" in r.json()["mensagem"]
     pagina = web.get(v).text
     assert f'href="{DRIVE}"' in pagina and "Entregar a peça" in pagina
-    assert web.post(v, data={"link": DRIVE}).status_code == 200
-    r = web.post(v, data={"link": DRIVE + "/recibo", "comprovante": "1"}).json()
+    assert web.post(v, json={"link": DRIVE}).status_code == 200
+    r = web.post(v, json={"link": DRIVE + "/recibo", "comprovante": True}).json()
     assert r["situacao"] == "cumprido" and any("não abre links" in a for a in r["alertas"])
-    assert web.post(v, data={}).status_code in (409, 422)
+    assert web.post(v, json={}).status_code in (409, 422)
 
 
 async def test_um_pedido_e_a_peca_volta_na_conversa(esc: Escritorio):

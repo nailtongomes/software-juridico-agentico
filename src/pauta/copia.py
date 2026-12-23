@@ -1,7 +1,7 @@
 """Cópia de segurança, volta da cópia e exportação completa (R-61, R-146, R-147).
 
-- Todo dia: o banco inteiro, copiado com o servidor no ar, aberto e conferido antes de valer; e os
-  arquivos novos. Cópia que não foi testada não conta como cópia.
+- Todo dia: o banco inteiro, copiado com o servidor no ar, aberto e conferido antes de valer.
+  Cópia que não foi testada não conta como cópia. Os arquivos ficam no Drive do escritório (R-198).
 - A pasta das cópias deve sair do servidor (o `compose.yaml` traz o rclone para isso). Enquanto não
   sai, o painel do sócio avisa.
 """
@@ -34,14 +34,6 @@ ATRASO_FORA = timedelta(hours=72)
 MARCA_FORA = ".fora"  # o rclone toca neste arquivo quando termina de enviar
 
 
-GUARDADOS = (
-    "SELECT json_extract(campos_json, '$.guardado_em') AS onde, "
-    "json_extract(campos_json, '$.sha256') AS sha, "
-    "json_extract(campos_json, '$.tamanho') AS tamanho FROM nota WHERE tipo = 'documento' "
-    "AND json_extract(campos_json, '$.guardado_em') IS NOT NULL"
-)
-
-
 class CopiaRuim(Exception):
     pass
 
@@ -49,18 +41,17 @@ class CopiaRuim(Exception):
 # ---------------------------------------------------------------- copiar
 
 
-def fazer(banco: Path, arquivos: Path, destino: Path) -> dict[str, Any]:
+def fazer(banco: Path, destino: Path) -> dict[str, Any]:
     """Copia, confere e registra. O erro também fica registrado, e vira alerta."""
     try:
         destino.mkdir(parents=True, exist_ok=True)
         gz = _banco(banco, destino)
-        novos = _arquivos(banco, arquivos, destino / "arquivos")
         _podar(destino)
     except (OSError, sqlite3.Error, CopiaRuim) as erro:
         _registrar(banco, None, None, str(erro)[:300])
         return {"erro": str(erro)}
     _registrar(banco, gz.name, gz.stat().st_size, None)
-    return {"arquivo": gz.name, "tamanho": gz.stat().st_size, "novos": novos}
+    return {"arquivo": gz.name, "tamanho": gz.stat().st_size}
 
 
 def _banco(banco: Path, destino: Path) -> Path:
@@ -111,34 +102,6 @@ def _sha(caminho: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def _arquivos(banco: Path, origem: Path, destino: Path) -> int:
-    """Arquivo guardado nunca muda: copia só o que falta e confere pela impressão digital."""
-    novos, faltam = 0, []
-    with contextlib.closing(db.conectar(banco)) as con:
-        esperados = con.execute(GUARDADOS).fetchall()
-    for x in esperados:
-        de, para = origem / x["onde"], destino / x["onde"]
-        if para.is_file() and para.stat().st_size == x["tamanho"]:
-            continue
-        if not de.is_file():
-            faltam.append(x["onde"])
-            continue
-        para.parent.mkdir(parents=True, exist_ok=True)
-        solto = para.with_name(f".copiando-{para.name}")
-        shutil.copyfile(de, solto)
-        if _sha(solto) != x["sha"]:
-            solto.unlink()
-            faltam.append(x["onde"])
-            continue
-        solto.replace(para)
-        novos += 1
-    if faltam:
-        raise CopiaRuim(
-            f"{len(faltam)} arquivo(s) sumiram ou estragaram no servidor. O banco foi copiado."
-        )
-    return novos
-
-
 def _podar(destino: Path) -> None:
     """14 diárias, 8 semanais e 12 mensais. Só mexe no que tem o nome das cópias."""
     dias = sorted(
@@ -187,12 +150,11 @@ class Robo:
     def __init__(
         self,
         banco: Path,
-        arquivos: Path,
         destino: Path,
         hora: str,
         dizer: Callable[[str], None] = print,
     ) -> None:
-        self.banco, self.arquivos, self.destino, self.dizer = banco, arquivos, destino, dizer
+        self.banco, self.destino, self.dizer = banco, destino, dizer
         try:
             self.hora = datetime.strptime(hora.strip(), "%H:%M").time()
         except ValueError:
@@ -209,13 +171,12 @@ class Robo:
             # escritório que ainda não começou. Se já houve cópia, banco vazio é defeito e avisa
             if primeira and not self._tem_gente():
                 return
-            # feita hoje e com erro nos arquivos: tenta de novo também
             if tem and not self._ultima_falhou():
                 return
             if momento.time() < self.hora and not primeira:
                 return
             self.apos = momento + timedelta(hours=1)
-            r = fazer(self.banco, self.arquivos, self.destino)
+            r = fazer(self.banco, self.destino)
             self.dizer(f"cópia: {r.get('erro') or r['arquivo']}")
         except Exception as erro:  # o robô não pode morrer: o alerta de cópia atrasada aparece
             self.apos = momento + timedelta(hours=1)
@@ -237,6 +198,13 @@ class Robo:
         while True:
             self.passo(relogio())
             time.sleep(60)
+
+
+def esquecidos(pasta: Path) -> int:
+    """Quantos arquivos uma versão antiga deixou aqui. O Pauta avisa e nunca apaga (R-198)."""
+    if not pasta.is_dir():
+        return 0
+    return sum(1 for x in pasta.rglob("*") if x.is_file())
 
 
 # ---------------------------------------------------------------- situação e alertas (R-146)
@@ -288,7 +256,7 @@ def alerta_fora(con: sqlite3.Connection) -> list[str]:
 # ---------------------------------------------------------------- voltar uma cópia
 
 
-def restaurar(banco: Path, arquivos: Path, origem: Path, dia: str | None = None) -> dict[str, Any]:
+def restaurar(banco: Path, origem: Path, dia: str | None = None) -> dict[str, Any]:
     """Só num lugar vazio: nunca por cima de um banco que existe."""
     if banco.exists():
         raise Invalido(
@@ -296,23 +264,9 @@ def restaurar(banco: Path, arquivos: Path, origem: Path, dia: str | None = None)
             "Pare o servidor e mova o banco atual para outro nome. Não apague: ele pode ser útil.",
         )
     escolhida = _abrir(banco, origem, dia)
-    voltaram, faltam = 0, 0
     with db.leitura(banco) as con:
-        for x in con.execute(
-            "SELECT json_extract(campos_json, '$.guardado_em') AS onde FROM nota "
-            "WHERE tipo = 'documento' AND json_extract(campos_json, '$.guardado_em') IS NOT NULL"
-        ):
-            de, para = origem / "arquivos" / x["onde"], arquivos / x["onde"]
-            if para.is_file():
-                continue
-            if not de.is_file():
-                faltam += 1
-                continue
-            para.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(de, para)
-            voltaram += 1
         notas = con.execute("SELECT count(*) AS n FROM nota").fetchone()["n"]
-    return {"copia": escolhida.name, "notas": notas, "arquivos": voltaram, "faltam": faltam}
+    return {"copia": escolhida.name, "notas": notas}
 
 
 def _abrir(banco: Path, origem: Path, dia: str | None) -> Path:
@@ -339,36 +293,25 @@ def _abrir(banco: Path, origem: Path, dia: str | None) -> Path:
 
 
 def ensaiar(banco: Path, origem: Path) -> dict[str, Any]:
-    """Volta a cópia mais nova numa pasta à parte, confere cada arquivo e apaga o ensaio (R-159).
+    """Volta a cópia mais nova numa pasta à parte, conta o que há nela e apaga o ensaio (R-159).
 
     Não toca no banco em uso: só anota que o ensaio foi feito."""
     with tempfile.TemporaryDirectory(prefix="pauta-ensaio-") as pasta:
         volta = Path(pasta) / "pauta.db"
         escolhida = _abrir(volta, origem, None)
-        ruins = arquivos = 0
         with contextlib.closing(db.conectar(volta)) as con:
             tipos = dict(
                 con.execute(
                     "SELECT tipo, count(*) FROM nota WHERE arquivada = 0 GROUP BY tipo"
                 ).fetchall()
             )
-            for x in con.execute(GUARDADOS):
-                arquivos += 1
-                guardado = origem / "arquivos" / x["onde"]
-                ruins += not guardado.is_file() or _sha(guardado) != x["sha"]
-    if ruins:
-        raise Invalido(
-            f"A cópia abre, mas {ruins} de {arquivos} arquivos faltam ou estão estragados.",
-            "Faça uma cópia nova e ensaie de novo.",
-            regra="R-159",
-        )
     with db.transacao(banco) as con:
         con.execute(
             "UPDATE copia SET ensaiada_em = ? WHERE id = (SELECT max(id) FROM copia "
             "WHERE arquivo = ?)",
             (agora(), escolhida.name),
         )
-    return {"copia": escolhida.name, "tipos": tipos, "arquivos": arquivos}
+    return {"copia": escolhida.name, "tipos": tipos}
 
 
 # ---------------------------------------------------------------- levar tudo embora (R-61)
@@ -383,8 +326,8 @@ def _celula(valor: Any) -> Any:
     return valor
 
 
-def exportar(banco: Path, arquivos: Path, destino: Path) -> dict[str, Any]:
-    """Um .zip com uma planilha por tipo, tudo em JSON e os arquivos. Inclui sigilosos."""
+def exportar(banco: Path, destino: Path) -> dict[str, Any]:
+    """Um .zip com uma planilha por tipo, mais tudo em JSON. Inclui sigilosos."""
     if destino.exists():
         raise Invalido(f"{destino} já existe.", "Escolha outro nome.")
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -412,20 +355,6 @@ def exportar(banco: Path, arquivos: Path, destino: Path) -> dict[str, Any]:
             for nome in ("vinculo", "evento"):
                 tudo = [dict(x) for x in con.execute(f"SELECT * FROM {nome}")]
                 z.writestr(f"json/{nome}.json", json.dumps(tudo, ensure_ascii=False))
-            guardados = {
-                x["onde"]
-                for x in con.execute(
-                    "SELECT json_extract(campos_json, '$.guardado_em') AS onde FROM nota "
-                    "WHERE tipo = 'documento'"
-                )
-                if x["onde"]
-            }
-            for onde in sorted(guardados):
-                ha = (arquivos / onde).is_file()
-                if ha:
-                    z.write(arquivos / onde, f"arquivos/{onde}")
-                conta = "arquivos" if ha else "arquivos que faltam"
-                contas[conta] = contas.get(conta, 0) + 1
         solto.replace(destino)
     finally:
         solto.unlink(missing_ok=True)

@@ -164,7 +164,7 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .teor summary::-webkit-details-marker { display: none; }
 .teor summary b, .item.teor summary { color: var(--marca); }
 .teor[open] summary b { display: none; }
-.item form select, .item form input[type=date], .item form input[type=number] { display: block; width: 100%; box-sizing: border-box;
+.item form select, form.item select, .item form input[type=date], .item form input[type=number] { display: block; width: 100%; box-sizing: border-box;
   margin-top: 4px; min-height: 48px; font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linha); background: #fff; color: var(--tinta); }
 .item form input[type=text] { font-weight: 400; }
 .item form > label { display: block; margin-top: 12px; }
@@ -203,7 +203,10 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .lista-simples .botao.menor { margin: 0 0 8px; }
 
 /* links do Drive num trabalho */
-input[type=url] { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 6px 0 12px; padding: 0 14px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid var(--linha, #d9d6cc); border-radius: 12px; }
+input[type=url], input[type=email] { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 6px 0 12px; padding: 0 14px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid var(--linha, #d9d6cc); border-radius: 12px; }
 .do-drive { display: grid; gap: 10px; margin: 12px 0 16px; }
 .do-drive .botao { text-align: center; margin: 0; }
 #recado-texto { white-space: pre-line; }
+.junto { white-space: nowrap; }
+h2.etapa { font-size: 1.15rem; margin: 22px 0 6px; }
+li > .botao { justify-content: center; text-align: center; margin: 8px 0; }

@@ -73,7 +73,7 @@ nenhum.
 atual de cada campo, por qual via e quando. A informação é calculada a partir da tabela
 `evento`, sem coluna nova.
 
-**D-16 · Arquivos por porta.** `documentos.Guarda` é a interface; `GuardaLocal` grava em
+**D-16 · Arquivos por porta.** (Revista na D-98.) `documentos.Guarda` é a interface; `GuardaLocal` grava em
 `dados/arquivos/{cliente}/`, numa escrita atômica com nome `data_hash_nome`. Google Drive e
 OneDrive serão outras implementações, sem mudar o serviço (R-90).
 
@@ -124,11 +124,11 @@ confere no banco se mudou de dia, desfaz e confere de novo. Se falhar, o workflo
 processo, sem gravar em disco e com teto de memória (1 GB), de tempo (30 s) e de dois por vez. Um PDF
 malformado derruba o leitor, não o servidor. Custo: cerca de 0,2 s por leitura.
 
-**D-27 · Escaneado vai como imagem, sem OCR.** Página sem texto é enviada como JPEG, duas por
+**D-27 · Escaneado vai como imagem, sem OCR.** (Revista na D-98.) Página sem texto é enviada como JPEG, duas por
 chamada, e a própria IA lê. Evita instalar o Tesseract. A alternativa volta se a IA do escritório não
 aceitar imagens vindas do MCP. Texto vai em partes de 12 mil caracteres.
 
-**D-28 · Bibliotecas.** `pypdfium2` (BSD/Apache) lê e desenha PDF sem programa externo; o PyMuPDF
+**D-28 · Bibliotecas.** (`pypdfium2` saiu na D-98.) `pypdfium2` (BSD/Apache) lê e desenha PDF sem programa externo; o PyMuPDF
 faria o mesmo, mas tem licença AGPL ou paga, o que prenderia quem quiser reaproveitar o módulo.
 `python-docx` (MIT) monta o Word; `PAUTA_MODELO_PECA` aponta o papel timbrado.
 
@@ -141,7 +141,7 @@ caracteres. Em vez de subir o teto, `ListaEnxuta` tira do esquema o que não inf
 nulo, padrões vazios, anotações iguais ao padrão do protocolo). São 22 ferramentas em menos de 12
 mil caracteres. A validação continua a mesma. (Medida substituída pela da D-34.)
 
-**D-31 · Comprovante chega por link.** O MCP não tem um jeito comum de a IA enviar arquivos.
+**D-31 · Comprovante chega por link.** (Revista na D-98.) O MCP não tem um jeito comum de a IA enviar arquivos.
 `gerar_view(modelo="trabalho")` devolve um endereço que serve à pessoa (tela) e à IA com acesso à
 internet (POST no mesmo endereço).
 
@@ -348,7 +348,7 @@ simples, sem custo e explicável. Se errar muito no piloto, o próximo passo é 
 **D-83 · Erro de parâmetro em português e para a IA.** A recusa da biblioteca vinha em inglês, com um endereço de
 documentação. Agora diz o que falta e o que a ferramenta aceita, e a IA corrige sem incomodar a pessoa.
 
-**D-84 · Notícia é uma nota, sem ferramenta nova.** `registrar`, `conferir`, `atualizar` e `gerar_view` já davam
+**D-84 · Notícia é uma nota, sem ferramenta nova.** `registrar`, `conferir`, `atualizar` e o link do cliente já davam
 conta. A lista de ferramentas ficou menor do que antes, e o agente que já sabe conferir uma peça sabe aprovar uma
 notícia.
 
@@ -396,3 +396,28 @@ ele parasse, o acesso ficaria aberto para sempre.
 
 **D-97 · O Pauta não confere os nomes no Drive.** Ele não entra no Drive (D-88) e não sabe como o arquivo se chama lá. Ele
 diz o nome certo, e a IA que vê o Drive compara. Alertar sem ver geraria aviso errado, e aviso errado ninguém lê.
+
+**D-98 · O servidor não guarda binário.** Sai o `GuardaLocal`, com envio, download, leitura de PDF e cópia de arquivos. O
+escritório já tem Drive, e cada IA já lê o Drive da pessoa: guardar de novo criava uma segunda versão da verdade, enchia o disco
+e fazia do servidor um depósito de documento de cliente. Saem também `pypdfium2` e `pillow`. O preço: o Pauta não lê o
+comprovante. Quem manda pode informar o `texto`, usado só para conferir o número do processo; sem ele, um aviso pede que a
+pessoa confira. A porta do executor passou a trocar links; continua `v1` porque ninguém a usava ainda.
+
+**D-99 · O link pode mudar por dentro.** O Pauta impede trocar o link de uma entrega, mas não vê se alguém editou o arquivo
+depois da conferência. Para o protocolo, só aceita o que não se edita no navegador (nem Google Docs, nem Word), e o executor
+confirma que baixou um PDF. Conferir o conteúdo exigiria entrar no Drive (D-88).
+
+**D-100 · Uma ferramenta, um verbo.** `diario`, `importar`, `roteiros`, `arrumar` e `gerar_view` escolhiam o que fazer por um
+parâmetro `acao` ou `modelo`, e modelos menores erravam a combinação. Agora consultar não tem parâmetro e cada mudança tem nome:
+`buscar_publicacoes`, `vigiar_termo`, `salvar_roteiro`, `ajustar_importacao`, `propor_arrumacao`, `decidir`, `link_da_tela`,
+`link_para_cliente`. São mais ferramentas, mas cada papel vê só as suas, e o teto de tamanho não subiu: advogado abaixo de 10
+mil caracteres, sócio abaixo de 12 mil. `scripts` ficou como estava.
+
+**D-101 · E-mail por SMTP, sem serviço no meio.** Funciona com o provedor que o escritório já tem e não acrescenta biblioteca.
+Um passo por minuto, no próprio servidor, sem fila: o que falta avisar é calculado na hora (como na D-89) e só a chave do que
+já saiu fica guardada. A senha só vai por conexão segura, com certificado conferido.
+
+**D-102 · Lista para consultar, em vez de webhook por pessoa.** Um webhook faria o servidor chamar endereços escolhidos por
+qualquer um da equipe, inclusive da rede interna, e quase nenhuma IA de uso pessoal tem endereço para receber. Consultar
+`GET /v1/avisos` de tempos em tempos serve às que agendam tarefas e não abre essa porta. O webhook do escritório
+(`PAUTA_AVISO_URL`) continua, definido só por quem cuida do servidor.

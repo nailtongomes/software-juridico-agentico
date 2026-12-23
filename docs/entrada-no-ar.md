@@ -25,6 +25,7 @@ cd /opt/pauta && docker compose exec pauta pauta conferir
 | Rodar o instalador: [instalacao.md](instalacao.md) | servidor | "Pronto." no fim |
 | Preparar **dois computadores do escritório** para ler o DJEN: [instalacao.md](instalacao.md#o-diário) | servidor | "Pronto." no fim, nos dois |
 | Ligar os avisos no celular: [abaixo](#avisos) | servidor | o teste chegou |
+| Configurar o e-mail dos avisos: [abaixo](#e-mail) | servidor | `ok` no placar |
 | Levar as cópias para fora: [piloto.md](piloto.md#fora-do-servidor) | servidor | `ok` no placar |
 | Ensaiar a volta: `docker compose exec pauta pauta ensaiar` | servidor | "volta inteira" |
 
@@ -46,6 +47,26 @@ responder. Para mudar: `PAUTA_LEMBRETES=08:30,17:30`, ou `nenhum`.
 
 O aviso de falha sai uma vez por dia, das 9h às 20h, até alguém resolver, e outra vez quando se resolve. Não leva cliente
 nem processo.
+
+### E-mail
+
+Com isto, cada pessoa pode pedir "me avisa por e-mail" e receber o prazo que está vencendo. O servidor manda pela conta
+de e-mail do escritório, ou por uma criada só para isso. No `.env`:
+
+```
+PAUTA_EMAIL_SERVIDOR=smtp.gmail.com:587
+PAUTA_EMAIL_USUARIO=pauta@seu-escritorio.adv.br
+PAUTA_EMAIL_SENHA=a-senha-de-aplicativo
+```
+
+- **Senha:** no Google e em outros com verificação em duas etapas, crie uma *senha de aplicativo*; a normal é recusada.
+  No Microsoft 365, o administrador precisa permitir o envio por SMTP autenticado nessa conta.
+- `PAUTA_EMAIL_DE` só é preciso se o remetente for diferente do usuário.
+- `docker compose up -d`, e depois `pauta conferir`: ele entra na conta, sem mandar nada, e diz se deu certo.
+- Não respondeu? Alguns provedores de VPS bloqueiam a saída de e-mail até você pedir a liberação ao suporte.
+
+Cada um liga o próprio aviso, na conversa com a IA ou no fim da lista "Para você", e confirma pelo link que chega. Peça
+que olhem o spam na primeira vez. O e-mail não leva cliente, caso nem número de processo (R-199).
 
 **Se o servidor inteiro cair**, ele não consegue avisar. Ponha um vigia de fora no endereço
 `https://SEU-ENDERECO/saude`: o [Uptime Kuma](https://github.com/louislam/uptime-kuma) (livre) em outra máquina, ou
@@ -107,6 +128,9 @@ git checkout CODIGO && sudo bash instalar/servidor.sh
 ```
 
 Para voltar a receber atualizações: `git checkout main`.
+
+Se você testou uma versão de quando os arquivos ficavam no servidor: eles continuam em `arquivos`, ao lado do banco, mas
+a cópia diária não os leva mais. `pauta conferir` diz quantos são. Leve para o Drive e anote os links nos documentos.
 
 ## Depois
 

@@ -1,7 +1,7 @@
 """Porta `executor_tribunal/v1`: um sistema de fora protocola e o comprovante volta (R-141 a 144).
 
-O Pauta não conhece o tribunal nem o nome do executor (R-90). Ele guarda o pedido, entrega os
-arquivos a quem tem o token da porta e só encerra o prazo com o comprovante do processo certo.
+O Pauta não conhece o tribunal nem o nome do executor (R-90). Ele guarda o pedido, entrega o link
+de cada PDF a quem tem o token da porta e só encerra o prazo com o comprovante do processo certo.
 
 Protocolar duas vezes é tão caro quanto não protocolar: há um pedido vivo por trabalho, nada é
 refeito sozinho e, na dúvida, uma pessoa confere no site do tribunal.
@@ -15,8 +15,9 @@ import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
-from pauta import avisos, caderno, contagem, convites, db, documentos, leitura, pessoas, trabalho
+from pauta import avisos, caderno, contagem, convites, db, pessoas, trabalho
 from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoAutenticado, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -100,7 +101,6 @@ def autenticar(banco: Path, token: str | None) -> dict[str, Any]:
 def pedir(
     banco: Path,
     ator: Ator,
-    guarda: documentos.Guarda,
     trabalho_id: str,
     anexos: list[str] | None = None,
     confirmar: bool = False,
@@ -131,7 +131,7 @@ def pedir(
             raise Conflito(f"Já há um pedido. {FRASES[vivo['situacao']]}", regra="R-142")
         processo = _processo(con, ator, campos)
         peca = _peca_pronta(con, ator, trabalho_id)
-        docs = [_pdf(con, ator, guarda, d, linha) for d in (peca, *(anexos or []))]
+        docs = [_pdf(con, ator, d, linha) for d in (peca, *(anexos or []))]
         if len({d["id"] for d in docs}) < len(docs):
             raise Invalido("O mesmo arquivo aparece duas vezes.")
         alertas = _alertas_do_pedido(linha, campos)
@@ -193,25 +193,31 @@ def _peca_pronta(con: sqlite3.Connection, ator: Ator, trabalho_id: str) -> str:
     return entregas[0]["id"]
 
 
-def _pdf(
-    con: sqlite3.Connection, ator: Ator, guarda: documentos.Guarda, doc_id: str, linha: sqlite3.Row
-) -> dict[str, Any]:
+def _pdf(con: sqlite3.Connection, ator: Ator, doc_id: str, linha: sqlite3.Row) -> dict[str, Any]:
     doc = caderno.nota_visivel(con, ator, doc_id)
     c = json.loads(doc["campos_json"])
     if doc["tipo"] != "documento" or doc["caso_id"] != linha["caso_id"] or not doc["caso_id"]:
         raise Invalido(f"{doc['titulo']} não é um arquivo deste caso.")
     if c["situacao"] == "recusado":
         raise Invalido(f"{c['arquivo']} foi recusado.")
-    if not c.get("guardado_em"):
-        raise Invalido(f"{c['arquivo']} não está no Pauta.", "Envie o arquivo em PDF.")
-    with guarda.abrir(c["guardado_em"]).open("rb") as f:
-        if f.read(5) != b"%PDF-":
-            raise Invalido(
-                f"{c['arquivo']} não é PDF.",
-                "Salve a versão final em PDF e entregue: o tribunal recebe o que a pessoa viu.",
-                regra="R-141",
-            )
+    if not c.get("link") or _editavel(c):
+        raise Invalido(
+            f"{c['arquivo']} ainda não é um PDF no Drive.",
+            "Salve a versão final em PDF na pasta do caso e entregue o link dela: o tribunal "
+            "recebe o que a pessoa viu.",
+            regra="R-141",
+        )
     return {"id": doc_id, "arquivo": c["arquivo"]}
+
+
+def _editavel(campos: dict[str, Any]) -> bool:
+    """Google Docs e Word mudam depois de conferidos. O resto quem confirma é o executor."""
+    onde = urlsplit(campos["link"])
+    return (
+        onde.path.lower().endswith((".doc", ".docx", ".odt"))
+        or campos["arquivo"].lower().endswith((".doc", ".docx", ".odt"))
+        or (onde.hostname == "docs.google.com" and onde.path.startswith("/document/"))
+    )
 
 
 def _alertas_do_pedido(linha: sqlite3.Row, campos: dict[str, Any]) -> list[str]:
@@ -273,6 +279,9 @@ def reservar(banco: Path, ext: dict[str, Any]) -> dict[str, Any] | None:
                 _avisar(con, p, "protocolo_falhou")
                 continue
             _mudar(con, p, "em_andamento", None)
+            quem = _via(avisos.como_ator(con, p["pedido_por"]), ext)
+            for doc_id in json.loads(p["arquivos"]):
+                caderno.evento(con, quem, "enviou ao executor", doc_id, None, {"por": ext["nome"]})
             return _para_o_executor(con, p)
     return None
 
@@ -319,8 +328,7 @@ def _para_o_executor(con: sqlite3.Connection, p: sqlite3.Row) -> dict[str, Any]:
             {
                 "id": d,
                 "nome": c["arquivo"],
-                "sha256": c["sha256"],
-                "tamanho": c["tamanho"],
+                "link": c["link"],
                 "papel": "anexo" if i else "peca",
             }
         )
@@ -342,22 +350,6 @@ def _reservado(con: sqlite3.Connection, ext: dict[str, Any], pedido_id: str) -> 
     if not p:
         raise NaoEncontrado(f"Não há pedido {pedido_id}.")
     return p
-
-
-def arquivo(
-    banco: Path, ext: dict[str, Any], guarda: documentos.Guarda, pedido_id: str, doc_id: str
-) -> tuple[Path, str]:
-    with db.transacao(banco) as con:
-        p = _reservado(con, ext, pedido_id)
-        if p["situacao"] != "em_andamento" or doc_id not in json.loads(p["arquivos"]):
-            raise NaoEncontrado("Este arquivo não faz parte de um pedido em andamento.")
-        x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (doc_id,)).fetchone()
-        c = json.loads(x["campos_json"])
-        quem = avisos.como_ator(con, p["pedido_por"])
-        if not quem:
-            raise NaoEncontrado("Quem mandou protocolar não está mais no escritório.")
-        caderno.evento(con, _via(quem), "enviou ao executor", doc_id, None, {"por": ext["nome"]})
-    return guarda.abrir(c["guardado_em"]), c["arquivo"]
 
 
 def andamento(banco: Path, ext: dict[str, Any], pedido_id: str, texto: str) -> dict[str, Any]:
@@ -388,21 +380,22 @@ def falhou(
 def comprovar(
     banco: Path,
     ext: dict[str, Any],
-    guarda: documentos.Guarda,
     pedido_id: str,
-    recebido: documentos.Arquivo,
+    link: str,
+    texto: str,
     protocolado_em: str,
     numero: str = "",
 ) -> dict[str, Any]:
-    """Encerra o trabalho, se o comprovante é mesmo deste processo. Repetir não duplica."""
-    digito = hashlib.file_digest(recebido.conteudo, "sha256").hexdigest()
-    recebido.conteudo.seek(0)
+    """Encerra o trabalho, se o comprovante é mesmo deste processo. Repetir não duplica.
+
+    `texto` é o que está escrito no comprovante: serve para a conferência e não fica guardado."""
+    link = link.strip()
     with db.leitura(banco) as con:
         p = _reservado(con, ext, pedido_id)
         ja_veio = con.execute(
             "SELECT 1 FROM nota WHERE tipo = 'documento' AND json_extract(campos_json, "
-            "'$.trabalho') = ? AND json_extract(campos_json, '$.sha256') = ?",
-            (p["trabalho_id"], digito),
+            "'$.trabalho') = ? AND json_extract(campos_json, '$.link') = ?",
+            (p["trabalho_id"], link),
         ).fetchone()
         if ja_veio and p["situacao"] != "em_andamento":
             return {"situacao": p["situacao"]}
@@ -413,28 +406,27 @@ def comprovar(
     if not aberto:
         # outro comprovante para o que já terminou: pode ter saído duas vezes
         return _para_conferir(
-            banco, ext, p, guarda, recebido,
+            banco, ext, p, link,
             f"Chegou outro comprovante{texto_numero}. Confira se não foi protocolado duas vezes.",
         )  # fmt: skip
-    motivo = _nao_comprova(recebido, cnj)
+    motivo = _nao_comprova(texto, cnj)
     if not quem:
         motivo = "Quem mandou protocolar não está mais no escritório."
     if motivo:
-        return _para_conferir(banco, ext, p, guarda, recebido, motivo)
+        return _para_conferir(banco, ext, p, link, motivo)
     try:
         r = trabalho.entregar(
             banco,
-            _via(quem),
-            guarda,
+            _via(quem, ext),
             p["trabalho_id"],
             comprovante=True,
-            arquivo=recebido,
+            link=link,
+            texto=texto[: trabalho.MAX_TEXTO],
             recado=f"Protocolo{texto_numero}, por {ext['nome']}",
             protocolado_em=protocolado_em,
         )
     except ErroPauta as erro:
-        recebido.conteudo.seek(0)
-        return _para_conferir(banco, ext, p, guarda, recebido, erro.mensagem)
+        return _para_conferir(banco, ext, p, link, erro.mensagem)
     with db.transacao(banco) as con:
         con.execute(
             "UPDATE protocolo SET andamento = ? WHERE id = ?",
@@ -449,12 +441,10 @@ def _so_numeros(con: sqlite3.Connection, processo_id: str) -> str:
     return re.sub(r"\D", "", json.loads(x["campos_json"])["numero"])
 
 
-def _nao_comprova(recebido: documentos.Arquivo, cnj: str) -> str | None:
+def _nao_comprova(texto: str, cnj: str) -> str | None:
     """Ninguém está olhando: sem o número do processo no texto, o prazo não se encerra (R-143)."""
-    texto = leitura.texto_de(recebido.nome, recebido.conteudo)
-    recebido.conteudo.seek(0)
-    if not texto:
-        return "O comprovante chegou, mas não consegui ler. Abra, confira e envie."
+    if not texto.strip():
+        return "O comprovante chegou sem texto. Abra, confira e envie."
     if cnj not in {re.sub(r"\D", "", x) for x in contagem.CNJ.findall(texto)} | set(
         re.findall(r"\d{20}", texto)
     ):
@@ -466,27 +456,22 @@ def _para_conferir(
     banco: Path,
     ext: dict[str, Any],
     p: sqlite3.Row,
-    guarda: documentos.Guarda,
-    recebido: documentos.Arquivo,
+    link: str,
     motivo: str,
 ) -> dict[str, Any]:
-    """Guarda o arquivo junto do trabalho, sem encerrar nada, e chama uma pessoa."""
+    """Anota o link junto do trabalho, sem encerrar nada, e chama uma pessoa."""
     with db.transacao(banco) as con:
         linha = con.execute("SELECT * FROM nota WHERE id = ?", (p["trabalho_id"],)).fetchone()
-        pasta = trabalho.campos_do_caso(con, linha).get("cliente") or ""
-        g = documentos.guardar_todos(guarda, pasta, [recebido])[0]
         dono = avisos.como_ator(con, p["pedido_por"])
         if not dono or not avisos.enxerga(con, dono.pessoa_id, linha["id"]):
             dono = avisos.como_ator(con, linha["dono_id"])
         caderno.registrar_em(
             con,
-            _via(dono),
+            _via(dono, ext),
             "documento",
             {
-                "arquivo": g.nome,
-                "guardado_em": g.onde,
-                "tamanho": g.tamanho,
-                "sha256": g.sha256,
+                "arquivo": "Comprovante por conferir",
+                "link": link,
                 "trabalho": p["trabalho_id"],
                 "caso": linha["caso_id"],
                 "mensagem": f"Veio de {ext['nome']}. {motivo}",
@@ -519,8 +504,8 @@ def ao_comprovar(con: sqlite3.Connection, ator: Ator, trabalho_id: str) -> list[
 # ---------------------------------------------------------------- comum
 
 
-def _via(quem: Ator) -> Ator:
-    return Ator(quem.pessoa_id, quem.nome, quem.papel, "total", "extensao")
+def _via(quem: Ator, ext: dict[str, Any]) -> Ator:
+    return Ator(quem.pessoa_id, quem.nome, quem.papel, "total", "extensao", ext["nome"])
 
 
 def _do_trabalho(
@@ -585,11 +570,12 @@ def para_tela(banco: Path, ator: Ator, trabalho_id: str) -> dict[str, Any]:
             f"AND n.caso_id = :caso AND n.id != :peca AND {clausula} "
             "AND coalesce(json_extract(n.campos_json, '$.papel'), '') = '' "
             "AND json_extract(n.campos_json, '$.situacao') != 'recusado' "
-            "AND json_extract(n.campos_json, '$.guardado_em') LIKE '%.pdf' "
+            "AND json_extract(n.campos_json, '$.link') IS NOT NULL "
             "ORDER BY n.rowid DESC LIMIT 30",
             {**p, "caso": linha["caso_id"], "peca": peca},
         )
-        anexos = [{"id": d["id"], "nome": json.loads(d["campos_json"])["arquivo"]} for d in docs]
+        campos_de = {d["id"]: json.loads(d["campos_json"]) for d in docs}
+        anexos = [{"id": i, "nome": c["arquivo"]} for i, c in campos_de.items() if not _editavel(c)]
         return {**r, "pode": True, "anexos": anexos}
 
 

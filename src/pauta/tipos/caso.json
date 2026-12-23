@@ -59,6 +59,12 @@
       "pattern": "^https?://[^\\s<>\\\"']+$",
       "x-link": true,
       "description": "pasta do caso no Drive, OneDrive…; vazia, vale a do cliente"
+    },
+    "pasta_envio": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "pasta em que o cliente deposita documentos deste caso (Drive com permissão de envio, solicitação de arquivos do OneDrive ou Dropbox); vazia, vale a do cliente"
     }
   },
   "required": [

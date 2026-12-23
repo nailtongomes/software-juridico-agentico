@@ -30,14 +30,16 @@
   </section>
   <section>
     <h2>Fale com o escritório</h2>
-    <form class="caixa" method="post" enctype="multipart/form-data" action="{{ acao }}" id="form">
-      <label for="recado">Sua dúvida ou recado</label>
-      <textarea id="recado" name="recado" rows="3" maxlength="2000" placeholder="Ex.: preciso levar algum documento?"></textarea>
-      <label>Documentos, se tiver</label>
-      <label class="soltar" for="arquivos">Toque para escolher fotos ou arquivos
-        <input type="file" id="arquivos" name="arquivos" multiple accept="{{ aceitos }}">
-      </label>
-      <ul class="arquivos" id="lista"></ul>
+    {% if d.pasta_envio %}
+    <p>Tem documento para mandar? Coloque na pasta e avise aqui embaixo.</p>
+    <a class="botao" href="{{ d.pasta_envio }}" rel="noopener noreferrer" target="_blank">Abrir a pasta para enviar</a>
+    {% else %}
+    <p>Tem documento para mandar? Envie pelo WhatsApp ou pelo e-mail de sempre e avise aqui embaixo.</p>
+    {% endif %}
+    <form class="caixa" method="post" action="{{ acao }}" id="form">
+      <label for="recado">Sua dúvida, ou o que você mandou</label>
+      <textarea id="recado" name="recado" rows="3" required maxlength="2000" placeholder="Ex.: mandei o RG e o comprovante de residência"></textarea>
+      <label class="marca"><input type="checkbox" name="mandou" value="1" id="mandou"> Mandei documentos</label>
       <button class="botao primario" type="submit" id="enviar">Enviar</button>
     </form>
   </section>
@@ -45,20 +47,9 @@
   Urgente? Ligue para o escritório.</p>
 </main>
 <script>
-  (function () {
-    const entrada = document.getElementById("arquivos"), lista = document.getElementById("lista");
-    entrada.addEventListener("change", () => {
-      lista.replaceChildren(...Array.from(entrada.files, (f) => {
-        const li = document.createElement("li"); li.textContent = f.name; return li;
-      }));
-    });
-    document.getElementById("form").addEventListener("submit", (ev) => {
-      if (!entrada.files.length && !document.getElementById("recado").value.trim()) {
-        ev.preventDefault(); alert("Escreva a sua dúvida ou escolha um arquivo."); return;
-      }
-      {% if demo %}ev.preventDefault(); alert("Demonstração: nada foi enviado."); return;{% endif %}
-      const b = document.getElementById("enviar"); b.textContent = "Enviando…"; b.disabled = true;
-    });
-  })();
+  document.getElementById("form").addEventListener("submit", (ev) => {
+    {% if demo %}ev.preventDefault(); alert("Demonstração: nada foi enviado."); return;{% endif %}
+    const b = document.getElementById("enviar"); b.textContent = "Enviando…"; b.disabled = true;
+  });
 </script>
 {% endblock %}

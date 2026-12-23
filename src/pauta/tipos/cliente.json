@@ -48,6 +48,12 @@
       "x-link": true,
       "description": "pasta do cliente no Drive, OneDrive…"
     },
+    "pasta_envio": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "pasta em que o cliente deposita documentos (Drive com permissão de envio, solicitação de arquivos do OneDrive ou Dropbox)"
+    },
     "noticias": {
       "type": "string",
       "enum": [

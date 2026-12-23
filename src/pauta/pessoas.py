@@ -94,8 +94,8 @@ def autenticar(banco: Path, token: str | None, via: str) -> Ator:
         )
     with db.transacao(banco) as con:
         linha = con.execute(
-            "SELECT t.hash, t.escopo, p.id, p.nome, p.papel FROM token t "
-            "JOIN pessoa p ON p.id = t.pessoa_id "
+            "SELECT t.hash, t.prefixo, t.nome AS agente, t.escopo, p.id, p.nome, p.papel "
+            "FROM token t JOIN pessoa p ON p.id = t.pessoa_id "
             "WHERE t.hash = ? AND t.revogado_em IS NULL AND p.ativo = 1 "
             "AND (t.expira_em IS NULL OR t.expira_em > ?)",
             (_hash(token), datetime.now(UTC).isoformat(timespec="seconds")),
@@ -103,7 +103,10 @@ def autenticar(banco: Path, token: str | None, via: str) -> Ator:
         if not linha:
             raise NaoAutenticado("Token inválido ou revogado.", "Peça um convite novo ao sócio.")
         con.execute("UPDATE token SET ultimo_uso = ? WHERE hash = ?", (agora(), linha["hash"]))
-    return Ator(linha["id"], linha["nome"], linha["papel"], linha["escopo"], via)
+    # o nome do programa vem de fora: uma linha só, sem marcação
+    agente = " ".join(re.sub(r"[`*_<>\[\]]", "", linha["agente"] or "").split())[:80]
+    agente = agente or f"conexão {linha['prefixo']}"
+    return Ator(linha["id"], linha["nome"], linha["papel"], linha["escopo"], via, agente)
 
 
 def listar(con: sqlite3.Connection) -> list[dict[str, Any]]:
