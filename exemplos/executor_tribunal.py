@@ -1,17 +1,20 @@
 """Executor de exemplo da porta `executor_tribunal/v1` do Pauta.
 
-Copie, escreva `protocolar` e rode ao lado do seu sistema:
+Copie, escreva `baixar` e `protocolar` e rode ao lado do seu sistema:
 
     PAUTA_URL=https://pauta.seu-escritorio.adv.br PAUTA_CHAVE=porta_... python executor_tribunal.py
 
-Só precisa de `httpx`. O contrato está em docs/portas/executor_tribunal.md.
+Só precisa de `httpx`. Os arquivos não passam pelo Pauta: ele manda o link de cada PDF, e o executor
+baixa com o acesso que o escritório deu a ele no Drive. O comprovante volta do mesmo jeito: salve no
+Drive e devolva o link, com o texto que está escrito nele.
+
+O contrato está em docs/portas/executor_tribunal.md.
 """
 
-import hashlib
 import os
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 import httpx
@@ -19,8 +22,8 @@ import httpx
 
 @dataclass
 class Recibo:
-    arquivo: bytes
-    nome: str
+    link: str  # onde o comprovante ficou guardado, no Drive
+    texto: str  # o que está escrito nele: o prazo só se encerra se trouxer o número do processo
     protocolado_em: str  # ISO 8601 com fuso: a hora que está no recibo
     numero: str = ""
 
@@ -29,14 +32,19 @@ class NaoSaiu(Exception):
     """Certeza de que nada foi enviado ao tribunal: credencial recusada, processo não achado…"""
 
 
+Baixar = Callable[[str], bytes]
 Protocolar = Callable[[dict[str, Any], list[tuple[str, bytes]]], Recibo]
+
+
+def baixar(link: str) -> bytes:
+    raise NaoSaiu("Este é só o exemplo: escreva aqui como baixar do Drive do escritório.")
 
 
 def protocolar(pedido: dict[str, Any], arquivos: list[tuple[str, bytes]]) -> Recibo:
     raise NaoSaiu("Este é só o exemplo: escreva aqui a conversa com o tribunal.")
 
 
-def passo(http: httpx.Client, fazer: Protocolar) -> str | None:
+def passo(http: httpx.Client, trazer: Baixar, fazer: Protocolar) -> str | None:
     """Atende um pedido. Devolve a situação, ou None se a fila está vazia."""
     r = http.post("reservar").raise_for_status()
     if r.status_code == 204:
@@ -46,14 +54,15 @@ def passo(http: httpx.Client, fazer: Protocolar) -> str | None:
     try:
         arquivos = []
         for a in pedido["arquivos"]:
-            dados = http.get(f"{base}/arquivos/{a['id']}").raise_for_status().content
-            if hashlib.sha256(dados).hexdigest() != a["sha256"]:
-                raise NaoSaiu(f"O arquivo {a['nome']} chegou incompleto.")
+            dados = trazer(a["link"])
+            # sem acesso, o Drive devolve a página de entrada, e ela não pode ir ao tribunal
+            if not dados.startswith(b"%PDF-"):
+                raise NaoSaiu(f"O link de {a['nome']} não abriu um PDF.")
             arquivos.append((a["nome"], dados))
-    except httpx.HTTPError:
-        return _falha(http, base, "Não consegui baixar os arquivos.", nao_saiu=True)
     except NaoSaiu as motivo:
         return _falha(http, base, str(motivo), nao_saiu=True)
+    except Exception:  # nada foi ao tribunal ainda
+        return _falha(http, base, "Não consegui baixar os arquivos.", nao_saiu=True)
     try:
         recibo = fazer(pedido, arquivos)
     except NaoSaiu as motivo:
@@ -65,8 +74,7 @@ def passo(http: httpx.Client, fazer: Protocolar) -> str | None:
         try:
             r = http.post(
                 f"{base}/comprovante",
-                files={"arquivo": (recibo.nome, recibo.arquivo)},
-                data={"protocolado_em": recibo.protocolado_em, "numero": recibo.numero},
+                json=asdict(recibo),
             )
             return r.raise_for_status().json()["situacao"]
         except httpx.HTTPError:
@@ -90,7 +98,7 @@ def main() -> None:
             _falha(http, f"pedidos/{p['id']}", "O sistema reiniciou no meio do envio.", False)
         while True:
             try:
-                situacao = passo(http, protocolar)
+                situacao = passo(http, baixar, protocolar)
             except httpx.HTTPError as erro:
                 print("sem resposta do Pauta:", type(erro).__name__, flush=True)
                 situacao = None

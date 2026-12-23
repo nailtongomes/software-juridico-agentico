@@ -13,7 +13,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from pauta import arrumacao, colunas, db, diario, documentos, importacao, scripts
+from pauta import arrumacao, colunas, db, diario, importacao, planilha, scripts
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.erros import ErroPauta, Invalido
 from pauta.pessoas import normalizar
@@ -308,8 +308,8 @@ def _tabela(banco: Path, ator: Ator, nome: str, x: dict[str, Any], r: dict[str, 
         banco,
         ator,
         f"script {nome}",
-        documentos.Arquivo(f"{nome}.csv", io.BytesIO(saida.getvalue().encode())),
+        planilha.Planilha(f"{nome}.csv", io.BytesIO(saida.getvalue().encode())),
         x.get("assunto") or None,
     )
     r["importacao"] = d["id"]
-    r["partes"].append(f"{len(linhas)} linhas em `importar` ({d['id']}), à espera da conferência.")
+    r["partes"].append(f"{len(linhas)} linhas na importação ({d['id']}), à espera da conferência.")

@@ -1,6 +1,5 @@
 """Instalação: um processo só, primeiro convite, conferência, demonstração e página inicial."""
 
-import io
 import re
 import sqlite3
 from datetime import datetime, timedelta
@@ -58,7 +57,7 @@ def test_copia_espera_o_escritorio_comecar(tmp_path):
     banco, destino = tmp_path / "pauta.db", tmp_path / "copias"
     db.migrar(banco)
     ditos: list[str] = []
-    robo = copia.Robo(banco, tmp_path / "arquivos", destino, "02:00", ditos.append)
+    robo = copia.Robo(banco, destino, "02:00", ditos.append)
     robo.passo(AGORA)
     assert ditos == [] and not destino.exists()
 
@@ -73,7 +72,7 @@ def test_banco_que_esvaziou_ainda_avisa(tmp_path):
     (destino / "pauta-2026-01-01.db.gz").write_bytes(b"")
     db.migrar(banco)
     ditos: list[str] = []
-    copia.Robo(banco, tmp_path / "arquivos", destino, "02:00", ditos.append).passo(AGORA)
+    copia.Robo(banco, destino, "02:00", ditos.append).passo(AGORA)
     assert "vazia" in ditos[0]
 
 
@@ -125,7 +124,7 @@ def test_conferir_do_vazio_ao_pronto(tmp_path, monkeypatch):
 
     ana = pessoas.criar_pessoa(cfg.banco, "Ana", "socio")
     pessoas.criar_token(cfg.banco, ana["id"])
-    assert "erro" not in copia.fazer(cfg.banco, cfg.pasta_arquivos, cfg.pasta_copias)
+    assert "erro" not in copia.fazer(cfg.banco, cfg.pasta_copias)
     t = conferir(cfg)
     assert "FALTA" not in t and "atenção" not in t, t
 
@@ -241,7 +240,7 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
     b, copias = esc.banco, tmp_path / "copias"
     cfg = Config(banco=b, url_publica="https://pauta.1-2-3-4.sslip.io")
     falta = {x.texto for x in conferencia.primeiro_dia(cfg) if x.situacao != "ok"}
-    assert len(falta) == 7 and "O endereço ainda é o provisório" in falta
+    assert len(falta) == 8 and "O endereço ainda é o provisório" in falta
     assert "Sem OAB: Ana Lima, Bruno Costa, Carla Dias" in falta
     with pytest.raises(Invalido):  # não há cópia para ensaiar
         copia.ensaiar(b, copias)
@@ -254,27 +253,32 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
             "INSERT INTO diario_fonte (chave, coberta_ate) VALUES ('OAB RN 1', ?)", (ontem,)
         )
     campos_caso = caderno.ler(b, esc.ana, processo["id"])["caso_id"]
-    guarda = documentos.GuardaLocal(tmp_path / "arquivos")
-    arquivo = documentos.Arquivo("a.pdf", io.BytesIO(b"%PDF-1.4 x"))
-    documentos.receber(b, guarda, esc.bruno, {"caso": campos_caso}, [arquivo], "João")
-    copia.fazer(b, tmp_path / "arquivos", copias)
+    documentos.receber(b, esc.bruno, {"caso": campos_caso}, "João", "RG")
+    copia.fazer(b, copias)
     with db.transacao(b) as con:
         con.execute("UPDATE copia SET fora_em = quando")
     r = copia.ensaiar(b, copias)
-    assert r["tipos"]["processo"] == 1 and r["arquivos"] == 1
+    assert r["tipos"]["processo"] == 1 and r["tipos"]["documento"] == 1
     assert not (copias / ".voltando.db").exists()
     monkeypatch.setattr(
         conferencia.convites,
         "conectados",
         lambda con: dict.fromkeys(x["id"] for x in con.execute("SELECT id FROM pessoa")),
     )
+    monkeypatch.setattr(conferencia.correio, "testar", lambda cfg: "")
     itens = conferencia.primeiro_dia(
-        cfg.model_copy(update={"url_publica": "https://p.adv.br", "aviso_url": "https://ntfy.sh/x"})
+        cfg.model_copy(
+            update={
+                "url_publica": "https://p.adv.br",
+                "aviso_url": "https://ntfy.sh/x",
+                "email_servidor": "smtp.exemplo.com",
+            }
+        )
     )
     assert {x.situacao for x in itens} == {"ok"}, conferencia.como_texto(itens)
 
-    # um arquivo estragado na cópia não passa por ensaio bom
-    guardado = next(x for x in (copias / "arquivos").rglob("*") if x.is_file())
-    guardado.write_bytes(b"estragou")
-    with pytest.raises(Invalido, match="1 de 1 arquivos"):
+    # uma cópia estragada não passa por ensaio bom
+    guardada = next(copias.glob("pauta-*.db.gz"))
+    guardada.write_bytes(guardada.read_bytes()[:-2000])
+    with pytest.raises(Invalido, match="não abre"):
         copia.ensaiar(b, copias)

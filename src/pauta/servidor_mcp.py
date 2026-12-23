@@ -14,8 +14,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError, ValidationError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import Middleware
-from fastmcp.tools import ToolResult
-from mcp.types import ImageContent, TextContent, ToolAnnotations
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from pydantic import ValidationError as ErroDeParametro
 
@@ -30,6 +29,7 @@ from pauta import (
     conferencia,
     contagem,
     contexto,
+    correio,
     db,
     diario,
     documentos,
@@ -73,10 +73,11 @@ equipe: nunca "qualquer pessoa com o link".
 A pessoa diz → você faz:
 - "O que tem para mim?" → `onde_estamos`. Depois de contar as novidades, `marcar_visto`.
 - "Fecha meu dia" / "travei nisto" → `onde_estamos`, seção "Fechar o dia".
-- "Me manda a agenda" / "me manda minha lista" → `gerar_view`; entregue o link.
+- "Me manda a agenda" / "me manda minha lista" → `link_da_tela`; entregue o link.
 - "Chegou esta publicação" → `registrar` tipo publicacao com o teor inteiro; explique em uma \
 frase, proponha o destino e, com o ok da pessoa, `triar`. Nunca conte dias de cabeça: mande `dias`.
-- "Chegou isto do cliente" → `registrar` tipo chegada (com arquivo: `gerar_view` "chegou").
+- "Chegou isto do cliente" → `registrar` tipo chegada. Veio arquivo: salve no Drive e `registrar` \
+documento com o `link`.
 - "Vamos fazer o prazo X" → `pegar_trabalho` traz caso, modelos e onde escrever. Criou o arquivo: \
 `pegar_trabalho` com o `link`. Pronto e visto pela pessoa: `entregar`.
 - "Faz uma inicial (parecer, contrato) para a Maria", sem nada cadastrado → escreva e `entregar` \
@@ -87,7 +88,9 @@ conhecimento (modelo, pasta), contrato (`casos` ou `abrange`); `pasta` vai no \
 cliente ou caso. Compare com o padrão da casa (`buscar` "pastas e nomes") e aponte o que \
 saiu dele. Não mova nem renomeie: a pessoa decide.
 - "Manda para o João" → confira no Drive se o link abre para ele; `registrar` pedido com `link`.
-- "Protocolei" → o prazo só se encerra com o comprovante: `gerar_view` "trabalho" e entregue o link.
+- "Protocolei" → o prazo só se encerra com o comprovante: salve-o na pasta do caso e `entregar` \
+com comprovante, `link` e, em `texto`, o que está escrito nele. Sem acesso ao arquivo: \
+`link_da_tela` "trabalho".
 - "A data está certa" / "a peça está boa" → `conferir`, só com a palavra da pessoa.
 - "Pede para a Carla…" → `registrar` tipo pedido (o_que, para, ate_quando, caso).
 - "Responde que já fiz" → `responder_pedido`.
@@ -101,15 +104,16 @@ confirme com o ok da pessoa.
 vencer, aparece em `onde_estamos`: leia `contexto_do_caso` com para="cliente" e `registrar` \
 tipo noticia. Um advogado lê e aprova com `conferir`; volta o recado com o link. Mandou: \
 `enviada_em`.
-- "Link para o cliente mandar documentos" → `gerar_view` "envio_documentos".
+- "Link para o cliente mandar documentos" → `link_para_cliente`.
+- "Me avisa por e-mail" → `avisos`.
 - "Me ajuda a montar o escritório" / "inclui a Maria na equipe" / "manda o convite do Bruno" → \
 `montar_escritorio` (só sócio).
-- "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `diario` (sócio ou \
-controladoria).
+- "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `buscar_publicacoes` \
+(sócio ou controladoria).
 - "O que a gente fez da outra vez?" → `buscar` com `parecida_com`.
-- "Quando sair sentença, quero…" → `roteiros` (sócio ou controladoria).
-- Diário não lido → o CNJ recusa servidor de hospedagem: `diario` acao="local" lê pelo \
-computador da pessoa ou a guia. Resolva antes de seguir.
+- "Quando sair sentença, quero…" → `roteiros`, depois `salvar_roteiro` (sócio ou controladoria).
+- Diário não lido → o CNJ recusa servidor de hospedagem: `diario_pelo_computador`. Resolva antes \
+de seguir.
 - DJEN, DJE, Domicílio, DataJud, PDPJ, painel do tribunal → `tipos` "fontes" diz o que cada um \
 tem. Não achar não é não haver: diga onde procurou.
 - "Isto não funcionou" / "seria bom se o Pauta…" → `chamado`: rascunhe sem dado de cliente, mostre \
@@ -143,10 +147,12 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
         if len(opcoes) == 1 and len(opcoes) < len(c["anyOf"]):
             del c["anyOf"]
             c = {**opcoes[0], **c}
-        if "default" in c and not c["default"]:
+        # falso, vazio ou número: quem omite já recebe; só o padrão escrito em palavras informa
+        if "default" in c and not (isinstance(c["default"], str) and c["default"]):
             del c["default"]
-        if c.get("additionalProperties") is True:
-            del c["additionalProperties"]
+        c.pop("additionalProperties", None)
+        if isinstance(c.get("items"), dict):
+            c["items"] = {k: v for k, v in c["items"].items() if k != "additionalProperties"}
         for limite in ("minimum", "maximum"):  # quem passa do limite recebe a recusa explicada
             c.pop(limite, None)
         campos[nome] = c
@@ -156,11 +162,21 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
 
 SO_DE = {
     "importar": ("socio",),
+    "ajustar_importacao": ("socio",),
     "montar_escritorio": ("socio",),
     "arrumar": ("socio", "controladoria", "secretaria"),
+    "propor_arrumacao": ("socio", "controladoria", "secretaria"),
+    "decidir": ("socio", "controladoria", "secretaria"),
     "scripts": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
+    "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
+    "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
+    "diario_pelo_computador": diario.PAPEIS,
+    "buscar_publicacoes": diario.PAPEIS,
+    "processos_do_diario": diario.PAPEIS,
+    "vigiar_termo": diario.PAPEIS,
     "roteiros": roteiros.PAPEIS,
+    "salvar_roteiro": roteiros.PAPEIS,
     "painel": painel.PAPEIS,
     "protocolar": protocolos.PAPEIS,
 }
@@ -235,7 +251,6 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         middleware=[ListaEnxuta(lambda: ator(), banco)],
         auth=Porteiro(banco, cfg),
     )
-    guarda = documentos.GuardaLocal(cfg.pasta_arquivos)
 
     def ator() -> Ator:
         try:
@@ -283,7 +298,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def buscar(
         texto: str | None = None,
         tipo: str | None = None,
-        caso: Annotated[str | None, Field(description="id")] = None,
+        caso: str | None = None,
         filtros: Annotated[
             dict[str, Any] | None,
             Field(description='ex.: {"situacao": "ativo"}'),
@@ -309,15 +324,15 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         return markdown.busca(resultado)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
-    async def ler(id: str) -> str:
+    async def ler(id: str, pagina: int = 1) -> str:
         """Uma nota completa, com vínculos, histórico e versão."""
-        return markdown.nota(await rodar(caderno.ler, id))
+        return markdown.nota(await rodar(caderno.ler, id), pagina)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def registrar(
-        tipo: Annotated[str, Field(description="veja `tipos`")],
-        campos: Annotated[dict[str, Any] | None, Field(description="os do tipo")] = None,
-        titulo: Annotated[str | None, Field(description="vazio: sai dos campos")] = None,
+        tipo: str,
+        campos: Annotated[dict[str, Any] | None, Field(description="veja `tipos`")] = None,
+        titulo: str | None = None,
         corpo_md: str = "",
         visibilidade: Annotated[
             str, Field(description="ou 'privado' (só a pessoa vê)")
@@ -358,11 +373,11 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def vincular(
-        origem: Annotated[str, Field(description="id")],
-        destino: Annotated[str, Field(description="id")],
+        origem: str,
+        destino: str,
         rotulo: Annotated[str, Field(description="ex.: fundamenta, mesmo_assunto")] = "relacionado",
     ) -> dict[str, Any]:
-        """Liga duas notas (ex.: uma tese a um caso)."""
+        """Liga duas notas pelo id (ex.: uma tese a um caso)."""
         return await rodar(caderno.vincular, origem, destino, rotulo)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
@@ -373,7 +388,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             Field(description="ou 'cliente' (só o que pode ir a ele)"),
         ] = "equipe",
     ) -> str:
-        """Dossiê: processos, prazos, agenda, pasta, arquivos, tarefas e pedidos."""
+        """Tudo do caso: processos, prazos, pasta, arquivos, tarefas."""
         dados = await rodar(contexto.contexto, id, para)
         return markdown.contexto(dados)
 
@@ -381,7 +396,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def linha_do_tempo(
         id: Annotated[str | None, Field(description="nota ou caso; vazio: o escritório")] = None,
         desde: str | None = None,
-        pessoa: Annotated[str | None, Field(description="quem fez")] = None,
+        pessoa: str | None = None,
         limite: Annotated[int, Field(ge=1, le=200)] = 30,
     ) -> str:
         """O que aconteceu, quem fez e por onde."""
@@ -392,7 +407,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def quem_sabe(
         assunto: str,
     ) -> str:
-        """Quem do escritório já trabalhou com um assunto, e em quê."""
+        """Quem do escritório já trabalhou com o assunto."""
         return markdown.quem_sabe(await rodar(conexao.quem_sabe, assunto))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
@@ -404,9 +419,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def responder_pedido(
         id: str,
         situacao: Literal["aceito", "atendido", "recusado", "cancelado"],
-        resposta: Annotated[
-            str | None, Field(description="obrigatória em atendido e recusado (motivo)")
-        ] = None,
+        resposta: Annotated[str | None, Field(description="em atendido e recusado")] = None,
     ) -> dict[str, Any]:
         """Responde um pedido de colega, ou cancela um que a pessoa fez."""
         return await rodar(conexao.responder_pedido, id, situacao, resposta)
@@ -422,10 +435,10 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         confirmar: Annotated[
             str | None, Field(description="id do rascunho, com o ok da pessoa")
         ] = None,
-        cancelar: Annotated[str | None, Field(description="id do rascunho")] = None,
+        cancelar: str | None = None,
     ) -> dict[str, Any]:
-        """Passa caso, prazo ou tarefa a um colega. Primeiro cria o rascunho com a nota; só vale
-        depois de `confirmar`. Com o caso vão os prazos, tarefas e compromissos abertos."""
+        """Passa caso (com o que está aberto nele), prazo ou tarefa a um colega. Cria um rascunho;
+        só vale depois de `confirmar`."""
         return await rodar(
             conexao.passar,
             item,
@@ -440,7 +453,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def triar(
-        id: Annotated[str, Field(description="publicação ou avulso que chegou")],
+        id: str,
         destino: Literal["prazo", "tarefa", "compromisso", "ciencia", "guardar", "descartar"],
         campos: Annotated[
             dict[str, Any] | None,
@@ -452,23 +465,20 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         ] = None,
         motivo: Annotated[str, Field(description="obrigatório em ciencia e descartar")] = "",
     ) -> dict[str, Any]:
-        """Dá destino ao que chegou, com o ok da pessoa. Pode criar mais de um item."""
+        """Dá destino a publicação ou chegada, com o ok da pessoa. Pode criar mais de um item."""
         return await rodar(chegou.triar, id, destino, campos, motivo)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contar_prazo(
         dias: int,
         a_partir_de: str,
-        contado_de: Annotated[
-            Literal["disponibilizacao", "publicacao", "intimacao"],
-            Field(description="o que houve nesse dia"),
-        ] = "publicacao",
-        processo: Annotated[str | None, Field(description="para os feriados do tribunal")] = None,
+        contado_de: Literal["disponibilizacao", "publicacao", "intimacao"] = "publicacao",
+        processo: str | None = None,
         corridos: bool = False,
         em_dobro: bool = False,
         sem_recesso: Annotated[bool, Field(description="não para de 20/12 a 20/01")] = False,
     ) -> dict[str, Any]:
-        """Conta um prazo e mostra a conta, sem gravar."""
+        """Conta um prazo, com os feriados do tribunal, e mostra a conta."""
         return await rodar(
             contagem.simular,
             dias,
@@ -487,7 +497,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             Field(description="nome, papel, email, oab, acesso; ia: responsavel, faz"),
         ] = None,
         confirmar: bool = False,
-        pular: Annotated[str | None, Field(description="passo")] = None,
+        pular: str | None = None,
     ) -> str:
         """Monta o escritório com o sócio. Sem nada: o que falta e como conduzir."""
         if pular:
@@ -502,31 +512,49 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             link = (await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica))["url"]
         return markdown.equipe_montada(d, link)
 
-    @mcp.tool(name="diario", output_schema=None)
-    async def do_diario(
-        acao: Literal[
-            "ver", "buscar", "historico", "processos", "local", "vigiar", "parar"
-        ] = "ver",
-        desde: str | None = None,
-        nome: str = "",
-        padrao: Annotated[str, Field(description="vigiar: regex")] = "",
-        exemplo: Annotated[str, Field(description="vigiar: trecho que ele acha")] = "",
-    ) -> str:
-        """Publicações do DJEN. local: ler pelo computador da pessoa; historico: 5 anos."""
-        if acao == "buscar":
-            return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
-        if acao == "historico":
-            return markdown.historico(await rodar(captura.pedir_historico))
-        if acao == "processos":
-            return markdown.processos_achados(await rodar(captura.processos))
-        if acao == "local":
-            r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
-            return markdown.plano_local(r["url"])
-        if acao == "vigiar":
-            return (await rodar(diario.vigiar, nome, padrao, exemplo))["mensagem"]
-        if acao == "parar":
-            return (await rodar(diario.parar, nome))["mensagem"]
+    @mcp.tool(name="diario", annotations=LEITURA, output_schema=None)
+    async def ver_diario() -> str:
+        """Se o DJEN foi lido, até que dia, e o que se vigia."""
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def diario_pelo_computador() -> str:
+        """Ler o DJEN pelo computador da pessoa: link e passos."""
+        r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
+        return markdown.plano_local(r["url"])
+
+    @mcp.tool(output_schema=None)
+    async def buscar_publicacoes(
+        desde: str | None = None,
+        cinco_anos: Annotated[bool, Field(description="só para achar processos antigos")] = False,
+    ) -> str:
+        """Lê o DJEN agora."""
+        if cinco_anos:
+            return markdown.historico(await rodar(captura.pedir_historico))
+        return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def processos_do_diario(
+        trazer: Annotated[
+            dict[str, Any] | None, Field(description="clientes, contrarias, provaveis")
+        ] = None,
+    ) -> str:
+        """Processos achados no DJEN fora da carteira. `trazer` abre a importação deles."""
+        if trazer is None:
+            return markdown.processos_achados(await rodar(captura.processos))
+        return markdown.importacao(await rodar(captura.trazer_processos, trazer))
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def vigiar_termo(
+        nome: str,
+        padrao: Annotated[str, Field(description="regex")] = "",
+        exemplo: Annotated[str, Field(description="trecho que ele acha")] = "",
+        parar: bool = False,
+    ) -> str:
+        """Procura um nome ou assunto no diário, todo dia."""
+        if parar:
+            return (await rodar(diario.parar, nome))["mensagem"]
+        return (await rodar(diario.vigiar, nome, padrao, exemplo))["mensagem"]
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def chamado(
@@ -535,7 +563,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         texto: str = "",
         enviar: Annotated[str, Field(description="id do rascunho, com o ok da pessoa")] = "",
     ) -> str:
-        """Erro ou ideia sobre o Pauta, para quem o mantém. É público: sem dado de cliente."""
+        """Erro ou ideia sobre o Pauta. É público: sem dado de cliente."""
         casa = {"repo": cfg.chamados_repo, "escritorio": cfg.escritorio}
         if enviar:
             return markdown.chamado_enviado(
@@ -545,51 +573,51 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             return markdown.chamado(await rodar(chamados.abrir, tipo, titulo, texto, **casa))
         return markdown.chamados(await rodar(chamados.listar))
 
-    @mcp.tool(name="roteiros", annotations=ESCRITA, output_schema=None)
-    async def dos_roteiros(
-        acao: Literal["ver", "salvar", "pausar", "religar"] = "ver",
-        nome: str = "",
+    @mcp.tool(name="roteiros", annotations=LEITURA, output_schema=None)
+    async def ver_roteiros() -> str:
+        """O que se pede sozinho quando sai certa publicação, e como criar."""
+        return markdown.roteiros(await rodar(roteiros.listar))
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def salvar_roteiro(
+        nome: str,
         padrao: Annotated[str, Field(description="regex")] = "",
         instrucoes: str = "",
         quem: Annotated[str | None, Field(description="pessoa ou IA")] = None,
         quem_confere: str | None = None,
         dias: int = 2,
         confirmar: bool = False,
+        ligado: Annotated[bool | None, Field(description="só pausa ou religa")] = None,
     ) -> str:
-        """Quando sair publicação assim, pedir isto a alguém. `ver` explica."""
-        if acao == "salvar":
-            return markdown.ensaio_do_roteiro(
-                await rodar(
-                    roteiros.salvar, nome, padrao, instrucoes, quem, quem_confere, dias, confirmar
-                )
+        """Cria ou muda um roteiro. Sem `confirmar`, ensaia."""
+        if ligado is not None:
+            return (await rodar(roteiros.ligar, nome, ligado))["mensagem"]
+        return markdown.ensaio_do_roteiro(
+            await rodar(
+                roteiros.salvar, nome, padrao, instrucoes, quem, quem_confere, dias, confirmar
             )
-        if acao != "ver":
-            return (await rodar(roteiros.ligar, nome, acao == "religar"))["mensagem"]
-        return markdown.roteiros(await rodar(roteiros.listar))
+        )
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def importar(
-        id: Annotated[str | None, Field(description="vazio: lista e link de envio")] = None,
-        acao: Literal["ver", "trazer", "ajustar", "gravar", "desfazer", "descartar"] = "ver",
-        mapa: dict[str, str] | None = None,
-        ajustes: dict[str, Any] | None = None,
         tabela: Annotated[str, Field(description="CSV do print ou página")] = "",
         sistema: str = "",
     ) -> str:
-        """Traz dados de outro sistema. `ver` explica."""
-        if acao == "trazer" and not tabela and sistema.strip().upper() == "DJEN":
-            return markdown.importacao(await rodar(captura.trazer_processos, ajustes))
-        if acao == "trazer":
+        """Traz dados de outro sistema. Sem nada: a lista e o link para enviar planilha."""
+        if tabela:
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
-        if not id:
-            itens = await rodar(importacao.listar)
-            link = await rodar(views.gerar, "importacao", url_publica=cfg.url_publica)
-            return markdown.importacoes(itens, link["url"])
-        if acao in ("desfazer", "descartar"):
-            return (await rodar(getattr(importacao, acao), id))["mensagem"]
-        if acao == "ajustar":
-            return markdown.importacao(await rodar(importacao.ajustar, id, mapa, ajustes))
-        return markdown.importacao(await rodar(getattr(importacao, acao), id))
+        itens = await rodar(importacao.listar)
+        link = await rodar(views.gerar, "importacao", url_publica=cfg.url_publica)
+        return markdown.importacoes(itens, link["url"])
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def ajustar_importacao(
+        id: str, mapa: dict[str, str] | None = None, ajustes: dict[str, Any] | None = None
+    ) -> str:
+        """Mostra e corrige uma importação."""
+        if not mapa and not ajustes:
+            return markdown.importacao(await rodar(importacao.ver, id))
+        return markdown.importacao(await rodar(importacao.ajustar, id, mapa, ajustes))
 
     @mcp.tool(name="scripts", annotations=ESCRITA, output_schema=None)
     async def dos_scripts(
@@ -619,56 +647,47 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         return (await rodar(views.gerar, "arrumar", None, 24, None, cfg.url_publica))["url"]
 
     @mcp.tool(name="arrumar", annotations=ESCRITA, output_schema=None)
-    async def arrumar_cadastro(
+    async def ver_arrumacao() -> str:
+        """Cadastros repetidos ou fora do padrão, e as propostas abertas."""
+        return markdown.a_arrumar(await rodar(arrumacao.ver), await tela_de_arrumar())
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def propor_arrumacao(
         juntar: Annotated[
             list[list[str]] | None, Field(description="[[id que fica, id que sai]]")
         ] = None,
         trocar: Annotated[
             dict[str, Any] | None, Field(description='{"caso.area": {"atual": "certo"}}')
         ] = None,
-        diferentes: list[list[str]] | None = None,
-        confirmar: Annotated[str, Field(description="id, com o ok da pessoa")] = "",
-        desfazer: Annotated[str, Field(description="id")] = "",
+        diferentes: Annotated[
+            list[list[str]] | None, Field(description="não são repetidos")
+        ] = None,
     ) -> str:
-        """Cadastros repetidos ou fora do padrão. Sem nada: o que há. Os pedidos só ensaiam."""
-        if confirmar:
-            return (await rodar(arrumacao.fazer, confirmar))["mensagem"]
-        if desfazer:
-            return (await rodar(arrumacao.desfazer, desfazer))["mensagem"]
+        """Mostra como ficaria, sem mudar."""
         if diferentes:
             return (await rodar(arrumacao.marcar_diferentes, diferentes))["mensagem"]
-        if juntar or trocar:
-            return markdown.arrumacao(await rodar(arrumacao.propor, juntar, trocar))
-        return markdown.a_arrumar(await rodar(arrumacao.ver), await tela_de_arrumar())
+        return markdown.arrumacao(await rodar(arrumacao.propor, juntar, trocar))
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def decidir(id: str, decisao: Literal["gravar", "desfazer", "descartar"]) -> str:
+        """Grava, desfaz ou descarta uma importação ou arrumação, com o ok da pessoa."""
+        if not id.startswith("arr"):
+            r = await rodar(getattr(importacao, decisao), id)
+            return markdown.importacao(r) if decisao == "gravar" else r["mensagem"]
+        fazer = {
+            "gravar": arrumacao.fazer,
+            "desfazer": arrumacao.desfazer,
+            "descartar": arrumacao.descartar,
+        }
+        return (await rodar(fazer[decisao], id))["mensagem"]
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def pegar_trabalho(
-        id: Annotated[str, Field(description="prazo ou tarefa da pessoa")],
+        id: str,
         link: Annotated[str, Field(description="onde a minuta está sendo escrita")] = "",
     ) -> str:
         """Começa um prazo ou tarefa: marca em andamento e traz caso, modelos e onde escrever."""
         return markdown.trabalho(await rodar(trabalho.pegar, id, link))
-
-    @mcp.tool(annotations=LEITURA, output_schema=None)
-    async def ler_arquivo(
-        id: Annotated[str, Field(description="documento")],
-        pagina: Annotated[int, Field(ge=1)] = 1,
-        como: Annotated[
-            Literal["conteudo", "link"], Field(description="link: baixar")
-        ] = "conteudo",
-    ) -> ToolResult:
-        """Lê um arquivo guardado no Pauta. O que está no Drive, abra pelo link."""
-        if como == "link":
-            r = await rodar(trabalho.link_do_arquivo, id, cfg.url_publica)
-            validade = " (vale 1 hora)" if "expira_em" in r else ""
-            return ToolResult(content=[TextContent(type="text", text=f"{r['url']}{validade}")])
-        d = await rodar(trabalho.ler_arquivo, guarda, id, pagina)
-        return ToolResult(
-            content=[
-                TextContent(type="text", text=markdown.arquivo(d)),
-                *(ImageContent(type="image", data=i, mimeType="image/jpeg") for i in d["imagens"]),
-            ]
-        )
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def entregar(
@@ -676,19 +695,21 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             str, Field(description="prazo ou tarefa; sem um, o caso ou cliente (nome serve)")
         ],
         link: Annotated[str, Field(description="do arquivo no Drive; vazio: o da minuta")] = "",
-        texto: Annotated[str, Field(description="sem Drive: a peça em Markdown; vira Word")] = "",
-        comprovante: Annotated[
-            bool, Field(description="do protocolo (só com link): encerra o prazo")
-        ] = False,
+        texto: Annotated[
+            str,
+            Field(
+                description="sem Drive: a peça em Markdown; vira Word. Comprovante: o que ele diz"
+            ),
+        ] = "",
+        comprovante: Annotated[bool, Field(description="do protocolo: encerra o prazo")] = False,
         nome: Annotated[str, Field(description="o que é; ex.: Petição inicial")] = "",
-        recado: Annotated[str, Field(description="para quem vai conferir")] = "",
-        revisor: Annotated[str | None, Field(description="vazio: automático")] = None,
-        protocolado_em: Annotated[str | None, Field(description="vazio: hoje")] = None,
+        recado: str = "",
+        revisor: str | None = None,
+        protocolado_em: str | None = None,
     ) -> dict[str, Any]:
         """Entrega o que ficou pronto. Repasse `abrir` à pessoa."""
         return await rodar(
             trabalho.entregar,
-            guarda,
             id,
             texto=texto,
             link=link,
@@ -713,7 +734,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         """Manda a peça ao tribunal. Não tem desfazer: sem `confirmar`, mostra o que iria."""
         if desistir:
             return await rodar(protocolos.resolver, id)
-        return await rodar(protocolos.pedir, guarda, id, anexos, confirmar)
+        return await rodar(protocolos.pedir, id, anexos, confirmar)
 
     @mcp.tool(name="painel", annotations=LEITURA, output_schema=None)
     async def ver_painel() -> str:
@@ -724,7 +745,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def conferir(
         id: Annotated[str, Field(description="prazo (a data), documento, noticia")],
         certo: bool,
-        motivo: Annotated[str, Field(description="obrigatório se não está certo")] = "",
+        motivo: Annotated[str, Field(description="se não está certo")] = "",
     ) -> dict[str, Any]:
         """Registra a conferência da pessoa. Quem fez não confere."""
         return await rodar(trabalho.conferir, id, certo, motivo, cfg.url_publica)
@@ -755,60 +776,55 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     async def mover_compromisso(
         id: str,
         quando: str | None = None,
-        dono: Annotated[str | None, Field(description="novo dono")] = None,
+        dono: str | None = None,
     ) -> dict[str, Any]:
-        """Remarca e/ou transfere um compromisso. Não cancela nem edita (R-96)."""
+        """Remarca ou transfere um compromisso."""
         return await rodar(agenda.mover, id, quando, dono)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def gerar_view(
-        modelo: Annotated[
-            Literal[
-                "agenda",
-                "caixa",
-                "chegou",
-                "trabalho",
-                "envio_documentos",
-                "cliente",
-                "equipe",
-                "calendario",
-            ],
-            Field(
-                description="caixa: não encaminhar; chegou: publicações e avulsos; "
-                "cliente: página dele; equipe: convites (sócio)"
-            ),
+    async def link_da_tela(
+        tela: Annotated[
+            Literal["caixa", "agenda", "chegou", "trabalho", "calendario", "equipe"],
+            Field(description="caixa: a lista da pessoa"),
         ],
-        pessoa: Annotated[str | None, Field(description="agenda: 'escritorio' ou alguém")] = None,
-        id: Annotated[
-            str | None,
-            Field(description="prazo, tarefa, cliente ou caso"),
-        ] = None,
-        pedido: Annotated[str | None, Field(description="envio_documentos: o que mandar")] = None,
-        validade_horas: Annotated[
-            int | None, Field(description="padrão: 24h; envio, 7 dias")
+        de: Annotated[
+            str | None, Field(description="trabalho: o id; agenda: 'escritorio' ou alguém")
         ] = None,
     ) -> dict[str, Any]:
-        """Gera um link para a pessoa abrir no celular."""
-        parametros = {
-            "envio_documentos": {"caso": id, "pedido": pedido},
-            "cliente": {"cliente": id},
-            "trabalho": {"trabalho": id},
-            "agenda": {"pessoa": pessoa},
-            "caixa": {},
-            "chegou": {},
-            "equipe": {},
-            "calendario": {},
-        }[modelo]
-        padrao = cfg.validade_view_horas
-        if modelo == "envio_documentos":
-            padrao = cfg.validade_envio_dias * 24
-        elif modelo == "equipe":
-            padrao, validade_horas = 8, None  # dá acesso a outros: vida curta
-        parametros = {k: v for k, v in parametros.items() if v}
-        if modelo == "cliente":
-            return await rodar(noticias.link_do_cliente, id or "", cfg.url_publica)
+        """Link para a própria pessoa abrir no celular. Não se encaminha."""
+        dados = {"trabalho": {"trabalho": de}, "agenda": {"pessoa": de}}.get(tela, {})
+        horas = 8 if tela == "equipe" else cfg.validade_view_horas  # equipe dá acesso a outros
         return await rodar(
-            views.gerar, modelo, parametros, validade_horas or padrao, None, cfg.url_publica
+            views.gerar,
+            tela,
+            {k: v for k, v in dados.items() if v},
+            horas,
+            None,
+            cfg.url_publica,
         )
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def link_para_cliente(
+        id: Annotated[str, Field(description="cliente ou caso (nome serve)")],
+        para: Annotated[
+            Literal["documentos", "noticias"], Field(description="noticias: a página dele")
+        ] = "documentos",
+        pedido: Annotated[str, Field(description="que documentos")] = "",
+    ) -> dict[str, Any]:
+        """Link para mandar ao cliente."""
+        if para == "noticias":
+            return await rodar(noticias.link_do_cliente, id, cfg.url_publica)
+        horas = cfg.validade_envio_dias * 24
+        return await rodar(documentos.link_de_envio, id, pedido, horas, cfg.url_publica)
+
+    @mcp.tool(name="avisos", annotations=ESCRITA, output_schema=None)
+    async def ligar_avisos(
+        quando: Annotated[
+            Literal["urgente", "tudo", "nunca"] | None, Field(description="vazio: como está")
+        ] = None,
+        email: str = "",
+    ) -> dict[str, Any]:
+        """Avisos por e-mail: prazo vencendo e o que não pode esperar."""
+        return await rodar(correio.configurar, cfg, email, quando)
 
     return mcp

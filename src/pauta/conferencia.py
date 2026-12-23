@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from pauta import convites, copia, db, diario, pessoas
+from pauta import convites, copia, correio, db, diario, pessoas
 from pauta.config import Config
 
 SINAL = {"ok": "ok     ", "aviso": "atenção", "falha": "FALTA  "}
@@ -70,6 +70,15 @@ def _dados(cfg: Config) -> list[Item]:
         )
     else:
         itens.append(Item("ok", "Cópia de segurança feita e conferida"))
+    if n := copia.esquecidos(cfg.pasta_arquivos):
+        itens.append(
+            Item(
+                "aviso",
+                f"{n} arquivos de uma versão antiga em {cfg.pasta_arquivos}, fora da cópia",
+                "Leve para o Drive do escritório e anote o link em cada documento. O Pauta não "
+                "usa mais essa pasta e não a apaga.",
+            )
+        )
     return itens
 
 
@@ -142,6 +151,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         ligados = convites.conectados(con)
         guardada = copia.situacao(con)
         diario_falhou = diario.alertas(con)
+        com_email, sem_sair = correio.parados(con)
         lido = con.execute(
             "SELECT 1 FROM diario_fonte WHERE coberta_ate IS NOT NULL AND chave LIKE 'OAB %'"
         ).fetchone()
@@ -202,6 +212,30 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         "Se algo falhar, só fica sabendo quem abrir o Pauta",
         "Preencha PAUTA_AVISO_URL e teste com " + _comando("avisar") + " (docs/entrada-no-ar.md).",
     )
+    if cfg.email_servidor:
+        erro = correio.testar(cfg)
+        ver(
+            not erro,
+            "E-mail pronto para avisar",
+            f"E-mail: {erro}",
+            "Confira PAUTA_EMAIL_* no .env.",
+        )
+    else:
+        ver(
+            False,
+            "",
+            f"{com_email} pessoas esperam aviso por e-mail, e ele não sai"
+            if com_email
+            else "Prazo urgente só avisa quem abrir o Pauta",
+            "Preencha PAUTA_EMAIL_SERVIDOR (docs/entrada-no-ar.md, “E-mail”).",
+        )
+    if sem_sair:
+        ver(
+            False,
+            "",
+            f"{sem_sair} pessoas com e-mail falhando",
+            "Elas veem o motivo na lista delas.",
+        )
     ver(
         processos,
         f"Carteira com {processos} processos",

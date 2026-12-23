@@ -1,6 +1,6 @@
 /* O que chegou: dar destino com um toque, vendo a conta do prazo antes de criar. */
 (function () {
-  const { $, $$, avisar, enviar, subir, recarregar, retomar } = window.Tela;
+  const { $, $$, avisar, enviar, recarregar, retomar } = window.Tela;
   const P = window.PAUTA;
 
   const dados = (form) => {
@@ -61,10 +61,16 @@
 
   const novo = $("#novo");
   if (novo) {
-    $("[type=file]", novo).addEventListener("change", (ev) => {
-      $(".soltar span", novo).textContent = ev.target.files[0] ? ev.target.files[0].name : "Escolher arquivo ou foto";
+    novo.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const botao = $("[type=submit]", novo); botao.disabled = true;
+      try {
+        const r = await enviar("/chegou", Object.fromEntries(new FormData(novo)));
+        if (!r.demo) return recarregar(r.mensagem);
+        avisar("Demonstração: nada foi salvo.");
+      } catch (e) { avisar(e.message, { erro: true }); }
+      botao.disabled = false;
     });
-    novo.addEventListener("submit", (ev) => { ev.preventDefault(); subir(novo, "/chegou"); });
   }
   retomar();
 })();

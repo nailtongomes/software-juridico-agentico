@@ -31,12 +31,13 @@ def evento(
     depois: Any = None,
 ) -> None:
     con.execute(
-        "INSERT INTO evento (quando, pessoa_id, via, acao, nota_id, antes_json, depois_json) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO evento (quando, pessoa_id, via, agente, acao, nota_id, antes_json, "
+        "depois_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         (
             agora(),
             ator.pessoa_id,
             ator.via,
+            ator.agente or None,
             acao,
             nota_id,
             None if antes is None else json.dumps(antes, ensure_ascii=False),
@@ -789,6 +790,7 @@ def atualizar(
         linha = nota_visivel(con, ator, nota_id)
         _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
         conferir_versao(linha, versao)
+        _entregue_nao_muda(linha, campos, corpo_md, acrescentar_ao_corpo)
         reabrir = _data_mudou_depois_de_conferida(linha, campos)
         r = aplicar_mudanca(
             con,
@@ -806,6 +808,18 @@ def atualizar(
                 "A data fatal mudou: o prazo voltou a pedir a conferência de outra pessoa.",
             ]
         return r
+
+
+def _entregue_nao_muda(linha: sqlite3.Row, campos: Any, *textos: str | None) -> None:
+    """Quem conferiu, conferiu aquele link ou aquele texto (R-105)."""
+    if linha["tipo"] != "documento" or not json.loads(linha["campos_json"]).get("papel"):
+        return
+    if any(t is not None for t in textos) or "link" in (campos or {}):
+        raise Invalido(
+            "O que foi entregue não muda depois.",
+            "Entregue a versão nova com `entregar`.",
+            regra="R-105",
+        )
 
 
 def _data_mudou_depois_de_conferida(linha: sqlite3.Row, campos: dict[str, Any] | None) -> bool:
@@ -1039,8 +1053,8 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
             {**params, "id": nota_id},
         ).fetchall()
         historico = con.execute(
-            "SELECT quando, pessoa_id, via, acao, depois_json FROM evento WHERE nota_id = ? "
-            "ORDER BY id DESC LIMIT ?",
+            "SELECT quando, pessoa_id, via, agente, acao, depois_json FROM evento "
+            "WHERE nota_id = ? ORDER BY id DESC LIMIT ?",
             (nota_id, eventos),
         ).fetchall()
         quem = pessoas.nomes(con)
@@ -1063,6 +1077,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
                 "quando": h["quando"],
                 "quem": quem.get(h["pessoa_id"], h["pessoa_id"]),
                 "via": h["via"],
+                "agente": h["agente"],
                 "acao": h["acao"],
                 "o_que": sorted(json.loads(h["depois_json"]))
                 if h["depois_json"] and h["acao"] == "atualizou"
@@ -1082,7 +1097,7 @@ def _proveniencia(
     """Quem pôs o valor atual de cada campo, por onde e quando (padrão do Datalake)."""
     origem: dict[str, dict[str, str]] = {}
     for ev in con.execute(
-        "SELECT quando, pessoa_id, via, acao, depois_json FROM evento "
+        "SELECT quando, pessoa_id, via, agente, acao, depois_json FROM evento "
         "WHERE nota_id = ? AND depois_json IS NOT NULL ORDER BY id",
         (nota_id,),
     ):
@@ -1097,6 +1112,7 @@ def _proveniencia(
             origem[campo] = {
                 "quem": quem.get(ev["pessoa_id"], ev["pessoa_id"] or "sistema"),
                 "via": ev["via"],
+                "agente": ev["agente"],
                 "quando": ev["quando"],
             }
     return origem

@@ -36,12 +36,12 @@ MODELOS = {
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
 }
 
-MAX_ENVIOS = 20  # por link: limita o disco que um link vazado consegue ocupar
+MAX_ENVIOS = 20  # por link: um link vazado não enche a lista de ninguém
 
 
 COMO_ENVIAR = (
-    "A pessoa abre e envia pelo navegador. Uma IA com acesso à internet envia por POST "
-    "multipart no mesmo endereço: campo `arquivo`; `comprovante=1` se for o protocolo."
+    "A pessoa abre e cola o link do arquivo. Uma IA com acesso à internet envia por POST, em JSON, "
+    "no mesmo endereço: `link`; `comprovante` true e `texto` (o que ele diz), se for o protocolo."
 )
 
 

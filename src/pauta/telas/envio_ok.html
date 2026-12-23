@@ -1,13 +1,12 @@
 {% extends "base.html" %}
 {% block titulo %}Recebido · {{ escritorio }}{% endblock %}
 {% block corpo %}
-<header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Envio seguro de documentos</div></header>
+<header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Envio de documentos</div></header>
 <div class="pagina">
   <div class="caixa">
     <div class="ok">✓</div>
     <h2 style="text-align:center">{{ mensagem }}</h2>
-    <ul class="arquivos">{% for a in arquivos %}<li><span>{{ a }}</span><span>recebido</span></li>{% endfor %}</ul>
-    <p class="pe">O escritório foi avisado. Se faltar algo, você pode usar o mesmo link enquanto ele valer.</p>
+    <p class="pe">Alguém do escritório vai conferir. Se faltar algo, você pode usar o mesmo link enquanto ele valer.</p>
   </div>
 </div>
 {% endblock %}

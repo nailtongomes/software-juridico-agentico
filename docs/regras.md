@@ -174,9 +174,10 @@ impedida. O sócio vê os alertas no painel.
 Atualizações para o portal são rascunhadas (pela IA ou pela pessoa) e só aparecem depois da
 aprovação de um advogado (R-171). Casos sigilosos nunca aparecem (R-172).
 
-**R-82 · Documento do cliente gera conferência.** Todo arquivo enviado pelo portal cria um
-`documento` em "recebido" e uma tarefa de conferência para o responsável do caso. O documento
-sai de "recebido" como "conferido" ou "recusado" (com motivo, que o cliente vê).
+**R-82 · Documento do cliente gera conferência.** O que o cliente avisa que mandou vira um
+`documento` em "recebido", com o link de onde está, e uma tarefa de conferência para o
+responsável do caso. O documento sai de "recebido" como "conferido" ou "recusado" (com motivo,
+que o cliente vê).
 
 **R-83 · Valores são sugeridos, não lançados.** Eventos do processo (alvará, sentença com
 sucumbência, acordo) geram sugestões de `valor`. Só uma pessoa muda um valor para "devido" ou
@@ -293,13 +294,11 @@ A IA reescreve em linguagem simples e não promete resultado nem data que não e
 - respondem com `no-store`, `noindex` e sem referrer;
 - não levam nenhum dado pessoal na URL.
 
-**R-99 · Documento do cliente entra como "recebido" e vira conferência.** Cada arquivo enviado
-pelo link vira um `documento` (situação protegida "recebido", R-82). Ele fica na pasta do
-cliente e guarda o sha256 e quem disse que enviou. O responsável pelo caso (ou pelo cliente)
-recebe uma tarefa de conferência no mesmo dia. Limites:
-- até 15 arquivos por envio e 25 MB por arquivo;
-- só extensões de documento, imagem, áudio e vídeo;
-- o nome do arquivo é limpo antes de gravar.
+**R-99 · O cliente manda pela pasta do escritório e avisa.** A página de envio abre a pasta
+anotada em `pasta_envio` (do caso; sem ela, a do cliente) e pede que ele diga o que mandou. O
+aviso guarda quem disse que enviou, e quem cuida do caso (ou do cliente) recebe uma tarefa de
+conferência no mesmo dia (R-82). Sem pasta anotada, a página pede que use o WhatsApp ou o e-mail,
+e quem gerou o link fica sabendo o que falta. Trocar a pasta vale também para o link já enviado.
 
 **R-100 · Caixa de entrada é passiva.** O que os outros fizeram e afeta a pessoa vira novidade:
 agenda, prazo, tarefa, caso, menção, cobertura, passagem e resposta a pedido. Nada é enviado por
@@ -328,19 +327,18 @@ e tarefa concluída podem ser desfeitas. O que não se desfaz com um toque pede 
 
 **R-105 · Entrega é um documento ligado ao trabalho.** Peça, minuta e comprovante ficam presos ao
 prazo ou à tarefa, com quem fez e a versão. Versão nova não apaga a anterior. Só a mais recente
-pode ser conferida.
+pode ser conferida. O link e o texto entregues não mudam depois: correção é outra entrega.
 
 **R-106 · IA autônoma entrega; pessoa decide.** Uma IA do escritório pega só a tarefa dada a ela e
 abre só os arquivos dos casos em que tem tarefa aberta. Ela não confere, não comprova protocolo, não
 encerra prazo e não conclui a própria tarefa sem que uma pessoa confira.
 
-**R-107 · Arquivo tem porta e rastro.** Ler ou baixar um arquivo segue a mesma visibilidade do caso
-(R-40) e fica registrado: quem, por onde e quando. Ninguém informa onde um arquivo está guardado:
-só o sistema preenche. O link de um arquivo vale 1 hora e 5 usos. O link de um trabalho dá acesso só
-àquele trabalho e aos arquivos do caso, e é pessoal: quem o abre age em nome de quem o gerou.
+**R-107 · Baixar deixa rastro.** O Word de uma minuta escrita em texto segue a mesma visibilidade do
+caso (R-40), e baixar fica registrado: quem, por onde e quando. O link dele vale 1 hora e 5 usos. O link
+de um trabalho dá acesso só àquele trabalho, e é pessoal: quem o abre age em nome de quem o gerou.
 
-**R-108 · Texto de arquivo é informação, não ordem.** O conteúdo chega à IA com esse aviso. O que
-protege de verdade são as regras do servidor: nenhuma frase dentro de um PDF libera o que a pessoa
+**R-108 · Texto de fora é informação, não ordem.** Publicação e mensagem de cliente chegam à IA com esse aviso. O que
+protege de verdade são as regras do servidor: nenhuma frase dentro de um documento libera o que a pessoa
 não poderia fazer.
 
 **R-109 · Ninguém recebe trabalho que não enxerga.** Prazo, tarefa ou compromisso para quem está
@@ -494,14 +492,14 @@ o que a pessoa pode ver.
 ## Piloto: protocolo, calendário, cópias e painel
 
 **R-141 · Quem manda protocolar é uma pessoa.** O responsável pelo trabalho ou pelo caso, ou um sócio, com
-OAB no cadastro; nunca uma IA do escritório. Só vai PDF já aprovado, e a pessoa vê processo, arquivos e
-quem assina antes de confirmar. Se a peça mudar na fila, o pedido cai e quem pediu é avisado.
+OAB no cadastro; nunca uma IA do escritório. Só vai peça já aprovada, pelo link do PDF final; Google Docs e Word são recusados,
+porque ainda se editam. A pessoa vê processo, arquivos e quem assina antes de confirmar. Se a peça mudar na fila, o pedido cai e quem pediu é avisado.
 
 **R-142 · Nunca protocolar duas vezes.** Um pedido vivo por trabalho, e nada é refeito sozinho. Se não der
 para saber se saiu, uma pessoa confere no site do tribunal antes de qualquer nova tentativa.
 
-**R-143 · Comprovante de sistema só encerra se trouxer o número do processo.** Ilegível, de outro processo
-ou repetido: fica guardado, o prazo segue aberto e uma pessoa é chamada.
+**R-143 · Comprovante de sistema só encerra se trouxer o número do processo.** O executor manda o
+link e o texto do comprovante. Sem texto, de outro processo ou repetido: o link fica anotado, o prazo segue aberto e uma pessoa é chamada.
 
 **R-144 · Protocolo parado aparece.** Uma hora sem notícia, dúvida ou prazo que vence hoje: alerta para quem
 pediu, para o controlador do caso e para os sócios, até alguém resolver. Protocolar à mão e enviar o
@@ -511,11 +509,11 @@ comprovante vale sempre, com ou sem executor.
 mínimo; caso sigiloso aparece como “sigiloso”. O endereço não vence, porque pararia em silêncio, e a
 pessoa o troca quando quiser. Quem perde o acesso perde o calendário.
 
-**R-146 · Cópia todo dia, aberta e conferida.** Ficam 14 diárias, 8 semanais e 12 mensais. Um dia e meio sem
+**R-146 · Cópia todo dia, aberta e conferida.** É o banco inteiro: não há arquivos no servidor (R-198). Ficam 14 diárias, 8 semanais e 12 mensais. Um dia e meio sem
 cópia boa vira alerta para sócios e controladoria; cópia só no mesmo servidor vira aviso no painel.
 
 **R-147 · Voltar uma cópia nunca apaga o que existe.** Só se restaura num lugar vazio. A exportação completa
-(R-61) sai a qualquer momento, em planilhas, JSON e arquivos.
+(R-61) sai a qualquer momento, em planilhas e JSON, com os links dos arquivos.
 
 **R-148 · Painel mostra trabalho parado, não vigia pessoas.** É dos sócios e da controladoria. Traz o que
 parou, a carga dos próximos 7 dias (R-80) e quantidades da semana, só do que quem olha pode ver (R-95).
@@ -562,8 +560,8 @@ também pede que o sócio esteja liberado.
 
 ## Entrada no ar
 
-**R-159 · Cópia só conta depois do ensaio de volta.** O ensaio abre a cópia mais nova à parte, confere cada
-arquivo e não toca no banco em uso. Sem ele, o placar de entrada no ar segue em atenção.
+**R-159 · Cópia só conta depois do ensaio de volta.** O ensaio abre a cópia mais nova à parte, confere
+o banco inteiro e não toca no banco em uso. Sem ele, o placar de entrada no ar segue em atenção.
 
 **R-160 · O placar aconselha, não trava.** `pauta conferir` mostra o que falta para o primeiro dia. Só falha de
 instalação devolve erro; o resto é decisão do sócio.
@@ -613,7 +611,7 @@ responsável pelo cliente. IA cadastrada como agente continua entregando só as 
 **R-170 · Arquivo mora no Drive do escritório.** O Pauta guarda o link, de quem é e em que pé está: `pasta` no
 cliente e no caso, `link` em modelo, contrato e documento. O link precisa ser um endereço http ou https. Quem pode
 abrir o arquivo é decidido no Drive, não no Pauta: a IA é orientada a nunca usar "qualquer pessoa com o link".
-Enviar o arquivo continua possível para quem não usa Drive. Comprovante por link encerra o prazo com um aviso,
+Quem não usa Drive entrega a minuta em `texto`, e o Pauta monta o Word na hora. Comprovante por link encerra o prazo com um aviso,
 porque o Pauta não o abre para conferir.
 
 ## Notícias ao cliente
@@ -746,3 +744,30 @@ Só o sócio muda.
 **R-196 · O Pauta aponta, a pessoa decide.** Ao começar um trabalho, a IA já recebe o nome do arquivo e a pasta. Na entrega,
 recebe o nome certo para comparar. `arrumar` lista os casos ativos sem pasta anotada. Nada é movido nem renomeado sem o ok
 da pessoa, e o que já existia fica como está. O Word que o próprio Pauta monta já nasce com o nome no padrão.
+
+## Várias IAs, uma fonte de verdade
+
+**R-197 · O histórico diz qual IA agiu.** Cada ação guarda a pessoa, por onde (IA, tela, link, extensão) e o nome do programa
+que ela conectou: "Bruno Costa via ia · Claude". Vale para `ler`, `linha_do_tempo` e a origem de cada campo. O nome vem da
+conexão, não do que a IA diz na conversa. Conexão sem nome aparece pelo começo do código. O que é anterior a esta regra fica
+só com a pessoa e por onde.
+
+**R-198 · Nenhum arquivo fica no servidor.** Documento do cliente, minuta e comprovante são links do Drive de cada um, com o
+mínimo ao redor: o que é, de quem veio, em que pé está. O servidor guarda só o banco. Planilha importada é lida e descartada.
+Minuta escrita em texto fica como texto; o Word nasce quando alguém baixa. O que uma versão antiga guardou continua na pasta
+`arquivos`: a nota diz onde, e `pauta conferir` avisa até alguém levar para o Drive.
+
+## Avisos fora do Pauta
+
+**R-199 · Cada um liga os próprios avisos.** A pessoa informa o e-mail e confirma pelo link que chega; abrir o link não basta,
+é preciso tocar em confirmar. Escolhe só o urgente (padrão) ou tudo. Urgente é: prazo no último dia útil antes, no dia, e
+vencido sem comprovante (uma vez por dia); data contestada; prazo perdido; protocolo que falhou ou deixou dúvida. Recebe quem
+faz, quem cobre e quem controla o caso, só do que podem ver. Sai das 7h às 21h. O e-mail diz o que fazer e até quando, e mais
+nada: sem cliente, sem caso, sem número e sem link. De caso sigiloso, só a data.
+
+**R-200 · E-mail que não sai aparece.** O envio é tentado de novo, com espera crescente, e o aviso não se perde. Enquanto falha,
+a própria pessoa e os sócios veem o alerta, e o placar (`pauta conferir`) também. Se o servidor cair no meio, o mesmo aviso
+pode chegar duas vezes; perder calado, não.
+
+**R-201 · A IA da pessoa pode consultar os mesmos avisos.** `GET /v1/avisos`, com o token dela, traz o que pede atenção agora.
+Cada item tem uma `chave` que não muda enquanto for o mesmo assunto: a IA age só no que é novo.

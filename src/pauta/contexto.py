@@ -399,8 +399,8 @@ def _eventos(
     if pessoa:
         filtro += " AND e.pessoa_id = :pessoa"
     linhas = con.execute(
-        f"SELECT e.quando, e.pessoa_id, e.via, e.acao, e.depois_json, n.id, n.tipo, n.titulo "
-        f"FROM evento e JOIN nota n ON n.id = e.nota_id "
+        f"SELECT e.quando, e.pessoa_id, e.via, e.agente, e.acao, e.depois_json, "
+        f"n.id, n.tipo, n.titulo FROM evento e JOIN nota n ON n.id = e.nota_id "
         f"WHERE {filtro} AND {clausula} {desde_sql} ORDER BY e.id DESC LIMIT :limite",
         {**p, "alvo": nota_id, "desde": desde, "limite": limite, "pessoa": pessoa},
     ).fetchall()
@@ -414,6 +414,7 @@ def _eventos(
                 "quando": local(x["quando"]),
                 "quem": quem.get(x["pessoa_id"], x["pessoa_id"] or "sistema"),
                 "via": x["via"],
+                "agente": x["agente"],
                 "acao": x["acao"],
                 "o_que": o_que,
                 "id": x["id"],

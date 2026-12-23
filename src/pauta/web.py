@@ -9,12 +9,12 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import quote
 
 import anyio
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import (
-    FileResponse,
     HTMLResponse,
     JSONResponse,
     PlainTextResponse,
@@ -37,6 +37,7 @@ from pauta import (
     conexao,
     contratos,
     convites,
+    correio,
     db,
     diario,
     documentos,
@@ -189,6 +190,7 @@ def renderizar_caixa(
     h = hoje()
     return telas.get_template("caixa.html").render(
         d=d,
+        email=correio.situacao(banco, ator),
         esperando=esperando,
         resumo=resumo,
         tarefas_agora=agora,
@@ -238,7 +240,6 @@ def renderizar_trabalho(
         voltar=voltar,
         dia=dizer_dia,
         dia_curto=_dia_curto,
-        aceitos=",".join(sorted(documentos.EXTENSOES)),
         pode=ator.escopo == "total",
         estatico=estatico,
         demo=demo,
@@ -258,12 +259,10 @@ def renderizar_chegou(
         d=chegou.painel(banco, ator),
         escritorio=escritorio,
         base_acoes=base,
-        base_arquivo="#" if demo else f"{base}/arquivo",
         abas=abas,
         aba="chegou",
         hoje=hoje().isoformat(),
         dia_curto=_dia_curto,
-        aceitos=",".join(sorted(documentos.EXTENSOES)),
         pode=ator.escopo == "total",
         estatico=estatico,
         demo=demo,
@@ -565,14 +564,13 @@ def renderizar_cliente(
         expira=_dia_curto(expira_em),
         recebido=recebido,
         dia_curto=_dia_curto,
-        aceitos=",".join(sorted(documentos.EXTENSOES)),
         estatico=estatico,
         demo=demo,
     )
 
 
 def renderizar_envio(
-    parametros: dict[str, Any],
+    pagina: dict[str, Any],
     quem_pediu: str,
     escritorio: str,
     acao: str,
@@ -583,22 +581,18 @@ def renderizar_envio(
     expira = datetime.fromisoformat(expira_em)
     return telas.get_template("envio.html").render(
         escritorio=escritorio,
-        titulo=parametros.get("titulo", ""),
-        pedido=parametros.get("pedido"),
+        **pagina,
         quem_pediu=quem_pediu,
         acao=acao,
-        aceitos=",".join(sorted(documentos.EXTENSOES)),
-        max_arquivos=documentos.MAX_ARQUIVOS,
-        max_mb=documentos.MAX_ARQUIVO // (1024 * 1024),
         expira=f"{expira.day:02d}/{expira.month:02d}",
         estatico=estatico,
         demo=demo,
     )
 
 
-def renderizar_envio_ok(escritorio: str, mensagem: str, arquivos: list[str]) -> str:
+def renderizar_envio_ok(escritorio: str, mensagem: str) -> str:
     return telas.get_template("envio_ok.html").render(
-        escritorio=escritorio, mensagem=mensagem, arquivos=arquivos, estatico="/estatico"
+        escritorio=escritorio, mensagem=mensagem, estatico="/estatico"
     )
 
 
@@ -659,6 +653,28 @@ class Conferencia(BaseModel):
     id: str
     certo: bool
     motivo: str = ""
+
+
+class Chegada(BaseModel):
+    resumo: str = Field(max_length=20_000)
+    de: str = ""
+    link: str = Field("", max_length=2000)
+
+
+class Entrega(BaseModel):
+    """O que a tela do trabalho manda. IA com internet e sem MCP usa o mesmo endereço."""
+
+    link: str = Field("", max_length=2000)
+    texto: str = Field("", max_length=400_000)
+    comprovante: bool = False
+    rascunho: bool = False
+    recado: str = Field("", max_length=2000)
+    protocolado_em: str | None = None
+
+
+class AvisosPorEmail(BaseModel):
+    email: str = Field("", max_length=200)
+    quando: Literal["urgente", "tudo", "nunca"] = "urgente"
 
 
 class Destino(BaseModel):
@@ -760,7 +776,7 @@ async def _corpo(request: Request, demais: str) -> bytes:
     partes, tamanho = [], 0
     async for parte in request.stream():
         tamanho += len(parte)
-        if tamanho > documentos.MAX_ARQUIVO:
+        if tamanho > planilha.MAX_ARQUIVO:
             raise Invalido(demais, "Divida em partes.")
         partes.append(parte)
     return b"".join(partes)
@@ -787,7 +803,6 @@ def _abas(token: str, ator: Ator) -> dict[str, str]:
 
 def rotas_web(cfg: Config) -> APIRouter:
     r = APIRouter(include_in_schema=False)
-    guarda = documentos.GuardaLocal(cfg.pasta_arquivos)
 
     def banco(request: Request) -> Path:
         return request.app.state.banco
@@ -925,22 +940,9 @@ def rotas_web(cfg: Config) -> APIRouter:
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/chegou")
-    async def guardar_que_chegou(request: Request, token: str) -> dict[str, Any]:
+    def guardar_que_chegou(request: Request, token: str, corpo: Chegada) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
-        f = form.get("arquivo")
-        tem = isinstance(f, UploadFile) and f.filename
-        return await anyio.to_thread.run_sync(
-            partial(
-                chegou.guardar,
-                banco(request),
-                ator,
-                guarda,
-                str(form.get("resumo") or ""),
-                str(form.get("de") or ""),
-                documentos.Arquivo(f.filename, f.file) if tem else None,
-            )
-        )
+        return chegou.guardar(banco(request), ator, corpo.resumo, corpo.de, corpo.link)
 
     @r.post("/v/{token}/triar")
     def triar(request: Request, token: str, corpo: Destino) -> dict[str, Any]:
@@ -979,7 +981,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/v/{token}/importar")
     async def trazer_arquivo(request: Request, token: str) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
+        form = await request.form(max_files=2, max_part_size=planilha.MAX_ARQUIVO)
         f = form.get("arquivo")
         if not isinstance(f, UploadFile) or not f.filename:
             raise Invalido("Nenhum arquivo enviado.", "Escolha a planilha.")
@@ -989,7 +991,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 banco(request),
                 ator,
                 str(form.get("sistema") or ""),
-                documentos.Arquivo(f.filename, f.file),
+                planilha.Planilha(f.filename, f.file),
                 str(form.get("assunto") or "") or None,
             )
         )
@@ -1079,6 +1081,33 @@ def rotas_web(cfg: Config) -> APIRouter:
             return contratos.ligar(banco(request), ator, corpo.casos, corpo.link, corpo.motivo)
         return contratos.agir(banco(request), ator, corpo.id, corpo.acao, corpo.data)
 
+    # ---- avisos por e-mail: liga na lista e confirma pelo link que chegou
+
+    @r.post("/v/{token}/avisos")
+    def ligar_avisos(request: Request, token: str, corpo: AvisosPorEmail) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return correio.configurar(banco(request), ator, cfg, corpo.email, corpo.quando)
+
+    def pagina_de_confirmar(d: dict[str, Any]) -> HTMLResponse:
+        html = telas.get_template("confirmar_email.html").render(
+            d=d, escritorio=cfg.escritorio, estatico="/estatico"
+        )
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/avisos/{codigo}", response_class=HTMLResponse)
+    def ver_confirmacao(request: Request, codigo: str) -> HTMLResponse:
+        try:
+            return pagina_de_confirmar(correio.ver_codigo(banco(request), codigo))
+        except ErroPauta as erro:
+            return _erro_html(erro)
+
+    @r.post("/avisos/{codigo}", response_class=HTMLResponse)
+    def confirmar_email(request: Request, codigo: str) -> HTMLResponse:
+        try:
+            return pagina_de_confirmar(correio.confirmar(banco(request), codigo))
+        except ErroPauta as erro:
+            return _erro_html(erro)
+
     @r.get("/cliente/{token}", response_class=HTMLResponse)
     def ver_cliente(request: Request, token: str, recebido: str = "") -> HTMLResponse:
         try:
@@ -1092,24 +1121,17 @@ def rotas_web(cfg: Config) -> APIRouter:
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.post("/cliente/{token}")
-    async def do_cliente(request: Request, token: str) -> Response:
+    def do_cliente(
+        request: Request,
+        token: str,
+        recado: Annotated[str, Form()] = "",
+        mandou: Annotated[str, Form()] = "",
+        link: Annotated[str, Form()] = "",
+    ) -> Response:
         try:
             ator, params = views.abrir(banco(request), token, "cliente")
-            form = await request.form(
-                max_files=documentos.MAX_ARQUIVOS + 1, max_part_size=documentos.MAX_ARQUIVO
-            )
-            arquivos = [
-                documentos.Arquivo(f.filename or "", f.file)
-                for f in form.getlist("arquivos")
-                if isinstance(f, UploadFile) and f.filename
-            ]
             noticias.recado_do_cliente(
-                banco(request),
-                guarda,
-                ator,
-                params["cliente"],
-                arquivos,
-                str(form.get("recado") or ""),
+                banco(request), ator, params["cliente"], recado, bool(mandou), link
             )
             views.contar_uso(banco(request), token)
         except ErroPauta as erro:
@@ -1128,39 +1150,33 @@ def rotas_web(cfg: Config) -> APIRouter:
         return HTMLResponse(html, headers=SEM_CACHE)
 
     def baixar(request: Request, ator: Ator, doc_id: str) -> Response:
-        caminho, nome = trabalho.caminho_do_arquivo(banco(request), ator, guarda, doc_id)
-        # sempre baixa, nunca abre na origem do Pauta: arquivo de cliente não é confiável
-        return FileResponse(
-            caminho,
-            filename=nome,
-            headers={**SEM_CACHE, "X-Content-Type-Options": "nosniff"},
+        conteudo, nome = trabalho.word(banco(request), ator, doc_id, cfg.modelo_peca)
+        return Response(
+            conteudo.getvalue(),
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={
+                **SEM_CACHE,
+                "X-Content-Type-Options": "nosniff",
+                "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nome)}",
+            },
         )
 
-    async def receber_entrega(request: Request, ator: Ator, nota_id: str) -> dict[str, Any]:
-        form = await request.form(max_files=2, max_part_size=documentos.MAX_ARQUIVO)
-        f = form.get("arquivo")
-        link = str(form.get("link") or "").strip()
-        veio = isinstance(f, UploadFile) and bool(f.filename)
-        if not veio and not link:
-            raise Invalido("Nada foi enviado.", "Cole o link do Drive ou escolha um arquivo.")
-        if link and str(form.get("rascunho") or ""):
-            await anyio.to_thread.run_sync(
-                partial(trabalho.pegar, banco(request), ator, nota_id, link)
-            )
+    def receber_entrega(
+        request: Request, ator: Ator, nota_id: str, corpo: Entrega
+    ) -> dict[str, Any]:
+        if corpo.link.strip() and corpo.rascunho:
+            trabalho.pegar(banco(request), ator, nota_id, corpo.link.strip())
             return {"mensagem": "Anotado. A equipe já vê onde a minuta está."}
-        return await anyio.to_thread.run_sync(
-            partial(
-                trabalho.entregar,
-                banco(request),
-                ator,
-                guarda,
-                nota_id,
-                comprovante=str(form.get("comprovante") or "") in ("1", "true", "sim"),
-                arquivo=documentos.Arquivo(f.filename, f.file) if veio and not link else None,
-                link=link,
-                recado=str(form.get("recado") or ""),
-                protocolado_em=str(form.get("protocolado_em") or "") or None,
-            )
+        return trabalho.entregar(
+            banco(request),
+            ator,
+            nota_id,
+            comprovante=corpo.comprovante,
+            link=corpo.link,
+            texto=corpo.texto,
+            recado=corpo.recado,
+            protocolado_em=corpo.protocolado_em or None,
+            modelo_peca=cfg.modelo_peca,
         )
 
     def engano(request: Request, ator: Ator, nota_id: str, doc_id: str) -> dict[str, Any]:
@@ -1172,9 +1188,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     def protocolar(request: Request, ator: Ator, nota_id: str, corpo: Protocolo) -> dict[str, Any]:
         if corpo.desistir:
             return protocolos.resolver(banco(request), ator, nota_id)
-        return protocolos.pedir(
-            banco(request), ator, guarda, nota_id, corpo.anexos, corpo.confirmar
-        )
+        return protocolos.pedir(banco(request), ator, nota_id, corpo.anexos, corpo.confirmar)
 
     @r.post("/v/{token}/trabalho/{nota_id}/protocolar")
     def protocolar_da_caixa(
@@ -1200,9 +1214,11 @@ def rotas_web(cfg: Config) -> APIRouter:
             return _erro_html(erro)
 
     @r.post("/v/{token}/trabalho/{nota_id}")
-    async def entregar_pela_caixa(request: Request, token: str, nota_id: str) -> dict[str, Any]:
+    def entregar_pela_caixa(
+        request: Request, token: str, nota_id: str, corpo: Entrega
+    ) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        return await receber_entrega(request, ator, nota_id)
+        return receber_entrega(request, ator, nota_id, corpo)
 
     @r.post("/v/{token}/trabalho/{nota_id}/engano")
     def engano_da_caixa(
@@ -1229,9 +1245,9 @@ def rotas_web(cfg: Config) -> APIRouter:
             return _erro_html(erro)
 
     @r.post("/trabalho/{token}")
-    async def entregar(request: Request, token: str) -> dict[str, Any]:
+    def entregar(request: Request, token: str, corpo: Entrega) -> dict[str, Any]:
         ator, p = views.abrir(banco(request), token, "trabalho")
-        resultado = await receber_entrega(request, ator, p["trabalho"])
+        resultado = receber_entrega(request, ator, p["trabalho"], corpo)
         views.contar_uso(banco(request), token)
         return resultado
 
@@ -1265,39 +1281,28 @@ def rotas_web(cfg: Config) -> APIRouter:
     def ver_envio(request: Request, token: str) -> HTMLResponse:
         try:
             ator, params = views.abrir(banco(request), token, "envio_documentos")
+            pagina = documentos.pagina(banco(request), ator, params)
             expira = views.expira_em(banco(request), token)
         except ErroPauta as erro:
             return _erro_html(erro)
-        html = renderizar_envio(params, ator.nome, cfg.escritorio, f"/enviar/{token}", expira)
+        html = renderizar_envio(pagina, ator.nome, cfg.escritorio, f"/enviar/{token}", expira)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/enviar/{token}", response_class=HTMLResponse)
-    async def enviar(request: Request, token: str) -> HTMLResponse:
+    def enviar(
+        request: Request,
+        token: str,
+        nome: Annotated[str, Form()] = "",
+        o_que: Annotated[str, Form()] = "",
+        link: Annotated[str, Form()] = "",
+    ) -> HTMLResponse:
         try:
             ator, params = views.abrir(banco(request), token, "envio_documentos")
-            form = await request.form(
-                max_files=documentos.MAX_ARQUIVOS + 1, max_part_size=documentos.MAX_ARQUIVO
-            )
-            arquivos = [
-                documentos.Arquivo(f.filename or "", f.file)
-                for f in form.getlist("arquivos")
-                if isinstance(f, UploadFile) and f.filename
-            ]
-            resultado = documentos.receber(
-                banco(request),
-                guarda,
-                ator,
-                params,
-                arquivos,
-                enviado_por=str(form.get("nome") or ""),
-                mensagem=str(form.get("recado") or ""),
-            )
+            resultado = documentos.receber(banco(request), ator, params, nome, o_que, link)
             views.contar_uso(banco(request), token)
         except ErroPauta as erro:
             return _erro_html(erro)
-        html = renderizar_envio_ok(
-            cfg.escritorio, resultado["mensagem"], [a.nome for a in arquivos]
-        )
+        html = renderizar_envio_ok(cfg.escritorio, resultado["mensagem"])
         return HTMLResponse(html, headers=SEM_CACHE)
 
     # ---- primeiro acesso: convite, login da IA e equipe

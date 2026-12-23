@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pauta import captura, convites, copia, db, diario, pessoas, vigia
+from pauta import captura, convites, copia, correio, db, diario, pessoas, vigia
 from pauta.config import Config
 
 
@@ -25,7 +25,7 @@ def robos(cfg: Config) -> list[Callable[[datetime], None]]:
     leitor = captura.Robo(
         banco, diario.Cnj(cfg.djen_url), cfg.diario_horas, cfg.diario_tribunais, dizer
     )
-    copiador = copia.Robo(banco, cfg.pasta_arquivos, cfg.pasta_copias, cfg.copia_hora, dizer)
+    copiador = copia.Robo(banco, cfg.pasta_copias, cfg.copia_hora, dizer)
     return [leitor.passo, copiador.passo]
 
 
@@ -48,6 +48,11 @@ def ligar_vigia(cfg: Config) -> None:
     if cfg.aviso_url:
         v = vigia.Vigia(cfg.banco, cfg.aviso_url, cfg.escritorio, dizer, lembretes=cfg.lembretes)
         _em_paralelo(v.passo, cfg)
+
+
+def ligar_correio(cfg: Config) -> None:
+    """Liga mesmo sem servidor de e-mail: quem já contava com o aviso precisa saber que parou."""
+    _em_paralelo(correio.Carteiro(Path(cfg.banco), cfg, dizer).passo, cfg)
 
 
 def _em_paralelo(passo: Callable[[datetime], None], cfg: Config) -> None:

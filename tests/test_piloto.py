@@ -19,7 +19,7 @@ from conftest import Escritorio
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
-from test_trabalho import NUMERO, arq, prazo_de, situacao
+from test_trabalho import NUMERO, RECIBO, prazo_de, situacao
 
 from pauta import (
     caderno,
@@ -29,7 +29,6 @@ from pauta import (
     conexao,
     copia,
     db,
-    documentos,
     painel,
     protocolos,
     trabalho,
@@ -44,38 +43,16 @@ PORTA = "/v1/portas/executor_tribunal"
 
 
 @pytest.fixture
-def guarda(esc: Escritorio) -> documentos.GuardaLocal:
-    return documentos.GuardaLocal(Config(banco=esc.banco).pasta_arquivos)
-
-
-@pytest.fixture
 def web(esc: Escritorio):
     with TestClient(criar_app(Config(banco=esc.banco, escritorio="Teste"))) as c:
         yield c
 
 
-def pdf(texto: str) -> bytes:
-    """Um PDF de uma linha, que o leitor de verdade consegue ler."""
-    pagina = f"BT /F1 12 Tf 40 700 Td ({texto}) Tj ET".encode("latin-1")
-    objetos = [
-        b"<</Type/Catalog/Pages 2 0 R>>",
-        b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
-        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R"
-        b"/Resources<</Font<</F1 5 0 R>>>>>>",
-        b"<</Length %d>>stream\n%s\nendstream" % (len(pagina), pagina),
-        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
-    ]
-    saida, onde = b"%PDF-1.4\n", []
-    for i, o in enumerate(objetos, 1):
-        onde.append(len(saida))
-        saida += b"%d 0 obj%s\nendobj\n" % (i, o)
-    xref = len(saida)
-    saida += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % x for x in onde)
-    return saida + b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % xref
+DRIVE = "https://drive.google.com/file/d/"
 
 
-def peca(nome="contestacao.pdf", texto="Peca") -> documentos.Arquivo:
-    return documentos.Arquivo(nome, io.BytesIO(pdf(texto)))
+def peca(nome="contestacao") -> dict:
+    return {"link": f"{DRIVE}{nome}", "nome": f"{nome}.pdf"}
 
 
 def com_oab(esc: Escritorio, *quem) -> None:
@@ -85,29 +62,28 @@ def com_oab(esc: Escritorio, *quem) -> None:
 
 
 @pytest.fixture
-def pronto(esc: Escritorio, guarda):
+def pronto(esc: Escritorio):
     """Executor ligado e um prazo do Bruno com a peça em PDF."""
     com_oab(esc, esc.bruno, esc.ana)
     token = protocolos.ligar(esc.banco, esc.ana, "Robô do Tribunal")["token"]
     caso, prazo = prazo_de(esc, dias=5)
     trabalho.conferir(esc.banco, esc.bruno, prazo["id"], True)
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], arquivo=peca())
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], **peca())
     return caso, prazo, {"Authorization": f"Bearer {token}"}
 
 
-def pedir(esc, guarda, prazo, quem=None, **kw):
-    return protocolos.pedir(
-        esc.banco, quem or esc.bruno, guarda, prazo["id"], **{"confirmar": True, **kw}
-    )
+def pedir(esc, prazo, quem=None, **kw):
+    return protocolos.pedir(esc.banco, quem or esc.bruno, prazo["id"], **{"confirmar": True, **kw})
 
 
-def comprovar(web, chave, pedido, conteudo: bytes, nome="recibo.pdf", quando=None):
-    return web.post(
-        f"{PORTA}/pedidos/{pedido}/comprovante",
-        headers=chave,
-        files={"arquivo": (nome, conteudo)},
-        data={"protocolado_em": quando or datetime.now().astimezone().isoformat(), "numero": "77"},
-    )
+def comprovar(web, chave, pedido, dizeres: str, onde="recibo-do-robo", quando=None):
+    corpo = {
+        "link": DRIVE + onde,
+        "texto": dizeres,
+        "protocolado_em": quando or datetime.now().astimezone().isoformat(),
+        "numero": "77",
+    }
+    return web.post(f"{PORTA}/pedidos/{pedido}/comprovante", headers=chave, json=corpo)
 
 
 def motivos(esc, quem) -> set[str]:
@@ -117,26 +93,25 @@ def motivos(esc, quem) -> set[str]:
 # ---------------------------------------------------------------- porta de protocolo
 
 
-def test_protocolo_de_ponta_a_ponta(esc: Escritorio, guarda, web, pronto):
+def test_protocolo_de_ponta_a_ponta(esc: Escritorio, web, pronto):
     _, prazo, chave = pronto
-    antes = protocolos.pedir(esc.banco, esc.bruno, guarda, prazo["id"])
+    antes = protocolos.pedir(esc.banco, esc.bruno, prazo["id"])
     assert antes["processo"] == NUMERO and "OAB RN 100" in antes["assina"]
     assert web.post(f"{PORTA}/reservar", headers=chave).status_code == 204  # só mostrou
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     with pytest.raises(Conflito, match="Já há um pedido"):
-        pedir(esc, guarda, prazo)
+        pedir(esc, prazo)
 
     p = web.post(f"{PORTA}/reservar", headers=chave).json()
     assert p["processo"]["numero"] == NUMERO and p["assina"]["oab"] == "RN 100"
     assert web.post(f"{PORTA}/reservar", headers=chave).status_code == 204  # é de um só
     assert [x["id"] for x in web.get(f"{PORTA}/em-andamento", headers=chave).json()] == [p["id"]]
     a = p["arquivos"][0]
-    baixado = web.get(f"{PORTA}/pedidos/{p['id']}/arquivos/{a['id']}", headers=chave).content
-    assert baixado.startswith(b"%PDF-") and len(baixado) == a["tamanho"]
+    assert a["link"] == DRIVE + "contestacao" and a["papel"] == "peca"
     with pytest.raises(Conflito, match="já começou"):
         protocolos.resolver(esc.banco, esc.bruno, prazo["id"])
 
-    recibo = pdf(f"Protocolo do processo {NUMERO}")
+    recibo = f"Protocolo do processo {NUMERO}"
     r = comprovar(web, chave, p["id"], recibo)
     assert r.json()["situacao"] == "protocolado", r.text
     assert situacao(esc, prazo["id"]) == "cumprido"
@@ -152,36 +127,36 @@ def test_protocolo_de_ponta_a_ponta(esc: Escritorio, guarda, web, pronto):
 @pytest.mark.parametrize(
     ("conteudo", "diz"),
     [
-        (pdf("Protocolo do processo 0809999-11.2025.8.20.0001"), "não traz o número"),
-        (b"\x89PNG lixo", "não consegui ler"),
+        ("Protocolo do processo 0809999-11.2025.8.20.0001", "não traz o número"),
+        (" ", "sem texto"),
     ],
 )
-def test_comprovante_duvidoso_nao_encerra(esc: Escritorio, guarda, web, pronto, conteudo, diz):
+def test_comprovante_duvidoso_nao_encerra(esc: Escritorio, web, pronto, conteudo, diz):
     _, prazo, chave = pronto
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     p = web.post(f"{PORTA}/reservar", headers=chave).json()
-    r = comprovar(web, chave, p["id"], conteudo, "recibo.pdf" if b"PDF" in conteudo else "r.png")
+    r = comprovar(web, chave, p["id"], conteudo)
     assert r.json()["situacao"] == "conferir" and diz in r.json()["motivo"]
     assert situacao(esc, prazo["id"]) != "cumprido"
     assert any("tribunal" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
-    # a pessoa olha o arquivo guardado, confere e encerra à mão
+    # a pessoa abre o link anotado, confere e encerra à mão
     assert len(trabalho.ficha(esc.banco, esc.bruno, prazo["id"])["entregas"]) == 2
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], comprovante=True, arquivo=arq())
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], comprovante=True, **RECIBO)
     assert situacao(esc, prazo["id"]) == "cumprido"
     assert not any("protocolo" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
 
 
-def test_falha_e_duvida_nunca_repetem_sozinhas(esc: Escritorio, guarda, web, pronto):
+def test_falha_e_duvida_nunca_repetem_sozinhas(esc: Escritorio, web, pronto):
     _, prazo, chave = pronto
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     p = web.post(f"{PORTA}/reservar", headers=chave).json()
     url = f"{PORTA}/pedidos/{p['id']}/falha"
     web.post(url, headers=chave, json={"motivo": "O site caiu no envio.", "nao_saiu": False})
     assert web.post(f"{PORTA}/reservar", headers=chave).status_code == 204
     with pytest.raises(Conflito, match="Confira no site"):
-        pedir(esc, guarda, prazo)
+        pedir(esc, prazo)
     protocolos.resolver(esc.banco, esc.bruno, prazo["id"])  # conferiu: não saiu
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     p = web.post(f"{PORTA}/reservar", headers=chave).json()
     url = f"{PORTA}/pedidos/{p['id']}/falha"
     web.post(url, headers=chave, json={"motivo": "Certificado vencido.", "nao_saiu": True})
@@ -189,50 +164,53 @@ def test_falha_e_duvida_nunca_repetem_sozinhas(esc: Escritorio, guarda, web, pro
     assert situacao(esc, prazo["id"]) != "cumprido"
 
 
-def test_o_que_mudou_na_fila_nao_sai(esc: Escritorio, guarda, web, pronto):
+def test_o_que_mudou_na_fila_nao_sai(esc: Escritorio, web, pronto):
     _, prazo, chave = pronto
-    pedir(esc, guarda, prazo)  # e a peça ganha outra versão
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], arquivo=peca(texto="Nova"))
+    pedir(esc, prazo)  # e a peça ganha outra versão
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], **peca("nova"))
     assert web.post(f"{PORTA}/reservar", headers=chave).status_code == 204
     assert "protocolo_falhou" in motivos(esc, esc.bruno)
-    pedir(esc, guarda, prazo)  # e a pessoa protocola à mão antes
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], comprovante=True, arquivo=arq())
+    pedir(esc, prazo)  # e a pessoa protocola à mão antes
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], comprovante=True, **RECIBO)
     assert web.post(f"{PORTA}/reservar", headers=chave).status_code == 204
 
 
-def test_protocolou_a_mao_durante_o_automatico(esc: Escritorio, guarda, web, pronto):
+def test_protocolou_a_mao_durante_o_automatico(esc: Escritorio, web, pronto):
     _, prazo, chave = pronto
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     p = web.post(f"{PORTA}/reservar", headers=chave).json()
-    r = trabalho.entregar(
-        esc.banco, esc.bruno, guarda, prazo["id"], comprovante=True, arquivo=arq()
-    )
+    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], comprovante=True, **RECIBO)
     assert "duas vezes" in r["alertas"][0]
-    r = comprovar(web, chave, p["id"], pdf(f"Processo {NUMERO}")).json()
+    r = comprovar(web, chave, p["id"], f"Processo {NUMERO}").json()
     assert r["situacao"] == "conferir" and "já está encerrado" in r["motivo"]
 
 
-def test_quem_pode_mandar_e_o_que(esc: Escritorio, guarda, pronto):
+def test_quem_pode_mandar_e_o_que(esc: Escritorio, pronto):
     _, prazo, _ = pronto
     for quem in (esc.robo, esc.caio, esc.dora, esc.eva, esc.carla):
         with pytest.raises(SemPermissao):
-            pedir(esc, guarda, prazo, quem)
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], texto="# Peça")
-    with pytest.raises(Invalido, match="não é PDF"):
-        pedir(esc, guarda, prazo)
-    trabalho.entregar(esc.banco, esc.carla, guarda, prazo["id"], arquivo=peca())
+            pedir(esc, prazo, quem)
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# Peça")
+    with pytest.raises(Invalido, match="não é um PDF"):
+        pedir(esc, prazo)
+    # o que ainda se edita muda depois de conferido
+    for aberto in ("https://docs.google.com/document/d/1/edit", "https://x.com/peca.docx"):
+        trabalho.entregar(esc.banco, esc.bruno, prazo["id"], link=aberto)
+        with pytest.raises(Invalido, match="não é um PDF"):
+            pedir(esc, prazo)
+    trabalho.entregar(esc.banco, esc.carla, prazo["id"], **peca())
     with pytest.raises(Invalido, match="não foi aprovada"):
-        pedir(esc, guarda, prazo)
+        pedir(esc, prazo)
 
 
-def test_chave_da_porta_so_abre_a_porta(esc: Escritorio, web, guarda, pronto):
+def test_chave_da_porta_so_abre_a_porta(esc: Escritorio, web, pronto):
     _, prazo, chave = pronto
     assert web.get("/v1/notas", headers=chave).status_code in (401, 404)
     assert web.get("/v1/onde-estamos", headers=chave).status_code in (401, 404)
     bruno = {"Authorization": f"Bearer {esc.tokens['bruno']}"}
     assert web.post(f"{PORTA}/reservar", headers=bruno).status_code == 401
     assert web.post(f"{PORTA}/reservar").status_code == 401
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     with pytest.raises(SemPermissao):
         protocolos.desligar(esc.banco, esc.bruno)
     protocolos.desligar(esc.banco, esc.ana)
@@ -243,9 +221,9 @@ def test_chave_da_porta_so_abre_a_porta(esc: Escritorio, web, guarda, pronto):
         assert protocolos.situacao(con, prazo["id"])["situacao"] == "cancelado"
 
 
-def test_protocolo_parado_alerta(esc: Escritorio, guarda, pronto):
+def test_protocolo_parado_alerta(esc: Escritorio, pronto):
     _, prazo, _ = pronto
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     assert not any(
         "ainda não saiu" in a for a in conexao.onde_estamos(esc.banco, esc.bruno)["alertas"]
     )
@@ -256,18 +234,18 @@ def test_protocolo_parado_alerta(esc: Escritorio, guarda, pronto):
     assert not any("ainda não" in a for a in conexao.onde_estamos(esc.banco, esc.carla)["alertas"])
 
 
-def test_noite_em_brasilia_nao_vira_amanha(esc: Escritorio, guarda, web, pronto):
+def test_noite_em_brasilia_nao_vira_amanha(esc: Escritorio, web, pronto):
     _, prazo, chave = pronto
-    pedir(esc, guarda, prazo)
+    pedir(esc, prazo)
     p = web.post(f"{PORTA}/reservar", headers=chave).json()
     ontem = datetime.combine(hoje() - timedelta(days=1), datetime.min.time(), ZoneInfo("UTC"))
     quando = (ontem + timedelta(hours=26)).isoformat()  # 02h UTC de hoje: ontem, 23h, aqui
-    assert comprovar(web, chave, p["id"], pdf(NUMERO), quando=quando).status_code == 200
+    assert comprovar(web, chave, p["id"], NUMERO, quando=quando).status_code == 200
     e = trabalho.ficha(esc.banco, esc.bruno, prazo["id"])["entregas"][0]
     assert e["protocolado_em"] == (hoje() - timedelta(days=1)).isoformat()
 
 
-async def test_ferramenta_so_existe_com_executor(esc: Escritorio, guarda, pronto):
+async def test_ferramenta_so_existe_com_executor(esc: Escritorio, pronto):
     _, prazo, _ = pronto
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
@@ -278,7 +256,7 @@ async def test_ferramenta_so_existe_com_executor(esc: Escritorio, guarda, pronto
             assert "protocolar" not in {f.name for f in await dora.list_tools()}
 
 
-def test_tela_mostra_e_envia_o_protocolo(esc: Escritorio, guarda, web, pronto):
+def test_tela_mostra_e_envia_o_protocolo(esc: Escritorio, web, pronto):
     _, prazo, _ = pronto
     v = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].removesuffix("/caixa")
     t = f"{v}/trabalho/{prazo['id']}"
@@ -296,7 +274,7 @@ def test_tela_mostra_e_envia_o_protocolo(esc: Escritorio, guarda, web, pronto):
     assert "porta_" in web.post(f"{e}/executor", json={"nome": "Outro"}).json()["token"]
 
 
-def test_executor_de_exemplo(esc: Escritorio, guarda, web, pronto):
+def test_executor_de_exemplo(esc: Escritorio, web, pronto):
     """O contrato em docs/portas/executor_tribunal.md, pelo exemplo que os outros copiam."""
     raiz = Path(__file__).parent.parent
     spec = importlib.util.spec_from_file_location("ex", raiz / "exemplos" / "executor_tribunal.py")
@@ -307,22 +285,29 @@ def test_executor_de_exemplo(esc: Escritorio, guarda, web, pronto):
     web.headers.update(chave)
     web.base_url = web.base_url.join(f"{PORTA}/")
 
+    def baixa(link):
+        assert link == DRIVE + "contestacao"
+        return b"%PDF-1.4 peca"
+
     def cai(pedido, arquivos):
         raise RuntimeError
 
     def funciona(pedido, arquivos):
-        assert arquivos[0][1].startswith(b"%PDF-")
+        assert arquivos == [("contestacao.pdf", b"%PDF-1.4 peca")]
         agora = datetime.now().astimezone().isoformat()
-        return ex.Recibo(pdf(f"Recibo {pedido['processo']['numero']}"), "recibo.pdf", agora, "9")
+        return ex.Recibo(DRIVE + "r", f"Recibo {pedido['processo']['numero']}", agora, "9")
 
-    assert ex.passo(web, funciona) is None
-    pedir(esc, guarda, prazo)
-    assert ex.passo(web, ex.protocolar) == "falhou"
-    pedir(esc, guarda, prazo)
-    assert ex.passo(web, cai) == "conferir"
+    assert ex.passo(web, baixa, funciona) is None
+    pedir(esc, prazo)
+    # sem acesso ao Drive, vem a página de entrada: ela não pode ir ao tribunal
+    assert ex.passo(web, lambda link: b"<html>Entre na sua conta", funciona) == "falhou"
+    pedir(esc, prazo)
+    assert ex.passo(web, baixa, ex.protocolar) == "falhou"
+    pedir(esc, prazo)
+    assert ex.passo(web, baixa, cai) == "conferir"
     protocolos.resolver(esc.banco, esc.bruno, prazo["id"])
-    pedir(esc, guarda, prazo)
-    assert ex.passo(web, funciona) == "protocolado"
+    pedir(esc, prazo)
+    assert ex.passo(web, baixa, funciona) == "protocolado"
     assert situacao(esc, prazo["id"]) == "cumprido"
 
 
@@ -376,43 +361,33 @@ def test_calendario(esc: Escritorio, web, monkeypatch):
 
 
 @pytest.fixture
-def com_arquivo(esc: Escritorio, guarda):
+def com_peca(esc: Escritorio):
     _, prazo = prazo_de(esc)
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], arquivo=peca())
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], **peca())
     return prazo
 
 
-def test_copia_volta_inteira(esc: Escritorio, tmp_path, com_arquivo):
-    arquivos, destino = esc.banco.parent / "arquivos", tmp_path / "copias"
-    r = copia.fazer(esc.banco, arquivos, destino)
-    assert "erro" not in r and r["novos"] == 1
-    assert copia.fazer(esc.banco, arquivos, destino)["novos"] == 0  # só o que falta
+def test_copia_volta_inteira(esc: Escritorio, tmp_path, com_peca):
+    destino = tmp_path / "copias"
+    assert "erro" not in copia.fazer(esc.banco, destino)
     assert not [x for x in destino.rglob("*") if x.name.startswith(".")]
 
-    outro = tmp_path / "outro"
-    v = copia.restaurar(outro / "pauta.db", outro / "arquivos", destino)
-    assert v["arquivos"] == 1 and v["faltam"] == 0
-    assert caderno.ler(outro / "pauta.db", esc.ana, com_arquivo["id"])["campos"]
-    doc = trabalho.ficha(outro / "pauta.db", esc.bruno, com_arquivo["id"])["entregas"][0]
-    g = documentos.GuardaLocal(outro / "arquivos")
-    caminho, _ = trabalho.caminho_do_arquivo(outro / "pauta.db", esc.bruno, g, doc["id"])
-    assert caminho.read_bytes().startswith(b"%PDF-")
+    outro = tmp_path / "outro" / "pauta.db"
+    v = copia.restaurar(outro, destino)
+    assert v["notas"] > 3
+    assert caderno.ler(outro, esc.ana, com_peca["id"])["campos"]
+    assert trabalho.ficha(outro, esc.bruno, com_peca["id"])["entregas"][0]["link"] == peca()["link"]
     with pytest.raises(Invalido, match="Já existe um banco"):
-        copia.restaurar(esc.banco, arquivos, destino)
+        copia.restaurar(esc.banco, destino)
 
 
-def test_copia_estragada_nao_passa(esc: Escritorio, tmp_path, com_arquivo):
-    arquivos, destino = esc.banco.parent / "arquivos", tmp_path / "copias"
-    gz = destino / copia.fazer(esc.banco, arquivos, destino)["arquivo"]
+def test_copia_estragada_nao_passa(esc: Escritorio, tmp_path, com_peca):
+    destino = tmp_path / "copias"
+    gz = destino / copia.fazer(esc.banco, destino)["arquivo"]
     gz.write_bytes(gz.read_bytes()[:-2000])
     with pytest.raises(Invalido, match="não abre"):
-        copia.restaurar(tmp_path / "x" / "pauta.db", tmp_path / "x" / "arquivos", destino)
+        copia.restaurar(tmp_path / "x" / "pauta.db", destino)
     assert not (tmp_path / "x" / "pauta.db").exists()
-    next(x for x in arquivos.rglob("*") if x.is_file()).unlink()
-    for x in (destino / "arquivos").rglob("*"):
-        if x.is_file():
-            x.unlink()
-    assert "sumiram" in copia.fazer(esc.banco, arquivos, destino)["erro"]
 
 
 def test_poda_guarda_dias_semanas_e_meses(tmp_path):
@@ -429,7 +404,7 @@ def test_poda_guarda_dias_semanas_e_meses(tmp_path):
     assert sorted(x.name for x in tmp_path.iterdir()) == ficaram
 
 
-def test_copia_atrasada_alerta_e_o_robo_faz(esc: Escritorio, tmp_path, com_arquivo):
+def test_copia_atrasada_alerta_e_o_robo_faz(esc: Escritorio, tmp_path, com_peca):
     alertas = lambda quem: " ".join(conexao.onde_estamos(esc.banco, quem)["alertas"])  # noqa: E731
     assert "Cópia de segurança" not in alertas(esc.ana)  # escritório novo: ainda vem
     with db.transacao(esc.banco) as con:
@@ -437,7 +412,7 @@ def test_copia_atrasada_alerta_e_o_robo_faz(esc: Escritorio, tmp_path, com_arqui
     assert "nenhuma vez" in alertas(esc.ana) and "nenhuma vez" in alertas(esc.dora)
     assert "Cópia de segurança" not in alertas(esc.bruno)
     destino, ditos = tmp_path / "copias", []
-    robo = copia.Robo(esc.banco, esc.banco.parent / "arquivos", destino, "02:00", ditos.append)
+    robo = copia.Robo(esc.banco, destino, "02:00", ditos.append)
     meia_noite = datetime.now(ZoneInfo("America/Sao_Paulo")).replace(hour=0, minute=30)
     robo.passo(meia_noite)  # a primeira não espera a hora
     robo.passo(meia_noite + timedelta(hours=3))  # e uma por dia basta
@@ -456,14 +431,16 @@ def test_copia_atrasada_alerta_e_o_robo_faz(esc: Escritorio, tmp_path, com_arqui
     assert "só neste servidor" in fora()
 
 
-def test_exportar_leva_tudo(esc: Escritorio, tmp_path, com_arquivo):
+def test_exportar_leva_tudo(esc: Escritorio, tmp_path, com_peca):
     caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "=HYPERLINK(1)"})
     destino = tmp_path / "tudo.zip"
     assert cli.main(["--banco", str(esc.banco), "exportar", "--para", str(destino)]) == 0
     with zipfile.ZipFile(destino) as z:
         nomes = z.namelist()
         assert {"equipe.json", "json/prazo.json", "planilhas/cliente.csv"} <= set(nomes)
-        assert any(n.startswith("arquivos/") for n in nomes)
+        assert (
+            peca()["link"] in z.read("planilhas/documento.csv").decode()
+        )  # e os links dos arquivos
         linhas = list(
             csv.reader(
                 io.StringIO(z.read("planilhas/cliente.csv").decode("utf-8-sig")), delimiter=";"
@@ -504,7 +481,7 @@ def test_copiar_e_restaurar_pela_linha_de_comando(esc: Escritorio, tmp_path, mon
 # ---------------------------------------------------------------- painel
 
 
-def test_painel(esc: Escritorio, web, guarda):
+def test_painel(esc: Escritorio, web):
     _, prazo = prazo_de(esc, dias=1)
     painel_de = lambda quem=esc.ana: painel.ver(esc.banco, quem)  # noqa: E731
     g = {x["titulo"]: x["itens"] for x in painel_de()["atencao"]}
@@ -513,12 +490,12 @@ def test_painel(esc: Escritorio, web, guarda):
         item["quem"] == "Bruno Costa" and item["falta"] == "data sem conferência; sem peça pronta"
     )
     trabalho.conferir(esc.banco, esc.bruno, prazo["id"], True)
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], arquivo=peca())
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], **peca())
     g = {x["titulo"]: x["itens"] for x in painel_de()["atencao"]}
     assert g["Vence em até 3 dias úteis"][0]["falta"] == "falta protocolar"
     bruno = next(p for p in painel_de()["carga"] if p["nome"] == "Bruno Costa")
     assert bruno["prazos"] == 1
-    trabalho.entregar(esc.banco, esc.bruno, guarda, prazo["id"], comprovante=True, arquivo=arq())
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], comprovante=True, **RECIBO)
     n = {x["nome"]: x for x in painel_de(esc.dora)["semana"]}
     assert n["Prazos cumpridos"]["valor"] == "1" and "1 antes" in n["Prazos cumpridos"]["nota"]
     assert not painel_de()["atencao"]
@@ -599,9 +576,7 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
                 prazo = con.execute("SELECT id FROM nota WHERE tipo = 'prazo'").fetchone()["id"]
             await bruno.call_tool("conferir", {"id": prazo, "certo": True})
             await bruno.call_tool("pegar_trabalho", {"id": prazo})
-            envio = await bruno.call_tool(
-                "gerar_view", {"modelo": "envio_documentos", "id": caso["id"]}
-            )
+            envio = await bruno.call_tool("link_para_cliente", {"id": caso["id"]})
             await bruno.call_tool(
                 "registrar",
                 {
@@ -613,9 +588,8 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
                     },
                 },
             )
-        enviado = web.post(
-            envio.structured_content["caminho"], files={"arquivos": ("extrato.pdf", pdf("Extrato"))}
-        )
+        pagina = envio.structured_content["url"].split("/", 3)[3]
+        enviado = web.post(f"/{pagina}", data={"nome": "João", "o_que": "Extrato", "link": ""})
         assert enviado.status_code == 200, enviado.text
 
         # 11h: a IA do escritório minuta; o Bruno aprova
@@ -633,18 +607,17 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
                 "conferir", {"id": minuta.structured_content["id"], "certo": True}
             )
 
-        # 15h: o PDF final sobe pela tela, e o Bruno manda protocolar
+        # 15h: o link do PDF final entra pela tela, e o Bruno manda protocolar
         v = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].removesuffix("/caixa")
         t = f"{v}/trabalho/{prazo}"
-        assert web.post(t, files={"arquivo": ("replica.pdf", pdf("Réplica"))}).status_code == 200
+        assert web.post(t, json={"link": DRIVE + "replica"}).status_code == 200
         async with ia("bruno") as bruno:
             r = await bruno.call_tool("protocolar", {"id": prazo})
-            assert r.structured_content["arquivos"] == ["replica.pdf"]
+            assert r.structured_content["arquivos"] == ["Réplica"]
             await bruno.call_tool("protocolar", {"id": prazo, "confirmar": True})
         p = web.post(f"{PORTA}/reservar", headers=chave).json()
         assert (
-            comprovar(web, chave, p["id"], pdf(f"Recibo {NUMERO}")).json()["situacao"]
-            == "protocolado"
+            comprovar(web, chave, p["id"], f"Recibo {NUMERO}").json()["situacao"] == "protocolado"
         )
 
         # 18h: a sócia olha o painel, o calendário responde e o dia fecha
@@ -662,8 +635,8 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
     fio = trabalho.ficha(esc.banco, esc.bruno, prazo)
     assert "réplica em 15 dias" in fio["origem"]["texto"]
     # 2h da manhã: a cópia tem o dia inteiro
-    r = copia.fazer(esc.banco, esc.banco.parent / "arquivos", tmp_path / "copias")
+    r = copia.fazer(esc.banco, tmp_path / "copias")
     assert "erro" not in r
     outro = tmp_path / "volta"
-    copia.restaurar(outro / "pauta.db", outro / "arquivos", tmp_path / "copias")
+    copia.restaurar(outro / "pauta.db", tmp_path / "copias")
     assert caderno.ler(outro / "pauta.db", esc.bruno, prazo)["campos"]["situacao"] == "cumprido"

@@ -113,7 +113,7 @@ antigo fica só para consulta. Se não der, a exportação leva tudo embora.
 
 ## Cópia de segurança
 
-O serviço `copia` roda todo dia às 2h (`PAUTA_COPIA_HORA`): copia o banco e os arquivos novos, abre a
+O serviço `copia` roda todo dia às 2h (`PAUTA_COPIA_HORA`): copia o banco, abre a
 cópia e confere. Ficam 14 diárias, 8 semanais e 12 mensais. Se passar de um dia e meio sem cópia boa, os
 sócios e a controladoria veem o alerta.
 
@@ -133,7 +133,7 @@ docker compose --profile fora up -d
 
 ### Ensaio de volta
 
-Não toca no banco em uso: abre a cópia mais nova à parte, confere cada arquivo e apaga o ensaio.
+Não toca no banco em uso: abre a cópia mais nova à parte, confere e apaga o ensaio.
 
 ```bash
 docker compose exec pauta pauta ensaiar
@@ -148,5 +148,5 @@ quebrado para outro nome e rode `pauta restaurar` com o caminho de sempre.
 docker compose exec pauta pauta exportar --para /dados/escritorio.zip
 ```
 
-Uma planilha por tipo (abre no Excel), tudo em JSON e os arquivos. Inclui casos sigilosos e dados de
+Uma planilha por tipo (abre no Excel), tudo em JSON, com os links dos arquivos. Inclui casos sigilosos e dados de
 clientes: guarde e apague com cuidado.

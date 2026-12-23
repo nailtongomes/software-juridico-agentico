@@ -27,7 +27,7 @@
     <h3>{{ x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
     {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
-    {% if x.arquivo %}<a class="botao menor" href="{{ base_arquivo }}/{{ x.arquivo }}" download>Baixar o arquivo</a>{% endif %}
+    {% if x.link %}<a class="botao menor" href="{{ x.link }}" rel="noopener noreferrer" target="_blank">Abrir o arquivo</a>{% endif %}
     {% if x.sugestao %}<p class="meta">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
     {% if pode %}
     {% if x.caso_sugerido %}
@@ -83,11 +83,11 @@
   {% if pode %}
   <section class="item">
     <h3>Chegou outra coisa?</h3>
-    <p class="meta">Cole a mensagem ou escolha o arquivo. Depois você diz de quem é.</p>
+    <p class="meta">Cole a mensagem. Se veio um arquivo, salve no Drive e cole o link. Depois você diz de quem é.</p>
     <form id="novo">
-      <label>O que chegou?<textarea name="resumo" rows="3" maxlength="20000" placeholder="Cole aqui a mensagem do WhatsApp ou do e-mail"></textarea></label>
+      <label>O que chegou?<textarea name="resumo" rows="3" required maxlength="20000" placeholder="Cole aqui a mensagem do WhatsApp ou do e-mail"></textarea></label>
       <label>Quem mandou?<input type="text" name="de" maxlength="200" placeholder="Ex.: João Batista, WhatsApp"></label>
-      <label class="soltar"><span>Escolher arquivo ou foto</span><input type="file" name="arquivo" accept="{{ aceitos }}"></label>
+      <label>Link do arquivo, se veio um<input type="url" name="link" pattern="https?://.+" placeholder="https://…"></label>
       <button class="botao forte" type="submit">Guardar</button>
     </form>
   </section>

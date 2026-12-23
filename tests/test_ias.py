@@ -14,7 +14,6 @@ from pauta import (
     conexao,
     convites,
     db,
-    documentos,
     escritorio,
     precedentes,
     roteiros,
@@ -31,11 +30,6 @@ SENTENCA = (
 PADRAO = r"julgo (improcedente|parcialmente)"
 OUTRO = {"titulo": "Outro caso", "responsavel": "Bruno", "controlador": "Dora"}
 INSTRUCOES = "Análise do recurso e mensagem ao cliente, com estes dois títulos."
-
-
-@pytest.fixture
-def guarda(tmp_path) -> documentos.GuardaLocal:
-    return documentos.GuardaLocal(tmp_path / "documentos")
 
 
 def ia(esc: Escritorio, **campos) -> dict:
@@ -80,15 +74,14 @@ async def test_cenario_b_do_comeco_ao_fim(esc: Escritorio):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["dora"]) as dora:
             pedido = {
-                "acao": "salvar",
                 "nome": "Sentença desfavorável",
                 "padrao": PADRAO,
                 "instrucoes": INSTRUCOES,
                 "quem": "Agente do Escritório",
             }
-            ensaio = (await dora.call_tool("roteiros", pedido)).content[0].text
+            ensaio = (await dora.call_tool("salvar_roteiro", pedido)).content[0].text
             assert "Nada foi gravado" in ensaio
-            await dora.call_tool("roteiros", {**pedido, "confirmar": True})
+            await dora.call_tool("salvar_roteiro", {**pedido, "confirmar": True})
             r = await dora.call_tool(
                 "registrar",
                 {"tipo": "publicacao", "campos": {"teor": SENTENCA, "data": hoje().isoformat()}},
@@ -176,7 +169,7 @@ def test_convite_da_ia_vai_a_quem_responde_e_cai_junto(esc: Escritorio):
 # ---------------------------------------------------------------- acesso mínimo (R-135)
 
 
-def test_ia_so_ve_os_casos_das_tarefas_abertas(esc: Escritorio, guarda):
+def test_ia_so_ve_os_casos_das_tarefas_abertas(esc: Escritorio):
     cliente, caso, processo = esc.caso_completo()
     outro = caderno.registrar(
         esc.banco,
@@ -195,14 +188,14 @@ def test_ia_so_ve_os_casos_das_tarefas_abertas(esc: Escritorio, guarda):
     with pytest.raises(NaoEncontrado):
         caderno.ler(esc.banco, esc.robo, outro["id"])
 
-    r = trabalho.entregar(esc.banco, esc.robo, guarda, t["id"], texto="Minuta.")
+    r = trabalho.entregar(esc.banco, esc.robo, t["id"], texto="Minuta.")
     trabalho.conferir(esc.banco, esc.bruno, r["id"], True)
     for nota in (cliente, caso, processo):
         with pytest.raises(NaoEncontrado):
             caderno.ler(esc.banco, esc.robo, nota["id"])
 
 
-def test_ia_nao_amplia_o_proprio_acesso(esc: Escritorio, guarda):
+def test_ia_nao_amplia_o_proprio_acesso(esc: Escritorio):
     cliente, caso, _ = esc.caso_completo()
     outro = caderno.registrar(
         esc.banco,
@@ -217,7 +210,7 @@ def test_ia_nao_amplia_o_proprio_acesso(esc: Escritorio, guarda):
         caderno.registrar(esc.banco, esc.robo, "tarefa", eu)
     with pytest.raises(SemPermissao, match="próprias tarefas"):
         caderno.atualizar(esc.banco, esc.robo, t["id"], 1, {"caso": outro["id"]})
-    r = trabalho.entregar(esc.banco, esc.robo, guarda, t["id"], texto="Minuta.")
+    r = trabalho.entregar(esc.banco, esc.robo, t["id"], texto="Minuta.")
     trabalho.conferir(esc.banco, esc.bruno, r["id"], True)
     versao = caderno.ler(esc.banco, esc.robo, t["id"])["versao"]
     with pytest.raises(SemPermissao, match="próprias tarefas"):
@@ -356,7 +349,7 @@ def test_roteiro_amplo_demais_para_e_avisa(esc: Escritorio, monkeypatch):
 # ---------------------------------------------------------------- parecidas (R-140)
 
 
-def test_parecidas_mostram_no_que_deu(esc: Escritorio, guarda):
+def test_parecidas_mostram_no_que_deu(esc: Escritorio):
     _, _, processo = esc.caso_completo()
     antiga = publicar(esc, dias=20)
     prazo = chegou.triar(
@@ -373,7 +366,6 @@ def test_parecidas_mostram_no_que_deu(esc: Escritorio, guarda):
     trabalho.entregar(
         esc.banco,
         esc.bruno,
-        guarda,
         prazo["id"],
         comprovante=True,
         link="https://pje.exemplo.jus.br/1",

@@ -29,20 +29,21 @@ senha.""",
 É o jeito mais rápido de montar a base: o diário mostra os processos, e quase sempre os clientes.
 1. Pergunte a OAB (estado e número) e grave: `montar_escritorio` com equipe [{nome, oab}] e \
 confirmar=true.
-2. `diario` acao="local" lê os últimos 45 dias, onde ainda pode haver prazo aberto.
-3. Ofereça ir mais longe: acao="historico" põe 5 anos na fila; leia de novo com "local".
+2. `diario_pelo_computador` lê os últimos 45 dias, onde ainda pode haver prazo aberto.
+3. Ofereça ir mais longe: `buscar_publicacoes` com cinco_anos põe 5 anos na fila; leia de novo \
+pelo computador.
 Vieram muitas? Não despeje a lista. Diga quantas são de cada tipo e comece pelas que têm prazo no \
 texto. As de "só andamento" podem ir juntas, com o ok da pessoa, para ciência.
-Depois, pergunte o que mais vigiar (nome de cliente, empresa do grupo): acao="vigiar".""",
+Depois, pergunte o que mais vigiar (nome de cliente, empresa do grupo): `vigiar_termo`.""",
     "carteira": """\
 Traga clientes, processos e prazos que já existem. Comece pelo que der menos trabalho à pessoa:
-- O diário já foi lido: `diario` acao="processos" mostra o que achou e poucas perguntas de "é seu \
-cliente ou é a parte contrária?". Leve as respostas em `importar`.
+- O diário já foi lido: `processos_do_diario` mostra o que achou e poucas perguntas de "é seu \
+cliente ou é a parte contrária?". Leve as respostas em `trazer`.
 - Você acessa o e-mail, a agenda ou o Drive dela: ofereça procurar lá o que falta (contratos, \
 pastas de clientes, audiências marcadas).
 - Outro sistema ou planilha (Excel, CSV, página salva .html): `importar` dá o link de envio.
 - Print, foto ou página na conversa: transcreva em CSV, uma linha por item, só o que está escrito, \
-e envie em `importar` com acao="trazer". Dígito ilegível fica em branco: nunca complete número, \
+e envie em `importar`. Dígito ilegível fica em branco: nunca complete número, \
 data ou nome.
 - Nada disso: `registrar` os casos mais urgentes primeiro.""",
     "modelos": """\
@@ -78,13 +79,13 @@ ROTINA = """\
 Quando os passos acabarem, combine a rotina: às 8h cada um pergunta à própria IA o que tem para \
 hoje; às 18h fecha o dia, em um minuto. Travou, quem controla o caso vê na hora; sem solução, o \
 sócio vê no dia útil seguinte. Uma pessoa, em geral a controladoria, cuida para isso acontecer. \
-Se você consegue agendar conversas, ofereça deixar as duas marcadas."""
+Se você consegue agendar conversas, ofereça deixar as duas marcadas. Ofereça também `avisos`: \
+prazo vencendo chega por e-mail."""
 
 # o que só faz sentido quando já existe cliente, caso ou publicação
 SO_COM_TRABALHO = {
     "triar",
     "pegar_trabalho",
-    "ler_arquivo",
     "entregar",
     "conferir",
     "encerrar_prazo",
@@ -96,6 +97,7 @@ SO_COM_TRABALHO = {
     "vincular",
     "quem_sabe",
     "arrumar",
+    "propor_arrumacao",
     "painel",
 }
 _DA_CASA = ("conhecimento", "ferramenta", "termo", "feriado", "ausencia")

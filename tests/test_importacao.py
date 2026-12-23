@@ -14,9 +14,9 @@ from test_mcp import servir, texto
 
 from pauta import agenda, caderno, colunas, db, importacao, planilha, trabalho, views
 from pauta.config import Config
-from pauta.documentos import Arquivo
 from pauta.erros import Conflito, Invalido, SemPermissao
 from pauta.main import criar_app
+from pauta.planilha import Planilha
 
 
 @pytest.fixture(autouse=True)
@@ -44,22 +44,22 @@ PRAZOS = f"""Id;Descrição;Data Fatal;Processo;Responsável;Situação
 """
 
 
-def arq(conteudo: str, nome: str = "processos.csv") -> Arquivo:
-    return Arquivo(nome, io.BytesIO(conteudo.encode("cp1252")))
+def arq(conteudo: str, nome: str = "processos.csv") -> Planilha:
+    return Planilha(nome, io.BytesIO(conteudo.encode("cp1252")))
 
 
-def excel(linhas: list[list], nome: str = "processos.xlsx") -> Arquivo:
+def excel(linhas: list[list], nome: str = "processos.xlsx") -> Planilha:
     livro = openpyxl.Workbook()
     for x in linhas:
         livro.active.append(x)
     saida = io.BytesIO()
     livro.save(saida)
     saida.seek(0)
-    return Arquivo(nome, saida)
+    return Planilha(nome, saida)
 
 
 def trazer(esc: Escritorio, conteudo, nome="processos.csv", sistema="Sistema Velho", **k):
-    a = conteudo if isinstance(conteudo, Arquivo) else arq(conteudo, nome)
+    a = conteudo if isinstance(conteudo, Planilha) else arq(conteudo, nome)
     return importacao.trazer(esc.banco, esc.ana, sistema, a, **k)
 
 
@@ -391,19 +391,19 @@ async def test_pela_ia_do_socio(esc: Escritorio):
         ):
             assert "/importar" in texto(await ana.call_tool("importar"))
             i = trazer(esc, PROCESSOS)["id"]
-            r = texto(await ana.call_tool("importar", {"id": i}))
+            r = texto(await ana.call_tool("ajustar_importacao", {"id": i}))
             assert "4 linhas = 3 entram + 0 repetidas + 1 fora" in r
             assert "529" not in r and "DR. JOSÉ ANTIGO (1)" in r
             ajustes = {"pessoas": {"DR. JOSÉ ANTIGO": "Carla"}}
-            r = await ana.call_tool("importar", {"id": i, "acao": "ajustar", "ajustes": ajustes})
+            r = await ana.call_tool("ajustar_importacao", {"id": i, "ajustes": ajustes})
             assert "4 entram" in texto(r)
-            r = await ana.call_tool("importar", {"id": i, "acao": "gravar"})
+            r = await ana.call_tool("decidir", {"id": i, "decisao": "gravar"})
             assert "4 entraram" in texto(r)
             assert "Desfeito" in texto(
-                await ana.call_tool("importar", {"id": i, "acao": "desfazer"})
+                await ana.call_tool("decidir", {"id": i, "decisao": "desfazer"})
             )
             with pytest.raises(ToolError, match="sócio"):
-                await bruno.call_tool("importar", {"id": i})
+                await bruno.call_tool("ajustar_importacao", {"id": i})
 
 
 def test_pela_tela(esc: Escritorio):

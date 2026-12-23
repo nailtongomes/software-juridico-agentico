@@ -12,7 +12,7 @@ class Config(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PAUTA_", env_file=".env", extra="ignore")
 
     banco: Path = Path("dados/pauta.db")
-    arquivos: Path | None = None  # padrão: pasta "arquivos" ao lado do banco
+    arquivos: Path | None = None  # de versões antigas: hoje os arquivos ficam no Drive (R-198)
     modelo_peca: Path | None = None  # .docx com o papel timbrado do escritório
     escritorio: str = "Escritório"
     # sem PAUTA_URL_PUBLICA, usa o endereço que o Render informa
@@ -32,6 +32,10 @@ class Config(BaseSettings):
     demo: bool = False  # escritório inventado, num banco temporário
     aviso_url: str = ""  # para onde vai o aviso de falha: ntfy, Slack, Discord, Google Chat…
     lembretes: str = "08:00,18:00"  # abrir e fechar o dia, pelo mesmo canal; "nenhum" desliga
+    email_servidor: str = ""  # smtp.exemplo.com:587; vazio: ninguém recebe aviso por e-mail
+    email_usuario: str = ""
+    email_senha: str = ""  # de preferência, uma senha só para isto (senha de aplicativo)
+    email_de: str = ""  # vazio: o usuário
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
 

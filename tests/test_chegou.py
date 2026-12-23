@@ -1,14 +1,12 @@
 """Semana 5: o que chegou, com destino, e o fio completo (R-10 a R-12, R-110 a R-113)."""
 
-import io
-
 import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from pauta import caderno, chegou, conexao, db, documentos, escritorio, fio, trabalho, views
+from pauta import caderno, chegou, conexao, db, escritorio, fio, trabalho, views
 from pauta.config import Config
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.main import criar_app
@@ -19,11 +17,6 @@ NUMERO = "0801234-56.2025.8.20.0001"
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
     monkeypatch.setenv("PAUTA_HOJE", "2026-03-10")
-
-
-@pytest.fixture
-def guarda(esc: Escritorio) -> documentos.GuardaLocal:
-    return documentos.GuardaLocal(Config(banco=esc.banco).pasta_arquivos)
 
 
 @pytest.fixture
@@ -59,7 +52,7 @@ def pendentes_de(esc: Escritorio, quem) -> list[str]:
 # ---------------------------------------------------------------- o critério da semana
 
 
-async def test_da_publicacao_ao_comprovante_e_de_volta(esc: Escritorio, guarda):
+async def test_da_publicacao_ao_comprovante_e_de_volta(esc: Escritorio):
     _, caso, processo = esc.caso_completo()
     with servir(esc) as url:
         async with (
@@ -215,15 +208,14 @@ def test_prazo_exige_processo(esc: Escritorio):
 # ---------------------------------------------------------------- avulsos
 
 
-def test_avulso_vai_para_o_caso_com_o_arquivo(esc: Escritorio, guarda):
+def test_avulso_vai_para_o_caso_com_o_arquivo(esc: Escritorio):
     cliente, caso, _ = esc.caso_completo()
     r = chegou.guardar(
         esc.banco,
         esc.eva,
-        guarda,
         "João mandou o boleto",
         "João, WhatsApp",
-        documentos.Arquivo("boleto.txt", io.BytesIO(b"R$ 100")),
+        "https://drive.google.com/file/d/boleto",
     )
     doc = campos(esc, r["id"])["arquivo"]
     assert r["id"] in pendentes_de(esc, esc.eva) and r["id"] in pendentes_de(esc, esc.dora)
@@ -231,6 +223,7 @@ def test_avulso_vai_para_o_caso_com_o_arquivo(esc: Escritorio, guarda):
         chegou.triar(esc.banco, esc.eva, r["id"], "guardar")
     chegou.triar(esc.banco, esc.eva, r["id"], "guardar", {"caso": caso["id"]})
     c = campos(esc, doc)
+    assert c["link"].endswith("/boleto")
     assert (c["caso"], c["cliente"]) == (caso["id"], cliente["id"])
     assert c["situacao"] == "conferido"
     assert pendentes_de(esc, esc.eva) == []
@@ -238,9 +231,9 @@ def test_avulso_vai_para_o_caso_com_o_arquivo(esc: Escritorio, guarda):
         assert fio.raiz(con, esc.ana, doc)["id"] == r["id"]
 
 
-def test_avulso_vira_tarefa_e_guarda_o_fio(esc: Escritorio, guarda):
+def test_avulso_vira_tarefa_e_guarda_o_fio(esc: Escritorio):
     _, caso, _ = esc.caso_completo()
-    r = chegou.guardar(esc.banco, esc.eva, guarda, "Cliente quer saber do acordo")
+    r = chegou.guardar(esc.banco, esc.eva, "Cliente quer saber do acordo")
     t = chegou.triar(
         esc.banco, esc.eva, r["id"], "tarefa", {"o_que": "Responder", "caso": caso["id"]}
     )
@@ -250,9 +243,9 @@ def test_avulso_vira_tarefa_e_guarda_o_fio(esc: Escritorio, guarda):
     assert ficha["origem"]["texto"] == "Cliente quer saber do acordo"
 
 
-def test_ia_do_escritorio_so_sugere(esc: Escritorio, guarda):
+def test_ia_do_escritorio_so_sugere(esc: Escritorio):
     _, caso, _ = esc.caso_completo()
-    r = chegou.guardar(esc.banco, esc.eva, guarda, "Boleto do João")
+    r = chegou.guardar(esc.banco, esc.eva, "Boleto do João")
     with pytest.raises(NaoEncontrado):  # sem a triagem ligada, não vê o que chega
         chegou.triar(esc.banco, esc.robo, r["id"], "guardar", {}, "Chute.")
     ia = {"nome": esc.robo.nome, "papel": "ia", "triagem": True}
@@ -291,9 +284,10 @@ def test_tela_chegou(esc: Escritorio, web):
     html = web.get(link).text
     assert "Tudo tem destino" in html and "No que deu" in html and "Virou prazo" in html
 
-    r = web.post(link, data={"resumo": "", "de": "João"}, files={"arquivo": ("foto.txt", b"oi")})
-    assert r.status_code == 200 and "foto.txt" in web.get(link).text
-    assert web.post(link, data={"resumo": " "}).status_code == 422
+    foto = {"resumo": "Foto do acidente", "de": "João", "link": "https://drive.google.com/x/foto"}
+    r = web.post(link, json=foto)
+    assert r.status_code == 200 and foto["link"] in web.get(link).text
+    assert web.post(link, json={"resumo": " "}).status_code == 422
     # o link da agenda não abre o que chegou
     da_agenda = views.gerar(esc.banco, esc.dora, "agenda", {"pessoa": "eu"})["url"]
     assert web.get(da_agenda + "/chegou").status_code == 404

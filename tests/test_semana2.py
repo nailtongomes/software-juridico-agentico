@@ -1,7 +1,5 @@
 """Semana 2: contexto, linha do tempo, proveniência, agenda (R-96), links (R-98), documentos."""
 
-import io
-
 import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
@@ -238,62 +236,40 @@ def test_link_somente_leitura_nao_move(esc: Escritorio, app):
     assert r.status_code == 403
 
 
-def test_envio_de_documentos_pelo_cliente(esc: Escritorio, app, tmp_path):
+def test_cliente_manda_pela_pasta_do_escritorio(esc: Escritorio, app, tmp_path):
+    """O arquivo vai para o Drive; o Pauta anota o que chegou e chama quem confere (R-82, R-198)."""
     cliente, caso, _ = esc.caso_completo()
-    link = views.gerar(
-        esc.banco, esc.eva, "envio_documentos", {"caso": caso["id"], "pedido": "RG e CPF"}
-    )
-    pagina = app.get(link["caminho"])
-    assert (
-        pagina.status_code == 200 and "Revisional FIES" in pagina.text and "RG e CPF" in pagina.text
-    )
+    r = documentos.link_de_envio(esc.banco, esc.eva, caso["id"], "RG e CPF")
+    assert "pasta_envio" in r["alertas"][0]  # quem gerou sabe que falta a pasta, e o que fazer
+    t = app.get(r["caminho"]).text
+    assert "Revisional FIES" in t and "RG e CPF" in t and "WhatsApp" in t
 
-    r = app.post(
-        link["caminho"],
-        data={"nome": "João", "recado": "segue o RG"},
-        files=[
-            ("arquivos", ("RG frente.jpg", b"\xff\xd8 imagem", "image/jpeg")),
-            ("arquivos", ("comprovante.pdf", b"%PDF-1.4 conteudo", "application/pdf")),
-        ],
-    )
-    assert r.status_code == 200 and "Recebemos 2 arquivo(s)" in r.text
+    pasta = "https://drive.google.com/drive/folders/so-dele"
+    caderno.atualizar(esc.banco, esc.bruno, caso["id"], 1, {"pasta_envio": pasta})
+    assert pasta in app.get(r["caminho"]).text  # o link já mandado passa a mostrar a pasta
+    assert "alertas" not in documentos.link_de_envio(esc.banco, esc.eva, caso["id"])
 
-    achados = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
-    assert len(achados) == 2
-    doc = caderno.ler(esc.banco, esc.bruno, achados[0]["id"])
+    e = app.post(r["caminho"], data={"nome": "João", "o_que": "RG, frente e verso"})
+    assert e.status_code == 200 and "O escritório foi avisado" in e.text
+    [achado] = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
+    doc = caderno.ler(esc.banco, esc.bruno, achado["id"])
     assert doc["campos"]["situacao"] == "recebido" and doc["caso_id"] == caso["id"]
-    assert doc["campos"]["cliente"] == cliente["id"]
-    assert (tmp_path / "arquivos" / cliente["id"]).is_dir()
-    assert len(list((tmp_path / "arquivos" / cliente["id"]).iterdir())) == 2
+    assert doc["campos"]["cliente"] == cliente["id"] and doc["campos"]["link"] == pasta
+    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"pauta.db"}  # nada no servidor
 
     # a conferência vai para o responsável do caso (Bruno), não para quem gerou o link
     tarefas = caderno.buscar(esc.banco, esc.bruno, tipo="tarefa")["itens"]
     tarefa = caderno.ler(esc.banco, esc.bruno, tarefas[0]["id"])
     assert tarefa["campos"]["quem"] == esc.bruno.pessoa_id
-    assert "João" in tarefa["titulo"]
+    assert "João" in tarefa["titulo"] and pasta in tarefa["corpo_md"]
 
 
-def test_envio_recusa_extensao_e_excesso(esc: Escritorio, app):
+def test_envio_recusa_vazio_e_link_perigoso(esc: Escritorio, app):
     cliente, _, _ = esc.caso_completo()
     link = views.gerar(esc.banco, esc.eva, "envio_documentos", {"cliente": cliente["id"]})
-    r = app.post(
-        link["caminho"],
-        data={"nome": "João"},
-        files=[("arquivos", ("virus.exe", b"MZ", "application/octet-stream"))],
-    )
-    assert r.status_code == 422 and "não é aceito" in r.text
-
-
-def test_guarda_local_limita_tamanho_e_caminho(tmp_path, monkeypatch):
-    guarda = documentos.GuardaLocal(tmp_path)
-    monkeypatch.setattr(documentos, "MAX_ARQUIVO", 10)
-    with pytest.raises(Invalido):
-        guarda.guardar("cli_1", "grande.pdf", io.BytesIO(b"x" * 11))
-    assert not any((tmp_path / "cli_1").iterdir())
-    onde, tamanho, _ = guarda.guardar("cli_1", "../../etc/passwd.pdf", io.BytesIO(b"ok"))
-    assert ".." not in onde and tamanho == 2
-    with pytest.raises(NaoEncontrado):
-        guarda.abrir("../fora.txt")
+    for ruim in ({"o_que": " "}, {"o_que": "RG", "link": "javascript:alert(1)"}):
+        assert app.post(link["caminho"], data={"nome": "João", **ruim}).status_code == 422
+    assert not caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
 
 
 def test_envio_exige_cliente_ou_caso_visivel(esc: Escritorio):

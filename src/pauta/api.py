@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from pauta import caderno, conexao, markdown, pessoas
+from pauta import caderno, conexao, correio, markdown, pessoas
 from pauta.acesso import Ator
 
 
@@ -54,6 +54,13 @@ rotas = APIRouter(prefix="/v1")
 @rotas.get("/eu")
 def eu(banco: Banco, quem: Quem) -> dict[str, Any]:
     return conexao.onde_estamos(banco, quem)
+
+
+@rotas.get(
+    "/avisos", summary="O que pede atenção agora; `chave` não muda enquanto for o mesmo assunto"
+)
+def avisos(banco: Banco, quem: Quem) -> dict[str, Any]:
+    return correio.para_agente(banco, quem)
 
 
 @rotas.get("/equipe")

@@ -153,8 +153,8 @@ As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com o
 | Começo | `onde_estamos` (quem sou, minha caixa, o que mudou) |
 | Conhecimento | `buscar`, `ler`, `contexto_do_caso`, `registrar`, `atualizar`, `vincular`, `linha_do_tempo` |
 | Conexão | `marcar_visto`, `responder_pedido`, `passar`, `quem_sabe` (a caixa vem no `onde_estamos`; pedido e ausência entram por `registrar`) |
-| Trabalho | `pegar_trabalho`, `ler_arquivo`, `entregar`, `conferir`, `encerrar_prazo`, `agenda`, `triar`, `contar_prazo`, `importar`, `montar_escritorio`, `diario`, `roteiros` |
-| Visão | `painel`, `gerar_view` |
+| Trabalho | `pegar_trabalho`, `entregar`, `conferir`, `encerrar_prazo`, `agenda`, `triar`, `contar_prazo`, `montar_escritorio`, e as famílias de `importar`, `diario`, `roteiros` e `arrumar` (D-100) |
+| Visão e aviso | `painel`, `link_da_tela`, `link_para_cliente`, `avisos` |
 | Extensão | `protocolar` (só com um executor ligado) |
 | Evolução | `propor_extensao`, `ensaiar`, `ativar_para_mim`, `promover`, `reverter` ([extensibilidade](extensibilidade.md)) |
 

@@ -504,8 +504,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "caso": x["caso"],
                 "caso_id": x["caso_id"],
                 "processo": c.get("processo"),
-                "arquivo": c.get("arquivo"),
-                "link": c.get("link"),
+                "link": c.get("link") or _link_do(con, ator, c.get("arquivo")),
                 "sugestao": c.get("sugestao"),
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
@@ -515,6 +514,13 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
             }
         )
     return itens
+
+
+def _link_do(con: sqlite3.Connection, ator: Ator, doc_id: str | None) -> str | None:
+    if not doc_id or not avisos.enxerga(con, ator.pessoa_id, doc_id):
+        return None
+    x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (doc_id,)).fetchone()
+    return json.loads(x["campos_json"]).get("link")
 
 
 def _desde(d: date) -> str:
@@ -582,39 +588,20 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
 # ---------------------------------------------------------------- guardar algo que chegou
 
 
-def guardar(
-    banco: Path,
-    ator: Ator,
-    guarda: Any,
-    resumo: str,
-    de: str = "",
-    arquivo: Any = None,
-) -> dict[str, Any]:
-    """Texto colado, arquivo ou os dois. Entra na lista e espera destino."""
-    from pauta import documentos
-
-    resumo = resumo.strip()[:20_000]
-    if not resumo and not arquivo:
-        raise Invalido("Escreva o que chegou ou escolha um arquivo.")
+def guardar(banco: Path, ator: Ator, resumo: str, de: str = "", link: str = "") -> dict[str, Any]:
+    """Texto colado, link do arquivo ou os dois. Entra na lista e espera destino."""
+    resumo, link = resumo.strip()[:20_000], link.strip()
+    if not resumo:
+        raise Invalido("Escreva o que chegou." if link else "Escreva ou cole o que chegou.")
     exigir_escrita(ator, "chegada")
-    exigir_escrita(ator, "documento")
-    g = documentos.guardar_todos(guarda, "", [arquivo])[0] if arquivo else None
     with db.transacao(banco) as con:
-        campos: dict[str, Any] = {"resumo": resumo or g.nome}
+        campos: dict[str, Any] = {"resumo": resumo}
         if de.strip():
             campos["de"] = de.strip()[:200]
-        if g:
-            doc = caderno.registrar_em(
-                con,
-                ator,
-                "documento",
-                {
-                    "arquivo": g.nome,
-                    "guardado_em": g.onde,
-                    "tamanho": g.tamanho,
-                    "sha256": g.sha256,
-                },
-            )
+        if link:
+            exigir_escrita(ator, "documento")
+            nome = " ".join(resumo.split())[:120]
+            doc = caderno.registrar_em(con, ator, "documento", {"arquivo": nome, "link": link})
             campos["arquivo"] = doc["id"]
         r = caderno.registrar_em(con, ator, "chegada", campos)
     return {**r, "mensagem": "Guardado. Falta dizer para onde vai."}

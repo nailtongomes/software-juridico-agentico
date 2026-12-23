@@ -26,6 +26,8 @@ LLMS_TXT = """# Pauta
   guarde-o na sua configuração, no cabeçalho Authorization: Bearer, e não o escreva na conversa.
 - Sem código: um sócio gera outro convite.
 - API HTTP: {url}/v1 (documentação em {url}/docs)
+- Roda sozinho, de tempos em tempos? GET {url}/v1/avisos traz o que pede atenção agora; `chave` não
+  muda enquanto for o mesmo assunto: aja só no que é novo e avise a pessoa.
 
 ## Licença
 Software livre sob AGPL-3.0. Código-fonte: {codigo}

@@ -197,6 +197,19 @@
     {% for t in tarefas_depois %}{{ tarefa(t) }}{% endfor %}
   </details>
   {% endif %}
+  {% if pode %}
+  <details class="depois" id="avisos-email"><summary>Avisos por e-mail{% if email.ligado %}: {{ 'falta confirmar' if not email.confirmado else 'ligados' }}{% endif %}</summary>
+    <form class="item">
+      <p class="meta">Prazo vencendo chega no seu e-mail, mesmo sem abrir o Pauta.</p>
+      <label>Seu e-mail<input type="email" name="email" required maxlength="200" value="{{ email.email or '' }}" placeholder="voce@escritorio.adv.br"></label>
+      <label>O que avisar?<select name="quando">
+        <option value="urgente">Só o que é urgente</option>
+        <option value="tudo"{{ ' selected' if email.quando == 'tudo' }}>Tudo o que for novidade para mim</option></select></label>
+      <button class="botao forte" type="submit">{{ 'Salvar' if email.ligado else 'Quero receber' }}</button>
+      {% if email.ligado %}<button class="botao" type="button" data-parar>Parar de receber</button>{% endif %}
+    </form>
+  </details>
+  {% endif %}
   {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer dados de outro sistema</a>{% endif %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>

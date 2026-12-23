@@ -337,31 +337,29 @@ def pagina(banco: Path, ator: Ator, cliente_id: str) -> dict[str, Any]:
     with db.leitura(banco) as con:
         cliente = nota_visivel(con, ator, cliente_id)
         itens = anteriores(con, ator, cliente_id, NA_PAGINA)
+        pasta = documentos.onde_mandar(con, ator, {"cliente": cliente_id})
     # o que falta é o que diz a notícia mais nova: pedido antigo pode já ter sido atendido
     return {
         "nome": cliente["titulo"],
         "noticias": itens,
         "falta": itens[0]["falta"] if itens else "",
+        "pasta_envio": pasta,
     }
 
 
 def recado_do_cliente(
-    banco: Path,
-    guarda: documentos.Guarda,
-    ator: Ator,
-    cliente_id: str,
-    arquivos: list[documentos.Arquivo],
-    texto: str,
+    banco: Path, ator: Ator, cliente_id: str, texto: str, mandou: bool = False, link: str = ""
 ) -> str:
-    """O que o cliente manda pela página dele: arquivo, dúvida ou os dois. Vira tarefa."""
-    texto = texto.strip()[:2000]
+    """O que o cliente diz pela página dele. `mandou`: avisa que pôs documentos na pasta."""
+    texto, link = texto.strip()[:2000], link.strip()
     with db.leitura(banco) as con:
         nome = nota_visivel(con, ator, cliente_id)["titulo"]
-    if arquivos:
-        r = documentos.receber(banco, guarda, ator, {"cliente": cliente_id}, arquivos, nome, texto)
-        return r["mensagem"]
+    if mandou or link:
+        return documentos.receber(banco, ator, {"cliente": cliente_id}, nome, texto, link)[
+            "mensagem"
+        ]
     if not texto:
-        raise Invalido("Escreva a sua dúvida ou escolha um arquivo.")
+        raise Invalido("Escreva a sua dúvida ou o que você mandou.")
     with db.transacao(banco) as con:
         quem = documentos.quem_cuida(con, ator, cliente_id) or ator.pessoa_id
         curto = " ".join(texto.split())

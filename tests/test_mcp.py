@@ -28,7 +28,6 @@ FERRAMENTAS = {
     "triar",
     "contar_prazo",
     "pegar_trabalho",
-    "ler_arquivo",
     "entregar",
     "conferir",
     "encerrar_prazo",
@@ -41,7 +40,17 @@ FERRAMENTAS = {
     "linha_do_tempo",
     "agenda",
     "mover_compromisso",
-    "gerar_view",
+    "link_da_tela",
+    "link_para_cliente",
+    "avisos",
+    "diario_pelo_computador",
+    "buscar_publicacoes",
+    "processos_do_diario",
+    "vigiar_termo",
+    "salvar_roteiro",
+    "ajustar_importacao",
+    "propor_arrumacao",
+    "decidir",
     "tipos",
     "equipe",
     "buscar",
@@ -90,7 +99,9 @@ def texto(resultado) -> str:
 async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["bruno"]) as cliente:
         nomes = {f.name for f in await cliente.list_tools()}
-        assert nomes == FERRAMENTAS - set(SO_DE)  # sem executor ligado, `protocolar` não existe
+        de_outros = {f for f, papeis in SO_DE.items() if "advogado" not in papeis}
+        # sem executor ligado e sem scripts liberados, as duas nem aparecem
+        assert nomes == FERRAMENTAS - de_outros - {"protocolar", "scripts"}
         # some da lista, e o serviço recusa mesmo assim
         with pytest.raises(ToolError, match="sócio"):
             await cliente.call_tool("montar_escritorio")
@@ -108,7 +119,7 @@ async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
         assert "/equipe/" in r and "pauta_" not in r  # o acesso não passa pela conversa
         r = await ana.call_tool(
             "importar",
-            {"acao": "trazer", "sistema": "print", "tabela": "Nome;CPF\nJoão da Silva;\n"},
+            {"sistema": "print", "tabela": "Nome;CPF\nJoão da Silva;\n"},
         )
         assert "confira" in texto(r)
 
@@ -150,7 +161,7 @@ async def test_conversa_do_advogado_e_da_socia(esc: Escritorio, url: str):
         assert caso["id"] in achado
         ficha = texto(await ana.call_tool("ler", {"id": caso["id"]}))
         assert "Revisional FIES" in ficha and "versao=1" in ficha
-        assert "Bruno Costa via ia: registrou" in ficha
+        assert re.search(r"Bruno Costa via ia · conexão pauta_[\w-]+: registrou", ficha)
 
 
 async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
@@ -204,9 +215,9 @@ async def test_resultado_estruturado_do_registro(esc: Escritorio, url: str):
 async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
     _, caso, _ = esc.caso_completo()
     async with Client(url, auth=esc.tokens["ana"]) as ana:
-        view = await ana.call_tool("gerar_view", {"modelo": "agenda", "pessoa": "escritorio"})
+        view = await ana.call_tool("link_da_tela", {"tela": "agenda", "de": "escritorio"})
         assert "/v/" in view.structured_content["url"]
-        envio = await ana.call_tool("gerar_view", {"modelo": "envio_documentos", "id": caso["id"]})
+        envio = await ana.call_tool("link_para_cliente", {"id": caso["id"]})
         assert "/enviar/" in envio.structured_content["url"]
         resumo = texto(
             await ana.call_tool("contexto_do_caso", {"id": caso["id"], "para": "cliente"})
@@ -245,6 +256,7 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "id",
             "nome",
             "link",
+            "texto",
             "cliente",
             "pasta",
             "parecida_com",
@@ -293,6 +305,6 @@ async def test_noticia_ao_cliente_pela_ia(esc: Escritorio, url: str):
         assert "A perícia foi marcada." in texto(await bruno.call_tool("onde_estamos"))
         r = await chamar("conferir", id=n["id"], certo=True)
         assert "/cliente/" in r["link"] and r["link"] in r["recado"]
-        outro = await chamar("gerar_view", modelo="cliente", id="João da Silva")
+        outro = await chamar("link_para_cliente", para="noticias", id="João da Silva")
         assert "/cliente/" in outro["link"]
         assert "falta mandar" in texto(await bruno.call_tool("onde_estamos"))

@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, chegou, conexao, db, documentos, minuta, pessoas, trabalho
+from pauta import caderno, chegou, conexao, db, pessoas, trabalho
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -20,22 +20,6 @@ EQUIPE = [
     ("caio", "Caio Nunes", "estagiario", "caio@demo.adv.br", None),
 ]
 
-
-CONTRATO = """# CONTRATO DE FINANCIAMENTO ESTUDANTIL
-
-**Cláusula 5ª.** Sobre o saldo devedor incidem juros de 6,5% ao ano, capitalizados mensalmente.
-
-**Cláusula 9ª.** A amortização começa 18 meses depois da conclusão do curso."""
-
-CONTESTACAO = """# CONTESTAÇÃO
-
-## 1. Das horas extras
-
-A reclamante sempre cumpriu jornada de oito horas, com uma hora de intervalo.
-
-## 2. Dos cartões de ponto
-
-A reclamada junta os cartões de 2021 a 2025, exceto os de 2023, extraviados."""
 
 QUESITOS = """# QUESITOS DO AUTOR
 
@@ -82,6 +66,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "nome": "João Batista Silva",
             "telefone": "(84) 99999-0001",
+            "pasta_envio": "https://drive.exemplo.com/envio-joao-batista",
             "noticias": "mensal",
             "responsavel": bruno.pessoa_id,
         },
@@ -414,21 +399,16 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         reg(quem, "compromisso", campos)
 
     # ---- trabalho: arquivos do caso, uma data já conferida e uma minuta feita pelo estagiário
-    guarda = documentos.GuardaLocal(banco.parent / "arquivos")
-    for quem, cliente, caso, nome, texto in (
-        (eva, joao, fies, "Contrato FIES.docx", CONTRATO),
-        (carla, maria, trab, "Contestação da empresa.docx", CONTESTACAO),
+    for quem, cliente, caso, nome, onde in (
+        (eva, joao, fies, "Contrato FIES.pdf", "joao/contrato-fies.pdf"),
+        (carla, maria, trab, "Contestação da empresa.pdf", "maria/contestacao.pdf"),
     ):
-        arquivo = documentos.Arquivo(nome, minuta.montar(texto))
-        g = documentos.guardar_todos(guarda, cliente["id"], [arquivo])[0]
-        with db.transacao(banco) as con:
-            caderno.registrar_em(
-                con,
-                quem,
-                "documento",
-                {"arquivo": g.nome, "guardado_em": g.onde, "cliente": cliente["id"]}
-                | {"caso": caso["id"], "tamanho": g.tamanho, "sha256": g.sha256},
-            )
+        link = f"https://drive.exemplo.com/{onde}"
+        reg(
+            quem,
+            "documento",
+            {"arquivo": nome, "link": link, "cliente": cliente["id"], "caso": caso["id"]},
+        )
     trabalho.conferir(banco, carla, replica["id"], True)
     quesitos = reg(
         bruno,
@@ -448,7 +428,6 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     trabalho.entregar(
         banco,
         gente["caio"],
-        guarda,
         quesitos["id"],
         texto=QUESITOS,
         nome="Quesitos da perícia",

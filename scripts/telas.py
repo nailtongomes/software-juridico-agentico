@@ -36,8 +36,8 @@ from pauta import (  # noqa: E402
     coleta,
     contexto,
     copia,
+    correio,
     demonstracao,
-    documentos,
     escritorio,
     markdown,
     protocolos,
@@ -133,7 +133,7 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="pauta-telas-"))
     cfg = Config(
         banco=tmp / "pauta.db",
-        arquivos=tmp / "arquivos",
+        email_servidor="smtp.exemplo.com",
         escritorio="Lima & Costa Advogados",
         url_publica="https://pauta.escritorio.example",
     )
@@ -284,12 +284,12 @@ def main() -> int:
             p.get_by_role("button", name="Anotar onde está").click()
         p.get_by_role("link", name="Abrir a minuta").wait_for()
         foto(p, "17-prazo", "O prazo: a minuta e a pasta do caso, no Drive do escritório", True)
-        recibo = tmp / "Recibo de protocolo.txt"
-        recibo.write_text("Processo 0000456-78.2026.5.21.0003. Protocolado.", encoding="utf-8")
-        p.locator("input[type=file]").first.set_input_files(str(recibo))
+        p.locator("form:has([name=comprovante]) [name=link]").fill(
+            "https://example.com/drive/recibo"
+        )
         foto(p, "18-comprovante", "Só o comprovante encerra o prazo")
         with p.expect_navigation():
-            p.get_by_role("button", name="Enviar comprovante e encerrar").click()
+            p.get_by_role("button", name="Encerrar com este comprovante").click()
         p.get_by_text("Cumprido.").wait_for()
         if caderno.ler(cfg.banco, bruno, prazo)["campos"]["situacao"] != "cumprido":
             raise SystemExit("o comprovante não encerrou o prazo")
@@ -326,20 +326,13 @@ def main() -> int:
 
         ctx, p = nova_pagina()
         p.goto(base + link_envio)
-        foto(
-            p, "06-envio-documentos", "Cliente: link para subir documentos direto para a pasta dele"
-        )
+        foto(p, "06-envio-documentos", "Cliente: abre a pasta que o escritório indicou no Drive")
         p.fill("#nome", "João Batista")
-        amostras = tmp / "amostras"
-        amostras.mkdir()
-        (amostras / "contrato-fies.pdf").write_bytes(b"%PDF-1.4 demo")
-        (amostras / "boleto-janeiro.jpg").write_bytes(b"\xff\xd8\xff demo")
-        p.set_input_files("#arquivos", [str(x) for x in sorted(amostras.iterdir())])
-        p.fill("#recado", "Segue o contrato e o boleto de janeiro.")
-        foto(p, "07-envio-preenchido", "Fotos e PDFs escolhidos no celular")
+        p.fill("#o_que", "O contrato e o boleto de janeiro.")
+        foto(p, "07-envio-preenchido", "Depois de mandar, o cliente avisa o que mandou")
         p.locator("#enviar").click()
         p.wait_for_selector(".ok")
-        foto(p, "08-envio-recebido", "Recebido: vira documento + tarefa de conferência (R-82)")
+        foto(p, "08-envio-recebido", "O escritório foi avisado: vira tarefa de conferência (R-82)")
         ctx.close()
 
         # importação: a sócia envia a planilha, resolve o que falta e grava
@@ -436,7 +429,6 @@ def main() -> int:
         trabalho.entregar(
             cfg.banco,
             analista,
-            documentos.GuardaLocal(cfg.pasta_arquivos),
             tarefa,
             texto=ANALISE,
             recado="Cabe apelação. A mensagem ao cliente está no fim, para você ajustar e enviar.",
@@ -447,7 +439,7 @@ def main() -> int:
                 base + "/estatico",
                 "Quando sair sentença desfavorável, quero a análise do recurso e uma mensagem "
                 "pronta para o cliente.",
-                'roteiros(acao="salvar", …)',
+                "salvar_roteiro(…)",
                 ensaio,
                 "Roteiro: primeiro o ensaio, depois o ok",
             ),
@@ -476,7 +468,6 @@ def main() -> int:
         protocolos.ligar(cfg.banco, ana, "Robô do Tribunal")
         with db.transacao(cfg.banco) as con:
             con.execute("UPDATE pessoa SET oab = 'RN 1234' WHERE id = ?", (dono.pessoa_id,))
-        guarda = documentos.GuardaLocal(cfg.pasta_arquivos)
         prazo = next(
             x
             for x in caderno.buscar(cfg.banco, dono, tipo="prazo")["itens"]
@@ -484,8 +475,8 @@ def main() -> int:
             and caderno.ler(cfg.banco, dono, x["id"])["campos"]["situacao"]
             not in ("cumprido", "dispensado", "perdido")
         )["id"]
-        final = documentos.Arquivo("peca-final.pdf", io.BytesIO(b"%PDF-1.4 demo"))
-        entregue = trabalho.entregar(cfg.banco, dono, guarda, prazo, arquivo=final)
+        final = {"link": "https://example.com/drive/peca-final", "nome": "peca-final.pdf"}
+        entregue = trabalho.entregar(cfg.banco, dono, prazo, **final)
         with db.leitura(cfg.banco) as con:
             c = json.loads(
                 con.execute(
@@ -495,7 +486,7 @@ def main() -> int:
         if c.get("revisor"):
             revisor = next(g for g in gente.values() if g.pessoa_id == c["revisor"])
             trabalho.conferir(cfg.banco, revisor, entregue["id"], True)
-        copia.fazer(cfg.banco, cfg.pasta_arquivos, tmp / "copias")
+        copia.fazer(cfg.banco, tmp / "copias")
         ctx, p = nova_pagina()
         vitrine_html = web.renderizar_inicio(vitrine.NOME, vitrine.equipe())
         p.route("**/vitrine", lambda r: r.fulfill(body=vitrine_html, content_type="text/html"))
@@ -608,6 +599,23 @@ def main() -> int:
         p.get_by_text("Recebido. O escritório foi avisado.").wait_for()
         ctx.close()
 
+        # avisos por e-mail: cada pessoa liga o seu e confirma pelo link que chega
+        cartas: list[str] = []
+        correio.por_smtp = lambda cfg, para, assunto, texto: cartas.append(texto) or ""
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa)
+        p.locator("#avisos-email summary").click()
+        p.locator("#avisos-email").scroll_into_view_if_needed()
+        p.fill("#avisos-email [name=email]", "bruno@limacosta.example")
+        foto(p, "47-avisos-por-email", "Cada um liga os próprios avisos: prazo vencendo no e-mail")
+        p.locator("#avisos-email [type=submit]").click()
+        p.get_by_text("Abra e toque em confirmar").wait_for()
+        p.goto(base + re.search(r"/avisos/\S+", cartas[0]).group())
+        foto(p, "48-confirmar-email", "Nada sai antes de a pessoa confirmar o endereço")
+        p.get_by_role("button", name="Sim, receber aqui").click()
+        p.get_by_text("Pronto. Os avisos vão para").wait_for()
+        ctx.close()
+
         # contratos de honorários: assinar, reajustar e ligar o que falta; modelos no Drive
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
@@ -696,7 +704,7 @@ def main() -> int:
             pagina_conversa(
                 base + "/estatico",
                 "Me ajuda a montar o escritório",
-                'diario(acao="processos")',
+                "processos_do_diario()",
                 markdown.processos_achados(partes),
                 "Duas respostas resolvem 22 processos",
             ),
@@ -787,10 +795,10 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    from pauta import importacao
+    from pauta import importacao, planilha
 
-    planilha = documentos.Arquivo("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
-    trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", planilha)
+    exportada = planilha.Planilha("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
+    trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", exportada)
     (site / "demo" / "importar.html").write_text(
         web.renderizar_importacao(
             demo_db,
@@ -804,7 +812,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    copia.fazer(demo_db, demo_db.parent / "arquivos", demo_db.parent / "copias")
+    copia.fazer(demo_db, demo_db.parent / "copias")
     (site / "demo" / "painel.html").write_text(
         web.renderizar_painel(
             demo_db,
@@ -923,6 +931,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             {
                 "titulo": d["casos"]["fies"]["titulo"],
                 "pedido": "Precisamos do contrato do FIES e dos boletos de 2025.",
+                "pasta": "#",
             },
             "Eva Rocha",
             cfg.escritorio,

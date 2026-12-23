@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}{{ t.titulo }} · {{ escritorio }}{% endblock %}
 {% macro baixar(a) %}
-{% if a.link and not a.tem_arquivo %}<a class="botao menor" href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Abrir</a>
-{% elif a.tem_arquivo %}<a class="botao menor" href="{{ base_arquivo }}/{{ a.id }}" download>Baixar</a>{% endif %}
+{% if a.link %}<a class="botao menor" href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Abrir</a>
+{% elif a.word %}<a class="botao menor" href="{{ base_arquivo }}/{{ a.id }}" download>Baixar em Word</a>{% endif %}
 {% endmacro %}
 {% macro externo(url, rotulo) %}<a class="botao" href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ rotulo }}</a>{% endmacro %}
 {% macro por_link(rotulo, comprovante, rascunho, valor) %}
@@ -10,14 +10,7 @@
   {% if comprovante %}<input type="hidden" name="comprovante" value="1">{% endif %}
   {% if rascunho %}<input type="hidden" name="rascunho" value="1">{% endif %}
   <label>Link do arquivo<input type="url" name="link" required pattern="https?://.+" placeholder="https://…" value="{{ valor or '' }}"></label>
-  <button class="botao{{ '' if comprovante else ' forte' }}" type="submit">{{ rotulo }}</button>
-</form>
-{% endmacro %}
-{% macro envio(comprovante, rotulo) %}
-<form data-envio>
-  {% if comprovante %}<input type="hidden" name="comprovante" value="1">{% endif %}
-  <label class="soltar"><span>Toque para escolher o arquivo</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
-  <button class="botao forte" type="submit" hidden>{{ rotulo }}</button>
+  <button class="botao forte" type="submit">{{ rotulo }}</button>
 </form>
 {% endmacro %}
 {% block corpo %}
@@ -63,8 +56,12 @@
   <section class="item">
     <h3>Já protocolou?</h3>
     <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra a tarefa.' }}</p>
-    {{ envio(true, 'Enviar comprovante e encerrar') }}
-    <details><summary>O comprovante está no Drive</summary>{{ por_link('Usar este link e encerrar', true, false, '') }}</details>
+    <ol class="passos">
+      <li>Salve o comprovante na pasta do caso.{% if t.pasta %} {{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</li>
+      <li>{% if t.processo %}Confira se ele é do processo <b class="junto">{{ t.processo }}</b>.{% else %}Confira se ele é deste caso.{% endif %}</li>
+      <li>Copie o link do arquivo e cole aqui.</li>
+    </ol>
+    {{ por_link('Encerrar com este comprovante', true, false, '') }}
   </section>
   <section class="item">
     {% if t.minuta %}
@@ -76,7 +73,6 @@
     <p class="meta">Cole o link do Drive ou OneDrive. A equipe passa a ver onde ela está.</p>
     {{ por_link('Anotar onde está', false, true, '') }}
     {% endif %}
-    <details><summary>Não uso Drive: enviar o arquivo pronto</summary>{{ envio(false, 'Enviar arquivo') }}</details>
   </section>
   {% endif %}
 
@@ -88,7 +84,7 @@
       <b>{{ e.titulo }}</b>
       {% if e.situacao == 'conferido' %}<small>Conferido</small>{% elif e.situacao == 'recusado' %}<span class="quando atrasado">Devolvido: {{ e.motivo }}</span>{% endif %}
       {{ baixar(e) }}
-      {% if pode and e.meu and e.papel == 'comprovante' and e.situacao == 'recebido' %}<button class="botao menor" data-engano="{{ e.id }}">Enviei o arquivo errado</button>{% endif %}
+      {% if pode and e.meu and e.papel == 'comprovante' and e.situacao == 'recebido' %}<button class="botao menor" data-engano="{{ e.id }}">Colei o link errado</button>{% endif %}
     </li>
     {% endfor %}
   </ul>
