@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import re2
 
-from pauta import caderno, chegou, contagem, db, diario_leitor, pessoas
+from pauta import achados, caderno, chegou, contagem, db, diario_leitor, pessoas
 from pauta.acesso import Ator
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.leitura import isolado
@@ -417,12 +417,30 @@ def _guardar_uma(
                 con, ator, campos, diario_leitor.numero_do_item(item)
             )["id"]
             con.execute(anotar, (codigo, nota, motivo, agora()))
+            _anotar_processo(con, item)
         r["novas"] += 1
     except Conflito:  # alguém já lançou à mão
         with db.transacao(banco) as con:
             con.execute(anotar, (codigo, None, motivo, agora()))
         r["repetidas"] += 1
     return True
+
+
+_SEGREDO = re.compile(r"(?i)segredo\s+de\s+justi[çc]a")
+
+
+def processo_do_item(item: dict[str, Any], equipe: set[str]) -> dict[str, Any]:
+    segredo = bool(_SEGREDO.search(diario_leitor.limpar(item.get("texto"))))
+    dia = date.fromisoformat(str(item["data_disponibilizacao"])[:10]).isoformat()
+    return {**achados.ler_processo(item, equipe, segredo), "dia": dia}
+
+
+def _anotar_processo(con: sqlite3.Connection, item: dict[str, Any]) -> None:
+    """A publicação de hoje também ajuda a montar a carteira, se é de um advogado nosso (R-188)."""
+    equipe = {p["oab"] for p in pessoas.listar(con) if p["oab"]}
+    nossas = [o for o in diario_leitor.oabs_do_item(item) if o in equipe]
+    if nossas:
+        achados.anotar(con, {**processo_do_item(item, equipe), "oab": nossas[0]})
 
 
 def _teor(item: dict[str, Any]) -> str:

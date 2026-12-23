@@ -34,6 +34,7 @@ from pauta import (
     diario,
     documentos,
     escritorio,
+    guia,
     importacao,
     markdown,
     noticias,
@@ -56,7 +57,8 @@ Você está no Pauta, o caderno compartilhado do escritório de advocacia: clien
 processos, prazos, agenda, tarefas, pedidos entre colegas e conhecimento.
 
 Como trabalhar:
-1. Comece com `onde_estamos`: é a caixa de entrada da pessoa.
+1. Comece com `onde_estamos`: é a caixa de entrada da pessoa. Se vier um "Passo de agora", \
+conduza só ele.
 2. `buscar` antes de `registrar`, para não duplicar. `tipos` mostra os campos.
 3. Pessoa, cliente, caso e processo: vale o nome (ou número), não só o id.
 4. Para `atualizar`, leia antes com `ler` e passe a `versao`.
@@ -199,6 +201,12 @@ class ListaEnxuta(Middleware):
         return quem.papel, fora
 
     async def on_call_tool(self, context, call_next):
+        try:
+            await anyio.to_thread.run_sync(
+                guia.exigir_fase, self.banco, self.ator(), context.message.name
+            )
+        except ErroPauta as erro:
+            raise ToolError(erro.como_texto()) from None
         try:
             return await call_next(context)
         except ValidationError as erro:
@@ -478,7 +486,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             Field(description="nome, papel, email, oab; ia: responsavel, faz"),
         ] = None,
         confirmar: bool = False,
-        pular: Annotated[str | None, Field(description="etapa")] = None,
+        pular: Annotated[str | None, Field(description="passo")] = None,
     ) -> str:
         """Monta o escritório com o sócio. Sem nada: o que falta e como conduzir."""
         if pular:
@@ -569,7 +577,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     ) -> str:
         """Traz dados de outro sistema. `ver` explica."""
         if acao == "trazer" and not tabela and sistema.strip().upper() == "DJEN":
-            return markdown.importacao(await rodar(captura.trazer_processos))
+            return markdown.importacao(await rodar(captura.trazer_processos, ajustes))
         if acao == "trazer":
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
         if not id:

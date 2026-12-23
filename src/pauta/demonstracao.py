@@ -314,6 +314,10 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
 
+    for pessoa in gente.values():
+        for nome in ("Gmail", "Google Agenda", "Google Drive"):
+            reg(pessoa, "ferramenta", {"nome": nome})
+
     # ---- contratos de honorários e modelos: o arquivo fica no Drive, aqui só o link
     drive = "https://example.com/drive/"
     for titulo, categoria in (

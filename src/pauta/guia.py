@@ -1,0 +1,149 @@
+"""O norte da IA: um passo de cada vez, do primeiro acesso ao escritório andando (R-185 a R-187).
+
+O passo sai do que já existe no Pauta, na hora da leitura: não há questionário para manter nem
+estado para ficar errado. O texto de cada passo é lido pela IA, e diz como conduzir a conversa.
+"""
+
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from pauta import db, escritorio, glossario
+from pauta.acesso import Ator
+from pauta.erros import Conflito
+
+NENHUMA = "nenhuma"
+
+COMO = {
+    "ferramentas": """\
+Pergunte, numa frase só, o que a pessoa já usa: e-mail, agenda, Drive ou OneDrive, sistema \
+jurídico, planilha, WhatsApp. Grave cada uma com `registrar` tipo \
+ferramenta (`nome`). Não usa ou não quer dizer: uma só, com nome "nenhuma".
+Depois veja o que você mesma acessa nesta conversa e ofereça o próximo passo: "já consigo ver \
+seu e-mail e seu Drive; quer que eu procure lá clientes, contratos e audiências?". Só com o ok, \
+um lugar por vez, últimos 90 dias, e mostre a lista antes de gravar. O que ela usa e você não \
+acessa: diga que dá para ligar nas configurações do seu aplicativo, sem insistir. Nunca peça \
+senha.""",
+    "publicacoes": """\
+É o jeito mais rápido de montar a base: o diário mostra os processos, e quase sempre os clientes.
+1. Pergunte a OAB (estado e número) e grave: `montar_escritorio` com equipe [{nome, oab}] e \
+confirmar=true.
+2. `diario` acao="local" lê os últimos 45 dias, onde ainda pode haver prazo aberto.
+3. Ofereça ir mais longe: acao="historico" põe 5 anos na fila; leia de novo com "local".
+Vieram muitas? Não despeje a lista. Diga quantas são de cada tipo e comece pelas que têm prazo no \
+texto. As de "só andamento" podem ir juntas, com o ok da pessoa, para ciência.
+Depois, pergunte o que mais vigiar (nome de cliente, empresa do grupo): acao="vigiar".""",
+    "carteira": """\
+Traga clientes, processos e prazos que já existem. Comece pelo que der menos trabalho à pessoa:
+- O diário já foi lido: `diario` acao="processos" mostra o que achou e poucas perguntas de "é seu \
+cliente ou é a parte contrária?". Leve as respostas em `importar`.
+- Você acessa o e-mail, a agenda ou o Drive dela: ofereça procurar lá o que falta (contratos, \
+pastas de clientes, audiências marcadas).
+- Outro sistema ou planilha (Excel, CSV, página salva .html): `importar` dá o link de envio.
+- Print, foto ou página na conversa: transcreva em CSV, uma linha por item, só o que está escrito, \
+e envie em `importar` com acao="trazer". Dígito ilegível fica em branco: nunca complete número, \
+data ou nome.
+- Nada disso: `registrar` os casos mais urgentes primeiro.""",
+    "modelos": """\
+O arquivo fica onde já está, no Drive ou OneDrive: aqui entra só o link. Se você tem acesso, \
+procure e mostre o que achou antes de gravar; se não tem, peça os links.
+- Modelos que a casa usa: contrato de honorários, procuração, petição inicial (um por área). \
+`registrar` tipo conhecimento, categoria modelo. A pasta deles: categoria pasta.
+- Contratos de honorários dos clientes: `registrar` tipo contrato, com `casos` ou `abrange`.
+- Pasta de cada cliente ou caso: `atualizar` o campo `pasta`.
+- Confira se a equipe consegue abrir. Se não, peça à pessoa que compartilhe: não mude você.""",
+    "termos": """\
+Pergunte como chamam as coisas ("pasta", "push", "fatal"…) e o que não pode faltar no dia a dia. \
+Guarde o que for próprio da casa com `registrar` tipo termo. O comum você já sabe:
+{glossario}""",
+    "equipe": """\
+Pergunte com quem ela divide o trabalho, o que cada um faz e quem controla os prazos; você \
+escolhe o papel ({papeis}). Sugira chamar 2 ou 3 pessoas primeiro, depois de uma semana de uso \
+só dela. Envie tudo em `equipe`, mostre como fica e, com o ok, repita com confirmar=true. \
+Entregue o link da equipe: é lá que ela envia o convite de cada um. Trabalha sozinha, ou ainda \
+não é hora: `pular`.""",
+}
+
+ROTINA = """\
+Quando os passos acabarem, combine a rotina: às 8h cada um pergunta à própria IA o que tem para \
+hoje; às 18h fecha o dia, em um minuto. Travou, quem controla o caso vê na hora; sem solução, o \
+sócio vê no dia útil seguinte. Uma pessoa, em geral a controladoria, cuida para isso acontecer. \
+Se você consegue agendar conversas, ofereça deixar as duas marcadas."""
+
+# o que só faz sentido quando já existe cliente, caso ou publicação
+SO_COM_TRABALHO = {
+    "triar",
+    "pegar_trabalho",
+    "ler_arquivo",
+    "entregar",
+    "conferir",
+    "encerrar_prazo",
+    "protocolar",
+    "passar",
+    "contexto_do_caso",
+    "responder_pedido",
+    "mover_compromisso",
+    "vincular",
+    "quem_sabe",
+    "arrumar",
+    "painel",
+}
+_DA_CASA = ("conhecimento", "ferramenta", "termo", "feriado", "ausencia")
+
+
+def como(passo: str) -> str:
+    texto = COMO[passo]
+    if passo == "termos":
+        return texto.replace("{glossario}", "\n".join(f"- {a} → {b}" for a, b in glossario.COMUNS))
+    return texto.replace("{papeis}", ", ".join(escritorio.PAPEIS))
+
+
+def passo(
+    con: sqlite3.Connection, ator: Ator, etapas: list[dict[str, Any]] | None = None
+) -> dict[str, Any] | None:
+    """O próximo passo desta pessoa, ou nada. O sócio monta o escritório; os outros, a si mesmos."""
+    if ator.papel == "agente" or ator.escopo != "total":
+        return None
+    if ator.papel != "socio":
+        if escritorio.usa(con, ator):
+            return None
+        titulo = "O que você já usa"
+        return {"id": "ferramentas", "titulo": titulo, "detalhe": "", "n": 1, "de": 1}
+    etapas = etapas or escritorio.etapas(con, ator)
+    for n, e in enumerate(etapas, 1):
+        if not e["pronta"] and not e["pulada"]:
+            titulo = e["titulo"].split(":")[0]
+            return {k: e[k] for k in ("id", "detalhe")} | {
+                "titulo": titulo,
+                "n": n,
+                "de": len(etapas),
+            }
+    return None
+
+
+def vazio(con: sqlite3.Connection) -> bool:
+    """Ainda não entrou nenhum cliente, caso, publicação ou tarefa."""
+    return not con.execute(
+        "SELECT 1 FROM nota WHERE arquivada = 0 AND tipo NOT IN (SELECT value FROM json_each(?)) "
+        "LIMIT 1",
+        (json.dumps(_DA_CASA),),
+    ).fetchone()
+
+
+def exigir_fase(banco: Path, ator: Ator, ferramenta: str) -> None:
+    """Escritório vazio: ferramenta que não teria sobre o que agir devolve o passo de agora."""
+    if ferramenta not in SO_COM_TRABALHO:
+        return
+    with db.leitura(banco) as con:
+        if not vazio(con):
+            return
+        agora = passo(con, ator)
+    fazer = "`onde_estamos` diz como conduzir."
+    if agora:
+        fazer = f"o passo de agora é “{agora['titulo']}”; {fazer}"
+    raise Conflito(
+        "O escritório ainda está vazio: não há cliente, caso nem publicação para isto.",
+        fazer[0].upper() + fazer[1:],
+        regra="R-187",
+    )

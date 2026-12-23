@@ -18,9 +18,18 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, contagem, db, diario, diario_leitor, documentos, importacao, pessoas
+from pauta import (
+    achados,
+    caderno,
+    contagem,
+    db,
+    diario,
+    diario_leitor,
+    documentos,
+    importacao,
+    pessoas,
+)
 from pauta.acesso import Ator
-from pauta.diario_leitor import limpar, numero_do_item, oabs_do_item
 from pauta.erros import Invalido
 from pauta.relogio import agora, hoje
 
@@ -255,9 +264,6 @@ def falhou(banco: Path, ator: Ator, motivo: str, tribunais: str = "") -> dict[st
     return {"anotado": len(chaves)}
 
 
-_SEGREDO = re.compile(r"(?i)segredo\s+de\s+justi[çc]a")
-
-
 def _guardar_historico(banco: Path, oab: str, de: str, itens: list[Any]) -> dict[str, Any]:
     """Publicação antiga não vira pendência: serve para descobrir os processos (R-132)."""
     novas = estranhas = 0
@@ -265,7 +271,7 @@ def _guardar_historico(banco: Path, oab: str, de: str, itens: list[Any]) -> dict
         equipe = set(diario.alvos(con)["oabs"])
         for item in itens:
             try:
-                codigo, p = str(item["id"]), {**_processo(item, equipe), "oab": oab}
+                codigo, p = str(item["id"]), {**diario.processo_do_item(item, equipe), "oab": oab}
             except (KeyError, ValueError, TypeError, AttributeError):
                 estranhas += 1
                 continue
@@ -276,18 +282,7 @@ def _guardar_historico(banco: Path, oab: str, de: str, itens: list[Any]) -> dict
             if not inserida:
                 continue
             novas += 1
-            if p["numero"]:
-                con.execute(
-                    "INSERT INTO processo_achado VALUES (:numero, :tribunal, :orgao, :classe, "
-                    ":partes, :cliente, :oab, :sigiloso, :dia, :dia, 1) ON CONFLICT (numero) "
-                    "DO UPDATE SET orgao = CASE WHEN :dia > ultima THEN :orgao ELSE orgao END, "
-                    "oab = CASE WHEN :dia > ultima THEN :oab ELSE oab END, "
-                    "partes = CASE WHEN length(:partes) > length(partes) THEN :partes "
-                    "ELSE partes END, cliente = coalesce(cliente, :cliente), "
-                    "sigiloso = max(sigiloso, :sigiloso), primeira = min(primeira, :dia), "
-                    "ultima = max(ultima, :dia), publicacoes = publicacoes + 1",
-                    p,
-                )
+            achados.anotar(con, p)
         con.execute(
             "UPDATE diario_historico SET lida_em = ?, achadas = coalesce(achadas, 0) + ?, "
             "estranhas = ? WHERE oab = ? AND de = ?",
@@ -296,70 +291,70 @@ def _guardar_historico(banco: Path, oab: str, de: str, itens: list[Any]) -> dict
     return {"novas": novas, "repetidas": len(itens) - novas - estranhas, "falhas": []}
 
 
-def _processo(item: dict[str, Any], equipe: set[str]) -> dict[str, Any]:
-    dia = date.fromisoformat(str(item["data_disponibilizacao"])[:10]).isoformat()
-    digitos = numero_do_item(item)
-    numero = str(item.get("numeroprocessocommascara") or "").strip()
-    if len(digitos) == 20:
-        d = digitos
-        numero = f"{d[:7]}-{d[7:9]}.{d[9:13]}.{d[13]}.{d[14:16]}.{d[16:]}"
-    partes = {
-        str(x.get("nome") or "").strip(): str(x.get("polo") or "").strip()
-        for x in item.get("destinatarios") or []
-    }
-    partes.pop("", None)
-    advogados = set(oabs_do_item(item))
-    # um só destinatário e só advogados nossos: a parte é o cliente. Fora disso, quem diz é a pessoa
-    certo = len(partes) == 1 and advogados and advogados <= equipe
-    return {
-        "numero": numero,
-        "tribunal": str(item.get("siglaTribunal") or "").strip(),
-        "orgao": str(item.get("nomeOrgao") or "").strip(),
-        "classe": str(item.get("nomeClasse") or "").strip(),
-        "partes": "; ".join(f"{n} ({p})" if p else n for n, p in list(partes.items())[:10]),
-        "cliente": next(iter(partes)) if certo else None,
-        "sigiloso": int(bool(_SEGREDO.search(limpar(item.get("texto"))))),
-        "dia": dia,
-    }
-
-
 # ---------------------------------------------------------------- processos achados
 
 
+def _corte() -> str:
+    return (hoje() - timedelta(days=ATIVO_HA_DIAS)).isoformat()
+
+
+def _de_fora(con: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Os achados ativos que ainda não estão na carteira."""
+    ja = {
+        re.sub(r"\D", "", x["numero"] or "")
+        for x in con.execute(
+            "SELECT json_extract(campos_json, '$.numero') AS numero FROM nota "
+            "WHERE tipo = 'processo' AND arquivada = 0"
+        )
+    }
+    linhas = achados.resolver(con, _corte())
+    return [x for x in linhas if re.sub(r"\D", "", x["numero"]) not in ja]
+
+
 def processos(banco: Path, ator: Ator) -> dict[str, Any]:
+    """O que o diário já mostrou, e as poucas perguntas que faltam para virar carteira (R-188)."""
     diario.exigir_papel(ator)
     with db.leitura(banco) as con:
+        linhas = _de_fora(con)
+        restritos = [x for x in linhas if x["sigiloso"] and ator.papel != "socio"]
+        linhas = [x for x in linhas if x not in restritos]
         return {
             **_historico(con),
-            "duvidas": [
-                dict(x)
-                for x in con.execute(
-                    "SELECT numero, partes, classe, ultima FROM processo_achado "
-                    "WHERE cliente IS NULL AND ultima >= ? ORDER BY ultima DESC LIMIT 40",
-                    ((hoje() - timedelta(days=ATIVO_HA_DIAS)).isoformat(),),
-                )
-            ],
+            "fora_da_carteira": len(linhas),
+            "com_cliente": sum(1 for x in linhas if x["cliente"]),
+            "restritos": len(restritos),
+            **achados.perguntas(linhas),
         }
 
 
-def trazer_processos(banco: Path, ator: Ator) -> dict[str, Any]:
+def trazer_processos(
+    banco: Path, ator: Ator, respostas: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Os processos achados viram uma importação comum: com conferência, totais e desfazer."""
     diario.exigir_papel(ator)
-    with db.leitura(banco) as con:
-        achados = con.execute(
-            "SELECT * FROM processo_achado WHERE ultima >= ? ORDER BY ultima DESC LIMIT 5000",
-            ((hoje() - timedelta(days=ATIVO_HA_DIAS)).isoformat(),),
-        ).fetchall()
+    importacao.exigir_socio(ator)
+    with db.transacao(banco) as con:
+        if respostas:
+            achados.responder(con, ator.pessoa_id, _corte(), respostas)
+        linhas = _de_fora(con)[:5000]
         de_quem = {p["oab"]: p["nome"] for p in pessoas.listar(con) if p["oab"]}
-    if not achados:
+        velhas = [
+            x["id"]
+            for x in con.execute(
+                "SELECT id FROM importacao WHERE sistema = 'djen' AND situacao = 'espera'"
+            )
+        ]
+    if not linhas:
         raise Invalido(
-            "Ainda não achei processos no diário.", 'Peça antes `diario` com acao="historico".'
+            "Não há processo novo no diário: ou já estão na carteira, ou ele ainda não foi lido.",
+            'Veja `diario`; para ir mais longe, acao="historico".',
         )
     saida = io.StringIO()
     escrita = csv.writer(saida)
     escrita.writerow(
         ["Número do processo", "Nome do cliente", "Advogado responsável", "Órgão julgador"]
         + [
+            "Área",
             "Segredo de justiça",
             "Partes",
             "Classe",
@@ -368,25 +363,36 @@ def trazer_processos(banco: Path, ator: Ator) -> dict[str, Any]:
             "Publicações",
         ]
     )
-    for x in achados:
+    for x in linhas:
         orgao = " · ".join(filter(None, (x["tribunal"], x["orgao"])))
         segredo = "Sim" if x["sigiloso"] else "Não"
         escrita.writerow(
-            [x["numero"], x["cliente"] or "", de_quem.get(x["oab"], ""), orgao, segredo]
-            + [x["partes"], x["classe"], x["primeira"], x["ultima"], x["publicacoes"]]
+            [x["numero"], x["cliente"] or "", de_quem.get(x["oab"], ""), orgao]
+            + [
+                x["area"],
+                segredo,
+                x["partes"],
+                x["classe"],
+                x["primeira"],
+                x["ultima"],
+                x["publicacoes"],
+            ]
         )
-    return importacao.trazer(
+    r = importacao.trazer(
         banco,
         ator,
         "DJEN",
         documentos.Arquivo("processos-do-djen.csv", io.BytesIO(saida.getvalue().encode())),
         "processos",
         avisos=(
-            "Processos achados nas publicações dos últimos 5 anos, com movimento nos últimos 2. O "
-            "DJEN não diz quem é o cliente quando há mais de uma parte: essas linhas ficam de fora "
-            "até alguém dizer.",
+            "Processos achados nas publicações, com movimento nos últimos 2 anos. A área é palpite "
+            "pelo nome da vara e da classe. Sem cliente definido, a linha fica de fora até alguém "
+            "dizer quem é.",
         ),
     )
+    for velha in velhas:  # a conferência anterior ficou velha com as respostas novas
+        importacao.descartar(banco, ator, velha)
+    return r
 
 
 # ---------------------------------------------------------------- o robô do servidor

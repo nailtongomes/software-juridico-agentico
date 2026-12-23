@@ -646,6 +646,55 @@ def main() -> int:
             p.get_by_role("button", name="Pedir ajuda").first.click()
         ctx.close()
 
+        # a primeira conversa: o que o diário mostrou e as poucas perguntas (partes inventadas)
+        partes = {
+            "processos": 48,
+            "ativos": 48,
+            "lidas": 60,
+            "total": 60,
+            "fora_da_carteira": 48,
+            "com_cliente": 21,
+            "restritos": 0,
+            "sem_partes": 0,
+            "areas": [("Cível", 26), ("Trabalhista", 14), ("Previdenciário", 8)],
+            "provaveis": [
+                {
+                    "nome": "Maria Aparecida Souza",
+                    "processos": 3,
+                    "porque": "a sua OAB aparece como advogado desta parte",
+                },
+                {
+                    "nome": "Construtora Atlântico Ltda.",
+                    "processos": 2,
+                    "porque": "já é seu cliente em outro processo",
+                },
+            ],
+            "quem": [
+                {"nome": "Banco Exemplo S.A.", "processos": 17, "contra": ["João B.", "Rita M."]},
+                {"nome": "Mercado Modelo Ltda.", "processos": 5, "contra": ["Pedro A."]},
+            ],
+        }
+        primeira = tmp / "primeira.html"
+        primeira.write_text(
+            pagina_conversa(
+                base + "/estatico",
+                "Me ajuda a montar o escritório",
+                'diario(acao="processos")',
+                markdown.processos_achados(partes),
+                "Duas respostas resolvem 22 processos",
+            ),
+            encoding="utf-8",
+        )
+        ctx, p = nova_pagina()
+        p.goto(primeira.as_uri())
+        foto(
+            p,
+            "44-ia-carteira-pelo-diario",
+            "IA: a carteira sai do diário",
+            True,
+        )
+        ctx.close()
+
         conversa = tmp / "conversa.html"
         conversa.write_text(
             pagina_conversa(

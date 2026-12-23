@@ -30,6 +30,13 @@
 <main class="caixa-entrada">
   <p class="resumo">{{ resumo }}</p>
 
+  {% if d.passo and d.montagem %}
+  <div class="item chamada">
+    <b>Montar o escritório</b><span>Passo {{ d.passo.n }} de {{ d.passo.de }}: {{ d.passo.titulo }}</span>
+    <span>Diga à sua IA: “Me ajuda a montar o escritório”</span>
+  </div>
+  {% endif %}
+
   {% if d.chegou %}
   <a class="item chamada" href="{{ abas.chegou }}">
     <b>{{ 'Chegou 1 item' if d.chegou|length == 1 else 'Chegaram ' ~ d.chegou|length ~ ' itens' }} sem destino</b>

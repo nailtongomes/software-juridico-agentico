@@ -329,12 +329,13 @@ def test_oab_como_se_escreve():
 
 def test_o_que_falta_montar(esc: Escritorio):
     abertura = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.ana), "Lima")
-    assert "em montagem" in abertura and "Primeira conversa" in abertura
+    assert "Passo de agora (1 de 6): O que você já usa" in abertura and "Primeira" in abertura
     d = escritorio.situacao(esc.banco, esc.ana)
-    assert [e["pronta"] for e in d["etapas"]] == [True, False, False, False, False]
+    assert [e["id"] for e in d["etapas"] if e["pronta"]] == ["equipe"]
     conexao.registrar(
         esc.banco, esc.ana, "termo", campos={"termo": "push", "significa": "publicação do DJEN"}
     )
+    escritorio.pular(esc.banco, esc.ana, "ferramentas")
     escritorio.pular(esc.banco, esc.ana, "carteira")
     escritorio.pular(esc.banco, esc.ana, "publicacoes")
     escritorio.pular(esc.banco, esc.ana, "modelos")

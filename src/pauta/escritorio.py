@@ -6,11 +6,12 @@ pessoa é o convite (`convites`), que só a pessoa abre.
 
 import re
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from pauta import caderno, contratos, convites, db, glossario, ias, pessoas
-from pauta.acesso import Ator
+from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import Invalido
 from pauta.ids import novo_id
 from pauta.pessoas import normalizar
@@ -66,13 +67,16 @@ SINONIMOS = {
 UFS = frozenset(
     ("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO").split()  # noqa: SIM905
 )
+# nesta ordem: em poucos minutos a pessoa vê os próprios processos; a equipe entra depois
 ETAPAS = {
-    "equipe": "Equipe: quem trabalha aí, o papel e a OAB de cada um, e quem controla os prazos",
-    "termos": "Jeito da casa: como o escritório chama as coisas",
+    "ferramentas": "O que você já usa: e-mail, agenda, Drive e sistema, para a IA aproveitar",
+    "publicacoes": "Publicações: o DJEN lido pela OAB, que mostra os processos e os clientes",
     "carteira": "Carteira: clientes, processos e prazos que já existem",
     "modelos": "Modelos e contratos de honorários: onde ficam no Drive",
-    "publicacoes": "Publicações: o DJEN lido todo dia, pela OAB e pelos cadernos dos tribunais",
+    "termos": "Jeito da casa: como o escritório chama as coisas",
+    "equipe": "Equipe: quem chamar, o papel de cada um e quem controla os prazos",
 }
+VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
 
 
 def guia(papel: str) -> dict[str, Any]:
@@ -238,9 +242,14 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
     ligados = convites.conectados(con)
     fora = [p["nome"] for p in gente if p["id"] not in ligados]
+    volta = (datetime.fromisoformat(agora()) - VOLTA_EM).isoformat(timespec="seconds")
     pulou = {
         x["acao"].removeprefix("pulou a etapa ")
-        for x in con.execute("SELECT DISTINCT acao FROM evento WHERE acao LIKE 'pulou a etapa %'")
+        for x in con.execute(
+            "SELECT acao FROM evento WHERE acao LIKE 'pulou a etapa %' "
+            "GROUP BY acao HAVING count(*) > 1 OR max(quando) > ?",
+            (volta,),
+        )
     }
 
     def quantos(tipo: str) -> int:
@@ -251,20 +260,37 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     lidas = con.execute(
         "SELECT count(*) AS n FROM diario_fonte WHERE lida_em IS NOT NULL"
     ).fetchone()["n"]
+    h = con.execute(
+        "SELECT count(*) AS total, count(lida_em) AS lidas FROM diario_historico"
+    ).fetchone()
+    achados = con.execute("SELECT count(*) AS n FROM processo_achado").fetchone()["n"]
+    if not any(p["oab"] for p in gente):
+        diario = "falta a OAB"
+    elif not lidas:
+        diario = "OAB cadastrada; falta ler os últimos 45 dias"
+    elif not h["total"]:
+        diario = "últimos 45 dias lidos; falta oferecer o histórico de 5 anos"
+    else:
+        diario = f"diário lido; histórico: {h['lidas']} de {h['total']} períodos"
+    dele = usa(con, ator)
     casa = contratos.modelos(con, ator)
     ha = f"{len(casa['itens'])} guardados"
     if casa["faltam"]:
         ha += f"; falta: {', '.join(casa['faltam'])}"
-    termos, processos = quantos("termo"), quantos("processo")
+    termos, processos, casos = quantos("termo"), quantos("processo"), quantos("caso")
+    carteira = f"{casos} casos e {processos} processos"
+    if achados > processos:
+        carteira += f"; o diário já mostrou {achados} processos"
     equipe = f"{len(gente)} na equipe"
     if fora:
         equipe += f"; falta conectar: {', '.join(fora)}"
     pronto = {
-        "equipe": (len(gente) > 1 and not fora, equipe),
-        "termos": (termos > 0, f"{termos} guardados"),
-        "carteira": (processos > 0, f"{processos} processos"),
+        "ferramentas": (bool(dele), ", ".join(dele) or "ainda não perguntado"),
+        "publicacoes": (lidas > 0 and h["total"] > 0, diario),
+        "carteira": (casos > 0, carteira),
         "modelos": (bool(casa["itens"]), ha),
-        "publicacoes": (lidas > 0, f"{lidas} fontes lidas"),
+        "termos": (termos > 0, f"{termos} guardados"),
+        "equipe": (len(gente) > 1 and not fora, equipe),
     }
     return {
         "etapas": [
@@ -281,12 +307,23 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     }
 
 
-def falta(con: sqlite3.Connection, ator: Ator) -> list[str]:
-    """As etapas em aberto, para a abertura da conversa do sócio."""
-    return [e["id"] for e in _situacao(con, ator)["etapas"] if not e["pronta"] and not e["pulada"]]
+def etapas(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    return _situacao(con, ator)["etapas"]
+
+
+def usa(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    """As ferramentas que a própria pessoa disse usar."""
+    clausula, p = clausula_visivel(ator)
+    linhas = con.execute(
+        f"SELECT n.titulo FROM nota n WHERE n.tipo = 'ferramenta' AND n.arquivada = 0 "
+        f"AND n.dono_id = :dela AND {clausula} ORDER BY n.rowid LIMIT 15",
+        {**p, "dela": ator.pessoa_id},
+    )
+    return [x["titulo"] for x in linhas]
 
 
 def pular(banco: Path, ator: Ator, etapa: str) -> None:
+    """Fica para depois: volta em 7 dias. Pulou de novo, não se pergunta mais (R-186)."""
     convites.exigir_socio(ator)
     if etapa not in ETAPAS:
         raise Invalido(f"Não existe a etapa '{etapa}'.", f"Etapas: {', '.join(ETAPAS)}.")

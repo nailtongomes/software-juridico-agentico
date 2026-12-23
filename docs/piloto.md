@@ -30,6 +30,22 @@ Não comece sem o ensaio de volta. Cópia que ninguém testou não é cópia.
 
 Prazo e agenda continuam **também** no sistema antigo até a decisão final.
 
+## A primeira conversa
+
+O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, um passo por vez:
+
+| Passo | O que ela pergunta | O que ele ganha |
+|---|---|---|
+| 1. O que já usa | o que você já usa? | ela aproveita o e-mail, a agenda e o Drive que já acessa |
+| 2. Publicações | qual é a sua OAB? | as publicações dos últimos 45 dias, com as de prazo na frente |
+| 3. Carteira | "BANCO X" é cliente ou parte contrária? | processos, clientes e áreas, sem digitar |
+| 4. Modelos | onde ficam? | contrato, procuração e iniciais à mão |
+| 5. Jeito da casa | como vocês chamam as coisas? | a IA fala a língua do escritório |
+| 6. Equipe | quem chamar primeiro? | convite pronto para enviar |
+
+"Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Pauta em até 15 minutos. O diário é lido por
+um computador do escritório; se ele não estiver pronto, comece pelo passo 3 com uma planilha.
+
 ## A rotina
 
 O sistema não organiza ninguém sozinho. O que organiza é a rotina, e ela precisa de **uma pessoa que cuide dela**, em

@@ -70,7 +70,9 @@ def test_historico_acha_processos_sem_encher_a_caixa(esc: Escritorio):
     assert r["novas"] == 0
     d = captura.processos(esc.banco, esc.dora)
     assert (d["processos"], d["ativos"], d["sem_cliente"], d["estranhas"]) == (2, 2, 1, 1)
-    assert "JOSÉ (A); BANCO (P)" in d["duvidas"][0]["partes"]
+    assert d["restritos"] == 1 and d["quem"] == []  # em segredo de justiça: só o sócio
+    d = captura.processos(esc.banco, esc.ana)
+    assert {p["nome"] for p in d["quem"]} < {"JOSÉ", "BANCO"} and len(d["quem"]) == 1
 
     # vira importação comum: o de cliente certo entra, o duvidoso espera a pessoa
     imp = captura.trazer_processos(esc.banco, esc.ana)
@@ -215,7 +217,7 @@ def test_coletor_no_computador_do_advogado(esc: Escritorio, no_ar: str, cnj_loca
     assert r.returncode == 0, r.stderr
     assert "121 publicações novas" in r.stdout
     assert janelas(esc) == [] and len(publicacoes(esc)) == 120
-    assert captura.processos(esc.banco, esc.ana)["processos"] == 1
+    assert captura.processos(esc.banco, esc.ana)["processos"] == 2  # o antigo e o de agora
 
 
 def test_coletor_recusado_explica(esc: Escritorio, no_ar: str, cnj_local, tmp_path):
