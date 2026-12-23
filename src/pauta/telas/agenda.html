@@ -40,7 +40,7 @@
     <h2><span>{{ d.rotulo }}{% if d.hoje %} · hoje{% endif %}</span><span>{{ d.compromissos|length }}</span></h2>
     {% for a in d.ausencias %}<div class="ausente {{ '' if a.coberta else 'descoberta' }}">{{ a.texto }}{{ '' if a.coberta else ' · ninguém cobre' }}</div>{% endfor %}
     {% for p in d.prazos %}
-    <div class="prazo {{ p.marca }}"><b>{{ 'Prazo fatal' if p.marca == 'fatal' else 'Deixar pronto' }}</b>
+    <div class="prazo {{ p.marca }}"><b>{{ {'fatal': 'Prazo fatal', 'inicial': 'Começar', 'interna': 'Deixar pronto'}[p.marca] }}</b>
       {{ p.o_que }}{% if p.processo %} · {{ p.processo }}{% endif %}{% if not agenda.dono %} · {{ p.responsavel }}{% endif %}</div>
     {% endfor %}
     <div class="lista {{ 'vazia' if not d.compromissos }}" data-data="{{ d.data }}">

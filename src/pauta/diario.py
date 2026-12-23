@@ -407,6 +407,14 @@ def _guardar_uma(
         if con.execute(ja, (codigo,)).fetchone():
             r["repetidas"] += 1
             return True
+    if _vazia(diario_leitor.limpar(item.get("texto"))):
+        # "h", "...": não há o que triar. O processo aparece em `diario`, para alguém olhar no site
+        quem = f"{SEM_TEXTO}{item.get('numeroprocessocommascara') or 'sem número'}"
+        with db.transacao(banco) as con:
+            con.execute(anotar, (codigo, None, quem, agora()))
+            _anotar_processo(con, item)
+        r["vazias"] = r.get("vazias", 0) + 1
+        return True
     try:
         # conferir e registrar juntos: dois computadores podem entregar a mesma ao mesmo tempo
         with db.transacao(banco) as con:
@@ -415,15 +423,40 @@ def _guardar_uma(
                 return True
             nota = chegou.registrar_publicacao_em(
                 con, ator, campos, diario_leitor.numero_do_item(item)
-            )["id"]
-            con.execute(anotar, (codigo, nota, motivo, agora()))
+            )
+            con.execute(anotar, (codigo, nota["id"], motivo, agora()))
             _anotar_processo(con, item)
-        r["novas"] += 1
+        r["repetidas" if nota.get("juntou") else "novas"] += 1
     except Conflito:  # alguém já lançou à mão
         with db.transacao(banco) as con:
             con.execute(anotar, (codigo, None, motivo, agora()))
         r["repetidas"] += 1
     return True
+
+
+MINIMO_DE_LETRAS = 10
+
+
+def _vazia(texto: str) -> bool:
+    """ "h", "...", "x 12". Ato curto de verdade, como "Cite-se.", tem uma palavra e fica."""
+    curto = len(re.findall(r"\w", texto)) < MINIMO_DE_LETRAS
+    return curto and not re.search(r"[^\W\d_]{4}", texto)
+
+
+SEM_TEXTO = "sem texto: "
+
+
+def sem_texto(con: sqlite3.Connection, dias: int = 7) -> list[str]:
+    """Processos cuja publicação o diário mandou vazia nos últimos dias (R-207)."""
+    desde = (hoje() - timedelta(days=dias)).isoformat()
+    return [
+        x["achada_por"].removeprefix(SEM_TEXTO)
+        for x in con.execute(
+            "SELECT DISTINCT achada_por FROM publicacao_externa WHERE achada_por LIKE ? "
+            "AND lida_em >= ? ORDER BY achada_por",
+            (f"{SEM_TEXTO}%", desde),
+        )
+    ]
 
 
 _SEGREDO = re.compile(r"(?i)segredo\s+de\s+justi[çc]a")

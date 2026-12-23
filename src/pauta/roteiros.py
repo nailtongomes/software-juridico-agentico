@@ -14,7 +14,7 @@ from typing import Any
 
 import re2
 
-from pauta import avisos, caderno, contagem, db, ias, pessoas
+from pauta import avisos, caderno, contagem, db, ias, pessoas, triagem
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from pauta.diario_leitor import compilar, sem_acento
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -27,6 +27,7 @@ MAX_POR_DIA = 30  # por roteiro: acima disso o filtro está amplo demais
 DIAS_RECENTES = 10  # publicação mais velha, trazida na carga inicial, não dispara
 DIAS_DO_ENSAIO = 90
 NAO_RODOU = "roteiro não rodou"
+SO_FORA = "roteiro só fora do dispositivo"
 log = logging.getLogger(__name__)
 
 
@@ -104,7 +105,7 @@ def salvar(
             "criado_por, criado_em) VALUES (:id, :nome, :padrao, :instrucoes, :quem, :revisor, "
             ":dias, :eu, :agora) ON CONFLICT (nome) DO UPDATE SET padrao = :padrao, "
             "instrucoes = :instrucoes, quem_id = :quem, revisor_id = :revisor, dias = :dias, "
-            "ativo = 1",
+            "ativo = 1, revisto = 1",
             {
                 "id": novo_id("rot"),
                 "nome": nome,
@@ -139,10 +140,13 @@ def _ensaio(con: sqlite3.Connection, ator: Ator, expressao: Any) -> dict[str, An
         "ORDER BY data DESC",
         {**p, "desde": (hoje() - timedelta(days=DIAS_DO_ENSAIO)).isoformat()},
     ).fetchall()
-    pegas = [x for x in linhas if _acha(expressao, x["teor"])]
+    regras = triagem.ativas(con)
+    pegas = [x for x in linhas if _acha(expressao, triagem.para_roteiro(x["teor"], regras))]
+    inteiras = sum(_acha(expressao, x["teor"]) for x in linhas)
     return {
         "olhadas": len(linhas),
         "pegaria": len(pegas),
+        "so_fora": max(0, inteiras - len(pegas)),
         "exemplos": [
             {"data": x["data"], "caso": x["caso"], "trecho": " ".join(x["teor"].split())[:160]}
             for x in pegas[:3]
@@ -197,11 +201,19 @@ def disparar(con: sqlite3.Connection, ator: Ator, pub_id: str) -> list[str]:
     if date.fromisoformat(dia) < hoje() - timedelta(days=DIAS_RECENTES):
         return []
     r = []
-    for x in con.execute("SELECT * FROM roteiro WHERE ativo = 1 ORDER BY nome").fetchall():
+    texto = triagem.para_roteiro(campos["teor"], triagem.ativas(con))
+    for x in con.execute(
+        "SELECT * FROM roteiro r WHERE ativo = 1 AND NOT EXISTS (SELECT 1 FROM roteiro_disparo d "
+        "WHERE d.roteiro_id = r.id AND d.nota_id = ?) ORDER BY nome",
+        (pub_id,),
+    ).fetchall():
         con.execute("SAVEPOINT roteiro")
         try:
-            if _acha(compilar(x["padrao"]), campos["teor"]):
+            expressao = compilar(x["padrao"])
+            if _acha(expressao, texto):
                 r.append(_pedir(con, x, pub))
+            elif not x["revisto"] and _acha(expressao, campos["teor"]):
+                caderno.evento(con, ator, SO_FORA, pub_id, None, {"roteiro": x["id"]})
         except Exception as erro:  # perder a publicação custa mais que perder o roteiro
             con.execute("ROLLBACK TO roteiro")
             log.exception("roteiro %s", x["id"]) if not isinstance(erro, ErroPauta) else None
@@ -286,7 +298,7 @@ def revisor(con: sqlite3.Connection, tarefa_id: str) -> str | None:
 def alertas(con: sqlite3.Connection) -> list[str]:
     """Roteiro que deixou de pedir, nos últimos 7 dias: em silêncio, ninguém daria falta."""
     desde = datetime.fromisoformat(agora()) - timedelta(days=7)
-    return [
+    parou = [
         f"O roteiro “{x['nome']}” deixou de pedir em {x['n']} publicação(ões) nos últimos 7 dias: "
         f"{x['por']}"
         for x in con.execute(
@@ -294,5 +306,16 @@ def alertas(con: sqlite3.Connection) -> list[str]:
             "FROM evento e JOIN roteiro r ON r.id = json_extract(e.depois_json, '$.roteiro') "
             "WHERE e.acao = ? AND e.quando > ? AND r.ativo = 1 GROUP BY r.id ORDER BY r.nome",
             (NAO_RODOU, desde.isoformat(timespec="seconds")),
+        )
+    ]
+    # de antes de olhar só o dispositivo (R-204): deixou de pedir por isso, e alguém precisa saber
+    return parou + [
+        f"O roteiro “{x['nome']}” deixou de pedir em {x['n']} publicação(ões) porque o texto só "
+        "aparecia em citação ou fora do dispositivo. Se está certo, salve de novo; se não, ajuste."
+        for x in con.execute(
+            "SELECT r.nome, count(DISTINCT e.nota_id) AS n FROM evento e "
+            "JOIN roteiro r ON r.id = json_extract(e.depois_json, '$.roteiro') "
+            "WHERE e.acao = ? AND r.ativo = 1 AND r.revisto = 0 GROUP BY r.id ORDER BY r.nome",
+            (SO_FORA,),
         )
     ]

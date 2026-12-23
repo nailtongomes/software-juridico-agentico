@@ -1,13 +1,12 @@
-"""O que o diário conta sem IA: processos, áreas, prováveis clientes e tipo de publicação.
+"""O que o diário conta sem IA: processos, áreas e prováveis clientes.
 
-Tudo aqui é palpite por expressão regular, para começar arrumado (R-188, R-189). Quem confirma o
-cliente é a pessoa; data de prazo nunca sai daqui.
+Tudo aqui é palpite por expressão regular, para começar arrumado (R-188). Quem confirma o cliente
+é a pessoa. Do que trata cada publicação: `triagem`.
 """
 
 import re
 import sqlite3
 from collections import Counter, defaultdict
-from functools import lru_cache
 from typing import Any
 
 from pauta.diario_leitor import limpar, numero_do_item, oabs_do_item, sem_acento
@@ -38,57 +37,6 @@ AREAS = [
 def area(*textos: str | None) -> str:
     junto = sem_acento(" ".join(filter(None, textos)))
     return next((nome for nome, p in AREAS if p.search(junto)), "")
-
-
-# ---------------------------------------------------------------- que publicação é esta
-
-SINAIS = [
-    (nome, re.compile(padrao))
-    for nome, padrao in (
-        (
-            "audiência ou perícia",
-            r"(?:audiencia|pericia)[^.]{0,90}(?:design|marcad|agendad|dia \d)",
-        ),
-        ("acórdão", r"\bacordam\b|\bacordao\b|(?:negar|dar)(?:am)?[- ][^.]{0,20}provimento"),
-        ("sentença", r"\bjulgo\b|\bsentenca\b[^.]{0,40}proced|extingo o processo|\bhomologo\b"),
-        ("pagamento", r"\balvara\b|\brpv\b|precatorio"),
-        ("decisão", r"\b(?:in)?defiro\b|tutela de urgencia|concedo"),
-        (
-            "fim do processo",
-            r"arquivem|arquivamento|transit(?:o|ou|ada) em julgado|baixa definitiva",
-        ),
-    )
-]
-_PRAZO = re.compile(r"\b(\d{1,3})\s*(?:\([^)]{1,30}\)\s*)?(dias|horas)\b")
-SO_ANDAMENTO = "só andamento"
-
-
-@lru_cache(maxsize=4096)
-def sinal(teor: str) -> str:
-    """Do que parece tratar, em poucas palavras. Ajuda a escolher por onde começar, e só."""
-    t = sem_acento(teor[:MAX_LETRAS]).lower()
-    ditos = [nome for nome, p in SINAIS if p.search(t)][:1]
-    if x := _PRAZO.search(t):
-        ditos.insert(0, f"fala em {int(x[1])} {x[2]}")
-    return ", ".join(ditos) or SO_ANDAMENTO
-
-
-def grupo(teor: str) -> str:
-    s = sinal(teor)
-    return "com prazo no texto" if s.startswith("fala em") else s
-
-
-ORDEM = ["com prazo no texto", *(nome for nome, _ in SINAIS), SO_ANDAMENTO]
-
-
-def separar(teores: list[str]) -> list[tuple[str, int]]:
-    """Quantas de cada tipo, do que costuma ter pressa ao que costuma não ter."""
-    contas = Counter(grupo(t or "") for t in teores)
-    return [(g, contas[g]) for g in ORDEM if contas[g]]
-
-
-def pressa(teor: str) -> int:
-    return ORDEM.index(grupo(teor or ""))
 
 
 # ---------------------------------------------------------------- de que lado estamos
@@ -144,6 +92,18 @@ def provavel_cliente(item: dict[str, Any], partes: dict[str, str], equipe: set[s
 # ---------------------------------------------------------------- guardar o que se achou
 
 
+def _tirar_advogados(partes: dict[str, str], item: dict[str, Any]) -> None:
+    """O diário às vezes lista o advogado como destinatário. Quem advoga em causa própria fica: do
+    lado dele não há outra parte."""
+    nomes = set()
+    for x in item.get("destinatarioadvogados") or []:
+        adv = x.get("advogado") if isinstance(x, dict) else None
+        nomes.add(normalizar(str((adv or {}).get("nome") or "")))
+    for nome in [n for n in partes if normalizar(n) in nomes - {""}]:
+        if any(p == partes[nome] and normalizar(n) not in nomes for n, p in partes.items()):
+            del partes[nome]
+
+
 def ler_processo(item: dict[str, Any], equipe: set[str], segredo: bool) -> dict[str, Any]:
     digitos = numero_do_item(item)
     numero = str(item.get("numeroprocessocommascara") or "").strip()
@@ -155,6 +115,7 @@ def ler_processo(item: dict[str, Any], equipe: set[str], segredo: bool) -> dict[
         for x in item.get("destinatarios") or []
     }
     partes.pop("", None)
+    _tirar_advogados(partes, item)
     advogados = set(oabs_do_item(item))
     # um só destinatário e só advogados nossos: a parte é o cliente. Fora disso, quem diz é a pessoa
     certo = len(partes) == 1 and advogados and advogados <= equipe

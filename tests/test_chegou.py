@@ -275,7 +275,7 @@ def test_tela_chegou(esc: Escritorio, web):
 
     campos_prazo = {"descricao": "Contestação", "dias": 15}
     r = web.post(base + "/contar", json={"id": pub["id"], "campos": campos_prazo})
-    assert r.json()["dia"] == "terça, 31/03/2026"
+    assert r.json()["dias_ditos"]["fatal"] == "terça, 31/03/2026"
     assert campos(esc, pub["id"])["destino"] == "nova"  # só mostrou a conta
     r = web.post(
         base + "/triar", json={"id": pub["id"], "destino": "prazo", "campos": campos_prazo}

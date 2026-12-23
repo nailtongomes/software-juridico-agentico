@@ -146,7 +146,7 @@
     <ul class="lista-simples">
       {% for p in d.meus_prazos %}
       <li><b>{{ p.titulo|replace('Prazo: ', '') }}</b>{{ quando(p) }}
-        {% if p.interna %}<small>Deixar pronto: {{ p.interna_quando }}</small>{% endif %}
+        {% if p.interna and p.interna != p.data %}<small>{{ 'Começar' if p.fazer == 'data_inicial' else 'Deixar pronto' }}: {{ p.interna_quando }}</small>{% endif %}
         {% if p.caso %}<small>{{ p.caso }}</small>{% endif %}
         {% if p.passo %}<small>{{ p.passo[0]|upper }}{{ p.passo[1:] }}.</small>{% endif %}
         <a class="botao menor" href="{{ base_trabalho }}/{{ p.id }}">Arquivos e comprovante</a></li>

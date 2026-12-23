@@ -1,0 +1,156 @@
+{
+  "versao": 1,
+  "novidade": "Olha o dispositivo, sem citações; separa liminar, sentença, acordo e audiência.",
+  "marcas": [
+    "isto posto",
+    "isso posto",
+    "posto isso",
+    "posto isto",
+    "ante o exposto",
+    "ante todo o exposto",
+    "ante ao exposto",
+    "diante do exposto",
+    "diante de todo o exposto",
+    "em face do exposto",
+    "face ao exposto",
+    "pelo exposto",
+    "por todo o exposto",
+    "ex positis",
+    "\\bacordam\\b"
+  ],
+  "ultimas_letras": 4000,
+  "nao_julgam": [
+    "despacho",
+    "ato ordinatorio",
+    "edital",
+    "certidao"
+  ],
+  "prazo_legal": {
+    "padrao": "\\b(?:prazo|prazos)\\s+(?:legal|legais|de lei|da lei|previstos? em lei|recursal|de recurso)\\b|\\bno prazo d[oa] (?:art|lei)\\b",
+    "exceto": "decorr|transcorr|escoa|esgota|expir|findo o prazo|tempestiv|apresentou|contestou|sem manifestacao"
+  },
+  "regras": [
+    {
+      "nome": "audiência ou perícia cancelada",
+      "grupo": "audiência ou perícia",
+      "padrao": "\\b(?:cancel|desmarc|suspend|retir)\\w*.{0,80}\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial))|\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)).{0,80}\\b(?:cancelad|desmarcad|suspens|retirad)",
+      "exceto": "\\b(?:redesign|remarc|nao .{0,20}cancel)",
+      "fora": "\\bcancelo\\b|fica\\w* cancelad"
+    },
+    {
+      "nome": "audiência ou perícia remarcada",
+      "grupo": "audiência ou perícia",
+      "padrao": "\\b(?:redesign|remarc|reagend|adio\\b|adiad|adiament|antecipad)\\w*.{0,120}\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial))|\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)).{0,120}\\b(?:redesign|remarc|reagend|adiad|antecipad)",
+      "fora": "\\bredesigno\\b|fica\\w* redesignad",
+      "com_data": true
+    },
+    {
+      "nome": "audiência ou perícia",
+      "grupo": "audiência ou perícia",
+      "padrao": "\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)|pauta de julgamento)\\b.{0,150}(?:design|marcad|agendad|aprazad|\\bdia \\d|\\bpara \\d|\\d{1,2}/\\d{1,2})|\\b(?:design|agend|aprazo|aprazad|marc[ao]|inclu)\\w*.{0,100}\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)|pauta de julgamento)\\b",
+      "exceto": "\\b(?:cancel|desmarc|redesign|remarc|reagend|adiad|adio\\b|infrutifer|restou|foi realizada|nao realizada)",
+      "fora": "\\bdesigno\\b|\\baprazo\\b|fica\\w* designad",
+      "com_data": true
+    },
+    {
+      "nome": "acórdão",
+      "grupo": "acórdão",
+      "padrao": "\\bacordam\\b|\\bacordao\\b.{0,60}\\bproferid|\\b(?:neg(?:o|ar|aram|ou)|d(?:ou|ar|eram|eu))(?:-se)?(?:-lhe)?\\b.{0,40}\\bprovimento\\b",
+      "julga": true
+    },
+    {
+      "nome": "acordo homologado",
+      "grupo": "sentença",
+      "padrao": "\\bhomolog\\w*.{0,120}\\b(?:acordo|transacao|autocomposicao|avenca)\\b|\\b(?:acordo|transacao|autocomposicao)\\b.{0,80}\\bhomologad",
+      "exceto": "\\b(?:nao|deixo de) (?:\\w+ )?homolog",
+      "julga": true
+    },
+    {
+      "nome": "sentença improcedente",
+      "grupo": "sentença",
+      "padrao": "\\bjulg\\w*.{0,120}\\bimprocedentes?\\b",
+      "julga": true
+    },
+    {
+      "nome": "sentença procedente em parte",
+      "grupo": "sentença",
+      "padrao": "\\bjulg\\w*.{0,60}\\b(?:parcialmente procedentes?|procedentes?,? em parte|em parte procedentes?)\\b",
+      "julga": true
+    },
+    {
+      "nome": "sentença procedente",
+      "grupo": "sentença",
+      "padrao": "\\bjulg\\w*.{0,60}\\bprocedentes?\\b",
+      "exceto": "parcialmente procedente|procedentes?,? em parte|em parte procedente",
+      "julga": true
+    },
+    {
+      "nome": "sentença de extinção",
+      "grupo": "sentença",
+      "padrao": "\\bjulg\\w*.{0,30}\\bextint|\\bextingo\\b|\\bdeclaro extint",
+      "exceto": "\\bhomolog",
+      "julga": true
+    },
+    {
+      "nome": "sentença",
+      "grupo": "sentença",
+      "padrao": "\\bjulgo\\b|\\bpronuncio a (?:prescricao|decadencia)",
+      "julga": true
+    },
+    {
+      "nome": "pagamento",
+      "grupo": "pagamento",
+      "padrao": "\\balvara\\b|\\brpv\\b|\\bprecatorio"
+    },
+    {
+      "nome": "liminar revogada",
+      "grupo": "decisão",
+      "padrao": "\\brevog\\w*.{0,60}\\b(?:liminar|tutela)|\\b(?:liminar|tutela)\\b.{0,60}\\brevogad"
+    },
+    {
+      "nome": "liminar negada",
+      "grupo": "decisão",
+      "padrao": "\\b(?:indefir|indefer|deneg|rejeit)\\w*.{0,120}\\b(?:liminar|tutela|antecipacao)|\\b(?:nao|deixo de) (?:\\w+ ){0,2}(?:conced|concess|defir|defer|antecip)\\w*.{0,100}\\b(?:liminar|tutela)|\\b(?:liminar|tutela)\\b.{0,80}\\b(?:indeferid|negad|denegad)"
+    },
+    {
+      "nome": "liminar concedida em parte",
+      "grupo": "decisão",
+      "padrao": "\\b(?:defiro|concedo|deferid|concedid)\\w*,? (?:em parte|parcialmente).{0,100}\\b(?:liminar|tutela|antecipacao)|\\bparcialmente (?:deferid|concedid|a liminar|a tutela)|\\b(?:defiro|concedo)\\b.{0,80}\\b(?:liminar|tutela)\\b.{0,60}\\b(?:em parte|parcialmente)",
+      "exceto": "\\b(?:indefir|indefer)\\w*.{0,60}(?:liminar|tutela)|\\b(?:nao|deixo de) (?:\\w+ ){0,2}(?:conced|defir|defer)"
+    },
+    {
+      "nome": "liminar concedida",
+      "grupo": "decisão",
+      "padrao": "\\b(?:defiro|concedo|antecipo)\\b.{0,120}\\b(?:liminar|tutela|antecipacao)|\\b(?:liminar|tutela)\\b.{0,80}\\b(?:deferid|concedid)",
+      "exceto": "\\b(?:indefir|indefer)\\w*.{0,60}(?:liminar|tutela)|\\b(?:nao|deixo de) (?:\\w+ ){0,2}(?:conced|defir|defer|antecip)|em parte|parcialmente|\\brevog"
+    },
+    {
+      "nome": "homologação negada",
+      "grupo": "decisão",
+      "padrao": "\\b(?:nao|deixo de) (?:\\w+ )?homolog"
+    },
+    {
+      "nome": "decisão",
+      "grupo": "decisão",
+      "padrao": "\\b(?:in)?defiro\\b|\\bdecido\\b|\\bhomologo\\b|\\bconcedo\\b|\\bnao conheco\\b|\\b(?:rejeito|acolho|revogo|reconsidero|suspendo|recebo|mantenho)\\b",
+      "exceto": "\\bhomolog\\w*.{0,120}\\b(?:acordo|transacao|autocomposicao|avenca)\\b"
+    },
+    {
+      "nome": "manda fazer algo, sem prazo no texto",
+      "grupo": "manda fazer algo",
+      "padrao": "\\b(?:cit|notifiqu|manifest|cumpr|apresent|comprov|regulariz|emend|esclarec|providenci|junt|pagu|especifiqu|informe)(?:e|em|a|am)?-se\\b|\\b(?:apresente|manifeste|comprove|regularize|emende|esclareca|providencie|junte|pague|especifique|informe|diga|cumpra|recolha|deposite)m?\\b|\\bdig(?:a|am)\\b|\\bexpedid[ao] (?:\\w+ ){0,2}(?:intimacao|citacao)|\\bvistas? (?:as?|aos?)\\b|\\bintim|\\bciencia d[aeo]s?\\b",
+      "so_se_nada": true
+    },
+    {
+      "nome": "voltou a andar",
+      "grupo": "voltou a andar",
+      "padrao": "\\bdesarquiv\\w*|\\b(?:fim|termino|cessad\\w*|encerrad\\w*|levant\\w*|revog\\w*) .{0,40}\\bsuspensao|\\b(?:retom|prossig|prossegu)\\w* .{0,30}\\b(?:curso|andamento|tramitacao)"
+    },
+    {
+      "nome": "fim do processo",
+      "grupo": "fim do processo",
+      "padrao": "\\barquivem|\\barquivamento|\\btransit(?:o|ou|ada|ado) em julgado|\\bbaixa definitiva",
+      "exceto": "\\bdesarquiv"
+    }
+  ]
+}

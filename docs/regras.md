@@ -701,9 +701,9 @@ cliente em outro processo. No resto, pergunta por nome, do que mais se repete ao
 contrária?". Uma resposta vale para todos os processos daquele nome. Palpite nunca vira cliente sem o ok do sócio, e
 processo em segredo de justiça só aparece para ele.
 
-**R-189 · A publicação ganha uma primeira separação.** Prazo no texto, audiência, acórdão, sentença, pagamento, decisão,
-fim do processo ou só andamento. Serve para escolher por onde começar: não conta prazo nem dá destino. Quando a
-carteira entra, a publicação que esperava sem processo vai para o caso certo; desfazer a importação a solta de novo.
+**R-189 · A publicação ganha uma primeira separação.** Diz do que ela trata e que prazos o texto traz (R-202). Serve para
+escolher por onde começar: não grava prazo nem dá destino. Quando a carteira entra, a publicação que esperava sem processo
+vai para o caso certo; desfazer a importação a solta de novo.
 
 ## Acesso por caso
 
@@ -771,3 +771,38 @@ pode chegar duas vezes; perder calado, não.
 
 **R-201 · A IA da pessoa pode consultar os mesmos avisos.** `GET /v1/avisos`, com o token dela, traz o que pede atenção agora.
 Cada item tem uma `chave` que não muda enquanto for o mesmo assunto: a IA age só no que é novo.
+
+## Triagem das publicações
+
+**R-202 · Vale o dispositivo, e prazo nunca some.** A leitura começa na última marca ("ante o exposto", "isto posto",
+"acordam") ou, sem marca, nas últimas 4 mil letras, sem o que está entre aspas e sem ementa citada. Despacho, ato ordinatório,
+edital e certidão não viram sentença nem acórdão. Olhar menos texto não pode esconder nada: prazo que só aparece antes do
+dispositivo vem com "(fora do dispositivo)", e decisão que só aparece em citação vem como "a conferir". Ato que manda
+fazer algo sem dizer em quantos dias ("intime-se a parte agravada") tem sinal próprio. "Só andamento" quer dizer que não havia
+nada disso em lugar nenhum do texto.
+
+**R-203 · As regras vêm prontas, e o escritório pode mudar as suas.** Cada versão do Pauta traz a triagem padrão, com número.
+Controladoria ou sócio vê as regras, ensaia uma mudança nas publicações dos últimos 90 dias (como está e como ficaria, com
+destaque para o que deixaria de mostrar prazo), ativa e volta ao padrão. Quem usa o padrão recebe a melhoria ao atualizar; quem
+mudou fica com as suas e recebe só um aviso. O histórico guarda quem mudou e com qual IA. Nenhuma regra da casa esconde prazo
+escrito em número.
+
+**R-204 · Roteiro também olha só o dispositivo.** Ele procura no cabeçalho, no sinal da publicação ("sentença improcedente") e
+no dispositivo. Roteiro criado antes desta regra que deixar de pedir por causa disso gera um aviso, até alguém salvá-lo de novo.
+
+**R-205 · O Pauta dá opções de data, e o advogado escolhe.** Cada leitura do prazo mostra três datas: **providências
+iniciais** (2º dia útil do prazo), **interno para cumprir** (R-02) e **possível fatal**, se não houver feriado local no
+caminho. Dúvida vira outra opção: com ou sem o dobro; no criminal, corridos ou úteis. "Prazo legal" sem número pergunta
+quantos dias, sem adivinhar. A escolha (`trabalhar_com`) define quando o prazo pede atenção na caixa, na agenda e no "Fechar o
+dia". Quem escolheu as providências iniciais passa para a interna ao começar o trabalho. A possível fatal fica sempre à vista,
+os alertas continuam nela, e outra pessoa confere a data (R-04).
+
+**R-206 · O mesmo ato por duas fontes é uma publicação só.** Aviso do tribunal (push, e-mail) e diário se juntam sozinhos
+apenas na certeza: mesmo processo, até um dia útil de diferença, mesmos sinais e prazos, e um texto contido no outro. Fica o
+registro do diário, com a data dele; o outro vai inteiro para `evidencias`. Parecido sem certeza fica como "possível repetida",
+e uma pessoa diz se é a mesma. Dá para separar depois. Só com o aviso do tribunal, a data sai "a confirmar"; se o diário trouxer
+outra e já houver prazo, quem faz é avisado na hora.
+
+**R-207 · Publicação sem texto não entra na fila nem some.** Item do diário com menos de 10 letras e sem nenhuma palavra ("h",
+"...") não vira publicação e não para a leitura. `diario` lista os processos dos últimos 7 dias, para alguém olhar no tribunal.
+Ato curto de verdade, como "Cite-se.", entra. Advogado listado como destinatário não conta como parte, salvo em causa própria.

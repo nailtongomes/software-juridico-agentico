@@ -182,7 +182,7 @@ def contar(
     ]
     if pulados:
         linhas.append(f"Feriados: {', '.join(pulados)}.")
-    linhas.append(f"Data fatal: {_dizer(d)}.")
+    linhas.append(f"Possível fatal: {_dizer(d)}.")
     talvez = [
         f"{x:%d/%m} ({nome})"
         for x in ([primeiro, d] if corridos else periodo)
@@ -263,6 +263,36 @@ def interna(fatal: date, feriados: list[Feriado], uteis: int = 2) -> date:
     return min(fatal, max(d, hoje()))
 
 
+COM_QUAL = ("inicial", "interna", "fatal")
+
+
+def inicial(primeiro: date, prazo_interno: date, feriados: list[Feriado]) -> date:
+    """Providências iniciais (ler os autos, pedir documentos): o 2º dia útil do prazo (R-205)."""
+    d = primeiro + timedelta(days=1)
+    while nao_util(d, feriados) or no_recesso(d):
+        d += timedelta(days=1)
+    return min(max(d, hoje()), prazo_interno)
+
+
+def data_de_trabalho(c: dict[str, Any]) -> str:
+    """A data que a pessoa escolheu para trabalhar. A fatal continua à vista e avisando (R-205).
+
+    Começou o trabalho: as providências iniciais ficaram para trás, e vale a interna."""
+    qual, fatal = c.get("trabalhar_com"), c["data_fatal"]
+    if qual == "fatal":
+        return fatal
+    if qual == "inicial" and c.get("data_inicial") and c.get("situacao") in A_COMECAR:
+        return min(c["data_inicial"], fatal)
+    return min(c.get("data_interna") or fatal, fatal)
+
+
+def campo_de_trabalho(c: dict[str, Any]) -> str:
+    comecar = c.get("trabalhar_com") == "inicial" and c.get("situacao") in A_COMECAR
+    return "data_inicial" if comecar and c.get("data_inicial") else "data_interna"
+
+
+A_COMECAR = ("cadastrado", "conferido")
+
 OPCOES = ("dias", "a_partir_de", "contado_de", "corridos", "em_dobro", "sem_recesso")
 
 
@@ -274,6 +304,7 @@ def preencher_prazo(
     opcoes = {k: campos.pop(k) for k in OPCOES if k in campos}
     feriados = feriados_de(con, _campos(con, campos.get("processo")))
     alertas: list[str] = []
+    primeiro = None
     if opcoes:
         if "dias" not in opcoes:
             raise Invalido("Para o sistema contar, informe `dias`.", regra="R-07")
@@ -291,45 +322,154 @@ def preencher_prazo(
         if isinstance(dias, bool) or not isinstance(dias, int):
             raise Invalido("`dias` deve ser um número inteiro.")
         conta = contar(_data(inicio, "a_partir_de"), dias, feriados=feriados, **opcoes)
+        primeiro = conta.primeiro
         campos["data_fatal"] = conta.fatal.isoformat()
         campos["memoria_calculo"] = conta.memoria
         alertas = conta.alertas
+        if pub.get("data_incerta"):
+            campos["memoria_calculo"] = f"{INCERTA} {conta.memoria}"
+            alertas = [INCERTA, *alertas]
     if campos.get("data_fatal") and not campos.get("data_interna"):
         try:
             fatal = date.fromisoformat(campos["data_fatal"])
         except (TypeError, ValueError):
             return campos, alertas  # a validação explica o erro
         campos["data_interna"] = interna(fatal, feriados).isoformat()
+    if primeiro and not campos.get("data_inicial"):
+        try:
+            limite = date.fromisoformat(campos["data_interna"])
+        except (TypeError, ValueError):
+            return campos, alertas
+        campos["data_inicial"] = inicial(primeiro, limite, feriados).isoformat()
+    if campos.get("trabalhar_com") == "inicial" and not campos.get("data_inicial"):
+        raise Invalido("Falta a data das providências iniciais.", "Envie `data_inicial`.")
     return campos, alertas
+
+
+INCERTA = "Data a confirmar: a publicação só veio por aviso do tribunal, não pelo diário."
+SE_NAO_HOUVER = "se não houver feriado local no caminho; havendo, a data seria depois"
+
+
+def opcoes(
+    con: sqlite3.Connection,
+    processo: dict[str, Any] | None,
+    inicio: date,
+    dias: int,
+    contado_de: str = "publicacao",
+    corridos: bool = False,
+    em_dobro: bool = False,
+    sem_recesso: bool = False,
+) -> dict[str, Any]:
+    """As três datas entre as quais o advogado escolhe a de trabalhar (R-205), e a conta."""
+    feriados = feriados_de(con, processo)
+    conta = contar(
+        inicio,
+        dias,
+        contado_de=contado_de,
+        corridos=corridos,
+        em_dobro=em_dobro,
+        sem_recesso=sem_recesso,
+        feriados=feriados,
+    )
+    para_cumprir = interna(conta.fatal, feriados)
+    return {
+        "data_inicial": inicial(conta.primeiro, para_cumprir, feriados).isoformat(),
+        "data_interna": para_cumprir.isoformat(),
+        "data_fatal": conta.fatal.isoformat(),
+        "conta": conta.memoria,
+        "alertas": conta.alertas,
+    }
 
 
 def simular(
     banco: Path,
     ator: Ator,
-    dias: int,
-    a_partir_de: str,
+    dias: int | None = None,
+    a_partir_de: str | None = None,
     contado_de: str = "publicacao",
-    processo: str | None = None,
+    de: str | None = None,
     corridos: bool = False,
     em_dobro: bool = False,
     sem_recesso: bool = False,
 ) -> dict[str, Any]:
-    """A conta, sem gravar nada."""
+    """As datas possíveis, sem gravar nada. Com a publicação em `de` e sem `dias`, uma opção para
+    cada prazo que o texto traz."""
     from pauta.caderno import nota_visivel  # caderno também usa este módulo
 
     with db.leitura(banco) as con:
-        alvo = json.loads(nota_visivel(con, ator, processo)["campos_json"]) if processo else None
-        conta = contar(
-            _data(a_partir_de, "a_partir_de"),
-            dias,
-            contado_de=contado_de,
-            corridos=corridos,
-            em_dobro=em_dobro,
-            sem_recesso=sem_recesso,
-            feriados=feriados_de(con, alvo),
-        )
-    return {
-        "data_fatal": conta.fatal.isoformat(),
-        "conta": conta.memoria,
-        **({"alertas": conta.alertas} if conta.alertas else {}),
-    }
+        alvo = nota_visivel(con, ator, de) if de else None
+        campos = json.loads(alvo["campos_json"]) if alvo else {}
+        publicacao = campos if alvo and alvo["tipo"] == "publicacao" else None
+        processo = _campos(con, campos.get("processo")) if publicacao else campos
+        inicio = a_partir_de or (publicacao or {}).get("data")
+        if not inicio:
+            raise Invalido("Falta o dia em que o prazo começou.", "Informe `a_partir_de`.")
+        inicio = _data(inicio, "a_partir_de")
+        fixo = {"contado_de": contado_de, "sem_recesso": sem_recesso}
+        if dias is not None:
+            if isinstance(dias, bool) or not isinstance(dias, int):
+                raise Invalido("`dias` deve ser um número inteiro.")
+            leituras = [{"dias": dias, "corridos": corridos, "em_dobro": em_dobro}]
+        elif publicacao:
+            leituras = _leituras(con, publicacao, processo)
+        else:
+            raise Invalido("Quantos dias?", "Informe `dias`, ou a publicação em `de`.")
+        r = []
+        for x in leituras:
+            quais = {k: x[k] for k in ("dias", "corridos", "em_dobro")}
+            feita = opcoes(con, processo, inicio, **quais, **fixo) if x["dias"] else {}
+            avisos = [*x.get("avisos", []), *feita.pop("alertas", [])]
+            r.append({"leitura": x.get("rotulo") or _rotulo(x), **quais, **feita, "avisos": avisos})
+    geral = [INCERTA] if (publicacao or {}).get("data_incerta") else []
+    return {"opcoes": r, "avisos": geral}
+
+
+def _rotulo(x: dict[str, Any]) -> str:
+    dobro = ", em dobro" if x["em_dobro"] else ""
+    return (
+        f"{x['dias']} dia{'s' * (x['dias'] > 1)} {'corridos' if x['corridos'] else 'úteis'}{dobro}"
+    )
+
+
+def _leituras(
+    con: sqlite3.Connection, pub: dict[str, Any], processo: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """O que o texto permite entender. Dúvida (dobro, úteis ou corridos) vira outra opção."""
+    from pauta import achados, triagem  # triagem usa o caderno, que usa este módulo
+
+    onde = [processo.get("orgao"), processo.get("classe"), pub["teor"].split("\n", 1)[0][:300]]
+    penal = achados.area(*onde) == "Criminal"
+    r: list[dict[str, Any]] = []
+
+    def junta(rotulo: str, dias: int | None, corridos: bool, dobro: bool, *avisos: str) -> None:
+        chave = (dias, corridos, dobro)
+        if chave not in {(x["dias"], x["corridos"], x["em_dobro"]) for x in r}:
+            base = {"rotulo": rotulo, "dias": dias, "corridos": corridos, "em_dobro": dobro}
+            r.append({**base, "avisos": [a for a in avisos if a]})
+
+    for p in triagem.ler(pub["teor"], triagem.ativas(con)).prazos:
+        fora = "Este prazo só aparece fora do dispositivo: confira no texto." if p.fora else ""
+        if p.dias is None:
+            junta(p.rotulo, None, penal, False, "Diga quantos dias a lei dá para este ato.", fora)
+            continue
+        base = {"dias": p.dias, "em_dobro": False}
+        horas = f"São {p.horas} horas; contei como dias. Confira a hora da intimação."
+        extra = [horas if p.horas else "", fora, f"Regra da casa: {p.casa}." if p.casa else ""]
+        regimes = [p.regime == "corridos"]
+        if p.regime is None and penal:  # a mais curta primeiro
+            regimes = [True, False]
+        for corridos in regimes:
+            nao_diz = "O texto não diz se são dias úteis ou corridos." if p.regime is None else ""
+            rotulo = _rotulo({**base, "corridos": corridos})
+            if p.dobro:
+                so = "Vale se o dobro for para o seu cliente."
+                junta(f"{rotulo}, em dobro", p.dias, corridos, True, so, nao_diz, *extra)
+                junta(f"{rotulo}, sem o dobro", p.dias, corridos, False, nao_diz, *extra)
+            else:
+                junta(rotulo, p.dias, corridos, False, nao_diz, *extra)
+    return r
+
+
+def leituras(con: sqlite3.Connection, pub: dict[str, Any]) -> list[dict[str, Any]]:
+    """Para a tela: o que o texto diz do prazo, sem calcular as datas."""
+    return _leituras(con, pub, _campos(con, pub.get("processo")))

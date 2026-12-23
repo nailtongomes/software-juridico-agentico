@@ -4,7 +4,8 @@ import json
 import re
 from typing import Any
 
-from pauta import achados, catalogo, glossario, guia, ias
+from pauta import catalogo, contagem, glossario, guia, ias
+from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
 from pauta.coleta import FORMATO
 from pauta.escritorio import PAPEIS, alcance
@@ -100,7 +101,10 @@ def busca(resultado: dict[str, Any]) -> str:
 
 
 def _tipos_de(chegou: list[dict[str, Any]]) -> str:
-    grupos = achados.separar([x["texto"] for x in chegou if x["sinal"]])
+    ordem = {x["grupo"]: x["ordem"] for x in chegou if x["sinal"]}
+    grupos = regras_de_publicacao.contar_grupos(
+        [x["grupo"] for x in chegou], sorted(ordem, key=ordem.get)
+    )
     outros = sum(1 for x in chegou if not x["sinal"])
     return ", ".join([*(f"{n} {g}" for g, n in grupos), *([f"{outros} recados"] if outros else [])])
 
@@ -193,13 +197,15 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         ],
     )
     # primeiro o que costuma ter pressa; a ordem de chegada desempata
-    chegou = sorted(dados["chegou"], key=lambda x: achados.pressa(x["texto"]) if x["sinal"] else 0)
+    chegou = sorted(dados["chegou"], key=lambda x: x["ordem"])
     secao(
         "Chegou, falta destino (`triar`)",
         [
             (f"**{x['atraso']}** " if x["atraso"] else "")
             + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
             + (f" [{x['sinal']}]" if x["sinal"] else "")
+            + (" [data a confirmar no diário]" if x["data_incerta"] else "")
+            + (f" [possível repetida de `{x['possivel_igual']}`]" if x["possivel_igual"] else "")
             + f": “{_resumo_curto(x)}” `{x['id']}`"
             for x in chegou[:8]
         ]
@@ -208,7 +214,8 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
     secao(
         "Para você conferir",
         [
-            f"data do prazo: {x['titulo']}, fatal {x['quando']} ({_data_br(x['data_fatal'])}), "
+            f"data do prazo: {x['titulo']}, possível fatal {x['quando']} "
+            f"({_data_br(x['data_fatal'])}), "
             f"cadastrado por {x['de']} `{x['id']}`. " + (x["memoria_calculo"] or "Sem a conta.")
             if x["tipo"] == "prazo"
             else f"{x['titulo']}, feito por {x['de']}, para {x['trabalho']} `{x['id']}`"
@@ -255,7 +262,12 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         [
             item(
                 x,
-                (f" (deixar pronto: {dizer_dia(x['interna'])})" if x.get("interna") else "")
+                (
+                    f" ({'começar' if x['fazer'] == 'data_inicial' else 'deixar pronto'}: "
+                    f"{dizer_dia(x['interna'])})"
+                    if x.get("interna") not in (None, x["data"])
+                    else ""
+                )
                 + (f" [{x['passo']}]" if x["passo"] else ""),
             )
             for x in dados["meus_prazos"]
@@ -280,7 +292,8 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             "No fim da tarde, ou quando a pessoa pedir, pergunte só destes, todos de uma vez:",
             "- feito: tarefa, `atualizar` situacao feito; prazo, o comprovante (`entregar`, ou "
             '`link_da_tela` "trabalho")',
-            f"- fica para depois: `atualizar` ate_quando (tarefa) ou data_interna (prazo) para "
+            f"- fica para depois: `atualizar` ate_quando (tarefa) ou, no prazo, a data de trabalho "
+            f"(data_inicial ou data_interna) para "
             f"{f['seguinte']}, o próximo dia útil",
             "- travou: `atualizar` travou com o motivo; quem controla o caso fica sabendo",
             "",
@@ -757,6 +770,12 @@ def diario(d: dict[str, Any]) -> str:
             f"{h['processos']} processos, {h['ativos']} com movimento nos últimos 2 anos."
             + (f" {h['estranhas']} não deu para ler." if h["estranhas"] else ""),
         ]
+    if vazias := d["sem_texto"]:
+        linhas += [
+            "",
+            f"**Vieram sem texto** nos últimos 7 dias: {', '.join(vazias)}. Não entraram na fila: "
+            "alguém precisa olhar no site do tribunal.",
+        ]
     linhas += ["", "## Buscas do escritório"]
     linhas += [f"- {p['nome']}: `{p['padrao']}`" for p in d["padroes"]] or ["Nenhuma."]
     linhas += ["", "## Última leitura"]
@@ -777,6 +796,8 @@ def diario(d: dict[str, Any]) -> str:
 
 def coleta(d: dict[str, Any]) -> str:
     texto = f"{d['novas']} publicações novas, {d['repetidas']} já estavam no Pauta."
+    if d.get("vazias"):
+        texto += f"\n{d['vazias']} sem texto: `diario` diz os processos, para olhar no tribunal."
     if d["falhas"]:
         texto += "\nNÃO FORAM LIDAS: " + " ".join(d["falhas"]) + "\nAvise a pessoa agora."
     if d.get("bloqueado"):
@@ -1124,7 +1145,12 @@ def ensaio_do_roteiro(d: dict[str, Any]) -> str:
         f"Pede a: {d['quem']}, para fazer em {d['dias']} dia(s). "
         f"Quem confere: {d['quem_confere']}.",
         "",
-        f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['pegaria']}:",
+        f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['pegaria']}:"
+        + (
+            f" (mais {d['so_fora']} só em citação ou fora do dispositivo, que não contam)"
+            if d["so_fora"]
+            else ""
+        ),
         *(
             f"- {_data_br(x['data'])} {x['caso'] or 'sem caso'}: “{x['trecho']}”"
             for x in d["exemplos"]
@@ -1160,11 +1186,111 @@ def roteiros(d: dict[str, Any]) -> str:
         "## Como criar",
         "Pergunte à pessoa: o que a publicação diz, o que ela quer receber pronto, quem faz e quem "
         "confere. Escreva `padrao` (regex do RE2, sem diferença de maiúscula ou acento) e "
-        "`instrucoes` com os títulos do que entregar. O filtro só acha o texto; se a decisão foi "
-        "ruim ou boa, quem julga é quem faz: escreva isso nas instruções. Envie em "
-        "`salvar_roteiro`; sem `confirmar`, é ensaio.",
+        "`instrucoes` com os títulos do que entregar. O filtro olha o dispositivo, sem citações, e "
+        "o sinal da publicação (“sentença improcedente”, “liminar negada”). Ele só acha o texto; "
+        "se a decisão foi ruim ou boa, quem julga é quem faz: escreva isso nas instruções. Envie "
+        "em `roteiros`; sem `confirmar`, é ensaio.",
     ]
     return "\n".join(linhas)
+
+
+def triagem(d: dict[str, Any]) -> str:
+    r = d["regras"]
+    if d["da_casa"]:
+        dono = f"As do escritório, por {d['por']} em {_data_br(local(d['em'])[:10])}."
+    else:
+        dono = f"As do padrão do Pauta, versão {d['padrao']}. Atualizam sozinhas."
+    linhas = ["# Regras da triagem", dono]
+    if d["mudou_o_padrao"]:
+        linhas.append(
+            f"**O padrão mudou** (versão {d['padrao']}): {d['novidade']} Mostre a "
+            "comparação abaixo: decisao=padrao volta ao do Pauta, manter fica com as da casa."
+        )
+    linhas += [
+        "",
+        f"Dispositivo começa em: {', '.join(r['marcas'])}. Sem marca: as últimas "
+        f"{r['ultimas_letras']} letras. Citação entre aspas e ementa não contam.",
+        f"Não julgam: {', '.join(r['nao_julgam'])}.",
+        "",
+    ]
+    for x in [{"nome": "prazo_legal", **r["prazo_legal"]}, *r["regras"]]:
+        grupo = f" (grupo {x['grupo']})" if x.get("grupo", x["nome"]) != x["nome"] else ""
+        extra = [f"exceto `{x['exceto']}`" if x.get("exceto") else ""]
+        extra.append(f"prazo de {x['dias']} dias" if x.get("dias") else "")
+        linhas.append(f"- {x['nome']}{grupo}: `{x['padrao']}` {', '.join(filter(None, extra))}")
+    linhas += [
+        "",
+        "## Como mudar",
+        "Pergunte à pessoa o que saiu errado e peça um exemplo. Envie em `mudar` só o que muda: "
+        "{regras: {nome: {padrao, exceto, grupo, dias, corridos, julga, so_se_nada}}, marcas, "
+        "nao_julgam, ultimas_letras, prazo_legal}; null tira a regra. `padrao` é regex do RE2, "
+        "lida frase por frase, sem acento nem maiúscula; `exceto` faz as vezes do lookbehind; "
+        "`julga` só vale em sentença e acórdão; `dias` é o prazo que a casa usa quando o texto "
+        "não diz. Sem `decisao`, é ensaio: mostre o que mudaria e só ative com o ok. "
+        "decisao=padrao volta "
+        "ao do Pauta. Prazo escrito em número aparece sempre: nenhuma regra o esconde.",
+    ]
+    if v := d.get("voltar"):
+        linhas += ["", "## Se voltasse ao padrão do Pauta", *_diferencas(v)]
+    return "\n".join(linhas)
+
+
+def mudanca_na_triagem(d: dict[str, Any]) -> str:
+    if "mensagem" in d:
+        return d["mensagem"]
+    feito = {
+        "ensaiar": "Ensaio: nada mudou.",
+        "ativar": "Valendo para o escritório todo.",
+        "padrao": "De volta ao padrão do Pauta.",
+    }[d["decisao"]]
+    linhas = [f"# {feito}", *_diferencas(d)]
+    if d["decisao"] == "ensaiar":
+        linhas.append("Com o ok da pessoa, repita com decisao=ativar.")
+    return "\n".join(linhas)
+
+
+def _diferencas(d: dict[str, Any]) -> list[str]:
+    linhas = [
+        f"De {d['olhadas']} publicações dos últimos 90 dias, {d['mudam']} leem diferente.",
+    ]
+    if d["perdem"]:
+        linhas.append(
+            f"**Cuidado:** {d['perdem']} deixariam de mostrar prazo ou virariam só andamento. "
+            "Mostre estas primeiro."
+        )
+    linhas += [
+        f"- {_data_br(x['data'])} {x['caso'] or 'sem caso'}: {x['hoje']} → {x['ficaria']}"
+        f"{' **(perde)**' if x['perde'] else ''}. “…{x['trecho']}”"
+        for x in d["exemplos"]
+    ]
+    return linhas
+
+
+def opcoes_de_prazo(d: dict[str, Any]) -> str:
+    """As datas para o advogado escolher. Nada é gravado (R-205)."""
+    if not d["opcoes"]:
+        return (
+            "O texto não traz prazo em número. Leia com a pessoa: se houver, chame de novo com "
+            "`dias`."
+        )
+    linhas = [f"**Atenção:** {a}" for a in d["avisos"]]
+    for x in d["opcoes"]:
+        linhas += ["", f"## {x['leitura']}"]
+        if x["dias"]:
+            linhas += [
+                f"- Providências iniciais: {contagem.dizer(x['data_inicial'])}",
+                f"- Interno para cumprir: {contagem.dizer(x['data_interna'])}",
+                f"- Possível fatal: {contagem.dizer(x['data_fatal'])} ({contagem.SE_NAO_HOUVER})",
+                f"Conta: {x['conta']}",
+            ]
+        linhas += [f"Atenção: {a}" for a in x["avisos"]]
+    linhas += [
+        "",
+        "Nada foi gravado. A pessoa escolhe a leitura e com qual data quer trabalhar. Depois, "
+        "`triar` com destino prazo: descricao, dias, em_dobro, corridos e trabalhar_com (inicial, "
+        "interna ou fatal). Outra pessoa confere a data.",
+    ]
+    return "\n".join(linhas).strip()
 
 
 def parecidas(d: dict[str, Any]) -> str:
@@ -1226,7 +1352,7 @@ def importacao(d: dict[str, Any]) -> str:
         nomes = {p["id"]: p["nome"] for p in d["equipe"]}
         linhas += [
             "",
-            'Para corrigir, `ajustar_importacao` com `mapa` {coluna: destino, "guardar" '
+            'Para corrigir, `importar` com `id`, `mapa` {coluna: destino, "guardar" '
             "(observação) ou "
             '"" (fora)} e `ajustes` {assunto, controlador, responsavel (do que veio sem), pessoas: '
             "{nome antigo: pessoa}}. Hoje: "

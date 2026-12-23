@@ -12,15 +12,16 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pauta import achados, avisos, caderno, contagem, db, fio, pessoas, roteiros
+from pauta import avisos, caderno, contagem, db, fio, mesmo_ato, pessoas, roteiros, triagem
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.caderno import nota_visivel
-from pauta.erros import Conflito, Invalido
+from pauta.erros import Conflito, EstadoProtegido, Invalido
 from pauta.relogio import hoje, local
 
 ESTADO = {"publicacao": "destino", "chegada": "situacao"}
 CRIA = ("prazo", "tarefa", "compromisso")
 DESTINOS = (*CRIA, "ciencia", "guardar", "descartar")
+REPETIDA = ("juntar", "separar")  # é o mesmo ato de outra publicação, ou não é (R-206)
 QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
 
 
@@ -57,9 +58,31 @@ def registrar_publicacao_em(
         campos["data"] = _publicada_em(con, campos, processo)
     _recusar_repetida(con, ator, campos, processo)
     visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
+    for x in (*mesmo_ato.SERVICO, "motivo", "sugestao"):
+        if x in campos:
+            raise EstadoProtegido(
+                f"O campo '{x}' de publicacao é preenchido pelo sistema.",
+                "Use `triar`.",
+                regra="R-92",
+            )
+    parecida = None
+    if dados.get("visibilidade", "escritorio") == "escritorio":
+        parecida = mesmo_ato.procurar(con, campos, processo, numero)
+    if parecida and parecida[1]:
+        return _mesma(con, ator, parecida[0], campos)
+    if mesmo_ato.so_aviso(campos.get("fonte")):
+        campos["data_incerta"] = True
+        alertas.append(contagem.INCERTA)
+    if parecida:
+        campos["possivel_igual"] = parecida[0]["id"]
+        if avisos.enxerga(con, ator.pessoa_id, parecida[0]["id"]):
+            alertas.append(
+                f"Pode ser o mesmo ato de {parecida[0]['titulo']} ({parecida[0]['id']}). Mostre as "
+                "duas: `triar` com juntar ou separar."
+            )
     if visivel:
         campos["processo"] = achado["id"]
-    r = caderno.registrar_em(con, ator, "publicacao", campos, servico=False, **dados)
+    r = caderno.registrar_em(con, ator, "publicacao", campos, servico=True, **dados)
     if achado and not visivel:
         _encaminhar(con, ator, r["id"], achado)
         alertas.append("É de um caso restrito: a equipe dele foi avisada e dá o destino.")
@@ -73,6 +96,23 @@ def registrar_publicacao_em(
         alertas += pedidos
     if alertas:
         r["alertas"] = [*r.get("alertas", []), *alertas]
+    return r
+
+
+def _mesma(
+    con: sqlite3.Connection, ator: Ator, fica: sqlite3.Row, campos: dict[str, Any]
+) -> dict[str, Any]:
+    """O mesmo ato por outra fonte: soma à que existe. O texto completo pode chamar um roteiro."""
+    alertas = mesmo_ato.juntar(con, ator, fica, campos)
+    pedidos = roteiros.disparar(con, ator, fica["id"])
+    r: dict[str, Any] = {"id": fica["id"], "juntou": True}
+    if avisos.enxerga(con, ator.pessoa_id, fica["id"]):
+        r["titulo"], alertas = fica["titulo"], [*alertas, *pedidos]
+        r["mensagem"] = "Já estava aqui por outra fonte: ficou uma publicação só, com as duas."
+    else:
+        r["mensagem"] = "Já estava aqui, num caso restrito. A equipe dele cuida."
+    if alertas:
+        r["alertas"] = alertas
     return r
 
 
@@ -233,7 +273,7 @@ def triar(
     """Dá destino. `prazo`, `tarefa` e `compromisso` criam o item, já ligado ao que chegou."""
     campos = {k: v for k, v in (campos or {}).items() if v not in (None, "")}
     motivo = motivo.strip()
-    if destino not in DESTINOS:
+    if destino not in (*DESTINOS, *REPETIDA):
         raise Invalido(f"Destino desconhecido. Use: {', '.join(DESTINOS)}.", regra="R-10")
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
@@ -242,6 +282,10 @@ def triar(
         if ator.papel == "agente":
             return _sugerir(con, ator, linha, destino, campos, motivo)
         exigir_escrita(ator, linha["tipo"])
+        if destino in REPETIDA:
+            if linha["tipo"] != "publicacao":
+                raise Invalido("Juntar e separar são para publicação.")
+            return mesmo_ato.decidir(con, ator, linha, destino == "juntar", campos.get("com"))
         atuais = json.loads(linha["campos_json"])
         do_que_chegou = _onde_pertence(con, ator, linha, atuais, destino, campos)
         novo = _estado(linha["tipo"], destino, atuais, motivo, do_que_chegou)
@@ -249,8 +293,21 @@ def triar(
             con,
             ator,
             linha,
-            {**do_que_chegou, **novo, "motivo": motivo or None, "sugestao": None},
-            liberar=(ESTADO[linha["tipo"]], "motivo", "sugestao", "caso", "cliente"),
+            {
+                **do_que_chegou,
+                **novo,
+                "motivo": motivo or None,
+                "sugestao": None,
+                **({"possivel_igual": None} if atuais.get("possivel_igual") else {}),
+            },
+            liberar=(
+                ESTADO[linha["tipo"]],
+                "motivo",
+                "sugestao",
+                "caso",
+                "cliente",
+                "possivel_igual",
+            ),
             acao="deu destino",
         )
         if linha["tipo"] == "chegada" and destino != "descartar":
@@ -276,9 +333,14 @@ def triar(
     if destino == "prazo":
         nomes = _nomes(banco)
         r["data_fatal"], r["conta"] = feito["data_fatal"], feito.get("memoria_calculo")
+        for campo in ("data_inicial", "data_interna"):
+            if feito.get(campo):
+                r[campo] = feito[campo]
+        trabalha = contagem.data_de_trabalho({"situacao": "cadastrado", **feito})
         r["mensagem"] = (
-            f"{criado['titulo']}: fatal {contagem.dizer(feito['data_fatal'])}, com "
-            f"{nomes.get(feito['responsavel'])}. Falta outra pessoa conferir a data."
+            f"{criado['titulo']}: trabalhar com {contagem.dizer(trabalha)}; possível fatal "
+            f"{contagem.dizer(feito['data_fatal'])}. Com {nomes.get(feito['responsavel'])}. "
+            "Falta outra pessoa conferir a data."
         )
     return r
 
@@ -447,6 +509,8 @@ ROTULO = {
     "ciencia": "Só ciência",
     "guardar": "Guardar no caso",
     "descartar": "Descartar",
+    "juntar": "É o mesmo ato de outra",
+    "separar": "É outro ato",
 }
 
 
@@ -470,8 +534,9 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         p,
     ).fetchall()
     papel_de = {x["id"]: x["papel"] for x in pessoas.listar(con)}
-    triagem = {i for i, papel in papel_de.items() if papel == "controladoria"}
+    controladoria = {i for i, papel in papel_de.items() if papel == "controladoria"}
     socios = {i for i, papel in papel_de.items() if papel == "socio"}
+    regras = triagem.ativas(con)
     itens = []
     for x in linhas:
         c, do_caso = json.loads(x["campos_json"]), json.loads(x["caso_json"] or "{}")
@@ -479,7 +544,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         atrasada = dia < hoje()
         if x["tipo"] == "publicacao":
             controlador = do_caso.get("controlador")
-            donos = {controlador} if controlador else set(triagem)
+            donos = {controlador} if controlador else set(controladoria)
             donos = {d for d in donos if avisos.enxerga(con, d, x["id"])}
             responsavel = {do_caso.get("responsavel")} - {None}
             donos = donos or responsavel or socios
@@ -492,12 +557,25 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         sugerido = c.get("caso_sugerido")
         if sugerido and not avisos.enxerga(con, ator.pessoa_id, sugerido):
             sugerido = None
+        leitura = triagem.ler(c.get("teor") or "", regras) if x["tipo"] == "publicacao" else None
+        igual = c.get("possivel_igual")
+        if igual and not avisos.enxerga(con, ator.pessoa_id, igual):
+            igual = None
         itens.append(
             {
                 "id": x["id"],
                 "tipo": x["tipo"],
                 "texto": c.get("teor") or c.get("resumo"),
-                "sinal": achados.sinal(c.get("teor") or "") if x["tipo"] == "publicacao" else "",
+                "sinal": leitura.rotulo if leitura else "",
+                "grupo": leitura.grupo if leitura else "",
+                "ordem": regras.ordem.index(leitura.grupo) if leitura else -1,
+                "possivel_igual": igual,
+                "possivel_igual_titulo": _titulo(con, igual),
+                "data_incerta": bool(c.get("data_incerta")),
+                "fontes": [
+                    *([c["fonte"]] if c.get("fonte") else []),
+                    *(e["fonte"] for e in c.get("evidencias") or [] if e.get("fonte")),
+                ],
                 "de": c.get("fonte") or c.get("de"),
                 "data": c.get("data") or dia.isoformat(),
                 "atraso": f"sem destino desde {_desde(dia)}" if atrasada else "",
@@ -538,6 +616,13 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
     clausula, p = clausula_visivel(ator)
     with db.leitura(banco) as con:
         itens = pendentes(con, ator)
+        for x in itens:
+            x["leituras"] = []
+            if x["tipo"] == "publicacao" and x["grupo"] == triagem.COM_PRAZO:
+                pub = {"teor": x["texto"], "processo": x["processo"]}
+                x["leituras"] = contagem.leituras(con, pub)
+            if x["possivel_igual"]:
+                x["outra"] = _campos_de(con, x["possivel_igual"])
         casos = con.execute(
             "SELECT n.id, n.titulo, (SELECT titulo FROM nota WHERE id = "
             "json_extract(n.campos_json, '$.cliente')) AS cliente FROM nota n "
@@ -608,14 +693,15 @@ def guardar(banco: Path, ator: Ator, resumo: str, de: str = "", link: str = "") 
 
 
 def contar(banco: Path, ator: Ator, nota_id: str, campos: dict[str, Any]) -> dict[str, Any]:
-    """A conta de um prazo que viria deste item, antes de criar."""
+    """As datas de um prazo que viria deste item, antes de criar."""
     with db.leitura(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
         atuais = json.loads(linha["campos_json"])
+    dias = campos.get("dias")
     r = contagem.simular(
         banco,
         ator,
-        campos.get("dias", 0),
+        dias if dias is not None else 0,
         campos.get("a_partir_de") or atuais.get("data") or "",
         campos.get("contado_de", "publicacao"),
         atuais.get("processo") or campos.get("processo"),
@@ -623,4 +709,10 @@ def contar(banco: Path, ator: Ator, nota_id: str, campos: dict[str, Any]) -> dic
         bool(campos.get("em_dobro")),
         bool(campos.get("sem_recesso")),
     )
-    return {**r, "dia": contagem.dizer(r["data_fatal"])}
+    x = r["opcoes"][0]
+    alertas = [*([contagem.INCERTA] if atuais.get("data_incerta") else []), *x["avisos"]]
+    return {
+        **{k: x[k] for k in ("data_inicial", "data_interna", "data_fatal", "conta")},
+        "dias_ditos": {q: contagem.dizer(x[f"data_{q}"]) for q in contagem.COM_QUAL},
+        "alertas": alertas,
+    }

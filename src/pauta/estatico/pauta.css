@@ -49,7 +49,7 @@ a { color: var(--marca); }
   font-size: 13px; padding: 12px; border: 1px dashed var(--linha); border-radius: var(--raio); }
 .prazo { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 7px 10px;
   border-radius: 10px; background: #fbeee9; color: var(--alerta); margin-bottom: 6px; }
-.prazo.interna { background: #fdf4e3; color: var(--aviso); }
+.prazo.interna, .prazo.inicial { background: #fdf4e3; color: var(--aviso); }
 .prazo b { font-weight: 650; }
 .cartao { display: flex; gap: 12px; align-items: stretch; background: var(--cartao);
   border-radius: var(--raio); padding: 12px; border: 1px solid var(--linha);
@@ -133,6 +133,10 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .caixa-entrada section > .botao + .item, .caixa-entrada > .item:first-child, .caixa-entrada > .destaque { margin-top: 12px; }
 .item input[type=date], .item input[inputmode=url] { display: block; width: 100%; font: inherit; padding: 11px; border-radius: 12px; border: 1px solid var(--linha); margin: 6px 0 8px; }
 .atencao.certo { background: var(--marca-clara); }
+.sinal { font-weight: 600; margin: 8px 0; }
+.conta .marca small { display: block; }
+.conta input { accent-color: var(--marca); }
+.igual { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
 .atencao { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
 .lista-simples { list-style: none; margin: 0 0 10px; padding: 0; background: var(--cartao);
   border: 1px solid var(--linha); border-radius: var(--raio); }

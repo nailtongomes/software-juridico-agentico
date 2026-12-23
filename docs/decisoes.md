@@ -421,3 +421,18 @@ já saiu fica guardada. A senha só vai por conexão segura, com certificado con
 qualquer um da equipe, inclusive da rede interna, e quase nenhuma IA de uso pessoal tem endereço para receber. Consultar
 `GET /v1/avisos` de tempos em tempos serve às que agendam tarefas e não abre essa porta. O webhook do escritório
 (`PAUTA_AVISO_URL`) continua, definido só por quem cuida do servidor.
+
+**D-103 · Regra é dado, não código.** A triagem fica em `triagem_padrao.json`: nome, padrão, exceção e grupo. A IA do escritório
+muda as regras sem escrever Python para o servidor, o que abriria uma porta perigosa. O RE2 lê em tempo linear, então um padrão
+ruim não trava nada. A mudança é guardada como conjunto inteiro, e não como diferença: atualizar o Pauta não altera o resultado
+de quem mudou. Nada é gravado na publicação: a leitura é feita na hora (menos de 1 ms, com cache), e ativar ou voltar vale para
+tudo de imediato. IA para classificar custaria por publicação e daria resposta diferente a cada vez.
+
+**D-104 · Errar para o lado de mostrar.** Juntar dois atos errados, ou chamar de andamento o que tinha prazo, custa um prazo.
+Mostrar demais custa um minuto. Por isso o prazo fora do dispositivo aparece, a junção automática exige tudo ao mesmo tempo, e o
+resto pergunta.
+
+**D-105 · Uma ferramenta por assunto: sem parâmetro mostra, com parâmetro muda.** Revê a D-100. `salvar_roteiro` entrou em
+`roteiros`, `ajustar_importacao` em `importar`, `propor_arrumacao` em `arrumar` e `quem_sabe` em `equipe`. O problema da D-100
+era o parâmetro `acao`, que continua fora. Abriu espaço para `regras_de_triagem` e para as opções de prazo no mesmo teto de 10 e
+12 mil caracteres.
