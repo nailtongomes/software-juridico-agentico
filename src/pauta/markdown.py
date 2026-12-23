@@ -1484,8 +1484,46 @@ def importacao(d: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
+def _da_lista(x: dict[str, Any]) -> str:
+    partes = (x["quando"], x["titulo"], x["quem"], x["caso"], x["situacao"], x["detalhe"], x["id"])
+    return "- " + " · ".join(p for p in partes if p)
+
+
 def painel(d: dict[str, Any]) -> str:
     linhas = ["# Painel"]
+    for b in d["blocos"]:
+        if "numeros" in b:
+            linhas += ["", "## Números", *(f"- {n['nome']}: {n['valor']}" for n in b["numeros"])]
+        if "lista" not in b:
+            continue
+        r = b["lista"]
+        linhas += ["", f"## {b['nome']} ({r['total']})"]
+        if r["erro"]:
+            linhas.append(f"Não dá mais para mostrar: {r['erro']} Ofereça fixar de novo ou tirar.")
+            continue
+        linhas += [f"Filtro: {r['dito']}", *map(_da_lista, r["itens"])]
+        if r["total"] > len(r["itens"]):
+            linhas.append(f"- e mais {r['total'] - len(r['itens'])}: na tela, em “Ver todos”")
+    if d["escritorio"]:
+        linhas += _do_escritorio(d["escritorio"])
+    nomes = ", ".join(b["nome"] for b in d["blocos"])
+    linhas += ["", "## A página", f"Na ordem: {nomes}."]
+    if d["tirados"]:
+        linhas.append(f"Fora dela: {', '.join(d['tirados'])}.")
+    linhas.append("Para mudar, `tipos` painel. Para abrir, `link_da_tela` caixa.")
+    return "\n".join(linhas) + "\n"
+
+
+def painel_mudado(r: dict[str, Any]) -> str:
+    return (
+        f"{r['mensagem']}\n\nA página agora, na ordem: {', '.join(r['ordem'])}.\n"
+        "Já vale no link que a pessoa tem aberto: é só atualizar. Para desfazer tudo, "
+        '`painel` com {"padrao": true}.\n'
+    )
+
+
+def _do_escritorio(d: dict[str, Any]) -> list[str]:
+    linhas = []
     if d["alertas"]:
         linhas += ["", "## Atenção", *(f"- {a}" for a in d["alertas"])]
     for g in d["atencao"]:
@@ -1505,4 +1543,4 @@ def painel(d: dict[str, Any]) -> str:
     ]
     linhas += ["", "## Últimos 7 dias"]
     linhas += [f"- {n['nome']}: {n['valor']}{n['nota'] and f' ({n["nota"]})'}" for n in d["semana"]]
-    return "\n".join(linhas) + "\n"
+    return linhas

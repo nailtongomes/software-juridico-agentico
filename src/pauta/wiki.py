@@ -22,6 +22,7 @@ from pauta.relogio import local
 # a ordem em que a IA vê a lista; os passos da montagem (`guia-…`) ficam fora dela
 ASSUNTOS = (
     "rotina",
+    "painel",
     "publicacoes",
     "trabalho",
     "colegas",

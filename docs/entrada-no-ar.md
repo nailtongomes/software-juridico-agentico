@@ -65,7 +65,7 @@ PAUTA_EMAIL_SENHA=a-senha-de-aplicativo
 - `docker compose up -d`, e depois `pauta conferir`: ele entra na conta, sem mandar nada, e diz se deu certo.
 - Não respondeu? Alguns provedores de VPS bloqueiam a saída de e-mail até você pedir a liberação ao suporte.
 
-Cada um liga o próprio aviso, na conversa com a IA ou no fim da lista "Para você", e confirma pelo link que chega. Peça
+Cada um liga o próprio aviso, na conversa com a IA ou no fim de "Meu painel", e confirma pelo link que chega. Peça
 que olhem o spam na primeira vez. O e-mail não leva cliente, caso nem número de processo (R-199).
 
 **Alarme de fim de dia.** Às 17h, quem faz, quem controla o caso e os sócios recebem um e-mail se um prazo de hoje ainda
@@ -87,7 +87,7 @@ um serviço de monitoramento.
    A planilha aceita os links do Drive (pasta do cliente, do caso e contrato). Sem planilha, cole só os números dos processos.
    Traga também os possíveis clientes e as propostas em aberto: é outra lista, no mesmo lugar.
 3. "Arruma os cadastros repetidos". Só junte o que tiver certeza.
-4. A controladoria confere as datas dos prazos que vieram, um por um, na lista "Para você".
+4. A controladoria confere as datas dos prazos que vieram, um por um, em "Meu painel".
 5. Compare 10 publicações da última semana com o sistema antigo. **Se faltar uma, não avance:** quase sempre
    é OAB errada ou tribunal fora da lista.
 

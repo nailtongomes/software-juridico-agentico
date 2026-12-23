@@ -41,6 +41,7 @@ from pauta import (  # noqa: E402
     demonstracao,
     escritorio,
     markdown,
+    meu_painel,
     protocolos,
     roteiros,
     trabalho,
@@ -249,7 +250,9 @@ def main() -> int:
 
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        foto(p, "12-para-voce", "Para você: o que espera a pessoa, em frases", True)
+        foto(
+            p, "12-para-voce", "Meu painel do advogado: o que espera por ele, prazos e agenda", True
+        )
         with p.expect_download() as baixado:
             p.locator("a[download]").first.click()
         if baixado.value.path().read_bytes()[:2] != b"PK":  # um .docx é um zip
@@ -514,7 +517,30 @@ def main() -> int:
         p.goto(base + "/vitrine")
         foto(p, "37-demonstracao", "Demonstração aberta: escolha uma pessoa ou ligue a sua IA")
         p.goto(base + views.gerar(cfg.banco, ana, "painel")["caminho"])
-        foto(p, "33-painel", "Painel do sócio: o que parou, quem está cheio e a semana", True)
+        foto(p, "33-painel", "Painel do sócio: os números, o que parou, quem está cheio", True)
+        # o advogado pede à IA: põe os prazos primeiro e deixa uma consulta fixa
+        parada = {"nome": "Padaria do Zé", "etapa": "proposta_enviada", "contato": "84 90000-0000"}
+        parada = caderno.registrar(cfg.banco, bruno, "lead", parada)["id"]
+        with db.transacao(cfg.banco) as con:
+            con.execute(
+                "UPDATE nota SET atualizada_em = datetime(atualizada_em, '-9 days') || '+00:00' "
+                "WHERE id = ?",
+                (parada,),
+            )
+        fixar = {"titulo": "Propostas sem retorno", "tipo": "lead", "parado_ha": 7}
+        fixar["situacao"] = "proposta_enviada"
+        pedido = {"fixar": fixar, "primeiro": ["prazos", "Propostas sem retorno"]}
+        meu_painel.mudar(cfg.banco, bruno, pedido)
+        dele = base + views.gerar(cfg.banco, bruno, "caixa")["caminho"]
+        p.goto(dele)
+        foto(p, "51-painel-do-jeito-da-pessoa", "Prazos primeiro e uma consulta fixada", True)
+        p.locator("#meu-painel summary").click()
+        p.locator("#meu-painel").scroll_into_view_if_needed()
+        foto(p, "52-mudar-ou-cancelar", "Mudar pela conversa, voltar ao padrão ou cancelar o link")
+        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "lista"))
+        p.get_by_text("Filtrar por pessoa").click()
+        foto(p, "53-lista-com-filtros", "Qualquer número abre a lista, com filtros simples", True)
+        meu_painel.mudar(cfg.banco, bruno, {"padrao": True})
         repetido, tel = {"nome": "Construtora Sol Ltda."}, "84 99999-0000"
         fica = caderno.registrar(cfg.banco, ana, "cliente", repetido)["id"]
         sai = caderno.registrar(cfg.banco, ana, "cliente", {**repetido, "telefone": tel})["id"]
@@ -852,12 +878,25 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     copia.fazer(demo_db, demo_db.parent / "copias")
     (site / "demo" / "painel.html").write_text(
-        web.renderizar_painel(
+        web.renderizar_caixa(
             demo_db,
             g["ana"],
             cfg.escritorio,
             "#",
-            {},
+            abas | {"caixa": "painel.html"},
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
+    (site / "demo" / "lista.html").write_text(
+        web.renderizar_lista(
+            demo_db,
+            g["ana"],
+            cfg.escritorio,
+            "#",
+            {"tipo": "prazo"},
+            abas | {"caixa": "painel.html"},
             estatico="../estatico",
             demo=True,
         ),
@@ -1019,7 +1058,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
-<a href="demo/para-voce.html">Para você (Bruno)</a>
+<a href="demo/para-voce.html">Meu painel (Bruno, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
@@ -1028,7 +1067,8 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/contratos.html">Contratos e modelos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
-<a href="demo/painel.html">Painel do sócio</a>
+<a href="demo/painel.html">Meu painel (Ana, sócia)</a>
+<a href="demo/lista.html">Lista com filtros</a>
 <a href="demo/calendario.html">Agenda no calendário do celular</a>
 <a href="demo/equipe.html">Equipe e convites</a>
 <a href="demo/convite.html">Convite: ligar a IA</a></div>

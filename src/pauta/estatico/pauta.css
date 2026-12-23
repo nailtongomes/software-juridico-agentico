@@ -190,6 +190,15 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 /* painel */
 .numero { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .numero b { flex: none; font-size: 20px; }
+.numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.caixa-entrada section > h3 { margin: 16px 0 8px; font-size: 16px; }
+.numeros a { display: block; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio);
+  padding: 12px 14px; color: var(--tinta); text-decoration: none; }
+.numeros b { display: block; font-size: 28px; line-height: 1.1; color: var(--marca); }
+.numeros span { font-size: 15px; color: var(--suave); } .numeros .alerta b { color: var(--alerta); }
+.paginas { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.paginas .botao { text-align: center; }
+.item form > button[type=submit] { text-align: center; }
 .ligacao { font: inherit; color: var(--marca); background: none; border: 0; padding: 10px 0; min-height: 44px; text-decoration: underline; cursor: pointer; }
 
 /* primeiro acesso e equipe */

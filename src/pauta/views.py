@@ -24,7 +24,7 @@ MODELOS = {
     "caixa": "/v/{token}/caixa",  # também abre a agenda da própria pessoa
     "chegou": "/v/{token}/chegou",  # o mesmo link pessoal da caixa, aberto nesta aba
     "importacao": "/v/{token}/importar",  # idem; só o sócio abre
-    "painel": "/v/{token}/painel",  # idem; sócio e controladoria
+    "painel": "/v/{token}/painel",  # o mesmo que a caixa: a página inicial da pessoa
     "calendario": "/calendario/{token}",  # assinar a agenda no celular
     "envio_documentos": "/enviar/{token}",
     "cliente": "/cliente/{token}",  # a página do cliente: notícias, documentos e dúvidas
@@ -37,6 +37,12 @@ MODELOS = {
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
 }
 
+# o que a pessoa abre para si. "Cancela meus links" corta estes; o calendário e o computador que
+# lê o diário parariam em silêncio, e os de cliente estão com outra gente (R-225)
+DA_PESSOA = (
+    *("caixa", "painel", "agenda", "chegou", "importacao"),
+    *("trabalho", "arquivo", "arrumar", "equipe"),
+)
 MAX_ENVIOS = 20  # por link: um link vazado não enche a lista de ninguém
 
 
@@ -125,8 +131,8 @@ def gerar(
     validade_horas = teto if fixo else max(1, min(int(validade_horas), teto))
     if modelo == "calendario" and ator.papel == "agente":
         raise SemPermissao("Calendário é de pessoa.", regra="R-145")
-    if modelo == "painel" and ator.papel not in diario.PAPEIS:
-        raise SemPermissao("O painel é dos sócios e da controladoria.", regra="R-148")
+    if modelo in ("caixa", "painel") and ator.papel == "agente":
+        raise SemPermissao("O painel é de pessoa.", "O seu trabalho está em `onde_estamos`.")
     token = secrets.token_urlsafe(24)
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
     with db.transacao(banco) as con:
@@ -204,6 +210,28 @@ def revogar(banco: Path, ator: Ator, prefixo: str) -> int:
             {"agora": agora(), "p": prefixo, "eu": ator.pessoa_id},
         )
         return cur.rowcount
+
+
+def cancelar(banco: Path, ator: Ator) -> dict[str, Any]:
+    """Corta de uma vez os links de tela da própria pessoa: perdeu o celular, mandou errado."""
+    with db.transacao(banco) as con:
+        n = con.execute(
+            "UPDATE link SET revogado_em = :agora WHERE pessoa_id = :eu AND revogado_em IS NULL "
+            "AND expira_em > :agora AND modelo IN (SELECT value FROM json_each(:modelos))",
+            {"agora": agora(), "eu": ator.pessoa_id, "modelos": json.dumps(DA_PESSOA)},
+        ).rowcount
+    dito = {0: "Não havia link valendo.", 1: "1 link cancelado: não abre mais."}
+    return {
+        "cancelados": n,
+        "mensagem": dito.get(n, f"{n} links cancelados: não abrem mais.")
+        + " Continuam valendo o do calendário e os mandados a clientes.",
+    }
+
+
+def anotar_abertura(banco: Path, token: str) -> None:
+    """Para a semana dizer quantas pessoas abriram o painel; só a contagem aparece (R-226)."""
+    with db.transacao(banco) as con:
+        con.execute("UPDATE link SET aberto_em = ? WHERE hash = ?", (agora(), _hash(token)))
 
 
 def expira_em(banco: Path, token: str) -> str:

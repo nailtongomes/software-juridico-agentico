@@ -301,6 +301,7 @@ def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
             "nota": "",
         },
         _noticias(con, ator),
+        _aberturas(con, desde),
     ]
 
 
@@ -311,6 +312,23 @@ def _noticias(con: sqlite3.Connection, ator: Ator) -> dict[str, str]:
         "nome": "Clientes com a notícia em dia",
         "valor": f"{s['em_dia']} de {s['total']}",
         "nota": f"{sem} com caso ativo e sem combinar de quanto em quanto tempo" if sem else "",
+    }
+
+
+def _aberturas(con: sqlite3.Connection, desde: str) -> dict[str, str]:
+    """Só quantas pessoas, nunca quais (R-226)."""
+    x = con.execute(
+        "SELECT count(*) AS todos, count(a.pessoa_id) AS abriram, count(m.pessoa_id) AS mudaram "
+        "FROM pessoa p LEFT JOIN (SELECT DISTINCT pessoa_id FROM link WHERE aberto_em > ?) a "
+        "ON a.pessoa_id = p.id LEFT JOIN painel m ON m.pessoa_id = p.id "
+        "WHERE p.ativo = 1 AND p.papel != 'agente'",
+        (desde,),
+    ).fetchone()
+    n = x["mudaram"]
+    return {
+        "nome": "Pessoas que abriram o painel",
+        "valor": f"{x['abriram']} de {x['todos']}",
+        "nota": f"{n} {'mudou' if n == 1 else 'mudaram'} o seu" if n else "",
     }
 
 

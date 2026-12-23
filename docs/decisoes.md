@@ -479,3 +479,15 @@ Quem quer usar sozinho antes de chamar os outros adia o passo.
 **D-116 · Regra da casa é nota, uma por assunto.** Ganha histórico, permissão, aviso e cópia de segurança sem código novo. Uma por
 assunto evita duas regras que se contradizem. O texto vai à IA citado e com a ressalva da R-219, porque é escrito por uma pessoa e
 lido pela IA de todas.
+
+**D-117 · Guardar só a diferença do padrão.** A tabela `painel` tem uma linha por pessoa que mudou algo: ordem, blocos tirados,
+filtros e consultas, em JSON. Quem não mexeu não tem linha, e "voltar ao padrão" é apagá-la. Guardar a página inteira congelaria
+cada pessoa na versão do dia em que ela ajustou.
+
+**D-118 · O ajuste entra pela ferramenta `painel`.** Um parâmetro só, `mudar`; os exemplos estão na página `painel` da wiki, que a IA
+lê quando precisa. Descrever cada campo na ferramenta passaria do teto do sócio. `link_da_tela` ganhou `cancelar`. O espaço saiu de
+descrições que repetiam o nome do campo.
+
+**D-119 · A aba "Painel" do escritório acabou.** Eram duas páginas iniciais para sócio e controladoria, com alertas repetidos. O
+endereço antigo abre a página nova. Medido com 3 mil casos e 9 mil prazos: menos de meio segundo para o sócio. Se crescer muito
+além disso, o primeiro ganho é guardar por um minuto os blocos do escritório.

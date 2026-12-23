@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Any, Literal
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import anyio
 from fastapi import APIRouter, Form, Request
@@ -35,6 +35,7 @@ from pauta import (
     chegou,
     coleta,
     conexao,
+    consultas,
     contratos,
     convites,
     correio,
@@ -46,10 +47,10 @@ from pauta import (
     ias,
     importacao,
     markdown,
+    meu_painel,
     noticias,
     oauth,
     organizacao,
-    painel,
     pedidos,
     pessoas,
     planilha,
@@ -165,15 +166,19 @@ def renderizar_caixa(
     demo: bool = False,
     buscar: str | None = None,
     base_trabalho: str | None = None,
+    arrumar: str | None = None,
 ) -> str:
     d = conexao.onde_estamos(banco, ator)
+    p = meu_painel.ver(banco, ator)
+    casa = p["escritorio"]
+    do_escritorio = [a for a in casa["alertas"] if a not in d["alertas"]] if casa else []
     # o que espera outra pessoa conferir não espera por mim
     agora = [t for t in d["minhas_tarefas"] if t["para_hoje"] and not t["esperando"]]
     depois = [t for t in d["minhas_tarefas"] if t not in agora]
     for n in d["novidades"]:
         n["detalhe"] = _detalhe(n)
-    for p in d["meus_prazos"]:
-        p["interna_quando"] = dizer_dia(p["interna"])
+    for x in d["meus_prazos"]:
+        x["interna_quando"] = dizer_dia(x["interna"])
     do_cliente = sum(map(len, d["noticias"].values()))
     esperando = (
         bool(do_cliente)
@@ -191,6 +196,11 @@ def renderizar_caixa(
     h, email = hoje(), correio.situacao(banco, ator)
     return telas.get_template("caixa.html").render(
         d=d,
+        p=p,
+        casa=casa,
+        alertas=[*d["alertas"], *do_escritorio],
+        lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
+        arrumar=arrumar,
         email=email,
         horas_do_resumo=sorted(
             {"07:00", "07:30", "08:00", "08:30", "09:00", email["resumo"] or "08:30"}
@@ -344,35 +354,94 @@ def renderizar_entrar(
     )
 
 
-def renderizar_painel(
+def na_url(filtro: dict[str, Any], **mais: Any) -> str:
+    """O filtro como endereço de página; situações vão separadas por vírgula."""
+    partes = {k: ",".join(v) if isinstance(v, list) else v for k, v in filtro.items()}
+    return urlencode({**partes, **mais})
+
+
+def _da_url(con: Any, q: dict[str, str]) -> tuple[dict[str, Any], int]:
+    f: dict[str, Any] = {k: v for k, v in q.items() if k in consultas.CAMPOS and v}
+    f.setdefault("tipo", "prazo")
+    if "," in f.get("situacao", ""):
+        f["situacao"] = f["situacao"].split(",")
+    pagina = q.get("pagina", "1")
+    return consultas.conferir(con, f), int(pagina) if pagina.isdecimal() else 1
+
+
+def _opcoes(atual: Any, opcoes: list[tuple[Any, str]], outra: str) -> list[dict[str, Any]]:
+    """As opções de uma escolha, com a de agora marcada, mesmo quando não é uma das comuns."""
+    if atual not in [v for v, _ in opcoes]:
+        opcoes = [*opcoes, (atual, outra)]
+    return [{"valor": v, "nome": n, "atual": v == atual} for v, n in opcoes]
+
+
+def renderizar_lista(
     banco: Path,
     ator: Ator,
     escritorio: str,
     base: str,
+    q: dict[str, str],
     abas: dict[str, str],
     estatico: str = "/estatico",
     demo: bool = False,
-    buscar: str | None = None,
-    base_trabalho: str | None = None,
-    arrumar: str | None = None,
 ) -> str:
-    d = painel.ver(banco, ator)
-    n = sum(len(g["itens"]) for g in d["atencao"])
-    resumo = {0: "Nada parado agora.", 1: "Uma coisa precisa de alguém."}.get(
-        n, f"{n} coisas precisam de alguém."
+    with db.leitura(banco) as con:
+        f, pagina = _da_url(con, q)
+        r = consultas.rodar(con, ator, f, pagina)
+        dito = consultas.dizer(con, f, ator.pessoa_id)
+        equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
+        nomes = pessoas.nomes(con)
+    tipo, lista = f["tipo"], consultas.LISTAS[f["tipo"]]
+    url = lambda filtro, **m: "#" if demo else f"{base}/lista?{na_url(filtro, **m)}"  # noqa: E731
+    colegas = [(p["id"], p["nome"]) for p in equipe if p["id"] != ator.pessoa_id]
+    quem = _opcoes(
+        consultas.EU if f.get("quem") == ator.pessoa_id else f.get("quem", consultas.TODOS),
+        [(consultas.TODOS, "Todos"), (consultas.EU, "Só o que é seu"), *colegas],
+        nomes.get(f.get("quem", ""), "Quem saiu da equipe"),
     )
-    return telas.get_template("painel.html").render(
-        d=d,
-        resumo=resumo,
-        escritorio=escritorio,
+    quando = situacao = parado = None
+    dias = [(7, "7 dias"), (15, "15 dias"), (30, "30 dias")]
+    if lista.data:
+        vencidos = [] if tipo == "compromisso" else [(consultas.VENCIDOS, "Só os vencidos")]
+        opcoes = [("", "Qualquer data"), *vencidos, (0, "Até hoje")]
+        opcoes += [(n, f"Até {nome}") for n, nome in dias]
+        quando = _opcoes(f.get("quando", ""), opcoes, f"Até {f.get('quando')} dias")
+    else:
+        opcoes = [("", "Tanto faz"), *((n, f"Há {nome} ou mais") for n, nome in dias)]
+        parado = _opcoes(f.get("parado_ha", ""), opcoes, f"Há {f.get('parado_ha')} dias ou mais")
+    if lista.situacao:
+        atual = f.get("situacao", consultas.ABERTAS)
+        atual = ",".join(atual) if isinstance(atual, list) else atual
+        cada = [(s, consultas.rotulo(s).capitalize()) for s in consultas.situacoes(tipo)]
+        opcoes = [(consultas.ABERTAS, "Em aberto"), *cada, (consultas.TODAS, "Todas")]
+        varias = " ou ".join(map(consultas.rotulo, atual.split(",")))
+        situacao = _opcoes(atual, opcoes, varias.capitalize())
+    return telas.get_template("lista.html").render(
+        r=r,
+        nome=lista.nome,
+        dito=dito,
+        tipos=[
+            # trocar de lista mantém só a pessoa: o resto muda de sentido
+            {"nome": x.nome, "ativo": t == tipo}
+            | {"link": url({"tipo": t} | ({"quem": f["quem"]} if "quem" in f else {}))}
+            for t, x in consultas.LISTAS.items()
+        ],
+        filtro=f,
+        quem=quem,
+        quando=quando,
+        parado=parado,
+        situacao=situacao,
+        anterior=url(f, pagina=r["pagina"] - 1) if r["pagina"] > 1 else None,
+        seguinte=url(f, pagina=r["pagina"] + 1) if r["pagina"] < r["paginas"] else None,
+        base_acoes=base,
+        base_trabalho="#" if demo else f"{base}/trabalho",
         abas=abas,
-        aba="painel",
-        buscar=buscar,
-        base=base,
-        arrumar=arrumar,
-        base_trabalho=base_trabalho or f"{base}/trabalho",
+        aba="caixa",
+        escritorio=escritorio,
         estatico=estatico,
         demo=demo,
+        pode=ator.escopo == "total",
     )
 
 
@@ -776,6 +845,10 @@ class Executor(BaseModel):
     desligar: bool = False
 
 
+class MudancaDoPainel(BaseModel):
+    mudar: dict[str, Any]
+
+
 class Visto(BaseModel):
     ate: int
 
@@ -813,14 +886,12 @@ async def _lido[M: BaseModel](request: Request, modelo: type[M]) -> M:
         raise Invalido("Não entendi o que chegou.", "Baixe o programa de novo.") from None
 
 
-def _abas(token: str, ator: Ator) -> dict[str, str]:
+def _abas(token: str) -> dict[str, str]:
     abas = {
         "caixa": f"/v/{token}/caixa",
         "chegou": f"/v/{token}/chegou",
         "agenda": f"/v/{token}",
     }
-    if ator.papel in painel.PAPEIS:
-        abas["painel"] = f"/v/{token}/painel"
     return abas
 
 
@@ -848,12 +919,13 @@ def rotas_web(cfg: Config) -> APIRouter:
                 base=f"/v/{token}",
                 pessoa=pessoa or params.get("pessoa"),
                 inicio=inicio,
-                abas=_abas(token, ator) if params["_modelo"] in PESSOAL else None,
+                abas=_abas(token) if params["_modelo"] in PESSOAL else None,
             )
         except ErroPauta as erro:
             return _erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
+    @r.get("/v/{token}/painel", response_class=HTMLResponse)
     @r.get("/v/{token}/caixa", response_class=HTMLResponse)
     def ver_caixa(request: Request, token: str) -> HTMLResponse:
         try:
@@ -863,29 +935,40 @@ def rotas_web(cfg: Config) -> APIRouter:
                 ator,
                 cfg.escritorio,
                 f"/v/{token}",
-                _abas(token, ator),
+                _abas(token),
                 buscar=f"/diario/{token}",
+                arrumar=f"/arrumar/{token}",
+            )
+            views.anotar_abertura(banco(request), token)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/lista", response_class=HTMLResponse)
+    def ver_lista(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_lista(
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/v/{token}",
+                dict(request.query_params),
+                _abas(token),
             )
         except ErroPauta as erro:
             return _erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
-    @r.get("/v/{token}/painel", response_class=HTMLResponse)
-    def ver_painel(request: Request, token: str) -> HTMLResponse:
-        try:
-            ator, _ = views.abrir(banco(request), token, *PESSOAL)
-            html = renderizar_painel(
-                banco(request),
-                ator,
-                cfg.escritorio,
-                f"/v/{token}",
-                _abas(token, ator),
-                arrumar=f"/arrumar/{token}",
-                buscar=f"/diario/{token}",
-            )
-        except ErroPauta as erro:
-            return _erro_html(erro)
-        return HTMLResponse(html, headers=SEM_CACHE)
+    @r.post("/v/{token}/painel")
+    def mudar_painel(request: Request, token: str, corpo: MudancaDoPainel) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return meu_painel.mudar(banco(request), ator, corpo.mudar)
+
+    @r.post("/v/{token}/cancelar")
+    def cancelar_link(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return views.cancelar(banco(request), ator)
 
     # ---- a agenda no calendário do celular (R-145)
 
@@ -956,7 +1039,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_chegou(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1055,7 +1138,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_noticias(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1081,7 +1164,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_fechar(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1097,7 +1180,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_contratos(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
             )
         except ErroPauta as erro:
             return _erro_html(erro)

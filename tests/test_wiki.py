@@ -214,7 +214,7 @@ async def test_pela_ia(esc: Escritorio):
             assert json.loads(texto(r))["tipo"] == "orientacao"
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
             assert "Às 13h" in texto(await bruno.call_tool("tipos", {"tipo": "rotina"}))
-            assert "rotina, publicacoes" in texto(await bruno.call_tool("onde_estamos"))
+            assert "rotina, painel, publicacoes" in texto(await bruno.call_tool("onde_estamos"))
             with pytest.raises(ToolError, match="sócio ou a controladoria"):
                 await bruno.call_tool("registrar", {"tipo": "orientacao", "campos": campos})
 

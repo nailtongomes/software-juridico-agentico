@@ -37,9 +37,9 @@ from pauta import (
     guia,
     importacao,
     markdown,
+    meu_painel,
     noticias,
     novidades,
-    painel,
     pedidos,
     pessoas,
     precedentes,
@@ -127,7 +127,7 @@ SO_DE = {
     "vigiar_termo": diario.PAPEIS,
     "roteiros": roteiros.PAPEIS,
     "regras_de_triagem": triagem.PAPEIS,
-    "painel": painel.PAPEIS,
+    "painel": tuple(meu_painel.PADRAO),
     "protocolar": protocolos.PAPEIS,
 }
 
@@ -222,7 +222,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def onde_estamos() -> str:
-        """Caixa de entrada da pessoa: pedidos, prazos, tarefas, agenda de hoje e novidades."""
+        """Caixa de entrada da pessoa: pedidos, prazos, tarefas, agenda e novidades."""
         dados = await rodar(conexao.onde_estamos)
         return markdown.onde_estamos(dados, cfg.escritorio)
 
@@ -237,7 +237,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def equipe(
-        assunto: Annotated[str, Field(description="quem já trabalhou com isto")] = "",
+        assunto: str = "",
     ) -> str:
         """Pessoas do escritório, com id e papel; com `assunto`, quem entende dele."""
         if assunto:
@@ -695,16 +695,22 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             return await rodar(protocolos.resolver, id)
         return await rodar(protocolos.pedir, id, anexos, confirmar)
 
-    @mcp.tool(name="painel", annotations=LEITURA, output_schema=None)
-    async def ver_painel() -> str:
-        """Como vai o escritório: o que parou, quem está cheio, a semana."""
-        return markdown.painel(await rodar(painel.ver))
+    @mcp.tool(name="painel", annotations=ESCRITA, output_schema=None)
+    async def ver_painel(
+        mudar: Annotated[
+            dict[str, Any] | None, Field(description="exemplos: `tipos` painel")
+        ] = None,
+    ) -> str:
+        """O painel da pessoa e, de sócio e controladoria, como vai o escritório."""
+        if mudar is not None:
+            return markdown.painel_mudado(await rodar(meu_painel.mudar, mudar))
+        return markdown.painel(await rodar(meu_painel.ver))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
         id: Annotated[str, Field(description="prazo (a data), documento, noticia")],
         certo: bool,
-        motivo: Annotated[str, Field(description="se não está certo")] = "",
+        motivo: str = "",
     ) -> dict[str, Any]:
         """Registra a conferência da pessoa. Quem fez não confere."""
         return await rodar(trabalho.conferir, id, certo, motivo, cfg.url_publica)
@@ -743,14 +749,16 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_da_tela(
         tela: Annotated[
-            Literal["caixa", "agenda", "chegou", "trabalho", "calendario", "equipe"],
-            Field(description="caixa: a lista da pessoa"),
+            Literal["caixa", "agenda", "chegou", "trabalho", "calendario", "equipe", "cancelar"],
+            Field(description="caixa: o painel; cancelar: os links dela"),
         ],
         de: Annotated[
             str | None, Field(description="trabalho: o id; agenda: 'escritorio' ou alguém")
         ] = None,
     ) -> dict[str, Any]:
         """Link para a própria pessoa abrir no celular. Não se encaminha."""
+        if tela == "cancelar":
+            return await rodar(views.cancelar)
         dados = {"trabalho": {"trabalho": de}, "agenda": {"pessoa": de}}.get(tela, {})
         horas = 8 if tela == "equipe" else cfg.validade_view_horas  # equipe dá acesso a outros
         return await rodar(
@@ -770,7 +778,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         ] = "documentos",
         pedido: Annotated[str, Field(description="que documentos")] = "",
     ) -> dict[str, Any]:
-        """Link para mandar ao cliente."""
+        """Link para o cliente."""
         if para == "noticias":
             return await rodar(noticias.link_do_cliente, id, cfg.url_publica)
         horas = cfg.validade_envio_dias * 24
