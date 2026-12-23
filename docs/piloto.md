@@ -26,7 +26,8 @@ Não comece sem o ensaio de volta. Cópia que ninguém testou não é cópia.
 2. **Manhã.** Cada um pergunta à IA: "o que tem para mim?". Quem não quiser conversar abre o link pessoal.
 3. **Trabalho.** "Vamos fazer o prazo X": a IA lê, minuta, e outra pessoa confere.
 4. **Protocolo.** No site do tribunal, como sempre. O comprovante encerra o prazo.
-5. **Fim do dia.** O sócio olha o **Painel** por dois minutos e pergunta: o que ficou só no sistema antigo?
+5. **Às 17h.** Prazo de hoje sem comprovante gera um e-mail a quem faz, à controladoria e aos sócios.
+6. **Fim do dia.** O sócio olha o **Painel** por dois minutos e pergunta: o que ficou só no sistema antigo?
 
 Prazo e agenda continuam **também** no sistema antigo até a decisão final.
 

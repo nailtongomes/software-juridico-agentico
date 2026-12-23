@@ -347,7 +347,7 @@ def trazer_processos(
     if not linhas:
         raise Invalido(
             "Não há processo novo no diário: ou já estão na carteira, ou ele ainda não foi lido.",
-            "Veja `diario`; para ir mais longe, `buscar_publicacoes` com cinco_anos.",
+            "Veja `diario`; para ir mais longe, chame-o com ler=cinco_anos.",
         )
     saida = io.StringIO()
     escrita = csv.writer(saida)

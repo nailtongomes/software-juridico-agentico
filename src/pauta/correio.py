@@ -1,7 +1,8 @@
-"""Avisos que vão até a pessoa: e-mail para ela e lista estável para a IA dela (R-199 a R-201).
+"""E-mails que vão até a pessoa: avisos, alarme de fim de dia e resumo da manhã (R-199 a R-211).
 
 Cada um liga o próprio e-mail e confirma o endereço; nada sai antes disso. O e-mail diz o que fazer
-e até quando, e mais nada: sem cliente, sem caso e sem link pessoal, porque passa por fora do Pauta.
+e até quando, e mais nada: sem cliente e sem caso, porque passa por fora do Pauta. Só o resumo da
+manhã, que a pessoa pede à parte, leva um link que abre a lista dela por 24 horas.
 
 Pode ir duas vezes se o servidor cair no meio do envio; perder calado, não: a falha aparece para a
 pessoa, para os sócios e em `pauta conferir`, e o envio é tentado de novo.
@@ -14,118 +15,46 @@ import smtplib
 import sqlite3
 import ssl
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, conexao, contagem, db
+from pauta import avisos, caderno, conexao, contagem, db, novidades, pessoas, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
-from pauta.relogio import agora, hoje
+from pauta.relogio import DIAS, agora, dizer_dia, hoje
 
 DAS, ATE = 7, 21  # antes e depois disso, o aviso espera a manhã
-URGENTES = ("contestado", "data_do_diario", "perdido", "protocolo_falhou", "protocolo_conferir")
+# um colega espera: vai mesmo a quem só quer o urgente, sem chamar de urgente
+DIRETOS = ("pedido", "pedido_atendido", "pedido_recusado")
 ENDERECO = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\".]+")
 VALE = timedelta(hours=48)
 ENTRE_PEDIDOS = timedelta(minutes=5)
+ESPERA_MAXIMA = 30  # minutos entre tentativas: o alarme das 17h não pode esperar a noite
 ENTRE_NOVIDADES = timedelta(hours=1)  # em "tudo", o que não é urgente vai junto
 LOCAIS = ("localhost", "127.0.0.1")
+PARAR = "Você pediu estes avisos. Para parar, diga à sua IA: “pare os avisos por e-mail”."
 SEM_SERVIDOR = "o servidor do Pauta está sem e-mail configurado"
 
 Enviar = Callable[[Config, str, str, str], str]
+HORA = re.compile(r"([01]?\d|2[0-3])[:h]([0-5]\d)")
 
 
-# ---------------------------------------------------------------- o que avisar
+def ler_hora(texto: str, de: int, ate: int) -> str:
+    """'8:30' ou '8h30' → '08:30'. Vazio: não é hora, ou fica fora do que o Pauta manda."""
+    m = HORA.fullmatch(texto.strip())
+    return f"{int(m[1]):02d}:{m[2]}" if m and de <= int(m[1]) < ate else ""
 
 
-def pendencias(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
-    """O que pede a atenção da pessoa agora, só do que ela pode ver. `chave` não muda enquanto o
-    assunto for o mesmo: quem consulta sabe o que já tratou."""
-    return [*_prazos(con, ator), *_novidades(con, ator)]
-
-
-def _prazos(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
-    """Vencidos, de hoje e do próximo dia útil: de quem faz, de quem cobre e de quem controla."""
-    dia = hoje()
-    c = conexao.campo
-    achados = conexao.notas(
-        con,
-        ator,
-        f"n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} AND {c('data_fatal')} <= :ate AND ("
-        f"{c('responsavel')} = :eu "
-        "OR EXISTS (SELECT 1 FROM nota c WHERE c.id = n.caso_id "
-        "AND json_extract(c.campos_json, '$.controlador') = :eu) "
-        "OR EXISTS (SELECT 1 FROM nota a WHERE a.tipo = 'ausencia' AND a.arquivada = 0 "
-        "AND json_extract(a.campos_json, '$.cobre') = :eu "
-        f"AND json_extract(a.campos_json, '$.pessoa') = {c('responsavel')} "
-        "AND :dia BETWEEN json_extract(a.campos_json, '$.inicio') "
-        "AND json_extract(a.campos_json, '$.fim')))",
-        {"ate": _proximo_util(con, dia).isoformat(), "dia": dia.isoformat()},
-        c("data_fatal"),
-        50,
-    )
-    r = []
-    for n in achados:
-        fatal = date.fromisoformat(n["campos"]["data_fatal"])
-        br = f"{fatal:%d/%m}"
-        if fatal < dia:
-            # vencido e sem comprovante: uma vez por dia, até alguém resolver
-            fase, frase = f"vencido:{dia}", f"Venceu em {br} e está sem comprovante"
-        elif fatal == dia:
-            fase, frase = "hoje", f"Vence hoje, {br}"
-        else:
-            fase, frase = "vespera", f"Vence no próximo dia útil, {br}"
-        r.append(_item(con, n, f"prazo:{n['id']}:{fatal}:{fase}", frase, True))
-    return r
-
-
-def _novidades(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
-    return [
-        _item(con, n, f"aviso:{n['aviso']}:{n['quando']}", n["frase"], n["motivo"] in URGENTES)
-        for n in avisos.novos(con, ator, 50)
-    ]
-
-
-def _item(
-    con: sqlite3.Connection, n: dict[str, Any], chave: str, frase: str, urgente: bool
-) -> dict[str, Any]:
-    x = con.execute(
-        "SELECT n.tipo, n.visibilidade, coalesce(c.sigiloso, 0) AS sigiloso FROM nota n "
-        "LEFT JOIN nota c ON c.id = n.caso_id WHERE n.id = ?",
-        (n["id"],),
-    ).fetchone()
-    c = n["campos"]
-    # o título de caso e de cliente é nome de gente: não vai no e-mail
-    o_que = c.get("descricao") if x["tipo"] == "prazo" else c.get("o_que")
-    return {
-        "chave": chave,
-        "urgente": urgente,
-        "frase": frase,
-        "id": n["id"],
-        "tipo": x["tipo"],
-        "titulo": n["titulo"],
-        "_fora": "" if x["sigiloso"] or x["visibilidade"] == "privado" else (o_que or ""),
-    }
-
-
-def _proximo_util(con: sqlite3.Connection, dia: date) -> date:
-    feriados = contagem.feriados_de(con, None)
-    dia += timedelta(days=1)
-    while contagem.nao_util(dia, feriados):
-        dia += timedelta(days=1)
-    return dia
-
-
-def para_agente(banco: Path, ator: Ator) -> dict[str, Any]:
-    """Para a IA da pessoa consultar de tempos em tempos e agir só no que é novo (R-201)."""
-    with db.leitura(banco) as con:
-        itens = pendencias(con, ator)
-    return {
-        "agora": agora(),
-        "avisos": [{k: v for k, v in x.items() if not k.startswith("_")} for x in itens],
-    }
+def ler_alarme(texto: str) -> str | None:
+    if texto.strip().lower() in ("", "nenhum"):
+        return None
+    hora = ler_hora(texto, DAS, ATE)
+    if not hora:
+        raise Invalido(f"PAUTA_ALARME deve ser uma hora entre {DAS:02d}:00 e {ATE - 1}:59.")
+    return hora
 
 
 # ---------------------------------------------------------------- ligar, confirmar e desligar
@@ -143,11 +72,12 @@ def situacao(banco: Path, ator: Ator) -> dict[str, Any]:
 def _situacao(con: sqlite3.Connection, pessoa_id: str) -> dict[str, Any]:
     x = con.execute("SELECT * FROM canal WHERE pessoa_id = ?", (pessoa_id,)).fetchone()
     if not x:
-        return {"ligado": False}
+        return {"ligado": False, "resumo": None}
     return {
         "ligado": True,
         "email": x["email"],
         "quando": x["quando"],
+        "resumo": x["resumo"],
         "confirmado": bool(x["confirmado_em"]),
         "erro": x["erro"],
     }
@@ -159,19 +89,29 @@ def configurar(
     cfg: Config,
     email: str = "",
     quando: str | None = None,
+    resumo: str = "",
     enviar: Enviar | None = None,
 ) -> dict[str, Any]:
-    """Liga, muda ou desliga os avisos da própria pessoa. Sem nada: como está."""
+    """Liga, muda ou desliga os avisos da própria pessoa. Sem nada: como está.
+
+    `resumo`: a hora do resumo da manhã, ou "nunca"."""
     if ator.papel == "agente" or ator.escopo != "total":
         raise SemPermissao("Aviso por e-mail é de uma pessoa da equipe.", regra="R-199")
-    email = email.strip()
-    if not email and not quando:
+    email, resumo = email.strip(), resumo.strip().lower()
+    if not email and not quando and not resumo:
         return situacao(banco, ator)
+    hora = ler_hora(resumo, 5, 20)
+    if resumo not in ("", "nunca") and not hora:
+        raise Invalido("A hora do resumo vai de 05:00 a 19:59.", "Ex.: 08:30, ou nunca.")
     if quando == "nunca":
         with db.transacao(banco) as con:
             con.execute("DELETE FROM canal WHERE pessoa_id = ?", (ator.pessoa_id,))
             caderno.evento(con, ator, "desligou os avisos por e-mail", None)
-        return {"ligado": False, "mensagem": "Desligado. Os avisos continuam na sua lista."}
+        return {
+            "ligado": False,
+            "mensagem": "Desligado, inclusive o alarme de prazo no fim do dia. Os avisos continuam "
+            "na sua lista.",
+        }
     if not cfg.email_servidor:
         raise Invalido(
             f"Ainda não dá para avisar por e-mail: {SEM_SERVIDOR}.",
@@ -185,10 +125,25 @@ def configurar(
         if not ENDERECO.fullmatch(email) or len(email) > 200:
             raise Invalido("Falta um e-mail válido.", "Ex.: ana@escritorio.adv.br")
         quando = quando or (antes["quando"] if antes else "urgente")
-        if antes and antes["email"] == email and antes["confirmado_em"]:
-            con.execute("UPDATE canal SET quando = ? WHERE pessoa_id = ?", (quando, ator.pessoa_id))
-            caderno.evento(con, ator, "mudou os avisos por e-mail", None, None, {"quando": quando})
-            return {**_situacao(con, ator.pessoa_id), "mensagem": "Mudado."}
+        novo = {"quando": quando, "resumo": hora or (antes["resumo"] if antes else None)}
+        if resumo == "nunca":
+            novo["resumo"] = None
+        avisa = f" {_do_resumo(novo['resumo'])}" if hora else ""
+        if (
+            antes
+            and antes["email"] == email
+            and (antes["confirmado_em"] or _ha_pouco(antes["pedido_em"]))
+        ):
+            con.execute(
+                "UPDATE canal SET quando = ?, resumo = ? WHERE pessoa_id = ?",
+                (novo["quando"], novo["resumo"], ator.pessoa_id),
+            )
+            caderno.evento(con, ator, "mudou os avisos por e-mail", None, None, novo)
+            falta = "" if antes["confirmado_em"] else f" Falta confirmar o e-mail {email}."
+            return {
+                **_situacao(con, ator.pessoa_id),
+                "mensagem": f"Mudado.{avisa}{falta}",
+            }
         if antes and _ha_pouco(antes["pedido_em"]):
             raise Invalido(
                 "Acabei de mandar um e-mail de confirmação.",
@@ -197,13 +152,14 @@ def configurar(
             )
         codigo = secrets.token_urlsafe(24)
         con.execute(
-            "INSERT INTO canal (pessoa_id, email, quando, codigo, pedido_em) "
-            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (pessoa_id) DO UPDATE SET email = excluded.email, "
-            "quando = excluded.quando, codigo = excluded.codigo, pedido_em = excluded.pedido_em, "
+            "INSERT INTO canal (pessoa_id, email, quando, resumo, codigo, pedido_em) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (pessoa_id) DO UPDATE SET "
+            "email = excluded.email, quando = excluded.quando, resumo = excluded.resumo, "
+            "codigo = excluded.codigo, pedido_em = excluded.pedido_em, "
             "confirmado_em = NULL, falhas = 0, erro = NULL, tentar_em = NULL",
-            (ator.pessoa_id, email, quando, _hash(codigo), agora()),
+            (ator.pessoa_id, email, quando, novo["resumo"], _hash(codigo), agora()),
         )
-        caderno.evento(con, ator, "ligou os avisos por e-mail", None, None, {"quando": quando})
+        caderno.evento(con, ator, "ligou os avisos por e-mail", None, None, novo)
     erro = (enviar or por_smtp)(
         cfg,
         email,
@@ -219,8 +175,15 @@ def configurar(
     return {
         **situacao(banco, ator),
         "mensagem": f"Mandei um e-mail para {email}. Abra e toque em confirmar; sem isso, nenhum "
-        "aviso sai.",
+        f"aviso sai.{avisa}",
     }
+
+
+def _do_resumo(hora: str) -> str:
+    return (
+        f"O resumo sai às {hora}, nos dias úteis; se já passou da hora, o de hoje sai logo. Ele "
+        "leva um link que abre a sua lista por 24 horas: não encaminhe esse e-mail."
+    )
 
 
 def _voltar(con: sqlite3.Connection, pessoa_id: str, antes: sqlite3.Row | None) -> None:
@@ -354,15 +317,24 @@ def testar(cfg: Config) -> str:
 
 
 def escrever(cfg: Config, itens: list[dict[str, Any]]) -> tuple[str, str]:
+    alarmes = sum(x["chave"].endswith(":alarme") for x in itens)
     urgentes = sum(x["urgente"] for x in itens)
-    if urgentes:
+    if alarmes:
+        assunto = (
+            "Pauta: um prazo vence HOJE e está sem comprovante"
+            if alarmes == 1
+            else f"Pauta: {alarmes} prazos vencem HOJE e estão sem comprovante"
+        )
+    elif urgentes:
         assunto = (
             "Pauta: 1 aviso urgente" if urgentes == 1 else f"Pauta: {urgentes} avisos urgentes"
         )
     else:
         assunto = "Pauta: novidades para você"
-    itens = sorted(itens, key=lambda x: not x["urgente"])
+    itens = sorted(itens, key=lambda x: (not x["chave"].endswith(":alarme"), not x["urgente"]))
     linhas = [f"- {x['frase']}" + (f": {x['_fora']}" if x["_fora"] else "") for x in itens]
+    if alarmes:
+        linhas += ["", "Já protocolou? Entregue o comprovante no Pauta e este alarme não volta."]
     return assunto, "\n".join(
         [
             f"{cfg.escritorio}",
@@ -372,7 +344,63 @@ def escrever(cfg: Config, itens: list[dict[str, Any]]) -> tuple[str, str]:
             "Para ver de que caso é e resolver, pergunte à sua IA o que tem para você, ou abra a "
             "sua lista no Pauta.",
             "",
-            "Você pediu estes avisos. Para parar, diga à sua IA: “pare os avisos por e-mail”.",
+            PARAR,
+        ]
+    )
+
+
+def escrever_resumo(
+    con: sqlite3.Connection, cfg: Config, d: dict[str, Any], link: str
+) -> tuple[str, str]:
+    """O dia da pessoa, a partir da mesma lista que ela vê no Pauta (R-211)."""
+
+    def linha(x: dict[str, Any], quando: str) -> str:
+        return f"- {quando}: {novidades.dizivel(con, x['id']) or 'reservado, veja na lista'}"
+
+    limite = (hoje() + timedelta(days=7)).isoformat()
+    partes: list[str] = []
+
+    def secao(titulo: str, linhas: list[str]) -> None:
+        if linhas:
+            partes.extend([titulo, *linhas, ""])
+
+    secao(
+        "PRAZOS, até daqui a 7 dias",
+        [
+            linha(x, f"possível fatal {x['quando']}")
+            + (f" (trabalhar nele: {dizer_dia(x['interna'])})" if x["interna"] != x["data"] else "")
+            for x in d["meus_prazos"]
+            if min(x["data"], x["interna"]) <= limite
+        ],
+    )
+    secao("TAREFAS", [linha(x, x["quando"]) for x in d["minhas_tarefas"]])
+    secao(
+        "PEDIDOS DE COLEGAS",
+        [linha(x, f"{x['de'].split()[0]}, {x['quando']}") for x in d["pedidos_para_mim"]],
+    )
+    # o nome do compromisso costuma ser o do cliente: aqui vai só a hora
+    secao("AGENDA DE HOJE", [f"- {', '.join(x['hora'] for x in d['hoje'])}"] if d["hoje"] else [])
+    esperam = [
+        f"- {frase}: {len(d[k])}"
+        for k, frase in (("chegou", "chegou e falta destino"), ("para_conferir", "para conferir"))
+        if d[k]
+    ]
+    secao("ESPERANDO VOCÊ", esperam)
+    if not partes:
+        partes = ["Nada com o seu nome por agora.", ""]
+    dia = hoje()
+    return f"Pauta: seu dia, {DIAS[dia.weekday()]}, {dia:%d/%m}", "\n".join(
+        [
+            f"{cfg.escritorio}",
+            "",
+            *partes,
+            "Abra a lista completa e resolva por ela:",
+            link,
+            "",
+            "O link é só seu e vale 24 horas: quem o tiver entra na sua lista. Não encaminhe este "
+            "e-mail.",
+            "",
+            "Para mudar a hora ou parar, diga à sua IA: “pare o resumo da manhã”.",
         ]
     )
 
@@ -389,58 +417,107 @@ class Carteiro:
     ) -> None:
         self.banco, self.cfg, self.dizer = banco, cfg, dizer
         self.enviar = enviar or por_smtp
+        self.alarme = ler_alarme(cfg.alarme)
 
     def passo(self, momento: datetime) -> None:
-        if not DAS <= momento.hour < ATE:
+        if momento.hour >= ATE:
             return
-        with db.leitura(self.banco) as con:
-            canais = con.execute(
-                "SELECT c.* FROM canal c JOIN pessoa p ON p.id = c.pessoa_id AND p.ativo = 1 "
-                "WHERE c.confirmado_em IS NOT NULL AND coalesce(c.tentar_em, '') <= ?",
-                (agora(),),
-            ).fetchall()
-        for canal in canais:
-            try:
-                self._entregar(canal)
-            except Exception as erro:  # o de uma pessoa não pode calar o das outras
-                self._falhou(canal, f"erro no Pauta ({type(erro).__name__})")
+        for parte in (self._resumir, self._avisar):
+            with db.leitura(self.banco) as con:  # lê de novo: a parte anterior pode ter falhado
+                canais = con.execute(
+                    "SELECT c.* FROM canal c JOIN pessoa p ON p.id = c.pessoa_id AND p.ativo = 1 "
+                    "WHERE c.confirmado_em IS NOT NULL AND coalesce(c.tentar_em, '') <= ?",
+                    (agora(),),
+                ).fetchall()
+            for canal in canais:
+                try:
+                    parte(canal, momento)
+                except Exception as erro:  # o de uma pessoa não pode calar o das outras
+                    self._falhou(canal, f"erro no Pauta ({type(erro).__name__})")
 
-    def _entregar(self, canal: sqlite3.Row) -> None:
+    def _ja_foi(self, con: sqlite3.Connection, pessoa_id: str) -> dict[str, str]:
+        achados = con.execute("SELECT * FROM aviso_enviado WHERE pessoa_id = ?", (pessoa_id,))
+        return {x["chave"]: x["enviado_em"] for x in achados}
+
+    def _resumir(self, canal: sqlite3.Row, momento: datetime) -> None:
+        """Uma vez por dia útil, a partir da hora que a pessoa escolheu."""
+        if not canal["resumo"] or f"{momento:%H:%M}" < canal["resumo"]:
+            return
+        chave = f"resumo:{hoje()}"
+        with db.leitura(self.banco) as con:
+            ator = avisos.como_ator(con, canal["pessoa_id"])
+            if chave in self._ja_foi(con, canal["pessoa_id"]):
+                return
+            if not ator or contagem.nao_util(hoje(), contagem.feriados_de(con, None)):
+                return
+        if not self.cfg.email_servidor:
+            return self._falhou(canal, SEM_SERVIDOR)
+        dados = conexao.onde_estamos(self.banco, ator)
+        link = views.gerar(self.banco, ator, "caixa", None, 24, None, self.cfg.url_publica)
+        with db.leitura(self.banco) as con:
+            escrito = escrever_resumo(con, self.cfg, dados, link["url"])
+        if self._mandar(canal, escrito, [chave]):
+            self.dizer("e-mail: resumo da manhã")
+        else:  # link que ninguém recebeu não fica valendo
+            views.revogar(self.banco, ator, link["prefixo"])
+
+    def _avisar(self, canal: sqlite3.Row, momento: datetime) -> None:
+        if momento.hour < DAS:
+            return
         eu = canal["pessoa_id"]
+        soa = self.alarme is not None and f"{momento:%H:%M}" >= self.alarme
         with db.leitura(self.banco) as con:
             ator = avisos.como_ator(con, eu)
             if not ator:
                 return
-            ja = {
-                x["chave"]: x["enviado_em"]
-                for x in con.execute("SELECT * FROM aviso_enviado WHERE pessoa_id = ?", (eu,))
-            }
-            itens = [x for x in pendencias(con, ator) if x["chave"] not in ja]
+            ja = self._ja_foi(con, eu)
+            alarmes = novidades.alarmes(con, ator) if soa else []
+            itens = [x for x in novidades.pendencias(con, ator) if x["chave"] not in ja]
+        alarmes = [x for x in alarmes if x["chave"] not in ja]
         if canal["quando"] == "urgente":
-            itens = [x for x in itens if x["urgente"]]
-        elif not any(x["urgente"] for x in itens) and _ha_pouco(
+            itens = [x for x in itens if x["urgente"] or x.get("_motivo") in DIRETOS]
+        elif not any(x["urgente"] for x in (*itens, *alarmes)) and _ha_pouco(
             max(ja.values(), default="2000-01-01T00:00:00+00:00"), ENTRE_NOVIDADES
         ):
             return
-        if not itens:
+        if not itens and not alarmes:
             return
         if not self.cfg.email_servidor:
             return self._falhou(canal, SEM_SERVIDOR)
-        if erro := self.enviar(self.cfg, canal["email"], *escrever(self.cfg, itens)):
-            return self._falhou(canal, erro)
+        soando = {x["id"] for x in alarmes}  # "vence hoje" não vai duas vezes no mesmo e-mail
+        no_texto = [x for x in itens if x["id"] not in soando or not x["chave"].startswith("prazo")]
+        chaves = [x["chave"] for x in (*alarmes, *itens)]
+        if self._mandar(canal, escrever(self.cfg, [*alarmes, *no_texto]), chaves):
+            self._anotar_alarme(ator, soando)
+            self.dizer(f"e-mail: {len(chaves)} aviso(s)")
+
+    def _anotar_alarme(self, ator: Ator, prazos: set[str]) -> None:
+        """No histórico do prazo: quem foi avisado, e a que horas."""
+        with db.transacao(self.banco) as con:
+            for p in sorted(prazos):
+                con.execute(
+                    "INSERT INTO evento (quando, via, acao, nota_id) VALUES (?, 'e-mail', ?, ?)",
+                    (agora(), f"mandou o alarme de fim de dia a {ator.nome}", p),
+                )
+
+    def _mandar(self, canal: sqlite3.Row, escrito: tuple[str, str], chaves: list[str]) -> bool:
+        if erro := self.enviar(self.cfg, canal["email"], *escrito):
+            self._falhou(canal, erro)
+            return False
+        eu = canal["pessoa_id"]
         with db.transacao(self.banco) as con:
             con.executemany(
                 "INSERT OR REPLACE INTO aviso_enviado VALUES (?, ?, ?)",
-                [(eu, x["chave"], agora()) for x in itens],
+                [(eu, c, agora()) for c in chaves],
             )
             con.execute(
                 "UPDATE canal SET falhas = 0, erro = NULL, tentar_em = NULL WHERE pessoa_id = ?",
                 (eu,),
             )
-        self.dizer(f"e-mail: {len(itens)} aviso(s)")
+        return True
 
     def _falhou(self, canal: sqlite3.Row, erro: str) -> None:
-        espera = timedelta(minutes=min(5 * 2 ** canal["falhas"], 240))
+        espera = timedelta(minutes=min(5 * 2 ** min(canal["falhas"], 9), ESPERA_MAXIMA))
         volta = (datetime.fromisoformat(agora()) + espera).isoformat(timespec="seconds")
         with db.transacao(self.banco) as con:
             con.execute(
@@ -468,7 +545,41 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
                 f"Falta confirmar o e-mail {x['email']}: abra a mensagem do Pauta e toque em "
                 "confirmar. Sem isso, nenhum aviso sai."
             )
+    if ator.papel in ("socio", "controladoria"):
+        r += [
+            f"{nome} tem prazo que vence hoje e não recebe aviso por e-mail. Avise de outro jeito."
+            for nome in _sem_alarme(con, ator)
+        ]
     return r
+
+
+def recebem(con: sqlite3.Connection) -> set[str]:
+    """Quem já confirmou o endereço."""
+    return {
+        x["pessoa_id"]
+        for x in con.execute("SELECT pessoa_id FROM canal WHERE confirmado_em IS NOT NULL")
+    }
+
+
+def _sem_alarme(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    """Quem faz ou controla um prazo de hoje e não vai receber o alarme (R-210). Só onde o e-mail
+    já é usado: sem ele, o prazo do dia continua nos alertas de sempre."""
+    com = recebem(con)
+    if not com:
+        return []
+    onde = f"n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} AND {conexao.campo('data_fatal')} = :dia"
+    faltam: dict[str, None] = {}
+    for n in conexao.notas(con, ator, onde, {"dia": hoje().isoformat()}, limite=200):
+        faltam[n["campos"]["responsavel"]] = None
+        if n["caso_id"]:
+            caso = con.execute(
+                "SELECT json_extract(campos_json, '$.controlador') AS c FROM nota WHERE id = ?",
+                (n["caso_id"],),
+            ).fetchone()
+            if caso["c"]:
+                faltam[caso["c"]] = None
+    nomes = pessoas.nomes(con)
+    return [nomes.get(p, "").split()[0] for p in faltam if p not in {*com, ator.pessoa_id}]
 
 
 def parados(con: sqlite3.Connection) -> tuple[int, int]:

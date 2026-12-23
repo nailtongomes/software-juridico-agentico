@@ -182,9 +182,10 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
 
     secao("Atenção", dados["alertas"])
     secao(
-        "Pedidos para responder",
+        "Pedidos de colegas: `pegar_trabalho`; feito, `entregar` com o link ou um resumo",
         [
             item(x, f" — de {x['de']}" + (" (já aceito)" if x["situacao"] == "aceito" else ""))
+            + _sobre(x)
             + (f" · {x['link']}" if x.get("link") else "")
             for x in dados["pedidos_para_mim"]
         ],
@@ -314,12 +315,13 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         [
             f"{x['frase']}: {x['titulo']} `{x['id']}`"
             + (f" “{x['trecho']}”" if x["trecho"] else "")
+            + (f" · {x['link']}" if x["link"] else "")
             for x in dados["novidades"]
         ],
     )
     secao(
         "Você espera resposta",
-        [item(x, f" — de {x['para']}") for x in dados["pedidos_que_fiz"]],
+        [item(x, f" — de {x['para']}") + _sobre(x) for x in dados["pedidos_que_fiz"]],
     )
     for c in dados["cobrindo"]:
         secao(f"Você cobre {c['pessoa']} ({c['periodo']})", [item(x) for x in c["itens"]] or ["—"])
@@ -327,6 +329,11 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
     if len(linhas) == 1:
         linhas += ["", "Nada pendente."]
     return "\n".join(linhas)
+
+
+def _sobre(x: dict[str, Any]) -> str:
+    """De que prazo ou publicação o pedido trata."""
+    return f" · sobre: {x['sobre']['titulo']} `{x['sobre']['id']}`" if x["sobre"] else ""
 
 
 def quem_sabe(dados: dict[str, Any]) -> str:
@@ -439,6 +446,11 @@ def _arquivos(secao: dict[str, Any]) -> list[str]:
 def trabalho(d: dict[str, Any]) -> str:
     """O que a IA precisa para executar: o quê, até quando, em que pé está e o caso."""
     linhas = [f"# {d['titulo']} `{d['id']}`"]
+    pedido = d["tipo"] == "pedido"
+    if pedido:
+        linhas.append(f"Pedido de {d['de']}, que já sabe que você vai fazer{_sobre(d)}.")
+        if d["link"]:
+            linhas.append(f"Arquivo que veio com o pedido: {d['link']}")
     if d["fatal"]:
         linhas.append(f"Data fatal: **{_data_br(d['fatal'])}**, {dizer_dia(d['fatal'])}")
     if d["ate"]:
@@ -463,6 +475,18 @@ def trabalho(d: dict[str, Any]) -> str:
     if d["modelos"]:
         linhas += ["", "### Da casa: parta daqui"]
         linhas += [f"- {m['titulo']} `{m['id']}` {m['link'] or ''}".rstrip() for m in d["modelos"]]
+    if pedido:
+        linhas += [
+            "",
+            "### Como concluir",
+            "A pessoa faz por fora. Pronto: `entregar` neste id, com o `link` do arquivo no Drive"
+            + (f" (vazio: vale {d['minuta']})" if d["minuta"] else "")
+            + " ou, em `texto`, um resumo do que foi feito. Quem pediu é avisado. Não pode fazer: "
+            "`responder_pedido` recusado, com o motivo.",
+        ]
+        if d["contexto"]:
+            linhas += ["", contexto(d["contexto"])]
+        return "\n".join(linhas)
     linhas += ["", "### Onde escrever"]
     if (p := d["padrao"]) and not d["minuta"]:
         linhas.append(f"Nome do arquivo, no padrão da casa: “{p['arquivo']}”.")
@@ -803,7 +827,7 @@ def coleta(d: dict[str, Any]) -> str:
     if d.get("bloqueado"):
         texto += (
             "\nÉ o esperado: o CNJ recusa servidor de hospedagem. Leia já pelo computador da "
-            "pessoa: `diario_pelo_computador`."
+            "pessoa: `diario` com ler=pelo_computador."
         )
     if d["novas"]:
         texto += "\nEstão em “Chegou”, esperando destino: comece pelas que têm prazo (`triar`). "
@@ -817,8 +841,8 @@ def historico(d: dict[str, Any]) -> str:
         return processos_achados(d)
     return (
         f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos; já achei {d['processos']} "
-        "processos. Quem lê é o computador do escritório: `diario_pelo_computador`. Só se o CNJ "
-        "atender este "
+        "processos. Quem lê é o computador do escritório: `diario` com ler=pelo_computador. "
+        "Só se o CNJ atender este "
         "servidor ele lê sozinho. Acompanhe com `processos_do_diario`. Publicação antiga não vira "
         "pendência: serve só para achar os processos."
     )

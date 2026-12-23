@@ -38,7 +38,9 @@ from pauta import (
     importacao,
     markdown,
     noticias,
+    novidades,
     painel,
+    pedidos,
     pessoas,
     precedentes,
     protocolos,
@@ -72,7 +74,9 @@ está. Se você acessa o Drive, escreva lá, na `pasta` do caso ou do cliente, e
 equipe: nunca "qualquer pessoa com o link".
 
 A pessoa diz → você faz:
-- "O que tem para mim?" → `onde_estamos`. Depois de contar as novidades, `marcar_visto`.
+- "O que tem para mim?" → `onde_estamos`. Contou as novidades: `novidades` com vistas=true.
+- Rotina agendada, de tempos em tempos → `novidades` com o `cursor` da última vez; guarde o novo. \
+Nada mudou, não incomode a pessoa.
 - "Fecha meu dia" / "travei nisto" → `onde_estamos`, seção "Fechar o dia".
 - "Me manda a agenda" / "me manda minha lista" → `link_da_tela`; entregue o link.
 - "Chegou esta publicação" → `registrar` tipo publicacao com o teor inteiro; explique em uma \
@@ -96,8 +100,10 @@ saiu dele. Não mova nem renomeie: a pessoa decide.
 com comprovante, `link` e, em `texto`, o que está escrito nele. Sem acesso ao arquivo: \
 `link_da_tela` "trabalho".
 - "A data está certa" / "a peça está boa" → `conferir`, só com a palavra da pessoa.
-- "Pede para a Carla…" → `registrar` tipo pedido (o_que, para, ate_quando, caso).
-- "Responde que já fiz" → `responder_pedido`.
+- "Pede para a Carla…" → `registrar` tipo pedido (o_que, para, ate_quando; `origem`: o prazo ou a \
+publicação de que trata). Rotina sua: mande `id_externo`.
+- Pedido de colega → `pegar_trabalho`; a pessoa faz por fora; `entregar` com o link ou um resumo. \
+Não pode: `responder_pedido` com o motivo.
 - "Passa o caso para a Carla" → `contexto_do_caso`, rascunhe a nota com `passar`, mostre e só \
 confirme com o ok da pessoa.
 - "Vou tirar férias" → `registrar` tipo ausencia (pessoa, inicio, fim, cobre).
@@ -109,15 +115,15 @@ vencer, aparece em `onde_estamos`: leia `contexto_do_caso` com para="cliente" e 
 tipo noticia. Um advogado lê e aprova com `conferir`; volta o recado com o link. Mandou: \
 `enviada_em`.
 - "Link para o cliente mandar documentos" → `link_para_cliente`.
-- "Me avisa por e-mail" → `avisos`.
+- "Me avisa por e-mail" / "me manda um resumo toda manhã" → `avisos`.
 - "Me ajuda a montar o escritório" / "inclui a Maria na equipe" / "manda o convite do Bruno" → \
 `montar_escritorio` (só sócio).
-- "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `buscar_publicacoes` \
+- "Tem publicação nova?" → `onde_estamos`; para buscar no DJEN agora, `diario` com ler="agora" \
 (sócio ou controladoria).
 - "O que a gente fez da outra vez?" → `buscar` com `parecida_com`.
 - "Quando sair sentença, quero…" → `roteiros` (sócio ou controladoria).
-- Diário não lido → o CNJ recusa servidor de hospedagem: `diario_pelo_computador`. Resolva antes \
-de seguir.
+- Diário não lido → o CNJ recusa servidor de hospedagem: `diario` com ler="pelo_computador". \
+Resolva antes de seguir.
 - DJEN, DJE, Domicílio, DataJud, PDPJ, painel do tribunal → `tipos` "fontes" diz o que cada um \
 tem. Não achar não é não haver: diga onde procurou.
 - "Isto não funcionou" / "seria bom se o Pauta…" → `chamado`: rascunhe sem dado de cliente, mostre \
@@ -173,8 +179,6 @@ SO_DE = {
     "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
-    "diario_pelo_computador": diario.PAPEIS,
-    "buscar_publicacoes": diario.PAPEIS,
     "processos_do_diario": diario.PAPEIS,
     "vigiar_termo": diario.PAPEIS,
     "roteiros": roteiros.PAPEIS,
@@ -383,7 +387,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         destino: str,
         rotulo: Annotated[str, Field(description="ex.: fundamenta, mesmo_assunto")] = "relacionado",
     ) -> dict[str, Any]:
-        """Liga duas notas pelo id (ex.: uma tese a um caso)."""
+        """Liga duas notas (ex.: tese e caso)."""
         return await rodar(caderno.vincular, origem, destino, rotulo)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
@@ -409,10 +413,15 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         dados = await rodar(contexto.linha_do_tempo, id, desde, limite, pessoa)
         return markdown.linha_do_tempo(dados)
 
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def marcar_visto() -> dict[str, Any]:
-        """Limpa as novidades da caixa, depois de contá-las à pessoa."""
-        return await rodar(conexao.marcar_visto)
+    @mcp.tool(name="novidades", annotations=ESCRITA, output_schema=None)
+    async def ver_novidades(
+        desde: Annotated[str, Field(description="`cursor` da última vez")] = "",
+        vistas: Annotated[bool, Field(description="já contou: limpa a caixa")] = False,
+    ) -> dict[str, Any]:
+        """Só o que mudou, sem reler a caixa."""
+        if vistas:
+            return await rodar(conexao.marcar_visto)
+        return await rodar(novidades.consultar, desde)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def responder_pedido(
@@ -420,8 +429,8 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         situacao: Literal["aceito", "atendido", "recusado", "cancelado"],
         resposta: Annotated[str | None, Field(description="em atendido e recusado")] = None,
     ) -> dict[str, Any]:
-        """Responde um pedido de colega, ou cancela um que a pessoa fez."""
-        return await rodar(conexao.responder_pedido, id, situacao, resposta)
+        """Responde pedido de colega, ou cancela o próprio."""
+        return await rodar(pedidos.responder, id, situacao, resposta)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def passar(
@@ -522,26 +531,23 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             link = (await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica))["url"]
         return markdown.equipe_montada(d, link)
 
-    @mcp.tool(name="diario", annotations=LEITURA, output_schema=None)
-    async def ver_diario() -> str:
-        """Se o DJEN foi lido, até que dia, e o que se vigia."""
-        return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
-
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def diario_pelo_computador() -> str:
-        """Ler o DJEN pelo computador da pessoa: link e passos."""
-        r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
-        return markdown.plano_local(r["url"])
-
-    @mcp.tool(output_schema=None)
-    async def buscar_publicacoes(
+    @mcp.tool(name="diario", output_schema=None)
+    async def ver_diario(
+        ler: Annotated[
+            Literal["agora", "cinco_anos", "pelo_computador"] | None,
+            Field(description="cinco_anos: só para achar processos antigos"),
+        ] = None,
         desde: str | None = None,
-        cinco_anos: Annotated[bool, Field(description="só para achar processos antigos")] = False,
     ) -> str:
-        """Lê o DJEN agora."""
-        if cinco_anos:
+        """Até que dia o DJEN foi lido e o que se vigia. Com `ler`, busca."""
+        if ler == "pelo_computador":
+            r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
+            return markdown.plano_local(r["url"])
+        if ler == "cinco_anos":
             return markdown.historico(await rodar(captura.pedir_historico))
-        return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+        if ler or desde:
+            return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+        return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def processos_do_diario(
@@ -699,19 +705,19 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         id: str,
         link: Annotated[str, Field(description="onde a minuta está sendo escrita")] = "",
     ) -> str:
-        """Começa um prazo ou tarefa: marca em andamento e traz caso, modelos e onde escrever."""
+        """Começa prazo, tarefa ou pedido: marca em andamento e traz caso, modelos e pasta."""
         return markdown.trabalho(await rodar(trabalho.pegar, id, link))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def entregar(
         id: Annotated[
-            str, Field(description="prazo ou tarefa; sem um, o caso ou cliente (nome serve)")
+            str, Field(description="prazo, tarefa ou pedido; sem um, caso ou cliente (nome serve)")
         ],
         link: Annotated[str, Field(description="do arquivo no Drive; vazio: o da minuta")] = "",
         texto: Annotated[
             str,
             Field(
-                description="sem Drive: a peça em Markdown; vira Word. Comprovante: o que ele diz"
+                description="sem Drive: a peça em Markdown. Comprovante: o que diz. Pedido: resumo"
             ),
         ] = "",
         comprovante: Annotated[bool, Field(description="do protocolo: encerra o prazo")] = False,
@@ -769,7 +775,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         situacao: Literal["dispensado", "perdido", "reaberto"],
         justificativa: str,
     ) -> dict[str, Any]:
-        """Encerra prazo sem protocolo, ou reabre. Cumprido é com `entregar` o comprovante."""
+        """Encerra prazo sem protocolo, ou reabre. Com comprovante: `entregar`."""
         return await rodar(trabalho.encerrar_prazo, id, situacao, justificativa)
 
     @mcp.tool(name="agenda", annotations=LEITURA, output_schema=None)
@@ -836,8 +842,9 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             Literal["urgente", "tudo", "nunca"] | None, Field(description="vazio: como está")
         ] = None,
         email: str = "",
+        resumo: Annotated[str, Field(description="da manhã: hora ou nunca")] = "",
     ) -> dict[str, Any]:
-        """Avisos por e-mail: prazo vencendo e o que não pode esperar."""
-        return await rodar(correio.configurar, cfg, email, quando)
+        """Avisos por e-mail: prazo, pedido, resumo do dia."""
+        return await rodar(correio.configurar, cfg, email, quando, resumo)
 
     return mcp

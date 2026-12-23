@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from pauta import caderno, conexao, correio, markdown, pessoas
+from pauta import caderno, conexao, markdown, novidades, pessoas
 from pauta.acesso import Ator
 
 
@@ -57,10 +57,11 @@ def eu(banco: Banco, quem: Quem) -> dict[str, Any]:
 
 
 @rotas.get(
-    "/avisos", summary="O que pede atenção agora; `chave` não muda enquanto for o mesmo assunto"
+    "/avisos",
+    summary="O que pede atenção agora ou, com o `cursor` da última vez em `desde`, só o que mudou",
 )
-def avisos(banco: Banco, quem: Quem) -> dict[str, Any]:
-    return correio.para_agente(banco, quem)
+def avisos(banco: Banco, quem: Quem, desde: str = "") -> dict[str, Any]:
+    return novidades.consultar(banco, quem, desde)
 
 
 @rotas.get("/equipe")

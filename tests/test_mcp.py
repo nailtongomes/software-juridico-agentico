@@ -31,7 +31,7 @@ FERRAMENTAS = {
     "entregar",
     "conferir",
     "encerrar_prazo",
-    "marcar_visto",
+    "novidades",
     "responder_pedido",
     "passar",
     "onde_estamos",
@@ -42,8 +42,6 @@ FERRAMENTAS = {
     "link_da_tela",
     "link_para_cliente",
     "avisos",
-    "diario_pelo_computador",
-    "buscar_publicacoes",
     "processos_do_diario",
     "vigiar_termo",
     "regras_de_triagem",
@@ -251,6 +249,8 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
             "assunto",
             "de",
             "id_externo",
+            "cursor",
+            "origem",
             "id",
             "nome",
             "link",
@@ -282,7 +282,7 @@ async def test_passagem_pela_ia(esc: Escritorio, url: str):
         dossie = texto(await carla.call_tool("contexto_do_caso", {"id": caso["id"]}))
         assert "ligar para o perito" in dossie
         assert "Carla Dias" in texto(await carla.call_tool("equipe", {"assunto": "FIES"}))
-        await carla.call_tool("marcar_visto")
+        await carla.call_tool("novidades", {"vistas": True})
         assert "passou para você" not in texto(await carla.call_tool("onde_estamos"))
 
 

@@ -152,6 +152,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         guardada = copia.situacao(con)
         diario_falhou = diario.alertas(con)
         com_email, sem_sair = correio.parados(con)
+        recebem = correio.recebem(con)
         lido = con.execute(
             "SELECT 1 FROM diario_fonte WHERE coberta_ate IS NOT NULL AND chave LIKE 'OAB %'"
         ).fetchone()
@@ -228,6 +229,14 @@ def primeiro_dia(cfg: Config) -> list[Item]:
             if com_email
             else "Prazo urgente só avisa quem abrir o Pauta",
             "Preencha PAUTA_EMAIL_SERVIDOR (docs/entrada-no-ar.md, “E-mail”).",
+        )
+    if cfg.email_servidor:
+        sem_alarme = [p["nome"] for p in gente if p["id"] not in recebem]
+        ver(
+            not sem_alarme,
+            "Todos recebem por e-mail o alarme de prazo do dia",
+            "Ainda não recebem por e-mail o alarme de prazo do dia: " + ", ".join(sem_alarme),
+            "Cada um diz à própria IA “me avisa por e-mail”, ou liga no fim da lista dele.",
         )
     if sem_sair:
         ver(

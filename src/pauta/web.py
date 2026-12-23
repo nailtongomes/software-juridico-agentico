@@ -49,6 +49,7 @@ from pauta import (
     noticias,
     oauth,
     painel,
+    pedidos,
     pessoas,
     planilha,
     protocolos,
@@ -146,8 +147,6 @@ def _detalhe(n: dict[str, Any]) -> str:
         return f"“{n['trecho']}”"
     if n["tipo"] == "compromisso":
         return f"{dizer_dia(c['quando'])}, às {c['quando'][11:16]}"
-    if n["tipo"] == "pedido":
-        return c.get("resposta", "")
     if n["tipo"] == "ausencia":
         return f"De {dizer_dia(c['inicio'])} até {dizer_dia(c['fim'])}"
     data = c.get("data_fatal") or c.get("ate_quando")
@@ -187,10 +186,13 @@ def renderizar_caixa(
         0: "Nada esperando por você agora.",
         1: "Uma coisa espera por você.",
     }.get(esperando, f"{esperando} coisas esperam por você.")
-    h = hoje()
+    h, email = hoje(), correio.situacao(banco, ator)
     return telas.get_template("caixa.html").render(
         d=d,
-        email=correio.situacao(banco, ator),
+        email=email,
+        horas_do_resumo=sorted(
+            {"07:00", "07:30", "08:00", "08:30", "09:00", email["resumo"] or "08:30"}
+        ),
         esperando=esperando,
         resumo=resumo,
         tarefas_agora=agora,
@@ -398,7 +400,10 @@ def renderizar_equipe(
     demo: bool = False,
 ) -> str:
     gente = convites.equipe(banco, ator)
+    with db.leitura(banco) as con:
+        com_email = correio.recebem(con)
     for p in gente:
+        p["recebe_email"] = p["id"] in com_email
         p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
     fora = [p for p in gente if not p["apps"] and not p["ia"]]
     resumo = "Todos já conectaram a IA."
@@ -637,6 +642,7 @@ class Resposta(BaseModel):
     id: str
     situacao: str
     resposta: str | None = None
+    link: str = Field("", max_length=2000)
 
 
 class Conclusao(BaseModel):
@@ -675,6 +681,7 @@ class Entrega(BaseModel):
 class AvisosPorEmail(BaseModel):
     email: str = Field("", max_length=200)
     quando: Literal["urgente", "tudo", "nunca"] = "urgente"
+    resumo: str = Field("", max_length=10)
 
 
 class Destino(BaseModel):
@@ -898,8 +905,8 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/v/{token}/responder")
     def responder(request: Request, token: str, corpo: Resposta) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        return conexao.responder_pedido(
-            banco(request), ator, corpo.id, corpo.situacao, corpo.resposta
+        return pedidos.responder(
+            banco(request), ator, corpo.id, corpo.situacao, corpo.resposta, corpo.link
         )
 
     @r.post("/v/{token}/tarefa")
@@ -1086,7 +1093,9 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/v/{token}/avisos")
     def ligar_avisos(request: Request, token: str, corpo: AvisosPorEmail) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        return correio.configurar(banco(request), ator, cfg, corpo.email, corpo.quando)
+        return correio.configurar(
+            banco(request), ator, cfg, corpo.email, corpo.quando, corpo.resumo
+        )
 
     def pagina_de_confirmar(d: dict[str, Any]) -> HTMLResponse:
         html = telas.get_template("confirmar_email.html").render(

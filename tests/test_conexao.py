@@ -4,7 +4,7 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from pauta import agenda, caderno, conexao, contexto, markdown, views
+from pauta import agenda, caderno, conexao, contexto, markdown, pedidos, views
 from pauta.config import Config
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.main import criar_app
@@ -148,19 +148,19 @@ def test_pedido_vai_e_volta(esc: Escritorio):
     assert (recebido["de"], recebido["quando"]) == ("Bruno Costa", "hoje")
 
     with pytest.raises(SemPermissao):
-        conexao.responder_pedido(esc.banco, esc.dora, p["id"], "aceito")
+        pedidos.responder(esc.banco, esc.dora, p["id"], "aceito")
     with pytest.raises(Invalido):  # atendido pede resposta
-        conexao.responder_pedido(esc.banco, esc.carla, p["id"], "atendido")
+        pedidos.responder(esc.banco, esc.carla, p["id"], "atendido")
     with pytest.raises(EstadoProtegido):
         caderno.atualizar(esc.banco, esc.carla, p["id"], 1, {"resposta": "ok"})
-    conexao.responder_pedido(esc.banco, esc.carla, p["id"], "aceito")
+    pedidos.responder(esc.banco, esc.carla, p["id"], "aceito")
     assert caixa(esc, esc.bruno)["pedidos_que_fiz"][0]["situacao"] == "aceito"
-    conexao.responder_pedido(esc.banco, esc.carla, p["id"], "atendido", "Está ótima.")
+    pedidos.responder(esc.banco, esc.carla, p["id"], "atendido", "Está ótima.")
 
     assert caixa(esc, esc.carla)["pedidos_para_mim"] == []
     assert motivos(esc, esc.bruno) == ["pedido_atendido", "pedido_aceito"]
     with pytest.raises(Conflito):
-        conexao.responder_pedido(esc.banco, esc.carla, p["id"], "recusado", "mudei de ideia")
+        pedidos.responder(esc.banco, esc.carla, p["id"], "recusado", "mudei de ideia")
     conexao.marcar_visto(esc.banco, esc.bruno)
     assert motivos(esc, esc.bruno) == []
 
@@ -168,8 +168,8 @@ def test_pedido_vai_e_volta(esc: Escritorio):
 def test_so_quem_pediu_cancela(esc: Escritorio):
     p = reg(esc, esc.bruno, "pedido", o_que="Revisar", para="Carla")
     with pytest.raises(SemPermissao):
-        conexao.responder_pedido(esc.banco, esc.carla, p["id"], "cancelado")
-    conexao.responder_pedido(esc.banco, esc.bruno, p["id"], "cancelado")
+        pedidos.responder(esc.banco, esc.carla, p["id"], "cancelado")
+    pedidos.responder(esc.banco, esc.bruno, p["id"], "cancelado")
     assert motivos(esc, esc.carla) == ["pedido_cancelado"]
 
 
@@ -219,7 +219,7 @@ def test_visto_so_ate_o_que_a_tela_mostrou(esc: Escritorio):
     for o_que in ("A", "B"):
         reg(esc, esc.dora, "compromisso", o_que=o_que, quando=f"{DIA}T09:00", dono="Bruno")
         if o_que == "A":
-            visto = caixa(esc, esc.bruno)["novidades"][0]["aviso"]
+            visto = caixa(esc, esc.bruno)["novidades"][0]["ordem"]
     conexao.marcar_visto(esc.banco, esc.bruno, visto)
     assert [n["titulo"] for n in caixa(esc, esc.bruno)["novidades"]] == ["B"]
 

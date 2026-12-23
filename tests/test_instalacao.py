@@ -266,6 +266,14 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
         lambda con: dict.fromkeys(x["id"] for x in con.execute("SELECT id FROM pessoa")),
     )
     monkeypatch.setattr(conferencia.correio, "testar", lambda cfg: "")
+    pronto = cfg.model_copy(update={"email_servidor": "smtp.exemplo.com"})
+    frase = "Ainda não recebem por e-mail o alarme de prazo do dia: "
+    assert any(x.texto.startswith(frase + "Ana Lima") for x in conferencia.primeiro_dia(pronto))
+    with db.transacao(b) as con:
+        con.execute(
+            "INSERT INTO canal (pessoa_id, email, quando, codigo, pedido_em, confirmado_em) "
+            "SELECT id, email, 'urgente', id, '2026-01-01', '2026-01-01' FROM pessoa"
+        )
     itens = conferencia.primeiro_dia(
         cfg.model_copy(
             update={

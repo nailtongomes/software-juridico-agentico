@@ -247,6 +247,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "o_que": x["campos"].get("o_que"),
                         "para": quem.get(x["campos"].get("para"), ""),
                         "ate_quando": x["campos"].get("ate_quando"),
+                        "minuta": x["campos"].get("entrega"),
                     }
                     for x in pedidos
                 ]

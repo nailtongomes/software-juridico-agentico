@@ -339,9 +339,9 @@ async def test_pelo_mcp(esc: Escritorio, no_ar: str):
 
     oab(esc, esc.bruno, "RN 2002")
     async with Client(no_ar, auth=esc.tokens["ana"]) as ana:
-        texto = (await ana.call_tool("buscar_publicacoes", {"cinco_anos": True})).content[0].text
+        texto = (await ana.call_tool("diario", {"ler": "cinco_anos"})).content[0].text
         assert "Na fila" in texto
-        texto = (await ana.call_tool("diario_pelo_computador", {})).content[0].text
+        texto = (await ana.call_tool("diario", {"ler": "pelo_computador"})).content[0].text
         assert "/coletor.py" in texto and "com o ok" in texto.lower()
         assert "Histórico" in (await ana.call_tool("diario", {})).content[0].text
 

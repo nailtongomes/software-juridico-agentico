@@ -197,7 +197,7 @@ contrária, escritório, cliente ou terceiro. "Escritório" sem tarefa ou prazo 
 ## Conexão entre advogados
 
 **R-87 · Pedido tem resposta.** Um pedido entre colegas tem o quê, para quem, até quando e o
-caso. Ele termina como `atendido` (com resposta), `recusado` (com motivo) ou `cancelado`.
+caso. Ele termina como `atendido` (com o link ou um resumo, R-208), `recusado` (com motivo) ou `cancelado`.
 Pedido vencido sem resposta aparece para quem pediu e no painel do sócio.
 - Só quem recebeu responde. Só quem pediu, ou um sócio, cancela.
 - `aceito` ("vou fazer") é opcional e não encerra o pedido.
@@ -250,8 +250,7 @@ qual fundamento.
 painel"), sempre atualizada, com os prazos da semana (data interna e fatal), as revisões do
 dia, os pedidos recebidos e vencidos, as passagens recebidas e os alertas. É um endereço
 permanente que a pessoa fixa no navegador, instala como atalho na tela do celular (PWA) ou
-deixa numa conversa de WhatsApp com ela mesma. Não há e-mail diário, para não virar lixo na
-caixa de entrada.
+deixa numa conversa de WhatsApp com ela mesma. E-mail diário, só para quem pedir (R-211).
 
 Segurança do link fixo:
 - é pessoal, longo, só de leitura e **revogável** a qualquer momento (gera outro);
@@ -301,8 +300,8 @@ conferência no mesmo dia (R-82). Sem pasta anotada, a página pede que use o Wh
 e quem gerou o link fica sabendo o que falta. Trocar a pasta vale também para o link já enviado.
 
 **R-100 · Caixa de entrada é passiva.** O que os outros fizeram e afeta a pessoa vira novidade:
-agenda, prazo, tarefa, caso, menção, cobertura, passagem e resposta a pedido. Nada é enviado por
-e-mail nem interrompe. As novidades aparecem no `onde_estamos` e na tela "Para você".
+agenda, prazo, tarefa, caso, menção, cobertura, passagem, pedido e resposta a pedido. Nada é enviado
+por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem no `onde_estamos` e na tela "Para você".
 - O que a própria pessoa faz não gera novidade.
 - Duas mudanças no mesmo compromisso são uma novidade só.
 - "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
@@ -760,17 +759,50 @@ Minuta escrita em texto fica como texto; o Word nasce quando alguém baixa. O qu
 ## Avisos fora do Pauta
 
 **R-199 · Cada um liga os próprios avisos.** A pessoa informa o e-mail e confirma pelo link que chega; abrir o link não basta,
-é preciso tocar em confirmar. Escolhe só o urgente (padrão) ou tudo. Urgente é: prazo no último dia útil antes, no dia, e
+é preciso tocar em confirmar. Escolhe só o urgente (padrão) ou tudo. Pedido de colega, e a resposta dele, vão nos dois. Urgente é: prazo no último dia útil antes, no dia, e
 vencido sem comprovante (uma vez por dia); data contestada; prazo perdido; protocolo que falhou ou deixou dúvida. Recebe quem
 faz, quem cobre e quem controla o caso, só do que podem ver. Sai das 7h às 21h. O e-mail diz o que fazer e até quando, e mais
-nada: sem cliente, sem caso, sem número e sem link. De caso sigiloso, só a data.
+nada: sem cliente, sem caso, sem número e sem link; só o resumo da manhã leva um (R-211). De caso sigiloso, só a data.
 
-**R-200 · E-mail que não sai aparece.** O envio é tentado de novo, com espera crescente, e o aviso não se perde. Enquanto falha,
+**R-200 · E-mail que não sai aparece.** O envio é tentado de novo, com espera crescente de até meia hora, e o aviso não se
+perde. Enquanto falha,
 a própria pessoa e os sócios veem o alerta, e o placar (`pauta conferir`) também. Se o servidor cair no meio, o mesmo aviso
 pode chegar duas vezes; perder calado, não.
 
-**R-201 · A IA da pessoa pode consultar os mesmos avisos.** `GET /v1/avisos`, com o token dela, traz o que pede atenção agora.
-Cada item tem uma `chave` que não muda enquanto for o mesmo assunto: a IA age só no que é novo.
+**R-201 · A IA da pessoa pode consultar os mesmos avisos.** `GET /v1/avisos`, com o token dela, ou a
+ferramenta `novidades` trazem o que pede atenção agora. Cada item tem uma `chave` que não muda enquanto for o mesmo assunto: a IA age só no que é novo.
+
+**R-209 · Só o que mudou.** Cada consulta devolve um `cursor`. Mandado na vez seguinte (`desde`), traz só o que veio depois, do
+mais antigo ao mais novo, com quem fez e por qual programa: pedidos, respostas, tarefas, entregas, menções, passagens e prazos
+que ficaram urgentes. Sem novidade, lista vazia. Mais de 50 vêm em partes, com `tem_mais`. Vale também uma data no lugar do
+cursor.
+- Ver na tela não tira o item da próxima consulta: a IA ainda não sabia dele.
+- Prazo urgente volta uma vez por dia, mesmo que ninguém tenha mexido nele.
+- O cursor é da pessoa. O de outra, um estragado, ou um de depois do que o servidor tem (ele voltou de uma cópia) são recusados,
+  com o caminho para recomeçar. Nunca viram "sem novidade".
+- O que a pessoa deixou de poder ver não aparece, nem como contagem.
+
+**R-210 · Alarme de fim de dia.** Às 17h (`PAUTA_ALARME`), prazo fatal de hoje sem comprovante vai por e-mail a quem faz, a quem
+cobre, a quem controla o caso e aos sócios, sem depender de IA. Uma vez por prazo e por pessoa, mesmo que o servidor reinicie;
+prazo cadastrado depois das 17h ainda dispara. O envio fica no histórico do prazo. Não leva caso nem link. Só recebe quem
+confirmou o e-mail: sócios e controladoria veem na lista quem tem prazo hoje e ficaria sem o alarme, e a tela Equipe mostra a
+situação de cada um.
+
+**R-211 · Resumo da manhã, só para quem pedir.** Cada um liga, desliga e escolhe a hora (das 5h às 20h). Sai em dia útil, uma vez
+por dia; se o servidor estava fora do ar, sai quando ele volta. Traz prazos, tarefas, pedidos e agenda, sem cliente nem caso, e
+um link que abre a lista da pessoa por 24 horas. O link é revogado se o e-mail não sair. Quem liga é avisado para não
+encaminhar.
+
+## Pedidos entre colegas
+
+**R-208 · Pedido do começo ao fim.** Quem recebe fica sabendo na hora (lista e, se ligou, e-mail). A pessoa faz por fora, onde
+costuma trabalhar, e conclui com o link do arquivo ou um resumo; sem nenhum dos dois, o Pauta recusa e diz o que falta. Quem pediu
+recebe o link e o resumo.
+- O pedido pode apontar para o prazo, a publicação ou a tarefa de que trata (`origem`). O caso vem daí, e o pedido aparece no fio.
+- Atender o pedido não encerra o prazo: isso só o comprovante faz (R-01).
+- Só quem recebeu pega e conclui, qualquer que seja o papel. IA não recebe pedido, recebe tarefa (R-134).
+- `id_externo`, para rotinas: o mesmo código, da mesma pessoa, não cria outro pedido.
+- Tarefa pronta avisa quem a passou, e entrega avisa quem confere.
 
 ## Triagem das publicações
 

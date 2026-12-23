@@ -54,7 +54,9 @@ recusa e explica.
 | **Roteiros**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
 | **Porta de protocolo**: um sistema de fora protocola, e o comprovante conferido encerra o prazo (R-141 a R-144) | |
 | **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
-| **Avisos por e-mail** de prazo vencendo, que cada um liga para si, e a mesma lista para a IA da pessoa (R-199 a R-201) | |
+| **Avisos por e-mail** de prazo vencendo e pedido de colega, alarme às 17h do prazo de hoje sem comprovante e resumo da manhã, que cada um liga para si (R-199, R-200, R-210, R-211) | |
+| **Pedido do começo ao fim**: a pessoa faz por fora, devolve o link ou um resumo, e quem pediu fica sabendo (R-208) | |
+| **O que mudou desde a última vez**: a IA agendada recebe só o novo, com quem fez e por qual programa (R-201, R-209) | |
 | **Histórico com a IA que agiu**: a pessoa, por onde e qual programa (R-197) | |
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
 | **Cópia de segurança conferida**, volta da cópia e exportação completa (R-146, R-147) | |
@@ -77,9 +79,9 @@ recusa e explica.
 | "Que prazo é esse?" | `contar_prazo(de=id)` | as datas para começar, para cumprir e a possível fatal; você escolhe com qual trabalhar |
 | "Isso aqui não é sentença, corrige" | `regras_de_triagem` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
 | "15 dias de ontem dá quando?" | `contar_prazo` | as datas possíveis e a conta |
-| "Tem publicação nova no diário?" | `buscar_publicacoes` | busca agora pela OAB; o dia a dia roda sozinho |
-| "Acha os meus processos no diário" | `buscar_publicacoes`, `processos_do_diario` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
-| "Lê o diário pelo meu computador" | `diario_pelo_computador` | lê agora e, com o seu ok, deixa lendo todo dia |
+| "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
+| "Acha os meus processos no diário" | `diario`, `processos_do_diario` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
+| "Lê o diário pelo meu computador" | `diario` | lê agora e, com o seu ok, deixa lendo todo dia |
 | "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
 | "Isso não funcionou, avisa o pessoal do sistema" | `chamado` | mostra o texto e, com o seu ok, envia |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
@@ -101,6 +103,9 @@ recusa e explica.
 | "Pode protocolar" | `protocolar` | com um executor ligado: mostra o que vai e, com o seu ok, manda |
 | "Protocolei, o comprovante está na pasta" | `entregar(id, link=…, comprovante=true)` | encerra o prazo, com o link da prova |
 | "Me avisa por e-mail quando um prazo estiver vencendo" | `avisos` | confirma o endereço e passa a avisar |
+| "Quero o resumo do meu dia às 8h30" | `avisos(resumo="08:30")` | todo dia útil, no e-mail, com um link de 24 horas |
+| "Olha de hora em hora se tem algo novo" | `novidades(desde=cursor)` | só o que mudou; sem novidade, a IA não incomoda |
+| "Já revisei o que a Carla pediu, está neste link" | `entregar(id, link=…)` | o pedido se encerra e a Carla recebe o link |
 | "Quem mexeu neste caso?" | `linha_do_tempo(id)` | cada passo, com a pessoa e a IA que ela usou |
 | "Me manda minha lista" | `link_da_tela("caixa")` | link pessoal "Para você", com a agenda junto |
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
