@@ -32,6 +32,7 @@ from pauta import (
     markdown,
     remessas,
     views,
+    wiki,
 )
 from pauta.config import Config
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -697,7 +698,9 @@ async def test_tudo_isso_pela_ia(esc: Escritorio):
 
 def test_o_roteiro_esta_na_documentacao():
     doc = Path("docs/documentos-por-email.md").read_text(encoding="utf-8")
-    passos = [x for x in remessas.ROTEIRO.splitlines() if x[:2] in ("1.", "2.", "3.", "4.", "5.")]
+    passos = [
+        x for x in wiki.texto("email").splitlines() if x[:2] in ("1.", "2.", "3.", "4.", "5.")
+    ]
     assert len(passos) == 5
     for p in passos:
         assert " ".join(p.split()) in " ".join(doc.split())

@@ -1,0 +1,25 @@
+# Fazer, conferir e protocolar
+> "vamos fazer o prazo X", "faz uma inicial para a Maria", "a peça está boa", "protocolei"
+
+**Fazer um prazo, tarefa ou pedido**
+1. `pegar_trabalho` traz o caso, os modelos da casa e onde escrever. A equipe vê que começou.
+2. Escreva no Drive, na `pasta` do caso. Criou o arquivo: `pegar_trabalho` de novo, com o `link`.
+3. Citação de lei ou julgado: só o que você conferiu na fonte. O resto, marque para a pessoa conferir.
+4. Pronto e lido pela pessoa: `entregar`. Vai para quem confere.
+Não acessa o Drive: mande a peça em `texto`, em Markdown.
+
+**Peça sem nada cadastrado** (inicial, parecer, contrato): escreva e `entregar` com o caso ou o cliente em `id` e, em `nome`, o que é. Cliente novo: `registrar` antes.
+
+**Conferir:** "a data está certa", "a peça está boa" → `conferir`. Só com a palavra da pessoa, e nunca o que ela mesma fez.
+
+**Protocolei**
+1. O prazo só se encerra com o comprovante. Salve-o na pasta do caso.
+2. `entregar` com comprovante=true, `link` e, em `texto`, o que está escrito nele.
+3. Não acessa o arquivo: `link_da_tela` "trabalho", e a pessoa envia por lá.
+Se você tem `protocolar`: sem confirmar, ele mostra o que iria. Só envie com a ordem expressa da pessoa.
+
+**Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar_prazo`, com a justificativa que a pessoa der.
+
+**Travou** (falta documento, resposta, decisão): `atualizar` o campo `travou` com o motivo. Quem controla o caso fica sabendo. Prazo de hoje ou de amanhã: diga também para a pessoa falar com ela já.
+
+Se a pessoa não disser qual: mostre os prazos dela em ordem de data e pergunte por qual começar.

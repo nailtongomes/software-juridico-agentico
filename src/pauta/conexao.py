@@ -38,6 +38,7 @@ from pauta import (
     trabalho,
     triagem,
     vigia,
+    wiki,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
@@ -245,6 +246,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         usa = escritorio.usa(con, ator)
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)
+        regras = wiki.assuntos_da_casa(con, ator)
         ve_tudo = pessoas.ve_tudo(con, eu)
     return {
         "eu": {
@@ -260,6 +262,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "usa": usa,
         "primeira_vez": primeira_vez,
         "termos": termos,
+        "regras_da_casa": regras,
         "hoje": compromissos,
         "pedidos_para_mim": pedidos_para_mim,
         "passagens_para_confirmar": passagens,

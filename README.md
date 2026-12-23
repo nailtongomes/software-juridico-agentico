@@ -30,7 +30,7 @@ recusa e explica.
 
 | Pronto | Ainda não |
 |---|---|
-| Notas tipadas (25 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
+| Notas tipadas (26 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
 | **Acesso por caso**: cada um vê os casos em que está; sigilosos, privadas, cobertura de férias (R-40, R-41, R-190 a R-194) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
@@ -44,6 +44,7 @@ recusa e explica.
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
 | **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
 | **Guia da primeira conversa**: a IA recebe um passo por vez, aproveita o que a pessoa já usa e monta a carteira pelo diário, com poucas perguntas (R-185 a R-189) | |
+| **Wiki para a IA**: uma página por assunto, lida só quando ele aparece, e as regras que o próprio escritório acrescenta (R-218 a R-221) | |
 | **Pastas e nomes**: um padrão curto para o Drive; a IA aponta o que saiu dele e não mexe (R-195, R-196) | |
 | **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, lidas por um computador do escritório, com histórico de 5 anos (R-126 a R-132, R-161) | |
 | **Triagem sem IA**: do que trata cada publicação, os prazos do texto em opções de data e o mesmo ato por duas fontes em um item só, com regras que o escritório ajusta (R-202 a R-207) | |
@@ -82,6 +83,8 @@ recusa e explica.
 | "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
 | "Acha os meus processos no diário" | `diario`, `processos_do_diario` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
 | "Lê o diário pelo meu computador" | `diario` | lê agora e, com o seu ok, deixa lendo todo dia |
+| "Aqui a data de trabalho é 2 dias antes da fatal" | `registrar` orientacao | vira regra da casa, e a IA de todos lê (sócio ou controladoria) |
+| "Me ajuda a organizar o dia" | `tipos("rotina")`, `onde_estamos` | o que vence primeiro e por onde começar |
 | "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
 | "Isso não funcionou, avisa o pessoal do sistema" | `chamado` | mostra o texto e, com o seu ok, envia |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
@@ -89,7 +92,7 @@ recusa e explica.
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
 | "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `roteiros` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
-| "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: ferramentas, diário, carteira, modelos, jeito da casa e equipe |
+| "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: equipe, diário, carteira, ferramentas, modelos, pastas e jeito da casa |
 | "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Cadastra estes processos" + a lista de números | `importar`, `decidir` | aponta número errado e repetido, pergunta de quem são e só grava com o ok |
 | "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail já com o código do caso no assunto |

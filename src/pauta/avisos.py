@@ -38,6 +38,7 @@ FRASES = {
     "acompanha": "{quem} incluiu você na conversa com um possível cliente",
     "documento": "Chegou documento por e-mail",
     "padrao": "{quem} definiu como nomear pastas e arquivos",
+    "orientacao": "{quem} mudou uma regra da casa",
     "participa": "{quem} incluiu você no caso",
     "cobertura": "{quem} indicou você para cobrir",
     "mencao": "{quem} citou você",
@@ -169,6 +170,10 @@ def apos_gravar(
         for p in pessoas.listar(con):
             if p["papel"] != "agente":
                 avisar(con, ator, p["id"], "padrao", nota_id)
+    if tipo == "orientacao" and campos != antes:  # vale para a IA de todos: ninguém descobre depois
+        for p in pessoas.listar(con):
+            if p["papel"] != "agente":
+                avisar(con, ator, p["id"], "orientacao", nota_id)
     # tarefa que uma pessoa pediu a outra; a que nasceu de publicação se acompanha no painel
     acabou = tipo == "tarefa" and campos["situacao"] == "feito"
     if acabou and antes and antes["situacao"] != "feito" and not campos.get("origem"):

@@ -26,6 +26,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "chegada",
             "feriado",
             "termo",
+            "orientacao",
             "ferramenta",
             "documento",
             "noticia",
@@ -97,6 +98,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
 SEM_CASO_ESTAGIARIO = (
     "conhecimento",
     "organizacao",
+    "orientacao",
     "nota",
     "feriado",
     "termo",
@@ -162,6 +164,7 @@ _CASO_ABERTO = f"""EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id
 DA_CASA = (
     "conhecimento",
     "organizacao",
+    "orientacao",
     "nota",
     "feriado",
     "termo",
@@ -271,7 +274,8 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
     OR ({{a}}.tipo IN ('documento', 'comentario') AND coalesce(
         json_extract({{a}}.campos_json, '$.trabalho'), json_extract({{a}}.campos_json, '$.sobre')
         ) IN (SELECT t.id {_TAREFAS_DA_IA}))
-    OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN ('conhecimento', 'organizacao', 'feriado', 'termo'))
+    OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN (
+        'conhecimento', 'organizacao', 'orientacao', 'feriado', 'termo'))
     OR (EXISTS (SELECT 1 FROM ia WHERE ia.pessoa_id = :eu AND ia.triagem = 1) AND (
         {{a}}.tipo IN ('caso', 'cliente', 'processo', 'contrato')
         OR ({{a}}.tipo IN ('publicacao', 'chegada') AND coalesce(

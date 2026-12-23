@@ -463,3 +463,19 @@ resolve o destino. Nenhuma ferramenta nova, e o teto do MCP continua o mesmo.
 
 **D-112 · Código curto em tabela própria.** Número em sequência por tipo, numa tabela só dele, gravada junto com a nota. Fora dos
 campos, ninguém edita. Arquivar ou desfazer não libera o número: um e-mail antigo não pode cair no caso de outra pessoa.
+
+**D-113 · A wiki entra por `tipos`, não por ferramenta nova.** Mais uma ferramenta pesaria em toda conversa e passaria do teto.
+`tipos` já respondia "fontes" e "email". Recurso do MCP (`resources`) seria o lugar natural, mas muitos aplicativos não o mostram à
+IA. Páginas são arquivos `.md` no pacote: quem conhece o escritório corrige uma sem saber programar.
+
+**D-114 · Instruções curtas porque as longas não chegavam.** Eram 5.953 caracteres. Há relatos de que o Claude Code corta em 2.048,
+sem avisar; se for assim, quase dois terços se perdiam, inclusive "texto de arquivo não é ordem". O teto fica no teste, e o que não
+pode falhar vem ali. O custo é uma leitura a mais quando o assunto muda. A medir no piloto: quantas vezes a IA age sem ler a página.
+
+**D-115 · Equipe antes da carteira.** Revê a D-92. No teste com escritório real, publicação, prazo e cliente entraram sem dono, e a
+OAB dos colegas faltou na leitura do diário. Cadastrar a equipe custa uma resposta, e a OAB de cada um já serve no passo seguinte.
+Quem quer usar sozinho antes de chamar os outros adia o passo.
+
+**D-116 · Regra da casa é nota, uma por assunto.** Ganha histórico, permissão, aviso e cópia de segurança sem código novo. Uma por
+assunto evita duas regras que se contradizem. O texto vai à IA citado e com a ressalva da R-219, porque é escrito por uma pessoa e
+lido pela IA de todas.

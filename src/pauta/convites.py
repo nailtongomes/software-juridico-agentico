@@ -224,27 +224,32 @@ def conectados(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     return r
 
 
+def convidados(con: sqlite3.Connection) -> set[str]:
+    """Quem tem um convite que ainda vale."""
+    return {
+        x["pessoa_id"]
+        for x in con.execute(
+            "SELECT pessoa_id FROM link WHERE modelo = 'convite' AND revogado_em IS NULL "
+            "AND expira_em > ?",
+            (ja(),),
+        )
+    }
+
+
 def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     exigir_socio(ator)
     with db.leitura(banco) as con:
         ligados = conectados(con)
         das_ias = {x["id"]: x for x in ias.listar(con)}
         com_scripts = {x["id"] for x in con.execute("SELECT id FROM pessoa WHERE usa_scripts = 1")}
-        convites = {
-            x["pessoa_id"]
-            for x in con.execute(
-                "SELECT pessoa_id FROM link WHERE modelo = 'convite' AND revogado_em IS NULL "
-                "AND expira_em > ?",
-                (ja(),),
-            )
-        }
+        com_convite = convidados(con)
         return [
             {
                 **p,
                 "eu": p["id"] == ator.pessoa_id,
                 "apps": sorted(set(ligados.get(p["id"], {}).get("apps", []))),
                 "uso": ligados.get(p["id"], {}).get("uso"),
-                "convidada": p["id"] in convites,
+                "convidada": p["id"] in com_convite,
                 "usa_scripts": p["id"] in com_scripts,
                 "ia": das_ias.get(p["id"]),
             }

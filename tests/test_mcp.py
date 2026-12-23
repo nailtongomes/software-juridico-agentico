@@ -106,7 +106,8 @@ async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
             "scripts",
         }
         guia = texto(await ana.call_tool("montar_escritorio"))
-        assert "Como conduzir" in guia and "prazo.data_fatal" in guia
+        assert "Como conduzir" in guia and "Passo de agora" in guia
+        assert "prazo.data_fatal" in texto(await ana.call_tool("tipos", {"tipo": "guia-termos"}))
         lista = [{"nome": "Maria Alves", "papel": "secretária"}]
         r = texto(await ana.call_tool("montar_escritorio", {"equipe": lista}))
         assert "Nada foi gravado" in r
@@ -239,31 +240,6 @@ async def test_mcp_enxuto(esc: Escritorio, url: str):
         assert all(f.title for f in ferramentas)  # há IA que ignora ferramenta sem título
         r = await bruno.call_tool("onde_estamos")
         assert r.structured_content is None
-        # as instruções só citam ferramentas que existem
-        from pauta.servidor_mcp import INSTRUCOES
-
-        citadas = set(re.findall(r"`([a-z_]+)`", INSTRUCOES)) - {
-            "versao",
-            "desde",
-            "alertas",
-            "assunto",
-            "de",
-            "id_externo",
-            "cursor",
-            "origem",
-            "id",
-            "nome",
-            "link",
-            "texto",
-            "cliente",
-            "pasta",
-            "parecida_com",
-            "noticias",
-            "enviada_em",
-            "casos",
-            "abrange",
-        }
-        assert citadas <= FERRAMENTAS
 
 
 async def test_passagem_pela_ia(esc: Escritorio, url: str):

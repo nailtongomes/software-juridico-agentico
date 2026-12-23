@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from pauta import caderno, conexao, markdown, novidades, pessoas
+from pauta import caderno, conexao, markdown, novidades, pessoas, wiki
 from pauta.acesso import Ator
 
 
@@ -70,8 +70,8 @@ def equipe(banco: Banco, quem: Quem) -> list[dict[str, Any]]:
 
 
 @rotas.get("/tipos", response_class=PlainTextResponse)
-def tipos(quem: Quem, tipo: str | None = None) -> str:
-    return markdown.tipos(tipo)
+def tipos(banco: Banco, quem: Quem, tipo: str | None = None) -> str:
+    return markdown.pagina(wiki.ler(banco, quem, tipo))
 
 
 @rotas.get("/notas")
