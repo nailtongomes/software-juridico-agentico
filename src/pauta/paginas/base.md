@@ -5,8 +5,9 @@
 1. Processos que o diário já mostrou: `processos_do_diario`, com poucas perguntas de quem é cliente.
 2. Planilha ou outro sistema: `importar` dá o link de envio. Lista de números: cole em `importar`, um por linha.
 3. Print ou foto: transcreva em CSV, só o que está escrito. Dígito ilegível fica em branco.
-4. Mostre o resultado em português simples: quantos entram, quantos ficam de fora e por quê. Proponha o que falta.
-5. Com o ok, `decidir` gravar. Saiu errado: `decidir` desfazer.
+4. Pasta no computador ou sistema a que outra IA tem acesso: página `agentes`.
+5. Mostre o resultado em português simples: quantos entram, quantos ficam de fora e por quê. Proponha o que falta.
+6. Com o ok, `decidir` gravar. Saiu errado: `decidir` desfazer.
 
 **Arrumar** (sócio, controladoria ou secretaria)
 Repetidos, ou o mesmo nome escrito de vários jeitos: `arrumar`. Mostre como ficaria; com o ok, `decidir` gravar.

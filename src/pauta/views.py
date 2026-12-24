@@ -35,6 +35,7 @@ MODELOS = {
     "arrumar": "/arrumar/{token}",  # cadastros repetidos e scripts: a pessoa decide na tela
     "scripts": "/scripts/{token}",  # a máquina que roda os scripts: baixa e entrega, não aprova
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
+    "agente": "/agente/{token}",  # uma IA de fora trabalha por aqui (nasce em `agentes`)
 }
 
 # o que a pessoa abre para si. "Cancela meus links" corta estes; o calendário e o computador que
@@ -84,6 +85,8 @@ def gerar(
     parametros = dict(parametros or {})
     if modelo == "convite":
         raise Invalido("Convite se cria na tela da equipe.", regra="R-121")
+    if modelo == "agente":
+        raise Invalido("Endereço de IA se cria na tela Agentes de IA.", regra="R-227")
     if modelo == "equipe" and (ator.papel != "socio" or ator.escopo != "total"):
         raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
     if modelo in ("arrumar", "scripts") and (ator.papel == "agente" or ator.escopo != "total"):

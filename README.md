@@ -94,6 +94,8 @@ recusa e explica.
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: equipe, diário, carteira, ferramentas, modelos, pastas e jeito da casa |
 | "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
+| "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
+| "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |
 | "Cadastra estes processos" + a lista de números | `importar`, `decidir` | aponta número errado e repetido, pergunta de quem são e só grava com o ok |
 | "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail já com o código do caso no assunto |
 | "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Pauta diz de que caso é ([como funciona](docs/documentos-por-email.md)) |

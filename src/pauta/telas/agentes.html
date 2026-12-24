@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Agentes de IA · {{ escritorio }}{% endblock %}
+{% macro escolhas(a) %}
+  {% for x, dito in pode.items() %}<label class="marca"><input type="checkbox" name="pode" value="{{ x }}"{{ ' checked' if x in a.pode }}><span>{{ dito }}</span></label>{% endfor %}
+  <label class="marca"><input type="checkbox" name="nomes"{{ ' checked' if a.nomes }}><span>Mostrar nomes e números de verdade nas tarefas. Desmarcado, João vira [Cliente 1] e volta ao normal na entrega.</span></label>
+  <label>Limite por dia<input type="number" name="por_dia" min="1" max="{{ padrao.teto }}" required value="{{ a.por_dia }}"></label>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Equipe</a>{% endif %}
+  <h1>Agentes de IA</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">Uma IA de fora trabalha para o escritório. Ela só alcança o que você marcar.</p>
+  <section class="item" id="pronto" hidden>
+    <h3>Endereço pronto</h3>
+    <p>Copie o recado e cole na conversa da outra IA. Ele aparece uma vez só.</p>
+    <p class="recado"></p>
+    <button class="botao forte" type="button" data-copiar="">Copiar o recado</button>
+  </section>
+  {% for a in agentes %}
+  <article class="item" data-id="{{ a.id }}">
+    <div class="linha"><span>Responde por ela: {{ a.responsavel }}</span><span class="quando{{ ' atrasado' if a.vencida }}">{% if a.vencida %}Venceu em {{ a.ate }}{% elif a.ligada %}Vale até {{ a.ate }}{% else %}Sem endereço{% endif %}</span></div>
+    <h3>{{ a.nome }}</h3>
+    <p>{{ a.faz }}</p>
+    {% if a.ligada %}<p class="meta">Hoje: {{ a.hoje }} de {{ a.por_dia }} usos{% if a.ultimas %} · última vez: {{ a.ultimas[0] }}{% endif %}</p>{% endif %}
+    {% if a.entregas %}<p class="meta">Entregou {{ a.entregas }} · {{ a.a_conferir }} esperando conferência</p>{% endif %}
+    {% if a.arquivos %}<p class="meta">Trouxe dados {{ a.arquivos }} {{ 'vez' if a.arquivos == 1 else 'vezes' }} · {{ a.a_gravar }} esperando você em “Trazer dados”</p>{% endif %}
+    {% if a.tarefas %}<details><summary>Na fila: {{ a.tarefas|length }}</summary><ul class="lista-simples">
+      {% for t in a.tarefas %}<li><b>{{ t.titulo }}</b>{% if a.ligada and 'tarefas' in a.pode and not demo %}<a href="{{ base_acoes }}/{{ a.id }}/ver/{{ t.id }}" target="_blank" rel="noopener">Ver o que ela recebe</a>{% endif %}</li>{% endfor %}
+    </ul></details>{% endif %}
+    {% if a.ligada %}
+    <details><summary>Mudar o que ela alcança</summary>
+      <form data-mudar>{{ escolhas(a) }}<button class="botao forte" type="submit">Salvar</button></form>
+    </details>
+    <div class="escolhas">
+      <button class="botao" type="button" data-acao="renovar">Renovar por {{ padrao.dias }} dias</button>
+      <button class="botao" type="button" data-acao="ligar">Trocar o endereço</button>
+      <button class="botao" type="button" data-acao="cortar">Cortar o acesso</button>
+    </div>
+    {% else %}
+    <details><summary>Dar um endereço a ela</summary>
+      <form data-ligar>{{ escolhas(a) }}<button class="botao forte" type="submit">Criar o endereço</button></form>
+    </details>
+    {% endif %}
+  </article>
+  {% endfor %}
+  <section class="item">
+    <h3>Novo agente</h3>
+    <form id="novo">
+      <label>Nome<input type="text" name="nome" required maxlength="60" placeholder="Ex.: Agente de minutas"></label>
+      <label>Quem responde por ele<select name="responsavel">{% for p in gente %}<option value="{{ p.id }}"{{ ' selected' if p.id == eu }}>{{ p.nome }}</option>{% endfor %}</select></label>
+      {{ escolhas({'pode': [], 'nomes': false, 'por_dia': padrao.por_dia}) }}
+      <button class="botao forte" type="submit">Criar</button>
+    </form>
+  </section>
+  <p class="meta">O que está na tarefa vai para a empresa dessa IA. Use uma conta que não treine com as suas conversas e confira “Ver o que ela recebe”. Caso sigiloso nunca sai.</p>
+  <p class="meta">Para dar trabalho, peça à sua IA: “pede ao Agente de minutas a contestação do João”.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/agentes.js"></script>
+{% endblock %}

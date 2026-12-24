@@ -27,7 +27,8 @@ class Destino(NamedTuple):
 
 ENDERECO = re.compile(r"https?://[^\s<>\"']+")
 # onde só cabe endereço de internet: "pasta" pode ser um número ou o link do Drive (R-214)
-DE_LINK = ("cliente.pasta", "caso.pasta", "contrato.link", "lead.pasta")
+DE_LINK = ("cliente.pasta", "caso.pasta", "contrato.link", "lead.pasta", "conhecimento.link")
+CATEGORIAS = ("tese", "estrategia", "modelo", "aprendizado", "pasta")  # de conhecimento
 
 GUARDAR = "guardar"  # vai para o texto da nota, como observação
 IGNORAR = ""
@@ -230,6 +231,16 @@ DESTINOS: dict[str, dict[str, Destino]] = {
         ),
         **_PROCESSO,
     },
+    "conhecimento": {
+        "conhecimento.titulo": Destino("Título", ("titulo", "nome", "assunto", "tese")),
+        "conhecimento.categoria": Destino(
+            "Tese, estratégia, modelo, aprendizado ou pasta", ("categoria", "tipo")
+        ),
+        "conhecimento.area": Destino("Área", ("area", "area do direito")),
+        "conhecimento.texto": Destino("Texto", ("texto", "conteudo", "resumo", "descricao")),
+        "conhecimento.link": Destino("Link do arquivo ou da pasta", ("link", "arquivo", "drive")),
+        "conhecimento.codigo": Destino("Código no sistema antigo", ("id", "codigo", "cod")),
+    },
 }
 PRINCIPAL = {
     "clientes": "cliente",
@@ -238,6 +249,7 @@ PRINCIPAL = {
     "prazos": "prazo",
     "tarefas": "tarefa",
     "compromissos": "compromisso",
+    "conhecimento": "conhecimento",
 }
 # sem estas colunas, nenhuma linha entra
 # como a pessoa lê
@@ -249,6 +261,7 @@ EXIGE = {
     "prazos": ("prazo.data_fatal", "processo.numero"),
     "tarefas": ("tarefa.o_que",),
     "compromissos": ("compromisso.o_que", "compromisso.quando"),
+    "conhecimento": ("conhecimento.titulo",),
 }
 
 
@@ -273,6 +286,10 @@ def sugerir(colunas: list[str], assunto: str, links: set[str] = frozenset()) -> 
     mapa: dict[str, str] = {}
     livres = dict(DESTINOS[assunto])
     chaves = {c: _chave(c) for c in colunas}
+    for c in colunas:  # quem já escreveu o destino não precisa de palpite
+        if c in livres:
+            mapa[c] = c
+            del livres[c]
     # os nomes vão do mais certo ao mais vago: "número do processo" ganha de "número"
     ordem = sorted(
         (
@@ -304,6 +321,7 @@ def sugerir(colunas: list[str], assunto: str, links: set[str] = frozenset()) -> 
 def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
     nome = _chave(arquivo)
     for assunto, pista in (
+        ("conhecimento", "conhecimento"),
         ("leads", "lead"),
         ("leads", "possive"),
         ("leads", "prospec"),

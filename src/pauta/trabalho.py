@@ -129,7 +129,12 @@ def pasta_de(
     return None
 
 
-def modelos_para(con: sqlite3.Connection, ator: Ator, *textos: str | None) -> list[dict[str, Any]]:
+def modelos_para(
+    con: sqlite3.Connection,
+    ator: Ator,
+    *textos: str | None,
+    categorias: tuple[str, ...] = ("modelo", "pasta"),
+) -> list[dict[str, Any]]:
     """Modelos e pastas da casa que combinam com o trabalho: a IA não precisa procurar."""
     palavras = {
         p
@@ -142,8 +147,8 @@ def modelos_para(con: sqlite3.Connection, ator: Ator, *textos: str | None) -> li
     for x in con.execute(
         f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE n.tipo = 'conhecimento' "
         f"AND n.arquivada = 0 AND json_extract(n.campos_json, '$.categoria') IN "
-        f"('modelo', 'pasta') AND {clausula}",
-        p,
+        f"(SELECT value FROM json_each(:categorias)) AND {clausula}",
+        {**p, "categorias": json.dumps(categorias)},
     ):
         c = json.loads(x["campos_json"])
         dele = set(re.findall(r"\w+", pessoas.normalizar(f"{x['titulo']} {c.get('area') or ''}")))

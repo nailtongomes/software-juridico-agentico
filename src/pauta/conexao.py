@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import (
+    agentes,
     arrumacao,
     avisos,
     caderno,
@@ -236,7 +237,11 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 *alertas,
             ]
         alertas = [*protocolos.alertas(con, ator), *alertas]
-        alertas += [*ias.alertas(con, ator), *correio.alertas(con, ator)]
+        alertas += [
+            *ias.alertas(con, ator),
+            *agentes.alertas(con, ator),
+            *correio.alertas(con, ator),
+        ]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]

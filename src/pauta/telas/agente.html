@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}{{ nome }} · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>{{ nome }}</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">Este endereço é para uma IA trabalhar.</p>
+  <p>Cole-o na conversa dela. Se ela não conseguir abrir ou enviar, faça a ponte aqui.</p>
+  {% for t in tarefas %}
+  <section class="item" data-id="{{ t.id }}">
+    <h3>{{ t.titulo }}</h3>
+    <button class="botao" type="button" data-levar>1. Copiar a tarefa para a IA</button>
+    <form data-trazer>
+      <label>2. Cole aqui o que ela escreveu<textarea name="texto" rows="6" required maxlength="400000"></textarea></label>
+      <button class="botao forte" type="submit">Mandar para conferência</button>
+    </form>
+  </section>
+  {% endfor %}
+  <details class="item"{{ ' open' if not tarefas }}><summary>O que a IA lê</summary><p class="corrido">{{ guia }}</p></details>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/agentes.js"></script>
+{% endblock %}

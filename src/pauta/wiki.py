@@ -31,6 +31,7 @@ ASSUNTOS = (
     "drive",
     "comecar",
     "base",
+    "agentes",
     "automatizar",
     "casa",
     "fontes",

@@ -35,7 +35,7 @@
   <ul class="lista-simples">
     {% for x in itens %}
     <li><a href="{{ link(x.id) }}"><b>{{ x.arquivo }}</b></a>
-      <small>{{ x.sistema }} · {{ assuntos[x.assunto] }} · {{ dia_curto(x.criada_em) }}</small>
+      <small>{% if x.da_ia %}IA {{ x.da_ia }} · {% endif %}{{ x.sistema }} · {{ assuntos[x.assunto] }} · {{ dia_curto(x.criada_em) }}</small>
       <small>{{ {'espera': 'Falta você conferir', 'gravada': 'Já está no Pauta', 'desfeita': 'Desfeita'}[x.situacao] }}{% if x.linhas and x.situacao != 'desfeita' %}: {{ x.entram }} de {{ x.linhas }} linhas{% endif %}</small></li>
     {% endfor %}
   </ul>

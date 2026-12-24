@@ -492,6 +492,7 @@ def renderizar_equipe(
         alcance=escritorio.alcance,
         email_documentos=email_documentos,
         executor=protocolos.equipe_ve(banco),
+        link_agentes="agentes.html" if demo else f"{base}/agentes",
         dia_curto=_dia_curto,
         resumo=resumo,
         escritorio=escritorio_nome,
