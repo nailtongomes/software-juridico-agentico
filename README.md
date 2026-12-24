@@ -60,7 +60,8 @@ recusa e explica.
 | **O que mudou desde a última vez**: a IA agendada recebe só o novo, com quem fez e por qual programa (R-201, R-209) | |
 | **Histórico com a IA que agiu**: a pessoa, por onde e qual programa (R-197) | |
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
-| **Cópia de segurança conferida**, volta da cópia e exportação completa (R-146, R-147) | |
+| **Cópia de segurança conferida** e volta da cópia (R-146, R-147) | |
+| **Levar os dados embora** num .zip que abre no Excel e em outro Pauta; escritório novo em um passo (R-234 a R-237) | |
 | **Scripts que a IA cria e melhora**: coletores recomendados (DJEN, DataJud) e os da casa, com versão, teste e aprovação do sócio. Só para quem ele liberar (R-151 a R-154, R-157, R-158) | |
 | **Arrumação do cadastro**: acha repetidos, junta, padroniza em lote e desfaz (R-155, R-156) | |
 | Fotos de tela automáticas + site no GitHub Pages | |

@@ -159,5 +159,18 @@ quebrado para outro nome e rode `pauta restaurar` com o caminho de sempre.
 docker compose exec pauta pauta exportar --para /dados/escritorio.zip
 ```
 
-Uma planilha por tipo (abre no Excel), tudo em JSON, com os links dos arquivos. Inclui casos sigilosos e dados de
-clientes: guarde e apague com cuidado.
+Um sócio também baixa pela tela **Equipe → Levar os dados embora**, sem depender do servidor.
+
+O pacote traz uma planilha por tipo (abre no Excel), tudo em JSON, os scripts da casa, os links dos arquivos e o banco pronto para
+outro Pauta. As senhas e conexões não vão. Inclui casos sigilosos e dados de clientes: guarde e apague com cuidado. Pelo comando, vão
+também as notas particulares; pela tela, as dos colegas ficam de fora.
+
+### Abrir o pacote em outro lugar
+
+Num Pauta recém-instalado, sem banco ainda:
+
+```bash
+pauta restaurar --de escritorio.zip
+```
+
+Depois, `pauta convite --pessoa "Ana Silva"`: as conexões não viajam, e o sócio convida os outros. Conferiu? Desligue o antigo.

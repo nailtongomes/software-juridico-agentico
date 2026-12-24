@@ -504,3 +504,14 @@ página `agentes` da wiki.
 **D-122 · Troca de nomes por regra, sem modelo de linguagem.** Um reconhecedor de nomes acharia mais, mas pesa centenas de megabytes,
 erra sem avisar e não caberia na VPS pequena. A regra é previsível, e a prévia cobre o que ela não vê. A medir no piloto: quantos
 nomes escapam por tarefa.
+
+**D-123 · O pacote leva o banco sem as chaves, não a cópia de segurança.** A cópia diária volta no mesmo servidor e guarda as conexões. O
+pacote sai de casa: com os códigos dentro, um convite ou token antigo valeria também no lugar novo. As tabelas de acesso são esvaziadas
+e o arquivo é compactado (`VACUUM`), para o apagado não ficar legível. Um teste recusa tabela nova com chave que não esteja na lista.
+
+**D-124 · O banco é copiado de uma vez.** Com WAL, ler tudo num passo só não segura quem escreve. Em partes, cada gravação no meio fazia
+a cópia recomeçar. Vale também para a cópia diária.
+
+**D-125 · Uma pasta por escritório.** `pauta novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/pauta.db`, e `pauta --pasta` usa
+qualquer comando nela. É o mesmo desenho de que o modo de vários escritórios num processo só vai precisar (issue 28); até lá, cada um
+roda no seu processo.

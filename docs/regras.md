@@ -945,3 +945,19 @@ que cita cliente gera alerta, porque o conhecimento é de todos (R-190).
 **R-233 · Agente não some calado.** Dado esperando conferência, limite do dia atingido e endereço vencido com trabalho na fila viram
 alerta para os sócios. Quem não consegue enviar tem saída: a pessoa abre o mesmo endereço no navegador, copia a tarefa e cola a
 resposta.
+
+## Levar os dados embora e escritório novo
+
+**R-234 · O escritório leva tudo quando quiser.** Só um sócio baixa, pela tela Equipe; quem cuida do servidor usa `pauta exportar`. O
+pacote tem o banco pronto para outro Pauta, uma planilha por tipo, tudo em JSON e os scripts da casa. Sai de um retrato único do
+banco, com o servidor em uso, conferido antes de valer. Não fica no servidor. Completa a R-61.
+
+**R-235 · O que não viaja, o pacote diz.** Chaves de acesso, convites e conexões ficam: quem guarda o pacote tem os dados, não a
+entrada no sistema em uso. Pela tela, a nota particular de um colega também fica (R-41), e o LEIA-ME diz de quem e quantas. Todo sócio
+recebe um alerta, por sete dias, de quem baixou.
+
+**R-236 · O pacote abre em outro Pauta, num lugar vazio.** Nunca por cima de um banco que existe (R-147). É conferido e atualizado
+para a versão do programa; pacote de versão mais nova é recusado. Lá, um sócio recebe um convite e convida os outros.
+
+**R-237 · Escritório novo em um passo.** `pauta novo` cria a pasta do escritório com o banco pronto, as configurações e o convite do
+sócio, do zero ou a partir de um pacote. Cada escritório tem o seu banco. Se algo falhar, não sobra escritório pela metade.

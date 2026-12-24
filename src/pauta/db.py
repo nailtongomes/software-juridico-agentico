@@ -68,6 +68,10 @@ def _migracoes() -> list[tuple[int, str]]:
     return sorted(itens)
 
 
+def ultima_versao() -> int:
+    return _migracoes()[-1][0]
+
+
 def migrar(caminho: Path) -> int:
     """Aplica as migrações pendentes e devolve a versão do banco."""
     con = conectar(caminho)

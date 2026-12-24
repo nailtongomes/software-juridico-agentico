@@ -29,6 +29,7 @@ from pauta import (
     fechamento,
     guia,
     ias,
+    levar,
     noticias,
     pedidos,
     pessoas,
@@ -241,6 +242,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *ias.alertas(con, ator),
             *agentes.alertas(con, ator),
             *correio.alertas(con, ator),
+            *levar.alertas(con, ator),
         ]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila

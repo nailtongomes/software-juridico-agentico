@@ -75,7 +75,7 @@ def liberar(banco: Path, ator: Ator, pessoa: str, sim: bool) -> dict[str, Any]:
 
 def recusar_na_demonstracao(demo: bool) -> None:
     if demo:
-        raise SemPermissao("Na demonstração aberta não dá para guardar scripts.", regra="R-150")
+        raise SemPermissao("Isto não funciona na demonstração aberta.", regra="R-150")
 
 
 # ---------------------------------------------------------------- os recomendados
