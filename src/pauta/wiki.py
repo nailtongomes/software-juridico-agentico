@@ -119,8 +119,9 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
             return {"tipo": nome, "assunto": DO_TIPO.get(nome)}
         casa = da_casa(con, ator, nome)
         if nome not in paginas() and not casa:
-            if nome in catalogo.SINONIMOS:
-                catalogo.tipo(nome)  # a recusa já aponta o caminho
+            tipo, _ = catalogo.qual(nome)
+            if tipo in catalogo.tipos():
+                return {"tipo": tipo, "assunto": DO_TIPO.get(tipo)}
             proprios = [x["assunto"] for x in da_casa(con, ator) if x["assunto"] not in ASSUNTOS]
             raise Invalido(
                 f"Não há tipo nem assunto chamado '{nome[:60]}'.",

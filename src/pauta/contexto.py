@@ -451,7 +451,7 @@ def linha_do_tempo(
         if nota_id:
             alvo = achar(con, ator, nota_id, ("caso", "cliente", "processo"), parecido=True)
             nota_id, titulo = alvo["id"], alvo["titulo"]
-        quem = pessoas.resolver(con, pessoa) if pessoa else None
+        quem = pessoas.resolver(con, pessoa, ator.pessoa_id) if pessoa else None
         itens = _eventos(con, ator, nota_id, limite + 1, desde, quem)
     return {
         "id": nota_id,

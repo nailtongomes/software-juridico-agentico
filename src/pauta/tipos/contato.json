@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "contato",
+  "description": "Quem não é cliente nem da equipe: parte contrária, testemunha, perito, correspondente (R-259).",
+  "x-prefixo": "con",
+  "x-titulo": "{nome}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "nome": {
+      "type": "string",
+      "description": "nome completo ou razão social"
+    },
+    "papel": {
+      "type": "string",
+      "enum": [
+        "parte_contraria",
+        "terceiro",
+        "testemunha",
+        "advogado_contrario",
+        "correspondente",
+        "perito",
+        "assistente_tecnico",
+        "outro"
+      ],
+      "description": "quem é. Correspondente, perito e assistente técnico aparecem a todos; os outros, a quem vê o caso ligado"
+    },
+    "qualificacao": {
+      "type": "string",
+      "description": "réu, terceiro interessado, contador, engenheiro…"
+    },
+    "cpf_cnpj": {
+      "type": "string",
+      "pattern": "^\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}$|^[0-9A-Z]{2}\\.?[0-9A-Z]{3}\\.?[0-9A-Z]{3}/?[0-9A-Z]{4}-?\\d{2}$",
+      "description": "CPF ou CNPJ"
+    },
+    "email": {
+      "type": "string",
+      "description": "e-mail"
+    },
+    "telefone": {
+      "type": "string",
+      "description": "telefone"
+    },
+    "cidade": {
+      "type": "string",
+      "description": "onde atua"
+    }
+  },
+  "required": [
+    "nome",
+    "papel"
+  ]
+}

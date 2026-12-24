@@ -56,8 +56,8 @@ lê o caso e baixa os arquivos → gera ou revisa a petição → devolve. Daí 
 
 Nos dois, só o comprovante fecha o prazo (R-05).
 
-**B. A controladora cria um roteiro.** Ela diz à IA dela: "quando chegar sentença desfavorável,
-quero uma mensagem para o cliente com a análise de recurso". Isso vira um **roteiro**:
+**B. A controladora cria uma regra.** Ela diz à IA dela: "quando chegar sentença desfavorável,
+quero uma mensagem para o cliente com a análise de recurso". Isso vira uma **regra**:
 
 ```yaml
 quando: publicação nova com "sentença", "julgo improcedente" ou "julgo parcialmente"   # filtro fixo
@@ -70,7 +70,7 @@ quem_confere: responsável pelo caso
 ```
 
 O servidor só reconhece o texto e cria o trabalho. **Quem julga é uma IA, e quem envia é uma pessoa.**
-O prazo de recurso é criado e conferido por fora do roteiro: não espera a análise da IA.
+O prazo de recurso é criado e conferido por fora da regra: não espera a análise da IA.
 
 **C. Uma IA trabalha sozinha.** Ela tem cadastro próprio, olha a fila, pega um trabalho, entrega e
 passa ao próximo. Uma pessoa confere.
@@ -165,13 +165,13 @@ Senhas não vão no chat, e dados reais de clientes **nunca** entram neste repos
 | **5 · Chegou** | publicação com destino (R-10, R-11); inbox com classificação; contagem do prazo (R-07); fio completo | de um comprovante se chega à publicação que o originou, e vice-versa |
 | **6 · Importação** | área de espera, mapeamento pela IA, conferência, desfazer | a carteira real entra, e os totais batem com o sistema antigo |
 | **7 · Primeiro acesso** | equipe e convites pela conversa, login da IA, vocabulário da casa, dados de print ou página, publicações do DJEN | um sócio monta o escritório sem ajuda técnica, só conversando |
-| **8 · IAs que trabalham** | cadastro com responsável, acesso mínimo, fila, roteiros, `parecidas` | o cenário B roda do começo ao fim, com uma pessoa aprovando a mensagem |
+| **8 · IAs que trabalham** | cadastro com responsável, acesso mínimo, fila, regras, `parecidas` | o cenário B roda do começo ao fim, com uma pessoa aprovando a mensagem |
 | **9 · Piloto** | porta de protocolo, painel do sócio, `.ics`, backup | o escritório trabalha um dia inteiro no sistema |
 
 A importação pode ser antecipada para a semana 5 se o acesso ao sistema atual chegar antes.
 
 **Sai do MVP:** quadros kanban, campos e tipos criados pela IA, workflows genéricos, ensaio e
-promoção. O roteiro cobre o caso real com uma fração do custo. O desenho completo continua em
+promoção. A regra cobre o caso real com uma fração do custo. O desenho completo continua em
 [extensibilidade](extensibilidade.md) e volta se o piloto pedir.
 
 ## 7. Como saber se deu certo
@@ -181,7 +181,7 @@ promoção. O roteiro cobre o caso real com uma fração do custo. O desenho com
 | Prazos cumpridos do começo ao fim pelo chat | ≥ 50% |
 | Publicações tratadas no mesmo dia | 100% |
 | Trabalhos encerrados com entrega ou comprovante | 100% |
-| Entregas de IA aprovadas sem devolução | acompanhar; abaixo de 60%, o roteiro precisa mudar |
+| Entregas de IA aprovadas sem devolução | acompanhar; abaixo de 60%, a regra precisa mudar |
 | Tempo entre a publicação e o trabalho distribuído | cair pela metade |
 
 | Resistência provável | O que fazer |

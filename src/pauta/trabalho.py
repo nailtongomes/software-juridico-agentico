@@ -33,7 +33,7 @@ from pauta import (
     pedidos,
     pessoas,
     protocolos,
-    roteiros,
+    regras,
     views,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -499,7 +499,7 @@ def _escolher_revisor(
         )
 
     if pedido:
-        escolhido = pessoas.resolver(con, pedido)
+        escolhido = pessoas.resolver(con, pedido, ator.pessoa_id)
         if escolhido == ator.pessoa_id:
             raise Invalido("Quem fez não confere o próprio trabalho.", regra="R-04")
         if not pode_conferir(escolhido):
@@ -515,13 +515,13 @@ def _escolher_revisor(
     elif ator.papel == "agente":  # peça de IA vai a quem responde pelo caso
         dela = ias.ficha(con, ator.pessoa_id)
         ordem = [
-            roteiros.revisor(con, linha["id"]),
+            regras.revisor(con, linha["id"]),
             responsavel,
             linha["dono_id"],
             dela and dela["responsavel_id"],
         ]
     else:
-        ordem = [roteiros.revisor(con, linha["id"]), linha["dono_id"], responsavel]
+        ordem = [regras.revisor(con, linha["id"]), linha["dono_id"], responsavel]
     revisor = next((x for x in ordem if serve(x)), None)
     if not revisor and ator.papel == "agente":
         raise Invalido("Falta dizer quem vai conferir.", "Informe `revisor`.", regra="R-106")

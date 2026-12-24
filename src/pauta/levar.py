@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from pauta import convites, copia, db, limites, pessoas
 from pauta.acesso import Ator
+from pauta.catalogo import OUTROS
 from pauta.erros import Conflito, Invalido
 from pauta.relogio import agora, dizer_passado, hoje, local
 
@@ -181,7 +182,7 @@ def _montar(retrato: Path, solto: Path, ficha: dict[str, Any], vazias: set[str])
         legivel |= {p["id"]: p["nome"] for p in equipe}
         _json(z, "equipe.json", equipe)
         for (tipo,) in con.execute("SELECT DISTINCT tipo FROM nota ORDER BY tipo").fetchall():
-            colunas = dict.fromkeys(c for n in _notas(con, tipo, vazias) for c in n["campos"])
+            colunas = dict.fromkeys(c for n in _notas(con, tipo, vazias) for c in _colunas(n))
             if quantas := _json(z, f"json/{tipo}.json", _notas(con, tipo, vazias)):
                 contas[tipo] = quantas
                 _planilha(z, f"planilhas/{tipo}.csv", _notas(con, tipo, vazias), colunas, legivel)
@@ -214,6 +215,12 @@ def _notas(con: sqlite3.Connection, tipo: str, vazias: set[str]) -> Iterator[dic
             n = dict(x)
             n["campos"] = json.loads(n.pop("campos_json"))
             yield n
+
+
+def _colunas(n: dict[str, Any]) -> dict[str, Any]:
+    """O que a casa anota do seu jeito vira coluna, como os campos do Pauta (R-258)."""
+    campos = dict(n["campos"])
+    return {**campos.pop(OUTROS, {}), **campos}
 
 
 def _json(z: zipfile.ZipFile, nome: str, linhas: Iterable[dict[str, Any]]) -> int:
@@ -256,7 +263,8 @@ def _planilha(
         w = csv.writer(saida, delimiter=";")
         w.writerow(["id", "titulo", "arquivada", "criada_em", *colunas, "texto"])
         for n in notas:
-            valores = [n["campos"].get(c) for c in colunas]
+            campos = _colunas(n)
+            valores = [campos.get(c) for c in colunas]
             valores = [legivel.get(v, v) if isinstance(v, str) else v for v in valores]
             linha = [n["id"], n["titulo"], n["arquivada"], n["criada_em"], *valores, n["corpo_md"]]
             w.writerow([_celula(v) for v in linha])

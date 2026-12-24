@@ -44,7 +44,7 @@ from pauta import (  # noqa: E402
     markdown,
     meu_painel,
     protocolos,
-    roteiros,
+    regras,
     trabalho,
     views,
     vitrine,
@@ -121,9 +121,8 @@ IA_DEMO = {
     "responsavel": "Bruno Costa",
     "faz": "Analisa sentenças e prepara a mensagem para o cliente",
 }
-ROTEIRO_DEMO = {
-    "nome": "Sentença desfavorável",
-    "padrao": r"julgo (improcedente|parcialmente)",
+REGRA_DEMO = {
+    "quando": "sentença improcedente",
     "instrucoes": "Entregue dois títulos: Análise do recurso e Mensagem ao cliente.",
     "quem": "Analista de recursos",
 }
@@ -411,7 +410,8 @@ def main() -> int:
         escritorio.montar_equipe(cfg.banco, gente["ana"], [maria], confirmar=True)
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
-        item = p.locator(".item", has_text="Maria Alves")
+        item = p.locator(".pessoa", has_text="Maria Alves")
+        item.locator("summary").click()
         item.get_by_role("button", name="Preparar para o WhatsApp").click()
         item.get_by_role("link", name="Enviar pelo WhatsApp").wait_for()
         foto(p, "26-equipe", "Equipe: o convite vai por e-mail ou pelo WhatsApp")
@@ -462,8 +462,8 @@ def main() -> int:
         dora = gente["dora"]
         nova_ia = escritorio.montar_equipe(cfg.banco, ana, [IA_DEMO], confirmar=True)["ias"][0]
         analista = Ator(nova_ia["id"], nova_ia["nome"], "agente")
-        ensaio = markdown.ensaio_do_roteiro(roteiros.salvar(cfg.banco, dora, **ROTEIRO_DEMO))
-        roteiros.salvar(cfg.banco, dora, **ROTEIRO_DEMO, confirmar=True)
+        ensaio = markdown.ensaio_da_regra(regras.salvar(cfg.banco, dora, **REGRA_DEMO))
+        regras.salvar(cfg.banco, dora, **REGRA_DEMO, confirmar=True)
         processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
         sentenca = {"processo": processo, "data": time.strftime("%Y-%m-%d"), "teor": SENTENCA}
         chegou.registrar_publicacao(cfg.banco, dora, sentenca)
@@ -478,23 +478,24 @@ def main() -> int:
             texto=ANALISE,
             recado="Cabe apelação. A mensagem ao cliente está no fim, para você ajustar e enviar.",
         )
-        roteiro_html = tmp / "roteiro.html"
-        roteiro_html.write_text(
+        regra_html = tmp / "regra.html"
+        regra_html.write_text(
             pagina_conversa(
                 base + "/estatico",
-                "Quando sair sentença desfavorável, quero a análise do recurso e uma mensagem "
+                "Quando sair sentença improcedente, quero a análise do recurso e uma mensagem "
                 "pronta para o cliente.",
-                "roteiros(…)",
+                "regras(…)",
                 ensaio,
-                "Roteiro: primeiro o ensaio, depois o ok",
+                "Regra: primeiro o ensaio, depois o ok",
             ),
             encoding="utf-8",
         )
         ctx, p = nova_pagina()
-        p.goto(roteiro_html.as_uri())
-        foto(p, "30-roteiro", "Roteiro: a IA mostra o que ele pegaria antes de valer", True)
+        p.goto(regra_html.as_uri())
+        foto(p, "30-regra", "Regra: a IA mostra o que ela pegaria antes de valer", True)
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
-        cartao = p.locator(".item", has_text=IA_DEMO["nome"])
+        cartao = p.locator(".pessoa", has_text=IA_DEMO["nome"])
+        cartao.locator("summary").click()
         cartao.scroll_into_view_if_needed()
         cartao.get_by_text("Na fila: 0 · esperando uma pessoa: 1").wait_for()
         foto(p, "31-ia-na-equipe", "A IA do escritório tem fila e uma pessoa que responde por ela")
@@ -573,6 +574,7 @@ def main() -> int:
         p.get_by_text("Mandar para conferência").wait_for()
         foto(p, "55-ponte-com-a-ia", "A outra IA não consegue enviar? A pessoa copia e cola aqui")
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
+        p.get_by_text("Levar os dados embora").click()
         p.locator("#levar").evaluate("f => scrollTo(0, f.closest('.item').offsetTop - 150)")
         foto(p, "56-levar-os-dados", "O escritório baixa tudo quando quiser")
         meu_painel.mudar(cfg.banco, bruno, {"padrao": True})
@@ -752,7 +754,8 @@ def main() -> int:
         # quem vê o quê: o sócio abre ou limita por pessoa
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
-        cartao = p.locator(f'article[data-id="{bruno.pessoa_id}"]')
+        cartao = p.locator(f'.pessoa[data-id="{bruno.pessoa_id}"]')
+        cartao.locator("summary").click()
         cartao.get_by_role("button", name="Deixar ver todos os casos").wait_for()
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 90)")
         foto(p, "46-quem-ve-o-que", "Equipe: o sócio decide quem vê todos os casos")
@@ -838,6 +841,7 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
         p.locator("[data-por-email='']").click()
+        p.locator(".pessoa", has_text="Otto").locator("summary").click()
         p.get_by_text("Convite enviado hoje para otto@demo.adv.br").wait_for()
         foto(p, "50-convites-de-uma-vez", "Um convite por e-mail para cada pessoa da equipe")
         ctx.close()

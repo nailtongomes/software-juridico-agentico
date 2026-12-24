@@ -21,7 +21,7 @@ from pauta.pessoas import normalizar
 from pauta.relogio import agora
 
 # na ordem em que se juntam: o caso exige o mesmo cliente, o processo exige o mesmo caso
-JUNTAVEIS = ("cliente", "parte", "parceiro", "caso", "processo")
+JUNTAVEIS = ("cliente", "contato", "caso", "processo")
 CADASTRO = (*JUNTAVEIS, "lead")
 MAX_ITENS = 1_000
 MAX_GRUPOS = 50
@@ -32,8 +32,8 @@ A_PADRONIZAR = (
     ("caso", "area"),
     ("processo", "orgao"),
     ("processo", "sistema"),
-    ("parte", "qualificacao"),
-    ("parceiro", "cidade"),
+    ("contato", "qualificacao"),
+    ("contato", "cidade"),
 )
 VAZIOS = (
     ("cliente", "cpf_cnpj", "cliente sem CPF ou CNPJ", "clientes sem CPF ou CNPJ"),
@@ -114,8 +114,15 @@ def _parecem(a: dict[str, Any], b: dict[str, Any], numeros: dict[str, set[str]])
     if a["tipo"] == "caso":
         x, y = numeros.get(a["id"], set()), numeros.get(b["id"], set())
         return not (x and y and not x & y) and not (a["sigiloso"] or b["sigiloso"])
-    if a["tipo"] == "parceiro" and x.get("cidade") and y.get("cidade"):
-        return normalizar(x["cidade"]) == normalizar(y["cidade"])
+    if a["tipo"] == "contato":
+        if x["papel"] != y["papel"]:
+            return False
+        if (
+            x.get("cidade")
+            and y.get("cidade")
+            and normalizar(x["cidade"]) != normalizar(y["cidade"])
+        ):
+            return False
     return not (_documento(x) and _documento(y) and _documento(x) != _documento(y))
 
 
@@ -659,6 +666,8 @@ class _Passos:
 
     def _dizer(self, valor: Any) -> str:
         """Id vira nome, se a pessoa pode ver."""
+        if isinstance(valor, dict):
+            return ", ".join(f"{k}: {v}" for k, v in valor.items())
         if not isinstance(valor, str):
             return str(valor)
         if valor.startswith("pes_"):
@@ -767,12 +776,16 @@ class _Passos:
         self._pode_juntar(fica, sai, a, b)
         t = catalogo.tipo(fica["tipo"])
 
+        meus, dele = a.get(catalogo.OUTROS, {}), b.pop(catalogo.OUTROS, {})
         novos = {c: v for c, v in b.items() if a.get(c) in (None, "", []) and v != fica_id}
         diferentes = {
             c: v
             for c, v in b.items()
             if c not in novos and c != "participantes" and not _mesmo(c, a.get(c), v)
         }
+        if set(dele) - set(meus):
+            novos[catalogo.OUTROS] = {**dele, **meus}
+        diferentes |= {k: v for k, v in dele.items() if meus.get(k, v) != v}
         if t.nome == "caso":  # ninguém perde o acesso ao que já via
             gente = [*a.get("participantes", []), *b.get("participantes", [])]
             gente += [b["responsavel"], b["controlador"]]
@@ -808,7 +821,11 @@ class _Passos:
                 "sai": sai["titulo"],
                 "completa": [nome_do(c) for c in novos if c != "participantes"],
                 "diferentes": [
-                    {"campo": nome_do(c), "fica": self._dizer(a[c]), "nota": self._dizer(v)}
+                    {
+                        "campo": nome_do(c),
+                        "fica": self._dizer(a.get(c, meus.get(c))),
+                        "nota": self._dizer(v),
+                    }
                     for c, v in diferentes.items()
                 ],
                 "ligacoes": visiveis,
@@ -827,7 +844,7 @@ class _Passos:
         if "privado" in (fica["visibilidade"], sai["visibilidade"]):
             raise Invalido("Um deles é particular.", regra="R-155")
         docs = {_documento(a), _documento(b)} - {""}
-        if tipo in ("cliente", "parte") and len(docs) > 1:
+        if tipo in ("cliente", "contato") and len(docs) > 1:
             raise Invalido("Têm CPF ou CNPJ diferentes: não são a mesma pessoa.", regra="R-155")
         if tipo == "caso":
             if fica["sigiloso"] or sai["sigiloso"]:

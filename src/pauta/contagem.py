@@ -394,10 +394,14 @@ def simular(
 ) -> dict[str, Any]:
     """As datas possíveis, sem gravar nada. Com a publicação em `de` e sem `dias`, uma opção para
     cada prazo que o texto traz."""
-    from pauta.caderno import nota_visivel  # caderno também usa este módulo
+    from pauta.caderno import achar  # caderno também usa este módulo
 
+    if de and not a_partir_de and re.match(r"\d{4}-\d\d-\d\d", de):
+        de, a_partir_de = None, de  # veio o dia no lugar da publicação
+    if a_partir_de and re.match(r"\d{4}-\d\d-\d\dT", a_partir_de):
+        a_partir_de = a_partir_de[:10]
     with db.leitura(banco) as con:
-        alvo = nota_visivel(con, ator, de) if de else None
+        alvo = achar(con, ator, de, ("processo",)) if de else None
         campos = json.loads(alvo["campos_json"]) if alvo else {}
         publicacao = campos if alvo and alvo["tipo"] == "publicacao" else None
         processo = _campos(con, campos.get("processo")) if publicacao else campos

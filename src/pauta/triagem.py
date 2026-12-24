@@ -151,8 +151,14 @@ def _recortar(limpo: str, regras: Regras) -> tuple[str, str, bool]:
     return limpo[:corte], limpo[corte:], False
 
 
-def para_roteiro(teor: str, regras: Regras) -> str:
-    """O que um roteiro olha: o cabeçalho, do que a publicação trata ("sentença improcedente") e o
+def reconhece(regras: Regras) -> list[str]:
+    """O que se pode dizer em "quando chegar…", pelo nome (R-260)."""
+    nomes = [n for r in regras.lista for n in (r.grupo, r.nome)]
+    return [COM_PRAZO, *dict.fromkeys(nomes)]
+
+
+def para_regra(teor: str, regras: Regras) -> str:
+    """O que uma regra olha: o cabeçalho, do que a publicação trata ("sentença improcedente") e o
     dispositivo, sem citações."""
     topo, corpo = separar_topo(teor)
     limpo = sem_acento(_sem_citacao(_aparar(corpo)))
@@ -549,15 +555,16 @@ def _situacao(con: sqlite3.Connection, casa: sqlite3.Row | None) -> dict[str, An
     }
 
 
-def decidir(
-    banco: Path, ator: Ator, mudar: dict[str, Any] | None = None, decisao: str = "ensaiar"
+def mudar_leitura(
+    banco: Path, ator: Ator, mudar: dict[str, Any] | str, confirmar: bool = False
 ) -> dict[str, Any]:
-    """`ensaiar` só compara. `ativar` vale para o escritório. `padrao` volta ao da versão.
-    `manter`: viu que o padrão mudou e fica com as da casa."""
+    """Sem `confirmar`, só compara. Em vez do que muda, "padrao" volta ao da versão e "manter" diz
+    que a pessoa viu a novidade do padrão e fica com as da casa."""
     _exigir_papel(ator)
     with db.transacao(banco) as con:
         casa, atual = _da_casa(con), ativas(con)
-        if decisao == "manter":
+        volta = mudar == "padrao"
+        if mudar == "manter":
             if not casa:
                 raise Conflito("O escritório já usa as regras do padrão.")
             con.execute(
@@ -566,18 +573,19 @@ def decidir(
             )
             caderno.evento(con, ator, "manteve as regras da triagem", None)
             return {"mensagem": "Ficam as regras do escritório."}
-        if decisao != "padrao" and not mudar:
-            raise Invalido(
-                "Diga em `mudar` o que muda.", "Sem nada, `regras_de_triagem` mostra as que valem."
-            )
-        nova = PADRAO if decisao == "padrao" else montar(_texto(_aplicar(atual.dados, mudar or {})))
-        r = {"decisao": decisao, **_comparar(con, ator, atual, nova)}
-        if decisao == "ensaiar":
-            return r
-        if decisao == "padrao" and not casa:
+        if volta and not casa:
             raise Conflito("O escritório já usa as regras do padrão.")
+        if not volta and (not mudar or not isinstance(mudar, dict)):
+            raise Invalido(
+                "Diga em `leitura` o que muda.",
+                "Pode ser também 'ver', 'padrao' ou 'manter'.",
+            )
+        nova = PADRAO if volta else montar(_texto(_aplicar(atual.dados, mudar)))
+        r = {"volta": volta, "confirmado": confirmar, **_comparar(con, ator, atual, nova)}
+        if not confirmar:
+            return r
         con.execute("UPDATE triagem SET ativa = 0")
-        if decisao == "ativar":
+        if not volta:
             con.execute(
                 "INSERT INTO triagem (regras_json, base, criada_por, criada_em, ativa) "
                 "VALUES (?, ?, ?, ?, 1)",
@@ -588,8 +596,8 @@ def decidir(
                     agora(),
                 ),
             )
-        acao = "mudou as regras da triagem" if mudar else "voltou à triagem padrão"
-        caderno.evento(con, ator, acao, None, None, {"mudar": mudar} if mudar else None)
+        acao = "voltou à triagem padrão" if volta else "mudou as regras da triagem"
+        caderno.evento(con, ator, acao, None, None, None if volta else {"mudar": mudar})
         return r
 
 
@@ -642,5 +650,5 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         return []
     return [
         f"A triagem padrão do Pauta mudou: {PADRAO.dados['novidade']} As regras do escritório "
-        "continuam valendo. Compare em `regras_de_triagem` e decida: padrao ou manter."
+        "continuam valendo. Compare em `regras`, leitura 'ver', e decida: 'padrao' ou 'manter'."
     ]

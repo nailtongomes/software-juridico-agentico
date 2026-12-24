@@ -26,7 +26,7 @@ MAX_POR_DIA = 10  # do escritório inteiro: uma IA em laço não enche o reposit
 MAX_TITULO, MAX_TEXTO = 100, 3_000
 ENVIANDO = timedelta(minutes=5)
 GITHUB = "https://api.github.com"
-NOMES = ("cliente", "parte", "parceiro", "lead", "caso")
+NOMES = ("cliente", "contato", "lead", "caso")
 SEGREDOS = (
     (re.compile(r"\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}"), "número de processo"),
     (re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b"), "CPF ou telefone"),

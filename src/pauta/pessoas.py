@@ -148,9 +148,13 @@ def so_os_seus(con: sqlite3.Connection, ator: Ator) -> bool:
     return ator.papel in PODEM_VER_TUDO and not ve_tudo(con, ator.pessoa_id)
 
 
-def resolver(con: sqlite3.Connection, referencia: str) -> str:
-    """Aceita id, e-mail ou nome (sem acento e sem caixa) e devolve o id da pessoa ativa."""
+def resolver(con: sqlite3.Connection, referencia: str, eu: str = "") -> str:
+    """Aceita id, e-mail ou nome (sem acento e sem caixa) e devolve o id da pessoa ativa.
+
+    `eu`: quem fala, para "eu" e "mim" valerem."""
     ref = referencia.strip()
+    if eu and normalizar(ref) in ("eu", "mim"):
+        return eu
     linha = con.execute(
         "SELECT id FROM pessoa WHERE ativo = 1 AND (id = ? OR email = lower(?))", (ref, ref)
     ).fetchone()

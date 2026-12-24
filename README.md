@@ -34,7 +34,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 
 | Pronto | Ainda não |
 |---|---|
-| Notas tipadas (26 tipos em JSON Schema), vínculos, histórico, proveniência por campo | |
+| Notas tipadas (25 tipos em JSON Schema, mais os campos de cada casa), vínculos, histórico, proveniência por campo | |
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
 | **Acesso por caso**: cada um vê os casos em que está; sigilosos, privadas, cobertura de férias (R-40, R-41, R-190 a R-194) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
@@ -56,7 +56,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Chamados** pela conversa, para quem mantém o Pauta, sem dado de cliente (R-166) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
-| **Roteiros**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
+| **Regras**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
 | **Porta de protocolo**: um sistema de fora protocola, e o comprovante conferido encerra o prazo (R-141 a R-144) | |
 | **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
 | **Avisos por e-mail** de prazo vencendo e pedido de colega, alarme às 17h do prazo de hoje sem comprovante e resumo da manhã, que cada um liga para si (R-199, R-200, R-210, R-211) | |
@@ -83,7 +83,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "Que prazo é esse?" | `contar_prazo(de=id)` | as datas para começar, para cumprir e a possível fatal; você escolhe com qual trabalhar |
-| "Isso aqui não é sentença, corrige" | `regras_de_triagem` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
+| "Isso aqui não é sentença, corrige" | `regras` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
 | "15 dias de ontem dá quando?" | `contar_prazo` | as datas possíveis e a conta |
 | "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
 | "Acha os meus processos no diário" | `diario`, `diario(processos=true)` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
@@ -95,7 +95,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `diario(vigiar=…)` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
-| "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `roteiros` | mostra o que teria pego e, com o seu ok, passa a valer |
+| "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `regras` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: equipe, diário, carteira, ferramentas, modelos, pastas e jeito da casa |
 | "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |

@@ -472,15 +472,15 @@ não sigilosos, só para sugerir (R-12).
 aparecer, com trabalho esperando, vira alerta para quem responde por ela. Sem informação para seguir, a IA
 pergunta na tarefa e a deixa aguardando; quando alguém responde, a tarefa volta à fila.
 
-**R-137 · Roteiro: “quando sair publicação assim, peça isto”.** A controladoria ou um sócio diz o texto
+**R-137 · Regra: “quando sair publicação assim, peça isto”.** A controladoria ou um sócio diz o texto
 que dispara, as instruções, quem faz e quem confere. Antes de valer, mostra o que teria pego nos últimos
 90 dias. O sistema só reconhece o texto e cria a tarefa; quem julga é quem faz, e quem confere é uma
-pessoa: a que o roteiro indicar ou o responsável pelo caso.
+pessoa: a que a regra indicar ou o responsável pelo caso.
 
-**R-138 · Roteiro não mexe em prazo.** A publicação continua em “Chegou”, à espera de uma pessoa, e o prazo
-se cria e se confere por fora (R-10, R-03). Falha no roteiro nunca impede a publicação de entrar.
+**R-138 · A regra não mexe em prazo.** A publicação continua em “Chegou”, à espera de uma pessoa, e o prazo
+se cria e se confere por fora (R-10, R-03). Falha na regra nunca impede a publicação de entrar.
 
-**R-139 · Roteiro não repete, não olha para trás e não dispara em massa.** Uma vez por publicação; só nas
+**R-139 · A regra não repete, não olha para trás e não dispara em massa.** Uma vez por publicação; só nas
 que saíram nos últimos 10 dias; até 30 pedidos por dia. O que deixou de ser pedido vira alerta. Se quem
 faria não pode ver o caso, a tarefa vai para o responsável por ele.
 
@@ -711,7 +711,7 @@ vai para o caso certo; desfazer a importação a solta de novo.
 pode deixar alguém ver todos, menos os sigilosos: pela IA (`acesso` todos ou dele) ou na tela Equipe. Onde todos já veem
 tudo, quem chega também vê. Quem já usava o Pauta antes desta regra continua vendo o que via, até um sócio fechar.
 - Sem caso, a pessoa vê o que é dela, o que é de um cliente dela e o que é da casa: conhecimento, modelos, termos,
-  feriados, ausências, parceiros.
+  feriados, ausências, peritos e correspondentes.
 - Tese e modelo ficam à vista de todos, mesmo nascidos num caso (do sigiloso, não). Se o texto cita um cliente, quem
   grava é avisado para tirar o nome.
 - Publicação sem caso é da controladoria, dos sócios e do advogado cuja OAB a encontrou. O que chega ao escritório e quem
@@ -820,8 +820,8 @@ destaque para o que deixaria de mostrar prazo), ativa e volta ao padrão. Quem u
 mudou fica com as suas e recebe só um aviso. O histórico guarda quem mudou e com qual IA. Nenhuma regra da casa esconde prazo
 escrito em número.
 
-**R-204 · Roteiro também olha só o dispositivo.** Ele procura no cabeçalho, no sinal da publicação ("sentença improcedente") e
-no dispositivo. Roteiro criado antes desta regra que deixar de pedir por causa disso gera um aviso, até alguém salvá-lo de novo.
+**R-204 · A regra também olha só o dispositivo.** Ela procura no cabeçalho, no sinal da publicação ("sentença improcedente") e
+no dispositivo.
 
 **R-205 · O Pauta dá opções de data, e o advogado escolhe.** Cada leitura do prazo mostra três datas: **providências
 iniciais** (2º dia útil do prazo), **interno para cumprir** (R-02) e **possível fatal**, se não houver feriado local no
@@ -1029,3 +1029,23 @@ vê, no mesmo dia, para quais endereços foi. São no máximo 30 por dia, e um a
 
 **R-256 · Quem entrou pelo convite do e-mail já provou o endereço.** Ao ligar os avisos nesse mesmo e-mail, não confirma de novo (R-199).
 Outro endereço, confirma.
+
+## Aceitar o jeito de cada um
+
+**R-257 · Vale o nome no lugar do id, quando só uma nota serve.** Para ler, remarcar, passar e atualizar, a IA pode mandar "ligação com o
+perito". Todas as palavras precisam estar na nota, no caso ou nas pessoas dela, e a resposta diz qual nota foi. Com duas possíveis, ou só o
+nome de alguém, a recusa mostra as opções. Encerrar, conferir, entregar e dar destino continuam pedindo o id: ali o engano custa caro.
+
+**R-258 · O que a casa anota e não tem campo fica guardado em `outros`, e isso é dito.** Convênio, quem indicou, número interno: a busca
+acha, a planilha de saída traz em coluna própria e a página do cliente não mostra. São até 30 por nota.
+- Não vale para prazo, publicação, passagem, feriado nem para as regras da casa: ali, campo estranho é engano e continua recusado.
+- Nome quase igual a um campo, data solta numa tarefa sem `ate_quando` e `caso` num tipo que não tem caso também são engano.
+- Dia com hora, onde só cabe o dia, perde a hora, e isso é dito. "Em andamento" vale por `em_andamento`. Campo em branco é campo não informado.
+
+**R-259 · Quem não é cliente nem da equipe é `contato`, com o papel dele.** Parte contrária, testemunha, perito, correspondente. Perito,
+correspondente e assistente técnico aparecem a todos; os outros, só a quem vê o caso ligado. O nome comum leva ao tipo certo: "férias" é
+ausência, "tese" é conhecimento. Contato sem papel, com o nome de um cliente, é recusado: quase sempre a pessoa quer mudar o cadastro.
+
+**R-260 · Uma regra só: "quando chegar X, peça Y".** X pode ser o nome de algo que o Pauta já reconhece ("sentença improcedente", "com prazo
+no texto"), e então vale o que a publicação é, não a palavra solta no texto. Se nenhum nome serve, vale um trecho. Regra que não pegaria
+nada mostra os nomes que existem. Mudar como o Pauta lê, e voltar ao padrão, também é ensaio até confirmar.

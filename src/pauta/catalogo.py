@@ -11,7 +11,10 @@ Metadados próprios (prefixo `x-`):
 - `x-ferramenta`: a nota inteira só nasce e muda por essa ferramenta (ex.: `passagem`).
 """
 
+import difflib
 import json
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from functools import lru_cache
@@ -24,6 +27,12 @@ from jsonschema.exceptions import ValidationError
 from pauta.erros import Invalido
 
 _formatos = FormatChecker()
+
+# O que cada escritório anota do seu jeito, sem campo no Pauta (R-258). Não vale para o que conta
+# prazo nem para regra da casa: ali, campo estranho é engano.
+OUTROS = "outros"
+RIGIDOS = frozenset({"prazo", "publicacao", "passagem", "feriado", "organizacao", "orientacao"})
+MAX_OUTROS, MAX_VALOR = 30, 2_000
 
 
 @_formatos.checks("date", raises=ValueError)
@@ -96,6 +105,91 @@ class _Faltando(dict):
         return ""
 
 
+def igual(texto: Any) -> str:
+    """'Em andamento' e 'em_andamento' são a mesma coisa."""
+    sem = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode()
+    return "_".join(sem.lower().replace("-", " ").replace("_", " ").split())
+
+
+def _quis_dizer(tipo: Tipo, campo: str) -> str:
+    perto = difflib.get_close_matches(igual(campo), tipo.schema["properties"], 1, 0.84)
+    return perto[0] if perto else ""
+
+
+def _engano(tipo: Tipo, campo: str, valor: Any, usados: dict[str, Any]) -> str:
+    """O que fazer com um campo que parece engano, e não anotação da casa."""
+    if c := _quis_dizer(tipo, campo):
+        return f"é {c}?"
+    if igual(campo) in ("caso", "cliente", "processo"):
+        return "registre e ligue com `atualizar`, `ligar_a`"
+    # data que a pessoa espera ver na agenda não pode sumir num campo que ninguém lê
+    ate = "ate_quando"
+    livre = ate in tipo.schema["properties"] and not usados.get(ate)
+    if livre and re.match(r"\d{4}-\d\d-\d\d", str(valor)):
+        return f"data vai em {ate}"
+    return ""
+
+
+def acomodar(
+    tipo: Tipo, campos: dict[str, Any], atuais: dict[str, Any] | None = None
+) -> tuple[dict[str, Any], list[str]]:
+    """O que a IA mandou, no formato do Pauta: opção escrita de outro jeito, data com hora e campo
+    que o Pauta não conhece, que vai para `outros`. Devolve também o que dizer à pessoa."""
+    if tipo.nome in RIGIDOS or tipo.ferramenta:
+        return campos, []
+    conhecidos = tipo.schema["properties"]
+    certos: dict[str, Any] = {}
+    outros: dict[str, Any] = {}
+    avisos = []
+    for nome, valor in campos.items():
+        if nome == OUTROS and isinstance(valor, dict):
+            outros |= valor
+        elif nome in conhecidos:
+            certos[nome] = _no_formato(conhecidos[nome], valor)
+            if certos[nome] != valor and "format" in conhecidos[nome]:
+                avisos.append(f"`{nome}` guarda só o dia: {certos[nome]}. A hora ficou de fora.")
+        else:
+            outros[nome] = valor
+    novos = {k: v for k, v in outros.items() if k not in campos.get(OUTROS, {})}
+    faltam = [c for c in tipo.obrigatorios if c not in certos and c not in (atuais or {})]
+    # quase igual a um campo, ou falta um obrigatório: é engano, e a recusa explica
+    usados = {**(atuais or {}), **certos}
+    if novos and (faltam or any(_engano(tipo, k, v, usados) for k, v in novos.items())):
+        return certos | novos | ({OUTROS: campos[OUTROS]} if OUTROS in campos else {}), avisos
+    if outros:
+        juntos = {**(atuais or {}).get(OUTROS, {}), **outros}
+        certos[OUTROS] = {
+            " ".join(str(k).split())[:60]: _simples(v) for k, v in juntos.items() if v is not None
+        } or None
+        if guardou := [k for k in novos if novos[k] is not None]:
+            avisos.insert(
+                0,
+                f"O Pauta não tem campo para {', '.join(guardou)}: guardei em `{OUTROS}`, onde a "
+                "busca acha. Prazo, tarefa e agenda não leem dali.",
+            )
+    return certos, avisos
+
+
+def _simples(valor: Any) -> Any:
+    if isinstance(valor, list) and all(isinstance(x, str | int | float) for x in valor):
+        return ", ".join(map(str, valor))
+    return valor if isinstance(valor, str | int | float) else json.dumps(valor, ensure_ascii=False)
+
+
+def _no_formato(prop: dict[str, Any], valor: Any) -> Any:
+    if not isinstance(valor, str):
+        return valor
+    if prop.get("format") == "date" and len(valor) > 10:
+        try:
+            return datetime.fromisoformat(valor).date().isoformat()
+        except ValueError:
+            return valor
+    opcoes = prop.get("enum", [])
+    if valor not in opcoes:
+        return next((x for x in opcoes if igual(x) == igual(valor)), valor)
+    return valor
+
+
 def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
     onde = ".".join(str(p) for p in erro.path) or "campos"
     v = erro.validator
@@ -104,7 +198,9 @@ def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
         return f"falta o campo obrigatório '{faltando}'"
     if v == "additionalProperties":
         extras = sorted(set(erro.instance) - set(tipo.schema["properties"]))
-        return f"campo(s) que {tipo.nome} não tem: {', '.join(extras)}"
+        veio = erro.instance
+        ditos = [f"{x} ({c})" if (c := _engano(tipo, x, veio[x], veio)) else x for x in extras]
+        return f"campo(s) que {tipo.nome} não tem: {', '.join(ditos)}"
     if v == "enum":
         return f"'{onde}' aceita só: {', '.join(map(str, erro.validator_value))}"
     if v == "format":
@@ -122,6 +218,8 @@ def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
         return f"'{onde}' fora do limite ({v} {erro.validator_value})"
     if v == "maxLength":
         return f"'{onde}' passa de {erro.validator_value} caracteres"
+    if v == "maxProperties":
+        return f"'{onde}' guarda até {erro.validator_value} informações"
     if v == "uniqueItems":
         return f"'{onde}' tem itens repetidos"
     return f"'{onde}': {erro.message}"
@@ -133,6 +231,16 @@ def _validador(nome: str) -> Draft202012Validator:
 
 
 def _carregar(schema: dict[str, Any]) -> Tipo:
+    if schema["title"] not in RIGIDOS and "x-ferramenta" not in schema:
+        schema["properties"][OUTROS] = {
+            "type": "object",
+            "maxProperties": MAX_OUTROS,
+            "additionalProperties": {
+                "type": ["string", "number", "boolean"],
+                "maxLength": MAX_VALOR,
+            },
+            "description": "o que a casa anota e não tem campo: {nome: valor}",
+        }
     refs = []
     for campo, prop in schema["properties"].items():
         if "x-ref" in prop:
@@ -164,26 +272,52 @@ def tipos() -> dict[str, Tipo]:
     return resultado
 
 
-# o que a pessoa diz e não é um tipo: a recusa já aponta o caminho
-SINONIMOS = {
-    **dict.fromkeys(
-        ("procuracao", "arquivo", "peticao", "peca", "parecer", "minuta"),
-        "Arquivo é tipo documento, com `link` e `cliente` ou `caso`. Peça feita: `entregar`.",
+# na lista, o que se usa todo dia vem antes do que se configura uma vez
+GRUPOS = {
+    "Todo dia": (
+        *("tarefa", "compromisso", "prazo", "pedido", "comentario", "documento", "nota"),
+        *("publicacao", "chegada", "noticia"),
     ),
-    **dict.fromkeys(
-        ("modelo", "pasta", "tese"),
-        "Use tipo conhecimento, com `categoria` e `link`. Pasta de um caso ou cliente: campo "
-        "`pasta` dele.",
+    "Cadastro": ("cliente", "caso", "processo", "contrato", "lead", "contato", "valor"),
+    "Do escritório": (
+        *("conhecimento", "ausencia", "passagem", "feriado", "termo", "orientacao"),
+        *("organizacao", "ferramenta"),
     ),
 }
+
+# como a pessoa chama: o tipo e o campo que isso já responde (R-259)
+APELIDOS: dict[str, tuple[str, dict[str, str]]] = {
+    **{x: ("conhecimento", {"categoria": x}) for x in ("tese", "modelo", "estrategia", "pasta")},
+    **{
+        x: ("contato", {"papel": x})
+        for x in ("perito", "correspondente", "testemunha", "advogado_contrario")
+    },
+    **dict.fromkeys(("parte", "parte_contraria", "reu"), ("contato", {"papel": "parte_contraria"})),
+    **{x: ("compromisso", {"tipo": x}) for x in ("audiencia", "reuniao", "pericia")},
+    **dict.fromkeys(("ferias", "folga", "licenca"), ("ausencia", {})),
+    **dict.fromkeys(("prospect", "possivel_cliente"), ("lead", {})),
+    "parceiro": ("contato", {}),
+    "intimacao": ("publicacao", {}),
+    "atividade": ("tarefa", {}),
+}
+ARQUIVOS = ("procuracao", "arquivo", "peticao", "peca", "parecer", "minuta")
+
+
+def qual(nome: str) -> tuple[str, dict[str, str]]:
+    """O tipo de que a pessoa fala, e o campo que o nome já preenche."""
+    dito = igual(nome)
+    if nome in tipos():
+        return nome, {}
+    if dito in ARQUIVOS:
+        return "documento", {}
+    achado = dito if dito in tipos() else re.sub(r"oes$", "ao", dito).removesuffix("s")
+    return (achado, {}) if achado in tipos() else APELIDOS.get(dito, (nome, {}))
 
 
 def tipo(nome: str) -> Tipo:
     try:
         return tipos()[nome]
     except KeyError:
-        if dica := SINONIMOS.get(str(nome).lower().replace("ç", "c").replace("ã", "a")):
-            raise Invalido(f"Não existe o tipo '{nome}'.", dica) from None
         raise Invalido(
             f"Não existe o tipo '{nome}'.",
             f"Tipos disponíveis: {', '.join(tipos())}. "

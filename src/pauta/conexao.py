@@ -19,6 +19,7 @@ from pauta import (
     arrumacao,
     avisos,
     caderno,
+    catalogo,
     chegou,
     contagem,
     contratos,
@@ -37,8 +38,8 @@ from pauta import (
     pedidos,
     pessoas,
     protocolos,
+    regras,
     remessas,
-    roteiros,
     scripts,
     trabalho,
     triagem,
@@ -235,7 +236,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             alertas = [
                 *do_diario,
                 *vigia.alertas(con),
-                *roteiros.alertas(con),
+                *regras.alertas(con),
                 *triagem.alertas(con, ator),
                 *copia.alertas(con),
                 *alertas,
@@ -258,7 +259,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         usa = escritorio.usa(con, ator)
         primeira_vez = escritorio.primeira_vez(con, ator)
         termos = escritorio.termos(con)
-        regras = wiki.assuntos_da_casa(con, ator)
+        da_casa = wiki.assuntos_da_casa(con, ator)
         ve_tudo = pessoas.ve_tudo(con, eu)
     return {
         "eu": {
@@ -274,7 +275,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "usa": usa,
         "primeira_vez": primeira_vez,
         "termos": termos,
-        "regras_da_casa": regras,
+        "regras_da_casa": da_casa,
         "hoje": compromissos,
         "pedidos_para_mim": pedidos_para_mim,
         "passagens_para_confirmar": passagens,
@@ -660,12 +661,37 @@ def _ninguem_cuida(con: sqlite3.Connection, cliente_id: str) -> list[str]:
     ]
 
 
+def _ja_e_cliente(banco: Path, ator: Ator, campos: dict[str, Any]) -> None:
+    """ "O telefone da Maria mudou" não é um contato novo. Quem diz o papel sabe o que quer."""
+    nome = pessoas.normalizar(str(campos.get("nome") or ""))
+    if not nome or campos.get("papel"):
+        return
+    with db.leitura(banco) as con:
+        for x in notas(con, ator, "n.tipo = 'cliente'"):
+            if pessoas.normalizar(x["titulo"]) == nome:
+                raise Conflito(
+                    f"{x['titulo']} já é cliente ({x['id']}).",
+                    f"Para mudar o cadastro, `atualizar` {x['id']}. Se é outra pessoa, diga o "
+                    "`papel` dela.",
+                )
+
+
 def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any]:
     """`caderno.registrar` com os alertas que dependem do resto do escritório (ausência)."""
+    if catalogo.igual(tipo) in catalogo.ARQUIVOS and not (dados.get("campos") or {}).get("link"):
+        raise Invalido(
+            f"Falta o `link` do arquivo ({tipo}).",
+            "Arquivo é tipo documento, com `link` e `cliente` ou `caso`. Peça feita: `entregar`.",
+        )
+    tipo, pelo_nome = catalogo.qual(tipo)
+    if pelo_nome:
+        dados["campos"] = {**pelo_nome, **(dados.get("campos") or {})}
     if tipo == "publicacao":
         return chegou.registrar_publicacao(banco, ator, **dados)
     if tipo == "chegada" and remessas.e_email(dados.get("campos")):
         return remessas.receber(banco, ator, **dados)
+    if tipo == "contato":
+        _ja_e_cliente(banco, ator, dados.get("campos") or {})
     r = caderno.registrar(banco, ator, tipo, **dados)
     if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
         r["alertas"] = [*r.get("alertas", []), *ja_existe]
