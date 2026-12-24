@@ -10,4 +10,4 @@
 
 Mostre o texto e grave só com o ok: ele vale para todos, e a equipe é avisada.
 
-A regra da casa soma, não libera: não dispensa conferência, comprovante nem permissão. Quem não é sócio nem controladoria deixa a sugestão em um comentário ou num pedido a um deles. Não ponha nome nem dado de cliente.
+A regra da casa soma, não libera: não dispensa conferência, comprovante nem permissão. Quem não é sócio nem controladoria deixa a sugestão em um comentário ou num pedido a um deles; receita, sugere direto (página `receitas`). Não ponha nome nem dado de cliente.

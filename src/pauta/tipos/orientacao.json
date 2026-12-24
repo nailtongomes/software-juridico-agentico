@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "orientacao",
-  "description": "Regra da casa sobre um assunto da wiki: a IA de todos lê junto da página. Uma por assunto; só sócio e controladoria escrevem.",
+  "description": "Regra da casa sobre um assunto da wiki: a IA de todos lê junto da página. Uma por assunto; só sócio e controladoria escrevem. Receita (assunto \"receita-…\") qualquer colega sugere, e um deles consolida.",
   "x-prefixo": "ori",
-  "x-titulo": "Regra da casa: {assunto}",
+  "x-titulo": "Wiki da casa: {assunto}",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -24,6 +24,19 @@
       "pattern": "^https?://[^\\s<>\\\"']+$",
       "x-link": true,
       "description": "o manual completo no Drive, se houver"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "valendo",
+        "sugestao"
+      ],
+      "description": "sugestao: receita de um colega, à espera de sócio ou controladoria mudar para valendo"
+    },
+    "sugerida_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "de quem foi a ideia; o sistema preenche"
     }
   },
   "required": [

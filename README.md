@@ -109,6 +109,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
 | "Completa a vara e a classe dos processos antigos" | receita `processos`, `importar`, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
 | "Junta esses PDFs", "atualiza esse valor", "faz a procuração" | `tipos` receitas | os passos, os cuidados e um script que a IA roda no computador da pessoa |
+| "Guarda isso como receita para os colegas" | `registrar` orientacao | sugestão à vista de todos; sócio ou controladoria consolida ([como a wiki cresce](docs/receitas.md)) |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
 | "Tira a agenda e põe os prazos primeiro" | `painel(mudar=…)` | a página da pessoa muda na hora; "volta ao padrão" desfaz |

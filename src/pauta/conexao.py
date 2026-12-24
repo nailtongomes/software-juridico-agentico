@@ -242,6 +242,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         alertas = [*protocolos.alertas(con, ator), *alertas]
         alertas += [
             *ias.alertas(con, ator),
+            *wiki.alertas(con, ator),
             *agentes.alertas(con, ator),
             *correio.alertas(con, ator),
             *convite_email.alertas(con, ator),

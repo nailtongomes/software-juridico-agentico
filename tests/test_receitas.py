@@ -15,9 +15,9 @@ from fastapi.testclient import TestClient
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, StreamObject
 
-from pauta import colunas, conexao, markdown, wiki
+from pauta import caderno, chamados, colunas, conexao, markdown, wiki
 from pauta.config import Config
-from pauta.erros import Invalido
+from pauta.erros import Conflito, Invalido, SemPermissao
 from pauta.main import criar_app
 
 
@@ -319,3 +319,118 @@ def test_pasta_lista_tudo_ate_o_que_nao_abre(rodar, capsys):
     assert achado["papel.pdf"][0] == "imagem" and achado["foto.jpg"][0] == "não abro este tipo"
     assert achado["ruim.pdf"][0].startswith("NÃO ABRIU")
     assert "NÃO ABRIU" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- a wiki cresce (R-266 a R-268)
+
+ALVARA = "Quando a pessoa diz: cadê o alvará?\n1. Confira o depósito.\n2. Peça a expedição."
+
+
+def sugerir(esc, quem, assunto="receita-alvara", texto=ALVARA, **mais):
+    campos = {"assunto": assunto, "texto": texto, **mais}
+    return conexao.registrar(esc.banco, quem, "orientacao", campos=campos)
+
+
+def motivos(esc, quem) -> list[str]:
+    return [x["motivo"] for x in conexao.onde_estamos(esc.banco, quem)["novidades"]]
+
+
+def test_colega_sugere_e_todos_veem_que_ninguem_conferiu(esc: Escritorio):
+    # nem dizendo que já vale: quem decide isso é sócio ou controladoria
+    sugerir(esc, esc.caio, situacao="valendo")
+    for quem in (esc.ana, esc.bruno, esc.eva, esc.caio):
+        dito = ler(esc, quem, "alvara")
+        assert "Sugestão de Caio" in dito and "Ninguém conferiu" in dito and "> 1. Confira" in dito
+        assert "Regra da casa" not in dito
+        assert ("Consolidar" in dito) == (quem is esc.ana)
+    lista = ler(esc, esc.bruno, "receitas")
+    assert "Sugeridas por colegas" in lista and "(de Caio" in lista and "cadê o alvará?" in lista
+    # não conta como regra da casa, e a IA de fora não recebe o que ninguém conferiu
+    assert conexao.onde_estamos(esc.banco, esc.bruno)["regras_da_casa"] == []
+    assert "alvara" not in ler(esc, esc.robo, "receitas")
+    with pytest.raises(Invalido):
+        ler(esc, esc.robo, "receita-alvara")
+    # quem decide fica sabendo, e continua vendo até decidir
+    assert "receita_sugerida" in motivos(esc, esc.ana) and "receita_sugerida" in motivos(
+        esc, esc.dora
+    )
+    assert "receita_sugerida" not in motivos(esc, esc.bruno)
+    conexao.marcar_visto(esc.banco, esc.ana)
+    assert any("receita-alvara" in x for x in conexao.onde_estamos(esc.banco, esc.ana)["alertas"])
+
+
+def test_consolidar_vira_da_casa_com_o_credito(esc: Escritorio):
+    r = sugerir(esc, esc.bruno)
+    with pytest.raises(SemPermissao):
+        caderno.atualizar(esc.banco, esc.bruno, r["id"], 1, {"situacao": "valendo"})
+    with pytest.raises(SemPermissao):  # cada um muda a sua
+        caderno.atualizar(esc.banco, esc.eva, r["id"], 1, {"texto": "Outra coisa."})
+    caderno.atualizar(esc.banco, esc.bruno, r["id"], 1, {"texto": ALVARA + "\n3. Avise."})
+    novo = {"situacao": "valendo", "texto": ALVARA + "\n3. Avise o cliente."}
+    caderno.atualizar(esc.banco, esc.dora, r["id"], 2, novo)
+    dito = ler(esc, esc.eva, "receita-alvara")
+    assert "Regra da casa" in dito and "3. Avise o cliente." in dito and "Sugestão" not in dito
+    assert "**receita-alvara** (de Bruno" in ler(esc, esc.robo, "receitas")
+    assert "receita_aceita" in motivos(esc, esc.bruno) and "orientacao" in motivos(esc, esc.eva)
+    assert conexao.onde_estamos(esc.banco, esc.ana)["alertas"] == []
+    with pytest.raises(SemPermissao):  # valendo, já não é só dele
+        caderno.atualizar(esc.banco, esc.bruno, r["id"], 3, {"texto": "x"})
+    with pytest.raises(Invalido, match="não volta a ser sugestão"):
+        caderno.atualizar(esc.banco, esc.ana, r["id"], 3, {"situacao": "sugestao"})
+
+
+def test_varias_sugestoes_da_mesma_receita_se_juntam_numa(esc: Escritorio):
+    """Melhorar a que vem pronta, ou a da casa, também é sugestão."""
+    da_casa = sugerir(esc, esc.ana, "receita-pdf", "O nosso limite é 5 MB.")
+    a, b = (sugerir(esc, q, "receita-pdf", f"Dica {q.nome}.") for q in (esc.bruno, esc.eva))
+    with pytest.raises(Conflito, match="já sugeriu"):
+        sugerir(esc, esc.bruno, "receita-pdf", "Mais uma.")
+    dito = ler(esc, esc.dora, "pdf")
+    assert wiki.script("receita-pdf") in dito and "5 MB" in dito
+    assert "Dica Bruno" in dito and "Dica Eva" in dito and "junte ao texto da casa" in dito
+    with pytest.raises(Conflito) as erro:
+        caderno.atualizar(esc.banco, esc.dora, a["id"], 1, {"situacao": "valendo"})
+    assert (
+        da_casa["id"] in erro.value.como_texto() and "feche a sugestão" in erro.value.como_texto()
+    )
+    caderno.atualizar(esc.banco, esc.dora, da_casa["id"], 1, {"texto": "5 MB. Dica dos dois."})
+    for x in (a, b):
+        caderno.atualizar(esc.banco, esc.dora, x["id"], 1, {"texto": None})
+    assert "Sugestão de" not in ler(esc, esc.dora, "pdf")
+    assert "receita_fechada" in motivos(esc, esc.bruno)
+
+
+def test_receita_nao_leva_dado_de_cliente(esc: Escritorio):
+    esc.caso_completo()
+    cliente = "João da Silva"
+    for ruim in (f"Como fiz para {cliente}.", f"Processo {NUMEROS[0]}.", "CPF 123.456.789-09"):
+        with pytest.raises(Invalido, match="dado de cliente"):
+            sugerir(esc, esc.ana, texto=ruim)
+    sugerir(esc, esc.bruno, texto="Balcão virtual: https://www.tjrn.jus.br, peça para a Eva.")
+
+
+def test_comentario_de_quem_usou_aparece_na_receita(esc: Escritorio):
+    r = sugerir(esc, esc.bruno)
+    conexao.registrar(
+        esc.banco, esc.caio, "comentario", campos={"sobre": r["id"]}, corpo_md="Serviu."
+    )
+    for quem in (esc.ana, esc.bruno, esc.dora):
+        dito = ler(esc, quem, "alvara")
+        assert "Caio" in dito and "comentou: Serviu." in dito
+
+
+def test_receita_para_todos_os_escritorios_vai_por_chamado(esc: Escritorio):
+    casa = {"repo": "x/y", "escritorio": "Lima Advocacia"}
+    texto = 'Consulta: urlopen("https://api.bcb.gov.br/dados/serie/11/dados")'
+    r = chamados.abrir(esc.banco, esc.bruno, "receita", "Correção pela Selic", texto, **casa)
+    assert r["titulo"] == "[Receita] Correção pela Selic" and "api.bcb.gov.br" in r["corpo"]
+    for ruim in (
+        "https://drive.google.com/abc",
+        "https://api.tjrn.jus.br/busca?nome=Fulano",
+        "https://tjrn.jus.br.golpe.com/x",
+        "https://tjrn.jus.br/08000011120248205001",
+    ):
+        with pytest.raises(Invalido, match="link|número de processo"):
+            chamados.abrir(esc.banco, esc.bruno, "receita", "Consulta", ruim, **casa)
+    with pytest.raises(Invalido, match="link"):  # erro e ideia seguem sem link nenhum
+        chamados.abrir(esc.banco, esc.bruno, "ideia", "Consulta", texto, **casa)

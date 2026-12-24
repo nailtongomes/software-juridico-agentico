@@ -39,6 +39,9 @@ FRASES = {
     "documento": "Chegou documento por e-mail",
     "padrao": "{quem} definiu como nomear pastas e arquivos",
     "orientacao": "{quem} mudou uma regra da casa",
+    "receita_sugerida": "{quem} sugeriu uma receita: falta um sócio ou a controladoria decidir",
+    "receita_aceita": "{quem} aceitou a receita que você sugeriu: agora ela é da casa",
+    "receita_fechada": "{quem} fechou a sua sugestão de receita: juntou a outra ou não vai usar",
     "participa": "{quem} incluiu você no caso",
     "cobertura": "{quem} indicou você para cobrir",
     "mencao": "{quem} citou você",
@@ -132,6 +135,31 @@ def mencoes(con: sqlite3.Connection, texto: str) -> tuple[dict[str, str], list[s
     return achadas, ambiguas
 
 
+def _da_wiki(
+    con: sqlite3.Connection,
+    ator: Ator,
+    nota_id: str,
+    campos: dict[str, Any],
+    antes: dict[str, Any],
+) -> None:
+    """Regra que vale chega a todos; sugestão, a quem decide; a decisão, a quem sugeriu (R-267)."""
+    autor = campos.get("sugerida_por")
+    if campos.get("situacao") == "sugestao":
+        if ator.pessoa_id != autor:
+            if not campos.get("texto"):
+                avisar(con, ator, autor, "receita_fechada", nota_id)
+        elif campos.get("texto"):
+            for p in pessoas.listar(con):
+                if p["papel"] in ("socio", "controladoria"):
+                    avisar(con, ator, p["id"], "receita_sugerida", nota_id)
+        return
+    aceita = antes.get("situacao") == "sugestao"
+    for p in pessoas.listar(con):  # vale para a IA de todos: ninguém descobre depois
+        if p["papel"] != "agente":
+            motivo = "receita_aceita" if aceita and p["id"] == autor else "orientacao"
+            avisar(con, ator, p["id"], motivo, nota_id)
+
+
 def apos_gravar(
     con: sqlite3.Connection,
     ator: Ator,
@@ -170,10 +198,8 @@ def apos_gravar(
         for p in pessoas.listar(con):
             if p["papel"] != "agente":
                 avisar(con, ator, p["id"], "padrao", nota_id)
-    if tipo == "orientacao" and campos != antes:  # vale para a IA de todos: ninguém descobre depois
-        for p in pessoas.listar(con):
-            if p["papel"] != "agente":
-                avisar(con, ator, p["id"], "orientacao", nota_id)
+    if tipo == "orientacao" and campos != antes:
+        _da_wiki(con, ator, nota_id, campos, antes)
     # tarefa que uma pessoa pediu a outra; a que nasceu de publicação se acompanha no painel
     acabou = tipo == "tarefa" and campos["situacao"] == "feito"
     if acabou and antes and antes["situacao"] != "feito" and not campos.get("origem"):
