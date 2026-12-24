@@ -56,11 +56,11 @@ FERRAMENTAS = {
 
 
 @contextlib.contextmanager
-def servir(esc: Escritorio):
+def servir(esc: Escritorio, cfg: Config | None = None):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         porta = s.getsockname()[1]
-    app = criar_app(Config(banco=esc.banco, escritorio="Escritório Teste"))
+    app = criar_app(cfg or Config(banco=esc.banco, escritorio="Escritório Teste"))
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=porta, log_level="warning"))
     thread = threading.Thread(target=srv.run, daemon=True)
     thread.start()

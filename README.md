@@ -46,7 +46,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | Links de view com validade e revogação (R-98) | |
 | **Trabalho e entrega**: a IA escreve no Drive do escritório (ou devolve a peça em Word), outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
-| **Primeiro acesso pela conversa**: equipe, papéis, convite por WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
+| **Primeiro acesso pela conversa**: equipe, papéis, convite por e-mail ou WhatsApp, login da IA sem senha e vocabulário da casa (R-120 a R-125) | |
 | **Guia da primeira conversa**: a IA recebe um passo por vez, aproveita o que a pessoa já usa e monta a carteira pelo diário, com poucas perguntas (R-185 a R-189) | |
 | **Wiki para a IA**: uma página por assunto, lida só quando ele aparece, e as regras que o próprio escritório acrescenta (R-218 a R-221) | |
 | **Pastas e nomes**: um padrão curto para o Drive; a IA aponta o que saiu dele e não mexe (R-195, R-196) | |
@@ -174,7 +174,7 @@ uv run pauta comecar --nome "Ana Lima" --oab "RN 1234"
 
 O comando cadastra o primeiro sócio e mostra o convite dele. O convite ensina a ligar o Claude, o
 ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritório"**. A IA pergunta quem
-é a equipe e entrega o link de onde saem os convites dos demais.
+é a equipe e, com o seu ok, manda o convite de cada um por e-mail. Pelo WhatsApp, os convites saem da tela Equipe.
 
 Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
 `PAUTA_URL_PUBLICA`. Qualquer outra IA

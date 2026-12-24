@@ -412,9 +412,9 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
         item = p.locator(".item", has_text="Maria Alves")
-        item.get_by_role("button", name="Preparar convite").click()
+        item.get_by_role("button", name="Preparar para o WhatsApp").click()
         item.get_by_role("link", name="Enviar pelo WhatsApp").wait_for()
-        foto(p, "26-equipe", "Equipe: a sócia prepara o convite e envia pelo WhatsApp")
+        foto(p, "26-equipe", "Equipe: o convite vai por e-mail ou pelo WhatsApp")
         mensagem = item.locator("[data-copiar]").get_attribute("data-copiar")
         ctx.close()
         ctx, p = nova_pagina()
@@ -830,15 +830,16 @@ def main() -> int:
         ctx.close()
 
         # a equipe que falta, de uma vez
-        falta = [{"nome": n, "papel": "advogado"} for n in ("Lia Prado", "Otto Reis")]
+        falta = [
+            {"nome": n, "papel": "advogado", "email": e}
+            for n, e in (("Lia Prado", "lia@demo.adv.br"), ("Otto Reis", "otto@demo.adv.br"))
+        ]
         escritorio.montar_equipe(cfg.banco, gente["ana"], falta, confirmar=True)
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
-        p.locator("#todos").click()
-        p.locator(".item", has_text="Otto Reis").get_by_role(
-            "link", name="Enviar pelo WhatsApp"
-        ).wait_for()
-        foto(p, "50-convites-de-uma-vez", "Todos os convites de uma vez, um link por pessoa", True)
+        p.locator("[data-por-email='']").click()
+        p.get_by_text("Convite enviado hoje para otto@demo.adv.br").wait_for()
+        foto(p, "50-convites-de-uma-vez", "Um convite por e-mail para cada pessoa da equipe")
         ctx.close()
         navegador.close()
 

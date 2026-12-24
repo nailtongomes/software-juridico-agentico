@@ -1016,3 +1016,16 @@ era antes.
 
 **R-253 · Mudança se desfaz.** `decidir` com o id da nota e `desfazer` volta o último `atualizar`; de novo, volta mais um. Para onde houve
 outro ato (conferência, entrega, encerramento). A conferência do prazo não volta junto: outra pessoa confere de novo (R-03).
+
+## Convite pela conversa
+
+**R-254 · O Pauta manda o convite, e a IA não vê o link.** O sócio pede, confere os endereços e só então o e-mail sai, um para cada pessoa.
+O que não saiu aparece com o motivo, e o convite que a pessoa já tinha continua valendo. Convite que venceu sem uso volta a aparecer como
+pendente. Sem servidor de e-mail, continua a tela Equipe.
+
+**R-255 · Convite pedido a uma IA tem freio.** Ela pode ter sido enganada por um texto que leu, e quem recebe o convite entra. Por isso, pela
+conversa não vai convite a sócio nem a quem já conectou (o e-mail trocado daria a outro o acesso da pessoa): esses, só pela tela. Todo sócio
+vê, no mesmo dia, para quais endereços foi. São no máximo 30 por dia, e um a cada 10 minutos por pessoa. O nome vai sem endereço dentro.
+
+**R-256 · Quem entrou pelo convite do e-mail já provou o endereço.** Ao ligar os avisos nesse mesmo e-mail, não confirma de novo (R-199).
+Outro endereço, confirma.

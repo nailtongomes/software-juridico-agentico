@@ -142,9 +142,9 @@ def test_listar_semana_com_prazos(esc: Escritorio):
     assert sum(len(d["compromissos"]) for d in todos["dias"]) == 2
 
 
-def test_mover_empurrar_e_transferir(esc: Escritorio):
+def test_mover_e_transferir(esc: Escritorio):
     c = compromisso(esc, esc.bruno, esc.bruno, f"{DIA}T09:00")
-    agenda.empurrar(esc.banco, esc.bruno, c["id"], dias=1)
+    agenda.mover(esc.banco, esc.bruno, c["id"], quando="2026-03-11T09:00")
     lido = caderno.ler(esc.banco, esc.bruno, c["id"])
     assert lido["campos"]["quando"] == "2026-03-11T09:00"
 
@@ -156,7 +156,7 @@ def test_mover_empurrar_e_transferir(esc: Escritorio):
 
     # Bruno não é mais dono: não mexe
     with pytest.raises(SemPermissao):
-        agenda.empurrar(esc.banco, esc.bruno, c["id"])
+        agenda.mover(esc.banco, esc.bruno, c["id"], quando="2026-03-12T09:00")
     # não se transfere para a secretaria
     with pytest.raises(Invalido):
         agenda.mover(esc.banco, esc.ana, c["id"], dono="Eva")

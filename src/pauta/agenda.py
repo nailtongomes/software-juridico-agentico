@@ -344,16 +344,6 @@ def atualizar_em(
     return r
 
 
-def empurrar(banco: Path, ator: Ator, compromisso_id: str, dias: int = 1) -> dict[str, Any]:
-    """Empurra para outro dia, no mesmo horário."""
-    with db.transacao(banco) as con:
-        linha = nota_visivel(con, ator, compromisso_id)
-        quando = json.loads(linha["campos_json"]).get("quando", "")
-        data, _, hora = quando.partition("T")
-        nova = date.fromisoformat(data) + timedelta(days=dias)
-        return _mover_em(con, ator, compromisso_id, f"{nova.isoformat()}T{hora or '09:00'}")
-
-
 def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[str, Any]:
     """Arrastar e soltar: `ordem` é a lista final dos compromissos no dia `data`.
 

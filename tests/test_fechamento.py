@@ -322,7 +322,7 @@ def test_dias_uteis_contam_certo(monkeypatch):
 
 
 def test_tela(esc, tmp_path):
-    web = TestClient(criar_app(Config(banco=esc.banco, pasta_arquivos=tmp_path / "arq")))
+    web = TestClient(criar_app(Config(banco=esc.banco)))
     base = "/v/" + views.gerar(esc.banco, esc.bruno, "caixa")["url"].split("/")[2]
     assert "Fechar o dia" not in web.get(base + "/caixa").text
     assert "Tudo respondido" in web.get(base + "/fechar").text

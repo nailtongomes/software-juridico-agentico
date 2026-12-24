@@ -120,6 +120,7 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .item .linha { display: flex; justify-content: space-between; gap: 8px; color: var(--suave); font-size: 15px; }
 .quando { font-weight: 650; font-size: 15px; color: var(--suave); }
 .quando.para-hoje { color: #8a5a12; } .quando.atrasado { color: var(--alerta); }
+.item .falhou { color: var(--alerta); }
 .escolhas { display: grid; gap: 8px; margin-top: 12px; }
 .escolhas .botao, .caixa-entrada section > .botao { text-align: center; font-size: 17px; min-height: 50px; }
 .primario + .botao, a.botao[href^="mailto:"] { text-align: center; margin-top: 10px; }

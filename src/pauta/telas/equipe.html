@@ -7,9 +7,10 @@
 </header>
 <main class="caixa-entrada">
   <p class="resumo">{{ resumo }}</p>
-  {% if a_convidar > 1 %}<section class="item">
+  {% if por_email or a_convidar > 1 %}<section class="item">
     <p>Cada pessoa recebe um link só dela, já com o papel certo.</p>
-    <button class="botao forte" type="button" id="todos">Preparar os {{ a_convidar }} convites de uma vez</button>
+    {% if por_email %}<button class="botao forte" type="button" data-por-email>{{ 'Enviar o convite por e-mail' if por_email == 1 else 'Enviar os ' ~ por_email ~ ' convites por e-mail' }}</button>{% endif %}
+    {% if a_convidar > 1 %}<button class="botao {{ 'forte' if not por_email }}" type="button" id="todos">{{ 'Preparar para o WhatsApp' if por_email else 'Preparar os ' ~ a_convidar ~ ' convites de uma vez' }}</button>{% endif %}
   </section>{% endif %}
   {% for p in equipe %}
   <article class="item" data-id="{{ p.id }}">
@@ -23,12 +24,16 @@
     {% if ve %}<p class="meta">{{ ve }}</p>{% endif %}
     {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
     {% if not p.ia %}<p class="meta">{{ 'Recebe o alarme de prazo por e-mail' if p.recebe_email else 'Ainda não recebe o alarme de prazo por e-mail: cada um liga o seu, na própria lista' }}</p>{% endif %}
+    {% if p.convite and not p.apps %}<p class="meta">Convite {{ p.convite.dizer }}{% if p.convite.email %} para {{ p.convite.email }}{% endif %}{{ '' if p.convidada else ': venceu sem uso' }}</p>{% endif %}
+    {% if p.erro_do_convite and not p.apps %}<p class="meta falhou">O último convite por e-mail não saiu: {{ p.erro_do_convite }}.</p>{% endif %}
     <div class="convite" hidden>
       <a class="botao forte" data-whatsapp target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
       <button class="botao" type="button" data-copiar="">Copiar a mensagem</button>
     </div>
     <div class="escolhas">
-      <button class="botao {{ 'forte' if not p.apps }}" type="button" data-convidar>{{ 'Convidar de novo' if p.apps or p.convidada else 'Preparar convite' }}</button>
+      {% set feito = p.apps or p.convidada %}
+      {% if p.por_email %}<button class="botao {{ 'forte' if not feito }}" type="button" data-por-email="{{ p.id }}">{{ 'Convidar de novo por e-mail' if feito else 'Enviar o convite por e-mail' }}</button>{% endif %}
+      <button class="botao {{ 'forte' if not feito and not p.por_email }}" type="button" data-convidar>{{ 'Convidar de novo pelo WhatsApp' if feito else 'Preparar para o WhatsApp' if p.por_email else 'Preparar convite' }}</button>
       {% if ve %}<button class="botao" type="button" data-acesso="{{ '' if p.ve_tudo else '1' }}" data-nome="{{ p.nome }}">{{ 'Limitar aos casos em que está' if p.ve_tudo else 'Deixar ver todos os casos' }}</button>{% endif %}
       {% if not p.eu and (p.apps or p.convidada) %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso</button>{% endif %}
     </div>

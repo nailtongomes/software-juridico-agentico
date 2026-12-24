@@ -540,3 +540,10 @@ proteção, não cobrança. Por endereço, o `/mcp` fica de fora, porque as IAs 
 histórico; uma busca com 1.200 palavras levava a memória de 130 a 897 MB; uma nota de 10 MB entrava. Com os limites, a memória ficou
 em até 155 MB e o banco em 1,5 MB. O ensaio de importação saiu da memória para um arquivo temporário, um por vez, e o último uso da
 conexão passou a ser gravado de minuto em minuto, não a cada chamada.
+
+**D-132 · O convite por e-mail sai na hora, sem fila.** Quem pediu está na conversa e precisa saber quem não recebeu. Depois de 40 segundos, o
+resto fica para o próximo pedido, e isso é dito. O convite nasce fechado e só abre depois que o servidor de e-mail aceitou: cair no meio
+não deixa ninguém marcado como convidado sem ter sido.
+
+**D-133 · Saiu o que era de versões antigas.** A pasta de arquivos no servidor (configuração, conferência e contagem) e a função de empurrar
+compromisso, que nenhuma tela ou ferramenta usava mais: `mover_compromisso` faz o mesmo.

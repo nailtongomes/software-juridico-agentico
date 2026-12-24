@@ -22,6 +22,7 @@ from pauta import (
     chegou,
     contagem,
     contratos,
+    convite_email,
     copia,
     correio,
     db,
@@ -244,6 +245,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *ias.alertas(con, ator),
             *agentes.alertas(con, ator),
             *correio.alertas(con, ator),
+            *convite_email.alertas(con, ator),
             *levar.alertas(con, ator),
         ]
         alertas = [*limites.alertas(con, ator), *alertas]

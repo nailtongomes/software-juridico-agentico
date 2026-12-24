@@ -31,6 +31,12 @@ def hoje(fuso: str = "America/Sao_Paulo") -> date:
 DIAS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
 
+def dizer_passado(data: str) -> str:
+    """O dia em que algo aconteceu: 'hoje', 'ontem', 'em 12/03'."""
+    d = date.fromisoformat(data[:10])
+    return {0: "hoje", 1: "ontem"}.get((hoje() - d).days, f"em {d.day:02d}/{d.month:02d}")
+
+
 def dizer_dia(data: str | None) -> str:
     """Data como se fala: 'hoje', 'amanhã', 'venceu ontem', 'quinta, 12/03'."""
     if not data:

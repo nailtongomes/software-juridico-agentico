@@ -26,12 +26,14 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck instalar/*.sh
       # pauta.localhost: o Caddy faz o próprio certificado, sem depender de domínio
-      - run: sudo bash instalar/servidor.sh --dominio pauta.localhost --escritorio "Silva & Ávila" --socio "Ana Conceição"
+      # a máquina do GitHub às vezes já vem com um programa na 443
+      - run: echo "PAUTA_PORTA_HTTPS=$(sudo ss -Hltn 'sport = :443' | grep -q . && echo 8443 || echo 443)" >>"$GITHUB_ENV"
+      - run: sudo --preserve-env=PAUTA_PORTA_HTTPS bash instalar/servidor.sh --dominio pauta.localhost --escritorio "Silva & Ávila" --socio "Ana Conceição"
       - name: Responde com HTTPS, pede login à IA e fez a cópia
         run: |
           sudo docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt raiz.crt
           sudo chmod a+r raiz.crt
-          pedir() { curl -sS --cacert raiz.crt --resolve pauta.localhost:443:127.0.0.1 "$@"; }
+          pedir() { curl -sS --cacert raiz.crt --connect-to "pauta.localhost:443:127.0.0.1:$PAUTA_PORTA_HTTPS" "$@"; }
           pedir -f https://pauta.localhost/saude
           [ "$(pedir -o /dev/null -w '%{http_code}' -X POST https://pauta.localhost/mcp)" = 401 ]
           sudo docker compose exec -T pauta pauta copiar

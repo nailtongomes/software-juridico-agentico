@@ -96,7 +96,7 @@ configurar() {
         aviso "$DOMINIO ainda não aponta para este servidor ($ip). No painel do domínio, crie um registro A."
     fi
     porta_livre 80
-    porta_livre 443
+    porta_livre "${PAUTA_PORTA_HTTPS:-443}"
     (
         umask 077
         cat >.env <<FIM
@@ -105,6 +105,7 @@ COMPOSE_PROFILES=https
 PAUTA_DOMINIO=$DOMINIO
 PAUTA_URL_PUBLICA=https://$DOMINIO
 PAUTA_ESCRITORIO=$(entre_aspas "$ESCRITORIO")
+PAUTA_PORTA_HTTPS=${PAUTA_PORTA_HTTPS:-443}
 FIM
     )
 }

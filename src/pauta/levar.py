@@ -29,7 +29,7 @@ from urllib.parse import urlsplit
 from pauta import convites, copia, db, limites, pessoas
 from pauta.acesso import Ator
 from pauta.erros import Conflito, Invalido
-from pauta.relogio import agora, dizer_dia, hoje, local
+from pauta.relogio import agora, dizer_passado, hoje, local
 
 FORMATO = "pauta-pacote/1"
 BANCO = "pauta.db"
@@ -329,7 +329,7 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         return []
     return [
         f"{x['nome'] or 'Quem cuida do servidor'} baixou todos os dados do escritório "
-        f"({dizer_dia(local(x['quando'])[:10])}). Não foi combinado? Veja na tela Equipe quem tem "
+        f"({dizer_passado(local(x['quando']))}). Não foi combinado? Veja na tela Equipe quem tem "
         "acesso."
     ]
 

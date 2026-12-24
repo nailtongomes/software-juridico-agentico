@@ -19,19 +19,19 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Rotina | fechar o dia, painel por papel, avisos por e-mail, alarme das 17h | 16, 20, 36, 40 |
 | IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
 | Servidor | instalação em VPS, contêiner e Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
-| Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | este |
+| Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
+| Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | este |
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Convites pela conversa: o Pauta manda a cada um por e-mail, e a IA não vê o link | atrito nº 4 da [issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37) | SMTP configurado; sem ele, continua a tela |
-| 2 | Rodada prática dos 7 passos com uma IA comercial | nenhuma foi testada até hoje | uma chave ou assinatura, e um servidor no ar |
-| 3 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | itens 1 e 2 |
-| 4 | Vários escritórios num processo só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória | decidir subdomínio ou prefixo |
-| 5 | Criar a própria conta (OAB ou e-mail), já no plano de teste | passos 1 a 3 da issue 37 | item 4 |
-| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 3 e 5 |
-| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 3 |
+| 1 | Rodada prática dos 7 passos com uma IA comercial | nenhuma foi testada até hoje | uma chave ou assinatura, e um servidor no ar |
+| 2 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 1 |
+| 3 | Vários escritórios num processo só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória | decidir subdomínio ou prefixo |
+| 4 | Criar a própria conta (OAB ou e-mail), já no plano de teste | passos 1 a 3 da [issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37) | item 3 |
+| 5 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 2 e 4 |
+| 6 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 2 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -51,7 +51,7 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 - uma IA comercial fazendo o dia a dia de um escritório (só um modelo pequeno e local foi medido);
 - uma IA de fora seguindo o endereço de agente;
 - o DJEN lido por semanas a fio no computador de um escritório;
-- e-mail por um provedor real; aviso no WhatsApp do celular; pasta real do Drive;
+- e-mail por um provedor real, convites inclusive (aqui, só com um servidor de e-mail de teste); aviso no WhatsApp do celular; pasta real do Drive;
 - instalação num VPS alugado com domínio próprio (no GitHub, a instalação roda inteira a cada mudança);
 - o Alfred ligado na porta de protocolo.
 
@@ -59,9 +59,9 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 
 | Pergunta | O que muda |
 |---|---|
-| Que IA comercial testar primeiro? | o item 2 |
-| Quem são os escritórios do piloto? | o item 3, e se hospedam ou são hóspedes |
-| Subdomínio (`silva.pauta…`) ou prefixo (`pauta…/silva`)? | o desenho do item 4 |
+| Que IA comercial testar primeiro? | o item 1 |
+| Quem são os escritórios do piloto? | o item 2, e se hospedam ou são hóspedes |
+| Subdomínio (`silva.pauta…`) ou prefixo (`pauta…/silva`)? | o desenho do item 3 |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
 

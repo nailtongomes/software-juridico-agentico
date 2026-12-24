@@ -15,7 +15,7 @@ from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from pauta.erros import Invalido
 from pauta.ids import novo_id
 from pauta.pessoas import normalizar
-from pauta.relogio import agora
+from pauta.relogio import agora, dizer_passado, local
 
 # O que cada papel vê e faz, e as primeiras frases para experimentar. Um texto só para o
 # convite, a tela do sócio e a IA.
@@ -308,9 +308,25 @@ def situacao(banco: Path, ator: Ator) -> dict[str, Any]:
 def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
     ligados = convites.conectados(con)
-    chamados = convites.convidados(con)
-    esperando = [p["nome"] for p in gente if p["id"] in chamados and p["id"] not in ligados]
-    fora = [p["nome"] for p in gente if p["id"] not in ligados and p["id"] not in chamados]
+    chamados = {k: x for k, x in convites.abertos(con).items() if k not in ligados}
+    esperando = [
+        f"{p['nome']} (convite {dizer_passado(local(chamados[p['id']]['quando']))})"
+        for p in gente
+        if convites.vale(chamados.get(p["id"]))
+    ]
+    erros = convites.nao_sairam(con)
+    fora = [
+        p["nome"]
+        + (
+            f" (o e-mail não saiu: {erros[p['id']]})"
+            if p["id"] in erros
+            else " (o convite venceu sem uso)"
+            if p["id"] in chamados
+            else ""
+        )
+        for p in gente
+        if p["id"] not in ligados and not convites.vale(chamados.get(p["id"]))
+    ]
     volta = (datetime.fromisoformat(agora()) - VOLTA_EM).isoformat(timespec="seconds")
     pulou = {
         x["acao"].removeprefix("pulou a etapa ")

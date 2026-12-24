@@ -69,20 +69,7 @@ def convidar(
             raise Invalido(
                 f"Ninguém responde pela IA {p['nome']}.", "Informe o responsável.", regra="R-134"
             )
-        _fechar_convites(con, quem)
-        con.execute(
-            "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
-            "expira_em) VALUES (?, ?, 'convite', ?, ?, ?, ?, ?)",
-            (
-                sha(token),
-                token[:8],
-                quem,
-                escopo,
-                json.dumps({"por": ator.nome if ator else ""}, ensure_ascii=False),
-                agora(),
-                daqui_a(VALIDADE_CONVITE),
-            ),
-        )
+        guardar(con, ator, quem, token, escopo)
         if ator:
             caderno.evento(con, ator, "convidou", None, None, {"pessoa": quem, "acesso": escopo})
     url = url_publica.rstrip("/") + views.MODELOS["convite"].format(token=token)
@@ -101,6 +88,41 @@ def convidar(
         "mensagem": mensagem,
         "whatsapp": f"https://wa.me/?text={quote(mensagem)}",
     }
+
+
+def guardar(
+    con: sqlite3.Connection,
+    ator: Ator | None,
+    pessoa_id: str,
+    token: str,
+    escopo: str,
+    email: str = "",
+    aberto: bool = True,
+) -> None:
+    """`email`: por onde o link vai, e só por lá. Fechado, só vale depois de `abrir`."""
+    dados = {"por": ator.nome if ator else ""} | ({"email": email} if email else {})
+    con.execute(
+        "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
+        "expira_em, revogado_em) VALUES (?, ?, 'convite', ?, ?, ?, ?, ?, ?)",
+        (
+            sha(token),
+            token[:8],
+            pessoa_id,
+            escopo,
+            json.dumps(dados, ensure_ascii=False),
+            agora(),
+            daqui_a(VALIDADE_CONVITE),
+            agora(),
+        ),
+    )
+    if aberto:
+        abrir(con, pessoa_id, token)
+
+
+def abrir(con: sqlite3.Connection, pessoa_id: str, token: str) -> None:
+    """Passa a valer, e os anteriores da pessoa se encerram."""
+    _fechar_convites(con, pessoa_id)
+    con.execute("UPDATE link SET revogado_em = NULL WHERE hash = ?", (sha(token),))
 
 
 def convidar_todos(
@@ -164,8 +186,27 @@ def usar_codigo(con: sqlite3.Connection, codigo: str) -> tuple[str, str]:
             "Este código não vale.",
             "Confira as letras ou abra o seu convite e peça outro código.",
         )
-    _fechar_convites(con, x["pessoa_id"])
+    _usar(con, x["pessoa_id"], x["convite"])
     return x["pessoa_id"], x["escopo"]
+
+
+def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
+    con.execute(
+        "UPDATE link SET parametros = json_set(parametros, '$.usado', 1) WHERE hash = ?", (convite,)
+    )
+    _fechar_convites(con, pessoa_id)
+
+
+def entrou_por(con: sqlite3.Connection, pessoa_id: str, email: str) -> bool:
+    """A pessoa conectou com o link que só foi a este e-mail: o endereço é dela (R-256)."""
+    return bool(
+        con.execute(
+            "SELECT 1 FROM link WHERE modelo = 'convite' AND pessoa_id = ? "
+            "AND json_extract(parametros, '$.usado') = 1 "
+            "AND json_extract(parametros, '$.email') = ?",
+            (pessoa_id, email),
+        ).fetchone()
+    )
 
 
 def trocar_codigo(banco: Path, codigo: str, programa: str = "") -> dict[str, str]:
@@ -200,7 +241,7 @@ def token_direto(banco: Path, convite: str) -> str:
     ator, _ = views.abrir(banco, convite, "convite")
     token = pessoas.criar_token(banco, ator.pessoa_id, ator.escopo, "convite")
     with db.transacao(banco) as con:
-        _fechar_convites(con, ator.pessoa_id)
+        _usar(con, ator.pessoa_id, sha(convite))
         caderno.evento(con, ator, "conectou a IA", None, None, {"app": "token"})
     return token
 
@@ -232,16 +273,31 @@ def conectados(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     return r
 
 
-def convidados(con: sqlite3.Connection) -> set[str]:
-    """Quem tem um convite que ainda vale."""
+def abertos(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """O convite de cada pessoa que ainda não foi usado: quando, por qual e-mail e até quando."""
     return {
-        x["pessoa_id"]
+        x["pessoa_id"]: {"quando": x["criado_em"], "ate": x["expira_em"], "email": x["email"]}
         for x in con.execute(
-            "SELECT pessoa_id FROM link WHERE modelo = 'convite' AND revogado_em IS NULL "
-            "AND expira_em > ?",
-            (ja(),),
+            "SELECT pessoa_id, criado_em, expira_em, json_extract(parametros, '$.email') AS email "
+            "FROM link WHERE modelo = 'convite' AND revogado_em IS NULL"
         )
     }
+
+
+def nao_sairam(con: sqlite3.Connection) -> dict[str, str]:
+    """Quem deveria ter recebido por e-mail e não recebeu, se foi a última tentativa."""
+    return {
+        x["pessoa_id"]: x["erro"]
+        for x in con.execute(
+            "SELECT pessoa_id, max(rowid), json_extract(parametros, '$.erro') AS erro "
+            "FROM link WHERE modelo = 'convite' GROUP BY pessoa_id"
+        )
+        if x["erro"]
+    }
+
+
+def vale(convite: dict[str, Any] | None) -> bool:
+    return bool(convite) and not venceu(convite["ate"])
 
 
 def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
@@ -250,14 +306,16 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
         ligados = conectados(con)
         das_ias = {x["id"]: x for x in ias.listar(con)}
         com_scripts = {x["id"] for x in con.execute("SELECT id FROM pessoa WHERE usa_scripts = 1")}
-        com_convite = convidados(con)
+        chamados, erros = abertos(con), nao_sairam(con)
         return [
             {
                 **p,
                 "eu": p["id"] == ator.pessoa_id,
                 "apps": sorted(set(ligados.get(p["id"], {}).get("apps", []))),
                 "uso": ligados.get(p["id"], {}).get("uso"),
-                "convidada": p["id"] in com_convite,
+                "convidada": vale(chamados.get(p["id"])),
+                "convite": chamados.get(p["id"]),
+                "erro_do_convite": erros.get(p["id"], ""),
                 "usa_scripts": p["id"] in com_scripts,
                 "ia": das_ias.get(p["id"]),
             }
