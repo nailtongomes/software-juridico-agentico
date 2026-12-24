@@ -141,15 +141,13 @@ def test_no_fim_da_reserva_o_sqlite_segura_e_ninguem_fica_sem_saber(esc, tmp_pat
 
 def test_o_aviso_de_parada_vem_antes_da_primeira_recusa(esc):
     encher(esc, 1.02)
-    for i in range(3_000):
-        try:
+    entraram = 0
+    with pytest.raises(SemEspaco):
+        while entraram < 3_000:
             with db.transacao(esc.banco) as con:
                 con.execute("INSERT INTO peso VALUES (zeroblob(9000))")
-        except SemEspaco:
-            break
-    else:
-        pytest.fail("a reserva não acabou")
-    assert i  # algo ainda entrou depois da cota
+            entraram += 1
+    assert entraram  # a reserva existe
     assert conexao.onde_estamos(esc.banco, esc.bruno)["alertas"][0].startswith("PAROU")
 
 
