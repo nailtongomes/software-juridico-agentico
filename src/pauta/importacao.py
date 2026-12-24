@@ -54,6 +54,7 @@ LISTA = "lista-colada.txt"
 MAX_LISTA = 2_000  # processos de uma vez
 MAX_PERGUNTAS = 40
 SEM_CLIENTE = "Falta dizer de quem é o processo"
+MAX_CONTEUDO = 40_000  # letras de um texto de conhecimento
 MAX_TRANSCRITO = 60_000  # letras: além disso, a IA erra mais do que ajuda
 SEM_NUMERO = "Linha sem o número do processo"
 COMO_SEM_NUMERO = (
@@ -121,7 +122,7 @@ class _Carga:
         for x in self.con.execute(
             f"SELECT n.id, n.tipo, n.titulo, n.caso_id, n.campos_json FROM nota n WHERE {clausula} "
             "AND n.tipo IN ('cliente', 'caso', 'processo', 'prazo', 'tarefa', 'compromisso', "
-            "'lead', 'contrato')",
+            "'lead', 'contrato', 'conhecimento')",
             p,
         ):
             self._lembrar(
@@ -174,6 +175,8 @@ class _Carga:
         if tipo == "tarefa":
             onde = c.get("processo") or c.get("caso")
             return (tipo, normalizar(c["o_que"]), c.get("quem"), c.get("ate_quando"), onde)
+        if tipo == "conhecimento":
+            return (tipo, normalizar(c["titulo"]), c.get("categoria"))
         return (tipo, c["quando"][:16], c["dono"], normalizar(c["o_que"]))
 
     # ---- o laço
@@ -315,6 +318,14 @@ class _Carga:
             return "encerrado" if fechado else ""
         if campo == "tipo":
             return colunas.tipo_de_compromisso(bruto)
+        if campo == "texto":
+            return bruto.strip()  # os parágrafos ficam
+        if campo == "categoria":
+            dita = normalizar(bruto).strip()
+            if dita not in colunas.CATEGORIAS:
+                self._alertar(f"Categoria “{bruto[:40]}” não reconhecida: ficou como observação")
+                return None
+            return dita
         return " ".join(bruto.split())
 
     def _pessoa(self, nome: str) -> str:
@@ -607,6 +618,25 @@ class _Carga:
         )
         return self._gravar_principal("compromisso", achado, c, resto)
 
+    def _conhecimento(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
+        """Tese, modelo, pasta. O texto só entra ao criar: corrigir o que já está aqui é decisão."""
+        c = dict(v.get("conhecimento", {}))
+        texto = c.pop("texto", "")
+        if not c.get("titulo"):
+            raise Fora("Linha sem o título")
+        if not (texto or c.get("link") or resto):
+            raise Fora("Conhecimento sem texto e sem link", "Mande um dos dois.")
+        achado = self._por_codigo("conhecimento", c) or self.por_chave.get(
+            self._chave("conhecimento", c)
+        )
+        if not achado or self.situacao.get(achado, ("", ""))[0] == "conhecimento":
+            return self._gravar_principal("conhecimento", achado, c, resto, texto)
+        if texto:
+            linha = caderno.nota_visivel(self.con, self.ator, achado)
+            if normalizar(texto) not in normalizar(linha["corpo_md"]):
+                self._diferenca(linha["titulo"], "texto", "o que já estava", "outro texto")
+        return self._gravar_principal("conhecimento", achado, c, resto)
+
     def _ligar_ao_processo(self, c: dict[str, Any], v: dict, resto: list[str]) -> None:
         numero = v.get("processo", {}).get("numero")
         if not numero:
@@ -638,25 +668,33 @@ class _Carga:
         return self.por_codigo.get((tipo, c["codigo"])) if c.get("codigo") else None
 
     def _gravar_principal(
-        self, tipo: str, achado: str | None, c: dict[str, Any], resto: list[str]
+        self,
+        tipo: str,
+        achado: str | None,
+        c: dict[str, Any],
+        resto: list[str],
+        texto: str = "",
     ) -> str | None:
         """Cria ou atualiza a nota da linha. None: a mesma já apareceu neste arquivo."""
         if not achado:
-            return self._criar(tipo, c, resto)
+            return self._criar(tipo, c, resto, texto)
         if self.situacao.get(achado, ("", ""))[0] == tipo:
             return None
         self._atualizar(achado, c, c.get("codigo"))
         return achado
 
-    def _criar(self, tipo: str, c: dict[str, Any], resto: list[str]) -> str:
+    def _criar(self, tipo: str, c: dict[str, Any], resto: list[str], texto: str = "") -> str:
         campos = {k: x for k, x in c.items() if k != "codigo" and x is not None}
-        corpo = ""
+        corpo = texto
         if resto:
-            corpo = f"Do sistema antigo ({self.imp['rotulo']}):\n" + "\n".join(resto)
+            corpo += "\n\n" if texto else ""
+            corpo += f"Do sistema antigo ({self.imp['rotulo']}):\n" + "\n".join(resto)
         r = caderno.registrar_em(
             self.con, self.ator, tipo, campos, corpo_md=corpo, origem=self.origem, avisar=False
         )
         i = r["id"]
+        if tipo == "conhecimento" and any("cita" in a for a in r.get("alertas") or ()):
+            self._alertar("O texto cita um cliente, e o conhecimento fica à vista de todos")
         self.con.execute(
             "INSERT INTO importacao_item (importacao_id, nota_id, criou, versao) "
             "VALUES (?, ?, 1, 1)",
@@ -838,7 +876,10 @@ class _Carga:
         }
 
 
-_ORDEM = ("lead", "cliente", "caso", "contrato", "processo", "prazo", "tarefa", "compromisso")
+_ORDEM = (
+    *("lead", "cliente", "caso", "contrato", "processo", "prazo", "tarefa", "compromisso"),
+    "conhecimento",
+)
 
 
 # ---------------------------------------------------------------- serviço
@@ -910,17 +951,75 @@ def trazer(
     arquivo: planilha.Planilha,
     assunto: str | None = None,
     avisos: tuple[str, ...] = (),
+    ia_id: str | None = None,
 ) -> dict[str, Any]:
     """Lê a planilha, propõe o mapa das colunas e ensaia. Nada entra no caderno."""
     exigir_socio(ator)
+    rotulo = _de_onde(sistema, assunto)
+    tabela = planilha.abrir(arquivo)
+    nome = Path(arquivo.nome).name[-120:]
+    return _por_na_espera(banco, ator, rotulo, nome, tabela, assunto, avisos, ia_id)
+
+
+def _de_onde(sistema: str, assunto: str | None) -> str:
     rotulo = " ".join((sistema or "").split())[:60]
     if not rotulo:
         raise Invalido("De qual sistema veio este arquivo?", "Ex.: Astrea, ou “planilha da Ana”.")
     if assunto and assunto not in PRINCIPAL:
         raise Invalido(f"Não importo '{assunto}'.", f"Assuntos: {', '.join(PRINCIPAL)}.")
-    tabela = planilha.abrir(arquivo)
-    nome = Path(arquivo.nome).name[-120:]
-    return _por_na_espera(banco, ator, rotulo, nome, tabela, assunto, avisos)
+    return rotulo
+
+
+def receber(
+    banco: Path, ator: Ator, sistema: str, assunto: str, linhas: list[dict[str, Any]], ia_id: str
+) -> dict[str, Any]:
+    """Os mesmos dados, em lista de campos, de uma IA que leu uma pasta ou outro sistema (R-230).
+
+    O que não cabe é recusado com a linha: cortar um texto calado seria pior."""
+    exigir_socio(ator)
+    rotulo = _de_onde(sistema, assunto)
+    if not linhas:
+        raise Invalido("A lista veio vazia.", "Mande em `linhas` um objeto por item.")
+    if len(linhas) > planilha.MAX_LINHAS:
+        raise Invalido(f"São mais de {planilha.MAX_LINHAS} linhas.", "Mande em partes.")
+    nomes = list(dict.fromkeys(" ".join(str(k).split())[:80] for x in linhas for k in x))
+    if not nomes or len(nomes) > planilha.MAX_COLUNAS:
+        raise Invalido(f"Use de 1 a {planilha.MAX_COLUNAS} campos por item.")
+    tabela = []
+    for n, x in enumerate(linhas, 1):
+        limpa = {" ".join(str(k).split())[:80]: _celula(y) for k, y in x.items()}
+        for campo, valor in limpa.items():
+            longo = assunto == "conhecimento"
+            if len(valor) > (MAX_CONTEUDO if longo else planilha.MAX_CELULA):
+                raise Invalido(
+                    f"Linha {n}: “{campo}” é longo demais.",
+                    "Divida em dois itens, ou mande um resumo e o link do arquivo.",
+                )
+        if any(limpa.values()):
+            tabela.append([n, [limpa.get(c, "") for c in nomes]])
+    if not tabela:
+        raise Invalido("As linhas vieram todas vazias.")
+    return _por_na_espera(
+        banco,
+        ator,
+        rotulo,
+        f"{assunto}, enviado por uma IA",
+        {"colunas": nomes, "linhas": tabela, "avisos": []},
+        assunto,
+        ia_id=ia_id,
+    )
+
+
+def _celula(valor: Any) -> str:
+    if valor is None:
+        return ""
+    if isinstance(valor, bool):
+        return "Sim" if valor else "Não"
+    if isinstance(valor, (list, tuple)):
+        return "; ".join(filter(None, map(_celula, valor)))
+    if isinstance(valor, dict):
+        raise Invalido("Cada campo é um texto, um número ou uma lista.", "Não aninhe objetos.")
+    return str(valor).strip()
 
 
 def _por_na_espera(
@@ -931,6 +1030,7 @@ def _por_na_espera(
     tabela: dict[str, Any],
     assunto: str | None,
     avisos: tuple[str, ...] = (),
+    ia_id: str | None = None,
 ) -> dict[str, Any]:
     nomes = tabela["colunas"]
     assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo)
@@ -960,7 +1060,8 @@ def _por_na_espera(
             ajustes["controlador"] = controladoria[0]
         con.execute(
             "INSERT INTO importacao (id, sistema, rotulo, arquivo, assunto, colunas, mapa, "
-            "ajustes, avisos, criada_por, criada_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "ajustes, avisos, criada_por, criada_em, ia_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 importacao_id,
                 chave,
@@ -973,6 +1074,7 @@ def _por_na_espera(
                 json.dumps([*avisos, *tabela["avisos"]], ensure_ascii=False),
                 ator.pessoa_id,
                 agora(),
+                ia_id,
             ),
         )
         con.executemany(
@@ -1076,6 +1178,7 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
             )
         ]
         equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
+        enviou = pessoas.nomes(con).get(imp["ia_id"], "")
     destinos = DESTINOS[imp["assunto"]]
     resultado = json.loads(imp["conferencia"] or "{}")
     return {
@@ -1099,6 +1202,7 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         ],
         "destinos": {k: d.rotulo for k, d in destinos.items()},
         "assuntos": colunas.ASSUNTOS,
+        "da_ia": enviou,
         "da_lista": imp["arquivo"] == LISTA,
         "tem_contrato": "contrato.link" in mapa.values(),
         "equipe": equipe,
@@ -1242,6 +1346,7 @@ PLURAL = {
     "prazo": ("prazo novo", "prazos novos"),
     "tarefa": ("tarefa nova", "tarefas novas"),
     "compromisso": ("compromisso novo", "compromissos novos"),
+    "conhecimento": ("item de conhecimento novo", "itens de conhecimento novos"),
 }
 
 
@@ -1361,10 +1466,11 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     exigir_socio(ator)
     with db.leitura(banco) as con:
         linhas = con.execute(
-            "SELECT id, rotulo, arquivo, assunto, situacao, criada_em, conferencia "
+            "SELECT id, rotulo, arquivo, assunto, situacao, criada_em, conferencia, ia_id "
             "FROM importacao WHERE situacao != 'descartada' ORDER BY criada_em DESC, rowid DESC "
             "LIMIT 30"
         ).fetchall()
+        quem = pessoas.nomes(con)
     itens = []
     for x in linhas:
         r = json.loads(x["conferencia"] or "{}")
@@ -1379,6 +1485,7 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                 "linhas": r.get("linhas"),
                 "entram": r.get("entram"),
                 "fora": r.get("fora"),
+                "da_ia": quem.get(x["ia_id"], ""),
             }
         )
     return itens

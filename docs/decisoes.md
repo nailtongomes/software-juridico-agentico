@@ -491,3 +491,16 @@ descrições que repetiam o nome do campo.
 **D-119 · A aba "Painel" do escritório acabou.** Eram duas páginas iniciais para sócio e controladoria, com alertas repetidos. O
 endereço antigo abre a página nova. Medido com 3 mil casos e 9 mil prazos: menos de meio segundo para o sócio. Se crescer muito
 além disso, o primeiro ganho é guardar por um minuto os blocos do escritório.
+
+**D-120 · Endereço comum, não MCP, para a IA de fora.** Conectar um MCP pede cadastro, login e um aplicativo que aceite. Ler e enviar
+por HTTP, o Claude Code e outros agentes fazem com `curl`. A IA de fora continua podendo se conectar pelo MCP com o convite (R-134);
+é a mesma pessoa da equipe, a mesma fila e a mesma permissão. O endereço é um `link` de modelo `agente`, guardado só como hash. Como a
+chave vai no próprio endereço, ela é estreita, tem validade e se corta com um toque.
+
+**D-121 · O manual vai na resposta.** O endereço devolve texto simples com as regras, a fila e os campos de cada assunto, gerados do
+próprio código. Nada a instalar, e o manual não envelhece. No MCP entrou só a opção `agentes` em `link_da_tela`; o resto está na
+página `agentes` da wiki.
+
+**D-122 · Troca de nomes por regra, sem modelo de linguagem.** Um reconhecedor de nomes acharia mais, mas pesa centenas de megabytes,
+erra sem avisar e não caberia na VPS pequena. A regra é previsível, e a prévia cobre o que ela não vê. A medir no piloto: quantos
+nomes escapam por tarefa.

@@ -52,6 +52,11 @@ class Conflito(ErroPauta):
     status_http = 409
 
 
+class LimiteDoDia(ErroPauta):
+    codigo = "limite_do_dia"
+    status_http = 429
+
+
 class Invalido(ErroPauta):
     codigo = "invalido"
     status_http = 422

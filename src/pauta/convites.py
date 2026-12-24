@@ -221,6 +221,14 @@ def conectados(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
         p = r.setdefault(x["pessoa_id"], {"apps": [], "uso": None})
         p["apps"].append(x["nome"] or "token")
         p["uso"] = max(filter(None, (p["uso"], x["uso"])), default=None)
+    for x in con.execute(  # a IA de fora trabalha por um endereço (R-227)
+        "SELECT pessoa_id, aberto_em FROM link WHERE modelo = 'agente' AND revogado_em IS NULL "
+        "AND expira_em > ?",
+        (ja(),),
+    ):
+        p = r.setdefault(x["pessoa_id"], {"apps": [], "uso": None})
+        p["apps"].append("endereço")
+        p["uso"] = max(filter(None, (p["uso"], x["aberto_em"])), default=None)
     return r
 
 
@@ -282,6 +290,12 @@ def _derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:
     _fechar_convites(con, pessoa_id)
     con.execute("DELETE FROM renovacao WHERE pessoa_id = ?", (pessoa_id,))
     con.execute("DELETE FROM autorizacao WHERE pessoa_id = ?", (pessoa_id,))
+    # a IA que traz dados age com o aval de um sócio: saiu o sócio, o endereço cai junto (R-227)
+    con.execute(
+        "UPDATE link SET revogado_em = ? WHERE modelo = 'agente' AND revogado_em IS NULL "
+        "AND json_extract(parametros, '$.por') = ?",
+        (agora(), pessoa_id),
+    )
     for tabela in ("token", "link"):
         con.execute(
             f"UPDATE {tabela} SET revogado_em = ? WHERE pessoa_id = ? AND revogado_em IS NULL",

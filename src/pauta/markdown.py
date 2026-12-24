@@ -1184,6 +1184,9 @@ def equipe_montada(d: dict[str, Any], link: str = "") -> str:
     linhas += ["", "O que cada papel pode:"]
     if d["ias"]:
         linhas.append(f"- ia: {ias.GUIA['pode']}")
+        linhas.append(
+            "- ia de fora, sem conectar nada: `link_da_tela` agentes dá o endereço para colar nela."
+        )
     linhas += [
         f"- {p}: {PAPEIS[p]['pode']}{_acesso(p, d['itens'])}"
         for p in dict.fromkeys(x["papel"] for x in d["itens"])
@@ -1385,6 +1388,8 @@ def importacoes(itens: list[dict[str, Any]], link: str) -> str:
         "Print, foto ou código de página que veio na conversa: transcreva em CSV e chame "
         "de novo com `tabela` e `sistema`. Só o que está escrito; o ilegível, em branco.",
         "Só os números dos processos: um por linha em `tabela`, com o cliente ao lado se souber.",
+        "Os dados estão numa pasta do computador ou num sistema a que outra IA tem acesso (Claude "
+        "Code, por exemplo): ofereça criar um agente em `link_da_tela` agentes. Página: agentes.",
         "Ordem: clientes, processos e depois prazos, tarefas e compromissos. Possíveis clientes: "
         "nome, contato, origem, responsável, quem acompanha.",
     ]

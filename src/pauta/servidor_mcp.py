@@ -570,7 +570,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         mapa: dict[str, str] | None = None,
         ajustes: dict[str, Any] | None = None,
     ) -> str:
-        """Traz dados de outro sistema. Sem nada: a lista e o link para enviar planilha."""
+        """Traz dados de outro sistema. Sem nada: a lista e o link de envio."""
         if id and (mapa or ajustes):
             return markdown.importacao(await rodar(importacao.ajustar, id, mapa, ajustes))
         if id:
@@ -749,17 +749,23 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_da_tela(
         tela: Annotated[
-            Literal["caixa", "agenda", "chegou", "trabalho", "calendario", "equipe", "cancelar"],
-            Field(description="caixa: o painel; cancelar: os links dela"),
+            Literal[
+                *("caixa", "agenda", "chegou", "trabalho", "calendario", "equipe", "agentes"),
+                "cancelar",
+            ],
+            Field(description="caixa: painel; cancelar: corta todos"),
         ],
         de: Annotated[
             str | None, Field(description="trabalho: o id; agenda: 'escritorio' ou alguém")
         ] = None,
     ) -> dict[str, Any]:
-        """Link para a própria pessoa abrir no celular. Não se encaminha."""
+        """Link para a própria pessoa abrir. Não se encaminha."""
         if tela == "cancelar":
             return await rodar(views.cancelar)
         dados = {"trabalho": {"trabalho": de}, "agenda": {"pessoa": de}}.get(tela, {})
+        if tela == "agentes":
+            r = await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica)
+            return {**r, "url": f"{r['url']}/agentes", "caminho": f"{r['caminho']}/agentes"}
         horas = 8 if tela == "equipe" else cfg.validade_view_horas  # equipe dá acesso a outros
         return await rodar(
             views.gerar,

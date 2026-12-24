@@ -6,6 +6,7 @@ Toda regra mora aqui. MCP, API e telas chamam estas funções e não têm regra 
 import json
 import re
 import sqlite3
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -725,13 +726,19 @@ QUEM_FAZ = {
 }
 
 
+@lru_cache(maxsize=20_000)
+def _palavras(nome: str) -> tuple[str, ...]:
+    return tuple(re.findall(r"[a-z0-9]+", pessoas.normalizar(nome)))
+
+
 def _cita_cliente(con: sqlite3.Connection, ator: Ator, *textos: str) -> list[str]:
     """Tese e modelo ficam à vista de todos: nome de cliente não entra (R-190)."""
-    texto = f" {' '.join(re.findall(r'[a-z0-9]+', pessoas.normalizar(' '.join(textos))))} "
+    palavras = re.findall(r"[a-z0-9]+", pessoas.normalizar(" ".join(textos)))
+    texto, presentes = f" {' '.join(palavras)} ", set(palavras)
     clausula, p = clausula_visivel(ator)
     for x in con.execute(f"SELECT n.titulo FROM nota n WHERE n.tipo = 'cliente' AND {clausula}", p):
-        nome = " ".join(re.findall(r"[a-z0-9]+", pessoas.normalizar(x["titulo"])))
-        if " " in nome and f" {nome} " in texto:
+        nome = _palavras(x["titulo"])
+        if len(nome) > 1 and nome[0] in presentes and f" {' '.join(nome)} " in texto:
             return [
                 f"O texto cita {x['titulo']}, e o conhecimento fica à vista de todos: tire o nome "
                 "do cliente."

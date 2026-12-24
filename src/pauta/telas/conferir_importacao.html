@@ -14,6 +14,7 @@
   <div class="sub">{{ d.arquivo }} · {{ d.sistema }}</div>
 </header>
 <main class="caixa-entrada">
+  {% if d.da_ia and espera %}<p class="meta">Quem trouxe foi a IA {{ d.da_ia }}. Nada entra sem o seu ok.</p>{% endif %}
   {% for a in d.avisos %}<p class="atencao">{{ a }}</p>{% endfor %}
 
   {% if d.situacao in ('desfeita', 'descartada') %}

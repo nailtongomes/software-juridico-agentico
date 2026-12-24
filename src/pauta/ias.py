@@ -140,7 +140,9 @@ def listar(con: sqlite3.Connection) -> list[dict[str, Any]]:
         dict(x)
         for x in con.execute(
             "SELECT p.id, p.nome, i.faz, i.triagem, i.responsavel_id, r.nome AS responsavel, "
-            "(SELECT max(ultimo_uso) FROM token t WHERE t.pessoa_id = p.id) AS uso, "
+            "(SELECT max(quando) FROM (SELECT ultimo_uso AS quando FROM token "
+            "WHERE pessoa_id = p.id UNION ALL SELECT aberto_em FROM link WHERE pessoa_id = p.id "
+            "AND modelo = 'agente')) AS uso, "
             f"(SELECT count(*) FROM nota n WHERE {sua} AND {NA_FILA}) AS fila, "
             f"(SELECT min(n.criada_em) FROM nota n WHERE {sua} AND {NA_FILA}) AS desde, "
             f"(SELECT count(*) FROM nota n WHERE {sua} AND n.tipo = 'tarefa' AND n.arquivada = 0 "

@@ -912,3 +912,36 @@ com clientes.
 
 **R-226 · Quantos abriram, não quem.** Os "Últimos 7 dias" contam quantas pessoas abriram o painel e quantas mudaram o seu. Nenhuma
 tela diz quem. É para saber se o painel serve, não para medir ninguém (R-148).
+
+## Agentes de IA de fora
+
+**R-227 · Um endereço por agente, e só o que o sócio marcou.** Uma IA que não está conectada ao Pauta trabalha por um endereço
+próprio. Um sócio o cria, diz se ela faz tarefas, traz dados ou os dois, e pode mudar, renovar, trocar ou cortar. Vale 30 dias, só
+aparece ao ser criado, e um novo derruba o anterior. Ela é uma IA da equipe, com uma pessoa que responde por ela (R-134). Se o sócio
+que liberou perde o acesso ou deixa de ser sócio, o que dependia dele para.
+
+**R-228 · De fora, só a fila.** O agente lê as tarefas abertas dele, o caso de cada uma e as teses e modelos da casa que combinam.
+Entrega texto ou pergunta. Não protocola, não encerra prazo, não escreve ao cliente, não lê o resto da carteira e nunca recebe caso
+sigiloso (R-135). A entrega vai a uma pessoa conferir (R-106), marcada como feita por IA de fora. Lei e julgado voltam com
+[conferir], para alguém checar a fonte.
+
+**R-229 · Os nomes não saem, a menos que o sócio marque.** Nas tarefas, cliente, parte, número de processo, CPF, CNPJ, telefone,
+e-mail e link viram rótulos, como [Cliente 1], sempre os mesmos naquela tarefa. Na entrega voltam ao normal, e rótulo que não deu
+para trocar é avisado a quem confere. A troca conhece o cadastro, as partes lidas no diário e os formatos; um nome solto no texto
+pode escapar. Por isso o sócio vê antes, na tela, o que o agente recebe.
+
+**R-230 · Dado trazido por agente espera um sócio.** O agente lê a pasta ou o sistema a que a pessoa lhe deu acesso e envia só os
+dados, para a mesma área de espera da planilha (R-114, R-115). O Pauta responde quantos entram, o que ficou de fora e por quê, e ele
+corrige. Não diz o que já existia, o que difere nem o que faltou: isso é da carteira, e só o sócio vê. Gravar e desfazer é do sócio.
+Com o mesmo sistema e código, mandar de novo atualiza em vez de repetir. Texto que não cabe é recusado com a linha, nunca cortado.
+
+**R-231 · Limite por dia.** Ler tarefa, entregar, perguntar e enviar dados contam, mesmo quando dão errado: um agente em laço para
+sozinho. São 50 por dia, e o sócio muda. Acabou, o agente recebe a explicação, e o sócio, um alerta.
+
+**R-232 · Conhecimento também se importa.** Tese, estratégia, modelo, aprendizado e pasta entram com título, área, texto ou link, por
+agente ou planilha. O texto só entra ao criar: se o item já existe com outro texto, aparece como diferença e o da casa fica. Texto
+que cita cliente gera alerta, porque o conhecimento é de todos (R-190).
+
+**R-233 · Agente não some calado.** Dado esperando conferência, limite do dia atingido e endereço vencido com trabalho na fila viram
+alerta para os sócios. Quem não consegue enviar tem saída: a pessoa abre o mesmo endereço no navegador, copia a tarefa e cola a
+resposta.

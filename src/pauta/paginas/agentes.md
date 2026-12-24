@@ -1,0 +1,26 @@
+# Agentes de IA de fora
+> "manda esta tarefa para outra IA", "quero que o Claude Code leia minha pasta e traga os dados", "cria um agente"
+
+Uma IA que não está conectada ao Pauta trabalha por um endereço: lê, faz e envia pela internet. Quem cria é um sócio, na tela.
+
+**Criar:** `link_da_tela` "agentes". Lá a pessoa dá um nome, marca o que o agente pode (fazer tarefas, trazer dados), o limite por dia, e copia o recado para colar na outra IA. O endereço é uma chave: não o peça na conversa.
+
+**Dar uma tarefa**
+1. `equipe` mostra se já há um agente. Sem nenhum, crie antes.
+2. `registrar` tipo tarefa: `o_que`, `quem` (o agente), `caso` e, no texto, o que você quer pronto, a tese, o tom e o tamanho. Veio de um prazo ou de uma publicação: ponha o id em `origem`. O prazo continua com a pessoa.
+3. Só com o ok da pessoa: o que está na tarefa vai para a empresa daquela IA.
+4. A minuta volta em `onde_estamos`, para uma pessoa `conferir`. Lei e julgado, cheque na fonte. Devolveu com o motivo: a tarefa volta para o agente.
+
+**Trazer dados de uma pasta ou de outro sistema**
+1. No recado, a pessoa escreve onde estão os dados. No computador, serve um agente que abre pastas, como o Claude Code.
+2. O agente manda um assunto por vez: clientes, processos, prazos, tarefas, compromissos, possíveis clientes, conhecimento. O Pauta responde o que não entra e por quê, e ele corrige.
+3. Nada entra sozinho. `importar` mostra o que chegou; com o ok do sócio, `decidir` gravar. Saiu errado: `decidir` desfazer.
+4. Mandar de novo atualiza, não repete.
+
+**O que protege o cliente**
+- Nas tarefas, nomes e números viram rótulos, como [Cliente 1], e voltam ao normal na entrega. Um nome solto no texto pode escapar: na tela, "Ver o que ela recebe".
+- Caso sigiloso nunca sai.
+- Ao trazer dados, a outra IA lê os originais: a pessoa deve usar uma conta que não treine com as conversas.
+- O agente não protocola, não encerra prazo, não escreve ao cliente e não vê o resto da carteira.
+
+A outra IA não consegue enviar? A pessoa abre o mesmo endereço no navegador e cola lá o que ela escreveu.

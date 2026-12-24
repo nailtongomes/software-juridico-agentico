@@ -32,6 +32,7 @@ from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 from pauta import (  # noqa: E402
+    agentes,
     caderno,
     chegou,
     coleta,
@@ -53,8 +54,28 @@ from pauta import scripts as scripts_da_casa  # noqa: E402
 from pauta.acesso import Ator  # noqa: E402
 from pauta.config import Config  # noqa: E402
 from pauta.main import criar_app  # noqa: E402
+from pauta.porta_agente import renderizar_agentes  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
+
+
+AGENTE_DEMO = "Agente de minutas"
+
+
+def agente_demo(banco: Path, ana: Ator, caso: str, url: str = "https://exemplo") -> str:
+    """Um agente de fora com uma tarefa na fila e um envio esperando a sócia. Devolve o endereço."""
+    r = agentes.criar(banco, ana, {"nome": AGENTE_DEMO}, pode=["tarefas", "dados"], url_publica=url)
+    caderno.registrar(
+        banco,
+        ana,
+        "tarefa",
+        {"o_que": "Minutar a réplica", "quem": r["id"], "caso": caso},
+        corpo_md="Peça a inversão do ônus da prova. Até quatro páginas.",
+    )
+    acesso = agentes.abrir(banco, r["url"].rsplit("/", 1)[1])
+    clientes = [{"cliente.nome": "Rita Alves"}, {"cliente.nome": "Padaria Sol Ltda"}]
+    agentes.enviar(banco, acesso, "Pasta de clientes", "clientes", clientes)
+    return r["url"]
 
 
 @contextlib.contextmanager
@@ -540,6 +561,17 @@ def main() -> int:
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "lista"))
         p.get_by_text("Filtrar por pessoa").click()
         foto(p, "53-lista-com-filtros", "Qualquer número abre a lista, com filtros simples", True)
+
+        # uma IA de fora: o sócio cria o endereço, ela faz tarefa e traz dados
+        fora = agente_demo(cfg.banco, ana, fies, base)
+        p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"] + "/agentes")
+        cartao = p.locator(".item", has_text=AGENTE_DEMO)
+        cartao.get_by_text("Mudar o que ela alcança").click()
+        cartao.evaluate("c => scrollTo(0, c.offsetTop - 130)")
+        foto(p, "54-agentes-de-ia", "Agente de IA de fora: o sócio marca o que ele alcança")
+        p.goto(fora)
+        p.get_by_text("Mandar para conferência").wait_for()
+        foto(p, "55-ponte-com-a-ia", "A outra IA não consegue enviar? A pessoa copia e cola aqui")
         meu_painel.mudar(cfg.banco, bruno, {"padrao": True})
         repetido, tel = {"nome": "Construtora Sol Ltda."}, "84 99999-0000"
         fica = caderno.registrar(cfg.banco, ana, "cliente", repetido)["id"]
@@ -915,6 +947,23 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    casos_demo = [x["id"] for x in caderno.buscar(demo_db, g["ana"], tipo="caso")["itens"]]
+    aberto = next(
+        c for c in casos_demo if not caderno.ler(demo_db, g["ana"], c)["campos"].get("sigiloso")
+    )
+    agente_demo(demo_db, g["ana"], aberto)
+    (site / "demo" / "agentes.html").write_text(
+        renderizar_agentes(
+            demo_db,
+            g["ana"],
+            cfg.escritorio,
+            "#",
+            estatico="../estatico",
+            demo=True,
+            voltar="equipe.html",
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "convite.html").write_text(
         web.renderizar_convite(
             g["bruno"],
@@ -1071,6 +1120,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/lista.html">Lista com filtros</a>
 <a href="demo/calendario.html">Agenda no calendário do celular</a>
 <a href="demo/equipe.html">Equipe e convites</a>
+<a href="demo/agentes.html">Agentes de IA de fora</a>
 <a href="demo/convite.html">Convite: ligar a IA</a></div>
 <h2>Telas</h2>
 <div class="grade">{cartoes}</div>
