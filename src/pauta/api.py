@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from pauta import caderno, conexao, markdown, novidades, pessoas, wiki
+from pauta import caderno, conexao, limites, markdown, novidades, pessoas, wiki
 from pauta.acesso import Ator
 
 
@@ -19,7 +19,9 @@ def ator_api(request: Request, authorization: Annotated[str | None, Header()] = 
     token = None
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
-    return pessoas.autenticar(_banco(request), token, "api")
+    ator = pessoas.autenticar(_banco(request), token, "api")
+    request.app.state.freio.exigir(ator.pessoa_id, limites.plano(_banco(request)))
+    return ator
 
 
 Banco = Annotated[Path, Depends(_banco)]

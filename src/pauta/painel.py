@@ -23,6 +23,7 @@ from pauta import (
     diario,
     fechamento,
     ias,
+    limites,
     noticias,
     pessoas,
     protocolos,
@@ -63,7 +64,12 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 
 
 def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
-    r = [*copia.alertas(con), *diario.alertas(con), *vigia.alertas(con)]
+    r = [
+        *limites.alertas(con, ator),
+        *copia.alertas(con),
+        *diario.alertas(con),
+        *vigia.alertas(con),
+    ]
     r += protocolos.alertas(con, ator)
     r += [*roteiros.alertas(con), *triagem.alertas(con, ator), *ias.alertas(con, ator, todas=True)]
     r += agentes.alertas(con, ator)

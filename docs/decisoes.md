@@ -525,3 +525,18 @@ engano sairia caro: `link_da_tela` e `link_para_cliente`, `importar` e `decidir`
 descartável, e confere se ela chegou à ferramenta certa. Fala o formato `chat/completions`, que atende os serviços pagos e o Ollama:
 troca-se o endereço e o modelo, sem biblioteca nova. Não roda no CI, porque custa e varia; o que roda no CI é o próprio ensaio, com uma
 IA de mentira. Repetir antes e depois de mexer na lista de ferramentas.
+
+**D-128 · O plano mora no banco do escritório.** Em variável de ambiente, cada contêiner (servidor, diário, cópia) teria a sua, e mudar pediria
+reinício. No banco, vale para todos na hora e já serve para vários escritórios num processo (issue 28). Guarda os números, e não só o
+nome: mudar o padrão depois não mexe no que foi combinado. A tabela não sai no pacote.
+
+**D-129 · Quem segura o tamanho do banco é o SQLite.** `max_page_count` na abertura de cada gravação pega qualquer caminho, até um que ainda não
+existe. As recusas gentis (R-245) vêm antes, nos pontos por onde entra texto grande.
+
+**D-130 · O freio conta na memória.** Um processo por escritório dispensa Redis e gravação por chamada. Reiniciar zera a conta, e tudo bem: é
+proteção, não cobrança. Por endereço, o `/mcp` fica de fora, porque as IAs de muita gente chegam pelos mesmos endereços do fornecedor.
+
+**D-131 · O que o ataque mostrou.** Medido num servidor descartável, antes e depois: 200 linhas acrescentadas a uma nota longa gastavam 41 MB de
+histórico; uma busca com 1.200 palavras levava a memória de 130 a 897 MB; uma nota de 10 MB entrava. Com os limites, a memória ficou
+em até 155 MB e o banco em 1,5 MB. O ensaio de importação saiu da memória para um arquivo temporário, um por vez, e o último uso da
+conexão passou a ser gravado de minuto em minuto, não a cada chamada.

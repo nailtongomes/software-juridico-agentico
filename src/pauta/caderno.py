@@ -18,6 +18,7 @@ from pauta import (
     db,
     fio,
     leads,
+    limites,
     organizacao,
     pedidos,
     pessoas,
@@ -700,6 +701,9 @@ def registrar_em(
     titulo_final = (titulo or "").strip() or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
+    campos_json = json.dumps(campos, ensure_ascii=False)
+    limites.exigir_tamanho(titulo_final, campos_json, corpo_md or "", servico)
+    limites.exigir_espaco(con, t.nome, len(campos_json) + len(corpo_md or ""))
     nota_id = novo_id(t.prefixo)
     caso_id = _caso_de(t, nota_id, alvos)
     momento = agora()
@@ -708,7 +712,7 @@ def registrar_em(
         "tipo": t.nome,
         "titulo": titulo_final,
         "corpo_md": corpo_md or "",
-        "campos_json": json.dumps(campos, ensure_ascii=False),
+        "campos_json": campos_json,
         "dono_id": ator.pessoa_id,
         "visibilidade": visibilidade,
         "caso_id": caso_id,
@@ -736,7 +740,7 @@ def registrar_em(
         ator,
         "registrou",
         nota_id,
-        depois={"titulo": titulo_final, "campos": campos, "corpo_md": nota["corpo_md"]},
+        depois={"titulo": titulo_final, "campos": campos},  # o texto está na nota (R-252)
     )
     if t.nome == "conhecimento" and visibilidade == "escritorio":
         da_conta = da_conta + _cita_cliente(con, ator, titulo_final, nota["corpo_md"])
@@ -948,6 +952,71 @@ def _data_mudou_depois_de_conferida(linha: sqlite3.Row, campos: dict[str, Any] |
     return atuais["situacao"] != "cadastrado"
 
 
+def _corpo_mudou(antes: str, depois: str) -> dict[str, Any]:
+    """O que o histórico guarda do texto: só o que não dá para tirar da própria nota (R-252)."""
+    inicio = antes.rstrip()
+    if inicio and depois.startswith(inicio):
+        return {"antes": {"letras": len(inicio)}, "depois": {"acrescentou": len(depois)}}
+    return {"antes": antes, "depois": {"letras": len(depois)}}
+
+
+NAO_MUDA = ("leu_arquivo", "baixou", "vinculou")
+DESFEZ = "desfez a última mudança"
+
+
+def desfazer(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
+    """Volta a nota a como estava antes do último `atualizar`. Chamado de novo, volta mais um."""
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, nota_id)
+        _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
+        eventos = con.execute(
+            "SELECT id, acao, antes_json, quando FROM evento WHERE nota_id = ? "
+            f"AND acao NOT IN ({', '.join('?' * len(NAO_MUDA))}) ORDER BY id DESC",
+            (nota_id, *NAO_MUDA),
+        )
+        ate = None
+        for x in eventos:
+            if ate is not None and x["id"] >= ate:
+                continue
+            if x["acao"] != DESFEZ:
+                break
+            ate = json.loads(x["antes_json"])["_ate"]
+        else:
+            x = None
+        if not x or x["acao"] != "atualizou":
+            raise Invalido(
+                "Não há o que desfazer: a última mudança desta nota não foi por `atualizar`.",
+                "Veja o que houve com `novidades` e `historico`.",
+                regra="R-253",
+            )
+        antes = json.loads(x["antes_json"])
+        titulo, corpo = antes.pop("titulo", None), antes.pop("corpo_md", None)
+        # a conferência não volta com a data: outra pessoa confere de novo (R-03)
+        antes.pop("situacao", None)
+        if da_agenda := set(antes) & set(catalogo.tipo(linha["tipo"]).protegidos):
+            raise Invalido(
+                f"Mudou também {' e '.join(sorted(da_agenda))}, que não volta por aqui.",
+                "Use `mover_compromisso` com o valor de antes.",
+                regra="R-96",
+            )
+        if isinstance(corpo, dict):
+            corpo = linha["corpo_md"][: corpo["letras"]]
+        _entregue_nao_muda(linha, antes, corpo)
+        reabrir = _data_mudou_depois_de_conferida(linha, antes)
+        r = aplicar_mudanca(
+            con,
+            ator,
+            linha,
+            {**antes, "situacao": "cadastrado"} if reabrir else antes,
+            titulo,
+            corpo,
+            liberar=("situacao",) if reabrir else (),
+            acao=DESFEZ,
+            marca={"_ate": x["id"]},
+        )
+    return {**r, "mensagem": f"{r['titulo']}: voltou a como estava antes da última mudança."}
+
+
 def conferir_versao(linha: sqlite3.Row, versao: int | None) -> None:
     if versao is not None and linha["versao"] != versao:
         raise Conflito(
@@ -969,6 +1038,7 @@ def aplicar_mudanca(
     acao: str = "atualizou",
     avisar: bool = True,
     conferir_papel: bool = True,
+    marca: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Grava uma mudança numa nota já lida e visível.
 
@@ -1023,9 +1093,17 @@ def aplicar_mudanca(
     if titulo_novo != linha["titulo"]:
         mudou["titulo"] = {"antes": linha["titulo"], "depois": titulo_novo}
     if corpo_novo != linha["corpo_md"]:
-        mudou["corpo_md"] = {"antes": linha["corpo_md"], "depois": corpo_novo}
+        mudou["corpo_md"] = _corpo_mudou(linha["corpo_md"], corpo_novo)
     if not mudou:
         return {**_resumo(linha), "mudou": [], "mensagem": "Nada mudou."}
+    campos_json = json.dumps(novos, ensure_ascii=False)
+    cresceu = len(titulo_novo + campos_json + corpo_novo) - len(
+        linha["titulo"] + linha["campos_json"] + linha["corpo_md"]
+    )
+    if cresceu > 0:  # encurtar sempre pode
+        limites.exigir_tamanho(titulo_novo, campos_json, corpo_novo, servico=bool(liberar))
+        if cresceu > limites.CURTO:
+            limites.exigir_espaco(con)
 
     nova_versao = linha["versao"] + 1
     con.execute(
@@ -1034,7 +1112,7 @@ def aplicar_mudanca(
         (
             titulo_novo,
             corpo_novo,
-            json.dumps(novos, ensure_ascii=False),
+            campos_json,
             caso_id,
             1 if (t.nome == "caso" and novos.get("sigiloso")) else 0,
             nova_versao,
@@ -1055,7 +1133,7 @@ def aplicar_mudanca(
         ator,
         acao,
         nota_id,
-        antes={k: v["antes"] for k, v in mudou.items()},
+        antes={k: v["antes"] for k, v in mudou.items()} | (marca or {}),
         depois={k: v["depois"] for k, v in mudou.items()},
     )
     resumo = {
@@ -1245,8 +1323,9 @@ def _proveniencia(
 
 
 def consulta_fts(texto: str) -> str:
-    palavras = re.findall(r"\w+", texto, flags=re.UNICODE)
-    return " ".join(f'"{p}"*' for p in palavras)
+    # além disso não é busca, é um texto colado: custa memória e não acha nada
+    palavras = re.findall(r"\w+", texto[:2_000], flags=re.UNICODE)[:16]
+    return " ".join(f'"{p[:60]}"*' for p in palavras)
 
 
 def buscar(

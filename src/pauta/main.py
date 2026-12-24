@@ -5,10 +5,11 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from pauta import __version__, db, vitrine, wiki
+from pauta import __version__, db, limites, vitrine, wiki
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
+from pauta.guarita import Guarita
 from pauta.porta_agente import rotas_do_agente
 from pauta.portas import rotas_da_porta
 from pauta.servidor_mcp import INSTRUCOES, criar_mcp
@@ -44,7 +45,8 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
     db.migrar(banco)
-    mcp_app = criar_mcp(banco, cfg).http_app(path="/mcp", stateless_http=True)
+    freio = limites.Freio()
+    mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
 
     app = FastAPI(
         title="Pauta",
@@ -52,7 +54,7 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         description="Caderno compartilhado do escritório, operado pela IA de cada pessoa.",
         lifespan=mcp_app.lifespan,
     )
-    app.state.banco = banco
+    app.state.banco, app.state.freio = banco, freio
 
     @app.exception_handler(ErroPauta)
     async def _erro(_: Request, erro: ErroPauta) -> JSONResponse:
@@ -76,7 +78,10 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
     app.include_router(rotas_do_agente(cfg))
     app.include_router(rotas_web(cfg))
     if cfg.demo:
-        vitrine.montar(app, cfg)
+        app.include_router(vitrine.rotas(cfg))
+        app.add_middleware(Guarita, corpo=vitrine.CORPO, arquivo=vitrine.SEM_ARQUIVO)
+    else:
+        app.add_middleware(Guarita)
     montar_estatico(app)
     app.mount("/", mcp_app)
     return app

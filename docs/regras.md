@@ -984,3 +984,35 @@ achou: a resposta manda procurar antes de cadastrar, para não nascer um caso em
 **R-243 · A recusa já diz qual seria.** Veio um nome no lugar do id, ou uma busca que não acha nada com todas as palavras: a resposta
 traz as notas mais próximas, só as que a pessoa pode ver, com o id de cada uma. É sugestão, nunca escolha: nada se grava pelo mais
 parecido, e na dúvida a IA pergunta.
+
+## Limites de uso
+
+**R-244 · Cada escritório tem um plano.** `proprio` (sem cota), `teste` ou `assinatura`, com espaço, pessoas e chamadas. Fica no banco do
+escritório e só muda com `pauta plano`, no servidor. Não viaja com os dados: quem leva embora fica sem cota.
+
+**R-245 · Espaço que acaba não prende o prazo.** Com 80% da cota, avisa. Com 100%, recusa texto novo, importação e script; publicação,
+prazo, agenda, tarefa e pedido ainda entram. Perto de 125%, nada mais é gravado, e todos são avisados antes de a primeira gravação falhar. Ler, levar os dados e aumentar o plano funcionam
+sempre. Nada é apagado para abrir espaço.
+
+**R-246 · Nota tem tamanho.** Título até 500 letras, campos até 60 mil, texto até 100 mil; o que um serviço grava (teor, peça) pode ir a
+cinco vezes isso. O que passa é recusado inteiro, nunca cortado. Encurtar uma nota antiga sempre pode.
+
+**R-247 · O plano limita as pessoas da equipe.** Quem saiu e as IAs não contam.
+
+**R-248 · Chamada da IA tem ritmo.** Por pessoa, por minuto; do escritório inteiro, por dia. A IA de um não para a do colega, e as telas não
+entram na conta: com a IA parada, o prazo se resolve pela tela.
+
+**R-249 · IA que muda muita coisa para e pergunta.** Depois de 40 mudanças da mesma pessoa em 10 minutos, `atualizar` e `encerrar` param.
+Mudança em massa é pelo `arrumar`, que mostra antes e se desfaz de uma vez.
+
+**R-250 · O que chega tem tamanho e ritmo antes de ser lido.** Texto até 4 MB; planilha e caderno do diário, até 25. Entrar (código,
+convite, aplicativo) até 60 pedidos por minuto de cada endereço.
+
+**R-251 · Chave vencida sai.** Depois da cópia do dia, saem links, códigos e conexões vencidos há mais de 90 dias, e a contagem de uso de
+mais de 400. Nota e histórico, nunca.
+
+**R-252 · O histórico guarda o que mudou, não a nota de novo.** Texto acrescentado se tira da própria nota; texto trocado fica guardado como
+era antes.
+
+**R-253 · Mudança se desfaz.** `decidir` com o id da nota e `desfazer` volta o último `atualizar`; de novo, volta mais um. Para onde houve
+outro ato (conferência, entrega, encerramento). A conferência do prazo não volta junto: outra pessoa confere de novo (R-03).

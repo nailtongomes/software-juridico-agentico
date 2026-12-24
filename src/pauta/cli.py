@@ -19,6 +19,8 @@ pauta servir [--tudo]               # --tudo: servidor, diário e cópia num pro
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
 pauta conferir                      # o que falta para o escritório começar
 pauta uso [--dias 30]               # em quais ferramentas as IAs erram
+pauta plano [teste|assinatura|proprio] [--banco-mb 300]   # vê ou muda os limites do escritório
+pauta plano --todos dados/escritorios                # todos os hospedados aqui, com o uso
 pauta avisar                        # testa o aviso de falhas (PAUTA_AVISO_URL)
 """
 
@@ -32,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import dotenv_values
 
-from pauta import convites, db, escritorio, levar, pessoas, uso
+from pauta import convites, db, escritorio, levar, limites, pessoas, uso
 from pauta.acesso import PAPEIS
 from pauta.config import config
 from pauta.erros import ErroPauta, Invalido
@@ -150,10 +152,31 @@ def _novo(args: argparse.Namespace) -> int:
         oab=escritorio.ler_oab(args.oab),
         endereco=args.endereco,
         pacote=args.de,
+        plano=args.plano,
     )
     print(f"{r['escritorio']} está pronto em {r['pasta']}.\n")
+    if args.plano == "proprio":
+        print("Sem limite de espaço nem de uso. É hóspede no seu servidor? Limite com:\n")
+        print(f"  {levar.comando(r['pasta'])} plano teste\n")
     print(f"Para ligar:\n\n  {levar.comando(r['pasta'])} servir --tudo\n")
     print(f"Convite de {r['socio']} (vale 7 dias, abra depois de ligar):\n\n  {r['convite']}\n")
+    return 0
+
+
+def _plano(banco: Path, args: argparse.Namespace) -> int:
+    if args.todos:
+        achados = {x.parent.parent.name: x for x in sorted(args.todos.glob("*/dados/pauta.db"))}
+        if not achados:
+            raise Invalido(f"Não há escritórios em {args.todos}.")
+        print(limites.como_texto(achados))
+        return 0
+    ajustes = {k: getattr(args, k) for k in limites.Plano._fields[1:]}
+    if any(v is not None for v in ajustes.values()) and not args.nome:
+        raise Invalido("Diga também o plano.", "Ex.: pauta plano teste --banco-mb 300")
+    db.migrar(banco)
+    if args.nome:
+        limites.definir(banco, args.nome, **ajustes)
+    print(limites.como_texto({config().escritorio: banco}))
     return 0
 
 
@@ -183,7 +206,13 @@ def _servir(args: argparse.Namespace) -> None:
             rotinas.ligar(cfg)
         rotinas.ligar_vigia(cfg)
         rotinas.ligar_correio(cfg)
-    uvicorn.run("pauta.main:app", factory=True, host=args.host, port=args.porta)
+    uvicorn.run(
+        "pauta.main:app",
+        factory=True,
+        host=args.host,
+        port=args.porta,
+        limit_concurrency=200,  # além disso, responde 503 na hora em vez de travar todos
+    )
 
 
 def _conferir(banco: Path) -> int:
@@ -243,6 +272,14 @@ def main(argv: list[str] | None = None) -> int:
     novo.add_argument("--endereco", default="http://localhost:8000", help="https://…")
     novo.add_argument("--de", type=Path, help="pacote.zip: começa com os dados dele")
     novo.add_argument("--em", type=Path, help="onde criar (padrão: escritorios, ao lado do banco)")
+    novo.add_argument("--plano", default="proprio", choices=limites.PLANOS)
+    plano = sub.add_parser("plano", help="limites deste escritório, ou de todos os daqui")
+    plano.add_argument("nome", nargs="?", choices=limites.PLANOS)
+    plano.add_argument("--banco-mb", type=int, help="0: sem limite; vale para os demais")
+    plano.add_argument("--pessoas", type=int)
+    plano.add_argument("--por-minuto", type=int, help="chamadas da IA de cada pessoa")
+    plano.add_argument("--por-dia", type=int, help="chamadas de todas as IAs do escritório")
+    plano.add_argument("--todos", type=Path, metavar="PASTA", help="a pasta dos escritórios")
     sub.add_parser("ensaiar", help="testa a volta da cópia, sem tocar no banco em uso")
     exportar = sub.add_parser("exportar", help="tudo num .zip: planilhas, JSON e o banco")
     exportar.add_argument("--para", type=Path, required=True)
@@ -293,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     if args.comando == "conferir":
         return _conferir(banco)
+    if args.comando == "plano":
+        try:
+            return _plano(banco, args)
+        except ErroPauta as erro:
+            print(erro.como_texto(), file=sys.stderr)
+            return 1
     if args.comando == "avisar":
         try:
             return _avisar()

@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import db
+from pauta import db, limites
 from pauta.erros import Invalido
 from pauta.relogio import agora, dizer_dia, hoje, local
 
@@ -126,7 +126,7 @@ def _mes(d: date) -> tuple[int, int]:
 
 
 def _registrar(banco: Path, arquivo: str | None, tamanho: int | None, erro: str | None) -> None:
-    with db.transacao(banco) as con:
+    with db.transacao(banco, sem_teto=True) as con:
         con.execute(
             "INSERT INTO copia (quando, arquivo, tamanho, erro, fora_em) VALUES (?, ?, ?, ?, "
             "(SELECT max(fora_em) FROM copia))",
@@ -181,6 +181,8 @@ class Robo:
             self.apos = momento + timedelta(hours=1)
             r = fazer(self.banco, self.destino)
             self.dizer(f"cópia: {r.get('erro') or r['arquivo']}")
+            if "erro" not in r:  # só depois de haver cópia do que vai sair
+                limites.faxina(self.banco)
         except Exception as erro:  # o robô não pode morrer: o alerta de cópia atrasada aparece
             self.apos = momento + timedelta(hours=1)
             self.dizer(f"cópia: {erro}")

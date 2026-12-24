@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from pauta import avisos, conexao, contagem, copia, db, diario, fechamento, pessoas
+from pauta import avisos, conexao, contagem, copia, db, diario, fechamento, limites, pessoas
 from pauta.acesso import Ator
 from pauta.erros import Invalido
 from pauta.relogio import agora, hoje, local
@@ -30,6 +30,7 @@ FRASES = {
     "copia": "A cópia de segurança não foi feita. Avise quem cuida do servidor.",
     "copia_fora": "As cópias de segurança estão só no servidor. Avise quem cuida dele.",
     "protocolo": "Há um protocolo eletrônico sem confirmação. Abra o Pauta e confira no tribunal.",
+    "espaco": "O espaço do plano está no fim. Avise quem cuida do servidor (pauta plano).",
 }
 RESOLVIDO = {
     "prazo": "Nenhum prazo de hoje está sem comprovante.",
@@ -37,6 +38,7 @@ RESOLVIDO = {
     "copia": "A cópia de segurança voltou a ser feita.",
     "copia_fora": "As cópias de segurança voltaram a sair do servidor.",
     "protocolo": "Nenhum protocolo eletrônico sem confirmação.",
+    "espaco": "Voltou a haver espaço no plano.",
 }
 
 
@@ -85,6 +87,7 @@ def problemas(con: sqlite3.Connection, momento: datetime) -> list[str]:
         "copia": copia.alertas(con),
         "copia_fora": copia.alerta_fora(con),
         "protocolo": protocolo,
+        "espaco": limites.no_limite(con),
     }
     return [chave for chave in FRASES if ha[chave]]
 

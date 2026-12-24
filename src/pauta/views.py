@@ -138,7 +138,7 @@ def gerar(
         raise SemPermissao("O painel é de pessoa.", "O seu trabalho está em `onde_estamos`.")
     token = secrets.token_urlsafe(24)
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
-    with db.transacao(banco) as con:
+    with db.transacao(banco, sem_teto=True) as con:
         con.execute(
             "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
             "expira_em, max_usos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -233,7 +233,7 @@ def cancelar(banco: Path, ator: Ator) -> dict[str, Any]:
 
 def anotar_abertura(banco: Path, token: str) -> None:
     """Para a semana dizer quantas pessoas abriram o painel; só a contagem aparece (R-226)."""
-    with db.transacao(banco) as con:
+    with db.transacao(banco, sem_teto=True) as con:
         con.execute("UPDATE link SET aberto_em = ? WHERE hash = ?", (agora(), _hash(token)))
 
 

@@ -7,4 +7,6 @@
 - Toda leitura de notas passa por `acesso.clausula_visivel` (R-40, R-41). Não escreva SQL de
   leitura de `nota` sem ela.
 - Tipos ficam em `src/pauta/tipos/*.json`. Campo de estado que exige regra vai em `x-protegidos`.
+- `docs/roadmap.md` diz onde estamos e o que falta. Atualize em todo PR: o que ficou pronto, a ordem do que
+  falta e o que nunca foi verificado.
 - Antes de commitar: `uv run ruff format src tests`, `uv run ruff check src tests`, `uv run pytest -q`.

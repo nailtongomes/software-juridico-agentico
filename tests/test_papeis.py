@@ -132,15 +132,18 @@ def test_banco_de_versao_antiga_diz_onde_ficou_o_arquivo(tmp_path, monkeypatch):
     todas = db._migracoes()
     monkeypatch.setattr(db, "_migracoes", lambda: [m for m in todas if m[0] < 15])
     db.migrar(banco)
-    p = pessoas.criar_pessoa(banco, "Ana", "socio")
     velho = {"arquivo": "rg.pdf", "situacao": "recebido", "mensagem": "Meu RG"}
     velho |= {"guardado_em": "cli_1/abc-rg.pdf", "sha256": "f" * 64, "tamanho": 9}
     with sqlite3.connect(banco) as con:
         con.execute(
+            "INSERT INTO pessoa (id, nome, papel, criada_em) "
+            "VALUES ('pes_1', 'Ana', 'socio', '2026-01-01')"
+        )
+        con.execute(
             "INSERT INTO nota (id, tipo, titulo, campos_json, dono_id, origem, criada_em, "
             "atualizada_em) "
             "VALUES ('doc_1', 'documento', 'rg.pdf', ?, ?, 'x', '2026-01-01', '2026-01-01')",
-            (json.dumps(velho), p["id"]),
+            (json.dumps(velho), "pes_1"),
         )
     monkeypatch.undo()
     db.migrar(banco)

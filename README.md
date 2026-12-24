@@ -14,6 +14,8 @@ E ele não pede para mudar de lugar: **os arquivos continuam no Drive ou OneDriv
 link, de quem é e em que pé está. O que não pode, o servidor
 recusa e explica.
 
+- **Onde estamos e o que falta: [docs/roadmap.md](docs/roadmap.md)**
+- Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)
 - Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
 - Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)
 - Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
@@ -26,7 +28,9 @@ recusa e explica.
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 
-## Estado: semana 9 do núcleo, pronto para o piloto
+## O que já faz
+
+A ordem do que falta está no [roadmap](docs/roadmap.md).
 
 | Pronto | Ainda não |
 |---|---|

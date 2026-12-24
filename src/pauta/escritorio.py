@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, contratos, convites, db, glossario, ias, pessoas
+from pauta import caderno, contratos, convites, db, glossario, ias, limites, pessoas
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from pauta.erros import Invalido
 from pauta.ids import novo_id
@@ -263,6 +263,7 @@ def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
         raise Invalido(f"O e-mail {x['email']} já é de outra pessoa.")
     dados = {k: x[k] for k in ("nome", "papel", "email", "oab", "ve_tudo")}
     if x["situacao"] == "nova":
+        limites.exigir_vaga(con)
         x["id"] = novo_id("pes")
         con.execute(
             "INSERT INTO pessoa (id, nome, email, oab, papel, ve_tudo, criada_em) "

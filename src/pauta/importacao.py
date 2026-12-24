@@ -25,6 +25,7 @@ from pauta import (
     contagem,
     db,
     leads,
+    limites,
     pessoas,
     planilha,
 )
@@ -924,7 +925,7 @@ def _faltam(imp: sqlite3.Row) -> list[str]:
 
 
 def _conferir(banco: Path, ator: Ator, importacao_id: str) -> None:
-    with db.copia_em_memoria(banco) as copia:
+    with db.copia_descartavel(banco) as copia:
         imp = _ler(copia, importacao_id, "espera")
         faltam = _faltam(imp)
         resultado = (
@@ -1038,6 +1039,7 @@ def _por_na_espera(
     chave = normalizar(rotulo)
     importacao_id = novo_id("imp")
     with db.transacao(banco) as con:
+        limites.exigir_espaco(con)
         antes = con.execute(
             "SELECT mapa, ajustes, assunto FROM importacao WHERE sistema = ? "
             "AND situacao IN ('espera', 'gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",

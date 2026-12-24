@@ -1,0 +1,71 @@
+# Roadmap: onde estamos e o que falta
+
+Atualizado em 24/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+
+**Em uma frase:** o Pauta está completo para um escritório-piloto em servidor próprio. Falta usá-lo com gente e IA de verdade, e
+preparar a hospedagem de vários escritórios no mesmo servidor.
+
+## O que está pronto
+
+| Assunto | O que já faz | PR |
+|---|---|---|
+| Caderno e acesso | casos, clientes, processos, busca, histórico; cada um vê o que é seu | 1, 18 |
+| Entre colegas | pedidos do começo ao fim, passagem de caso, agenda de cada um, ausências | 1, 3, 36 |
+| Publicações | leitura do DJEN pelo computador do escritório, triagem, opções de prazo, repetidas juntas | 4, 6, 12, 35 |
+| Trabalho | tarefa, minuta no Drive, conferência por outra pessoa, comprovante que encerra | 3, 8 |
+| Cliente | notícias aprovadas pelo advogado, página do cliente, documentos por e-mail | 14, 38 |
+| Contratos de honorários e modelos | organizados aqui, guardados no Drive | 15 |
+| Começar | guia passo a passo, carteira tirada do diário, planilha, convites, demonstração | 5, 17, 38 |
+| Rotina | fechar o dia, painel por papel, avisos por e-mail, alarme das 17h | 16, 20, 36, 40 |
+| IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
+| Servidor | instalação em VPS, contêiner e Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
+| Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | este |
+
+## O que falta, na ordem
+
+| # | O quê | Por quê | Depende de |
+|---|---|---|---|
+| 1 | Convites pela conversa: o Pauta manda a cada um por e-mail, e a IA não vê o link | atrito nº 4 da [issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37) | SMTP configurado; sem ele, continua a tela |
+| 2 | Rodada prática dos 7 passos com uma IA comercial | nenhuma foi testada até hoje | uma chave ou assinatura, e um servidor no ar |
+| 3 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | itens 1 e 2 |
+| 4 | Vários escritórios num processo só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória | decidir subdomínio ou prefixo |
+| 5 | Criar a própria conta (OAB ou e-mail), já no plano de teste | passos 1 a 3 da issue 37 | item 4 |
+| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 3 e 5 |
+| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 3 |
+
+Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
+e mais tribunais na leitura de cadernos.
+
+## Antes de hospedar o escritório de outra pessoa
+
+- [ ] Termo de uso e contrato de tratamento de dados. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
+- [ ] Dizer com clareza que quem cuida do servidor consegue abrir o banco. Para sigilo mais forte, o escritório hospeda o próprio.
+- [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
+- [ ] `pauta --pasta … plano teste` em cada escritório, e `pauta plano --todos …` olhado toda semana.
+- [ ] Aviso de falha ligado (`PAUTA_AVISO_URL`).
+
+## O que nunca foi verificado de verdade
+
+Passa nos testes, mas ninguém viu funcionar fora daqui:
+
+- uma IA comercial fazendo o dia a dia de um escritório (só um modelo pequeno e local foi medido);
+- uma IA de fora seguindo o endereço de agente;
+- o DJEN lido por semanas a fio no computador de um escritório;
+- e-mail por um provedor real; aviso no WhatsApp do celular; pasta real do Drive;
+- instalação num VPS alugado com domínio próprio (no GitHub, a instalação roda inteira a cada mudança);
+- o Alfred ligado na porta de protocolo.
+
+## Decisões que são suas
+
+| Pergunta | O que muda |
+|---|---|
+| Que IA comercial testar primeiro? | o item 2 |
+| Quem são os escritórios do piloto? | o item 3, e se hospedam ou são hóspedes |
+| Subdomínio (`silva.pauta…`) ou prefixo (`pauta…/silva`)? | o desenho do item 4 |
+| Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
+| Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
+
+## O que não vamos fazer
+
+GED e guarda de arquivos (ficam no Drive), IA embutida, e-mail e agenda próprios. O que a IA da pessoa já acessa por fora, o Pauta só
+sugere ligar.
