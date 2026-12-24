@@ -90,10 +90,10 @@ atenção  Ana Silva ainda não conectou uma IA
 
 Sem domínio ainda? Deixe em branco: ele usa um endereço provisório (`sslip.io`), só para testar.
 
-**Atualizar** (faz uma cópia antes; se a cópia falhar, não atualiza):
+**Atualizar** para a [versão publicada](versoes.md) mais nova (faz uma cópia antes; se a cópia falhar, não atualiza):
 
 ```bash
-cd /opt/pauta && git pull && sudo bash instalar/servidor.sh
+bash /opt/pauta/instalar/atualizar.sh
 ```
 
 **Trocar o endereço**: mude `PAUTA_DOMINIO` e `PAUTA_URL_PUBLICA` no `.env` e rode o instalador de novo. Cada

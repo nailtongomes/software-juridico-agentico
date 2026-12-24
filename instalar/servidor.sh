@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala o Pauta num servidor (VPS) com Ubuntu ou Debian: Docker, HTTPS, diário e cópia de segurança.
-# Rodar de novo atualiza: faz uma cópia de segurança antes e não mexe nas configurações.
+# Rodar de novo monta o que está na pasta (versão nova: instalar/atualizar.sh): faz uma cópia de segurança antes e não mexe nas configurações.
 #
 #   sudo bash instalar/servidor.sh
 #   sudo bash instalar/servidor.sh --dominio pauta.silva.adv.br --escritorio "Silva Advogados" --socio "Ana Silva"
@@ -161,7 +161,7 @@ $FIM Guarde estes comandos (rode dentro de $PASTA):
   docker compose exec pauta pauta convite --pessoa "Nome"     convite novo
   docker compose logs --tail 50                               o que aconteceu
   docker compose exec pauta pauta ensaiar                     testa a volta da cópia
-  bash instalar/servidor.sh                                   atualizar
+  bash instalar/atualizar.sh                                  atualizar
 
 Até o primeiro dia de uso: docs/entrada-no-ar.md
 FIM

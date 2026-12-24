@@ -15,6 +15,7 @@ from pauta import (
     convites,
     db,
     escritorio,
+    markdown,
     precedentes,
     regras,
     trabalho,
@@ -397,3 +398,26 @@ async def test_ferramentas_novas_respeitam_o_papel(esc: Escritorio):
             assert "regras" not in {f.name for f in await bruno.list_tools()}
             with pytest.raises(ToolError, match="controladoria"):
                 await bruno.call_tool("regras", {})
+
+
+def test_desfavoravel_depende_do_lado_e_a_pessoa_fica_sabendo(esc: Escritorio):
+    """Para quem defende o réu, ruim é a procedente: a regra pega toda sentença."""
+    esc.caso_completo()
+    ensaio = regra(esc, quando="Sentença desfavorável", confirmar=False)
+    dito = markdown.ensaio_da_regra(ensaio)
+    assert ensaio["quando"] == "Sentença" and "de que lado o cliente está" in dito
+    regra(esc, quando="sentença desfavorável")
+    publicar(esc, SENTENCA)
+    tarefa = caderno.ler(esc.banco, esc.robo, tarefas(esc)[0]["id"])
+    assert tarefa["titulo"].startswith("Sentença desfavorável")
+    assert "Primeiro diga se é desfavorável ao nosso cliente" in tarefa["corpo_md"]
+    assert INSTRUCOES in tarefa["corpo_md"]
+    assert "de que lado" not in markdown.ensaio_da_regra(regra(esc, confirmar=False))
+    with pytest.raises(Invalido, match="Falta o `quando`"):
+        regra(esc, quando="desfavorável")
+
+
+def test_quem_faz_e_confere_ouve_o_que_fazer(esc: Escritorio):
+    with pytest.raises(Invalido) as erro:
+        regra(esc, "Caio", quem_confere="Caio")
+    assert "Deixe `quem_confere` vazio" in erro.value.como_texto()

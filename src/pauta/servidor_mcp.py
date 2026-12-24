@@ -70,11 +70,12 @@ O caminho:
 1. Comece com `onde_estamos`, a caixa de entrada da pessoa. Veio um "Passo de agora": conduza só \
 ele.
 2. Antes de tratar de um assunto, leia a página dele: `tipos` com o nome. Ela traz as ferramentas \
-na ordem, o que perguntar e as regras da casa. Assuntos: {", ".join(wiki.ASSUNTOS)}.
+na ordem, o que perguntar e as regras da casa. Uma página basta: leia e \
+aja. Assuntos: {wiki.INDICE}.
 3. `buscar` antes de `registrar`. `tipos` com o nome de um tipo mostra os campos. Pessoa, cliente, \
 caso e processo: vale o nome ou o número. O que a casa anota e não tem campo vai em `outros`.
-4. O que você deduziu ou propôs, mostre antes e espere o ok. Para `atualizar`, leia com `ler` e \
-passe a `versao`.
+4. O que a pessoa mandou, faça. O que você deduziu ou propôs, mostre antes e espere o ok. Para \
+`atualizar`, leia com `ler` e passe a `versao`.
 5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Não há caminho: \
 diga à pessoa e ofereça um `chamado`.
 6. Quem lê é advogado, não técnico: responda curto, em português simples, sem ids nem nomes de \
@@ -333,7 +334,13 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def registrar(
-        tipo: str,
+        tipo: Annotated[
+            str,
+            Field(
+                description="pedido (a um colega), ausencia (férias), tarefa, compromisso, "
+                "cliente, conhecimento (tese, modelo)…"
+            ),
+        ],
         campos: Annotated[dict[str, Any] | None, Field(description="veja `tipos`")] = None,
         titulo: str | None = None,
         corpo_md: str = "",
