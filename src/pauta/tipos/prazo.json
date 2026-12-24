@@ -103,7 +103,7 @@
   "x-protegidos": {
     "situacao": {
       "inicial": "cadastrado",
-      "ferramenta": "conferir / entregar / encerrar_prazo",
+      "ferramenta": "conferir / entregar / encerrar",
       "regra": "R-01, R-03, R-05"
     },
     "responsavel": {
@@ -114,7 +114,7 @@
     "justificativa": {
       "inicial": null,
       "so_servico": true,
-      "ferramenta": "encerrar_prazo",
+      "ferramenta": "encerrar",
       "regra": "R-05"
     },
     "travou_em": {

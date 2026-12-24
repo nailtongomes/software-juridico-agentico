@@ -40,7 +40,7 @@ AVISAR_DIAS = 7
 # Chave de acesso não viaja. A ordem respeita as ligações entre as tabelas.
 CHAVES = ("codigo_acesso", "autorizacao", "renovacao", "app_ia", "token", "link")
 # A situação do servidor antigo: levada junto, diria que no novo já há cópia de segurança.
-DO_SERVIDOR = ("copia", "rotina", "aviso_fora")
+DO_SERVIDOR = ("copia", "rotina", "aviso_fora", "uso_mcp")
 # o que já sai de outro jeito, ou só serve ao programa
 FORA_DO_JSON = (*CHAVES, "nota", "pessoa", "extensao", "canal")
 _um_por_vez = threading.Lock()

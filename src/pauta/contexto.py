@@ -447,7 +447,15 @@ def linha_do_tempo(
     """O que aconteceu numa nota, num caso ou (sem id) no escritório, mais recente primeiro."""
     limite = max(1, min(limite, 200))
     with db.leitura(banco) as con:
-        titulo = nota_visivel(con, ator, nota_id)["titulo"] if nota_id else "o escritório"
+        titulo = "o escritório"
+        if nota_id:
+            alvo = achar(con, ator, nota_id, ("caso", "cliente", "processo"), parecido=True)
+            nota_id, titulo = alvo["id"], alvo["titulo"]
         quem = pessoas.resolver(con, pessoa) if pessoa else None
-        itens = _eventos(con, ator, nota_id, limite, desde, quem)
-    return {"id": nota_id, "titulo": titulo, "eventos": itens}
+        itens = _eventos(con, ator, nota_id, limite + 1, desde, quem)
+    return {
+        "id": nota_id,
+        "titulo": titulo,
+        "eventos": itens[:limite],
+        "tem_mais": len(itens) > limite,
+    }

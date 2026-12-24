@@ -105,7 +105,7 @@ def registrar(banco: Banco, quem: Quem, nova: NovaNota) -> dict[str, Any]:
 
 @rotas.patch("/notas/{nota_id}")
 def atualizar(banco: Banco, quem: Quem, nota_id: str, alt: Alteracao) -> dict[str, Any]:
-    return caderno.atualizar(banco, quem, nota_id, **alt.model_dump())
+    return conexao.atualizar(banco, quem, nota_id, **alt.model_dump())
 
 
 @rotas.post("/vinculos", status_code=201)

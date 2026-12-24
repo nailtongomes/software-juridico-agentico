@@ -30,20 +30,16 @@ FERRAMENTAS = {
     "pegar_trabalho",
     "entregar",
     "conferir",
-    "encerrar_prazo",
+    "encerrar",
+    "mover_compromisso",
     "novidades",
-    "responder_pedido",
     "passar",
     "onde_estamos",
     "contexto_do_caso",
-    "linha_do_tempo",
     "agenda",
-    "mover_compromisso",
     "link_da_tela",
     "link_para_cliente",
     "avisos",
-    "processos_do_diario",
-    "vigiar_termo",
     "regras_de_triagem",
     "decidir",
     "tipos",
@@ -52,7 +48,6 @@ FERRAMENTAS = {
     "ler",
     "registrar",
     "atualizar",
-    "vincular",
     "painel",
     "protocolar",
     "arrumar",
@@ -219,7 +214,9 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
             await ana.call_tool("contexto_do_caso", {"id": caso["id"], "para": "cliente"})
         )
         assert "Revisional FIES" in resumo and "linguagem simples" in resumo
-        assert "Linha do tempo" in texto(await ana.call_tool("linha_do_tempo", {"id": caso["id"]}))
+        assert "Linha do tempo" in texto(
+            await ana.call_tool("novidades", {"historico": caso["id"]})
+        )
         assert "Agenda" in texto(await ana.call_tool("agenda", {"pessoa": "escritorio"}))
 
 

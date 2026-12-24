@@ -151,9 +151,9 @@ As regras completas estão em [`regras.md`](regras.md). O núcleo garante, com o
 | Grupo | Ferramentas |
 |---|---|
 | Começo | `onde_estamos` (quem sou, minha caixa, o que mudou) |
-| Conhecimento | `buscar`, `ler`, `contexto_do_caso`, `registrar`, `atualizar`, `vincular`, `linha_do_tempo` |
-| Conexão | `marcar_visto`, `responder_pedido`, `passar`, `quem_sabe` (a caixa vem no `onde_estamos`; pedido e ausência entram por `registrar`) |
-| Trabalho | `pegar_trabalho`, `entregar`, `conferir`, `encerrar_prazo`, `agenda`, `triar`, `contar_prazo`, `montar_escritorio`, e as famílias de `importar`, `diario`, `roteiros` e `arrumar` (D-100) |
+| Conhecimento | `buscar`, `ler`, `contexto_do_caso`, `registrar`, `atualizar` (também liga duas notas) |
+| Conexão | `novidades` (com o histórico), `passar`, `equipe` (a caixa vem no `onde_estamos`; pedido e ausência entram por `registrar`) |
+| Trabalho | `pegar_trabalho`, `entregar`, `conferir`, `encerrar`, `agenda`, `mover_compromisso`, `triar`, `contar_prazo`, `montar_escritorio`, e as famílias de `importar`, `diario`, `roteiros` e `arrumar` (D-105, D-126) |
 | Visão e aviso | `painel`, `link_da_tela`, `link_para_cliente`, `avisos` |
 | Extensão | `protocolar` (só com um executor ligado) |
 | Evolução | `propor_extensao`, `ensaiar`, `ativar_para_mim`, `promover`, `reverter` ([extensibilidade](extensibilidade.md)) |
@@ -188,7 +188,7 @@ mais fácil de ver do que de conversar, a IA gera views editáveis com link assi
 
 | Semana | Entrega | Pronto quando |
 |---|---|---|
-| 1 | Notas, tipos (JSON Schema), vínculos, eventos, pessoas e papéis, tokens; MCP `buscar/ler/registrar/atualizar/vincular`; estados protegidos (R-92) | a IA cadastra cliente, caso e processo, a IA do sócio enxerga e o `atualizar` recusa mudar estado protegido |
+| 1 | Notas, tipos (JSON Schema), vínculos, eventos, pessoas e papéis, tokens; MCP `buscar/ler/registrar/atualizar`; estados protegidos (R-92) | a IA cadastra cliente, caso e processo, a IA do sócio enxerga e o `atualizar` recusa mudar estado protegido |
 | 2 | `contexto` (com teto de tamanho), linha do tempo, proveniência, busca FTS5, backlinks, tipo `conhecimento`, sigilo nos derivados (R-95) | "me contextualiza no caso X" responde certo em uma chamada, com menos de ~2 mil palavras |
 | 3 | Conexão: caixa de entrada, pedidos, menções, passagem de bastão com nota, ausência e cobertura | um advogado passa um caso para outro, e o outro começa a trabalhar só com o contexto da passagem |
 | 4 | Prazos (ciclo, dupla conferência, memória de cálculo), agenda com dono, `.ics`, revisões, "com quem está", alerta de sobrecarga | a controladoria distribui, a advogada vê no celular, e nenhum processo ativo fica sem revisão |

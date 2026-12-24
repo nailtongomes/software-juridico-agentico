@@ -67,13 +67,51 @@ def nota_visivel(con: sqlite3.Connection, ator: Ator, nota_id: str) -> sqlite3.R
     if not linha:
         raise NaoEncontrado(
             f"Não encontrei a nota {nota_id} (ou você não tem acesso a ela).",
-            "Use `buscar` para achar o id certo.",
+            _qual_seria(con, ator, nota_id) or "Use `buscar` para achar o id certo.",
         )
     return linha
 
 
+def _qual_seria(con: sqlite3.Connection, ator: Ator, dito: str) -> str:
+    """Veio um nome no lugar do id: a recusa já diz quais notas podem ser (R-243)."""
+    if not PARECE_ID.fullmatch(dito) and (achadas := parecidas(con, ator, dito, 5)):
+        nomes = "; ".join(
+            f"{x['titulo']}{f', de {x["cliente"]}' if x['cliente'] else ''} ({x['tipo']} {x['id']})"
+            for x in achadas
+        )
+        return (
+            f"Chame de novo com o id. Pode ser: {nomes}. Na dúvida, ou se for outra, pergunte à "
+            "pessoa."
+        )
+    return ""
+
+
+def parecidas(con: sqlite3.Connection, ator: Ator, texto: str, limite: int) -> list[sqlite3.Row]:
+    """As notas que têm ao menos parte das palavras, da mais próxima à mais distante."""
+    palavras = {p for p in re.findall(r"[^\W_]+", pessoas.normalizar(texto)) if len(p) > 2}
+    if not (palavras := sorted(palavras - NAO_DISTINGUEM)[:12]):
+        return []
+    clausula, p = clausula_visivel(ator)
+    return con.execute(
+        "SELECT n.id, n.tipo, n.titulo, n.caso_id, n.atualizada_em, n.campos_json, "
+        "(SELECT c.titulo FROM nota c WHERE n.tipo = 'caso' "
+        "AND c.id = json_extract(n.campos_json, '$.cliente')) AS cliente "
+        "FROM nota n JOIN nota_busca b ON b.nota_id = n.id "
+        f"WHERE nota_busca MATCH :consulta AND n.arquivada = 0 AND {clausula} "
+        "ORDER BY bm25(nota_busca, 0, 5, 1) LIMIT :limite",
+        {**p, "consulta": " OR ".join(f'"{x}"*' for x in palavras), "limite": limite},
+    ).fetchall()
+
+
+PARECE_ID = re.compile(r"[a-z]+_[0-9a-f]{8}")
 TEM_NOME = ("cliente", "caso", "processo")
 COM_NOME = (*TEM_NOME, "lead")  # possível cliente só pelo nome quando é ele que se espera
+
+
+# palavras de quem fala de um caso, sem dizer qual
+NAO_DISTINGUEM = {"o", "a", "os", "as", "e", "de", "do", "da", "dos", "das", "em", "no", "na"} | {
+    *("contra", "sobre", "caso", "processo", "acao", "cliente")
+}
 
 
 def achar(
@@ -96,12 +134,15 @@ def achar(
         return linha
     com_nome = [t for t in tipos if t in COM_NOME]
     alvo, digitos = pessoas.normalizar(ref), re.sub(r"\D", "", ref)
-    if not com_nome or not alvo or re.fullmatch(r"[a-z]+_[0-9a-f]{8}", ref):
+    if not com_nome or not alvo or PARECE_ID.fullmatch(ref):
         return nota_visivel(con, ator, ref)
-    iguais, quase = [], []
+    iguais, quase, falados = [], [], []
+    ditas = set(re.findall(r"\w+", alvo)) - NAO_DISTINGUEM
     marcas = ", ".join(f":t{i}" for i in range(len(com_nome)))
     for x in con.execute(
-        "SELECT n.id, n.tipo, n.titulo, json_extract(n.campos_json, '$.numero') AS numero "
+        "SELECT n.id, n.tipo, n.titulo, json_extract(n.campos_json, '$.numero') AS numero, "
+        "(SELECT c.titulo FROM nota c WHERE n.tipo = 'caso' "
+        "AND c.id = json_extract(n.campos_json, '$.cliente')) AS cliente "
         f"FROM nota n WHERE n.tipo IN ({marcas}) AND n.arquivada = 0 AND {clausula}",
         {**p, **{f"t{i}": t for i, t in enumerate(com_nome)}},
     ):
@@ -113,6 +154,14 @@ def achar(
             iguais.append(x)
         elif set(alvo.split()) <= set(nome.split()) or set(nome.split()) <= set(alvo.split()):
             quase.append(x)
+        # "o caso do FIES do João Batista": as palavras se dividem entre o título e o cliente
+        if parecido and ditas and x["tipo"] == "caso":
+            tudo = f"{nome} {pessoas.normalizar(x['cliente'] or '')}"
+            if ditas <= set(re.findall(r"\w+", tudo)):
+                falados.append(x)
+    if falados:  # quem tem todas as palavras ganha de quem só tem parte
+        inteiros = [x for x in quase if ditas <= set(pessoas.normalizar(x["titulo"]).split())]
+        quase = inteiros or falados
     if not iguais and parecido and len(quase) == 1:
         iguais = quase
     if len(iguais) == 1:
@@ -126,7 +175,9 @@ def achar(
         )
     raise NaoEncontrado(
         f"Não encontrei {' nem '.join(com_nome)} com o nome '{ref}' (ou você não tem acesso).",
-        f"Confira o nome com a pessoa. Se for novo, `registrar` tipo {com_nome[0]} antes.",
+        _qual_seria(con, ator, ref)
+        or "Procure com `buscar`, por uma palavra só. Não achou: confira o nome com a pessoa e só "
+        f"então, se for novo, `registrar` tipo {com_nome[0]}.",
     )
 
 
@@ -835,27 +886,42 @@ def atualizar(
 ) -> dict[str, Any]:
     """Muda campos (None remove o campo), título ou texto. Exige a versão lida (R-92 e conflito)."""
     with db.transacao(banco) as con:
-        linha = nota_visivel(con, ator, nota_id)
-        _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
-        conferir_versao(linha, versao)
-        _entregue_nao_muda(linha, campos, corpo_md, acrescentar_ao_corpo)
-        reabrir = _data_mudou_depois_de_conferida(linha, campos)
-        r = aplicar_mudanca(
-            con,
-            ator,
-            linha,
-            {**(campos or {}), "situacao": "cadastrado"} if reabrir else campos,
-            titulo,
-            corpo_md,
-            acrescentar_ao_corpo,
-            liberar=("situacao",) if reabrir else (),
+        return atualizar_em(
+            con, ator, nota_id, versao, campos, titulo, corpo_md, acrescentar_ao_corpo
         )
-        if reabrir:
-            r["alertas"] = [
-                *r.get("alertas", []),
-                "A data fatal mudou: o prazo voltou a pedir a conferência de outra pessoa.",
-            ]
-        return r
+
+
+def atualizar_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    nota_id: str,
+    versao: int | None,
+    campos: dict[str, Any] | None = None,
+    titulo: str | None = None,
+    corpo_md: str | None = None,
+    acrescentar_ao_corpo: str | None = None,
+) -> dict[str, Any]:
+    linha = nota_visivel(con, ator, nota_id)
+    _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
+    conferir_versao(linha, versao)
+    _entregue_nao_muda(linha, campos, corpo_md, acrescentar_ao_corpo)
+    reabrir = _data_mudou_depois_de_conferida(linha, campos)
+    r = aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        {**(campos or {}), "situacao": "cadastrado"} if reabrir else campos,
+        titulo,
+        corpo_md,
+        acrescentar_ao_corpo,
+        liberar=("situacao",) if reabrir else (),
+    )
+    if reabrir:
+        r["alertas"] = [
+            *r.get("alertas", []),
+            "A data fatal mudou: o prazo voltou a pedir a conferência de outra pessoa.",
+        ]
+    return r
 
 
 def _entregue_nao_muda(linha: sqlite3.Row, campos: Any, *textos: str | None) -> None:
@@ -878,7 +944,7 @@ def _data_mudou_depois_de_conferida(linha: sqlite3.Row, campos: dict[str, Any] |
     if "situacao" in campos or campos["data_fatal"] == atuais["data_fatal"]:
         return False
     if atuais["situacao"] in ("cumprido", "dispensado", "perdido"):
-        raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar_prazo` se for erro.")
+        raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar` se for erro.")
     return atuais["situacao"] != "cadastrado"
 
 
@@ -930,7 +996,7 @@ def aplicar_mudanca(
     for campo, info in t.protegidos.items():
         if campo not in liberar and novos.get(campo) != antigos.get(campo):
             raise EstadoProtegido(
-                f"O campo '{campo}' de {t.nome} não muda pelo `atualizar`.",
+                f"O campo '{campo}' de {t.nome} não muda por aqui.",
                 f"Use a ferramenta `{info['ferramenta']}`, que aplica as regras do escritório.",
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
@@ -1058,24 +1124,31 @@ def regravar(
 def vincular(
     banco: Path, ator: Ator, origem_id: str, destino_id: str, rotulo: str = "relacionado"
 ) -> dict[str, Any]:
+    with db.transacao(banco) as con:
+        return vincular_em(con, ator, origem_id, destino_id, rotulo)
+
+
+def vincular_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    origem_id: str,
+    destino_id: str,
+    rotulo: str = "relacionado",
+) -> dict[str, Any]:
     rotulo = re.sub(r"[^a-z0-9_]+", "_", rotulo.strip().lower()).strip("_")[:40] or "relacionado"
     if origem_id == destino_id:
         raise Invalido("Uma nota não se vincula a ela mesma.")
-    with db.transacao(banco) as con:
-        origem = nota_visivel(con, ator, origem_id)
-        nota_visivel(con, ator, destino_id)
-        exigir_escrita(ator, origem["tipo"])
-        cur = con.execute(
-            "INSERT OR IGNORE INTO vinculo "
-            "(origem_id, destino_id, rotulo, automatico, criado_por, criado_em) "
-            "VALUES (?, ?, ?, 0, ?, ?)",
-            (origem_id, destino_id, rotulo, ator.pessoa_id, agora()),
-        )
-        if cur.rowcount:
-            evento(
-                con, ator, "vinculou", origem_id, depois={"destino": destino_id, "rotulo": rotulo}
-            )
-    novo = bool(cur.rowcount)
+    origem = nota_visivel(con, ator, origem_id)
+    nota_visivel(con, ator, destino_id)
+    exigir_escrita(ator, origem["tipo"])
+    novo = con.execute(
+        "INSERT OR IGNORE INTO vinculo "
+        "(origem_id, destino_id, rotulo, automatico, criado_por, criado_em) "
+        "VALUES (?, ?, ?, 0, ?, ?)",
+        (origem_id, destino_id, rotulo, ator.pessoa_id, agora()),
+    ).rowcount
+    if novo:
+        evento(con, ator, "vinculou", origem_id, depois={"destino": destino_id, "rotulo": rotulo})
     return {
         "origem": origem_id,
         "destino": destino_id,
@@ -1203,7 +1276,9 @@ def buscar(
         params["tipo"] = tipo
     if caso:
         onde.append("n.caso_id = :caso")
-        params["caso"] = caso
+        with db.leitura(banco) as con:
+            alvo = achar(con, ator, caso, ("caso",), parecido=True)
+        params["caso"] = alvo["caso_id"] or alvo["id"]
     for i, (campo, valor) in enumerate((filtros or {}).items()):
         if not _NOME_CAMPO.match(campo):
             raise Invalido(f"Filtro inválido: '{campo}'.")
@@ -1218,18 +1293,25 @@ def buscar(
             f"LIMIT :limite OFFSET :salto",
             params,
         ).fetchall()
-    itens = [
-        {
-            "id": linha["id"],
-            "tipo": linha["tipo"],
-            "titulo": linha["titulo"],
-            "caso_id": linha["caso_id"],
-            "atualizada_em": linha["atualizada_em"],
-            "campos": json.loads(linha["campos_json"]),
-        }
-        for linha in linhas[:limite]
-    ]
-    return {"itens": itens, "pagina": pagina, "tem_mais": len(linhas) > limite}
+        # nenhuma tem todas as palavras, ou a que serve é de outro tipo (R-243)
+        quase = parecidas(con, ator, texto, 8) if texto and not linhas and pagina == 1 else []
+    r = {
+        "itens": [_achado(x) for x in linhas[:limite]],
+        "pagina": pagina,
+        "tem_mais": len(linhas) > limite,
+    }
+    return r | {"parecidas": [_achado(x) for x in quase]} if quase else r
+
+
+def _achado(linha: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "id": linha["id"],
+        "tipo": linha["tipo"],
+        "titulo": linha["titulo"],
+        "caso_id": linha["caso_id"],
+        "atualizada_em": linha["atualizada_em"],
+        "campos": json.loads(linha["campos_json"]),
+    }
 
 
 def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:

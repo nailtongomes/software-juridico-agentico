@@ -791,7 +791,7 @@ def main() -> int:
             pagina_conversa(
                 base + "/estatico",
                 "Me ajuda a montar o escritório",
-                "processos_do_diario()",
+                "diario(processos=true)",
                 markdown.processos_achados(partes),
                 "Duas respostas resolvem 22 processos",
             ),

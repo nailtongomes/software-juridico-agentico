@@ -65,9 +65,12 @@ instalar_docker() {
 }
 
 porta_livre() {
-    if command -v ss >/dev/null && [ -n "$(ss -Hltn "sport = :$1")" ]; then
-        parar "A porta $1 já está em uso por outro programa neste servidor. O Pauta precisa da 80 e da 443."
-    fi
+    command -v ss >/dev/null || return 0
+    local ocupada quem
+    ocupada=$(ss -Hltnp "sport = :$1")
+    [ -n "$ocupada" ] || return 0
+    quem=$(sed -n 's/.*users:(("\([^"]*\)".*/\1/p;q' <<<"$ocupada")
+    parar "A porta $1 já está em uso${quem:+ pelo programa “$quem”} neste servidor. O Pauta precisa da 80 e da 443."
 }
 
 configurar() {

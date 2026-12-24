@@ -316,6 +316,34 @@ def mover(
         return _mover_em(con, ator, compromisso_id, quando, dono, versao)
 
 
+def atualizar_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    compromisso_id: str,
+    versao: int | None,
+    campos: dict[str, Any] | None = None,
+    **textos: str | None,
+) -> dict[str, Any]:
+    """Muda o compromisso. Dia, hora e dono seguem a regra da agenda (R-96); o resto, a da nota."""
+    atuais = json.loads(nota_visivel(con, ator, compromisso_id)["campos_json"])
+    campos = dict(campos or {})
+    mover = {
+        c: campos.pop(c) for c in ("quando", "dono") if campos.get(c) and campos[c] != atuais.get(c)
+    }
+    r: dict[str, Any] = {}
+    if campos or any(t is not None for t in textos.values()):
+        # antes de transferir: se o caso também muda, quem recebe precisa alcançar o caso novo
+        r = caderno.atualizar_em(con, ator, compromisso_id, versao, campos, **textos)
+        versao = r.get("versao", versao)
+    if mover:
+        antes = r
+        r = _mover_em(con, ator, compromisso_id, **mover, versao=versao)
+        r["mudou"] = sorted({*antes.get("mudou", []), *r["mudou"]})
+        if alertas := [*antes.get("alertas", []), *r.get("alertas", [])]:
+            r["alertas"] = alertas
+    return r
+
+
 def empurrar(banco: Path, ator: Ator, compromisso_id: str, dias: int = 1) -> dict[str, Any]:
     """Empurra para outro dia, no mesmo horário."""
     with db.transacao(banco) as con:

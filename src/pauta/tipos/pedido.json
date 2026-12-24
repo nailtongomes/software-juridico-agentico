@@ -71,12 +71,12 @@
   "x-protegidos": {
     "situacao": {
       "inicial": "aberto",
-      "ferramenta": "responder_pedido",
+      "ferramenta": "entregar / encerrar",
       "regra": "R-87"
     },
     "resposta": {
       "inicial": null,
-      "ferramenta": "responder_pedido",
+      "ferramenta": "entregar / encerrar",
       "regra": "R-87"
     },
     "entrega": {

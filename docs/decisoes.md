@@ -515,3 +515,13 @@ a cópia recomeçar. Vale também para a cópia diária.
 **D-125 · Uma pasta por escritório.** `pauta novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/pauta.db`, e `pauta --pasta` usa
 qualquer comando nela. É o mesmo desenho de que o modo de vários escritórios num processo só vai precisar (issue 28); até lá, cada um
 roda no seu processo.
+
+**D-126 · Juntar só o que é do mesmo assunto, e medir.** Cinco ferramentas saíram: `vincular` entrou em `atualizar`, `linha_do_tempo` em
+`novidades`, `vigiar_termo` e `processos_do_diario` em `diario`, `responder_pedido` em `encerrar`. O sócio vê 30, e não 35.
+`mover_compromisso` também tinha entrado em `atualizar`, e voltou: no ensaio, um modelo pequeno passou a tentar `passar` o caso. A issue 37 propunha 14, por um parâmetro `acao`; a D-100 e a D-105 já o tinham descartado. Seguem separadas as que um
+engano sairia caro: `link_da_tela` e `link_para_cliente`, `importar` e `decidir`. Novas junções dependem dos números da R-240.
+
+**D-127 · As frases rodam no Pauta de verdade.** `scripts/frases.py` dá a uma IA pedidos do dia a dia, num escritório fictício e
+descartável, e confere se ela chegou à ferramenta certa. Fala o formato `chat/completions`, que atende os serviços pagos e o Ollama:
+troca-se o endereço e o modelo, sem biblioteca nova. Não roda no CI, porque custa e varia; o que roda no CI é o próprio ensaio, com uma
+IA de mentira. Repetir antes e depois de mexer na lista de ferramentas.

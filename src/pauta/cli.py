@@ -18,6 +18,7 @@ pauta --pasta dados/escritorios/silva servir         # qualquer comando, no escr
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
 pauta conferir                      # o que falta para o escritório começar
+pauta uso [--dias 30]               # em quais ferramentas as IAs erram
 pauta avisar                        # testa o aviso de falhas (PAUTA_AVISO_URL)
 """
 
@@ -31,7 +32,7 @@ from zoneinfo import ZoneInfo
 
 from dotenv import dotenv_values
 
-from pauta import convites, db, escritorio, levar, pessoas
+from pauta import convites, db, escritorio, levar, pessoas, uso
 from pauta.acesso import PAPEIS
 from pauta.config import config
 from pauta.erros import ErroPauta, Invalido
@@ -255,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     servir.add_argument("--tudo", action="store_true", help="com o diário e a cópia de segurança")
     sub.add_parser("conferir", help="mostra o que falta para o escritório começar")
 
+    medir = sub.add_parser("uso", help="em quais ferramentas as IAs erram")
+    medir.add_argument("--dias", type=int, default=30)
     sub.add_parser("avisar", help="manda um aviso de teste para PAUTA_AVISO_URL")
 
     pessoa = sub.add_parser("pessoa").add_subparsers(dest="acao", required=True)
@@ -319,6 +322,8 @@ def main(argv: list[str] | None = None) -> int:
         with db.leitura(banco) as con:
             for x in pessoas.listar(con):
                 print(f"{x['id']}  {x['papel']:14} {x['nome']}  {x['email'] or ''}")
+    elif args.comando == "uso":
+        print(uso.como_texto(uso.resumo(banco, args.dias)))
     elif args.comando == "demo":
         _demo(banco)
     elif args.comando == "pessoa":

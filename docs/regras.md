@@ -238,7 +238,7 @@ A extensão grava com proveniência própria, e desligá-la não apaga o que ela
 
 **R-92 · Estados protegidos.** As ferramentas genéricas (`registrar`, `atualizar`) não mudam
 os estados protegidos de prazo, publicação, pedido e passagem. Essas mudanças só passam pelas
-ferramentas específicas (`conferir`, `entregar`, `encerrar_prazo`, `responder_pedido`, `passar`), que aplicam as regras. Sem isso, uma IA contornaria a dupla conferência com um
+ferramentas específicas (`conferir`, `entregar`, `encerrar`, `passar`), que aplicam as regras. Sem isso, uma IA contornaria a dupla conferência com um
 simples `atualizar`.
 
 **R-93 · Arquivar, salvo exigência da LGPD.** Em regra, nada se apaga, só se arquiva. Quando
@@ -269,8 +269,8 @@ contagem nem como experiência inferida para quem não pode vê-lo.
 controladoria e a secretaria podem **remarcar** (mudar dia e hora, empurrar para amanhã ou uma
 semana, reordenar o dia arrastando) e **transferir** um compromisso. Advogado registra
 compromisso só na própria agenda. Pela view não se cancela nem se edita o conteúdo.
-- `quando` e `dono` do compromisso são protegidos (R-92): só mudam por `mover_compromisso` ou
-  pela view, nunca pelo `atualizar`.
+- `quando` e `dono` do compromisso são protegidos (R-92): mudam por `mover_compromisso` ou
+  pela view. Vieram no `atualizar`, passam pela mesma regra.
 - Reordenar um dia redistribui os horários que já existem: muda quem fica em cada um. Quem vem
   de outro dia chega no mesmo horário.
 - Só sócio ou advogado recebe transferência. Em caso sigiloso, só quem tem acesso ao caso.
@@ -748,7 +748,7 @@ da pessoa, e o que já existia fica como está. O Word que o próprio Pauta mont
 ## Várias IAs, uma fonte de verdade
 
 **R-197 · O histórico diz qual IA agiu.** Cada ação guarda a pessoa, por onde (IA, tela, link, extensão) e o nome do programa
-que ela conectou: "Bruno Costa via ia · Claude". Vale para `ler`, `linha_do_tempo` e a origem de cada campo. O nome vem da
+que ela conectou: "Bruno Costa via ia · Claude". Vale para `ler`, `novidades` com `historico` e a origem de cada campo. O nome vem da
 conexão, não do que a IA diz na conversa. Conexão sem nome aparece pelo começo do código. O que é anterior a esta regra fica
 só com a pessoa e por onde.
 
@@ -961,3 +961,26 @@ para a versão do programa; pacote de versão mais nova é recusado. Lá, um só
 
 **R-237 · Escritório novo em um passo.** `pauta novo` cria a pasta do escritório com o banco pronto, as configurações e o convite do
 sócio, do zero ou a partir de um pacote. Cada escritório tem o seu banco. Se algo falhar, não sobra escritório pela metade.
+
+## Ferramentas da IA e como medir
+
+**R-238 · Uma mudança, uma chamada.** `atualizar` altera a nota, liga a outra ou faz os dois: ou grava tudo, ou nada. Remarcar e
+transferir compromisso é por `mover_compromisso`; se vier no `atualizar`, vale a mesma regra da agenda (R-96).
+
+**R-239 · Encerrar é dizer que não vai ser feito.** `encerrar` dispensa, dá por perdido ou reabre prazo (R-05), e recusa ou cancela
+pedido (R-87). O que foi feito se entrega. Situação de um usada no outro é recusada, com a certa na mensagem.
+
+**R-240 · Onde a IA erra fica contado.** Por dia, aplicativo e ferramenta: quantas chamadas deram certo e quantas foram recusadas,
+com o motivo. O que foi pedido e quem pediu não entram, e o nome da pessoa sai do nome da conexão. `pauta uso` mostra. Conta como
+erro da IA o parâmetro errado, a ferramenta que não existe e o pedido inválido; regra do escritório que recusa, não. A meta é até 5%.
+
+**R-241 · Dois pedidos numa chamada só são recusados.** Onde uma ferramenta faz mais de uma coisa (`diario`, `novidades`), a IA pede uma
+por vez. Escolher uma e calar sobre a outra seria falha silenciosa.
+
+**R-242 · Caso se acha como se fala.** Numa consulta, "o caso do FIES do João Batista" vale: as palavras podem estar no título do caso
+ou no nome do cliente. Se servir para mais de um, a IA pergunta. Para gravar, continua valendo só o nome ou o número (R-167). Não
+achou: a resposta manda procurar antes de cadastrar, para não nascer um caso em dobro.
+
+**R-243 · A recusa já diz qual seria.** Veio um nome no lugar do id, ou uma busca que não acha nada com todas as palavras: a resposta
+traz as notas mais próximas, só as que a pessoa pode ver, com o id de cada uma. É sugestão, nunca escolha: nada se grava pelo mais
+parecido, e na dúvida a IA pergunta.

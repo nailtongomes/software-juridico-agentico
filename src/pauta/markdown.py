@@ -95,6 +95,11 @@ def lista(itens: list[dict[str, Any]], vazio: str = "Nada encontrado.") -> str:
 
 
 def busca(resultado: dict[str, Any]) -> str:
+    if quase := resultado.get("parecidas"):
+        return (
+            "Nada com todas essas palavras. O mais próximo, de qualquer tipo; confira antes de "
+            f"usar:\n\n{lista(quase)}"
+        )
     texto = lista(resultado["itens"])
     if resultado["tem_mais"]:
         texto += f"\n\n_Há mais resultados: peça a página {resultado['pagina'] + 1}._"
@@ -515,7 +520,7 @@ def trabalho(d: dict[str, Any]) -> str:
             "A pessoa faz por fora. Pronto: `entregar` neste id, com o `link` do arquivo no Drive"
             + (f" (vazio: vale {d['minuta']})" if d["minuta"] else "")
             + " ou, em `texto`, um resumo do que foi feito. Quem pediu é avisado. Não pode fazer: "
-            "`responder_pedido` recusado, com o motivo.",
+            "`encerrar` com recusado e o motivo.",
         ]
         if d["contexto"]:
             linhas += ["", contexto(d["contexto"])]
@@ -741,6 +746,11 @@ def linha_do_tempo(dados: dict[str, Any]) -> str:
             f"- {_data_br(e['quando'][:16])} · {e['quem']} via {_por_onde(e)}: "
             f"{e['acao']}{o_que}{alvo}"
         )
+    if dados["tem_mais"]:
+        linhas.append(
+            f"Há mais: estes são os {len(dados['eventos'])} últimos. Diga à pessoa e, se preciso, "
+            "peça com `limite` maior (até 200), `desde` ou `pessoa`."
+        )
     return "\n".join(linhas)
 
 
@@ -850,7 +860,7 @@ def diario(d: dict[str, Any]) -> str:
     ] or ["Ainda não rodou."]
     linhas += [
         "",
-        "Para vigiar algo no texto dos cadernos: `vigiar_termo` com `nome`, `padrao` (RE2, "
+        "Para vigiar algo no texto dos cadernos: `diario` com `vigiar` (o nome), `padrao` (RE2, "
         "sem diferença de maiúscula ou acento) e `exemplo` (um trecho que ele tem de achar). Use "
         "bordas \\b, aceite variações de pontuação e espaço, e explique à pessoa em português o "
         "que vai achar. Só grave com o ok dela.",
@@ -871,7 +881,7 @@ def coleta(d: dict[str, Any]) -> str:
         )
     if d["novas"]:
         texto += "\nEstão em “Chegou”, esperando destino: comece pelas que têm prazo (`triar`). "
-        "Os processos delas já servem para montar a carteira: `processos_do_diario`."
+        "Os processos delas já servem para montar a carteira: `diario` com `processos`."
     return texto
 
 
@@ -883,7 +893,7 @@ def historico(d: dict[str, Any]) -> str:
         f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos; já achei {d['processos']} "
         "processos. Quem lê é o computador do escritório: `diario` com ler=pelo_computador. "
         "Só se o CNJ atender este "
-        "servidor ele lê sozinho. Acompanhe com `processos_do_diario`. Publicação antiga não vira "
+        "servidor ele lê sozinho. Acompanhe com `diario` e `processos`. Publicação antiga não vira "
         "pendência: serve só para achar os processos."
     )
 
@@ -921,7 +931,7 @@ def processos_achados(d: dict[str, Any]) -> str:
         )
     linhas += [
         "",
-        "Para trazer (só sócio): `processos_do_diario` com `trazer` "
+        "Para trazer (só sócio): `diario` com `trazer` "
         '{"clientes": [nomes], "contrarias": [nomes], "provaveis": true}, com os nomes como estão '
         "aqui. Abre a conferência; nada entra antes do ok. O que ficar sem cliente vem depois.",
     ]

@@ -88,7 +88,7 @@ def exigir_aberto(linha: sqlite3.Row, campos: dict) -> None:
     if campos["situacao"] in ENCERRADO[linha["tipo"]]:
         raise Conflito(
             f"{linha['titulo']} já está encerrado ({campos['situacao']}).",
-            "Se foi engano, devolva o comprovante com `conferir` ou reabra com `encerrar_prazo`.",
+            "Se foi engano, devolva o comprovante com `conferir` ou reabra com `encerrar`.",
         )
 
 
@@ -1029,6 +1029,27 @@ def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str) -> dict
 
 
 # ---------------------------------------------------------------- encerrar sem protocolo (R-05)
+
+
+def encerrar(
+    banco: Path, ator: Ator, item_id: str, situacao: str, motivo: str = ""
+) -> dict[str, Any]:
+    """O que não vai ser feito: prazo ou pedido, cada um com as suas saídas (R-239)."""
+    with db.leitura(banco) as con:
+        tipo = nota_visivel(con, ator, item_id)["tipo"]
+    if tipo == "pedido":
+        if situacao not in ("recusado", "cancelado"):
+            raise Invalido(
+                f"Pedido não fica '{situacao}'.",
+                "Não pode fazer: recusado. Quem pediu desistiu: cancelado. Já fez: `entregar`.",
+                regra="R-87",
+            )
+        return pedidos.responder(banco, ator, item_id, situacao, motivo)
+    if situacao in ("recusado", "cancelado"):
+        raise Invalido(
+            f"Só pedido fica '{situacao}'.", "Prazo: dispensado, perdido ou reaberto.", regra="R-05"
+        )
+    return encerrar_prazo(banco, ator, item_id, situacao, motivo)
 
 
 def encerrar_prazo(

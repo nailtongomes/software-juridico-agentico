@@ -34,7 +34,7 @@ recusa e explica.
 | Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
 | **Acesso por caso**: cada um vê os casos em que está; sigilosos, privadas, cobertura de férias (R-40, R-41, R-190 a R-194) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
-| `contexto_do_caso` para a equipe ou para o cliente (R-97), `linha_do_tempo` | |
+| `contexto_do_caso` para a equipe ou para o cliente (R-97), `novidades` com o histórico | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
 | **"Meu painel"**: uma página inicial pronta para cada papel, com pedidos, prazos, agenda e, para o sócio, o escritório; ajusta-se pela conversa (R-222 a R-226) | |
 | Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, quem entende do quê (R-87 a R-89, R-100 a R-102) | |
@@ -82,14 +82,14 @@ recusa e explica.
 | "Isso aqui não é sentença, corrige" | `regras_de_triagem` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
 | "15 dias de ontem dá quando?" | `contar_prazo` | as datas possíveis e a conta |
 | "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
-| "Acha os meus processos no diário" | `diario`, `processos_do_diario` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
+| "Acha os meus processos no diário" | `diario`, `diario(processos=true)` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
 | "Lê o diário pelo meu computador" | `diario` | lê agora e, com o seu ok, deixa lendo todo dia |
 | "Aqui a data de trabalho é 2 dias antes da fatal" | `registrar` orientacao | vira regra da casa, e a IA de todos lê (sócio ou controladoria) |
 | "Me ajuda a organizar o dia" | `tipos("rotina")`, `onde_estamos` | o que vence primeiro e por onde começar |
 | "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
 | "Isso não funcionou, avisa o pessoal do sistema" | `chamado` | mostra o texto e, com o seu ok, envia |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
-| "Vigia a Construtora Sol no diário" | `vigiar_termo` | cria uma busca no texto dos cadernos, testada com um exemplo |
+| "Vigia a Construtora Sol no diário" | `diario(vigiar=…)` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
 | "Quando sair sentença desfavorável, quero a análise e a mensagem ao cliente" | `roteiros` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
@@ -118,13 +118,14 @@ recusa e explica.
 | "Quero o resumo do meu dia às 8h30" | `avisos(resumo="08:30")` | todo dia útil, no e-mail, com um link de 24 horas |
 | "Olha de hora em hora se tem algo novo" | `novidades(desde=cursor)` | só o que mudou; sem novidade, a IA não incomoda |
 | "Já revisei o que a Carla pediu, está neste link" | `entregar(id, link=…)` | o pedido se encerra e a Carla recebe o link |
-| "Quem mexeu neste caso?" | `linha_do_tempo(id)` | cada passo, com a pessoa e a IA que ela usou |
+| "Quem mexeu neste caso?" | `novidades(historico=id)` | cada passo, com a pessoa e a IA que ela usou |
+| "Não consigo fazer o que a Carla pediu" | `encerrar(id, "recusado", motivo=…)` | a Carla fica sabendo, com o motivo |
 | "Abre meu painel" | `link_da_tela("caixa")` | link pessoal de 24 horas, com a agenda junto |
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
 | "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso, prazos e tarefas mudam de mãos com a nota |
 | "Vou viajar na quinta, a Carla cobre" | `registrar(tipo="ausencia", ...)` | alerta se algo ficar descoberto |
 | "Quem entende de FIES aqui?" | `equipe(assunto="FIES")` | colegas e o porquê |
-| "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=...)` | remarcado, com evento |
+| "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=…)` | remarcado, com evento |
 
 Telas em [`docs/telas/`](docs/telas). Para gerar de novo:
 
