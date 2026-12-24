@@ -5,6 +5,7 @@ nunca regras próprias. `renderizar_*` também gera as versões de demonstraçã
 nas capturas de tela e no GitHub Pages (demo=True: nada é gravado).
 """
 
+import os
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from functools import partial
@@ -20,10 +21,12 @@ from fastapi.responses import (
     PlainTextResponse,
     RedirectResponse,
     Response,
+    StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile
 
 from pauta import (
@@ -46,6 +49,7 @@ from pauta import (
     fechamento,
     ias,
     importacao,
+    levar,
     markdown,
     meu_painel,
     noticias,
@@ -1699,6 +1703,28 @@ def rotas_web(cfg: Config) -> APIRouter:
     def email_de_documentos(request: Request, token: str, corpo: Email) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return remessas.guardar_email(banco(request), ator, corpo.email)
+
+    @r.post("/equipe/{token}/levar")
+    def levar_embora(request: Request, token: str) -> Response:
+        """Montado ao lado do banco, vai para a pessoa e não fica no servidor (R-234)."""
+        try:
+            ator, _ = views.abrir(banco(request), token, "equipe")
+            scripts.recusar_na_demonstracao(cfg.demo)
+            arquivo = levar.baixar(banco(request), ator, cfg.escritorio)
+        except ErroPauta as erro:
+            return _erro_html(erro)
+        cabecalhos = {
+            **SEM_CACHE,
+            "Content-Disposition": f'attachment; filename="pauta-{hoje().isoformat()}.zip"',
+            "Content-Length": str(os.fstat(arquivo.fileno()).st_size),
+        }
+        partes = iter(partial(arquivo.read, 256 * 1024), b"")
+        return StreamingResponse(
+            partes,
+            media_type="application/zip",
+            headers=cabecalhos,
+            background=BackgroundTask(arquivo.close),
+        )
 
     @r.post("/equipe/{token}/executor")
     def ligar_executor(request: Request, token: str, corpo: Executor) -> JSONResponse:

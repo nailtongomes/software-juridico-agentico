@@ -1,4 +1,4 @@
-"""Cópia de segurança, volta da cópia e exportação completa (R-61, R-146, R-147).
+"""Cópia de segurança e volta da cópia (R-146, R-147). Levar tudo embora: `levar.py`.
 
 - Todo dia: o banco inteiro, copiado com o servidor no ar, aberto e conferido antes de valer.
   Cópia que não foi testada não conta como cópia. Os arquivos ficam no Drive do escritório (R-198).
@@ -7,17 +7,13 @@
 """
 
 import contextlib
-import csv
 import gzip
 import hashlib
-import io
-import json
 import re
 import shutil
 import sqlite3
 import tempfile
 import time
-import zipfile
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -58,17 +54,10 @@ def _banco(banco: Path, destino: Path) -> Path:
     solto = destino / ".copiando.db"
     final = destino / f"pauta-{hoje().isoformat()}.db.gz"
     solto_gz = destino / ".copiando.db.gz"
-    _apagar_solto(solto)
+    apagar_solto(solto)
     try:
-        origem = db.conectar(banco)
-        alvo = sqlite3.connect(solto)
-        try:
-            origem.backup(alvo, pages=2000, sleep=0.01)
-            alvo.execute("PRAGMA journal_mode = DELETE")  # um arquivo só, sem -wal ao lado
-        finally:
-            alvo.close()
-            origem.close()
-        _conferir(solto)
+        retratar(banco, solto)
+        conferir(solto)
         digito = _sha(solto)
         with solto.open("rb") as a, gzip.open(solto_gz, "wb", compresslevel=6) as b:
             shutil.copyfileobj(a, b, 1024 * 1024)
@@ -77,17 +66,31 @@ def _banco(banco: Path, destino: Path) -> Path:
                 raise CopiaRuim("A cópia gravada não confere com o banco.")
         solto_gz.replace(final)
     finally:
-        _apagar_solto(solto)
+        apagar_solto(solto)
         solto_gz.unlink(missing_ok=True)
     return final
 
 
-def _apagar_solto(solto: Path) -> None:
+def retratar(banco: Path, alvo: Path) -> None:
+    """Copia o banco em uso para outro arquivo, inteiro e de um instante só (R-146).
+
+    De uma vez: no WAL, isso não segura quem escreve. Em partes, cada escrita no meio faria a cópia
+    recomeçar, e num escritório movimentado ela poderia não terminar."""
+    origem, copia = db.conectar(banco), sqlite3.connect(alvo)
+    try:
+        origem.backup(copia)
+        copia.execute("PRAGMA journal_mode = DELETE")  # um arquivo só, sem -wal ao lado
+    finally:
+        copia.close()
+        origem.close()
+
+
+def apagar_solto(solto: Path) -> None:
     for x in ("", "-wal", "-shm", "-journal"):
         Path(f"{solto}{x}").unlink(missing_ok=True)
 
 
-def _conferir(caminho: Path) -> None:
+def conferir(caminho: Path) -> None:
     with contextlib.closing(sqlite3.connect(caminho)) as con:
         if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise CopiaRuim("A cópia do banco está corrompida.")
@@ -278,16 +281,16 @@ def _abrir(banco: Path, origem: Path, dia: str | None) -> Path:
         raise Invalido("Não achei essa cópia.", f"Dias que existem: {dias or 'nenhum'}.")
     banco.parent.mkdir(parents=True, exist_ok=True)
     solto = banco.with_name(".voltando.db")
-    _apagar_solto(solto)
+    apagar_solto(solto)
     try:
         with gzip.open(escolhida, "rb") as a, solto.open("wb") as b:
             shutil.copyfileobj(a, b, 1024 * 1024)
-        _conferir(solto)
+        conferir(solto)
         solto.replace(banco)
     except (OSError, EOFError, sqlite3.Error, CopiaRuim) as erro:
         raise Invalido(f"Esta cópia não abre: {erro}", "Tente a do dia anterior.") from None
     finally:
-        _apagar_solto(solto)
+        apagar_solto(solto)
     db.migrar(banco)
     return escolhida
 
@@ -312,64 +315,3 @@ def ensaiar(banco: Path, origem: Path) -> dict[str, Any]:
             (agora(), escolhida.name),
         )
     return {"copia": escolhida.name, "tipos": tipos}
-
-
-# ---------------------------------------------------------------- levar tudo embora (R-61)
-
-
-def _celula(valor: Any) -> Any:
-    """Planilha executa texto que começa com sinal: o apóstrofo o mantém como texto."""
-    if isinstance(valor, list | dict):
-        valor = json.dumps(valor, ensure_ascii=False)
-    if isinstance(valor, str) and valor[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + valor
-    return valor
-
-
-def exportar(banco: Path, destino: Path) -> dict[str, Any]:
-    """Um .zip com uma planilha por tipo, mais tudo em JSON. Inclui sigilosos."""
-    if destino.exists():
-        raise Invalido(f"{destino} já existe.", "Escolha outro nome.")
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    solto = destino.with_name(f".{destino.name}")
-    contas: dict[str, int] = {}
-    try:
-        with db.leitura(banco) as con, zipfile.ZipFile(solto, "w", zipfile.ZIP_DEFLATED) as z:
-            con.execute("BEGIN")  # retrato único: ninguém muda nada no meio
-            pessoas = [
-                dict(x)
-                for x in con.execute("SELECT id, nome, email, oab, papel, ativo FROM pessoa")
-            ]
-            nomes = {p["id"]: p["nome"] for p in pessoas}
-            titulos = {x["id"]: x["titulo"] for x in con.execute("SELECT id, titulo FROM nota")}
-            z.writestr("equipe.json", json.dumps(pessoas, ensure_ascii=False, indent=1))
-            for (tipo,) in con.execute("SELECT DISTINCT tipo FROM nota ORDER BY tipo").fetchall():
-                notas = []
-                for x in con.execute("SELECT * FROM nota WHERE tipo = ? ORDER BY rowid", (tipo,)):
-                    n = dict(x)
-                    n["campos"] = json.loads(n.pop("campos_json"))
-                    notas.append(n)
-                contas[tipo] = len(notas)
-                z.writestr(f"json/{tipo}.json", json.dumps(notas, ensure_ascii=False, indent=1))
-                z.writestr(f"planilhas/{tipo}.csv", _planilha(notas, nomes | titulos))
-            for nome in ("vinculo", "evento"):
-                tudo = [dict(x) for x in con.execute(f"SELECT * FROM {nome}")]
-                z.writestr(f"json/{nome}.json", json.dumps(tudo, ensure_ascii=False))
-        solto.replace(destino)
-    finally:
-        solto.unlink(missing_ok=True)
-    return contas
-
-
-def _planilha(notas: list[dict[str, Any]], legivel: dict[str, str]) -> bytes:
-    """CSV que o Excel em português abre com dois cliques; ids de pessoa e nota viram nomes."""
-    colunas = list(dict.fromkeys(c for n in notas for c in n["campos"]))
-    saida = io.StringIO()
-    w = csv.writer(saida, delimiter=";")
-    w.writerow(["id", "titulo", "arquivada", "criada_em", *colunas, "texto"])
-    for n in notas:
-        valores = [n["campos"].get(c) for c in colunas]
-        valores = [legivel.get(v, v) if isinstance(v, str) else v for v in valores]
-        linha = [n["id"], n["titulo"], n["arquivada"], n["criada_em"], *valores, n["corpo_md"]]
-        w.writerow([_celula(v) for v in linha])
-    return ("\ufeff" + saida.getvalue()).encode()

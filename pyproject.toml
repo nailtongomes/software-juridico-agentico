@@ -7,7 +7,7 @@ license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
-    "defusedxml>=0.7",
+    "defusedxml>=0.7",  # o openpyxl usa sozinho, contra planilha maliciosa
     "fastapi>=0.120",
     "fastmcp>=4.2,<5",
     "google-re2>=1.1",
@@ -18,8 +18,9 @@ dependencies = [
     "pydantic>=2.11",
     "pydantic-settings>=2.10",
     "python-docx>=1.2",
-    "python-multipart>=0.0.20",
-    "tzdata>=2025.1",
+    "python-dotenv>=1.0",
+    "python-multipart>=0.0.20",  # o FastAPI usa para receber arquivos
+    "tzdata>=2025.1",  # fusos, onde o sistema não traz
     "uvicorn[standard]>=0.35",
 ]
 

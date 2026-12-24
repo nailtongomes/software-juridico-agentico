@@ -572,6 +572,9 @@ def main() -> int:
         p.goto(fora)
         p.get_by_text("Mandar para conferência").wait_for()
         foto(p, "55-ponte-com-a-ia", "A outra IA não consegue enviar? A pessoa copia e cola aqui")
+        p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
+        p.locator("#levar").evaluate("f => scrollTo(0, f.closest('.item').offsetTop - 150)")
+        foto(p, "56-levar-os-dados", "O escritório baixa tudo quando quiser")
         meu_painel.mudar(cfg.banco, bruno, {"padrao": True})
         repetido, tel = {"nome": "Construtora Sol Ltda."}, "84 99999-0000"
         fica = caderno.registrar(cfg.banco, ana, "cliente", repetido)["id"]

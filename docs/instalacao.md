@@ -184,3 +184,25 @@ Fontes: [Sliplane, preços](https://sliplane.io/pricing) e
 [LuraHosting](https://lurahosting.net/vps) · [Contabo, comparador](https://vpsscouter.com/vps/contabo) ·
 [Render grátis](https://render.com/docs/free) ·
 [ANPD e União Europeia](https://www.mattosfilho.com.br/unico/brasil-ue-protecao-dados-equivalentes/)
+
+## Mais um escritório
+
+Um passo cria a pasta do escritório, o banco já atualizado, as configurações e o convite do primeiro sócio:
+
+```bash
+pauta novo silva --escritorio "Silva Advogados" --socio "Ana Silva" --endereco https://pauta.silva.adv.br
+```
+
+Para começar com os dados de outro Pauta, troque o nome e o sócio por `--de pacote.zip` (veja [piloto.md](piloto.md), “Levar tudo
+embora”). O comando mostra onde ficou e como ligar:
+
+```bash
+pauta --pasta dados/escritorios/silva servir --tudo --porta 8001
+```
+
+`--pasta` vale para qualquer comando: `copiar`, `conferir`, `convite`. Cada escritório tem o seu banco e o seu processo, e precisa do
+próprio endereço com HTTPS. O Caddy que vem no `compose.yaml` atende um só. Vários escritórios num processo só é a
+[issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28).
+
+Num provedor de contêiner (Render, Sliplane), o caminho mais simples é outro serviço igual ao primeiro, com `PAUTA_ESCRITORIO` e
+`PAUTA_PRIMEIRO_SOCIO` do novo: o convite sai no registro.

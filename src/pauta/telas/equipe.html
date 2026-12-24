@@ -70,6 +70,15 @@
       {% endfor %}
     </ul>
   </details>
+  <h2>Levar os dados embora</h2>
+  <article class="item">
+    <p>Os dados são do escritório. Baixe tudo quando quiser: planilhas que abrem no Excel e o banco pronto para outro Pauta.</p>
+    <p class="meta">Inclui casos sigilosos. Não inclui notas particulares dos colegas, senhas nem os documentos, que já estão no Drive de vocês. Os sócios são avisados.</p>
+    <form id="levar" method="post" action="{{ base_acoes }}/levar">
+      <label class="marca"><input type="checkbox" required><span>Vou guardar o arquivo num lugar protegido</span></label>
+      <button class="botao" type="submit">Baixar tudo</button>
+    </form>
+  </article>
   <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária” ou “cadastra uma IA para analisar recursos”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

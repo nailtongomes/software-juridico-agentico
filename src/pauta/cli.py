@@ -10,7 +10,11 @@ pauta demo            # escritório fictício para testar com a IA
 pauta diario [--desde AAAA-MM-DD] [--repetir]        # lê o DJEN (o CNJ recusa hospedagem)
 pauta copiar [--repetir]            # cópia de segurança conferida, todo dia
 pauta restaurar [--dia AAAA-MM-DD]  # só num lugar vazio, nunca por cima
+pauta restaurar --de pacote.zip     # abre aqui o que saiu de outro Pauta
 pauta exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
+pauta novo silva --escritorio "Silva Advogados" --socio "Ana Silva"   # outro escritório, pronto
+pauta novo silva --de pacote.zip                     # outro escritório, com os dados de um pacote
+pauta --pasta dados/escritorios/silva servir         # qualquer comando, no escritório daquela pasta
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
 pauta conferir                      # o que falta para o escritório começar
@@ -25,7 +29,9 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pauta import convites, db, escritorio, pessoas
+from dotenv import dotenv_values
+
+from pauta import convites, db, escritorio, levar, pessoas
 from pauta.acesso import PAPEIS
 from pauta.config import config
 from pauta.erros import ErroPauta, Invalido
@@ -101,15 +107,22 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
         contas = ", ".join(f"{n} {t}" for t, n in sorted(r["tipos"].items())) or "banco vazio"
         print(f"A cópia {r['copia']} volta inteira: {contas}.")
         return 0
+    if args.comando == "restaurar" and args.de:
+        ficha = levar.abrir(banco, args.de)
+        print(f"Voltou o pacote de {ficha.get('escritorio')}, gerado em {ficha.get('gerado_em')}.")
+        print("As conexões não viajam: convide um sócio com pauta convite --pessoa NOME, e ele")
+        print("convida os outros na tela Equipe.")
+        return 0
     if args.comando == "restaurar":
         r = copia.restaurar(banco, destino, args.dia)
         print(f"Voltou {r['copia']}: {r['notas']} notas.")
         return 0
     db.migrar(banco)
     if args.comando == "exportar":
-        contas = copia.exportar(banco, args.para)
+        contas = levar.pacote(banco, args.para, escritorio=cfg.escritorio)["contas"]
         print(f"{args.para}:", ", ".join(f"{n} {t}" for t, n in contas.items()))
-        print("O arquivo tem tudo, inclusive casos sigilosos. Guarde com cuidado.")
+        print("O arquivo tem tudo, inclusive casos sigilosos e notas particulares. Guarde com")
+        print("cuidado. Os sócios são avisados.")
         return 0
     if not args.repetir:
         r = copia.fazer(banco, destino)
@@ -125,6 +138,36 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
     return 0
 
 
+def _novo(args: argparse.Namespace) -> int:
+    onde = args.em or Path(config().banco).parent / "escritorios"
+    r = levar.novo(
+        onde,
+        args.curto,
+        escritorio=args.escritorio,
+        socio=args.socio,
+        email=args.email,
+        oab=escritorio.ler_oab(args.oab),
+        endereco=args.endereco,
+        pacote=args.de,
+    )
+    print(f"{r['escritorio']} está pronto em {r['pasta']}.\n")
+    print(f"Para ligar:\n\n  {levar.comando(r['pasta'])} servir --tudo\n")
+    print(f"Convite de {r['socio']} (vale 7 dias, abra depois de ligar):\n\n  {r['convite']}\n")
+    return 0
+
+
+def _entrar(pasta: Path) -> None:
+    """As configurações do escritório daquela pasta valem mais que as do ambiente: num contêiner, o
+    ambiente aponta para outro banco."""
+    arquivo = pasta / ".env"
+    if not arquivo.is_file():
+        raise Invalido(f"Não há escritório em {pasta}.", "Crie com: pauta novo NOME-CURTO")
+    for nome, valor in dotenv_values(arquivo).items():
+        if nome.startswith("PAUTA_") and valor is not None:
+            os.environ[nome] = valor
+    config.cache_clear()
+
+
 def _servir(args: argparse.Namespace) -> None:
     import uvicorn
 
@@ -132,6 +175,7 @@ def _servir(args: argparse.Namespace) -> None:
 
     cfg = config()
     if not cfg.demo:
+        levar.varrer(Path(cfg.banco).parent)
         if url := rotinas.primeiro_convite(cfg):
             print(f"\nConvite do primeiro sócio (vale 7 dias, abra no navegador):\n\n{url}\n")
         if args.tudo or cfg.rotinas:
@@ -170,6 +214,7 @@ def _avisar() -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pauta", description="Operação do Pauta")
     p.add_argument("--banco", help="caminho do banco (padrão: PAUTA_BANCO)")
+    p.add_argument("--pasta", type=Path, help="escritório criado com `pauta novo`")
     sub = p.add_subparsers(dest="comando", required=True)
 
     comecar = sub.add_parser("comecar", help="cadastra o primeiro sócio e mostra o convite dele")
@@ -187,8 +232,18 @@ def main(argv: list[str] | None = None) -> int:
     copiar.add_argument("--repetir", action="store_true", help="todo dia, em PAUTA_COPIA_HORA")
     restaurar = sub.add_parser("restaurar", help="volta uma cópia, num lugar vazio")
     restaurar.add_argument("--dia", help="AAAA-MM-DD (padrão: a mais recente)")
+    restaurar.add_argument("--de", type=Path, help="pacote.zip vindo de outro Pauta")
+    novo = sub.add_parser("novo", help="cria um escritório, já com o convite do sócio")
+    novo.add_argument("curto", help="nome curto, sem espaço nem acento: silva-advogados")
+    novo.add_argument("--escritorio", default="", help="nome que aparece nas telas")
+    novo.add_argument("--socio", default="", help="nome completo do primeiro sócio")
+    novo.add_argument("--email")
+    novo.add_argument("--oab", help="RN 1234")
+    novo.add_argument("--endereco", default="http://localhost:8000", help="https://…")
+    novo.add_argument("--de", type=Path, help="pacote.zip: começa com os dados dele")
+    novo.add_argument("--em", type=Path, help="onde criar (padrão: escritorios, ao lado do banco)")
     sub.add_parser("ensaiar", help="testa a volta da cópia, sem tocar no banco em uso")
-    exportar = sub.add_parser("exportar", help="planilhas e JSON num .zip")
+    exportar = sub.add_parser("exportar", help="tudo num .zip: planilhas, JSON e o banco")
     exportar.add_argument("--para", type=Path, required=True)
 
     sub.add_parser("migrar", help="cria ou atualiza o banco")
@@ -218,6 +273,14 @@ def main(argv: list[str] | None = None) -> int:
     trevogar.add_argument("--prefixo", required=True, help="os 12 primeiros caracteres")
 
     args = p.parse_args(argv)
+    try:
+        if args.pasta:
+            _entrar(args.pasta)
+        if args.comando == "novo":
+            return _novo(args)
+    except ErroPauta as erro:
+        print(erro.como_texto(), file=sys.stderr)
+        return 1
     banco = _banco(args)
     if args.comando in ("copiar", "ensaiar", "restaurar", "exportar"):
         try:

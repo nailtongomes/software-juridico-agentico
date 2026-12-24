@@ -34,6 +34,7 @@ ASSUNTOS = (
     "agentes",
     "automatizar",
     "casa",
+    "levar",
     "fontes",
     "limites",
     "faltou",

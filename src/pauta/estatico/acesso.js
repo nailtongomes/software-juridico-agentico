@@ -108,6 +108,15 @@
       avisar(r.demo ? "Demonstração: nada foi salvo." : r.mensagem);
     });
   });
+  const levar = $("#levar");
+  if (levar) levar.addEventListener("submit", (ev) => {
+    if (demo) { ev.preventDefault(); return avisar("Demonstração: nada para baixar."); }
+    const b = $("[type=submit]", levar);
+    b.textContent = "Preparando…";
+    avisar("Preparando. O arquivo aparece nos seus downloads.");
+    setTimeout(() => { b.disabled = true; }, 0);
+    setTimeout(() => { b.disabled = false; b.textContent = "Baixar de novo"; }, 15000);
+  });
   const desligar = $("#desligar");
   if (desligar) desligar.addEventListener("click", () => {
     if (!window.confirm("O sistema para de protocolar agora. Continuar?")) return;
