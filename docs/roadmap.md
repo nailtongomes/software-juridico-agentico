@@ -22,8 +22,9 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
 | Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | 45 |
 | Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
-| Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | este |
-| Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | este |
+| Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | 47 |
+| Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | 47 |
+| A wiki cresce | qualquer colega sugere uma receita, sócio ou controladoria consolida, e a que serve a todos vai ao projeto: [receitas.md](receitas.md) | este |
 
 ## O que falta, na ordem
 
@@ -46,6 +47,11 @@ e mais tribunais na leitura de cadernos.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
 - [ ] `pauta --pasta … plano teste` em cada escritório, e `pauta plano --todos …` olhado toda semana.
 - [ ] Aviso de falha ligado (`PAUTA_AVISO_URL`).
+
+## Vale medir no piloto
+
+Receitas sugeridas por mês, quantas viraram da casa e em quantos dias. Se ninguém sugere, o problema é a IA não oferecer, ou a pessoa não saber
+que pode.
 
 ## Quanto a IA acerta hoje
 

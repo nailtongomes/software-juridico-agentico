@@ -1048,3 +1048,17 @@ vez de reescrever. Vem com o código do Pauta: o que o escritório escreve não 
 
 **R-265 · Script de receita não estraga nem engana.** Só cria arquivo novo: se o nome já existe, para. O que não foi consultado, não foi achado
 ou não abriu aparece na resposta. Sem índice publicado ou com dado faltando, não sai resultado nenhum. Todos rodam nos testes.
+
+**R-266 · Qualquer colega sugere uma receita; sócio ou controladoria consolida.** Advogado, secretaria e estagiário escrevem `orientacao` com
+assunto "receita-…", nova ou para melhorar a que existe. Fica como sugestão, com o nome de quem propôs e o aviso de que ninguém conferiu.
+- Cada um tem uma sugestão por receita e muda só a sua. Várias pessoas podem sugerir a mesma, e quem consolida junta tudo num texto.
+- Consolidada, vale para todos e guarda o crédito. O que já vale não volta a ser sugestão: para retirar, `texto` vazio.
+- A IA de fora não recebe sugestão: só o que alguém conferiu.
+- Receita com número de processo, CPF, CNPJ, senha ou nome de cliente que a pessoa conhece é recusada: todos leem, até quem não vê o caso.
+
+**R-267 · Sugestão não fica esquecida.** Sócios e controladoria são avisados, e o lembrete continua em `onde_estamos` até um deles decidir. Quem
+sugeriu fica sabendo se foi aceita ou fechada. A equipe só é avisada do que passa a valer.
+
+**R-268 · Receita que serve a todos os escritórios vai por `chamado`.** Segue as regras do chamado (R-166): é público, e a pessoa vê o texto e dá o
+ok. A diferença é que o script pode citar endereço de órgão público (`.jus.br`, `.gov.br`, `.leg.br`), sem parâmetro. Quem mantém o Pauta
+confere, testa e a traz numa versão nova: [como uma receita entra](receitas.md).

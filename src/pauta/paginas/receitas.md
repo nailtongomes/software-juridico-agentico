@@ -13,4 +13,10 @@ Cada receita traz o caminho, o que perguntar, os cuidados e um script pronto, qu
 
 **Depois:** o arquivo vai para a `pasta` do caso no Drive, e o `link`, para o Pauta. Quem confere é a pessoa.
 
-**Não tem receita?** Resolva uma vez com a pessoa. Deu certo e vai se repetir: um sócio ou a controladoria guarda para a casa toda, com `registrar` tipo orientacao, `assunto` "receita-" mais um nome curto e, em `texto`, quando usar, os passos e os cuidados. Script longo fica no Drive, com o `link`.
+**Resolveu algo que vai se repetir, ou melhorou uma receita?** Ofereça guardar, para ajudar os colegas. Mostre o texto e, com o ok, `registrar` tipo orientacao:
+- `assunto`: "receita-" e um nome curto, ou o nome da que você melhorou.
+- `texto`: na primeira linha, o que a pessoa costuma dizer; depois, os passos, o que perguntar, os cuidados e o script, se for curto. Script longo fica no Drive, com o `link`.
+- Sem nome, processo nem dado de cliente: todos leem.
+De sócio ou controladoria, já vale. De outra pessoa, fica como sugestão, à vista de todos, até um deles consolidar.
+
+**Serve a qualquer escritório?** Com o ok da pessoa, `chamado` tipo receita. É público. Quem mantém o Pauta confere, testa e pode trazê-la para todos.

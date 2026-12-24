@@ -21,7 +21,7 @@ from pauta.ids import novo_id
 from pauta.pessoas import normalizar
 from pauta.relogio import agora, hoje
 
-TIPOS = {"erro": "Erro", "ideia": "Ideia"}
+TIPOS = {"erro": "Erro", "ideia": "Ideia", "receita": "Receita"}
 MAX_POR_DIA = 10  # do escritório inteiro: uma IA em laço não enche o repositório
 MAX_TITULO, MAX_TEXTO = 100, 3_000
 ENVIANDO = timedelta(minutes=5)
@@ -36,10 +36,18 @@ SEGREDOS = (
     (re.compile(r"(?i)\bpauta_\w{6,}|\bgh[pousr]_\w+|\bgithub_pat_\w+|\bsk-[\w-]{12,}"), "senha"),
     (re.compile(r"(?i)https?://\S+"), "link"),
 )
+# sem parâmetro: ali poderia ir o nome ou o número que se procurou
+_SITE_PUBLICO = re.compile(
+    r"(?i)https://(?:[\w-]+\.)+(?:jus|gov|leg)\.br(?:/[\w./-]*)?(?![\w/?@:]|\.\w)"
+)
 
 
-def _achar_nome(con: sqlite3.Connection, ator: Ator, texto: str, escritorio: str) -> str | None:
-    """Nome de cliente, parte ou colega que a pessoa conhece e deixou passar."""
+def achar_nome(
+    con: sqlite3.Connection, ator: Ator, texto: str, escritorio: str | None = None
+) -> str | None:
+    """Nome de cliente ou parte que a pessoa conhece e deixou passar.
+
+    Com `escritorio`, o texto vai para fora: nome de colega e da casa também não pode."""
     alvo = f" {re.sub(r'[^a-z0-9]+', ' ', normalizar(texto))} "
     clausula, p = clausula_visivel(ator)
     marcas = ", ".join(f"'{t}'" for t in NOMES)
@@ -49,7 +57,8 @@ def _achar_nome(con: sqlite3.Connection, ator: Ator, texto: str, escritorio: str
             f"SELECT n.titulo FROM nota n WHERE n.tipo IN ({marcas}) AND {clausula}", p
         )
     ]
-    nomes += [x["nome"] for x in pessoas.listar(con)] + [escritorio]
+    if escritorio is not None:
+        nomes += [x["nome"] for x in pessoas.listar(con)] + [escritorio]
     for nome in nomes:
         limpo = re.sub(r"[^a-z0-9]+", " ", normalizar(nome or "")).strip()
         # uma palavra só (“Banco”) é comum demais para acusar
@@ -58,15 +67,19 @@ def _achar_nome(con: sqlite3.Connection, ator: Ator, texto: str, escritorio: str
     return None
 
 
-def _conferir(con: sqlite3.Connection, ator: Ator, texto: str, escritorio: str) -> None:
+def _conferir(
+    con: sqlite3.Connection, ator: Ator, texto: str, escritorio: str, tipo: str = ""
+) -> None:
     for padrao, o_que in SEGREDOS:
-        if achado := padrao.search(texto):
+        # a receita precisa dizer o endereço público que o script consulta
+        olhar = _SITE_PUBLICO.sub("", texto) if (tipo, o_que) == ("receita", "link") else texto
+        if achado := padrao.search(olhar):
             raise Invalido(
                 f"O texto tem {o_que}: “{achado.group()[:40]}”.",
                 "O chamado é público. Descreva sem identificar ninguém e tente de novo.",
                 regra="R-166",
             )
-    if nome := _achar_nome(con, ator, texto, escritorio):
+    if nome := achar_nome(con, ator, texto, escritorio):
         raise Invalido(
             f"O texto cita “{nome}”.",
             "O chamado é público. Troque por “um cliente”, “um colega” e tente de novo.",
@@ -109,7 +122,7 @@ def abrir(
     if len(titulo) > MAX_TITULO or len(texto) > MAX_TEXTO:
         raise Invalido(f"O título vai até {MAX_TITULO} letras, e o texto, até {MAX_TEXTO}.")
     with db.transacao(banco) as con:
-        _conferir(con, ator, f"{titulo}\n{texto}", escritorio)
+        _conferir(con, ator, f"{titulo}\n{texto}", escritorio, tipo)
         igual = con.execute(
             "SELECT id FROM chamado WHERE titulo = ? AND pessoa_id = ? AND enviado_em IS NULL",
             (titulo, ator.pessoa_id),
@@ -152,7 +165,7 @@ def enviar(
         if token and x["enviado_em"] and datetime.fromisoformat(x["enviado_em"]) > recente:
             raise Conflito("Este chamado está sendo enviado.", "Espere cinco minutos e confira.")
         # o cadastro pode ter mudado desde o rascunho
-        _conferir(con, ator, f"{x['titulo']}\n{x['texto']}", escritorio)
+        _conferir(con, ator, f"{x['titulo']}\n{x['texto']}", escritorio, x["tipo"])
         n = con.execute(
             "SELECT count(*) AS n FROM chamado WHERE enviado_em >= ?", (hoje().isoformat(),)
         ).fetchone()["n"]

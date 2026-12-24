@@ -573,7 +573,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def chamado(
-        tipo: Literal["erro", "ideia"] = "erro",
+        tipo: Literal["erro", "ideia", "receita"] = "erro",
         titulo: str = "",
         texto: str = "",
         enviar: Annotated[str, Field(description="id do rascunho, com o ok da pessoa")] = "",

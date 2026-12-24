@@ -587,3 +587,12 @@ Pauta; saber resolver o problema, não. Agora o conhecimento vem com o Pauta, e 
   oficial.
 
 O custo: quem usa a IA só numa conversa, sem poder rodar comandos, fica com os passos e os cuidados, não com o script.
+
+**D-142 · A wiki cresce em três degraus: sugestão, casa, todos.** Abrir a escrita a todos faria a IA de cada colega seguir um texto que ninguém
+leu. Exigir um sócio desde o começo faria a boa solução se perder. Então a sugestão aparece na hora, marcada, e só a consolidada orienta.
+- **Mesma nota `orientacao`, com `situacao` e `sugerida_por`:** histórico, busca e permissão já prontos, sem tabela nem ferramenta nova.
+- **Entre escritórios, por issue pública.** Um servidor central de receitas seria mais um serviço para manter e um caminho para dado de cliente
+  sair. Se chegarem mais do que uma pessoa consegue conferir, isso se revê.
+
+O risco aceito: a IA de um colega pode rodar um script sugerido que tem erro. Por isso a página manda ler inteiro, dizer que é sugestão e
+trabalhar em arquivo novo. Vale medir no piloto: sugestões por mês, quantas foram consolidadas e em quantos dias.
