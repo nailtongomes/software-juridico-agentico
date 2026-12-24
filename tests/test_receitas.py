@@ -1,0 +1,321 @@
+"""As receitas da wiki: cada script sugerido roda aqui, com dado inventado (R-263 a R-265)."""
+
+import csv
+import io
+import json
+import sys
+import urllib.error
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from conftest import Escritorio
+from docx import Document
+from fastapi.testclient import TestClient
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import NameObject, StreamObject
+
+from pauta import colunas, conexao, markdown, wiki
+from pauta.config import Config
+from pauta.erros import Invalido
+from pauta.main import criar_app
+
+
+def ler(esc, quem, nome=None) -> str:
+    return markdown.pagina(wiki.ler(esc.banco, quem, nome), "https://pauta.exemplo/")
+
+
+@pytest.fixture
+def rodar(tmp_path, monkeypatch):
+    """Roda o script da receita como a IA rodaria: numa pasta, com argumentos."""
+    monkeypatch.chdir(tmp_path)
+
+    def _rodar(nome: str, *args: str, abrir=None):
+        def sem_rede(*_, **__):
+            raise AssertionError("o teste não vai à internet")
+
+        monkeypatch.setattr("urllib.request.urlopen", abrir or sem_rede)
+        monkeypatch.setattr("time.sleep", lambda _: None)
+        monkeypatch.setattr(sys, "argv", [f"{nome}.py", *args])
+        codigo = compile(wiki.script(f"receita-{nome}"), f"{nome}.py", "exec")
+        exec(codigo, {"__name__": "__main__"})
+
+    return _rodar
+
+
+def tabela(nome: str) -> list[list[str]]:
+    with open(nome, encoding="utf-8-sig", newline="") as arq:
+        return list(csv.reader(arq, delimiter=";"))
+
+
+def resposta(dado) -> io.BytesIO:
+    return io.BytesIO(dado if isinstance(dado, bytes) else json.dumps(dado).encode())
+
+
+# ---------------------------------------------------------------- na wiki
+
+
+def test_a_pagina_lista_as_receitas_e_as_da_casa(esc: Escritorio):
+    campos = {"assunto": "receita-alvará", "texto": "Peça o alvará assim que sair o depósito."}
+    conexao.registrar(esc.banco, esc.ana, "orientacao", campos=campos)
+    lista = ler(esc, esc.caio, "receitas")
+    for nome in wiki.receitas():
+        assert f"**{nome}**: {wiki.quando(nome)}" in lista
+    assert "**receita-alvara**" in lista and "Peça o alvará" in ler(esc, esc.eva, "receita-alvara")
+    # a lista geral não cresce com elas
+    assert "receita-calculo" not in ler(esc, esc.caio)
+
+
+@pytest.mark.parametrize("nome", wiki.receitas())
+def test_receita_tem_caminho_cuidado_e_script(esc: Escritorio, nome):
+    dito = ler(esc, esc.bruno, nome)
+    curto = nome.removeprefix(wiki.RECEITA)
+    assert dito.startswith("# ") and len(wiki.quando(nome)) > 20 and len(dito) < 6_000
+    assert f"https://pauta.exemplo/receitas/{curto}.py" in dito and f"uv run {curto}.py" in dito
+    script = wiki.script(nome)
+    assert script in dito and script.startswith("# /// script")
+    # nunca por cima do que existe, nem apaga, nem chama outro programa
+    for perigo in ('"w"', '"wb"', "unlink", "rmtree", "os.remove", "subprocess", "rename"):
+        assert perigo not in script, perigo
+
+
+def test_nome_curto_e_regra_da_casa_na_receita(esc: Escritorio):
+    campos = {"assunto": "receita-calculo", "texto": "Aqui a memória vai em PDF."}
+    conexao.registrar(esc.banco, esc.dora, "orientacao", campos=campos)
+    assert ler(esc, esc.bruno, "calculo") == ler(esc, esc.bruno, "receita-calculo")
+    assert "> Aqui a memória vai em PDF." in ler(esc, esc.bruno, "calculo")
+    with pytest.raises(Invalido):
+        ler(esc, esc.bruno, "receita-planeta")
+
+
+def test_endereco_publico_entrega_o_mesmo_script(esc: Escritorio):
+    with TestClient(criar_app(Config(banco=esc.banco, url_publica="https://pauta.exemplo"))) as c:
+        lista = c.get("/receitas")
+        assert lista.status_code == 200 and "https://pauta.exemplo/receitas/NOME.md" in lista.text
+        for nome in wiki.receitas():
+            curto = nome.removeprefix(wiki.RECEITA)
+            assert c.get(f"/receitas/{curto}.py").text == wiki.script(nome)
+            assert c.get(f"/receitas/{curto}.md").text.startswith(wiki.texto(nome))
+        for fora in ("planeta.py", "planeta.md", "..%2Fcasa.md"):
+            assert c.get(f"/receitas/{fora}").status_code == 404
+
+
+# ---------------------------------------------------------------- cálculo
+
+
+def banco_central(series: dict[str, dict[str, str]]):
+    def abrir(url, timeout):
+        for numero, meses in series.items():
+            if f"sgs.{numero}/" in url:
+                if not meses:
+                    raise urllib.error.HTTPError(url, 404, "nada", {}, None)
+                return resposta([{"data": f"01/{m}", "valor": v} for m, v in meses.items()])
+        raise AssertionError(url)
+
+    return abrir
+
+
+def test_calculo_corrige_e_soma_juros_por_dia(rodar, capsys):
+    abrir = banco_central(
+        {
+            "433": {"07/2024": "1.00", "08/2024": "-0.50", "09/2024": "2.00"},
+            "29543": {"08/2024": "0.62", "09/2024": "0.60"},
+        }
+    )
+    args = ("1000", "2024-07-15", "2024-10-01", "--indice", "ipca")
+    rodar("calculo", *args, "--juros", "2024-08-01:1", "--juros", "2024-08-30:legal", abrir=abrir)
+    # 1000 × 1,01 × 0,995 × 1,02 = 1025,05; juros 29/31 de 1% + 2/31 de 0,62% + 0,60%
+    pct = Decimal(29) / 31 + Decimal("0.62") * 2 / 31 + Decimal("0.60")
+    em_juros = (Decimal("1025.05") * pct / 100).quantize(Decimal("0.01"))
+    assert f"Corrigido: 1025.05  Juros ({pct:.4f}%): {em_juros}" in capsys.readouterr().out
+    assert tabela("memoria-de-calculo.csv")[-1][-1] == str(Decimal("1025.05") + em_juros)
+
+
+@pytest.mark.parametrize("meses", [{}, {"07/2024": "1.00"}])
+def test_calculo_sem_indice_publicado_para_e_diz(rodar, meses):
+    """Nunca devolve o valor sem corrigir como se estivesse certo."""
+    args = ("1000", "2024-07-15", "2024-10-01", "--indice", "ipca")
+    with pytest.raises(SystemExit, match="ainda não saiu"):
+        rodar("calculo", *args, abrir=banco_central({"433": meses}))
+    assert not Path("memoria-de-calculo.csv").exists()
+
+
+def test_calculo_taxa_legal_so_depois_da_lei(rodar):
+    args = ("1000", "2024-07-15", "2024-10-01", "--indice", "nenhum", "--juros")
+    with pytest.raises(SystemExit, match="30/08/2024"):
+        rodar("calculo", *args, "2024-07-15:legal", abrir=banco_central({}))
+    with pytest.raises(SystemExit, match="ainda não saiu"):
+        rodar("calculo", *args, "2024-08-30:legal", abrir=banco_central({"29543": {}}))
+
+
+# ---------------------------------------------------------------- processos e diário
+
+NUMEROS = ["0800001-11.2024.8.20.5001", "0800002-22.2024.8.20.5001", "0800003-33.2024.8.20.5001"]
+
+
+def datajud(respostas: list[dict]):
+    pedidos = []
+
+    def abrir(pedido, timeout):
+        if "acesso" in pedido.full_url:
+            return resposta(f"<code>APIKey {'x' * 50}==</code>".encode())
+        assert pedido.get_header("Authorization") == f"APIKey {'x' * 50}=="
+        pedidos.append((pedido.full_url, json.loads(pedido.data)))
+        return resposta(respostas.pop(0))
+
+    return abrir, pedidos
+
+
+def achou(*numeros, failed=0) -> dict:
+    fontes = [
+        {
+            "numeroProcesso": "".join(x for x in n if x.isdigit()),
+            "classe": {"nome": classe},
+            "assuntos": [[{"nome": "Dano moral"}], {"nome": "Contratos"}],
+            "orgaoJulgador": {"nome": vara},
+            "dataAjuizamento": dia,
+            "movimentos": [{"dataHora": quando}],
+        }
+        for n in numeros
+        for classe, vara, dia, quando in (
+            ("Apelação", "Gabinete 3", "20250202000000", "2025-03-01"),
+            ("Procedimento Comum", "2ª Vara Cível", "20240105103000", "2025-09-01"),
+        )
+    ]
+    return {"_shards": {"failed": failed}, "hits": {"hits": [{"_source": x} for x in fontes]}}
+
+
+def test_processos_pergunta_de_novo_e_diz_o_que_faltou(rodar, capsys):
+    Path("numeros.txt").write_text("\n".join([*NUMEROS, "0000001-11.2020.1.00.0000"]))
+    abrir, pedidos = datajud([achou(NUMEROS[0]), achou(NUMEROS[1])])
+    rodar("processos", "numeros.txt", abrir=abrir)
+    # um pedido só para os três; o segundo, só com os que faltaram
+    assert [len(p["query"]["bool"]["should"]) for _, p in pedidos] == [3, 2]
+    assert "api_publica_tjrn/" in pedidos[0][0]
+    linhas = tabela("processos.csv")
+    assert linhas[1][1:] == [
+        "Procedimento Comum",
+        "Dano moral; Contratos",
+        "2ª Vara Cível",
+        "2024-01-05",
+    ]
+    assert len(linhas) == 3
+    dito = capsys.readouterr().out
+    assert "4 números. Ficaram de fora 2" in dito
+    assert "08000033320248205001: não achado" in dito and "tribunal fora desta consulta" in dito
+
+
+def test_processos_resposta_pela_metade_nao_e_nao_achado(rodar, capsys):
+    Path("numeros.txt").write_text(NUMEROS[0])
+    abrir, _ = datajud([achou(failed=1)])
+    rodar("processos", "numeros.txt", abrir=abrir)
+    dito = capsys.readouterr().out
+    assert "NÃO CONSULTADO" in dito and "não achado" not in dito
+
+
+def test_planilha_de_processos_entra_no_pauta_sem_ajuste(rodar):
+    Path("numeros.txt").write_text(NUMEROS[0])
+    rodar("processos", "numeros.txt", abrir=datajud([achou(NUMEROS[0])])[0])
+    cabecalho = tabela("processos.csv")[0]
+    assert sorted(colunas.sugerir(cabecalho, "processos").values()) == sorted(
+        ["processo.numero", "processo.classe", "processo.assunto", "processo.orgao"]
+        + ["processo.ajuizado_em"]
+    )
+
+
+def test_diario_traz_todas_as_paginas_e_avisa_se_faltou(rodar, capsys):
+    item = {
+        "data_disponibilizacao": "2026-01-05",
+        "numeroprocessocommascara": NUMEROS[0],
+        "destinatarios": [{"nome": "EMPRESA EXEMPLO"}],
+        "texto": "<style>p{}</style><p>Intime-se &amp; cumpra-se</p>",
+    }
+    paginas = [{"count": 105, "items": [item] * 100}, {"count": 105, "items": [item] * 3}]
+    args = ("--nomeParte", "EMPRESA EXEMPLO", "--desde", "2026-01-01")
+    rodar("diario", *args, abrir=lambda *_, **__: resposta(paginas.pop(0)))
+    assert len(tabela("publicacoes.csv")) == 104
+    assert tabela("publicacoes.csv")[1][-1] == "Intime-se & cumpra-se"
+    assert "diz ter 105 e vieram 103" in capsys.readouterr().out
+
+
+def test_diario_recusado_na_nuvem_e_dito(rodar):
+    def recusa(pedido, timeout):
+        raise urllib.error.HTTPError(pedido.full_url, 403, "não", {}, None)
+
+    with pytest.raises(SystemExit, match="computador comum, no Brasil"):
+        rodar("diario", "--numeroOab", "1", "--ufOab", "RN", "--desde", "2026-01-01", abrir=recusa)
+    with pytest.raises(SystemExit, match="ao menos um nome"):
+        rodar("diario", "--siglaTribunal", "TJRN", "--desde", "2026-01-01")
+
+
+# ---------------------------------------------------------------- arquivos
+
+
+def pdf(nome: str, paginas: int, peso: int = 100_000) -> None:
+    w = PdfWriter()
+    for i in range(paginas):
+        conteudo = StreamObject()
+        conteudo._data = b"%" + bytes([65 + i]) * peso
+        folha = w.add_blank_page(595 + i, 842)
+        folha[NameObject("/Contents")] = w._add_object(conteudo)
+    w.write(nome)
+
+
+def test_pdf_junta_divide_e_nao_perde_pagina(rodar, capsys):
+    pdf("a.pdf", 4)
+    pdf("b.pdf", 3)
+    antes = Path("a.pdf").read_bytes()
+    rodar("pdf", "--limite", "0.25", "--saida", "junto", "a.pdf", "b.pdf")
+    partes = sorted(Path().glob("junto-*.pdf"))
+    assert all(p.stat().st_size <= 250_000 for p in partes) and len(partes) == 4
+    larguras = [int(f.mediabox.width) for p in partes for f in PdfReader(p).pages]
+    assert larguras == [595, 596, 597, 598, 595, 596, 597]  # na ordem, sem faltar
+    assert Path("a.pdf").read_bytes() == antes
+    with pytest.raises(FileExistsError):
+        rodar("pdf", "--limite", "0.25", "--saida", "junto", "a.pdf", "b.pdf")
+    with pytest.raises(SystemExit, match="Uma página sozinha"):
+        rodar("pdf", "--limite", "0.05", "--saida", "outro", "a.pdf")
+
+
+def modelo() -> None:
+    doc = Document()
+    p = doc.add_paragraph("Outorgante: {{no")
+    p.add_run("me}}").bold = True  # o Word parte o campo em pedaços
+    p.add_run(", CPF {{ cpf }}, de novo {{nome}}.")
+    doc.add_table(1, 1).cell(0, 0).text = "{{nome}}"
+    doc.sections[0].header.paragraphs[0].text = "Lima, {{cidade}}"
+    doc.save("modelo.docx")
+
+
+def test_documento_preenche_corpo_tabela_e_timbre(rodar):
+    modelo()
+    maria = {"arquivo": "proc-maria", "nome": "Maria Exemplo", "cpf": "000", "cidade": "Natal"}
+    Path("dados.json").write_text(json.dumps([maria]))
+    rodar("documento", "modelo.docx", "dados.json")
+    doc = Document("proc-maria.docx")
+    assert doc.paragraphs[0].text == "Outorgante: Maria Exemplo, CPF 000, de novo Maria Exemplo."
+    assert doc.tables[0].cell(0, 0).text == "Maria Exemplo"
+    assert doc.sections[0].header.paragraphs[0].text == "Lima, Natal"
+
+
+def test_documento_com_dado_faltando_nao_gera_nenhum(rodar):
+    modelo()
+    inteiro = {"arquivo": "um", "nome": "Um", "cpf": "1", "cidade": "Natal"}
+    Path("dados.json").write_text(json.dumps([inteiro, {"arquivo": "dois", "nome": "Dois"}]))
+    with pytest.raises(SystemExit, match="dois: falta cidade, cpf"):
+        rodar("documento", "modelo.docx", "dados.json")
+    assert not Path("um.docx").exists()
+
+
+def test_pasta_lista_tudo_ate_o_que_nao_abre(rodar, capsys):
+    Path("doc").mkdir()
+    Path("doc/ruim.pdf").write_bytes(b"nada")
+    Path("doc/foto.jpg").write_bytes(b"x")
+    Path("doc/nota.txt").write_text(f"Processo {NUMEROS[0]}", encoding="utf-8")
+    pdf("doc/papel.pdf", 1, 1)
+    rodar("pasta", "doc")
+    achado = {x[0]: x[1:] for x in tabela("pasta.csv")[1:]}
+    assert achado["nota.txt"][:2] == ["lido", NUMEROS[0]]
+    assert achado["papel.pdf"][0] == "imagem" and achado["foto.jpg"][0] == "não abro este tipo"
+    assert achado["ruim.pdf"][0].startswith("NÃO ABRIU")
+    assert "NÃO ABRIU" in capsys.readouterr().out

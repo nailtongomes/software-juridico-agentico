@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import db, diario, scripts
+from pauta import db, diario
 from pauta.acesso import Ator
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
@@ -32,8 +32,7 @@ MODELOS = {
     "arquivo": "/arquivo/{token}",  # um arquivo só, por pouco tempo
     "convite": "/convite/{token}",  # o primeiro acesso de uma pessoa (nasce em `convites`)
     "diario": "/diario/{token}",  # ler o DJEN por um aparelho do escritório
-    "arrumar": "/arrumar/{token}",  # cadastros repetidos e scripts: a pessoa decide na tela
-    "scripts": "/scripts/{token}",  # a máquina que roda os scripts: baixa e entrega, não aprova
+    "arrumar": "/arrumar/{token}",  # cadastros repetidos: a pessoa decide na tela
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
     "agente": "/agente/{token}",  # uma IA de fora trabalha por aqui (nasce em `agentes`)
 }
@@ -89,10 +88,8 @@ def gerar(
         raise Invalido("Endereço de IA se cria na tela Agentes de IA.", regra="R-227")
     if modelo == "equipe" and (ator.papel != "socio" or ator.escopo != "total"):
         raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
-    if modelo in ("arrumar", "scripts") and (ator.papel == "agente" or ator.escopo != "total"):
-        raise SemPermissao("Quem cuida disto é uma pessoa da equipe.", regra="R-152")
-    if modelo == "scripts":
-        scripts.exigir_liberado(banco, ator)
+    if modelo == "arrumar" and (ator.papel == "agente" or ator.escopo != "total"):
+        raise SemPermissao("Quem cuida disto é uma pessoa da equipe.", regra="R-155")
     if modelo == "diario":
         diario.exigir_papel(ator)
     if modelo in ("envio_documentos", "cliente"):

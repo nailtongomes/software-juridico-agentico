@@ -18,7 +18,7 @@ frases = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(frases)
 CASOS = json.loads(frases.FRASES.read_text(encoding="utf-8"))
 # leitura de apoio, ou o que só aparece com algo ligado
-DE_APOIO = {"tipos", "ler", "decidir", "scripts", "protocolar"}
+DE_APOIO = {"tipos", "ler", "decidir", "protocolar"}
 
 
 def esperadas(caso: dict) -> list[str]:

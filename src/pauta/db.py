@@ -1,7 +1,8 @@
 """SQLite com WAL: um arquivo por escritório.
 
 Cada operação abre a própria conexão (barato no SQLite) e roda numa transação. As migrações são
-arquivos SQL numerados em `migracoes/`, aplicados em ordem e registrados em `user_version`.
+arquivos SQL numerados em `migracoes/`, aplicados em ordem e registrados em `user_version`. O
+primeiro é o banco inteiro (D-140).
 """
 
 import sqlite3
@@ -11,7 +12,7 @@ from contextlib import contextmanager
 from importlib import resources
 from pathlib import Path
 
-from pauta.erros import SemEspaco
+from pauta.erros import Invalido, SemEspaco
 
 _um_ensaio = threading.Lock()
 MB = 1_000_000
@@ -111,11 +112,24 @@ def ultima_versao() -> int:
     return _migracoes()[-1][0]
 
 
+def de_teste(versao: int) -> bool:
+    """O banco é de antes do piloto, e este Pauta não sabe abrir. 0 é banco vazio."""
+    return 0 < versao < _migracoes()[0][0]
+
+
 def migrar(caminho: Path) -> int:
     """Aplica as migrações pendentes e devolve a versão do banco."""
     con = conectar(caminho)
     try:
         atual = con.execute("PRAGMA user_version").fetchone()[0]
+        if de_teste(atual):
+            raise Invalido(
+                f"O banco em {caminho} é de uma versão de teste ({atual}), que esta não abre.",
+                "Nada foi mudado nele. Para começar de novo, mude o nome do arquivo, sem apagar. "
+                "Para aproveitar os dados, volte ao Pauta anterior, use `pauta exportar` e traga "
+                "as planilhas por “Trazer dados”.",
+                regra="R-262",
+            )
         for numero, sql in _migracoes():
             if numero > atual:
                 try:

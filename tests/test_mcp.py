@@ -14,7 +14,6 @@ from conftest import Escritorio
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
-from pauta import scripts
 from pauta.config import Config
 from pauta.main import criar_app
 from pauta.servidor_mcp import SO_DE
@@ -50,7 +49,6 @@ FERRAMENTAS = {
     "painel",
     "protocolar",
     "arrumar",
-    "scripts",
 }
 
 
@@ -89,16 +87,13 @@ async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
     async with Client(url, auth=esc.tokens["bruno"]) as cliente:
         nomes = {f.name for f in await cliente.list_tools()}
         de_outros = {f for f, papeis in SO_DE.items() if "advogado" not in papeis}
-        # sem executor ligado e sem scripts liberados, as duas nem aparecem
-        assert nomes == FERRAMENTAS - de_outros - {"protocolar", "scripts"}
+        # sem executor ligado, a de protocolar nem aparece
+        assert nomes == FERRAMENTAS - de_outros - {"protocolar"}
         # some da lista, e o serviço recusa mesmo assim
         with pytest.raises(ToolError, match="sócio"):
             await cliente.call_tool("montar_escritorio")
     async with Client(url, auth=esc.tokens["ana"]) as ana:
-        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS - {
-            "protocolar",
-            "scripts",
-        }
+        assert {f.name for f in await ana.list_tools()} == FERRAMENTAS - {"protocolar"}
         guia = texto(await ana.call_tool("montar_escritorio"))
         assert "Como conduzir" in guia and "Passo de agora" in guia
         assert "prazo.data_fatal" in texto(await ana.call_tool("tipos", {"tipo": "guia-termos"}))
@@ -221,8 +216,6 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
 
 async def test_mcp_enxuto(esc: Escritorio, url: str):
     """A lista de ferramentas entra em toda conversa: tem teto. E texto não vai duplicado."""
-    for quem in (esc.ana, esc.bruno):  # o pior caso: com scripts
-        scripts.liberar(esc.banco, esc.ana, quem.pessoa_id, True)
     for quem, teto in (("bruno", 10_000), ("ana", 12_000)):
         async with Client(url, auth=esc.tokens[quem]) as cliente:
             # o que o modelo lê: nome, descrição e parâmetros

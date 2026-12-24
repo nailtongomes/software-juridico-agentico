@@ -65,15 +65,6 @@
     <button class="botao" type="button" data-copiar="">Copiar a chave</button></div>
     {% endif %}
   </details>
-  <details class="item"><summary>Scripts, para quem tem prática com tecnologia</summary>
-    <p>Script é uma tarefa que o computador faz sozinho, como completar a vara e a classe dos processos. Quem usa roda no próprio computador e entrega o resultado para todos. Quem não usa não perde nada e nem vê a opção. Comece com uma pessoa e um sócio, que aprova.</p>
-    <ul class="lista-simples">
-      {% for p in equipe if not p.ia %}
-      <li data-id="{{ p.id }}"><b>{{ p.nome }}</b><small>{{ 'Usa scripts' if p.usa_scripts else 'Não usa' }}</small>
-        <button class="botao menor" type="button" data-scripts="{{ '' if p.usa_scripts else '1' }}">{{ 'Tirar' if p.usa_scripts else 'Liberar' }}</button></li>
-      {% endfor %}
-    </ul>
-  </details>
   <details class="item"><summary>Levar os dados embora</summary>
     <p>Os dados são do escritório. Baixe tudo quando quiser: planilhas que abrem no Excel e o banco pronto para outro Pauta.</p>
     <p class="meta">Inclui casos sigilosos. Não inclui notas particulares dos colegas, senhas nem os documentos, que já estão no Drive de vocês. Os sócios são avisados.</p>

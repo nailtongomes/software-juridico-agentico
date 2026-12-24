@@ -21,7 +21,9 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Servidor | instalação em VPS, contêiner e Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
 | Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | 45 |
-| Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | este |
+| Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
+| Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | este |
+| Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | este |
 
 ## O que falta, na ordem
 
@@ -52,7 +54,8 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 | Quando | Frases certas | Chamadas recusadas |
 |---|---|---|
 | Antes de aceitar nome e campo próprio (PR 43) | 16 de 40 | 42 de 102 |
-| Depois | falta medir de novo por inteiro | das 34 recusas que dá para refazer, 10 passam a funcionar |
+| Só as 9 frases que mais erravam, na versão do PR 46 | 3 de 9 (antes, nenhuma) | 1 em cada 4 |
+| As 40, depois das mudanças | falta medir de novo por inteiro | das 34 recusas que dá para refazer, 10 passam a funcionar |
 
 O resto das recusas é quase todo código de nota inventado pelo modelo, ou ato que decide algo e pede o código de propósito. Refazer com uma
 IA comercial é o item 1 da lista acima.
@@ -63,6 +66,8 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 
 - uma IA comercial fazendo o dia a dia de um escritório (só um modelo pequeno e local foi medido);
 - uma IA de fora seguindo o endereço de agente;
+- uma IA lendo uma receita e rodando o script para um advogado (os scripts, sim, rodaram: cálculo e processos contra o Banco Central e o
+  DataJud reais; a pesquisa no diário, só com resposta simulada, porque o CNJ recusa este servidor);
 - o DJEN lido por semanas a fio no computador de um escritório;
 - e-mail por um provedor real, convites inclusive (aqui, só com um servidor de e-mail de teste); aviso no WhatsApp do celular; pasta real do Drive;
 - instalação num VPS alugado com domínio próprio (no GitHub, a instalação roda inteira a cada mudança);

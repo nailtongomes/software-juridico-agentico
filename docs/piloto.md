@@ -166,7 +166,7 @@ docker compose exec pauta pauta exportar --para /dados/escritorio.zip
 
 Um sócio também baixa pela tela **Equipe → Levar os dados embora**, sem depender do servidor.
 
-O pacote traz uma planilha por tipo (abre no Excel), tudo em JSON, os scripts da casa, os links dos arquivos e o banco pronto para
+O pacote traz uma planilha por tipo (abre no Excel), tudo em JSON, os links dos arquivos e o banco pronto para
 outro Pauta. As senhas e conexões não vão. Inclui casos sigilosos e dados de clientes: guarde e apague com cuidado. Pelo comando, vão
 também as notas particulares; pela tela, as dos colegas ficam de fora.
 

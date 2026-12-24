@@ -369,25 +369,14 @@ def test_painel_e_precedentes_so_do_que_se_ve(fechado):
     assert painel.ver(esc.banco, esc.ana)
 
 
-def test_quem_ja_usava_continua_vendo_o_que_via(tmp_path, monkeypatch):
-    banco = tmp_path / "antigo.db"
-    todas = db._migracoes()
-    monkeypatch.setattr(db, "_migracoes", lambda: [m for m in todas if m[0] < 14])
-    assert db.migrar(banco) == 13
-    papeis = ("socio", "advogado", "secretaria", "controladoria", "estagiario")
-    with db.transacao(banco) as con:
-        for papel in papeis:
-            con.execute(
-                "INSERT INTO pessoa (id, nome, papel, criada_em) VALUES (?, ?, ?, '2026-01-01')",
-                (papel, papel, papel),
-            )
-    monkeypatch.setattr(db, "_migracoes", lambda: todas)
+def test_em_escritorio_todo_aberto_quem_chega_ve_como_os_outros(tmp_path):
+    banco = tmp_path / "aberto.db"
     db.migrar(banco)
     db.migrar(banco)  # subir de novo não muda nada
-    with db.leitura(banco) as con:
-        abertos = {x["papel"] for x in con.execute("SELECT papel FROM pessoa WHERE ve_tudo = 1")}
-    assert abertos == {"advogado", "secretaria"}
-    # quem chega a um escritório todo aberto entra vendo como os outros
+    pessoas.criar_pessoa(banco, "Ana Sócia", "socio", "ana@demo.adv.br")
+    pessoas.criar_pessoa(banco, "Rui Antigo", "advogado", "rui@demo.adv.br")
+    with db.transacao(banco) as con:
+        con.execute("UPDATE pessoa SET ve_tudo = 1 WHERE papel = 'advogado'")
     p = pessoas.criar_pessoa(banco, "Nova Pessoa", "advogado", "nova@demo.adv.br")
     with db.leitura(banco) as con:
         x = con.execute("SELECT ve_tudo FROM pessoa WHERE id = ?", (p["id"],)).fetchone()

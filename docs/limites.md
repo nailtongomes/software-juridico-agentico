@@ -40,7 +40,7 @@ A mudança vale na hora, sem reiniciar. O último comando lista todos os hospeda
 | Quando | O que a pessoa vê | O que continua |
 |---|---|---|
 | 80% do espaço | aviso ao sócio, à controladoria e a quem cuida do servidor | tudo |
-| 100% | "o espaço acabou" para todos; texto novo, importação e script são recusados | publicação, prazo, agenda, tarefa e pedido |
+| 100% | "o espaço acabou" para todos; texto novo e importação são recusados | publicação, prazo, agenda, tarefa e pedido |
 | Perto de 125% | "PAROU": nem publicação e prazo são gravados | ler, levar os dados embora e aumentar o plano |
 | Chamadas demais no minuto | a IA é avisada para esperar | as telas, e a IA dos colegas |
 | Chamadas do dia | a IA avisa a pessoa | as telas |

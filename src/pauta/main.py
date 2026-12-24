@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from pauta import __version__, db, limites, vitrine, wiki
+from pauta import __version__, db, limites, markdown, vitrine, wiki
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
@@ -72,6 +72,20 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
             codigo=CODIGO_FONTE,
             fontes=wiki.texto("fontes").replace("# ", "## ", 1),
         )
+
+    # públicas de propósito: vêm com o código e não têm dado do escritório (R-264)
+    @app.get("/receitas", response_class=PlainTextResponse)
+    def receitas() -> str:
+        return markdown.receitas_publicas(cfg.url_publica)
+
+    @app.get("/receitas/{nome}.md", response_class=PlainTextResponse)
+    def receita(nome: str) -> str:
+        wiki.script(wiki.RECEITA + nome)  # recusa o que não é receita
+        return markdown.receita_publica(wiki.RECEITA + nome, cfg.url_publica)
+
+    @app.get("/receitas/{nome}.py", response_class=PlainTextResponse)
+    def script(nome: str) -> str:
+        return wiki.script(wiki.RECEITA + nome)
 
     app.include_router(rotas)
     app.include_router(rotas_da_porta(cfg))

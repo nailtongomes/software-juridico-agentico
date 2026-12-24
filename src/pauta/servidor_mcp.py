@@ -33,7 +33,6 @@ from pauta import (
     contexto,
     convite_email,
     correio,
-    db,
     diario,
     documentos,
     escritorio,
@@ -48,7 +47,6 @@ from pauta import (
     precedentes,
     protocolos,
     regras,
-    scripts,
     trabalho,
     triagem,
     uso,
@@ -125,7 +123,6 @@ SO_DE = {
     "montar_escritorio": ("socio",),
     "arrumar": ("socio", "controladoria", "secretaria"),
     "decidir": ("socio", "controladoria", "secretaria"),
-    "scripts": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
@@ -185,9 +182,6 @@ class ListaEnxuta(Middleware):
     def _quem(self) -> tuple[str, set[str]]:
         quem = self.ator()
         fora = set() if protocolos.equipe_ve(self.banco) else {"protocolar"}
-        with db.leitura(self.banco) as con:
-            if not scripts.liberado(con, quem):
-                fora.add("scripts")
         return quem.papel, fora
 
     async def on_call_tool(self, context, call_next):
@@ -291,7 +285,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = None,
     ) -> str:
         """Wiki: como conduzir cada assunto. E os campos dos tipos."""
-        return markdown.pagina(await rodar(wiki.ler, tipo))
+        return markdown.pagina(await rodar(wiki.ler, tipo), cfg.url_publica)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def equipe(
@@ -645,30 +639,6 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         itens = await rodar(importacao.listar)
         link = await rodar(views.gerar, "importacao", url_publica=cfg.url_publica)
         return markdown.importacoes(itens, link["url"])
-
-    @mcp.tool(name="scripts", annotations=ESCRITA, output_schema=None)
-    async def dos_scripts(
-        acao: Literal["ver", "ler", "salvar", "rodar"] = "ver",
-        nome: str = "",
-        codigo: str = "",
-        trocas: Annotated[
-            list[list[str]] | None, Field(description="[[trecho, novo]], em vez do código")
-        ] = None,
-        para_que: str = "",
-        mudou: str = "",
-    ) -> str:
-        """Scripts no computador da pessoa. Ofereça quando um trabalho se repete."""
-        if acao == "ler":
-            return markdown.script(await rodar(scripts.obter, nome))
-        if acao == "rodar":
-            d = await rodar(scripts.para_rodar, nome) if nome else None
-            r = await rodar(views.gerar, "scripts", None, 24, None, cfg.url_publica)
-            return markdown.rodar_script(r["url"], d, d["dados"] if d else ())
-        if acao == "salvar":
-            scripts.recusar_na_demonstracao(cfg.demo)
-            d = await rodar(scripts.salvar, nome, codigo, para_que, mudou, trocas)
-            return markdown.script_guardado(d, await tela_de_arrumar())
-        return markdown.scripts(await rodar(scripts.listar), await tela_de_arrumar())
 
     async def tela_de_arrumar() -> str:
         return (await rodar(views.gerar, "arrumar", None, 24, None, cfg.url_publica))["url"]

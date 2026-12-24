@@ -509,8 +509,7 @@ def tarefa(banco: Path, x: Acesso, tarefa_id: str, contar: bool = True) -> str:
         if c["resumo"]:
             linhas.append(curto(c["resumo"])[:MAX_TEOR])
         linhas += [
-            "- Processo "
-            + " · ".join(curto(p[k]) for k in ("numero", "classe", "orgao", "andamento") if p[k])
+            "- Processo " + " · ".join(curto(p[k]) for k in ("numero", "classe", "orgao") if p[k])
             for p in caso["processos"]
         ]
         for p in d["prazos"]:
@@ -668,6 +667,7 @@ def previa(banco: Path, ator: Ator, ia_id: str, tarefa_id: str) -> str:
 
 
 def _guia_dados(x: Acesso) -> list[str]:
+    raiz = x.base.rsplit("/", 2)[0]
     linhas = [
         "## Trazer dados",
         "Você lê a pasta ou o sistema a que a pessoa lhe deu acesso e envia só os dados. Nada "
@@ -714,7 +714,16 @@ def _guia_dados(x: Acesso) -> list[str]:
         linhas.append(f"- `{assunto}`: {nomes}")
     return [
         *linhas,
-        f"- `conhecimento.categoria`: {', '.join(colunas.CATEGORIAS)}. Texto de até "
+        "",
+        "### Completar processos que já estão no Pauta",
+        "Assunto `processos`, só com `processo.numero` e o que você achou: preenche o que está "
+        "vazio e nunca troca o que alguém escreveu. Sem `cliente.nome`, processo novo fica de "
+        "fora. A pessoa lhe dá a lista dos números.",
+        "Vara, classe, assunto e ajuizamento de processo antigo estão no DataJud, a base pública "
+        f"do CNJ. A receita, com o script: {raiz}/receitas/processos.md. É base atrasada: não diga "
+        "por ela o que há de novo, nem conte prazo.",
+        "",
+        f"`conhecimento.categoria`: {', '.join(colunas.CATEGORIAS)}. Texto de até "
         f"{importacao.MAX_CONTEUDO // 1000} mil letras. É lido por toda a equipe: sem nome de "
         "cliente.",
     ]

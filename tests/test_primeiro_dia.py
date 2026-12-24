@@ -439,29 +439,6 @@ def test_codigo_curto_unico_e_que_nao_volta(esc: Escritorio):
     assert ok["situacao"] == "guardada" and campos(esc, ok["id"])["caso"] == um
 
 
-def test_quem_ja_usava_ganha_codigo(tmp_path: Path, monkeypatch):
-    banco = tmp_path / "antigo.db"
-    todas = db._migracoes()
-    monkeypatch.setattr(db, "_migracoes", lambda: [m for m in todas if m[0] < 18])
-    db.migrar(banco)
-    with db.transacao(banco) as con:
-        con.execute(
-            "INSERT INTO pessoa (id, nome, papel, criada_em) VALUES ('p', 'P', 'socio', '')"
-        )
-        for i, tipo in enumerate(("caso", "cliente", "caso", "lead")):
-            con.execute(
-                "INSERT INTO nota (id, tipo, titulo, corpo_md, campos_json, dono_id, visibilidade, "
-                "origem, versao, criada_em, atualizada_em) VALUES (?, ?, 't', '', '{}', 'p', "
-                "'escritorio', '', 1, ?, '')",
-                (f"n{i}", tipo, f"2026-01-0{i + 1}"),
-            )
-    monkeypatch.undo()
-    db.migrar(banco)
-    with db.leitura(banco) as con:
-        x = con.execute("SELECT tipo, numero, nota_id FROM codigo_curto ORDER BY 1, 2").fetchall()
-    assert [tuple(y) for y in x] == [("caso", 1, "n0"), ("caso", 2, "n2"), ("lead", 1, "n3")]
-
-
 def test_pedido_ao_cliente_com_mailto(esc: Escritorio, web: TestClient):
     _, caso = caso_da_maria(esc)
     r = documentos.link_de_envio(

@@ -6,7 +6,6 @@ contratar quem o mantém.
 | | Como |
 |---|---|
 | **O Pauta inteiro**: caderno, prazos, agenda, publicações do DJEN, telas, conexão com a sua IA | livre: [instalacao.md](instalacao.md) |
-| **Scripts recomendados** (DJEN, caderno do tribunal, DataJud) | livres, já vêm no Pauta |
 | **Implantação**: servidor, computador que lê o diário, dados do sistema antigo, treinamento | contratado |
 | **Manutenção**: atualizações, cópias, avisos de falha e chamados acompanhados | contratado |
 | **Captura nos sistemas dos tribunais**, com o acesso do próprio escritório: a única em tempo real | extensão, à parte |

@@ -14,7 +14,7 @@ Data: 21/12/2026 · Status: rascunho para discussão · Complementa a [proposta]
 
 Tudo o que um agente pode criar é uma **extensão**: um documento JSON ou YAML versionado no
 próprio banco, validado por um schema e interpretado pelo servidor. O núcleo não executa
-código escrito pela IA. A única exceção são os scripts da seção 6, que rodam isolados.
+código escrito pela IA. A única exceção, se um dia existir, são os scripts da seção 6, que rodariam isolados.
 
 | Extensão | O que define | Exemplo |
 |---|---|---|
@@ -159,9 +159,8 @@ ao_falhar: andon
 O que exige login de advogado ou certificado **não** roda como rotina do núcleo: vai para uma
 extensão de serviço na porta certa (seção 12), seja o Alfred, o Datalake ou uma captura própria.
 
-**O que já existe do nível 3:** a biblioteca de scripts (R-151 a R-157). A IA cria ou ajusta, o script roda no
-computador da pessoa e um sócio aprova na tela. O sandbox no servidor vem quando algum precisar rodar sozinho
-(D-67).
+**O nível 3 não existe hoje.** Houve uma biblioteca de scripts, que saiu (D-139). Hoje a
+wiki sugere scripts, e quem roda é a IA da pessoa (D-141). O que se faz por fora entra pelo endereço de um agente de IA. O sandbox no servidor só vem se algo precisar rodar sozinho.
 
 O nível 3 reaproveita o modelo do Datalake: o script tem `reconhece()`/`extrai()`, exemplos
 fixos como testes e proposta com aprovação.

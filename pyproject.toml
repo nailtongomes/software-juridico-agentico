@@ -30,6 +30,7 @@ pauta = "pauta.cli:main"
 [dependency-groups]
 dev = [
     "httpx>=0.28",
+    "pypdf>=5",
     "pytest>=8.4",
     "pytest-asyncio>=1.0",
     "ruff>=0.15",
@@ -54,7 +55,6 @@ pythonpath = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["src/pauta/recomendados"]  # cópias fiéis de scripts que também vivem fora daqui
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]

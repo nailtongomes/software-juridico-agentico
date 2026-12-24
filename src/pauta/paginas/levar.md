@@ -6,7 +6,7 @@ Os dados são do escritório. Um sócio baixa tudo quando quiser, sem pedir a ni
 **Baixar:** `link_da_tela` "equipe", no fim da página, “Levar os dados embora”. Vem um .zip com:
 - planilhas que abrem no Excel, uma por assunto
 - o banco inteiro, pronto para outro Pauta
-- os scripts da casa e um LEIA-ME que explica cada parte
+- um LEIA-ME que explica cada parte
 
 **O que não vem, e diga à pessoa:**
 - os documentos: já estão no Drive do escritório, e no pacote vão os links

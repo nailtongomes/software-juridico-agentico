@@ -98,6 +98,8 @@ def conferir(caminho: Path) -> None:
             raise CopiaRuim("A cópia do banco tem ligações quebradas.")
         if not con.execute("SELECT count(*) FROM pessoa").fetchone()[0]:
             raise CopiaRuim("A cópia do banco está vazia.")
+        if db.de_teste(con.execute("PRAGMA user_version").fetchone()[0]):
+            raise CopiaRuim("Ela é de uma versão de teste do Pauta, que esta não abre.")
 
 
 def _sha(caminho: Path) -> str:

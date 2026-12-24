@@ -10,6 +10,7 @@ import httpx
 
 from pauta import convites, copia, correio, db, diario, pessoas
 from pauta.config import Config
+from pauta.erros import ErroPauta
 
 SINAL = {"ok": "ok     ", "aviso": "atenção", "falha": "FALTA  "}
 LOCAIS = ("localhost", "127.0.0.1")
@@ -37,6 +38,8 @@ def _dados(cfg: Config) -> list[Item]:
             socios = [p["nome"] for p in pessoas.listar(con) if p["papel"] == "socio"]
             ligados = convites.conectados(con)
             guardada = copia.situacao(con)
+    except ErroPauta as erro:
+        return [Item("falha", erro.mensagem, erro.proximo_passo)]
     except (sqlite3.Error, OSError) as erro:
         return [
             Item(
@@ -268,8 +271,11 @@ def conferir(
     transporte: httpx.BaseTransport | None = None,
     transporte_cnj: httpx.BaseTransport | None = None,
 ) -> list[Item]:
+    dados = _dados(cfg)
+    if dados[0].situacao == "falha":  # o banco não abre: o resto depende dele
+        return dados
     with httpx.Client(transport=transporte, timeout=15) as http:
-        return [*_dados(cfg), *_endereco(cfg, http), _cnj(cfg, transporte_cnj)]
+        return [*dados, *_endereco(cfg, http), _cnj(cfg, transporte_cnj)]
 
 
 def como_texto(itens: list[Item]) -> str:

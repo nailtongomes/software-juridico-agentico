@@ -305,7 +305,6 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     with db.leitura(banco) as con:
         ligados = conectados(con)
         das_ias = {x["id"]: x for x in ias.listar(con)}
-        com_scripts = {x["id"] for x in con.execute("SELECT id FROM pessoa WHERE usa_scripts = 1")}
         chamados, erros = abertos(con), nao_sairam(con)
         return [
             {
@@ -316,7 +315,6 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                 "convidada": vale(chamados.get(p["id"])),
                 "convite": chamados.get(p["id"]),
                 "erro_do_convite": erros.get(p["id"], ""),
-                "usa_scripts": p["id"] in com_scripts,
                 "ia": das_ias.get(p["id"]),
             }
             for p in pessoas.listar(con)

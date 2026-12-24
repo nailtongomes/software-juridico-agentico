@@ -106,8 +106,8 @@ Diga à sua IA “convida a equipe”: ela mostra os endereços e, com o ok, o P
 Sente 10 minutos com cada pessoa e faça, no aparelho dela, só isto: conectar, perguntar "o que tem para mim?"
 e concluir uma tarefa. Não ensine mais nada no primeiro dia.
 
-**Scripts ficam desligados.** São para quem tem prática com tecnologia. Depois da segunda semana, se fizer
-falta, o sócio libera uma pessoa e a si mesmo, em Equipe › Scripts.
+**Agentes de IA de fora ficam para depois.** A partir da segunda semana, se fizer falta, um sócio cria o
+primeiro na tela Agentes de IA.
 
 ## O primeiro dia
 
