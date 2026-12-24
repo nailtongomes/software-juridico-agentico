@@ -17,7 +17,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, catalogo, colunas, db, pessoas
+from pauta import caderno, catalogo, colunas, db, limites, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import agora, hoje
@@ -380,6 +380,7 @@ def salvar(
         )
     para_que, mudou = (" ".join((x or "").split())[:200] for x in (para_que, mudou))
     with db.transacao(banco) as con:
+        limites.exigir_espaco(con)
         s = con.execute("SELECT * FROM script WHERE nome = ?", (nome,)).fetchone()
         rec = recomendados().get(nome)
         if trocas:

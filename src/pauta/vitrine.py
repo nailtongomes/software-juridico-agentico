@@ -6,18 +6,17 @@ dados inventados, sem tocar nos reais.
 
 import tempfile
 from pathlib import Path
-from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import APIRouter
+from fastapi.responses import RedirectResponse
 
-from pauta import convites, db, demonstracao, pessoas, views
+from pauta import convites, db, demonstracao, limites, pessoas, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import NaoEncontrado
 
 NOME = "Escritório Exemplo · demonstração"
-CORPO_MAXIMO = 200_000  # bytes: ninguém hospeda arquivo numa demonstração aberta
+CORPO = 200_000  # bytes: ninguém hospeda arquivo numa demonstração aberta
 SEM_ARQUIVO = "Na demonstração não dá para enviar arquivos."
 
 
@@ -37,6 +36,7 @@ def preparar(cfg: Config) -> Config:
     demonstracao.popular(novo.banco, gente)
     with db.transacao(novo.banco) as con:  # os tokens da equipe fictícia não servem a ninguém
         con.execute("DELETE FROM token")
+    limites.definir(novo.banco, "teste")
     return novo
 
 
@@ -72,38 +72,3 @@ def rotas(cfg: Config) -> APIRouter:
         return RedirectResponse(url, status_code=303)
 
     return r
-
-
-def _recusa(request: Request) -> tuple[int, str] | None:
-    if request.method not in ("POST", "PUT", "PATCH"):
-        return None
-    if "multipart/" in request.headers.get("content-type", "").lower():
-        return 403, SEM_ARQUIVO
-    tamanho = request.headers.get("content-length", "")
-    if "transfer-encoding" in request.headers or (tamanho and not tamanho.isdigit()):
-        return 411, "Mande o tamanho do conteúdo."
-    if tamanho and int(tamanho) > CORPO_MAXIMO:
-        return 413, "Texto grande demais para a demonstração."
-    return None
-
-
-class Limites:
-    """Recusa arquivos e textos enormes antes de lê-los. ASGI puro: não segura o fluxo do MCP."""
-
-    def __init__(self, app: Any) -> None:
-        self.app = app
-
-    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
-        if scope["type"] == "http" and (nao := _recusa(request := Request(scope))):
-            codigo, mensagem = nao
-            resposta: Any = JSONResponse({"mensagem": mensagem}, status_code=codigo)
-            if "text/html" in request.headers.get("accept", ""):
-                resposta = HTMLResponse(f"<p>{mensagem}</p>", status_code=codigo)
-            await resposta(scope, receive, send)
-            return
-        await self.app(scope, receive, send)
-
-
-def montar(app: FastAPI, cfg: Config) -> None:
-    app.include_router(rotas(cfg))
-    app.add_middleware(Limites)

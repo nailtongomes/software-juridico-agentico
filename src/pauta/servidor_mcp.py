@@ -38,6 +38,7 @@ from pauta import (
     escritorio,
     guia,
     importacao,
+    limites,
     markdown,
     meu_painel,
     noticias,
@@ -55,7 +56,7 @@ from pauta import (
 )
 from pauta.acesso import Ator
 from pauta.config import Config
-from pauta.erros import ErroPauta
+from pauta.erros import Devagar, ErroPauta, SemEspaco
 from pauta.oauth import Porteiro
 
 log = logging.getLogger(__name__)
@@ -178,8 +179,8 @@ class ListaEnxuta(Middleware):
 
     Isto é economia, não proteção: quem recusa é o serviço."""
 
-    def __init__(self, ator: Callable[[], Ator], banco: Path) -> None:
-        self.ator, self.banco = ator, banco
+    def __init__(self, ator: Callable[[], Ator], banco: Path, freio: limites.Freio) -> None:
+        self.ator, self.banco, self.freio = ator, banco, freio
 
     def _quem(self) -> tuple[str, set[str]]:
         quem = self.ator()
@@ -191,6 +192,14 @@ class ListaEnxuta(Middleware):
 
     async def on_call_tool(self, context, call_next):
         quem, resultado = self.ator(), uso.FALHOU
+        try:
+            self.freio.exigir(quem.pessoa_id, limites.plano(self.banco))
+        except Devagar as erro:
+            if erro.primeira:  # laço: conta uma vez, para a recusa não virar trabalho
+                await anyio.to_thread.run_sync(
+                    self._contar, quem, context.message.name, erro.codigo
+                )
+            raise Recusa(erro.como_texto(), erro.codigo) from None
         try:
             r = await self._chamar(quem, context, call_next)
             resultado = uso.CERTA
@@ -209,7 +218,7 @@ class ListaEnxuta(Middleware):
     def _contar(self, quem: Ator, ferramenta: str, resultado: str) -> None:
         try:
             uso.contar(self.banco, quem, ferramenta, resultado)
-        except sqlite3.Error:  # a medida não pode custar o trabalho da pessoa
+        except (sqlite3.Error, SemEspaco):  # a medida não pode custar o trabalho da pessoa
             log.exception("a chamada de %s não entrou na contagem", ferramenta)
 
     async def _chamar(self, quem: Ator, context, call_next):
@@ -237,11 +246,11 @@ class ListaEnxuta(Middleware):
         ]
 
 
-def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
+def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> FastMCP:
     mcp = FastMCP(
         "pauta",
         instructions=INSTRUCOES,
-        middleware=[ListaEnxuta(lambda: ator(), banco)],
+        middleware=[ListaEnxuta(lambda: ator(), banco, freio or limites.Freio())],
         auth=Porteiro(banco, cfg),
     )
 
@@ -667,7 +676,11 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def decidir(id: str, decisao: Literal["gravar", "desfazer", "descartar"]) -> str:
-        """Grava, desfaz ou descarta uma importação ou arrumação, com o ok da pessoa."""
+        """Importação ou arrumação, com o ok da pessoa. Nota: `desfazer` volta a última mudança."""
+        if not id.startswith(("arr", "imp")):
+            if decisao != "desfazer":
+                raise Recusa("Nota só se desfaz: use `desfazer`.", uso.PARAMETRO)
+            return (await rodar(caderno.desfazer, id))["mensagem"]
         if not id.startswith("arr"):
             r = await rodar(getattr(importacao, decisao), id)
             return markdown.importacao(r) if decisao == "gravar" else r["mensagem"]

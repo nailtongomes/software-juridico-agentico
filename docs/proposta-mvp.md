@@ -9,6 +9,8 @@ entre advogados). Alfred, Datalake e capturas próprias passam a ser extensões.
 
 Documentos relacionados: [regras de negócio](regras.md) · [extensibilidade](extensibilidade.md)
 
+> **Onde estamos hoje: [roadmap.md](roadmap.md).** Este documento é a proposta original.
+>
 > **Plano atualizado (22/12/2026):** [Pauta como ponto de encontro de IAs e pessoas](trabalho-e-agentes.md)
 > traz o plano aprovado para as semanas 4 a 8, que substitui o da seção 10.
 

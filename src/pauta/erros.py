@@ -57,6 +57,17 @@ class LimiteDoDia(ErroPauta):
     status_http = 429
 
 
+class Devagar(ErroPauta):
+    codigo = "devagar"
+    status_http = 429
+    primeira = True  # falso: a mesma recusa, de novo
+
+
+class SemEspaco(ErroPauta):
+    codigo = "sem_espaco"
+    status_http = 507
+
+
 class Invalido(ErroPauta):
     codigo = "invalido"
     status_http = 422

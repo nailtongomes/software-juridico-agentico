@@ -200,6 +200,8 @@ embora”). O comando mostra onde ficou e como ligar:
 pauta --pasta dados/escritorios/silva servir --tudo --porta 8001
 ```
 
+Vai hospedar outra pessoa no seu servidor? Acrescente `--plano teste` ao `pauta novo` e veja [limites.md](limites.md).
+
 `--pasta` vale para qualquer comando: `copiar`, `conferir`, `convite`. Cada escritório tem o seu banco e o seu processo, e precisa do
 próprio endereço com HTTPS. O Caddy que vem no `compose.yaml` atende um só. Vários escritórios num processo só é a
 [issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28).

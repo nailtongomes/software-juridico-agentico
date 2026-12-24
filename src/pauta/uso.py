@@ -28,6 +28,8 @@ DIZER = {
     "sem_permissao": "sem permissão",
     "nao_encontrado": "não encontrado",
     "conflito": "mudou nesse meio tempo",
+    "devagar": "chamadas ou mudanças demais",
+    "sem_espaco": "acabou o espaço do plano",
 }
 META = 5  # por cento
 

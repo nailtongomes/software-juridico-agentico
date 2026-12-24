@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 from urllib.parse import urlsplit
 
-from pauta import convites, copia, db, pessoas
+from pauta import convites, copia, db, limites, pessoas
 from pauta.acesso import Ator
 from pauta.erros import Conflito, Invalido
 from pauta.relogio import agora, dizer_dia, hoje, local
@@ -40,7 +40,7 @@ AVISAR_DIAS = 7
 # Chave de acesso não viaja. A ordem respeita as ligações entre as tabelas.
 CHAVES = ("codigo_acesso", "autorizacao", "renovacao", "app_ia", "token", "link")
 # A situação do servidor antigo: levada junto, diria que no novo já há cópia de segurança.
-DO_SERVIDOR = ("copia", "rotina", "aviso_fora", "uso_mcp")
+DO_SERVIDOR = ("copia", "rotina", "aviso_fora", "uso_mcp", "plano")
 # o que já sai de outro jeito, ou só serve ao programa
 FORA_DO_JSON = (*CHAVES, "nota", "pessoa", "extensao", "canal")
 _um_por_vez = threading.Lock()
@@ -302,7 +302,7 @@ e os dados se separam.
 
 
 def _registrar(banco: Path, ator: Ator | None, tamanho: int) -> None:
-    with db.transacao(banco) as con:
+    with db.transacao(banco, sem_teto=True) as con:
         con.execute(
             "INSERT INTO evento (quando, pessoa_id, via, acao, depois_json) VALUES (?, ?, ?, ?, ?)",
             (
@@ -391,6 +391,7 @@ def novo(
     oab: str | None = None,
     endereco: str = "http://localhost:8000",
     pacote: Path | None = None,
+    plano: str = "proprio",
 ) -> dict[str, Any]:
     """Uma pasta por escritório, com o banco pronto, as configurações e o convite de um sócio."""
     if not _CURTO.fullmatch(curto) or len(curto) > 40:
@@ -401,6 +402,8 @@ def novo(
     endereco = _endereco(endereco)
     if not pacote and not (escritorio.strip() and socio.strip()):
         raise Invalido("Faltam o nome do escritório e o do primeiro sócio.")
+    if plano not in limites.PLANOS:
+        raise Invalido(f"Não há plano '{plano}'.", f"Planos: {', '.join(limites.PLANOS)}.")
     pasta = onde.resolve() / curto
     if pasta.exists():
         raise Conflito(f"Já existe um escritório em {pasta}.", "Escolha outro nome curto.")
@@ -416,6 +419,7 @@ def novo(
         else:
             db.migrar(banco)
             quem = pessoas.criar_pessoa(banco, " ".join(socio.split()), "socio", email, oab)["id"]
+        limites.definir(banco, plano)  # o pacote veio de fora: não é ele que diz o plano
         convite = convites.convidar(banco, None, quem, escritorio=escritorio, url_publica=endereco)
         _configurar(obra / ".env", escritorio, endereco, pasta / "dados" / BANCO)
         obra.rename(pasta)

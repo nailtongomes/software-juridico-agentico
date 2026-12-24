@@ -398,7 +398,7 @@ def _expandir(con: sqlite3.Connection, ator: Ator, trocar: Any) -> list[dict[str
 
 
 def _guardar(banco: Path, ator: Ator, pedido: dict[str, Any], origem: str) -> dict[str, Any]:
-    with db.copia_em_memoria(banco) as copia:
+    with db.copia_descartavel(banco) as copia:
         resultado = _Passos(copia, ator).rodar(pedido)
     i = novo_id("arr")
     with db.transacao(banco) as con:
@@ -476,7 +476,7 @@ def fazer(banco: Path, ator: Ator, i: str) -> dict[str, Any]:
                 raise _Mudou
             _concluir(con, ator, i, x["origem"], r)
     except _Mudou:
-        with db.copia_em_memoria(banco) as copia:
+        with db.copia_descartavel(banco) as copia:
             r = _Passos(copia, ator).rodar(json.loads(x["pedido"]))
         with db.transacao(banco) as con:
             con.execute("UPDATE arrumacao SET resultado = ? WHERE id = ?", (_json(r), i))

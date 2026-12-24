@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from pauta import db
+from pauta import db, limites
 from pauta.acesso import PAPEIS, PODEM_VER_TUDO, VIAS, Ator
 from pauta.erros import Invalido, NaoAutenticado, NaoEncontrado
 from pauta.ids import novo_id
@@ -45,6 +45,7 @@ def criar_pessoa(
         "papel": papel,
     }
     with db.transacao(banco) as con:
+        limites.exigir_vaga(con)
         try:
             con.execute(
                 "INSERT INTO pessoa (id, nome, email, oab, papel, ve_tudo, criada_em) "
@@ -84,6 +85,15 @@ def revogar_token(banco: Path, prefixo: str) -> int:
         return cur.rowcount
 
 
+def _anotar_uso(banco: Path, chave: str, ultimo: str | None) -> None:
+    """De minuto em minuto: gravar a cada chamada punha todo mundo na fila de escrita."""
+    momento = agora()
+    if ultimo and ultimo[:16] == momento[:16]:
+        return
+    with db.transacao(banco, sem_teto=True) as con:
+        con.execute("UPDATE token SET ultimo_uso = ? WHERE hash = ?", (momento, chave))
+
+
 def autenticar(banco: Path, token: str | None, via: str) -> Ator:
     if via not in VIAS:
         raise ValueError(via)
@@ -92,9 +102,10 @@ def autenticar(banco: Path, token: str | None, via: str) -> Ator:
             "Falta o token.",
             "Conecte a IA pelo convite que o sócio enviou.",
         )
-    with db.transacao(banco) as con:
+    with db.leitura(banco) as con:
         linha = con.execute(
-            "SELECT t.hash, t.prefixo, t.nome AS agente, t.escopo, p.id, p.nome, p.papel "
+            "SELECT t.hash, t.prefixo, t.nome AS agente, t.escopo, t.ultimo_uso, p.id, p.nome, "
+            "p.papel "
             "FROM token t JOIN pessoa p ON p.id = t.pessoa_id "
             "WHERE t.hash = ? AND t.revogado_em IS NULL AND p.ativo = 1 "
             "AND (t.expira_em IS NULL OR t.expira_em > ?)",
@@ -102,7 +113,7 @@ def autenticar(banco: Path, token: str | None, via: str) -> Ator:
         ).fetchone()
         if not linha:
             raise NaoAutenticado("Token inválido ou revogado.", "Peça um convite novo ao sócio.")
-        con.execute("UPDATE token SET ultimo_uso = ? WHERE hash = ?", (agora(), linha["hash"]))
+    _anotar_uso(banco, linha["hash"], linha["ultimo_uso"])
     # o nome do programa vem de fora: uma linha só, sem marcação
     agente = " ".join(re.sub(r"[`*_<>\[\]]", "", linha["agente"] or "").split())[:80]
     agente = agente or f"conexão {linha['prefixo']}"

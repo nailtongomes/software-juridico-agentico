@@ -31,6 +31,7 @@ from pauta import (
     guia,
     ias,
     levar,
+    limites,
     noticias,
     pedidos,
     pessoas,
@@ -245,6 +246,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *correio.alertas(con, ator),
             *levar.alertas(con, ator),
         ]
+        alertas = [*limites.alertas(con, ator), *alertas]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]
@@ -707,6 +709,7 @@ def atualizar(
         )
     r: dict[str, Any] = {}
     with db.transacao(banco) as con:
+        limites.exigir_calma(con, ator)
         if muda:
             da_agenda = nota_visivel(con, ator, nota_id)["tipo"] == "compromisso"
             # remarcar ou transferir não apaga o que outro escreveu: dispensa ler antes

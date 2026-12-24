@@ -13,6 +13,8 @@ services:
     volumes:
       - dados:/dados
       - copias:/copias
+    mem_limit: ${PAUTA_MEMORIA:-1g}  # um excesso reinicia só este, e não o servidor inteiro
+    pids_limit: 200
     ports:
       - "127.0.0.1:${PAUTA_PORTA:-8000}:8000"  # para fora, só pelo Caddy, com HTTPS
     logging: &registro
@@ -37,6 +39,8 @@ services:
     image: pauta:local
     pull_policy: never
     command: ["pauta", "diario", "--repetir"]
+    mem_limit: 1536m  # lê cadernos grandes, num processo à parte
+    pids_limit: 200
     env_file: .env
     environment:
       PAUTA_BANCO: /dados/pauta.db
@@ -53,6 +57,8 @@ services:
     image: pauta:local
     pull_policy: never
     command: ["pauta", "copiar", "--repetir"]
+    mem_limit: 512m
+    pids_limit: 100
     env_file: .env
     environment:
       PAUTA_BANCO: /dados/pauta.db

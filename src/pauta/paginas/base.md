@@ -13,4 +13,6 @@
 Repetidos, ou o mesmo nome escrito de vários jeitos: `arrumar`. Mostre como ficaria; com o ok, `decidir` gravar.
 Ligar duas coisas que têm relação (tese e caso): `atualizar` com `ligar_a`.
 
+**Engano numa nota só:** `decidir` desfazer, com o id dela, volta a última mudança. De novo, volta mais uma.
+
 Nunca complete número, data ou nome que não está no original. Dois nomes parecidos podem ser duas pessoas: pergunte.

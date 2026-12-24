@@ -26,6 +26,7 @@ from pauta import (
     db,
     fio,
     ias,
+    limites,
     minuta,
     noticias,
     organizacao,
@@ -1062,6 +1063,7 @@ def encerrar_prazo(
     if not justificativa:
         raise Invalido("Falta a justificativa.", "Pergunte à pessoa, em uma frase.", regra="R-05")
     with db.transacao(banco) as con:
+        limites.exigir_calma(con, ator)
         linha, campos = abrir_trabalho(con, ator, prazo_id)
         if linha["tipo"] != "prazo":
             raise Invalido("Só prazo se encerra assim. Tarefa se conclui com `atualizar`.")

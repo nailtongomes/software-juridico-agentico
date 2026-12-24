@@ -5,10 +5,17 @@ arquivos SQL numerados em `migracoes/`, aplicados em ordem e registrados em `use
 """
 
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from importlib import resources
 from pathlib import Path
+
+from pauta.erros import SemEspaco
+
+_um_ensaio = threading.Lock()
+MB = 1_000_000
+RESERVA = 1.25  # da cota do plano: até aqui ainda entram publicação, prazo e agenda (R-245)
 
 
 def conectar(caminho: Path) -> sqlite3.Connection:
@@ -18,22 +25,48 @@ def conectar(caminho: Path) -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode = WAL")
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA busy_timeout = 15000")
+    con.execute("PRAGMA journal_size_limit = 32000000")  # o -wal encolhe depois de um pico
     return con
 
 
 @contextmanager
-def transacao(caminho: Path) -> Iterator[sqlite3.Connection]:
-    """Transação de escrita (BEGIN IMMEDIATE evita o 'database is locked' no meio)."""
+def transacao(caminho: Path, sem_teto: bool = False) -> Iterator[sqlite3.Connection]:
+    """Transação de escrita (BEGIN IMMEDIATE evita o 'database is locked' no meio).
+
+    `sem_teto`: anotação miúda de que a leitura, a saída e o aumento do plano dependem. Com o banco
+    cheio, elas têm de funcionar."""
     con = conectar(caminho)
     try:
+        if not sem_teto:
+            _teto(con)
         con.execute("BEGIN IMMEDIATE")
         yield con
         con.execute("COMMIT")
-    except BaseException:
-        con.execute("ROLLBACK")
+    except BaseException as erro:
+        if con.in_transaction:
+            con.execute("ROLLBACK")
+        if getattr(erro, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
+            raise SemEspaco(
+                "Nada foi gravado: o espaço do Pauta acabou.",
+                "Avise a pessoa para falar agora com quem cuida do servidor.",
+                regra="R-245",
+            ) from None
         raise
     finally:
         con.close()
+
+
+def _teto(con: sqlite3.Connection) -> None:
+    """O próprio SQLite recusa crescer além da reserva, venha a gravação de onde vier."""
+    try:
+        x = con.execute("SELECT banco_mb FROM plano").fetchone()
+    except sqlite3.OperationalError as erro:
+        if "no such table" in str(erro):  # banco de versão antiga, antes de `migrar`
+            return
+        raise
+    if x and x["banco_mb"]:
+        pagina = con.execute("PRAGMA page_size").fetchone()[0]
+        con.execute(f"PRAGMA max_page_count = {int(x['banco_mb'] * MB * RESERVA / pagina)}")
 
 
 @contextmanager
@@ -46,9 +79,15 @@ def leitura(caminho: Path) -> Iterator[sqlite3.Connection]:
 
 
 @contextmanager
-def copia_em_memoria(caminho: Path) -> Iterator[sqlite3.Connection]:
-    """Cópia descartável: o ensaio grava à vontade e ninguém espera por ele."""
-    copia = sqlite3.connect(":memory:", isolation_level=None)
+def copia_descartavel(caminho: Path) -> Iterator[sqlite3.Connection]:
+    """Cópia descartável: o ensaio grava à vontade e ninguém espera por ele. Uma por vez, e num
+    arquivo temporário sem nome, que o SQLite apaga: na memória, um banco grande a esgotaria."""
+    with _um_ensaio:
+        yield from _descartavel(caminho)
+
+
+def _descartavel(caminho: Path) -> Iterator[sqlite3.Connection]:
+    copia = sqlite3.connect("", isolation_level=None)
     try:
         with leitura(caminho) as con:
             con.backup(copia)

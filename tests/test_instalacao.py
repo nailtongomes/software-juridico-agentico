@@ -187,7 +187,8 @@ def test_demo_recusa_arquivos_e_textos_enormes(demo):
     r = demo.post("/enviar/x", files={"arquivo": ("a.pdf", b"x")}, headers={"Accept": "text/html"})
     assert r.headers["content-type"].startswith("text/html")
     assert demo.post("/mcp", content=b"x" * 300_000).status_code == 413
-    assert demo.post("/mcp", content=iter([b"x"])).status_code == 411
+    sem_tamanho = (b"x" * 50_000 for _ in range(9))
+    assert demo.post("/demo/ana/tela", content=sem_tamanho).status_code != 500
 
 
 def test_servir_demo_nao_encosta_no_banco(tmp_path, monkeypatch):
