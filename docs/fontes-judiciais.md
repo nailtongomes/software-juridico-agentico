@@ -11,7 +11,7 @@ página é para pessoas; as IAs recebem a versão curta com `tipos("fontes")` e 
 | **Domicílio Judicial Eletrônico** ("DJE") | citações e intimações pessoais | partes e, em geral, advocacia pública | sim | do dia | à mão |
 | **Sistema do tribunal** (PJe, eproc, Projudi, e-SAJ…) | tudo, e só ele em **tempo real** | quem atua no processo | quase sempre | na hora | à mão, ou [extensão](servicos.md) |
 | **Jus.br / PDPJ** | consulta unificada | quem tem acesso | sim | pode atrasar | não lê |
-| **DataJud** | classe, órgão, assunto, histórico | estatística e pesquisa | não | antiga | um agente de IA de fora consulta e traz |
+| **DataJud** | classe, órgão, assunto, histórico | estatística e pesquisa | não | antiga | a IA da pessoa consulta, com a receita `processos`, e traz |
 
 ## Qual abrir
 
@@ -59,8 +59,8 @@ O portal do CNJ que junta as consultas. É novo, pede login e também pode estar
 ## DataJud
 
 Base histórica do CNJ, feita para estatística. Preenche classe, órgão e assunto de processos antigos. **Não diz o
-que há de novo e nunca serve para prazo.** Um agente de IA de
-fora consulta e traz esses campos; o andamento que ela mostra o Pauta não guarda (R-261).
+que há de novo e nunca serve para prazo.** A IA da pessoa,
+ou um agente de fora, consulta e traz esses campos; o andamento que ela mostra o Pauta não guarda (R-261).
 
 ---
 

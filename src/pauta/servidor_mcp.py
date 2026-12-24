@@ -285,7 +285,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = None,
     ) -> str:
         """Wiki: como conduzir cada assunto. E os campos dos tipos."""
-        return markdown.pagina(await rodar(wiki.ler, tipo))
+        return markdown.pagina(await rodar(wiki.ler, tipo), cfg.url_publica)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def equipe(

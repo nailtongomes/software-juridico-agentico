@@ -667,6 +667,7 @@ def previa(banco: Path, ator: Ator, ia_id: str, tarefa_id: str) -> str:
 
 
 def _guia_dados(x: Acesso) -> list[str]:
+    raiz = x.base.rsplit("/", 2)[0]
     linhas = [
         "## Trazer dados",
         "Você lê a pasta ou o sistema a que a pessoa lhe deu acesso e envia só os dados. Nada "
@@ -719,18 +720,8 @@ def _guia_dados(x: Acesso) -> list[str]:
         "vazio e nunca troca o que alguém escreveu. Sem `cliente.nome`, processo novo fica de "
         "fora. A pessoa lhe dá a lista dos números.",
         "Vara, classe, assunto e ajuizamento de processo antigo estão no DataJud, a base pública "
-        "do CNJ. A chave vigente está em https://datajud-wiki.cnj.jus.br/api-publica/acesso/ "
-        "e a consulta leva uns 20 segundos por processo:",
-        "```bash",
-        "curl -X POST https://api-publica.datajud.cnj.jus.br/api_publica_tjrn/_search "
-        "-H 'Authorization: APIKey CHAVE' -H 'Content-Type: application/json' "
-        """-d '{"query": {"match": {"numeroProcesso": "SÓ_OS_20_DÍGITOS"}}}'""",
-        "```",
-        "Troque `tjrn` pelo tribunal do número. De `hits.hits[]._source`, use "
-        "`orgaoJulgador.nome`, `classe.nome`, `assuntos[].nome`, `sistema.nome` e "
-        "`dataAjuizamento`, da instância com o movimento mais recente. Não traz parte nem "
-        "processo sigiloso. É base atrasada: não diga por ela o que há de novo, nem conte "
-        "prazo.",
+        f"do CNJ. A receita, com o script: {raiz}/receitas/processos.md. É base atrasada: não diga "
+        "por ela o que há de novo, nem conte prazo.",
         "",
         f"`conhecimento.categoria`: {', '.join(colunas.CATEGORIAS)}. Texto de até "
         f"{importacao.MAX_CONTEUDO // 1000} mil letras. É lido por toda a equipe: sem nome de "

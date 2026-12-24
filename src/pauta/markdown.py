@@ -368,7 +368,7 @@ def quem_sabe(dados: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
-def pagina(d: dict[str, Any]) -> str:
+def pagina(d: dict[str, Any], url: str = "") -> str:
     """O que `tipos` devolve: a lista, os campos de um tipo ou a página de um assunto (R-218)."""
     if d.get("lista"):
         return _lista_da_wiki(d["casa"])
@@ -378,6 +378,10 @@ def pagina(d: dict[str, Any]) -> str:
     nome = d["pagina"]
     passo = nome.removeprefix(wiki.GUIA)
     linhas = [guia.como(passo) if passo != nome else d["texto"] or f"# {nome}"]
+    if nome == "receitas":
+        linhas += _receitas(d["da_casa"])
+    if nome.startswith(wiki.RECEITA) and d["texto"]:
+        linhas += ["", _de_onde_baixar(nome, url)]
     for x in d["casa"]:
         linhas += [
             "",
@@ -391,6 +395,34 @@ def pagina(d: dict[str, Any]) -> str:
         if d["pode_mudar"]:
             linhas.append(f"Para mudar: `atualizar` {x['id']}, versao {x['versao']}.")
     return "\n".join(linhas)
+
+
+def _receitas(da_casa: list[str]) -> list[str]:
+    linhas = ["", "## As que vêm com o Pauta"]
+    linhas += [f"- **{x}**: {wiki.quando(x)}" for x in wiki.receitas()]
+    if da_casa:
+        linhas += ["", "## As da casa", *(f"- **{x}**" for x in da_casa)]
+    return linhas
+
+
+def _de_onde_baixar(nome: str, url: str) -> str:
+    curto = nome.removeprefix(wiki.RECEITA)
+    return (
+        f"O mesmo script, sem copiar: {url.rstrip('/')}/receitas/{curto}.py (o `uv run` aceita o "
+        "endereço no lugar do arquivo). Sem `uv`: instale o que está em `dependencies` e use "
+        "`python`."
+    )
+
+
+def receitas_publicas(url: str) -> str:
+    """A mesma lista, para quem chega por um endereço: agente de fora ou pessoa curiosa."""
+    linhas = [wiki.texto("receitas"), *_receitas([])]
+    linhas += ["", f"Aqui, cada uma se lê em {url.rstrip('/')}/receitas/NOME.md, sem o “receita-”."]
+    return "\n".join(linhas)
+
+
+def receita_publica(nome: str, url: str) -> str:
+    return f"{wiki.texto(nome)}\n\n{_de_onde_baixar(nome, url)}"
 
 
 def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:

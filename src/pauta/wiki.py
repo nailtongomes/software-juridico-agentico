@@ -16,7 +16,7 @@ from typing import Any
 from pauta import catalogo, db
 from pauta.acesso import Ator, clausula_visivel
 from pauta.diario_leitor import sem_acento
-from pauta.erros import Conflito, Invalido, SemPermissao
+from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import local
 
 # a ordem em que a IA vê a lista; os passos da montagem (`guia-…`) ficam fora dela
@@ -33,6 +33,7 @@ ASSUNTOS = (
     "base",
     "agentes",
     "automatizar",
+    "receitas",
     "casa",
     "levar",
     "fontes",
@@ -40,6 +41,7 @@ ASSUNTOS = (
     "faltou",
 )
 GUIA = "guia-"
+RECEITA = "receita-"  # problema que se repete, com script sugerido: lista na página `receitas`
 QUEM_ESCREVE = ("socio", "controladoria")
 _NOME = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # quem pede os campos de um tipo costuma estar no meio destes assuntos
@@ -67,13 +69,25 @@ DO_TIPO = {
 
 @lru_cache
 def paginas() -> dict[str, str]:
-    """As páginas que vêm com esta versão do Pauta."""
-    pasta = resources.files("pauta") / "paginas"
+    """As páginas que vêm com esta versão do Pauta, receitas incluídas."""
     return {
-        p.name.removesuffix(".md"): p.read_text(encoding="utf-8").strip()
-        for p in sorted(pasta.iterdir(), key=lambda p: p.name)
+        antes + p.name.removesuffix(".md"): p.read_text(encoding="utf-8").strip()
+        for pasta, antes in (("paginas", ""), ("receitas", RECEITA))
+        for p in sorted((resources.files("pauta") / pasta).iterdir(), key=lambda p: p.name)
         if p.name.endswith(".md")
     }
+
+
+def receitas() -> list[str]:
+    return [x for x in paginas() if x.startswith(RECEITA)]
+
+
+def script(nome: str) -> str:
+    """O script sugerido numa receita, letra por letra como está na página (R-264)."""
+    achado = re.search(r"```python\n(.*?)```", paginas().get(nome, ""), re.DOTALL)
+    if not nome.startswith(RECEITA) or not achado:
+        raise NaoEncontrado("Não há receita com este nome.", "A lista está em /receitas")
+    return achado[1]
 
 
 def quando(nome: str) -> str:
@@ -122,6 +136,8 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
             tipo, _ = catalogo.qual(nome)
             if tipo in catalogo.tipos():
                 return {"tipo": tipo, "assunto": DO_TIPO.get(tipo)}
+            if RECEITA + nome in paginas():
+                return ler(banco, ator, RECEITA + nome)
             proprios = [x["assunto"] for x in da_casa(con, ator) if x["assunto"] not in ASSUNTOS]
             raise Invalido(
                 f"Não há tipo nem assunto chamado '{nome[:60]}'.",
@@ -135,6 +151,7 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
             "pagina": nome,
             "texto": paginas().get(nome, ""),
             "casa": casa,
+            "da_casa": _receitas_da_casa(con, ator) if nome == "receitas" else [],
             "pode_mudar": muda,
         }
 
@@ -187,6 +204,11 @@ def conferir(
 def assuntos_da_casa(con: sqlite3.Connection, ator: Ator) -> list[str]:
     """Só os nomes, para a abertura da conversa."""
     return [x["assunto"] for x in da_casa(con, ator)]
+
+
+def _receitas_da_casa(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    nomes = assuntos_da_casa(con, ator)
+    return [x for x in nomes if x.startswith(RECEITA) and x not in paginas()]
 
 
 def texto(nome: str) -> str:

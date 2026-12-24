@@ -10,8 +10,7 @@ Do mais simples ao mais técnico. Proponha o primeiro que resolve:
 
 **Trabalho que se repete, com conta ou planilha**
 - Conferir, comparar, montar relatório: você mesma faz na conversa, com `buscar` e `painel`. Para repetir, agende a conversa (item 4).
-- **Completar vara, classe e assunto de processos antigos:** vem do DataJud, base pública do CNJ. O endereço do agente explica a consulta. Os números, você tira com `buscar` tipo processo.
-- Procurar um nome no diário: item 3. Consulta avulsa, por parte ou texto: comunica.pje.jus.br, no navegador.
-- O Pauta não guarda nem roda programa.
+- Juntar PDFs, atualizar um valor, preencher modelo, completar processos, pesquisar no diário, listar uma pasta: a página `receitas` traz os passos e um script pronto, que você roda.
+- O Pauta não roda programa nenhum.
 
 Automação prepara; quem decide é a pessoa. Nada de protocolar, dar ciência, encerrar prazo ou escrever ao cliente por conta própria.

@@ -576,3 +576,14 @@ endereço do agente, que aceita JSON e planilha.
 **D-140 · As 24 migrações viraram uma, a de número 25.** Nenhum escritório está em produção, então o histórico só pesava. O número segue de
 onde estava, e não volta a 1, para um banco antigo nunca se passar por novo. O banco criado por ela foi comparado, coluna por coluna, com o
 que as 24 criavam: só saiu o que era dos scripts. Depois do piloto, não se junta mais: cada mudança é um arquivo novo.
+
+**D-141 · O script volta como sugestão na wiki.** Completa a D-139. O que pesava era guardar, versionar, examinar e aprovar código dentro do
+Pauta; saber resolver o problema, não. Agora o conhecimento vem com o Pauta, e quem roda é a IA da pessoa, na máquina dela, com o ok dela.
+- **Sem ferramenta nova:** entra por `tipos`. Custa um nome a mais em cada conversa; a receita só é lida quando o assunto aparece.
+- **Um arquivo por script, com as dependências escritas nele** (PEP 723): `uv run` resolve sozinho, e não há o que instalar no servidor.
+- **DataJud em lotes de 50, com segunda pergunta.** Uma consulta com vários números leva o tempo de uma com um só. Num teste, a base
+  respondeu vazio para um processo que ela tem, e na repetição achou.
+- **Cálculo com escolhas do advogado.** O script não tem índice nem juros padrão. Selic e tabela de tribunal ficam de fora: vale a calculadora
+  oficial.
+
+O custo: quem usa a IA só numa conversa, sem poder rodar comandos, fica com os passos e os cuidados, não com o script.

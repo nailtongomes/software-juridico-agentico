@@ -107,7 +107,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |
 | "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
-| "Completa a vara e a classe dos processos antigos" | um agente de fora traz, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
+| "Completa a vara e a classe dos processos antigos" | receita `processos`, `importar`, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
+| "Junta esses PDFs", "atualiza esse valor", "faz a procuração" | `tipos` receitas | os passos, os cuidados e um script que a IA roda no computador da pessoa |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
 | "Tira a agenda e põe os prazos primeiro" | `painel(mudar=…)` | a página da pessoa muda na hora; "volta ao padrão" desfaz |
@@ -160,7 +161,8 @@ da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com
 ## Ligar um programa seu
 
 Crie um agente de IA na tela e use o endereço dele: aceita JSON e planilha, responde o que ficou de fora e por quê, e um sócio confere antes
-de gravar. O próprio endereço, aberto com `curl`, explica os campos. O Pauta não guarda nem roda programa de ninguém.
+de gravar. O próprio endereço, aberto com `curl`, explica os campos. O Pauta não roda programa de ninguém:
+as [receitas](src/pauta/paginas/receitas.md) são sugestões que a IA da pessoa roda por conta dela.
 
 ## Começar um escritório de verdade
 

@@ -1037,3 +1037,14 @@ atrasada e parecia novidade.
 
 **R-262 · Banco de versão de teste não abre, e isso é dito.** Os de antes da junção das migrações (D-140) são recusados sem serem tocados, ao
 subir, na conferência e ao voltar uma cópia ou abrir um pacote. A mensagem diz como começar de novo e como aproveitar os dados.
+
+**R-263 · Problema que se repete tem receita, e a IA da pessoa é quem roda.** A página `receitas` da wiki lista seis: completar processos,
+pesquisar no diário, juntar e dividir PDF, atualizar um valor, preencher modelo do Word e listar uma pasta. Cada uma diz o que perguntar, os
+cuidados, o que só o advogado decide e um script sugerido. O Pauta não roda, não guarda e não aprova programa. A casa escreve as suas com
+`orientacao`, no assunto "receita-…", ou soma uma regra às que vêm prontas.
+
+**R-264 · O script é público, igual ao da página e sem dado de ninguém.** Em `/receitas/NOME.py`, sem senha, para a IA rodar a cópia exata em
+vez de reescrever. Vem com o código do Pauta: o que o escritório escreve não sai por ali.
+
+**R-265 · Script de receita não estraga nem engana.** Só cria arquivo novo: se o nome já existe, para. O que não foi consultado, não foi achado
+ou não abriu aparece na resposta. Sem índice publicado ou com dado faltando, não sai resultado nenhum. Todos rodam nos testes.

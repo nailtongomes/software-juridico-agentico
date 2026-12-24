@@ -305,7 +305,7 @@ def test_completa_processo_sem_apagar_o_que_alguem_escreveu(esc: Escritorio, sit
     caderno.atualizar(esc.banco, esc.ana, processo["id"], 1, {"orgao": "15ª Vara Cível"})
     base = ligar(esc, "dados")
     assert "processo.numero*" in (guia := site.get(base).text) and "cliente.nome, " in guia
-    assert "api-publica.datajud" in guia and "nem conte prazo" in guia
+    assert "/receitas/processos.md" in guia and "nem conte prazo" in guia
     achado = {
         "processo.numero": processo["titulo"],
         "processo.classe": "Procedimento Comum Cível",
