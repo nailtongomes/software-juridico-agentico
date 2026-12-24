@@ -250,7 +250,7 @@ def responder(
             if normalizar(n) not in existem:
                 raise Invalido(
                     f"Não achei “{n}” nas publicações.",
-                    "Copie o nome como veio em `processos_do_diario`.",
+                    "Copie o nome como veio em `diario` com `processos`.",
                 )
             ditos[normalizar(n)] = valor
     con.executemany(

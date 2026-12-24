@@ -107,9 +107,14 @@ Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu p
 | Publicações que só um dos sistemas achou | nenhuma | comparar toda sexta e anotar o motivo |
 | Pessoas que abriram o painel | metade ou mais | normal, se elas perguntam tudo à IA; senão, mandar o link no resumo da manhã |
 | Pessoas que usaram na semana | todas | conversar uma a uma; ver "usou" na tela Equipe |
+| Chamadas com erro da IA (`pauta uso`) | até 5% | ver qual ferramenta e qual aplicativo, e abrir um chamado |
 
 **Decisão:** duas semanas seguidas sem publicação perdida e sem prazo que só o sistema antigo tinha. Aí o
 antigo fica só para consulta. Se não der, a exportação leva tudo embora.
+
+**Para quem cuida do servidor.** `pauta uso --dias 14` mostra em quais ferramentas as IAs erram, sem dizer quem
+pediu nem o quê. Para testar uma IA antes de recomendá-la ao escritório, `scripts/frases.py` dá a ela 40 pedidos do
+dia a dia num escritório inventado e diz quantos acertou. Funciona com um modelo gratuito no próprio computador.
 
 ## Onde costuma haver resistência
 

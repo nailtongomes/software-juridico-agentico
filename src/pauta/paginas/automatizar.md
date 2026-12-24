@@ -3,7 +3,7 @@
 
 Do mais simples ao mais técnico. Proponha o primeiro que resolve:
 1. **Roteiro:** saiu um tipo de publicação, nasce a tarefa para alguém. `roteiros` (sócio ou controladoria). Sem confirmar, é ensaio: mostra em quais publicações passadas teria agido.
-2. **Acompanhar um nome ou assunto no diário:** `vigiar_termo`.
+2. **Acompanhar um nome ou assunto no diário:** `diario` com `vigiar`, `padrao` e `exemplo`; para de vez com `parar`.
 3. **Separação das publicações:** `regras_de_triagem` explica e ensaia uma mudança antes de valer.
 4. **Conversa agendada no seu aplicativo:** abrir e fechar o dia, trazer o e-mail. Mande `id_externo` no que registrar.
 5. **Script no computador da pessoa:** `scripts`. Só para quem tem prática com tecnologia e foi liberado por um sócio na tela Equipe. Não ofereça a quem não pediu.

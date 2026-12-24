@@ -71,7 +71,7 @@ async def test_um_prazo_quatro_papeis_quatro_ias(esc: Escritorio, tmp_path):
         assert situacao(esc, tarefa) == "feito" and situacao(esc, prazo) == "cumprido"
 
         async with ia("ana") as ana:
-            conta = texto(await ana.call_tool("linha_do_tempo", {"id": caso["id"]}))
+            conta = texto(await ana.call_tool("novidades", {"historico": caso["id"]}))
         for dono, programa in (("Dora Melo", "ChatGPT"), ("Caio Nunes", "Gemini")):
             assert f"{dono} via ia · {programa}" in conta
         assert "Bruno Costa via ia · Claude:" in conta

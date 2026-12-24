@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import (
+    agenda,
     agentes,
     arrumacao,
     avisos,
@@ -399,7 +400,7 @@ def _rascunhar(
     if linha["tipo"] not in RESPONSAVEL:
         raise Invalido(
             f"Não se passa {linha['tipo']}: só caso, prazo ou tarefa.",
-            "Para compromisso, use `mover_compromisso` com `dono`.",
+            "Para compromisso, use `mover_compromisso`: `quando` remarca, `dono` transfere.",
             regra="R-88",
         )
     if linha["visibilidade"] == "privado":
@@ -679,6 +680,51 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
         if alertas:
             r["alertas"] = [*r.get("alertas", []), *alertas]
     return r
+
+
+def atualizar(
+    banco: Path,
+    ator: Ator,
+    nota_id: str,
+    versao: int | None = None,
+    campos: dict[str, Any] | None = None,
+    titulo: str | None = None,
+    corpo_md: str | None = None,
+    acrescentar_ao_corpo: str | None = None,
+    ligar_a: str = "",
+    rotulo: str = "relacionado",
+) -> dict[str, Any]:
+    """Muda a nota, liga a outra, ou os dois de uma vez: ou grava tudo, ou nada (R-238)."""
+    textos = {
+        "titulo": titulo,
+        "corpo_md": corpo_md,
+        "acrescentar_ao_corpo": acrescentar_ao_corpo,
+    }
+    muda = bool(campos) or any(t is not None for t in textos.values())
+    if not muda and not ligar_a:
+        raise Invalido(
+            "Não veio nada para mudar.", "Mande `campos`, `titulo`, `corpo_md` ou `ligar_a`."
+        )
+    r: dict[str, Any] = {}
+    with db.transacao(banco) as con:
+        if muda:
+            da_agenda = nota_visivel(con, ator, nota_id)["tipo"] == "compromisso"
+            # remarcar ou transferir não apaga o que outro escreveu: dispensa ler antes
+            so_move = (
+                da_agenda
+                and set(campos or {}) <= {"quando", "dono"}
+                and all(t is None for t in textos.values())
+            )
+            if versao is None and not so_move:
+                raise Invalido(
+                    "Falta a `versao`.", "Leia a nota com `ler` e mande a versão que vier."
+                )
+            servico = agenda if da_agenda else caderno
+            r = servico.atualizar_em(con, ator, nota_id, versao, campos, **textos)
+        if ligar_a:
+            outra = caderno.achar(con, ator, ligar_a)["id"]  # caso, cliente ou processo: o nome
+            r["vinculo"] = caderno.vincular_em(con, ator, nota_id, outra, rotulo)
+    return r if muda else r["vinculo"]
 
 
 # ---------------------------------------------------------------- quem sabe (R-95)

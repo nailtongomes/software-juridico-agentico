@@ -85,7 +85,7 @@ def responder(
         if situacao == "recusado" and not resposta:
             raise Invalido(
                 "Falta o motivo.",
-                "Pergunte à pessoa e envie em `resposta`, em uma frase.",
+                "Pergunte à pessoa, em uma frase.",
                 regra="R-87",
             )
         mudancas: dict[str, Any] = {"situacao": situacao}

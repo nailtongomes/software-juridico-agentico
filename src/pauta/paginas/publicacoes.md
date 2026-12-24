@@ -18,7 +18,7 @@
 
 **Tem publicação nova?** `diario` com ler="agora" (sócio ou controladoria). Diário não lido: o CNJ recusa servidor de hospedagem. Use `diario` com ler="pelo_computador" e resolva antes de seguir.
 
-**Acompanhar um nome no diário:** `vigiar_termo`. **O que fizemos da outra vez:** `buscar` com `parecida_com`.
+**Acompanhar um nome no diário:** `diario` com `vigiar`. **O que fizemos da outra vez:** `buscar` com `parecida_com`.
 
 Se a pessoa não disser: caso, responsável e prazo vêm do processo; o que o texto não traz, pergunte. Quantos dias tem um ato que não diz: pergunte, não use a memória.
 

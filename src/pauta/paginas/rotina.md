@@ -16,7 +16,7 @@ A seção "Fechar o dia" de `onde_estamos` traz só o que era para hoje. Pergunt
 - "O que tenho na semana?": `agenda`; do escritório inteiro, pessoa="escritorio".
 - "Abre meu painel", "me manda a agenda": `link_da_tela`, e entregue o link. É só da pessoa: não se encaminha. Mudar o painel: página `painel`.
 - "Me avisa por e-mail", "resumo toda manhã": `avisos`.
-- "Remarca a reunião": `mover_compromisso`.
+- "Remarca a reunião": `mover_compromisso` com `quando`; passar a outra pessoa, com `dono`.
 - "Como vai o escritório?": `painel` (o do escritório, só sócio e controladoria veem).
 
 **Combinar a rotina com a equipe**

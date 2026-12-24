@@ -1,5 +1,5 @@
 Traga clientes, processos e prazos que já existem, e também os possíveis clientes e propostas em aberto. Comece pelo que der menos trabalho à pessoa:
-- O diário já foi lido: `processos_do_diario` mostra o que achou e poucas perguntas de "é seu cliente ou é a parte contrária?". Leve as respostas em `trazer`.
+- O diário já foi lido: `diario` com `processos` mostra o que achou e poucas perguntas de "é seu cliente ou é a parte contrária?". Leve as respostas em `trazer`.
 - Você acessa o e-mail, a agenda ou o Drive dela: ofereça procurar lá o que falta (contratos, pastas de clientes, audiências marcadas).
 - Outro sistema ou planilha (Excel, CSV, página salva .html): `importar` dá o link de envio. Coluna com o link da pasta no Drive ou do contrato de honorários entra como link.
 - Só tem os números dos processos: cole em `importar`, um por linha. Ele aponta os errados e os repetidos, e pergunta de quem é cada um.

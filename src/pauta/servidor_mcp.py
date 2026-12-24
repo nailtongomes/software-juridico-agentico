@@ -4,6 +4,8 @@ Cada chamada traz o token da pessoa (Authorization: Bearer). A IA vê e faz exat
 pessoa vê e faz (R-41). As ferramentas não têm regra própria: chamam o caderno.
 """
 
+import logging
+import sqlite3
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -11,7 +13,7 @@ from typing import Annotated, Any, Literal, TypeVar
 
 import anyio
 from fastmcp import FastMCP
-from fastmcp.exceptions import ToolError, ValidationError
+from fastmcp.exceptions import NotFoundError, ToolError, ValidationError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import Middleware
 from mcp.types import ToolAnnotations
@@ -40,7 +42,6 @@ from pauta import (
     meu_painel,
     noticias,
     novidades,
-    pedidos,
     pessoas,
     precedentes,
     protocolos,
@@ -48,6 +49,7 @@ from pauta import (
     scripts,
     trabalho,
     triagem,
+    uso,
     views,
     wiki,
 )
@@ -55,6 +57,8 @@ from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta
 from pauta.oauth import Porteiro
+
+log = logging.getLogger(__name__)
 
 # Fica em toda conversa, e há aplicativo que corta em 2.048 caracteres: tem teto no teste (R-220).
 # O resto é página da wiki, lida só quando o assunto aparece.
@@ -123,13 +127,19 @@ SO_DE = {
     "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
-    "processos_do_diario": diario.PAPEIS,
-    "vigiar_termo": diario.PAPEIS,
     "roteiros": roteiros.PAPEIS,
     "regras_de_triagem": triagem.PAPEIS,
     "painel": tuple(meu_painel.PADRAO),
     "protocolar": protocolos.PAPEIS,
 }
+
+
+class Recusa(ToolError):
+    """O texto vai para a IA; o motivo, para a contagem (R-240)."""
+
+    def __init__(self, texto: str, motivo: str) -> None:
+        super().__init__(texto)
+        self.motivo = motivo
 
 
 def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]) -> ToolError:
@@ -145,10 +155,22 @@ def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]
             ditos.append(f"`{onde}` aceita só: {e['ctx']['expected'].replace(' or ', ' ou ')}")
         else:
             ditos.append(f"`{onde}` está em formato inválido")
-    return ToolError(
+    return Recusa(
         f"`{ferramenta}`: {'; '.join(ditos)}. Próximo passo: corrija e chame de novo, sem "
-        f"incomodar a pessoa. Aceita: {', '.join(aceita)}."
+        f"incomodar a pessoa. Aceita: {', '.join(aceita)}.",
+        uso.PARAMETRO,
     )
+
+
+def _uma_coisa_so(**pedidos: Any) -> None:
+    """Dois pedidos na mesma chamada: recusar, para nenhum ficar sem fazer em silêncio."""
+    vieram = [f"`{nome}`" for nome, valor in pedidos.items() if valor]
+    if len(vieram) > 1:
+        raise Recusa(
+            f"{' e '.join(vieram)} não vão juntos: nada foi feito. "
+            "Próximo passo: chame de novo só com o que a pessoa pediu.",
+            uso.PARAMETRO,
+        )
 
 
 class ListaEnxuta(Middleware):
@@ -168,12 +190,33 @@ class ListaEnxuta(Middleware):
         return quem.papel, fora
 
     async def on_call_tool(self, context, call_next):
+        quem, resultado = self.ator(), uso.FALHOU
         try:
-            await anyio.to_thread.run_sync(
-                guia.exigir_fase, self.banco, self.ator(), context.message.name
-            )
+            r = await self._chamar(quem, context, call_next)
+            resultado = uso.CERTA
+            return r
+        except Recusa as recusa:
+            resultado = recusa.motivo
+            raise
+        except NotFoundError as erro:
+            resultado = uso.DESCONHECIDA
+            raise Recusa(
+                "Essa ferramenta não existe no Pauta. Próximo passo: use uma da lista.", resultado
+            ) from erro
+        finally:
+            await anyio.to_thread.run_sync(self._contar, quem, context.message.name, resultado)
+
+    def _contar(self, quem: Ator, ferramenta: str, resultado: str) -> None:
+        try:
+            uso.contar(self.banco, quem, ferramenta, resultado)
+        except sqlite3.Error:  # a medida não pode custar o trabalho da pessoa
+            log.exception("a chamada de %s não entrou na contagem", ferramenta)
+
+    async def _chamar(self, quem: Ator, context, call_next):
+        try:
+            await anyio.to_thread.run_sync(guia.exigir_fase, self.banco, quem, context.message.name)
         except ErroPauta as erro:
-            raise ToolError(erro.como_texto()) from None
+            raise Recusa(erro.como_texto(), erro.codigo) from None
         try:
             return await call_next(context)
         except ValidationError as erro:
@@ -211,14 +254,14 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         try:
             return pessoas.autenticar(banco, token, "ia")
         except ErroPauta as erro:
-            raise ToolError(erro.como_texto()) from None
+            raise Recusa(erro.como_texto(), erro.codigo) from None
 
     async def rodar(funcao: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         quem = ator()
         try:
             return await anyio.to_thread.run_sync(partial(funcao, banco, quem, *args, **kwargs))
         except ErroPauta as erro:
-            raise ToolError(erro.como_texto()) from None
+            raise Recusa(erro.como_texto(), erro.codigo) from None
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def onde_estamos() -> str:
@@ -301,7 +344,9 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def atualizar(
         id: str,
-        versao: Annotated[int, Field(description="a que veio em `ler`")],
+        versao: Annotated[
+            int | None, Field(description="a que veio em `ler`; só ligar dispensa")
+        ] = None,
         campos: Annotated[
             dict[str, Any] | None,
             Field(description="só os que mudam; null remove"),
@@ -309,26 +354,23 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         titulo: str | None = None,
         corpo_md: Annotated[str | None, Field(description="troca tudo")] = None,
         acrescentar_ao_corpo: str | None = None,
+        ligar_a: Annotated[
+            str, Field(description="outra nota com relação: id, ou nome do caso")
+        ] = "",
+        rotulo: Annotated[str, Field(description="da ligação; ex.: fundamenta")] = "relacionado",
     ) -> dict[str, Any]:
-        """Altera campos, título ou texto de uma nota."""
+        """Altera uma nota, ou a liga a outra (ex.: tese e caso)."""
         return await rodar(
-            caderno.atualizar,
+            conexao.atualizar,
             id,
             versao,
             campos=campos,
             titulo=titulo,
             corpo_md=corpo_md,
             acrescentar_ao_corpo=acrescentar_ao_corpo,
+            ligar_a=ligar_a,
+            rotulo=rotulo,
         )
-
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def vincular(
-        origem: str,
-        destino: str,
-        rotulo: Annotated[str, Field(description="ex.: fundamenta, mesmo_assunto")] = "relacionado",
-    ) -> dict[str, Any]:
-        """Liga duas notas (ex.: tese e caso)."""
-        return await rodar(caderno.vincular, origem, destino, rotulo)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contexto_do_caso(
@@ -342,35 +384,28 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         dados = await rodar(contexto.contexto, id, para)
         return markdown.contexto(dados)
 
-    @mcp.tool(annotations=LEITURA, output_schema=None)
-    async def linha_do_tempo(
-        id: Annotated[str | None, Field(description="nota ou caso; vazio: o escritório")] = None,
-        desde: str | None = None,
-        pessoa: str | None = None,
-        limite: Annotated[int, Field(ge=1, le=200)] = 30,
-    ) -> str:
-        """O que aconteceu, quem fez e por onde."""
-        dados = await rodar(contexto.linha_do_tempo, id, desde, limite, pessoa)
-        return markdown.linha_do_tempo(dados)
-
     @mcp.tool(name="novidades", annotations=ESCRITA, output_schema=None)
     async def ver_novidades(
-        desde: Annotated[str, Field(description="`cursor` da última vez")] = "",
+        desde: Annotated[
+            str, Field(description="`cursor` da última vez; no histórico, a data")
+        ] = "",
         vistas: Annotated[bool, Field(description="já contou: limpa a caixa")] = False,
-    ) -> dict[str, Any]:
-        """Só o que mudou, sem reler a caixa."""
+        historico: Annotated[
+            str, Field(description="nome do caso, id de nota ou 'escritorio'")
+        ] = "",
+        pessoa: Annotated[str, Field(description="só o que ela fez")] = "",
+        limite: int = 30,
+    ) -> dict[str, Any] | str:
+        """Só o que mudou, sem reler a caixa. Com `historico`, o que aconteceu e quem fez."""
+        _uma_coisa_so(vistas=vistas, historico=historico or pessoa)
+        if historico or pessoa:
+            onde = None if historico in ("", "escritorio") else historico
+            return markdown.linha_do_tempo(
+                await rodar(contexto.linha_do_tempo, onde, desde, limite, pessoa)
+            )
         if vistas:
             return await rodar(conexao.marcar_visto)
         return await rodar(novidades.consultar, desde)
-
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def responder_pedido(
-        id: str,
-        situacao: Literal["aceito", "atendido", "recusado", "cancelado"],
-        resposta: Annotated[str | None, Field(description="em atendido e recusado")] = None,
-    ) -> dict[str, Any]:
-        """Responde pedido de colega, ou cancela o próprio."""
-        return await rodar(pedidos.responder, id, situacao, resposta)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def passar(
@@ -471,15 +506,41 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
             link = (await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica))["url"]
         return markdown.equipe_montada(d, link)
 
-    @mcp.tool(name="diario", output_schema=None)
+    @mcp.tool(name="diario", annotations=ToolAnnotations(destructiveHint=False), output_schema=None)
     async def ver_diario(
         ler: Annotated[
             Literal["agora", "cinco_anos", "pelo_computador"] | None,
             Field(description="cinco_anos: só para achar processos antigos"),
         ] = None,
         desde: str | None = None,
+        processos: Annotated[
+            bool, Field(description="sozinho: os achados que não estão na carteira")
+        ] = False,
+        trazer: Annotated[
+            dict[str, Any] | None,
+            Field(description="importa os achados: clientes, contrarias, provaveis"),
+        ] = None,
+        vigiar: Annotated[str, Field(description="nome da busca diária; pede os dois abaixo")] = "",
+        padrao: Annotated[str, Field(description="regex")] = "",
+        exemplo: Annotated[str, Field(description="trecho que ele acha")] = "",
+        parar: Annotated[str, Field(description="nome da busca")] = "",
     ) -> str:
-        """Até que dia o DJEN foi lido e o que se vigia. Com `ler`, busca."""
+        """Diário oficial (DJEN). Sem nada: até que dia foi lido e o que se vigia."""
+        _uma_coisa_so(
+            ler=ler or desde,
+            processos=processos,
+            trazer=trazer is not None,
+            vigiar=vigiar or padrao or exemplo,
+            parar=parar,
+        )
+        if vigiar or padrao or exemplo:
+            return (await rodar(diario.vigiar, vigiar, padrao, exemplo))["mensagem"]
+        if parar:
+            return (await rodar(diario.parar, parar))["mensagem"]
+        if trazer is not None:
+            return markdown.importacao(await rodar(captura.trazer_processos, trazer))
+        if processos:
+            return markdown.processos_achados(await rodar(captura.processos))
         if ler == "pelo_computador":
             r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
             return markdown.plano_local(r["url"])
@@ -488,29 +549,6 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         if ler or desde:
             return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
-
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def processos_do_diario(
-        trazer: Annotated[
-            dict[str, Any] | None, Field(description="clientes, contrarias, provaveis")
-        ] = None,
-    ) -> str:
-        """Processos achados no DJEN fora da carteira. `trazer` abre a importação deles."""
-        if trazer is None:
-            return markdown.processos_achados(await rodar(captura.processos))
-        return markdown.importacao(await rodar(captura.trazer_processos, trazer))
-
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def vigiar_termo(
-        nome: str,
-        padrao: Annotated[str, Field(description="regex")] = "",
-        exemplo: Annotated[str, Field(description="trecho que ele acha")] = "",
-        parar: bool = False,
-    ) -> str:
-        """Procura um nome ou assunto no diário, todo dia."""
-        if parar:
-            return (await rodar(diario.parar, nome))["mensagem"]
-        return (await rodar(diario.vigiar, nome, padrao, exemplo))["mensagem"]
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def chamado(
@@ -716,13 +754,16 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         return await rodar(trabalho.conferir, id, certo, motivo, cfg.url_publica)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def encerrar_prazo(
-        id: str,
-        situacao: Literal["dispensado", "perdido", "reaberto"],
-        justificativa: str,
+    async def encerrar(
+        id: Annotated[str, Field(description="prazo ou pedido")],
+        situacao: Annotated[
+            Literal["dispensado", "perdido", "reaberto", "recusado", "cancelado"],
+            Field(description="pedido: os dois últimos"),
+        ],
+        motivo: str = "",
     ) -> dict[str, Any]:
-        """Encerra prazo sem protocolo, ou reabre. Com comprovante: `entregar`."""
-        return await rodar(trabalho.encerrar_prazo, id, situacao, justificativa)
+        """Encerra o que não vai ser feito, ou reabre prazo. Feito: `entregar`."""
+        return await rodar(trabalho.encerrar, id, situacao, motivo)
 
     @mcp.tool(name="agenda", annotations=LEITURA, output_schema=None)
     async def ver_agenda(
@@ -743,7 +784,7 @@ def criar_mcp(banco: Path, cfg: Config) -> FastMCP:
         quando: str | None = None,
         dono: str | None = None,
     ) -> dict[str, Any]:
-        """Remarca ou transfere um compromisso."""
+        """Remarca reunião, audiência ou ligação, ou a transfere a um colega."""
         return await rodar(agenda.mover, id, quando, dono)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
