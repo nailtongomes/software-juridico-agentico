@@ -27,7 +27,7 @@ SO_COM_TRABALHO = {
     "mover_compromisso",
     "contexto_do_caso",
     "arrumar",
-    "regras_de_triagem",
+    "regras",
     "painel",
 }
 _DA_CASA = (

@@ -1,4 +1,4 @@
-"""IAs que trabalham: acesso mínimo, fila, roteiros e precedentes da casa (R-134 a R-140)."""
+"""IAs que trabalham: acesso mínimo, fila, regras e precedentes da casa (R-134 a R-140)."""
 
 from datetime import timedelta
 
@@ -16,7 +16,7 @@ from pauta import (
     db,
     escritorio,
     precedentes,
-    roteiros,
+    regras,
     trabalho,
 )
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -37,14 +37,14 @@ def ia(esc: Escritorio, **campos) -> dict:
     return escritorio.montar_equipe(esc.banco, esc.ana, [dados], confirmar=True)["ias"][0]
 
 
-def roteiro(esc: Escritorio, quem: str | None = "Agente do Escritório", **mais) -> dict:
-    return roteiros.salvar(
+def regra(esc: Escritorio, quem: str | None = "Agente do Escritório", **mais) -> dict:
+    return regras.salvar(
         esc.banco,
         esc.dora,
-        mais.pop("nome", "Sentença desfavorável"),
-        mais.pop("padrao", PADRAO),
+        mais.pop("quando", PADRAO),
         INSTRUCOES,
         quem,
+        nome=mais.pop("nome", "Sentença desfavorável"),
         confirmar=mais.pop("confirmar", True),
         **mais,
     )
@@ -69,25 +69,25 @@ def dar_tarefa(esc: Escritorio, caso: str, o_que: str = "Minutar") -> dict:
 
 
 async def test_cenario_b_do_comeco_ao_fim(esc: Escritorio):
-    """A controladora cria o roteiro, a sentença chega, a IA faz e o advogado aprova."""
+    """A controladora cria a regra, a sentença chega, a IA faz e o advogado aprova."""
     _, caso, _ = esc.caso_completo()
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["dora"]) as dora:
             pedido = {
                 "nome": "Sentença desfavorável",
-                "padrao": PADRAO,
+                "quando": PADRAO,
                 "instrucoes": INSTRUCOES,
                 "quem": "Agente do Escritório",
             }
-            ensaio = (await dora.call_tool("roteiros", pedido)).content[0].text
+            ensaio = (await dora.call_tool("regras", pedido)).content[0].text
             assert "Nada foi gravado" in ensaio
-            await dora.call_tool("roteiros", {**pedido, "confirmar": True})
+            await dora.call_tool("regras", {**pedido, "confirmar": True})
             r = await dora.call_tool(
                 "registrar",
                 {"tipo": "publicacao", "campos": {"teor": SENTENCA, "data": hoje().isoformat()}},
             )
             assert "pedido a Agente do Escritório" in r.content[0].text
-            assert "Usado 1 vez" in (await dora.call_tool("roteiros", {})).content[0].text
+            assert "Usada 1 vez" in (await dora.call_tool("regras", {})).content[0].text
 
         # o prazo do recurso continua por fora: a publicação ainda espera uma pessoa
         assert len(conexao.onde_estamos(esc.banco, esc.dora)["chegou"]) == 1
@@ -221,7 +221,7 @@ def test_ia_nunca_entra_em_caso_sigiloso(esc: Escritorio):
     _, caso, _ = esc.caso_completo(sigiloso=True)
     with pytest.raises(Invalido, match="não enxergaria"):
         dar_tarefa(esc, caso["id"])
-    roteiro(esc)
+    regra(esc)
     publicar(esc, quem=esc.bruno)
     # o pedido não se perde: fica com quem responde pelo caso
     assert tarefas(esc) == [] and len(tarefas(esc, esc.bruno)) == 1
@@ -265,81 +265,81 @@ def test_avisa_quando_a_ia_para(esc: Escritorio, monkeypatch):
     assert avisos_de(esc.carla) == []
 
 
-# ---------------------------------------------------------------- roteiros (R-137 a R-139)
+# ---------------------------------------------------------------- regras (R-137 a R-139)
 
 
-def test_roteiro_ensaia_antes_e_recusa_o_que_nao_serve(esc: Escritorio):
+def test_regra_ensaia_antes_e_recusa_o_que_nao_serve(esc: Escritorio):
     esc.caso_completo()
     publicar(esc)
     publicar(esc, f"Processo {NUMERO}. Intime-se para réplica.")
-    ensaio = roteiro(esc, confirmar=False)
+    ensaio = regra(esc, confirmar=False)
     assert (ensaio["olhadas"], ensaio["pegaria"]) == (2, 1)
-    assert roteiros.listar(esc.banco, esc.dora)["roteiros"] == []
+    assert regras.listar(esc.banco, esc.dora)["regras"] == []
     for ruim in ("(", ".*", ""):
         with pytest.raises(Invalido):
-            roteiro(esc, padrao=ruim)
+            regra(esc, quando=ruim)
     with pytest.raises(Invalido, match="pessoa"):
-        roteiro(esc, quem_confere=esc.robo.pessoa_id)
+        regra(esc, quem_confere=esc.robo.pessoa_id)
     with pytest.raises(SemPermissao):
-        roteiros.salvar(esc.banco, esc.bruno, "x", "y", "z")
+        regras.salvar(esc.banco, esc.bruno, "x", "y")
     with pytest.raises(SemPermissao):
-        roteiros.listar(esc.banco, esc.robo)
+        regras.listar(esc.banco, esc.robo)
     # criar depois não pede nada sobre o que já tinha chegado
-    roteiro(esc)
+    regra(esc)
     assert tarefas(esc) == []
 
 
-def test_roteiro_dispara_uma_vez_e_para_quando_pausado(esc: Escritorio):
+def test_regra_dispara_uma_vez_e_para_quando_pausado(esc: Escritorio):
     esc.caso_completo()
-    roteiro(esc)
+    regra(esc)
     publicar(esc)
     with pytest.raises(Conflito):
         publicar(esc)
     assert len(tarefas(esc)) == 1
     publicar(esc, SENTENCA + " Custas pelo autor.", dias=40)  # carga antiga não vira trabalho
     assert len(tarefas(esc)) == 1
-    roteiros.ligar(esc.banco, esc.dora, "Sentença desfavorável", False)
+    regras.ligar(esc.banco, esc.dora, "Sentença desfavorável", False)
     publicar(esc, SENTENCA + " Publique-se.")
     assert len(tarefas(esc)) == 1
-    roteiros.ligar(esc.banco, esc.dora, "Sentença desfavorável", True)
+    regras.ligar(esc.banco, esc.dora, "Sentença desfavorável", True)
     publicar(esc, SENTENCA + " Registre-se.")
     assert len(tarefas(esc)) == 2
 
 
-def test_roteiro_sem_acento_e_sem_quem_vai_ao_responsavel(esc: Escritorio):
+def test_regra_sem_acento_e_sem_quem_vai_ao_responsavel(esc: Escritorio):
     esc.caso_completo()
-    roteiro(esc, None, padrao="sentenca", quem_confere="Dora")
+    regra(esc, None, quando="sentenca", quem_confere="Dora")
     publicar(esc)
     assert len(tarefas(esc, esc.bruno)) == 1
 
 
-def test_roteiro_espera_a_publicacao_ganhar_caso(esc: Escritorio):
+def test_regra_espera_a_publicacao_ganhar_caso(esc: Escritorio):
     _, caso, processo = esc.caso_completo()
-    roteiro(esc)
+    regra(esc)
     r = publicar(esc, "SENTENÇA sem número. Julgo improcedente o pedido.")
     assert tarefas(esc) == []
     chegou.triar(esc.banco, esc.dora, r["id"], "ciencia", {"processo": processo["id"]}, "Ciente.")
     assert len(tarefas(esc)) == 1
 
 
-def test_roteiro_com_defeito_nao_impede_a_publicacao(esc: Escritorio, monkeypatch):
+def test_regra_com_defeito_nao_impede_a_publicacao(esc: Escritorio, monkeypatch):
     esc.caso_completo()
-    roteiro(esc)
+    regra(esc)
 
     def quebra(*_):
         raise RuntimeError("defeito")
 
-    monkeypatch.setattr(roteiros, "_pedir", quebra)
+    monkeypatch.setattr(regras, "_pedir", quebra)
     r = publicar(esc)
     assert any("não rodou" in a for a in r["alertas"])
     assert caderno.ler(esc.banco, esc.dora, r["id"])
     assert any("deixou de pedir" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
 
 
-def test_roteiro_amplo_demais_para_e_avisa(esc: Escritorio, monkeypatch):
-    monkeypatch.setattr(roteiros, "MAX_POR_DIA", 2)
+def test_regra_amplo_demais_para_e_avisa(esc: Escritorio, monkeypatch):
+    monkeypatch.setattr(regras, "MAX_POR_DIA", 2)
     esc.caso_completo()
-    roteiro(esc)
+    regra(esc)
     for i in range(3):
         publicar(esc, f"{SENTENCA} Evento {i}.")
     assert len(tarefas(esc)) == 2
@@ -391,8 +391,9 @@ def test_parecidas_respeitam_o_sigilo(esc: Escritorio):
 
 
 async def test_ferramentas_novas_respeitam_o_papel(esc: Escritorio):
+    esc.caso_completo()  # com o escritório vazio, a recusa seria outra (R-187)
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
-            assert "roteiros" not in {f.name for f in await bruno.list_tools()}
+            assert "regras" not in {f.name for f in await bruno.list_tools()}
             with pytest.raises(ToolError, match="controladoria"):
-                await bruno.call_tool("roteiros", {})
+                await bruno.call_tool("regras", {})

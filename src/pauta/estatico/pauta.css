@@ -225,3 +225,11 @@ input[type=url], input[type=email] { display: block; width: 100%; box-sizing: bo
 .junto { white-space: nowrap; }
 h2.etapa { font-size: 1.15rem; margin: 22px 0 6px; }
 li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
+.caixa-entrada > details.item { padding-block: 12px; }
+.caixa-entrada > details.item > summary { padding: 2px 0; }
+.pessoa > summary { list-style: none; }
+.pessoa > summary::-webkit-details-marker { display: none; }
+.pessoa > summary b { font-size: 19px; color: var(--tinta); }
+.pessoa > summary b::after { content: " ›"; color: var(--marca); }
+.pessoa[open] > summary b::after { content: " ⌄"; }
+.pessoa > summary .linha { font-weight: 400; }

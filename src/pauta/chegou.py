@@ -21,7 +21,7 @@ from pauta import (
     leads,
     mesmo_ato,
     pessoas,
-    roteiros,
+    regras,
     triagem,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -102,7 +102,7 @@ def registrar_publicacao_em(
             "Não achei o processo pelo número. Confira antes de descartar: pode ser um "
             "processo ainda não cadastrado."
         )
-    pedidos = roteiros.disparar(con, ator, r["id"])
+    pedidos = regras.disparar(con, ator, r["id"])
     if visivel or not achado:  # de caso restrito, nem o nome de quem recebeu
         alertas += pedidos
     if alertas:
@@ -113,9 +113,9 @@ def registrar_publicacao_em(
 def _mesma(
     con: sqlite3.Connection, ator: Ator, fica: sqlite3.Row, campos: dict[str, Any]
 ) -> dict[str, Any]:
-    """O mesmo ato por outra fonte: soma à que existe. O texto completo pode chamar um roteiro."""
+    """O mesmo ato por outra fonte: soma à que existe. O texto completo pode chamar uma regra."""
     alertas = mesmo_ato.juntar(con, ator, fica, campos)
-    pedidos = roteiros.disparar(con, ator, fica["id"])
+    pedidos = regras.disparar(con, ator, fica["id"])
     r: dict[str, Any] = {"id": fica["id"], "juntou": True}
     if avisos.enxerga(con, ator.pessoa_id, fica["id"]):
         r["titulo"], alertas = fica["titulo"], [*alertas, *pedidos]
@@ -214,7 +214,7 @@ def ligar_ao_processo(con: sqlite3.Connection, ator: Ator) -> int:
             continue
         processo = next(iter(destes.values()))
         _por_no_processo(con, ator, x["id"], processo)
-        roteiros.disparar(con, ator, x["id"])
+        regras.disparar(con, ator, x["id"])
         ligadas += 1
     return ligadas
 
@@ -328,7 +328,7 @@ def triar(
             _levar_arquivo(con, ator, atuais, do_que_chegou)
         # a que chegou sem processo só agora sabe de que caso é
         pedidos = (
-            roteiros.disparar(con, ator, nota_id)
+            regras.disparar(con, ator, nota_id)
             if linha["tipo"] == "publicacao" and not linha["caso_id"] and destino != "descartar"
             else []
         )

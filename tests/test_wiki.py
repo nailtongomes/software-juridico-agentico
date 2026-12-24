@@ -97,8 +97,7 @@ def test_nome_como_a_pessoa_escreve(esc: Escritorio):
         ler(esc, esc.eva, "planeta")
     dito = erro.value.como_texto()
     assert "Tipos disponíveis" in dito and "rotina" in dito and "faltou" in dito
-    with pytest.raises(Invalido, match="petica"):  # sinônimo: a recusa já aponta o caminho
-        ler(esc, esc.eva, "petição")
+    assert "# documento" in ler(esc, esc.eva, "petição")  # o nome comum leva ao tipo
 
 
 # ---------------------------------------------------------------- o que a casa escreve

@@ -12,10 +12,12 @@
     {% if por_email %}<button class="botao forte" type="button" data-por-email>{{ 'Enviar o convite por e-mail' if por_email == 1 else 'Enviar os ' ~ por_email ~ ' convites por e-mail' }}</button>{% endif %}
     {% if a_convidar > 1 %}<button class="botao {{ 'forte' if not por_email }}" type="button" id="todos">{{ 'Preparar para o WhatsApp' if por_email else 'Preparar os ' ~ a_convidar ~ ' convites de uma vez' }}</button>{% endif %}
   </section>{% endif %}
+  <p class="meta">Toque no nome para ver o que a pessoa alcança, convidar ou tirar o acesso.</p>
   {% for p in equipe %}
-  <article class="item" data-id="{{ p.id }}">
-    <div class="linha"><span>{{ papeis[p.papel].nome }}</span><span class="quando">{{ 'Conectado' if p.apps else 'Convidado' if p.convidada else 'Falta convidar' }}</span></div>
-    <h3>{{ p.nome }}{% if p.eu %} (você){% endif %}</h3>
+  {% set falhou = p.erro_do_convite and not p.apps %}
+  {% set feito = p.apps or p.convidada %}
+  <details class="item pessoa" data-id="{{ p.id }}"{{ ' open' if falhou or (not feito and a_convidar == 1 and not por_email) }}>
+    <summary><b>{{ p.nome }}{% if p.eu %} (você){% endif %}</b><span class="linha"><span>{{ papeis[p.papel].nome }}</span><span class="quando{{ ' falhou' if falhou }}">{{ 'Conectado' if p.apps else 'Convite não saiu' if falhou else 'Convidado' if p.convidada else 'Falta convidar' }}</span></span></summary>
     {% if p.ia %}<p>{{ p.ia.faz }}</p>
     <p class="meta">Responde por ela: {{ p.ia.responsavel }}</p>
     <p class="meta">Na fila: {{ p.ia.fila }} · esperando uma pessoa: {{ p.ia.com_pessoas }}</p>{% endif %}
@@ -25,34 +27,31 @@
     {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
     {% if not p.ia %}<p class="meta">{{ 'Recebe o alarme de prazo por e-mail' if p.recebe_email else 'Ainda não recebe o alarme de prazo por e-mail: cada um liga o seu, na própria lista' }}</p>{% endif %}
     {% if p.convite and not p.apps %}<p class="meta">Convite {{ p.convite.dizer }}{% if p.convite.email %} para {{ p.convite.email }}{% endif %}{{ '' if p.convidada else ': venceu sem uso' }}</p>{% endif %}
-    {% if p.erro_do_convite and not p.apps %}<p class="meta falhou">O último convite por e-mail não saiu: {{ p.erro_do_convite }}.</p>{% endif %}
+    {% if falhou %}<p class="meta falhou">O último convite por e-mail não saiu: {{ p.erro_do_convite }}.</p>{% endif %}
     <div class="convite" hidden>
       <a class="botao forte" data-whatsapp target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
       <button class="botao" type="button" data-copiar="">Copiar a mensagem</button>
     </div>
     <div class="escolhas">
-      {% set feito = p.apps or p.convidada %}
       {% if p.por_email %}<button class="botao {{ 'forte' if not feito }}" type="button" data-por-email="{{ p.id }}">{{ 'Convidar de novo por e-mail' if feito else 'Enviar o convite por e-mail' }}</button>{% endif %}
       <button class="botao {{ 'forte' if not feito and not p.por_email }}" type="button" data-convidar>{{ 'Convidar de novo pelo WhatsApp' if feito else 'Preparar para o WhatsApp' if p.por_email else 'Preparar convite' }}</button>
       {% if ve %}<button class="botao" type="button" data-acesso="{{ '' if p.ve_tudo else '1' }}" data-nome="{{ p.nome }}">{{ 'Limitar aos casos em que está' if p.ve_tudo else 'Deixar ver todos os casos' }}</button>{% endif %}
-      {% if not p.eu and (p.apps or p.convidada) %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso</button>{% endif %}
+      {% if not p.eu and feito %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso</button>{% endif %}
     </div>
-  </article>
+  </details>
   {% endfor %}
-  <h2>Agentes de IA</h2>
-  <article class="item">
+  <h2>Mais opções</h2>
+  <details class="item"><summary>Agentes de IA de fora</summary>
     <p>Uma IA de fora, como o Claude Code, pode fazer tarefas ou trazer os dados de uma pasta ou de outro sistema. Você escolhe o que ela alcança e confere o que ela traz.</p>
     <a class="botao" href="{{ link_agentes }}">Abrir os agentes de IA</a>
-  </article>
-  <h2>Documentos por e-mail</h2>
-  <article class="item">
+  </details>
+  <details class="item"><summary>Documentos por e-mail</summary>
     <p>Em qual e-mail o escritório recebe documentos? A página do cliente mostra este endereço e o código do caso, para pôr no assunto.</p>
     <form id="email-documentos"><label>E-mail<input type="email" name="email" maxlength="200" value="{{ email_documentos or '' }}" placeholder="documentos@seuescritorio.com.br"></label>
     <button class="botao" type="submit">Guardar</button></form>
     <p class="meta">O Pauta não lê este e-mail. Quem traz os anexos é a sua IA: peça “vê os documentos que chegaram por e-mail”.</p>
-  </article>
-  <h2>Protocolo automático</h2>
-  <article class="item" id="executor">
+  </details>
+  <details class="item" id="executor"><summary>Protocolo automático</summary>
     {% if executor %}
     <h3>{{ executor.nome }}</h3>
     <p class="meta">Ligado por {{ executor.por }}{% if executor.vista_em %} · último sinal {{ dia_curto(executor.vista_em[:10]) }}{% else %} · ainda não deu sinal{% endif %}</p>
@@ -65,7 +64,7 @@
     <div id="chave" hidden><p>Copie esta chave e cole no sistema. Ela aparece uma vez só.</p><p class="endereco"></p>
     <button class="botao" type="button" data-copiar="">Copiar a chave</button></div>
     {% endif %}
-  </article>
+  </details>
   <details class="item"><summary>Scripts, para quem tem prática com tecnologia</summary>
     <p>Script é uma tarefa que o computador faz sozinho, como completar a vara e a classe dos processos. Quem usa roda no próprio computador e entrega o resultado para todos. Quem não usa não perde nada e nem vê a opção. Comece com uma pessoa e um sócio, que aprova.</p>
     <ul class="lista-simples">
@@ -75,15 +74,14 @@
       {% endfor %}
     </ul>
   </details>
-  <h2>Levar os dados embora</h2>
-  <article class="item">
+  <details class="item"><summary>Levar os dados embora</summary>
     <p>Os dados são do escritório. Baixe tudo quando quiser: planilhas que abrem no Excel e o banco pronto para outro Pauta.</p>
     <p class="meta">Inclui casos sigilosos. Não inclui notas particulares dos colegas, senhas nem os documentos, que já estão no Drive de vocês. Os sócios são avisados.</p>
     <form id="levar" method="post" action="{{ base_acoes }}/levar">
       <label class="marca"><input type="checkbox" required><span>Vou guardar o arquivo num lugar protegido</span></label>
       <button class="botao" type="submit">Baixar tudo</button>
     </form>
-  </article>
+  </details>
   <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária” ou “cadastra uma IA para analisar recursos”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

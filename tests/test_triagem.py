@@ -4,10 +4,10 @@ import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_diario import item, oab
-from test_ias import publicar, roteiro
+from test_ias import publicar, regra
 from test_mcp import servir, texto
 
-from pauta import chegou, conexao, db, diario, painel, roteiros, triagem
+from pauta import chegou, conexao, db, diario, markdown, painel, regras, triagem
 from pauta.erros import Conflito, Invalido, SemPermissao
 
 HOJE = "2026-03-12"
@@ -141,16 +141,16 @@ def test_ensaiar_ativar_e_voltar(esc):
         return conexao.onde_estamos(esc.banco, esc.dora)["chegou"][0]["sinal"]
 
     antes = sinal()
-    r = triagem.decidir(esc.banco, esc.dora, NOSSA)
+    r = triagem.mudar_leitura(esc.banco, esc.dora, NOSSA)
     assert (r["olhadas"], r["mudam"]) == (1, 1) and "penhora" in r["exemplos"][0]["ficaria"]
     assert sinal() == antes and not triagem.ver(esc.banco, esc.dora)["da_casa"]
 
-    triagem.decidir(esc.banco, esc.dora, NOSSA, "ativar")
+    triagem.mudar_leitura(esc.banco, esc.dora, NOSSA, True)
     assert sinal() == "fala em 5 dias úteis, penhora, decisão"
     d = triagem.ver(esc.banco, esc.ana)
     assert d["da_casa"] and d["por"] == "Dora Melo" and d["voltar"]["mudam"] == 1
 
-    triagem.decidir(esc.banco, esc.ana, decisao="padrao")
+    triagem.mudar_leitura(esc.banco, esc.ana, "padrao", True)
     assert sinal() == antes
     with db.leitura(esc.banco) as con:
         acoes = [
@@ -164,11 +164,11 @@ def test_so_controladoria_e_socio(esc):
         with pytest.raises(SemPermissao):
             triagem.ver(esc.banco, quem)
         with pytest.raises(SemPermissao):
-            triagem.decidir(esc.banco, quem, NOSSA, "ativar")
+            triagem.mudar_leitura(esc.banco, quem, NOSSA, True)
 
 
 def test_atualizar_o_pauta_avisa_e_nao_mexe_nas_da_casa(esc, monkeypatch):
-    triagem.decidir(esc.banco, esc.dora, NOSSA, "ativar")
+    triagem.mudar_leitura(esc.banco, esc.dora, NOSSA, True)
     assert not any("triagem" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
     novo = triagem.montar(triagem.PADRAO_JSON.replace('"versao": 1', '"versao": 2', 1))
     monkeypatch.setattr(triagem, "PADRAO", novo)
@@ -176,7 +176,7 @@ def test_atualizar_o_pauta_avisa_e_nao_mexe_nas_da_casa(esc, monkeypatch):
     assert not any("triagem" in a for a in conexao.onde_estamos(esc.banco, esc.bruno)["alertas"])
     d = triagem.ver(esc.banco, esc.dora)
     assert d["mudou_o_padrao"] and d["regras"]["regras"][0]["nome"] == "penhora"
-    triagem.decidir(esc.banco, esc.dora, decisao="manter")
+    triagem.mudar_leitura(esc.banco, esc.dora, "manter")
     assert not any("triagem" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
 
 
@@ -196,54 +196,66 @@ def test_atualizar_o_pauta_avisa_e_nao_mexe_nas_da_casa(esc, monkeypatch):
 )
 def test_regra_ruim_e_recusada(esc, mudar):
     with pytest.raises(Invalido):
-        triagem.decidir(esc.banco, esc.dora, mudar, "ativar")
+        triagem.mudar_leitura(esc.banco, esc.dora, mudar, True)
     assert not triagem.ver(esc.banco, esc.dora)["da_casa"]
 
 
 def test_regra_da_casa_nao_esconde_prazo_e_o_ensaio_avisa_o_que_perde(esc):
     publicar(esc, "Manifeste-se em 15 dias.")
     publicar(esc, "Apresente contestação no prazo legal. Autos 2.")
-    r = triagem.decidir(esc.banco, esc.dora, {"prazo_legal": {"padrao": "nunca aparece"}})
+    r = triagem.mudar_leitura(esc.banco, esc.dora, {"prazo_legal": {"padrao": "nunca aparece"}})
     assert (r["mudam"], r["perdem"]) == (1, 1) and r["exemplos"][0]["perde"]
     with pytest.raises(Conflito):
-        triagem.decidir(esc.banco, esc.dora, decisao="padrao")
+        triagem.mudar_leitura(esc.banco, esc.dora, "padrao")
 
 
 async def test_pela_ia(esc):
     esc.caso_completo()
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["dora"]) as dora:
-            assert "Regras da triagem" in texto(await dora.call_tool("regras_de_triagem"))
-            r = texto(await dora.call_tool("regras_de_triagem", {"mudar": NOSSA}))
+            assert "Como o Pauta lê" in texto(await dora.call_tool("regras", {"leitura": "ver"}))
+            r = texto(await dora.call_tool("regras", {"leitura": NOSSA}))
             assert "Ensaio: nada mudou" in r
-            r = await dora.call_tool("regras_de_triagem", {"mudar": NOSSA, "decisao": "ativar"})
+            r = await dora.call_tool("regras", {"leitura": NOSSA, "confirmar": True})
             assert "Valendo" in texto(r)
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
             with pytest.raises(ToolError):
-                await bruno.call_tool("regras_de_triagem")
+                await bruno.call_tool("regras")
 
 
-# ---------------------------------------------------------------- roteiros e diário
+# ---------------------------------------------------------------- regras e diário
 
 
-def test_roteiro_olha_so_o_dispositivo(esc):
+def test_regra_olha_so_o_dispositivo(esc):
     esc.caso_completo()
-    r = roteiro(esc, padrao="homologo o acordo")
+    regra(esc, quando="homologo o acordo")
     numero = "Processo 0801234-56.2025.8.20.0001. "
     citado = numero + "O acórdão diz: 'HOMOLOGO O ACORDO firmado entre as partes'. Réplica."
     publicar(esc, citado)
     assert not conexao.onde_estamos(esc.banco, esc.robo)["minhas_tarefas"]
     assert not any("deixou de pedir" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
 
-    # o que já existia antes da mudança avisa, em vez de parar calado
-    with db.transacao(esc.banco) as con:
-        con.execute("UPDATE roteiro SET revisto = 0")
-    publicar(esc, citado + " Outra.")
-    assert any("deixou de pedir em 1" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
-    r = roteiro(esc, padrao="homologo o acordo")
-    assert (r["pegaria"], r["so_fora"]) == (0, 2)
-    assert not any("deixou de pedir" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
-    assert roteiros.listar(esc.banco, esc.dora)["roteiros"][0]["vezes"] == 0
+    assert regra(esc, quando="homologo o acordo")["pegaria"] == 0
+    assert regras.listar(esc.banco, esc.dora)["regras"][0]["vezes"] == 0
+
+
+def test_regra_pelo_nome_do_que_o_pauta_reconhece(esc):
+    esc.caso_completo()
+    numero = "Processo 0801234-56.2025.8.20.0001. "
+    regra(esc, quando="Sentença Improcedente", nome="")
+    # a palavra aparece, mas a publicação não é uma sentença
+    publicar(esc, numero + "Manifeste-se sobre a sentença improcedente juntada, em 5 dias.")
+    assert regras.listar(esc.banco, esc.dora)["regras"][0]["vezes"] == 0
+    publicar(esc, numero + "SENTENÇA. Ante o exposto, julgo improcedente o pedido.")
+    (x,) = regras.listar(esc.banco, esc.dora)["regras"]
+    assert (x["nome"], x["vezes"]) == ("Sentença Improcedente", 1)
+    # grupo e prazo também têm nome; e o que não pega nada mostra o que existe
+    assert regra(esc, quando="sentença", confirmar=False)["pegaria"] == 1
+    assert regra(esc, quando="com prazo no texto", confirmar=False)["pegaria"] == 1
+    ensaio = markdown.ensaio_da_regra(regra(esc, quando="sentença ruim", confirmar=False))
+    assert "pegaria 0" in ensaio and "sentença improcedente" in ensaio
+    ensaio = markdown.ensaio_da_regra(regra(esc, quando="liminar negada", confirmar=False))
+    assert "só não saiu nenhuma" in ensaio and "Talvez" not in ensaio
 
 
 def test_diario_sem_texto_nao_entra_na_fila_nem_some(esc):

@@ -42,6 +42,9 @@ def nota(dados: dict[str, Any], pagina: int = 1) -> str:
     ]
     if dados["campos"]:
         for campo, valor in dados["campos"].items():
+            if campo == catalogo.OUTROS:
+                linhas += [f"- **{k}** (da casa): {v}" for k, v in valor.items()]
+                continue
             linhas.append(f"- **{campo}**: {_valor(campo, valor, dados['tipo'], nomes)}")
         linhas.append("")
     if corpo := dados["corpo_md"]:
@@ -398,8 +401,10 @@ def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:
         marca = " · tem regra da casa" if nome in com_regra else ""
         linhas.append(f"- **{nome}**: {wiki.quando(nome)}{marca}")
     linhas += [f"- **{x}**: página da casa" for x in sorted(com_regra - set(wiki.ASSUNTOS))]
-    linhas += ["", "# Tipos do caderno", "Com o nome do tipo, os campos dele.", ""]
-    linhas += [f"- **{t.nome}**: {t.descricao}" for t in catalogo.tipos().values()]
+    linhas += ["", "# Tipos do caderno", "Com o nome do tipo, os campos dele."]
+    for grupo, nomes in catalogo.GRUPOS.items():
+        linhas += ["", f"**{grupo}**"]
+        linhas += [f"- **{n}**: {catalogo.tipo(n).descricao}" for n in nomes]
     return "\n".join(linhas)
 
 
@@ -1252,26 +1257,25 @@ def equipe_montada(
     return "\n".join(linhas)
 
 
-def ensaio_do_roteiro(d: dict[str, Any]) -> str:
-    acao = "mudou" if d["muda"] else "criado"
-    linhas = [f"# Roteiro “{d['nome']}”" + (f" {acao}" if d["confirmado"] else " (ensaio)"), ""]
+def ensaio_da_regra(d: dict[str, Any]) -> str:
+    acao = "mudou" if d["muda"] else "criada"
+    linhas = [f"# Regra “{d['nome']}”" + (f" {acao}" if d["confirmado"] else " (ensaio)"), ""]
     linhas += [
-        f"Quando a publicação de um caso tiver: `{d['padrao']}`",
+        f"Quando chegar, num caso: `{d['quando']}`",
         f"Pede a: {d['quem']}, para fazer em {d['dias']} dia(s). "
         f"Quem confere: {d['quem_confere']}.",
         "",
-        f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['pegaria']}:"
-        + (
-            f" (mais {d['so_fora']} só em citação ou fora do dispositivo, que não contam)"
-            if d["so_fora"]
-            else ""
-        ),
+        f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['pegaria']}:",
         *(
             f"- {_data_br(x['data'])} {x['caso'] or 'sem caso'}: “{x['trecho']}”"
             for x in d["exemplos"]
         ),
         "",
     ]
+    if d["conhecido"] and not d["pegaria"]:
+        linhas.append("O Pauta reconhece esse tipo; só não saiu nenhuma nesse período.")
+    if d["reconhece"]:
+        linhas.append(f"Talvez a pessoa queira um destes: {', '.join(d['reconhece'])}.")
     if d["confirmado"]:
         linhas.append("Vale para as próximas publicações. Não cria nem adia prazo.")
     else:
@@ -1282,15 +1286,22 @@ def ensaio_do_roteiro(d: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
-def roteiros(d: dict[str, Any]) -> str:
-    linhas = ["# Roteiros", ""]
+def regras(d: dict[str, Any]) -> str:
+    linhas = ["# Quando chegar…, o Pauta pede…", ""]
     linhas += [
-        f"- {x['nome']}{'' if x['ativo'] else ' (parado)'}: `{x['padrao']}` → "
+        f"- {x['nome']}{'' if x['ativo'] else ' (parada)'}: `{x['quando']}` → "
         f"{x['quem'] or 'responsável pelo caso'}; confere: "
-        f"{x['quem_confere'] or 'responsável pelo caso'}. Usado {x['vezes']} vez(es)."
-        for x in d["roteiros"]
-    ] or ["Nenhum."]
-    linhas += ["", "## IAs do escritório"]
+        f"{x['quem_confere'] or 'responsável pelo caso'}. Usada {x['vezes']} vez(es)."
+        for x in d["regras"]
+    ] or ["Nenhuma regra ainda."]
+    linhas += [
+        "",
+        "## O que o Pauta já reconhece",
+        f"{', '.join(d['reconhece'])}. Como lê, e como corrigir quando lê errado: "
+        "`regras` com leitura='ver'.",
+        "",
+        "## IAs do escritório",
+    ]
     linhas += [
         f"- {x['nome']}: {x['faz']}. Responde: {x['responsavel']}. Na fila: {x['fila']}; esperando "
         f"uma pessoa: {x['com_pessoas']}."
@@ -1299,12 +1310,11 @@ def roteiros(d: dict[str, Any]) -> str:
     linhas += [
         "",
         "## Como criar",
-        "Pergunte à pessoa: o que a publicação diz, o que ela quer receber pronto, quem faz e quem "
-        "confere. Escreva `padrao` (regex do RE2, sem diferença de maiúscula ou acento) e "
-        "`instrucoes` com os títulos do que entregar. O filtro olha o dispositivo, sem citações, e "
-        "o sinal da publicação (“sentença improcedente”, “liminar negada”). Ele só acha o texto; "
-        "se a decisão foi ruim ou boa, quem julga é quem faz: escreva isso nas instruções. Envie "
-        "em `roteiros`; sem `confirmar`, é ensaio.",
+        "Pergunte à pessoa: o que chega, o que ela quer receber pronto, quem faz e quem confere. "
+        "Em `quando`, use um nome da lista acima; se nenhum serve, um trecho do texto (regex do "
+        "RE2, sem diferença de maiúscula ou acento), procurado no dispositivo, sem citações. Em "
+        "`instrucoes`, os títulos do que entregar. A regra só reconhece; se a decisão foi ruim ou "
+        "boa, quem julga é quem faz: escreva isso nas instruções. Sem `confirmar`, é ensaio.",
     ]
     return "\n".join(linhas)
 
@@ -1315,11 +1325,11 @@ def triagem(d: dict[str, Any]) -> str:
         dono = f"As do escritório, por {d['por']} em {_data_br(local(d['em'])[:10])}."
     else:
         dono = f"As do padrão do Pauta, versão {d['padrao']}. Atualizam sozinhas."
-    linhas = ["# Regras da triagem", dono]
+    linhas = ["# Como o Pauta lê as publicações", dono]
     if d["mudou_o_padrao"]:
         linhas.append(
             f"**O padrão mudou** (versão {d['padrao']}): {d['novidade']} Mostre a "
-            "comparação abaixo: decisao=padrao volta ao do Pauta, manter fica com as da casa."
+            "comparação abaixo: leitura='padrao' volta ao do Pauta, 'manter' fica com as da casa."
         )
     linhas += [
         "",
@@ -1336,14 +1346,14 @@ def triagem(d: dict[str, Any]) -> str:
     linhas += [
         "",
         "## Como mudar",
-        "Pergunte à pessoa o que saiu errado e peça um exemplo. Envie em `mudar` só o que muda: "
+        "Pergunte à pessoa o que saiu errado e peça um exemplo. Envie em `leitura` só o que muda: "
         "{regras: {nome: {padrao, exceto, grupo, dias, corridos, julga, so_se_nada}}, marcas, "
         "nao_julgam, ultimas_letras, prazo_legal}; null tira a regra. `padrao` é regex do RE2, "
         "lida frase por frase, sem acento nem maiúscula; `exceto` faz as vezes do lookbehind; "
         "`julga` só vale em sentença e acórdão; `dias` é o prazo que a casa usa quando o texto "
-        "não diz. Sem `decisao`, é ensaio: mostre o que mudaria e só ative com o ok. "
-        "decisao=padrao volta "
-        "ao do Pauta. Prazo escrito em número aparece sempre: nenhuma regra o esconde.",
+        "não diz. Sem `confirmar`, é ensaio: mostre o que mudaria e só confirme com o ok. "
+        "leitura='padrao' volta ao do Pauta. Prazo escrito em número aparece "
+        "sempre: nenhuma regra o esconde.",
     ]
     if v := d.get("voltar"):
         linhas += ["", "## Se voltasse ao padrão do Pauta", *_diferencas(v)]
@@ -1353,14 +1363,13 @@ def triagem(d: dict[str, Any]) -> str:
 def mudanca_na_triagem(d: dict[str, Any]) -> str:
     if "mensagem" in d:
         return d["mensagem"]
-    feito = {
-        "ensaiar": "Ensaio: nada mudou.",
-        "ativar": "Valendo para o escritório todo.",
-        "padrao": "De volta ao padrão do Pauta.",
-    }[d["decisao"]]
+    if not d["confirmado"]:
+        feito = "Ensaio: nada mudou."
+    else:
+        feito = "De volta ao padrão do Pauta." if d["volta"] else "Valendo para o escritório todo."
     linhas = [f"# {feito}", *_diferencas(d)]
-    if d["decisao"] == "ensaiar":
-        linhas.append("Com o ok da pessoa, repita com decisao=ativar.")
+    if not d["confirmado"]:
+        linhas.append("Com o ok da pessoa, repita com confirmar=true.")
     return "\n".join(linhas)
 
 

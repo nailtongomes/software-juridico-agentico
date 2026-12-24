@@ -27,7 +27,7 @@ from pauta import (
     noticias,
     pessoas,
     protocolos,
-    roteiros,
+    regras,
     scripts,
     trabalho,
     triagem,
@@ -71,7 +71,7 @@ def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         *vigia.alertas(con),
     ]
     r += protocolos.alertas(con, ator)
-    r += [*roteiros.alertas(con), *triagem.alertas(con, ator), *ias.alertas(con, ator, todas=True)]
+    r += [*regras.alertas(con), *triagem.alertas(con, ator), *ias.alertas(con, ator, todas=True)]
     r += agentes.alertas(con, ator)
     r += arrumacao.alertas(con, ator)
     r += noticias.alertas(con, ator, todas=True)

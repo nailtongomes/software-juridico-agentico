@@ -431,7 +431,7 @@ def _trocas(banco: Path, x: Acesso, tarefa_id: str) -> tuple[Trocas, list[tuple[
             "n.titulo FROM nota n, nota t LEFT JOIN nota c ON c.id = t.caso_id "
             f"WHERE t.id = :t AND {clausula} AND (n.id IN ("
             "json_extract(c.campos_json, '$.cliente'), json_extract(t.campos_json, '$.cliente')) "
-            "OR (n.tipo = 'parte' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota pr "
+            "OR (n.tipo = 'contato' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota pr "
             "ON pr.id IN (v.origem_id, v.destino_id) WHERE n.id IN (v.origem_id, v.destino_id) "
             "AND pr.caso_id = t.caso_id AND t.caso_id IS NOT NULL)))",
             {**p, "t": tarefa_id},

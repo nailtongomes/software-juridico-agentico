@@ -47,7 +47,7 @@ from pauta import (
     pessoas,
     precedentes,
     protocolos,
-    roteiros,
+    regras,
     scripts,
     trabalho,
     triagem,
@@ -74,7 +74,7 @@ ele.
 2. Antes de tratar de um assunto, leia a página dele: `tipos` com o nome. Ela traz as ferramentas \
 na ordem, o que perguntar e as regras da casa. Assuntos: {", ".join(wiki.ASSUNTOS)}.
 3. `buscar` antes de `registrar`. `tipos` com o nome de um tipo mostra os campos. Pessoa, cliente, \
-caso e processo: vale o nome ou o número.
+caso e processo: vale o nome ou o número. O que a casa anota e não tem campo vai em `outros`.
 4. O que você deduziu ou propôs, mostre antes e espere o ok. Para `atualizar`, leia com `ler` e \
 passe a `versao`.
 5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Não há caminho: \
@@ -129,8 +129,7 @@ SO_DE = {
     "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
-    "roteiros": roteiros.PAPEIS,
-    "regras_de_triagem": triagem.PAPEIS,
+    "regras": regras.PAPEIS,
     "painel": tuple(meu_painel.PADRAO),
     "protocolar": protocolos.PAPEIS,
 }
@@ -273,6 +272,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         except ErroPauta as erro:
             raise Recusa(erro.como_texto(), erro.codigo) from None
 
+    def dizer(entendi: str, r: Any) -> Any:
+        """Veio um nome no lugar do id: a resposta conta qual nota foi (R-257)."""
+        if not entendi:
+            return r
+        return f"_{entendi}_\n\n{r}" if isinstance(r, str) else {"entendi": entendi, **r}
+
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def onde_estamos() -> str:
         """Caixa de entrada da pessoa: pedidos, prazos, tarefas, agenda e novidades."""
@@ -329,7 +334,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def ler(id: str, pagina: int = 1) -> str:
         """Uma nota completa, com vínculos, histórico e versão."""
-        return markdown.nota(await rodar(caderno.ler, id), pagina)
+        id, entendi = await rodar(caderno.qual_nota, id)
+        return dizer(entendi, markdown.nota(await rodar(caderno.ler, id), pagina))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def registrar(
@@ -370,7 +376,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         rotulo: Annotated[str, Field(description="da ligação; ex.: fundamenta")] = "relacionado",
     ) -> dict[str, Any]:
         """Altera uma nota, ou a liga a outra (ex.: tese e caso)."""
-        return await rodar(
+        id, entendi = await rodar(caderno.qual_nota, id)
+        r = await rodar(
             conexao.atualizar,
             id,
             versao,
@@ -381,6 +388,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             ligar_a=ligar_a,
             rotulo=rotulo,
         )
+        return dizer(entendi, r)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contexto_do_caso(
@@ -432,7 +440,10 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     ) -> dict[str, Any]:
         """Passa caso (com o que está aberto nele), prazo ou tarefa a um colega. Vira
         rascunho; só vale com `confirmar`."""
-        return await rodar(
+        entendi = ""
+        if item:
+            item, entendi = await rodar(caderno.qual_nota, item, tuple(conexao.RESPONSAVEL))
+        r = await rodar(
             conexao.passar,
             item,
             para,
@@ -443,6 +454,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             confirmar,
             cancelar,
         )
+        return dizer(entendi, r)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def triar(
@@ -582,36 +594,36 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             return markdown.chamado(await rodar(chamados.abrir, tipo, titulo, texto, **casa))
         return markdown.chamados(await rodar(chamados.listar))
 
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def regras_de_triagem(
-        mudar: dict[str, Any] | None = None,
-        decisao: Literal["ensaiar", "ativar", "padrao", "manter"] = "ensaiar",
-    ) -> str:
-        """Como o Pauta lê as publicações. Sem nada, explica."""
-        if not mudar and decisao == "ensaiar":
-            return markdown.triagem(await rodar(triagem.ver))
-        return markdown.mudanca_na_triagem(await rodar(triagem.decidir, mudar, decisao))
-
-    @mcp.tool(name="roteiros", annotations=ESCRITA, output_schema=None)
-    async def dos_roteiros(
-        nome: str = "",
-        padrao: Annotated[str, Field(description="regex")] = "",
+    @mcp.tool(name="regras", annotations=ESCRITA, output_schema=None)
+    async def das_regras(
+        quando: Annotated[str, Field(description="ex.: 'sentença improcedente'")] = "",
         instrucoes: str = "",
-        quem: Annotated[str | None, Field(description="pessoa ou IA")] = None,
-        quem_confere: str | None = None,
+        quem: Annotated[str, Field(description="pessoa ou IA")] = "",
+        quem_confere: str = "",
         dias: int = 2,
-        confirmar: bool = False,
+        nome: str = "",
         ligado: Annotated[bool | None, Field(description="só pausa ou religa")] = None,
+        leitura: Annotated[
+            dict[str, Any] | str,
+            Field(description="'ver' como o Pauta lê, ou o que mudar"),
+        ] = "",
+        confirmar: bool = False,
     ) -> str:
-        """O que se pede sozinho quando sai certa publicação. Sem nada, lista; sem `confirmar`,
-        ensaia."""
-        if not nome:
-            return markdown.roteiros(await rodar(roteiros.listar))
+        """Quando chegar tal publicação, pedir tal trabalho; e como o Pauta a entende.
+        Sem nada, mostra; sem `confirmar`, ensaia."""
+        if leitura == "ver":
+            return markdown.triagem(await rodar(triagem.ver))
+        if leitura:
+            return markdown.mudanca_na_triagem(
+                await rodar(triagem.mudar_leitura, leitura, confirmar)
+            )
         if ligado is not None:
-            return (await rodar(roteiros.ligar, nome, ligado))["mensagem"]
-        return markdown.ensaio_do_roteiro(
+            return (await rodar(regras.ligar, nome or quando, ligado))["mensagem"]
+        if not quando and not instrucoes:
+            return markdown.regras(await rodar(regras.listar))
+        return markdown.ensaio_da_regra(
             await rodar(
-                roteiros.salvar, nome, padrao, instrucoes, quem, quem_confere, dias, confirmar
+                regras.salvar, quando, instrucoes, quem, quem_confere, dias, confirmar, nome
             )
         )
 
@@ -804,7 +816,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         dono: str | None = None,
     ) -> dict[str, Any]:
         """Remarca reunião, audiência ou ligação, ou a transfere a um colega."""
-        return await rodar(agenda.mover, id, quando, dono)
+        id, entendi = await rodar(caderno.qual_nota, id, ("compromisso",))
+        return dizer(entendi, await rodar(agenda.mover, id, quando, dono))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_da_tela(

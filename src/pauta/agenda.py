@@ -70,7 +70,7 @@ def _dono_filtro(con: sqlite3.Connection, ator: Ator, pessoa: str | None) -> str
         return ator.pessoa_id
     if pessoa in ("escritorio", "todos"):
         return None
-    return pessoas.resolver(con, pessoa)
+    return pessoas.resolver(con, pessoa, ator.pessoa_id)
 
 
 def listar(
@@ -280,7 +280,7 @@ def _mover_em(
     if quando:
         mudancas["quando"] = quando
     if dono:
-        novo = pessoas.resolver(con, dono)
+        novo = pessoas.resolver(con, dono, ator.pessoa_id)
         papel = con.execute("SELECT papel, nome FROM pessoa WHERE id = ?", (novo,)).fetchone()
         if papel["papel"] not in RECEBEM_TRANSFERENCIA:
             raise Invalido(

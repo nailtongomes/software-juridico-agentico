@@ -43,7 +43,12 @@ def ligar(esc: Escritorio, *pode: str, **mais) -> str:
 
 def dar_tarefa(esc: Escritorio, quem: str = "") -> tuple[dict, str]:
     _, caso, processo = esc.caso_completo()
-    parte = caderno.registrar(esc.banco, esc.bruno, "parte", {"nome": "Banco Horizonte S.A."})
+    parte = caderno.registrar(
+        esc.banco,
+        esc.bruno,
+        "contato",
+        {"nome": "Banco Horizonte S.A.", "papel": "parte_contraria"},
+    )
     caderno.vincular(esc.banco, esc.bruno, processo["id"], parte["id"])
     pub = caderno.registrar(
         esc.banco,

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Arrumar · {{ escritorio }}{% endblock %}
-{% set nomes = {'cliente': 'Cliente', 'parte': 'Parte', 'parceiro': 'Parceiro', 'caso': 'Caso', 'processo': 'Processo'} %}
+{% set nomes = {'cliente': 'Cliente', 'contato': 'Contato', 'caso': 'Caso', 'processo': 'Processo'} %}
 {% macro mudancas(a) %}
 <ul class="lista-simples">
   {% for x in a.juntar[:20] %}

@@ -46,7 +46,7 @@
     const caixa = $(".convite", item);
     $("[data-whatsapp]", caixa).href = r.demo ? "#" : r.whatsapp;
     $("[data-copiar]", caixa).dataset.copiar = r.demo ? "Convite de demonstração" : r.mensagem;
-    caixa.hidden = false; $("[data-convidar]", item).hidden = true;
+    item.open = true; caixa.hidden = false; $("[data-convidar]", item).hidden = true;
   }
   $$("[data-convidar]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
     const item = b.closest(".item");
@@ -58,7 +58,7 @@
   if (todos) todos.addEventListener("click", () => com(todos, async () => {
     const r = await enviar("/convidar-todos", {});
     if (r.demo) return avisar("Demonstração: nenhum convite foi criado.");
-    r.convites.forEach((c) => mostrar($(`article[data-id="${c.id}"]`), c));
+    r.convites.forEach((c) => mostrar($(`.pessoa[data-id="${c.id}"]`), c));
     const p = document.createElement("p"); p.textContent = r.mensagem; todos.replaceWith(p);
   }));
 

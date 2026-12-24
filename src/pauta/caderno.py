@@ -94,7 +94,7 @@ def parecidas(con: sqlite3.Connection, ator: Ator, texto: str, limite: int) -> l
         return []
     clausula, p = clausula_visivel(ator)
     return con.execute(
-        "SELECT n.id, n.tipo, n.titulo, n.caso_id, n.atualizada_em, n.campos_json, "
+        "SELECT n.id, n.tipo, n.titulo, n.caso_id, n.dono_id, n.atualizada_em, n.campos_json, "
         "(SELECT c.titulo FROM nota c WHERE n.tipo = 'caso' "
         "AND c.id = json_extract(n.campos_json, '$.cliente')) AS cliente "
         "FROM nota n JOIN nota_busca b ON b.nota_id = n.id "
@@ -102,6 +102,67 @@ def parecidas(con: sqlite3.Connection, ator: Ator, texto: str, limite: int) -> l
         "ORDER BY bm25(nota_busca, 0, 5, 1) LIMIT :limite",
         {**p, "consulta": " OR ".join(f'"{x}"*' for x in palavras), "limite": limite},
     ).fetchall()
+
+
+PESSOAS_DA_NOTA = ("quem", "para", "de", "dono", "responsavel")
+
+
+def qual_nota(banco: Path, ator: Ator, dito: str, tipos: tuple[str, ...] = ()) -> tuple[str, str]:
+    """O id da nota de que a pessoa falou, e o que dizer se veio o nome no lugar dele (R-257).
+
+    Só quando uma única nota tem todas as palavras. Com duas, ou nenhuma, a recusa mostra quais
+    podem ser. É para ler e para o que se desfaz: conferir, entregar e encerrar pedem o id."""
+    dito = str(dito).strip()
+    with db.leitura(banco) as con:
+        if PARECE_ID.fullmatch(dito) or codigos.nota_de(con, dito):
+            return achar(con, ator, dito)["id"], ""
+        servem = _com_todas_as_palavras(con, ator, dito)
+        if len(servem) > 1 and tipos:
+            servem = [x for x in servem if x["tipo"] in tipos] or servem
+        if len(servem) != 1:
+            return nota_visivel(con, ator, dito)["id"], ""
+        x = servem[0]
+        return x["id"], f"“{dito}” é {x['titulo']} ({x['tipo']} {x['id']})."
+
+
+def _com_todas_as_palavras(con: sqlite3.Connection, ator: Ator, dito: str) -> list[sqlite3.Row]:
+    ditas = {p for p in re.findall(r"[^\W_]+", pessoas.normalizar(dito)) if len(p) > 2}
+    ditas -= NAO_DISTINGUEM
+    if not ditas:
+        return []
+    nomes, r = pessoas.nomes(con), []
+
+    def tem(texto: str, palavra: str) -> bool:
+        palavras = re.findall(r"[^\W_]+", pessoas.normalizar(texto))
+        return any(_no_singular(p).startswith(_no_singular(palavra)) for p in palavras)
+
+    for x in parecidas(con, ator, dito, 40):
+        if not any(tem(x["titulo"], p) for p in ditas):
+            continue  # só o nome de uma pessoa não diz qual nota
+        campos = json.loads(x["campos_json"])
+        gente = {x["dono_id"], *(campos.get(c) for c in PESSOAS_DA_NOTA)}
+        em_volta = [x["titulo"], x["tipo"], x["cliente"] or "", *_do_caso(con, ator, x["caso_id"])]
+        em_volta += [nomes[p] for p in gente if isinstance(p, str) and p in nomes]
+        if all(tem(" ".join(em_volta), p) for p in ditas):
+            r.append(x)
+    return r
+
+
+def _no_singular(palavra: str) -> str:
+    """ "reunioes" e "reuniao", "calculos" e "calculo"."""
+    return re.sub(r"oes$", "ao", palavra).removesuffix("s")
+
+
+def _do_caso(con: sqlite3.Connection, ator: Ator, caso_id: str | None) -> list[str]:
+    """O caso e o cliente dele, se a pessoa vê o caso."""
+    clausula, p = clausula_visivel(ator)
+    x = con.execute(
+        "SELECT n.titulo, (SELECT c.titulo FROM nota c WHERE "
+        "c.id = json_extract(n.campos_json, '$.cliente')) AS cliente "
+        f"FROM nota n WHERE n.id = :id AND {clausula}",
+        {**p, "id": caso_id},
+    ).fetchone()
+    return [x["titulo"], x["cliente"] or ""] if x else []
 
 
 PARECE_ID = re.compile(r"[a-z]+_[0-9a-f]{8}")
@@ -206,6 +267,7 @@ def _quem_cuida(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> 
 
 
 def _texto_busca(titulo: str, corpo: str, campos: dict[str, Any]) -> str:
+    campos = {**campos, **campos.get(catalogo.OUTROS, {})}
     valores = [str(v) for v in campos.values() if isinstance(v, (str, int, float))]
     return " ".join([corpo, *valores])
 
@@ -241,7 +303,7 @@ def _resolver_refs(
         normalizados = []
         for valor in valores:
             if ref.alvo == "pessoa":
-                normalizados.append(pessoas.resolver(con, valor))
+                normalizados.append(pessoas.resolver(con, valor, ator.pessoa_id))
                 continue
             linha = achar(con, ator, valor, (ref.alvo,))
             if ref.alvo != "*" and linha["tipo"] != ref.alvo:
@@ -661,7 +723,11 @@ def registrar_em(
     da_equipe = ("noticia", "contrato", "organizacao", "orientacao")
     if t.nome in da_equipe and visibilidade == "privado":
         raise Invalido("Privado, ninguém mais acompanha.", "Registre sem `visibilidade`.")
-    informados = {k: v for k, v in (campos or {}).items() if v is not None}
+    # em branco é o mesmo que não dizer: há IA que manda o formulário inteiro
+    informados = {k: v for k, v in (campos or {}).items() if v not in (None, "")}
+    da_casa: list[str] = []
+    if not servico:
+        informados, da_casa = catalogo.acomodar(t, informados)
     campos = _na_ordem(t, {**t.padroes, **informados})
 
     da_conta: list[str] = []
@@ -744,7 +810,7 @@ def registrar_em(
     )
     if t.nome == "conhecimento" and visibilidade == "escritorio":
         da_conta = da_conta + _cita_cliente(con, ator, titulo_final, nota["corpo_md"])
-    alertas = da_conta
+    alertas = da_casa + da_conta
     if avisar:
         alertas = alertas + avisos.apos_gravar(
             con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], ""
@@ -909,6 +975,9 @@ def atualizar_em(
     _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
     conferir_versao(linha, versao)
     _entregue_nao_muda(linha, campos, corpo_md, acrescentar_ao_corpo)
+    campos, da_casa = catalogo.acomodar(
+        catalogo.tipo(linha["tipo"]), campos or {}, json.loads(linha["campos_json"])
+    )
     reabrir = _data_mudou_depois_de_conferida(linha, campos)
     r = aplicar_mudanca(
         con,
@@ -920,6 +989,8 @@ def atualizar_em(
         acrescentar_ao_corpo,
         liberar=("situacao",) if reabrir else (),
     )
+    if da_casa:
+        r["alertas"] = [*da_casa, *r.get("alertas", [])]
     if reabrir:
         r["alertas"] = [
             *r.get("alertas", []),
@@ -1350,7 +1421,9 @@ def buscar(
         params["consulta"] = consulta
         ordem = "bm25(nota_busca, 0, 5, 1)"
     if tipo:
+        tipo, pelo_nome = catalogo.qual(tipo)
         catalogo.tipo(tipo)
+        filtros = {**pelo_nome, **(filtros or {})}
         onde.append("n.tipo = :tipo")
         params["tipo"] = tipo
     if caso:
@@ -1361,7 +1434,10 @@ def buscar(
     for i, (campo, valor) in enumerate((filtros or {}).items()):
         if not _NOME_CAMPO.match(campo):
             raise Invalido(f"Filtro inválido: '{campo}'.")
-        onde.append(f"json_extract(n.campos_json, '$.{campo}') = :f{i}")
+        onde.append(
+            f"coalesce(json_extract(n.campos_json, '$.{campo}'), "
+            f"json_extract(n.campos_json, '$.{catalogo.OUTROS}.{campo}')) = :f{i}"
+        )
         params[f"f{i}"] = valor
     params["limite"] = limite + 1
     params["salto"] = (pagina - 1) * limite

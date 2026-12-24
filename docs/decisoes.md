@@ -547,3 +547,19 @@ não deixa ninguém marcado como convidado sem ter sido.
 
 **D-133 · Saiu o que era de versões antigas.** A pasta de arquivos no servidor (configuração, conferência e contagem) e a função de empurrar
 compromisso, que nenhuma tela ou ferramenta usava mais: `mover_compromisso` faz o mesmo.
+
+**D-134 · Nome vira id numa função só, antes do serviço.** `caderno.qual_nota` roda em quatro ferramentas do MCP. Os serviços e a API
+continuam recebendo id, e gravar referência a caso ou cliente continua exigindo o nome exato (R-167). Tolerância a erro de digitação ficou
+de fora: escolher a nota errada em silêncio custa mais que uma recusa.
+
+**D-135 · `outros` é um objeto dentro dos campos, não uma tabela.** Histórico, desfazer, busca, cópia e junção de cadastros já funcionam para
+qualquer campo. Os tipos que não aceitam estão em `catalogo.RIGIDOS`.
+
+**D-136 · `parte` e `parceiro` viraram `contato`; os outros tipos ficaram.** São 25. Os que restam têm regra própria, e juntá-los só trocaria o
+nome do tipo por um campo. No lugar disso, a lista vem em três grupos, do uso diário à configuração, e aceita apelidos.
+
+**D-137 · `roteiros` e `regras_de_triagem` viraram `regras`.** Eram duas metades da mesma ideia. O que a leitura reconhece passou a ser o que
+se pode dizer em `quando`, sem expressão regular. Saiu o aviso para roteiros de antes da R-204.
+
+**D-138 · Equipe em linhas que se abrem.** Nome, papel e situação à vista; o resto, ao tocar. O convite que falhou já vem aberto. Com quatro
+pessoas, a tela caiu de mais de sete alturas de celular para menos de duas.

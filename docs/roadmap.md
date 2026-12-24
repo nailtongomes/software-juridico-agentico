@@ -20,7 +20,8 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
 | Servidor | instalação em VPS, contêiner e Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
-| Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | este |
+| Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | 45 |
+| Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | este |
 
 ## O que falta, na ordem
 
@@ -43,6 +44,18 @@ e mais tribunais na leitura de cadernos.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
 - [ ] `pauta --pasta … plano teste` em cada escritório, e `pauta plano --todos …` olhado toda semana.
 - [ ] Aviso de falha ligado (`PAUTA_AVISO_URL`).
+
+## Quanto a IA acerta hoje
+
+Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qwen3 4B): o pior caso, não o esperado.
+
+| Quando | Frases certas | Chamadas recusadas |
+|---|---|---|
+| Antes de aceitar nome e campo próprio (PR 43) | 16 de 40 | 42 de 102 |
+| Depois | falta medir de novo por inteiro | das 34 recusas que dá para refazer, 10 passam a funcionar |
+
+O resto das recusas é quase todo código de nota inventado pelo modelo, ou ato que decide algo e pede o código de propósito. Refazer com uma
+IA comercial é o item 1 da lista acima.
 
 ## O que nunca foi verificado de verdade
 

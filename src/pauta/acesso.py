@@ -50,8 +50,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "ferramenta",
             "cliente",
             "lead",
-            "parte",
-            "parceiro",
+            "contato",
             "compromisso",
             "tarefa",
             "nota",
@@ -170,8 +169,9 @@ DA_CASA = (
     "termo",
     "ferramenta",
     "ausencia",
-    "parceiro",
 )
+# perito e correspondente servem a todos; a parte contrária, a quem vê o caso dela (R-259)
+CONTATO_DA_CASA = ("correspondente", "perito", "assistente_tecnico")
 PODEM_VER_TUDO = ("advogado", "secretaria")
 
 _VE_TUDO = "(SELECT ve_tudo FROM pessoa WHERE id = :eu) = 1"
@@ -219,7 +219,10 @@ def _acompanho(a: str) -> str:
 def _sem_caso(a: str) -> str:
     """O que vejo entre as notas sem caso: da casa, dirigidas a mim ou de cliente meu."""
     da_casa = ", ".join(f"'{t}'" for t in DA_CASA)
-    return f"""({a}.tipo IN ({da_casa}) OR {_e_comigo(a)} OR {_acompanho(a)}
+    externos = ", ".join(f"'{p}'" for p in CONTATO_DA_CASA)
+    return f"""({a}.tipo IN ({da_casa})
+        OR ({a}.tipo = 'contato' AND json_extract({a}.campos_json, '$.papel') IN ({externos}))
+        OR {_e_comigo(a)} OR {_acompanho(a)}
         OR ({a}.tipo = 'cliente' AND {_cliente(a)})
         OR EXISTS (SELECT 1 FROM nota k WHERE k.tipo = 'cliente' AND {_cliente("k")}
             AND k.id = json_extract({a}.campos_json, '$.cliente')))"""
@@ -235,7 +238,7 @@ _SOLTA = f"""({_sem_caso("{a}")}
             json_extract({{a}}.campos_json, '$.lead_sugerido'))
         AND s.caso_id IS NULL AND s.arquivada = 0
         AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {_sem_caso("s")}))))
-    OR ({{a}}.tipo = 'parte' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota x
+    OR ({{a}}.tipo = 'contato' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota x
         ON x.id IN (v.origem_id, v.destino_id) JOIN nota c ON c.id = x.caso_id
         WHERE {{a}}.id IN (v.origem_id, v.destino_id) AND {_CASO_C}))
     OR ({{a}}.tipo = 'publicacao' AND instr(
