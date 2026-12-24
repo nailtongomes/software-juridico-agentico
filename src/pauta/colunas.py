@@ -155,6 +155,25 @@ DESTINOS: dict[str, dict[str, Destino]] = {
             "Vara, tribunal ou órgão",
             ("vara", "orgao", "orgao julgador", "juizo", "tribunal", "foro", "orgao vara"),
         ),
+        "processo.classe": Destino(
+            "Classe do processo", ("classe", "classe processual", "classe judicial")
+        ),
+        "processo.assunto": Destino(
+            "Assunto do processo", ("assunto", "assuntos", "assunto principal")
+        ),
+        "processo.ajuizado_em": Destino(
+            "Data do ajuizamento",
+            (
+                "ajuizado em",
+                "ajuizamento",
+                "data do ajuizamento",
+                "data de ajuizamento",
+                "distribuido em",
+                "distribuicao",
+                "data da distribuicao",
+                "data de distribuicao",
+            ),
+        ),
         "processo.sistema": Destino(
             "Sistema do tribunal", ("sistema", "sistema do tribunal", "sistema eletronico")
         ),
@@ -257,7 +276,7 @@ ASSUNTOS = {**{a: a for a in PRINCIPAL}, "leads": "possíveis clientes"}
 EXIGE = {
     "clientes": ("cliente.nome",),
     "leads": ("lead.nome",),
-    "processos": ("processo.numero", "cliente.nome"),
+    "processos": ("processo.numero",),  # sem o cliente, completa o que já está aqui (R-261)
     "prazos": ("prazo.data_fatal", "processo.numero"),
     "tarefas": ("tarefa.o_que",),
     "compromissos": ("compromisso.o_que", "compromisso.quando"),

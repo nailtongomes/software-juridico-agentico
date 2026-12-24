@@ -2,10 +2,7 @@
 
 import csv
 import io
-import json
-import sqlite3
 import zipfile
-from importlib import resources
 
 import pytest
 from conftest import Escritorio
@@ -238,23 +235,6 @@ def test_perito_serve_a_todos_e_a_parte_contraria_so_a_quem_ve_o_caso(esc: Escri
         caderno.ler(esc.banco, esc.bruno, b)
     caderno.vincular(esc.banco, esc.ana, b, caso["id"], "parte contrária")
     assert caderno.ler(esc.banco, esc.bruno, b)
-
-
-def test_parte_e_parceiro_antigos_viram_contato(tmp_path):
-    con = sqlite3.connect(tmp_path / "v.db")
-    con.execute("CREATE TABLE nota (tipo TEXT, campos_json TEXT)")
-    antigos = [
-        ("parte", {"nome": "Rui", "qualificacao": "réu"}),
-        ("parceiro", {"nome": "Lia", "especialidade": "perito", "contato": "lia@x.br"}),
-        ("parceiro", {"nome": "Gil", "contato": "84 9999", "cidade": "Natal"}),
-    ]
-    con.executemany("INSERT INTO nota VALUES (?, ?)", [(t, json.dumps(c)) for t, c in antigos])
-    con.executescript((resources.files("pauta") / "migracoes/0023_contato.sql").read_text())
-    novos = [json.loads(x) for (x,) in con.execute("SELECT campos_json FROM nota")]
-    for c in novos:
-        catalogo.tipo("contato").validar(c)
-    assert [c["papel"] for c in novos] == ["parte_contraria", "perito", "outro"]
-    assert novos[1]["email"] == "lia@x.br" and novos[2]["telefone"] == "84 9999"
 
 
 # ---------------------------------------------------------------- o que as IAs mandaram de verdade

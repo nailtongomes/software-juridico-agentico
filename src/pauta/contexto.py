@@ -105,8 +105,6 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                 "numero": p["campos"].get("numero"),
                 "orgao": p["campos"].get("orgao"),
                 "classe": p["campos"].get("classe"),
-                "andamento": para != "cliente" and p["campos"].get("andamento"),
-                "andamento_em": para != "cliente" and p["campos"].get("andamento_em"),
                 "desdobramento_de": p["campos"].get("processo_pai"),
                 "tipo_desdobramento": p["campos"].get("tipo_desdobramento"),
                 "com_quem": p["campos"].get("com_quem"),

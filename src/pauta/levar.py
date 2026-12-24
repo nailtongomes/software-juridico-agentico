@@ -1,8 +1,8 @@
 """Levar os dados embora, abrir o pacote em outro lugar e criar um escritório (R-61, R-234 a R-237).
 
-O pacote é um .zip com o banco pronto para outro Pauta, planilhas que o Excel abre, tudo em JSON e
-os scripts da casa. Sai de uma cópia única do banco: ninguém muda nada no meio. As chaves de
-acesso ficam: quem guarda o pacote tem os dados, não a entrada no sistema em uso.
+O pacote é um .zip com o banco pronto para outro Pauta, planilhas que o Excel abre e tudo em JSON.
+Sai de uma cópia única do banco: ninguém muda nada no meio. As chaves de acesso ficam: quem guarda o
+pacote tem os dados, não a entrada no sistema em uso.
 """
 
 import contextlib
@@ -188,12 +188,6 @@ def _montar(retrato: Path, solto: Path, ficha: dict[str, Any], vazias: set[str])
                 _planilha(z, f"planilhas/{tipo}.csv", _notas(con, tipo, vazias), colunas, legivel)
         for nome in _outras_tabelas(con):
             _json(z, f"json/{nome}.json", (dict(x) for x in con.execute(f'SELECT * FROM "{nome}"')))
-        for nome, versao, codigo in con.execute(
-            "SELECT v.nome, v.versao, v.codigo FROM script_versao v WHERE v.versao = "
-            "(SELECT versao FROM script_versao x WHERE x.nome = v.nome "
-            "ORDER BY x.situacao = 'aprovada' DESC, x.versao DESC LIMIT 1)"
-        ):
-            z.writestr(f"scripts/{nome}-v{versao}.py", codigo)
         ficha["contas"] = contas
         z.writestr(FICHA, json.dumps(ficha, ensure_ascii=False, indent=1))
         z.writestr("LEIA-ME.txt", _leia_me(ficha).encode("utf-8-sig"))
@@ -288,7 +282,6 @@ não mande por e-mail e apague quando não precisar mais.
 O QUE HÁ AQUI
 - planilhas: uma por assunto (clientes, casos, prazos…). Abrem no Excel com dois cliques.
 - json: os mesmos dados e o histórico, para outro sistema ler.
-- scripts: os programas que o escritório fez ou ajustou, se houver.
 - pauta.db: o banco inteiro, pronto para outro Pauta.
 
 O QUE NÃO VEM

@@ -299,6 +299,33 @@ def test_pasta_vira_base_do_envio_ao_ok(esc: Escritorio, site: TestClient):
     assert len(itens) == 2
 
 
+def test_completa_processo_sem_apagar_o_que_alguem_escreveu(esc: Escritorio, site: TestClient):
+    """O que o DataJud diz entra no vazio; sem o cliente, processo novo fica de fora."""
+    _, caso, processo = esc.caso_completo()
+    caderno.atualizar(esc.banco, esc.ana, processo["id"], 1, {"orgao": "15ª Vara Cível"})
+    base = ligar(esc, "dados")
+    assert "processo.numero*" in (guia := site.get(base).text) and "cliente.nome, " in guia
+    assert "api-publica.datajud" in guia and "nem conte prazo" in guia
+    achado = {
+        "processo.numero": processo["titulo"],
+        "processo.classe": "Procedimento Comum Cível",
+        "processo.assunto": "Dano Moral; Dano Material",
+        "processo.ajuizado_em": "20250110152943",
+        "processo.orgao": "OUTRA VARA",
+    }
+    novo = {"processo.numero": "0805678-28.2024.8.20.0001", "processo.classe": "Execução"}
+    r = mandar(site, base, "processos", [achado, novo])
+    assert r["entram"] == 1 and "de quem é o processo" in r["fora"][0]["motivo"]
+    importacao.gravar(esc.banco, esc.ana, r["id"])
+    c = caderno.ler(esc.banco, esc.ana, processo["id"])["campos"]
+    assert (c["classe"], c["ajuizado_em"]) == ("Procedimento Comum Cível", "2025-01-10")
+    assert c["assunto"].startswith("Dano Moral") and c["orgao"] == "15ª Vara Cível"
+    importacao.desfazer(esc.banco, esc.ana, r["id"])
+    assert "classe" not in caderno.ler(esc.banco, esc.ana, processo["id"])["campos"]
+    ruim = {**achado, "processo.ajuizado_em": "por sorteio"}
+    assert mandar(site, base, "processos", [ruim])["entram"] == 1  # data ruim não derruba a linha
+
+
 def test_quem_e_quem_se_resolve_por_ali(esc: Escritorio, site: TestClient):
     base = ligar(esc, "dados")
     linha = {

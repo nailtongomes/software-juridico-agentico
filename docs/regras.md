@@ -134,8 +134,8 @@ fica preso.
 Detalhes em [`extensibilidade.md`](extensibilidade.md).
 
 **R-70 · Extensão é declarativa.** Campos, tipos, workflows, quadros, relatórios, automações,
-rotinas e views são definições validadas por schema. Código não roda no servidor do Pauta: roda no
-computador da pessoa (R-151) ou, no futuro, em sandbox (rotina de nível 3).
+rotinas e views são definições validadas por schema. Código não roda no servidor do Pauta: roda por
+fora, com quem o escreveu, ou, no futuro, em sandbox (rotina de nível 3).
 
 **R-71 · Ciclo da extensão.** As etapas são rascunho → ensaio → experimento pessoal →
 proposta → ativa → aposentada. Nada chega ao escritório sem ensaio e sem aprovação do guardião.
@@ -151,7 +151,7 @@ R-10, R-11, R-40 e R-41.
 **R-75 · Freios.** Automações em cadeia têm no máximo 3 níveis e um limite de execuções por
 hora. Ação em lote acima de 20 itens exige confirmação humana.
 
-**R-76 · Rede controlada.** Rotinas e scripts só acessam hosts da lista permitida. Dados
+**R-76 · Rede controlada.** Rotinas só acessam hosts da lista permitida. Dados
 externos são marcados como não confiáveis.
 
 **R-77 · Cartão kaizen.** Toda extensão tem problema, hipótese, métrica e dono.
@@ -525,23 +525,10 @@ disso a variável não faz mais nada.
 **R-150 · Demonstração nunca toca em dados reais.** Usa um banco temporário, que começa do zero a cada início,
 e ignora o configurado. Não aceita arquivos nem consulta o CNJ, e avisa para não escrever dado de cliente.
 
-## Scripts e arrumação
+## Arrumação do cadastro
 
-**R-151 · Script roda no computador da pessoa.** O servidor guarda, versiona, entrega e recebe o resultado.
-Nunca executa. Quem roda é a IA da pessoa, depois de dizer o que o script faz e ouvir o ok.
-
-**R-152 · Versão nova começa só para quem fez.** Vale para o escritório depois de rodar ao menos uma vez sem
-falha e de um sócio aprovar **na tela**: não há como aprovar pela conversa. O sócio volta para uma versão
-anterior ou para a recomendada quando quiser.
-
-**R-153 · Código sem senha e sem dado de cliente.** Senha, chave, CPF, CNPJ, número de processo e link do
-Pauta são recusados. O sócio vê, em português, o que o código acessa, grava e executa. É uma leitura
-automática: ajuda a decidir, não garante que o código é seguro.
-
-**R-154 · O que o script traz obedece às mesmas regras.** Publicação vai para “Chegou”, espera destino e não
-conta como diário lido (R-127). DataJud preenche campo vazio e renova o que veio dele; nunca troca o que
-uma pessoa escreveu, só avisa. Tabela vira importação para o sócio conferir. Correção em nota e junção de
-repetidos esperam o ok. O que não for entendido é dito.
+**R-151 a R-154, R-157 e R-158 · Saíram com os scripts (D-139).** O Pauta não guarda nem entrega mais programa. Quem automatiza por fora é
+um agente de IA (R-227 a R-233), e o que ele traz passa pela mesma conferência.
 
 **R-155 · Só se junta o que é mesmo igual.** Mesmo tipo, sem CPF ou CNPJ diferentes, sem caso sigiloso; caso, só
 do mesmo cliente; processo, só do mesmo número e do mesmo caso. Nada se perde: o que era diferente vai para as
@@ -549,13 +536,6 @@ observações, o repetido fica arquivado e tudo pode ser desfeito. Nome igual so
 
 **R-156 · Correção em lote é só de cadastro.** Prazo, tarefa, responsável, sigilo e quem vê ficam de fora. O
 ensaio mostra cada mudança; se algo mudou até o ok, ensaia-se de novo.
-
-**R-157 · Dado para script é o que a pessoa já vê, menos o sigiloso.** Sem nota particular e sem o texto livre das
-notas. O link é pessoal, vale 24 horas, só baixa e entrega: não aprova nem abre as telas.
-
-**R-158 · Script só aparece para quem o sócio liberar.** Começa desligado para todos. Quem não usa não vê a
-ferramenta na IA nem a opção na tela, e não perde nada: o resultado de quem usa vale para todos. Aprovar
-também pede que o sócio esteja liberado.
 
 ## Entrada no ar
 
@@ -572,7 +552,7 @@ O servidor tenta uma vez por dia, porque custa pouco, mas ninguém conta com iss
 pelos dois caminhos (R-126); o navegador, só pela OAB, e o alerta lembra que falta a segunda busca.
 
 **R-162 · Nenhuma falha é calada.** Toda rotina que não terminou deixa marca no banco e vira alerta com o motivo e
-o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, script, chamado e o próprio aviso. O
+o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, chamado e o próprio aviso. O
 programa do computador conta ao Pauta quando falha. Se parar sem contar, a falta de leitura alerta. Um alerta
 por causa, com o botão que resolve ao lado: dez alertas iguais são o mesmo que nenhum.
 
@@ -949,7 +929,7 @@ resposta.
 ## Levar os dados embora e escritório novo
 
 **R-234 · O escritório leva tudo quando quiser.** Só um sócio baixa, pela tela Equipe; quem cuida do servidor usa `pauta exportar`. O
-pacote tem o banco pronto para outro Pauta, uma planilha por tipo, tudo em JSON e os scripts da casa. Sai de um retrato único do
+pacote tem o banco pronto para outro Pauta, uma planilha por tipo e tudo em JSON. Sai de um retrato único do
 banco, com o servidor em uso, conferido antes de valer. Não fica no servidor. Completa a R-61.
 
 **R-235 · O que não viaja, o pacote diz.** Chaves de acesso, convites e conexões ficam: quem guarda o pacote tem os dados, não a
@@ -990,7 +970,7 @@ parecido, e na dúvida a IA pergunta.
 **R-244 · Cada escritório tem um plano.** `proprio` (sem cota), `teste` ou `assinatura`, com espaço, pessoas e chamadas. Fica no banco do
 escritório e só muda com `pauta plano`, no servidor. Não viaja com os dados: quem leva embora fica sem cota.
 
-**R-245 · Espaço que acaba não prende o prazo.** Com 80% da cota, avisa. Com 100%, recusa texto novo, importação e script; publicação,
+**R-245 · Espaço que acaba não prende o prazo.** Com 80% da cota, avisa. Com 100%, recusa texto novo e importação; publicação,
 prazo, agenda, tarefa e pedido ainda entram. Perto de 125%, nada mais é gravado, e todos são avisados antes de a primeira gravação falhar. Ler, levar os dados e aumentar o plano funcionam
 sempre. Nada é apagado para abrir espaço.
 
@@ -1049,3 +1029,11 @@ ausência, "tese" é conhecimento. Contato sem papel, com o nome de um cliente, 
 **R-260 · Uma regra só: "quando chegar X, peça Y".** X pode ser o nome de algo que o Pauta já reconhece ("sentença improcedente", "com prazo
 no texto"), e então vale o que a publicação é, não a palavra solta no texto. Se nenhum nome serve, vale um trecho. Regra que não pegaria
 nada mostra os nomes que existem. Mudar como o Pauta lê, e voltar ao padrão, também é ensaio até confirmar.
+
+**R-261 · Completar processo não pede o cliente.** Quem traz só o número e o que achou (vara, classe, assunto, ajuizamento) completa o que já
+está no Pauta: preenche o vazio, não troca o que alguém escreveu e mostra a diferença ao sócio. Processo novo sem cliente fica de fora, com
+a pergunta de quem é. Data de ajuizamento que não se entende não derruba a linha. O andamento do DataJud não é mais guardado: a base é
+atrasada e parecia novidade.
+
+**R-262 · Banco de versão de teste não abre, e isso é dito.** Os de antes da junção das migrações (D-140) são recusados sem serem tocados, ao
+subir, na conferência e ao voltar uma cópia ou abrir um pacote. A mensagem diz como começar de novo e como aproveitar os dados.

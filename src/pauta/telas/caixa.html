@@ -319,7 +319,7 @@
       <button class="botao" data-painel="cancelar">Cancelar os meus links</button>
     </div>
   </details>
-  {% if casa and not demo %}<p><a href="{{ base_noticias }}">Notícias para clientes</a> · <a href="{{ base_contratos }}">Contratos e modelos</a>{% if arrumar %} · <a href="{{ arrumar }}">Cadastros repetidos{{ ' e scripts' if casa.usa_scripts }}</a>{% endif %}</p>{% endif %}
+  {% if casa and not demo %}<p><a href="{{ base_noticias }}">Notícias para clientes</a> · <a href="{{ base_contratos }}">Contratos e modelos</a>{% if arrumar %} · <a href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}</p>{% endif %}
   {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer dados de outro sistema</a>{% endif %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>

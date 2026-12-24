@@ -509,8 +509,7 @@ def tarefa(banco: Path, x: Acesso, tarefa_id: str, contar: bool = True) -> str:
         if c["resumo"]:
             linhas.append(curto(c["resumo"])[:MAX_TEOR])
         linhas += [
-            "- Processo "
-            + " · ".join(curto(p[k]) for k in ("numero", "classe", "orgao", "andamento") if p[k])
+            "- Processo " + " · ".join(curto(p[k]) for k in ("numero", "classe", "orgao") if p[k])
             for p in caso["processos"]
         ]
         for p in d["prazos"]:
@@ -714,7 +713,26 @@ def _guia_dados(x: Acesso) -> list[str]:
         linhas.append(f"- `{assunto}`: {nomes}")
     return [
         *linhas,
-        f"- `conhecimento.categoria`: {', '.join(colunas.CATEGORIAS)}. Texto de até "
+        "",
+        "### Completar processos que já estão no Pauta",
+        "Assunto `processos`, só com `processo.numero` e o que você achou: preenche o que está "
+        "vazio e nunca troca o que alguém escreveu. Sem `cliente.nome`, processo novo fica de "
+        "fora. A pessoa lhe dá a lista dos números.",
+        "Vara, classe, assunto e ajuizamento de processo antigo estão no DataJud, a base pública "
+        "do CNJ. A chave vigente está em https://datajud-wiki.cnj.jus.br/api-publica/acesso/ "
+        "e a consulta leva uns 20 segundos por processo:",
+        "```bash",
+        "curl -X POST https://api-publica.datajud.cnj.jus.br/api_publica_tjrn/_search "
+        "-H 'Authorization: APIKey CHAVE' -H 'Content-Type: application/json' "
+        """-d '{"query": {"match": {"numeroProcesso": "SÓ_OS_20_DÍGITOS"}}}'""",
+        "```",
+        "Troque `tjrn` pelo tribunal do número. De `hits.hits[]._source`, use "
+        "`orgaoJulgador.nome`, `classe.nome`, `assuntos[].nome`, `sistema.nome` e "
+        "`dataAjuizamento`, da instância com o movimento mais recente. Não traz parte nem "
+        "processo sigiloso. É base atrasada: não diga por ela o que há de novo, nem conte "
+        "prazo.",
+        "",
+        f"`conhecimento.categoria`: {', '.join(colunas.CATEGORIAS)}. Texto de até "
         f"{importacao.MAX_CONTEUDO // 1000} mil letras. É lido por toda a equipe: sem nome de "
         "cliente.",
     ]

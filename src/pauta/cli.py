@@ -345,7 +345,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.comando == "servir" and config().demo:  # não encosta no banco configurado
         _servir(args)
         return 0
-    db.migrar(banco)
+    try:
+        db.migrar(banco)
+    except ErroPauta as erro:
+        print(erro.como_texto(), file=sys.stderr)
+        return 1
 
     if args.comando in ("comecar", "convite"):
         try:

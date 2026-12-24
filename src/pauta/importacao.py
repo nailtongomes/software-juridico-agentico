@@ -301,6 +301,13 @@ class _Carga:
                 )
             dia, hora = colunas.data_e_hora(bruto)
             return f"{dia}T{hora}" if campo == "quando" and hora else dia
+        if campo == "ajuizado_em":  # é informação, não prazo: data ruim não derruba a linha
+            try:
+                do_cnj = re.sub(r"^(\d{4})(\d\d)(\d\d)\d{6}$", r"\1-\2-\3", bruto)
+                return colunas.data_e_hora(do_cnj)[0]
+            except Fora:
+                self._alertar("Data do ajuizamento que não entendi: não entrou")
+                return ""
         if campo == "hora":
             return colunas.hora_do_dia(bruto)
         if campo in ("responsavel", "quem", "dono"):

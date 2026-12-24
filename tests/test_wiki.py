@@ -18,7 +18,6 @@ from pauta import (
     escritorio,
     guia,
     markdown,
-    scripts,
     servidor_mcp,
     wiki,
 )
@@ -65,7 +64,6 @@ def test_pagina_e_curta_e_diz_quando_usar(esc: Escritorio, nome):
 
 async def test_paginas_so_citam_o_que_existe(esc: Escritorio):
     """Página que manda usar ferramenta ou campo que saiu do ar ensina errado, calada."""
-    scripts.liberar(esc.banco, esc.ana, esc.ana.pessoa_id, True)
     existe = set(FERRAMENTAS) | set(wiki.paginas()) | set(catalogo.tipos())
     for t in catalogo.tipos().values():
         existe |= set(t.schema["properties"])

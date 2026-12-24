@@ -81,33 +81,10 @@
       ],
       "description": "situação do processo",
       "default": "ativo"
-    },
-    "andamento": {
-      "type": "string",
-      "description": "andamento no DataJud, base histórica e atrasada: não diz o que há de novo"
-    },
-    "andamento_em": {
-      "type": "string",
-      "format": "date",
-      "description": "data do último andamento"
     }
   },
   "required": [
     "numero",
     "caso"
-  ],
-  "x-protegidos": {
-    "andamento": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "scripts",
-      "regra": "R-154"
-    },
-    "andamento_em": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "scripts",
-      "regra": "R-154"
-    }
-  }
+  ]
 }

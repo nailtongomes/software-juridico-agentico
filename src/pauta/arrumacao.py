@@ -1,6 +1,6 @@
 """Arrumar o cadastro: achar repetidos, juntar e corrigir vários de uma vez (R-155 a R-157).
 
-Quem acha é o servidor, sempre do mesmo jeito e sem IA. A IA ou um script propõe, o ensaio roda a
+Quem acha é o servidor, sempre do mesmo jeito e sem IA. A IA propõe, o ensaio roda a
 gravação de verdade numa cópia do banco, a pessoa vê e confirma, e tudo tem volta. Só mexe em
 cadastro: prazo, agenda, tarefa e quem cuida de cada caso ficam fora.
 """
@@ -43,7 +43,6 @@ VAZIOS = (
 NOMES = {
     "cpf_cnpj": "CPF ou CNPJ",
     "ajuizado_em": "ajuizado em",
-    "andamento_em": "data do andamento",
     "orgao": "órgão",
     "area": "área",
     "situacao": "situação",
@@ -505,29 +504,6 @@ def _concluir(con: sqlite3.Connection, ator: Ator, i: str, origem: str, r: dict[
     )
 
 
-def completar(
-    banco: Path, ator: Ator, itens: list[dict[str, Any]], sistema: str, origem: str
-) -> dict[str, Any]:
-    """Dado público que preenche o vazio ou renova o que veio da mesma fonte: não pede ok.
-
-    O que alguém escreveu no Pauta não muda; volta em `diferencas` para a pessoa decidir (R-154).
-    """
-    i = novo_id("arr")
-    with db.transacao(banco) as con:
-        con.execute(
-            "INSERT INTO arrumacao (id, origem, pedido, resultado, pessoa_id, criada_em) "
-            "VALUES (?, ?, '{}', '{}', ?, ?)",
-            (i, origem, ator.pessoa_id, agora()),
-        )
-        r = _Passos(con, ator, i).completar(itens, sistema)
-        if r["mudar"]:
-            _concluir(con, ator, i, origem, r)
-        else:
-            con.execute("DELETE FROM arrumacao_item WHERE arrumacao_id = ?", (i,))
-            con.execute("DELETE FROM arrumacao WHERE id = ?", (i,))
-    return {**r, "id": i if r["mudar"] else None}
-
-
 def descartar(banco: Path, ator: Ator, i: str) -> dict[str, Any]:
     with db.transacao(banco) as con:
         _ler(con, ator, i, "espera")
@@ -562,15 +538,6 @@ def _voltar(con: sqlite3.Connection, ator: Ator, x: sqlite3.Row) -> bool:
     antes, depois = json.loads(x["antes"]), json.loads(x["depois"])
     if "ligacoes" in antes:
         _voltar_ligacoes(con, ator, nota["id"], depois["fica"], antes["ligacoes"])
-        return True
-    if "externa" in antes:
-        chave = (antes["sistema"], nota["id"])
-        con.execute("DELETE FROM nota_externa WHERE sistema = ? AND nota_id = ?", chave)
-        if antes["externa"]:
-            con.execute(
-                "INSERT INTO nota_externa (sistema, nota_id, tipo, campos) VALUES (?, ?, ?, ?)",
-                (*chave, nota["tipo"], antes["externa"]),
-            )
         return True
     atuais = json.loads(nota["campos_json"])
     volta = {c: v for c, v in antes["campos"].items() if atuais.get(c) == depois["campos"].get(c)}
@@ -628,13 +595,6 @@ class _Passos:
         for m in pedido["mudar"]:
             self._um(m["id"], self._mudar, m["id"], m["campos"])
         return {"juntar": self.juntar, "mudar": self.mudar, "fora": self.fora}
-
-    def completar(self, itens: list[dict[str, Any]], sistema: str) -> dict[str, Any]:
-        self.diferencas: list[dict[str, Any]] = []
-        for x in itens:
-            self._um(x["id"], self._completar, x["id"], x["campos"], sistema)
-        r = {"juntar": [], "mudar": self.mudar, "fora": self.fora}
-        return {**r, "diferencas": self.diferencas}
 
     def _ordem(self, par: tuple[str, str]) -> int:
         x = self.con.execute("SELECT tipo FROM nota WHERE id = ?", (par[1],)).fetchone()
@@ -721,49 +681,6 @@ class _Passos:
                 ],
             }
         )
-
-    def _completar(self, nota_id: str, novos: dict[str, Any], sistema: str) -> None:
-        linha = caderno.nota_visivel(self.con, self.ator, nota_id)
-        exigir_escrita(self.ator, linha["tipo"])
-        t = catalogo.tipo(linha["tipo"])
-        atuais = json.loads(linha["campos_json"])
-        x = self.con.execute(
-            "SELECT campos FROM nota_externa WHERE sistema = ? AND nota_id = ?", (sistema, nota_id)
-        ).fetchone()
-        veio = json.loads(x["campos"]) if x else {}
-        muda = {}
-        for campo, valor in novos.items():
-            atual = atuais.get(campo)
-            if atual == valor or (
-                isinstance(atual, str) and normalizar(atual) == normalizar(valor)
-            ):
-                continue
-            if atual is None or atual == veio.get(campo) or campo in t.protegidos:
-                muda[campo] = valor
-            elif veio.get(campo) != valor:  # a mesma divergência se conta uma vez só
-                self.diferencas.append(
-                    {"titulo": linha["titulo"], "campo": nome_do(campo), "aqui": atual, "la": valor}
-                )
-        if novos != veio:
-            if muda:
-                antes = {"externa": x["campos"] if x else None, "sistema": sistema}
-                self._anotar(nota_id, antes, {})
-            self.con.execute(
-                "INSERT INTO nota_externa (sistema, nota_id, tipo, campos) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT (sistema, nota_id) DO UPDATE SET campos = excluded.campos",
-                (sistema, nota_id, linha["tipo"], _json(novos)),
-            )
-        if muda:
-            caderno.aplicar_mudanca(
-                self.con,
-                self.ator,
-                linha,
-                muda,
-                liberar=tuple(t.protegidos),
-                acao=f"completou pelo {sistema}",
-                avisar=False,
-            )
-            self._mudou(nota_id, linha["titulo"], atuais, muda)
 
     # ---- juntar dois num só
 

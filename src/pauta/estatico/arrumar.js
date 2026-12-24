@@ -1,6 +1,6 @@
-/* Arrumar: a pessoa decide sobre cadastros repetidos, propostas da IA e scripts. */
+/* Arrumar: a pessoa decide sobre cadastros repetidos e propostas da IA. */
 (function () {
-  const { $, avisar, enviar, recarregar, retomar } = window.Tela;
+  const { avisar, enviar, recarregar, retomar } = window.Tela;
   const demo = () => window.PAUTA.demo && (avisar("Demonstração: nada foi salvo."), true);
 
   async function com(botao, fazer) {
@@ -31,9 +31,9 @@
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
-    const item = b.closest("[data-arrumacao], [data-pares], [data-script]");
+    const item = b.closest("[data-arrumacao], [data-pares]");
     if (!item) return;
-    const { arrumacao: id, script: nome } = item.dataset;
+    const id = item.dataset.arrumacao;
     if (b.dataset.acao) return com(b, async () => {
       const r = await enviar("/" + b.dataset.acao, { id });
       recarregar(r.mensagem, b.dataset.acao === "fazer" ? volta(id) : null);
@@ -42,30 +42,7 @@
     if ("diferentes" in b.dataset) return com(b, async () => {
       recarregar((await enviar("/diferentes", { pares: JSON.parse(item.dataset.entre) })).mensagem);
     });
-    if ("aprovar" in b.dataset) {
-      if (!window.confirm("Este script passa a rodar no computador de quem usar, na equipe toda. Continuar?")) return;
-      return com(b, async () => recarregar((await enviar("/aprovar", { nome, versao: Number(b.dataset.aprovar) })).mensagem));
-    }
-    if ("aposentar" in b.dataset) {
-      if (!window.confirm("Ninguém mais vai ver este script. Continuar?")) return;
-      return com(b, async () => recarregar((await enviar("/aposentar", { nome })).mensagem));
-    }
   });
 
   retomar();
-  const form = $("#guardar");
-  if (!form) return;  // quem não usa scripts
-  form.arquivo.addEventListener("change", () => {
-    $(".soltar span", form).textContent = form.arquivo.files[0] ? form.arquivo.files[0].name : "Escolher o arquivo .py";
-  });
-  form.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    com($("[type=submit]", form), async () => {
-      const arquivo = form.arquivo.files[0];
-      const nome = arquivo.name.replace(/\.py$/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^[_0-9]+|_+$/g, "").slice(0, 40);
-      const r = await enviar("/guardar", { nome, codigo: await arquivo.text(), para_que: form.para_que.value });
-      recarregar(`${r.mensagem} Peça à sua IA para rodar uma vez.`);
-    });
-  });
 })();

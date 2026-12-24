@@ -40,7 +40,6 @@ from pauta import (
     protocolos,
     regras,
     remessas,
-    scripts,
     trabalho,
     triagem,
     vigia,
@@ -215,7 +214,6 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         fechar = fechamento.para_fechar(con, ator)
         if ator.papel == "socio":
             alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
-            alertas += scripts.alertas(con, ator)
             vencidos = notas(
                 con,
                 ator,

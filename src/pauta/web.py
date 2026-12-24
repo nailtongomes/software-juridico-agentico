@@ -36,7 +36,6 @@ from pauta import (
     calendario,
     captura,
     chegou,
-    coleta,
     conexao,
     consultas,
     contratos,
@@ -51,7 +50,6 @@ from pauta import (
     ias,
     importacao,
     levar,
-    markdown,
     meu_painel,
     noticias,
     oauth,
@@ -61,14 +59,13 @@ from pauta import (
     planilha,
     protocolos,
     remessas,
-    scripts,
     trabalho,
     views,
     vitrine,
 )
 from pauta.acesso import Ator, pode_escrever
 from pauta.config import Config
-from pauta.erros import ErroPauta, Invalido, NaoEncontrado
+from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import DIAS, dizer_dia, dizer_passado, hoje, local
 
 telas = Environment(
@@ -553,21 +550,16 @@ def renderizar_arrumar(
     demo: bool = False,
 ) -> str:
     d = arrumacao.ver(banco, ator)
-    with db.leitura(banco) as con:
-        usa_scripts = scripts.liberado(con, ator)
-    s = scripts.listar(banco, ator) if usa_scripts else {"itens": [], "esperam": []}
     espera = [a for a in d["arrumacoes"] if a["situacao"] == "espera"]
-    n = len(espera) + d["total_repetidos"] + len(s["esperam"])
+    n = len(espera) + d["total_repetidos"]
     return telas.get_template("arrumar.html").render(
         d=d,
-        s=s,
         espera=espera,
         feitas=[a for a in d["arrumacoes"] if a["situacao"] == "feita"],
         resumo={0: "Está tudo em ordem.", 1: "Uma coisa espera você."}.get(
             n, f"{n} coisas esperam você."
         ),
         socio=ator.papel == "socio",
-        usa_scripts=usa_scripts,
         dia_curto=_dia_curto,
         escritorio=escritorio_nome,
         base_acoes=base,
@@ -832,10 +824,6 @@ class Arrumacao(BaseModel):
 
     id: str = ""
     pares: list[list[str]] = []
-    nome: str = ""
-    versao: int = 0
-    codigo: str = ""
-    para_que: str = ""
 
 
 class Liberacao(BaseModel):
@@ -1581,7 +1569,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
         return captura.falhou(banco(request), ator, corpo.motivo, cfg.diario_tribunais)
 
-    # ---- arrumar o cadastro e decidir sobre os scripts: a pessoa, na tela
+    # ---- arrumar o cadastro: a pessoa, na tela
 
     @r.get("/arrumar/{token}", response_class=HTMLResponse)
     def ver_arrumar(request: Request, token: str) -> HTMLResponse:
@@ -1596,16 +1584,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     def arrumar(
         request: Request,
         token: str,
-        acao: Literal[
-            "propor",
-            "diferentes",
-            "fazer",
-            "desfazer",
-            "descartar",
-            "aprovar",
-            "aposentar",
-            "guardar",
-        ],
+        acao: Literal["propor", "diferentes", "fazer", "desfazer", "descartar"],
         corpo: Arrumacao,
     ) -> dict[str, Any]:
         b = banco(request)
@@ -1614,58 +1593,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             return arrumacao.propor(b, ator, juntar=corpo.pares, origem="tela")
         if acao == "diferentes":
             return arrumacao.marcar_diferentes(b, ator, corpo.pares)
-        if acao == "aprovar":
-            return scripts.aprovar(b, ator, corpo.nome, corpo.versao)
-        if acao == "aposentar":
-            return scripts.aposentar(b, ator, corpo.nome)
-        if acao == "guardar":
-            scripts.recusar_na_demonstracao(cfg.demo)
-            return scripts.salvar(b, ator, corpo.nome, corpo.codigo, corpo.para_que)
         return getattr(arrumacao, acao)(b, ator, corpo.id)
-
-    # ---- a máquina que roda os scripts: baixa, entrega e guarda versão; não aprova nada
-
-    @r.get("/scripts/{token}")
-    def guia_dos_scripts(request: Request, token: str) -> PlainTextResponse:
-        views.abrir(banco(request), token, "scripts")
-        url = f"{cfg.url_publica.rstrip('/')}/scripts/{token}"
-        return PlainTextResponse(markdown.rodar_script(url), headers=SEM_CACHE)
-
-    @r.get("/scripts/{token}/{nome}.py")
-    def baixar_script(request: Request, token: str, nome: str) -> PlainTextResponse:
-        ator, _ = views.abrir(banco(request), token, "scripts")
-        d = scripts.obter(banco(request), ator, nome)
-        cabecalho = {**SEM_CACHE, "X-Versao": str(d["versao"])}
-        return PlainTextResponse(d["codigo"], headers=cabecalho)
-
-    @r.get("/scripts/{token}/dados/{tipo}.json")
-    def dados_para_script(request: Request, token: str, tipo: str) -> JSONResponse:
-        ator, _ = views.abrir(banco(request), token, "scripts")
-        return JSONResponse(scripts.dados(banco(request), ator, tipo), headers=SEM_CACHE)
-
-    @r.post("/scripts/{token}/entregar")
-    async def entregar_do_script(
-        request: Request, token: str, script: str = "", versao: int = 0
-    ) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "scripts")
-        bruto = await _corpo(request, "O script trouxe dados demais de uma vez.")
-        return await anyio.to_thread.run_sync(
-            partial(coleta.receber, banco(request), ator, script, versao, bruto)
-        )
-
-    @r.post("/scripts/{token}/guardar")
-    async def guardar_script(
-        request: Request, token: str, nome: str = "", para_que: str = "", mudou: str = ""
-    ) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "scripts")
-        scripts.recusar_na_demonstracao(cfg.demo)
-        try:
-            codigo = (await _corpo(request, "O script é grande demais.")).decode("utf-8-sig")
-        except UnicodeDecodeError:
-            raise Invalido("O script deve estar em UTF-8.") from None
-        return await anyio.to_thread.run_sync(
-            partial(scripts.salvar, banco(request), ator, nome, codigo, para_que, mudou)
-        )
 
     @r.get("/equipe/{token}", response_class=HTMLResponse)
     def ver_equipe(request: Request, token: str) -> HTMLResponse:
@@ -1721,11 +1649,6 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return escritorio.mudar_acesso(banco(request), ator, corpo.id, corpo.sim)
 
-    @r.post("/equipe/{token}/scripts")
-    def liberar_scripts(request: Request, token: str, corpo: Liberacao) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, "equipe")
-        return scripts.liberar(banco(request), ator, corpo.id, corpo.sim)
-
     @r.post("/equipe/{token}/email")
     def email_de_documentos(request: Request, token: str, corpo: Email) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
@@ -1736,7 +1659,8 @@ def rotas_web(cfg: Config) -> APIRouter:
         """Montado ao lado do banco, vai para a pessoa e não fica no servidor (R-234)."""
         try:
             ator, _ = views.abrir(banco(request), token, "equipe")
-            scripts.recusar_na_demonstracao(cfg.demo)
+            if cfg.demo:
+                raise SemPermissao("Isto não funciona na demonstração aberta.", regra="R-150")
             arquivo = levar.baixar(banco(request), ator, cfg.escritorio)
         except ErroPauta as erro:
             return _erro_html(erro)

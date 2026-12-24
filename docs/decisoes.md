@@ -13,7 +13,7 @@ HTTP, sem sessão no servidor), `uv`, `ruff`, `pytest`. Reaproveita a experiênc
 operação abre a própria conexão (barato no SQLite) e escreve com `BEGIN IMMEDIATE`, o que evita
 o "database is locked" no meio da transação. O MCP roda cada chamada numa thread.
 
-**D-03 · Migrações em SQL numerado.** `migracoes/0001_*.sql`, versão em `PRAGMA user_version`.
+**D-03 · Migrações em SQL numerado.** `migracoes/0025_base.sql` em diante (D-140), versão em `PRAGMA user_version`.
 Sem Alembic: o esquema muda pouco, porque os tipos ficam no JSON Schema (D-04).
 
 **D-04 · Tipo é JSON Schema, não tabela.** Uma tabela `nota` guarda todos os tipos, com
@@ -282,12 +282,12 @@ legíveis apenas por ele.
 **D-66 · Demonstração sem disco.** O plano grátis do Render apaga tudo quando dorme, o que aqui é vantagem: ela
 se limpa sozinha.
 
-**D-67 · Scripts sem sandbox no servidor, por enquanto.** O CNJ recusa servidor de hospedagem e isolar código
+**D-67 · Scripts sem sandbox no servidor, por enquanto.** (Superada pela D-139.) O CNJ recusa servidor de hospedagem e isolar código
 custa memória e manutenção num servidor pequeno. No computador da pessoa os dois problemas somem. O limite:
 nada roda sozinho de madrugada. Quando um script da casa precisar disso, o caminho é um contêiner à parte
 (rotina de nível 3), que baixa e entrega pelo mesmo link de hoje.
 
-**D-68 · Recomendados ficam como o autor os escreveu.** Estão em `src/pauta/recomendados`, fora do `ruff`, para
+**D-68 · Recomendados ficam como o autor os escreveu.** (Superada pela D-139.) Estão em `src/pauta/recomendados`, fora do `ruff`, para
 receber versões novas sem conflito. Melhoria da casa vira versão no banco, e a tela avisa quando o recomendado
 mudou depois do ajuste.
 
@@ -298,10 +298,10 @@ descrição. Para caber, saíram das outras o que se repetia (formato de data, �
 **D-70 · Juntar é arquivar e apontar, com o ensaio igual ao real.** O ensaio roda o mesmo código numa cópia em
 memória. Desfazer volta campo a campo e respeita o que alguém mudou depois.
 
-**D-71 · Publicação achada por script tem código próprio.** Se um script errar data ou texto, a leitura oficial do
+**D-71 · Publicação achada por script tem código próprio.** (Superada pela D-139.) Se um script errar data ou texto, a leitura oficial do
 diário ainda traz a certa. O preço é, no pior caso, uma repetida; perder uma publicação custa mais.
 
-**D-72 · Liberação de script por pessoa, na tela.** Papel não serve: destreza com tecnologia não segue cargo. E a
+**D-72 · Liberação de script por pessoa, na tela.** (Superada pela D-139.) Papel não serve: destreza com tecnologia não segue cargo. E a
 IA não libera, porque quem aprova código deve ser uma pessoa olhando a tela.
 
 **D-73 · Migração só acrescenta.** Coluna ou tabela nova, nunca mudança ou remoção: assim dá para voltar o
@@ -563,3 +563,16 @@ se pode dizer em `quando`, sem expressão regular. Saiu o aviso para roteiros de
 
 **D-138 · Equipe em linhas que se abrem.** Nome, papel e situação à vista; o resto, ao tocar. O convite que falhou já vem aberto. Com quatro
 pessoas, a tela caiu de mais de sete alturas de celular para menos de duas.
+
+**D-139 · Agente de fora no lugar dos scripts.** Eram dois caminhos para a mesma necessidade, e o dos scripts só servia a quem tem prática com
+TI: guardar, versionar, examinar e aprovar código. Cada um tinha outro dono:
+- completar processos pelo DataJud: o agente traz, e a importação confere (R-261). O guia do endereço explica a consulta;
+- procurar nome no diário: a vigia de termos, no programa que o computador do escritório já roda. Esse programa não mudou;
+- conferir, comparar e montar relatório: a própria IA, na conversa, agendada no aplicativo da pessoa.
+
+O custo: sem script, ninguém roda sempre o mesmo cálculo, letra por letra. Quem precisar disso escreve o programa fora e entrega pelo mesmo
+endereço do agente, que aceita JSON e planilha.
+
+**D-140 · As 24 migrações viraram uma, a de número 25.** Nenhum escritório está em produção, então o histórico só pesava. O número segue de
+onde estava, e não volta a 1, para um banco antigo nunca se passar por novo. O banco criado por ela foi comparado, coluna por coluna, com o
+que as 24 criavam: só saiu o que era dos scripts. Depois do piloto, não se junta mais: cada mudança é um arquivo novo.

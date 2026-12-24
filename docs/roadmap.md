@@ -21,7 +21,8 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Servidor | instalação em VPS, contêiner e Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
 | Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | 45 |
-| Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | este |
+| Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
+| Mais simples por dentro | agente de fora no lugar dos scripts, um arquivo só para criar o banco | este |
 
 ## O que falta, na ordem
 

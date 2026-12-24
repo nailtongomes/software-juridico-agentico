@@ -1,5 +1,7 @@
 """Instalação: um processo só, primeiro convite, conferência, demonstração e página inicial."""
 
+import contextlib
+import gzip
 import re
 import sqlite3
 from datetime import datetime, timedelta
@@ -88,7 +90,7 @@ def test_dois_processos_subindo_juntos(tmp_path, monkeypatch):
         def execute(self, sql, *args):
             if sql == "PRAGMA user_version" and not Atrasada.lidas:
                 Atrasada.lidas = 1
-                return super().execute(f"SELECT {versao - 1}")
+                return super().execute("SELECT 0")
             return super().execute(sql, *args)
 
     monkeypatch.setattr(
@@ -98,6 +100,32 @@ def test_dois_processos_subindo_juntos(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "_migracoes", lambda: [ultima, (versao + 1, "SELECT nada FROM x")])
     with pytest.raises(sqlite3.OperationalError):
         db.migrar(banco)
+
+
+def test_banco_de_versao_de_teste_e_recusado_sem_ser_tocado(tmp_path, monkeypatch, capsys):
+    """As 24 migrações da fase de testes viraram uma: banco de antes não abre, e isso é dito."""
+    velho, destino = tmp_path / "velho.db", tmp_path / "copias"
+    with contextlib.closing(sqlite3.connect(velho)) as con:
+        con.executescript(
+            "CREATE TABLE pessoa (id); INSERT INTO pessoa VALUES ('a'); PRAGMA user_version = 24"
+        )
+    antes = velho.read_bytes()[100:]
+    with pytest.raises(Invalido, match="versão de teste") as erro:
+        db.migrar(velho)
+    assert "sem apagar" in erro.value.como_texto() and velho.read_bytes()[100:] == antes
+    itens = conferencia.conferir(Config(banco=velho))
+    assert "versão de teste" in conferencia.como_texto(itens)
+    monkeypatch.setenv("PAUTA_BANCO", str(velho))
+    config.config.cache_clear()
+    assert cli.main(["equipe"]) == 1 and "pauta exportar" in capsys.readouterr().err
+
+    # voltar uma cópia antiga também para, antes de deixar um banco que não abre
+    novo = tmp_path / "pauta.db"
+    destino.mkdir()
+    (destino / "pauta-2026-01-01.db.gz").write_bytes(gzip.compress(velho.read_bytes()))
+    with pytest.raises(Invalido, match="versão de teste"):
+        copia.restaurar(novo, destino)
+    assert not novo.exists()
 
 
 # ---------------------------------------------------------------- pauta conferir

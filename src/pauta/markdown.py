@@ -7,7 +7,6 @@ from typing import Any
 from pauta import catalogo, contagem, guia, ias, wiki
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
-from pauta.coleta import FORMATO
 from pauta.escritorio import PAPEIS, alcance
 from pauta.escritorio import guia as guia_do_papel
 from pauta.relogio import dizer_dia, local
@@ -610,9 +609,6 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                 extra.append(f"revisar em {_data_br(p['proxima_revisao'])}")
             if p.get("tipo_desdobramento"):
                 extra.append(f"desdobramento: {p['tipo_desdobramento']}")
-            if p.get("andamento"):
-                quando = f" em {_data_br(p['andamento_em'])}" if p.get("andamento_em") else ""
-                extra.append(f"no DataJud, base atrasada{quando}: {p['andamento']}")
             onde = ", ".join(filter(None, (p.get("classe"), p.get("orgao"))))
             desc = f"- {p.get('numero') or p['id']} ({onde or 'órgão não informado'})"
             linhas.append(desc + (" — " + ", ".join(extra) if extra else ""))
@@ -1012,99 +1008,6 @@ def chamados(itens: list[dict[str, Any]]) -> str:
             "erro, o que esperava). Sem nome, número de processo, telefone ou link: é público.",
         ]
     )
-
-
-def scripts(d: dict[str, Any], link: str) -> str:
-    linhas = ["# Scripts do escritório", ""]
-    for x in d["itens"]:
-        dono = {"recomendada": "recomendado", "aprovada": f"da casa, versão {x['versao']}"}.get(
-            x["situacao"], f"seu teste, versão {x['versao']}, ainda não vale para os outros"
-        )
-        u = x["ultimo"]
-        uso = "nunca rodou"
-        if u and u["falha"]:
-            uso = f"FALHOU em {_data_br(u['quando'][:10])}: {u['falha']} Leia e conserte."
-        elif u:
-            uso = f"última vez {_data_br(u['quando'][:10])}, {u['quem']}: {u['resultado']}"
-        extra = " Sem uso há 90 dias: vale aposentar?" if x["sem_uso"] else ""
-        if x["recomendado_mudou"]:
-            extra += " O recomendado mudou depois deste ajuste."
-        linhas.append(f"- **{x['nome']}** ({dono}): {x['para_que']}. {x['cuidado']} [{uso}]{extra}")
-    if d["esperam"]:
-        nomes = ", ".join(f"{x['nome']} (de {x['quem']})" for x in d["esperam"])
-        linhas += ["", f"Esperam o sócio: {nomes}."]
-    return (
-        "\n".join(linhas)
-        + f"""
-
-## Como usar
-- Os scripts rodam no computador da pessoa, pela IA, e nunca no servidor. acao="rodar" com `nome` \
-dá o link e os comandos.
-- Viu um trabalho que se repete (conferir, comparar, montar relatório, limpar dado)? Ofereça um \
-script. Antes de criar, veja se um destes já resolve ou só precisa de ajuste.
-
-## Criar ou ajustar
-- acao="ler" traz o código; acao="salvar" guarda uma versão: `codigo` inteiro, ou `trocas` \
-[[trecho, novo]] para ajustar. Se você roda comandos, edite o arquivo e envie pelo link: gasta \
-menos.
-- Python 3.12, com as bibliotecas no cabeçalho “# /// script”, para rodar com `uv run`. Mensagens \
-em português. Nada de senha, chave ou dado de cliente dentro do código.
-- {FORMATO.replace(chr(10) + "- ", chr(10) + "  - ")}
-- A versão nova vale só para a pessoa. Depois de rodar uma vez sem falha, um sócio aprova para \
-todos na tela: {link}
-"""
-    )
-
-
-def script(d: dict[str, Any]) -> str:
-    return (
-        f"{d['nome']}, versão {d['versao']} ({d['situacao']}), de {d['quem']}: {d['para_que']}\n\n"
-        f"```python\n{d['codigo']}\n```"
-    )
-
-
-def script_guardado(d: dict[str, Any], link: str) -> str:
-    cuidado = "".join(f"\n- ATENÇÃO: {x}." for x in d["cuidado"])
-    return (
-        f"{d['mensagem']}\n\nO que ele faz, pela leitura automática:\n"
-        + "\n".join(f"- {x}." for x in d["faz"])
-        + f'{cuidado}\n\nRode uma vez para testar (acao="rodar"). Se der certo, um sócio '
-        f"aprova para todos em {link}"
-    )
-
-
-def rodar_script(url: str, d: dict[str, Any] | None = None, dados: tuple[str, ...] = ()) -> str:
-    nome = d["nome"] if d else "NOME"
-    versao = d["versao"] if d else 0
-    argumentos = (d or {}).get("rodar") or "ARGUMENTOS"
-    baixar = "".join(f'curl -fsS -o {t}.json "{url}/dados/{t}.json"\n' for t in dados)
-    return f"""\
-# Rodar no computador da pessoa
-
-Se você só conversa, sem rodar comandos no computador dela, diga isso e peça que use uma IA que \
-rode (Claude Code, Codex, Cowork). Se os seus comandos rodam na nuvem, o CNJ recusa o DJEN.
-
-1. Baixe, leia e diga em uma frase o que o script faz. Só rode com o ok.
-```
-curl -fsS -o {nome}.py "{url}/{nome}.py"
-{baixar}```
-2. Rode. Sem o `uv`: `pip install uv`. No Windows use `curl.exe`, no lugar de `curl`.
-```
-uv run {nome}.py {argumentos} > saida.jsonl
-```
-3. Entregue ao Pauta e conte o resultado em português simples.
-```
-curl -sS --data-binary @saida.jsonl "{url}/entregar?script={nome}&versao={versao}"
-```
-Se falhar, entregue {{"tipo": "falha", "motivo": "..."}}: fica anotado para o conserto. \
-Depois apague os arquivos .json e .jsonl: têm dados do escritório.
-
-- Dados do que a pessoa vê, menos sigilosos: {url}/dados/TIPO.json (cliente, caso, processo, \
-prazo, tarefa, publicacao…, equipe).
-- Guardar uma versão ajustada: `curl -sS --data-binary @{nome}.py \
-"{url}/guardar?nome={nome}&mudou=O%20QUE%20MUDOU"` (script novo: também `para_que`).
-
-O link é pessoal e vale 24 horas. Não aprova nada e não abre as telas."""
 
 
 def _uma_arrumacao(a: dict[str, Any], limite: int = 25) -> list[str]:

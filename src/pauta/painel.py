@@ -28,7 +28,6 @@ from pauta import (
     pessoas,
     protocolos,
     regras,
-    scripts,
     trabalho,
     triagem,
     vigia,
@@ -54,7 +53,6 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     exigir_papel(ator)
     with db.leitura(banco) as con:
         return {
-            "usa_scripts": scripts.liberado(con, ator),
             "alertas": _alertas(con, ator),
             "diario_parado": bool(diario.alertas(con)),
             "atencao": _atencao(con, ator),
@@ -75,9 +73,7 @@ def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r += agentes.alertas(con, ator)
     r += arrumacao.alertas(con, ator)
     r += noticias.alertas(con, ator, todas=True)
-    return r + (
-        [*scripts.alertas(con, ator), *copia.alerta_fora(con)] if ator.papel == "socio" else []
-    )
+    return [*r, *copia.alerta_fora(con)] if ator.papel == "socio" else r
 
 
 def _uteis_adiante(n: int) -> str:

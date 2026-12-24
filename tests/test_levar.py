@@ -27,7 +27,6 @@ from pauta import (
     levar,
     pessoas,
     protocolos,
-    scripts,
     views,
 )
 from pauta.config import Config
@@ -35,7 +34,6 @@ from pauta.erros import Conflito, Invalido, SemPermissao
 from pauta.main import criar_app
 
 RAIZ = Path(__file__).parent.parent
-SCRIPT = '"""Conta linhas."""\nimport sys\n\nprint(len(sys.stdin.readlines()))\n'
 
 
 @pytest.fixture
@@ -71,16 +69,13 @@ def abrir_zip(conteudo: bytes) -> zipfile.ZipFile:
 
 def test_o_socio_baixa_e_outro_pauta_abre(esc: Escritorio, site: TestClient, tmp_path):
     esc.caso_completo(sigiloso=True)
-    scripts.liberar(esc.banco, esc.ana, esc.ana.pessoa_id, True)
-    scripts.salvar(esc.banco, esc.ana, "contar", SCRIPT, "conta linhas", "primeira")
     r = baixar(esc, site)
     assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
     assert re.search(r'filename="pauta-\d{4}-\d\d-\d\d\.zip"', r.headers["content-disposition"])
     assert not list(esc.banco.parent.glob(".levando-*"))  # nada fica no servidor
 
     z = abrir_zip(r.content)
-    assert {"LEIA-ME.txt", "pacote.json", "pauta.db", "scripts/contar-v1.py"} <= set(z.namelist())
-    assert z.read("scripts/contar-v1.py").decode() == SCRIPT
+    assert {"LEIA-ME.txt", "pacote.json", "pauta.db"} <= set(z.namelist())
     casos = csv.DictReader(
         io.StringIO(z.read("planilhas/caso.csv").decode("utf-8-sig")), delimiter=";"
     )
@@ -150,8 +145,8 @@ def test_tabela_nova_com_chave_precisa_entrar_na_lista(esc: Escritorio):
             for c in con.execute(f'PRAGMA table_info("{t}")')
             if re.search(r"hash|token|senha|segredo|^codigo$", c["name"])
         }
-    # nestas não é chave: o programa do script e a impressão do texto da publicação
-    assert com_chave - {"script_versao", "publicacao_externa"} <= {
+    # nesta não é chave: é a impressão do texto da publicação
+    assert com_chave - {"publicacao_externa"} <= {
         *levar.CHAVES,
         "extensao",
         "canal",

@@ -66,7 +66,6 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
 | **Cópia de segurança conferida** e volta da cópia (R-146, R-147) | |
 | **Levar os dados embora** num .zip que abre no Excel e em outro Pauta; escritório novo em um passo (R-234 a R-237) | |
-| **Scripts que a IA cria e melhora**: coletores recomendados (DJEN, DataJud) e os da casa, com versão, teste e aprovação do sócio. Só para quem ele liberar (R-151 a R-154, R-157, R-158) | |
 | **Arrumação do cadastro**: acha repetidos, junta, padroniza em lote e desfaz (R-155, R-156) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
@@ -108,8 +107,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |
 | "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
-| "Completa a vara e a classe dos processos antigos" | `scripts(acao="rodar", nome="datajud")` | roda no computador da pessoa; a base é histórica, não mostra o que há de novo |
-| "Todo mês eu confiro isto na mão" | `scripts(acao="salvar", ...)` | a IA cria um script; depois de testado, um sócio aprova para todos |
+| "Completa a vara e a classe dos processos antigos" | um agente de fora traz, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
 | "Tira a agenda e põe os prazos primeiro" | `painel(mudar=…)` | a página da pessoa muda na hora; "volta ao padrão" desfaz |
@@ -159,12 +157,10 @@ uv run pauta servir
 O MCP fica em `http://localhost:8000/mcp`, a API em `/v1` (documentação em `/docs`) e o guia
 da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com `PAUTA_BANCO`).
 
-## Incluir um script seu
+## Ligar um programa seu
 
-Três jeitos: peça à IA (**"guarda este script no Pauta"**), use **Cadastros repetidos e scripts** no painel (depois de liberado em Equipe › Scripts), ou, para
-que ele venha com o programa, ponha o arquivo em `src/pauta/recomendados/` com uma entrada no
-`catalogo.json`. O script escreve um JSON por linha; os formatos aceitos estão em `src/pauta/coleta.py`
-(`FORMATO`). Scripts rodam no computador da pessoa, nunca no servidor.
+Crie um agente de IA na tela e use o endereço dele: aceita JSON e planilha, responde o que ficou de fora e por quê, e um sócio confere antes
+de gravar. O próprio endereço, aberto com `curl`, explica os campos. O Pauta não guarda nem roda programa de ninguém.
 
 ## Começar um escritório de verdade
 

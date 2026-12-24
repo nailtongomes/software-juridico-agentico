@@ -1,7 +1,6 @@
 """Vários papéis, cada um com a sua IA, e a mesma fonte de verdade (R-197, R-198)."""
 
 import json
-import sqlite3
 
 from conftest import Escritorio
 from fastapi.testclient import TestClient
@@ -124,33 +123,6 @@ def test_escritorio_vazio_ja_pode_gravar_a_importacao(esc: Escritorio):
     from pauta import guia
 
     assert "decidir" not in guia.SO_COM_TRABALHO
-
-
-def test_banco_de_versao_antiga_diz_onde_ficou_o_arquivo(tmp_path, monkeypatch):
-    """Quem testou antes tem arquivo guardado no servidor: nada some calado."""
-    banco = tmp_path / "velho.db"
-    todas = db._migracoes()
-    monkeypatch.setattr(db, "_migracoes", lambda: [m for m in todas if m[0] < 15])
-    db.migrar(banco)
-    velho = {"arquivo": "rg.pdf", "situacao": "recebido", "mensagem": "Meu RG"}
-    velho |= {"guardado_em": "cli_1/abc-rg.pdf", "sha256": "f" * 64, "tamanho": 9}
-    with sqlite3.connect(banco) as con:
-        con.execute(
-            "INSERT INTO pessoa (id, nome, papel, criada_em) "
-            "VALUES ('pes_1', 'Ana', 'socio', '2026-01-01')"
-        )
-        con.execute(
-            "INSERT INTO nota (id, tipo, titulo, campos_json, dono_id, origem, criada_em, "
-            "atualizada_em) "
-            "VALUES ('doc_1', 'documento', 'rg.pdf', ?, ?, 'x', '2026-01-01', '2026-01-01')",
-            (json.dumps(velho), "pes_1"),
-        )
-    monkeypatch.undo()
-    db.migrar(banco)
-    with db.leitura(banco) as con:
-        c = json.loads(con.execute("SELECT campos_json FROM nota").fetchone()["campos_json"])
-    assert "guardado_em" not in c and "sha256" not in c and "tamanho" not in c
-    assert c["mensagem"].startswith("Meu RG (Ficou no servidor, em arquivos/cli_1/abc-rg.pdf")
 
 
 def test_historico_antigo_sem_o_programa_continua_legivel(esc: Escritorio):
