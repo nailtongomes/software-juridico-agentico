@@ -31,6 +31,7 @@ from pauta import (
     conferencia,
     contagem,
     contexto,
+    convite_email,
     correio,
     db,
     diario,
@@ -501,19 +502,24 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = None,
         confirmar: bool = False,
         pular: str | None = None,
+        convidar: Annotated[
+            bool, Field(description="por e-mail: os de `equipe`, ou todos os que faltam")
+        ] = False,
     ) -> str:
         """Monta o escritório com o sócio. Sem nada: o que falta e como conduzir."""
         if pular:
             await rodar(escritorio.pular, pular)
-        if not equipe:
+        if not equipe and not convidar:
             d = await rodar(escritorio.situacao)
             falta = await anyio.to_thread.run_sync(conferencia.primeiro_dia, cfg)
             return markdown.montagem(d, [x for x in falta if x.situacao != "ok"])
-        d = await rodar(escritorio.montar_equipe, equipe, confirmar)
+        d = await rodar(escritorio.montar_equipe, equipe, confirmar) if equipe else None
+        gente = d and d["itens"]
+        c = await rodar(convite_email.mandar, cfg, gente, confirmar) if convidar else None
         link = ""
-        if confirmar:
+        if confirmar or markdown.pede_a_tela(c):
             link = (await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica))["url"]
-        return markdown.equipe_montada(d, link)
+        return markdown.equipe_montada(d, link, c)
 
     @mcp.tool(name="diario", annotations=ToolAnnotations(destructiveHint=False), output_schema=None)
     async def ver_diario(

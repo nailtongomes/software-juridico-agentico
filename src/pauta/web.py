@@ -40,6 +40,7 @@ from pauta import (
     conexao,
     consultas,
     contratos,
+    convite_email,
     convites,
     correio,
     db,
@@ -68,7 +69,7 @@ from pauta import (
 from pauta.acesso import Ator, pode_escrever
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado
-from pauta.relogio import DIAS, dizer_dia, hoje, local
+from pauta.relogio import DIAS, dizer_dia, dizer_passado, hoje, local
 
 telas = Environment(
     loader=PackageLoader("pauta", "telas"),
@@ -474,6 +475,7 @@ def renderizar_equipe(
     base: str,
     estatico: str = "/estatico",
     demo: bool = False,
+    manda_email: bool = False,
 ) -> str:
     gente = convites.equipe(banco, ator)
     with db.leitura(banco) as con:
@@ -482,16 +484,22 @@ def renderizar_equipe(
     for p in gente:
         p["recebe_email"] = p["id"] in com_email
         p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
+        p["por_email"] = bool(manda_email and p["email"] and not p["ia"] and not p["eu"])
+        if x := p["convite"]:
+            x["dizer"] = f"{'enviado' if x['email'] else 'feito'} " + dizer_passado(
+                local(x["quando"])
+            )
     fora = [p for p in gente if not p["apps"] and not p["ia"]]
     resumo = "Todos já conectaram a IA."
     if fora:
         quantos = "Falta 1 pessoa" if len(fora) == 1 else f"Faltam {len(fora)} pessoas"
-        resumo = f"{quantos} conectar a IA. Prepare o convite e envie: ele é pessoal."
+        resumo = f"{quantos} conectar a IA. O convite é pessoal: um para cada um."
     return telas.get_template("equipe.html").render(
         equipe=sorted(gente, key=lambda p: bool(p["apps"])),
         a_convidar=sum(
             1 for p in fora if not p["eu"] and not p["convidada"] and p["papel"] != "agente"
         ),
+        por_email=sum(1 for p in fora if p["por_email"] and not p["convidada"]),
         papeis={**escritorio.PAPEIS, "agente": ias.GUIA},
         alcance=escritorio.alcance,
         email_documentos=email_documentos,
@@ -837,6 +845,10 @@ class Liberacao(BaseModel):
 
 class Pessoa(BaseModel):
     id: str
+
+
+class Talvez(BaseModel):
+    id: str = ""
 
 
 class Protocolo(BaseModel):
@@ -1659,7 +1671,13 @@ def rotas_web(cfg: Config) -> APIRouter:
     def ver_equipe(request: Request, token: str) -> HTMLResponse:
         try:
             ator, _ = views.abrir(banco(request), token, "equipe")
-            html = renderizar_equipe(banco(request), ator, cfg.escritorio, f"/equipe/{token}")
+            html = renderizar_equipe(
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/equipe/{token}",
+                manda_email=convite_email.ligado(cfg),
+            )
         except ErroPauta as erro:
             return _erro_html(erro)
         return HTMLResponse(html, headers=DE_ACESSO)
@@ -1683,6 +1701,15 @@ def rotas_web(cfg: Config) -> APIRouter:
             banco(request), ator, escritorio=cfg.escritorio, url_publica=cfg.url_publica
         )
         return JSONResponse(c, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/por-email")
+    def convidar_por_email(request: Request, token: str, corpo: Talvez) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        gente = None
+        if corpo.id:
+            gente = [p for p in convites.equipe(banco(request), ator) if p["id"] == corpo.id]
+        c = convite_email.mandar(banco(request), ator, cfg, gente, True, pela_tela=True)
+        return {"mensagem": convite_email.frase(c["itens"])}
 
     @r.post("/equipe/{token}/tirar")
     def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:

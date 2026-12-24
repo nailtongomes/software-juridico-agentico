@@ -27,8 +27,8 @@ services:
     command: ["caddy", "reverse-proxy", "--from", "${PAUTA_DOMINIO:-localhost}", "--to", "pauta:8000"]
     ports:
       - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${PAUTA_PORTA_HTTPS:-443}:443"
+      - "${PAUTA_PORTA_HTTPS:-443}:443/udp"
     volumes:
       - certificados:/data
     depends_on: [pauta]

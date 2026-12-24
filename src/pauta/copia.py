@@ -205,13 +205,6 @@ class Robo:
             time.sleep(60)
 
 
-def esquecidos(pasta: Path) -> int:
-    """Quantos arquivos uma versão antiga deixou aqui. O Pauta avisa e nunca apaga (R-198)."""
-    if not pasta.is_dir():
-        return 0
-    return sum(1 for x in pasta.rglob("*") if x.is_file())
-
-
 # ---------------------------------------------------------------- situação e alertas (R-146)
 
 

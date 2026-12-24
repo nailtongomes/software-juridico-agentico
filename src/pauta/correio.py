@@ -20,7 +20,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, conexao, contagem, db, novidades, pessoas, views
+from pauta import avisos, caderno, conexao, contagem, convites, db, novidades, pessoas, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
@@ -36,6 +36,7 @@ ESPERA_MAXIMA = 30  # minutos entre tentativas: o alarme das 17h não pode esper
 ENTRE_NOVIDADES = timedelta(hours=1)  # em "tudo", o que não é urgente vai junto
 LOCAIS = ("localhost", "127.0.0.1")
 PARAR = "Você pediu estes avisos. Para parar, diga à sua IA: “pare os avisos por e-mail”."
+RECUSOU_DESTINO = "o servidor de e-mail recusou o destinatário"
 SEM_SERVIDOR = "o servidor do Pauta está sem e-mail configurado"
 
 Enviar = Callable[[Config, str, str, str], str]
@@ -151,6 +152,7 @@ def configurar(
                 regra="R-199",
             )
         codigo = secrets.token_urlsafe(24)
+        dela = convites.entrou_por(con, ator.pessoa_id, email.lower())
         con.execute(
             "INSERT INTO canal (pessoa_id, email, quando, resumo, codigo, pedido_em) "
             "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (pessoa_id) DO UPDATE SET "
@@ -160,6 +162,14 @@ def configurar(
             (ator.pessoa_id, email, quando, novo["resumo"], _hash(codigo), agora()),
         )
         caderno.evento(con, ator, "ligou os avisos por e-mail", None, None, novo)
+        if dela:  # o convite já provou que o endereço é da pessoa (R-256)
+            con.execute(
+                "UPDATE canal SET confirmado_em = ? WHERE pessoa_id = ?", (agora(), ator.pessoa_id)
+            )
+            return {
+                **_situacao(con, ator.pessoa_id),
+                "mensagem": f"Ligado em {email}, o e-mail do seu convite.{avisa}",
+            }
     erro = (enviar or por_smtp)(
         cfg,
         email,
@@ -279,7 +289,7 @@ def _tentar(fazer: Callable[[], None]) -> str:
     except smtplib.SMTPAuthenticationError:
         return "o servidor de e-mail recusou o usuário ou a senha"
     except smtplib.SMTPRecipientsRefused:
-        return "o servidor de e-mail recusou o destinatário"
+        return RECUSOU_DESTINO
     except smtplib.SMTPNotSupportedError:
         return "o servidor de e-mail não aceita conexão segura"
     except ssl.SSLError:

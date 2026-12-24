@@ -70,15 +70,6 @@ def _dados(cfg: Config) -> list[Item]:
         )
     else:
         itens.append(Item("ok", "Cópia de segurança feita e conferida"))
-    if n := copia.esquecidos(cfg.pasta_arquivos):
-        itens.append(
-            Item(
-                "aviso",
-                f"{n} arquivos de uma versão antiga em {cfg.pasta_arquivos}, fora da cópia",
-                "Leve para o Drive do escritório e anote o link em cada documento. O Pauta não "
-                "usa mais essa pasta e não a apaga.",
-            )
-        )
     return itens
 
 

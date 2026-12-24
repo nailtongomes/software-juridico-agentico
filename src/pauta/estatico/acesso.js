@@ -62,6 +62,12 @@
     const p = document.createElement("p"); p.textContent = r.mensagem; todos.replaceWith(p);
   }));
 
+  $$("[data-por-email]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
+    const r = await enviar("/por-email", { id: b.dataset.porEmail });
+    if (r.demo) return avisar("Demonstração: nenhum e-mail foi enviado.");
+    recarregar(r.mensagem);
+  })));
+
   $$("[data-tirar]").forEach((b) => b.addEventListener("click", () => {
     if (!window.confirm(`${b.dataset.tirar} deixa de entrar agora, em todos os aparelhos. Continuar?`)) return;
     com(b, async () => {

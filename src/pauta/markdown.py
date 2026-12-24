@@ -1172,7 +1172,41 @@ def _acesso(papel: str, itens: list[dict[str, Any]]) -> str:
     return " Para ver todos os casos, menos os sigilosos: `acesso` todos."
 
 
-def equipe_montada(d: dict[str, Any], link: str = "") -> str:
+def pede_a_tela(c: dict[str, Any] | None) -> bool:
+    return bool(c) and (c["sem_servidor"] or any(x.get("porque") for x in c["itens"]))
+
+
+def _convites(c: dict[str, Any], link: str) -> list[str]:
+    if c["sem_servidor"]:
+        return [
+            "Este servidor está sem e-mail configurado: o convite sai pela tela Equipe, um link "
+            f"para cada pessoa: {link}"
+        ]
+    if not c["itens"]:
+        return ["Ninguém a convidar: todos já receberam ou já entraram."]
+    linhas = ["## Convites por e-mail"]
+    linhas += [
+        f"- {x['nome']}{' · ' + x['email'] if x['email'] else ''} · {x['situacao']}"
+        + (f": {x['porque']}" if x.get("porque") else "")
+        for x in c["itens"]
+    ]
+    if link:
+        linhas.append(f"Quem não recebeu por aqui, o sócio convida pela tela Equipe: {link}")
+    if c["confirmado"]:
+        linhas.append("O convite vale 7 dias. Peça que olhem também o spam.")
+    else:
+        linhas.append(
+            "Nada foi enviado. Leia os endereços para a pessoa: quem receber entra no escritório. "
+            "Com o ok, repita com confirmar=true."
+        )
+    return linhas
+
+
+def equipe_montada(
+    d: dict[str, Any] | None, link: str = "", c: dict[str, Any] | None = None
+) -> str:
+    if d is None:
+        return "\n".join(_convites(c, link))
     linhas = ["# A equipe ficou assim" if d["confirmado"] else "# Como a equipe ficaria", ""]
     for x in d["itens"]:
         antes = ", ".join(
@@ -1204,10 +1238,14 @@ def equipe_montada(d: dict[str, Any], link: str = "") -> str:
     if d["alertas"]:
         linhas += ["", "Atenção:", *(f"- {a}" for a in d["alertas"])]
     linhas.append("")
+    if c:
+        linhas += _convites(c, link)
+        if d["confirmado"] or not c["sem_servidor"]:
+            return "\n".join(linhas)
     if d["confirmado"]:
         linhas.append(
-            f"Entregue à pessoa este link (só dela, vale 8 horas): {link}\nLá ela prepara e envia "
-            "o convite de cada um. O acesso não passa por esta conversa."
+            "Falta convidar. Com e-mail no cadastro, ofereça: `convidar` manda o link a cada um. "
+            f"Para mandar pelo WhatsApp, entregue à pessoa este link (só dela, 8 horas): {link}"
         )
     else:
         linhas.append("Nada foi gravado. Com o ok da pessoa, repita com confirmar=true.")

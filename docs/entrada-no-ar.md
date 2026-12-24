@@ -96,7 +96,7 @@ um serviço de monitoramento.
 
 ## Um dia antes: as pessoas
 
-Cada um recebe o convite pela tela Equipe, que prepara todos de uma vez, um link para cada pessoa. Uma mensagem para mandar no grupo:
+Diga à sua IA “convida a equipe”: ela mostra os endereços e, com o ok, o Pauta manda um link a cada pessoa. Sem e-mail configurado, ou para mandar pelo WhatsApp, a tela Equipe prepara todos de uma vez. Uma mensagem para mandar no grupo:
 
 > Amanhã começamos a usar o Pauta junto com o sistema atual. Nada sai do sistema atual por enquanto.
 > Você só precisa de uma pergunta, de manhã, para a sua IA: **"O que tem para mim?"**

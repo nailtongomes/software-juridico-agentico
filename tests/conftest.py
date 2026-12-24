@@ -1,5 +1,6 @@
 """Escritório de teste: um sócio, dois advogados, controladoria, secretaria, estagiário e agente."""
 
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,11 +48,18 @@ class Escritorio:
         return cliente, caso, processo
 
 
-@pytest.fixture
-def banco(tmp_path: Path) -> Path:
-    caminho = tmp_path / "pauta.db"
+@pytest.fixture(scope="session")
+def molde(tmp_path_factory) -> Path:
+    """Banco vazio já migrado: cada teste recebe uma cópia, sem repetir as migrações."""
+    caminho = tmp_path_factory.mktemp("molde") / "pauta.db"
     db.migrar(caminho)
+    assert not caminho.with_name("pauta.db-wal").exists()  # tudo está no arquivo principal
     return caminho
+
+
+@pytest.fixture
+def banco(tmp_path: Path, molde: Path) -> Path:
+    return Path(shutil.copy(molde, tmp_path / "pauta.db"))
 
 
 @pytest.fixture

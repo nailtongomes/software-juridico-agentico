@@ -12,7 +12,6 @@ class Config(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PAUTA_", env_file=".env", extra="ignore")
 
     banco: Path = Path("dados/pauta.db")
-    arquivos: Path | None = None  # de versões antigas: hoje os arquivos ficam no Drive (R-198)
     modelo_peca: Path | None = None  # .docx com o papel timbrado do escritório
     escritorio: str = "Escritório"
     # sem PAUTA_URL_PUBLICA, usa o endereço que o Render informa
@@ -39,10 +38,6 @@ class Config(BaseSettings):
     email_de: str = ""  # vazio: o usuário
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
-
-    @property
-    def pasta_arquivos(self) -> Path:
-        return self.arquivos or Path(self.banco).parent / "arquivos"
 
     @property
     def pasta_copias(self) -> Path:

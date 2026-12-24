@@ -241,7 +241,7 @@ def test_link_do_drive_vai_junto_do_pedido(esc):
 
 
 def test_tela(esc, tmp_path):
-    web = TestClient(criar_app(Config(banco=esc.banco, pasta_arquivos=tmp_path / "arq")))
+    web = TestClient(criar_app(Config(banco=esc.banco)))
     cliente, caso, _ = esc.caso_completo()
     outro = mais_um_caso(esc, cliente["id"])["id"]
     mudar(esc, esc.bruno, cliente["id"], telefone="84 99999-0001")

@@ -17,7 +17,7 @@ URL = "https://pauta.exemplo"
 
 @pytest.fixture
 def web(esc, tmp_path):
-    cfg = Config(banco=esc.banco, pasta_arquivos=tmp_path / "arq", url_publica=URL)
+    cfg = Config(banco=esc.banco, url_publica=URL)
     return TestClient(criar_app(cfg))
 
 
