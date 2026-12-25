@@ -7,13 +7,12 @@ dela, e ficam registradas com a via "link".
 
 import hashlib
 import json
-import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import db, diario
+from pauta import chaves, db, diario
 from pauta.acesso import Ator, exigir_decisao
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
@@ -134,15 +133,15 @@ def gerar(
         raise SemPermissao("Calendário é de pessoa.", regra="R-145")
     if modelo in ("caixa", "painel") and ator.papel == "agente":
         raise SemPermissao("O painel é de pessoa.", "O seu trabalho está em `onde_estamos`.")
-    token = secrets.token_urlsafe(24)
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
     with db.transacao(banco, sem_teto=True) as con:
+        token = chaves.nova(con)
         con.execute(
             "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
             "expira_em, max_usos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 _hash(token),
-                token[:8],
+                chaves.comeco(token),
                 modelo,
                 ator.pessoa_id,
                 ator.escopo,
@@ -158,7 +157,7 @@ def gerar(
         "url": url_publica.rstrip("/") + caminho,
         "caminho": caminho,
         "expira_em": expira.isoformat(timespec="seconds"),
-        "prefixo": token[:8],
+        "prefixo": chaves.comeco(token),
         **({"envio": COMO_ENVIAR} if modelo == "trabalho" else {}),
     }
 

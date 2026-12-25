@@ -62,17 +62,13 @@ O servidor também tenta, uma vez por dia. Se a rede dele for aceita, melhor: vi
 Antes: crie no painel do seu domínio um registro **A**, por exemplo `pauta.silva.adv.br`, com o IP do
 servidor. Se o provedor tiver firewall, abra as portas 80 e 443.
 
-Enquanto o repositório for privado, o servidor precisa de uma chave só de leitura. Crie a chave:
+Entre no servidor e baixe o Pauta:
 
 ```bash
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
+git clone https://github.com/nailtongomes/software-juridico-agentico.git /opt/pauta
 ```
 
-Cole a linha em GitHub › repositório › Settings › Deploy keys, sem marcar "Allow write access". Depois:
-
-```bash
-git clone git@github.com:nailtongomes/software-juridico-agentico.git /opt/pauta
-```
+E instale:
 
 ```bash
 sudo bash /opt/pauta/instalar/servidor.sh
@@ -187,24 +183,7 @@ Fontes: [Sliplane, preços](https://sliplane.io/pricing) e
 
 ## Mais um escritório
 
-Um passo cria a pasta do escritório, o banco já atualizado, as configurações e o convite do primeiro sócio:
+No mesmo endereço, com um banco para cada: [varios-escritorios.md](varios-escritorios.md). É uma linha no `.env`, e depois cada escritório nasce pela sua tela ou
+com um comando.
 
-```bash
-pauta novo silva --escritorio "Silva Advogados" --socio "Ana Silva" --endereco https://pauta.silva.adv.br
-```
-
-Para começar com os dados de outro Pauta, troque o nome e o sócio por `--de pacote.zip` (veja [piloto.md](piloto.md), “Levar tudo
-embora”). O comando mostra onde ficou e como ligar:
-
-```bash
-pauta --pasta dados/escritorios/silva servir --tudo --porta 8001
-```
-
-Vai hospedar outra pessoa no seu servidor? Acrescente `--plano teste` ao `pauta novo` e veja [limites.md](limites.md).
-
-`--pasta` vale para qualquer comando: `copiar`, `conferir`, `convite`. Cada escritório tem o seu banco e o seu processo, e precisa do
-próprio endereço com HTTPS. O Caddy que vem no `compose.yaml` atende um só. Vários escritórios num processo só é a
-[issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28).
-
-Num provedor de contêiner (Render, Sliplane), o caminho mais simples é outro serviço igual ao primeiro, com `PAUTA_ESCRITORIO` e
-`PAUTA_PRIMEIRO_SOCIO` do novo: o convite sai no registro.
+Prefere separar de todo? Suba outro serviço igual ao primeiro, com `PAUTA_ESCRITORIO` e `PAUTA_PRIMEIRO_SOCIO` do novo: o convite sai no registro.

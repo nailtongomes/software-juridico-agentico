@@ -1,5 +1,6 @@
 """Aplicativo: API em /v1, MCP em /mcp, guia da IA em /llms.txt."""
 
+import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -7,8 +8,9 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
+from starlette.types import ASGIApp
 
-from pauta import __version__, db, limites, markdown, mestre, porta_mestre, vitrine, wiki
+from pauta import __version__, db, limites, markdown, mestre, porta_mestre, predio, vitrine, wiki
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
@@ -42,14 +44,15 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
 """
 
 
-def criar_app(cfg: Config | None = None) -> FastAPI:
+def criar_app(
+    cfg: Config | None = None, guarita: bool = True, com_mestre: bool | None = None
+) -> FastAPI:
+    """Um escritório, um banco. Atrás da portaria, a guarita e o mestre ficam na entrada."""
     cfg = cfg or config()
     if cfg.demo:
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
     db.migrar(banco)
-    if cfg.mestre:
-        mestre.migrar(cfg.mestre)
     freio = limites.Freio()
     mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
 
@@ -60,8 +63,9 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         lifespan=mcp_app.lifespan,
     )
     app.state.banco, app.state.freio = banco, freio
-    if cfg.mestre:
-        _ligar_mestre(app, cfg.mestre)
+    app.state.entrada = banco  # onde nasce o pedido de conexão da IA
+    if cfg.mestre and (com_mestre or not cfg.escritorios):
+        _ligar_mestre(app, cfg)
 
     @app.exception_handler(ErroPauta)
     async def _erro(_: Request, erro: ErroPauta) -> JSONResponse:
@@ -100,16 +104,23 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
     if cfg.demo:
         app.include_router(vitrine.rotas(cfg))
         app.add_middleware(Guarita, corpo=vitrine.CORPO, arquivo=vitrine.SEM_ARQUIVO)
-    else:
+    elif guarita:
         app.add_middleware(Guarita)
     montar_estatico(app)
     app.mount("/", mcp_app)
     return app
 
 
-def _ligar_mestre(app: FastAPI, caminho: Path) -> None:
-    """A porta de quem faz o Pauta (R-288). O MCP dele tem o próprio ciclo de vida."""
-    dele = porta_mestre.criar_mcp(caminho).http_app(path="/mcp", stateless_http=True)
+def _ligar_mestre(app: FastAPI, cfg: Config) -> None:
+    """A porta de quem hospeda (R-288). O MCP dela tem o próprio ciclo de vida. Com o banco dela
+    quebrado, a porta não abre e os escritórios seguem."""
+    caminho = cfg.mestre
+    try:
+        mestre.migrar(caminho)
+    except (sqlite3.Error, OSError) as erro:
+        print(f"banco mestre: não abriu, e os escritórios seguem: {erro}", flush=True)
+        return
+    dele = porta_mestre.criar_mcp(cfg).http_app(path="/mcp", stateless_http=True)
     do_escritorio = app.router.lifespan_context
 
     @asynccontextmanager
@@ -118,9 +129,12 @@ def _ligar_mestre(app: FastAPI, caminho: Path) -> None:
             yield estado
 
     app.router.lifespan_context = os_dois
-    app.include_router(porta_mestre.rotas_do_mestre(caminho))
+    app.include_router(porta_mestre.rotas_do_mestre(cfg))
     app.mount("/mestre/{chave}", porta_mestre.ComChave(dele, caminho))
 
 
-def app() -> FastAPI:  # para `uvicorn pauta.main:app --factory`
-    return criar_app()
+def app() -> ASGIApp:  # para `uvicorn pauta.main:app --factory`
+    cfg = config()
+    if cfg.escritorios and not cfg.demo:
+        return predio.criar(cfg)
+    return criar_app(cfg)

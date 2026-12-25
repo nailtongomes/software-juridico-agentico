@@ -1,0 +1,194 @@
+"""A portaria de um endereço com vários escritórios (R-289 a R-291).
+
+Cada escritório é um aplicativo inteiro, com o próprio banco, ligado no primeiro uso. A portaria só
+lê o código que vem na frente da chave e entrega o pedido ao aplicativo certo; quem confere a chave
+é o banco de lá. O que não traz código vai para a entrada: um Pauta sem ninguém dentro, onde ficam
+a página inicial, os guias, o começo do login da IA e a porta de quem hospeda.
+"""
+
+import asyncio
+import contextvars
+import json
+import sqlite3
+import time
+from collections import defaultdict
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any, NamedTuple
+from urllib.parse import parse_qs
+
+from fastapi import FastAPI, Request
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from pauta import chaves, escritorios, views
+from pauta.config import Config
+from pauta.erros import ErroPauta
+from pauta.guarita import Guarita, dizer
+from pauta.web import ENTRADA as COOKIE
+
+# /v/{token}…: todo link do Pauta traz a chave no segundo pedaço
+DE_LINK = {x.split("/")[1] for x in views.MODELOS.values()} | {"avisos"}
+# aqui a chave vem no corpo: o login da IA e o código digitado
+NO_CORPO = {"token": ("code", "refresh_token"), "revoke": ("token",), "conectar": (), "entrar": ()}
+CORPO = 64_000
+DE_NOVO = 30  # segundos até tentar abrir outra vez o que falhou
+FORA = "Este escritório está fora do ar por um defeito. Avise quem cuida do servidor."
+
+
+class Aberto(NamedTuple):
+    app: ASGIApp
+    parar: asyncio.Event
+    tarefa: asyncio.Task
+
+
+class ForaDoAr(Exception):
+    pass
+
+
+class Portaria:
+    def __init__(self, cfg: Config, entrada: FastAPI) -> None:
+        self.cfg, self.entrada = cfg, entrada
+        self.abertos: dict[str, Aberto] = {}
+        self.falhou: dict[str, float] = {}
+        self.travas: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.entrada(scope, receive, send)
+            return
+        request = Request(scope, receive)
+        codigo, receive = await self._de_quem(request)
+        try:
+            app = await self.abrir(codigo) if codigo else None
+        except ForaDoAr:
+            await dizer(request, 503, FORA)(scope, receive, send)
+            return
+        # código que não existe recebe a mesma resposta de chave que não vale
+        await (app or self.entrada)(scope, receive, send)
+
+    # ---- de quem é
+
+    async def _de_quem(self, request: Request) -> tuple[str, Receive]:
+        partes = [*request.url.path.split("/"), ""]
+        if len(partes) > 2 and partes[1] in DE_LINK:
+            return chaves.escritorio(partes[2]), request.receive
+        if request.method == "POST" and partes[1] in NO_CORPO:
+            corpo, receive = await _espiar(request.receive)
+            return _do_corpo(partes[1], corpo), receive
+        if request.url.path == "/":
+            return chaves.escritorio(request.cookies.get(COOKIE, "")), request.receive
+        tipo, _, token = request.headers.get("authorization", "").partition(" ")
+        return chaves.escritorio(token.strip()) if tipo.lower() == "bearer" else "", request.receive
+
+    # ---- ligar e desligar
+
+    async def abrir(self, codigo: str) -> ASGIApp | None:
+        if not escritorios.existe(self.cfg, codigo):
+            if x := self.abertos.pop(codigo, None):  # tiraram a pasta com o servidor no ar
+                x.parar.set()
+            return None
+        if x := self.abertos.get(codigo):
+            return x.app
+        async with self.travas[codigo]:
+            if x := self.abertos.get(codigo):
+                return x.app
+            if time.monotonic() - self.falhou.get(codigo, -DE_NOVO) < DE_NOVO:
+                raise ForaDoAr
+            try:
+                self.abertos[codigo] = await self._ligar(codigo)
+            except (sqlite3.Error, OSError, ErroPauta) as erro:
+                self.falhou[codigo] = time.monotonic()
+                print(f"{codigo}: não abriu: {erro}", flush=True)
+                raise ForaDoAr from None
+            return self.abertos[codigo].app
+
+    async def _ligar(self, codigo: str) -> Aberto:
+        from pauta.main import criar_app
+
+        def montar() -> FastAPI:
+            app = criar_app(escritorios.config_de(self.cfg, codigo), guarita=False)
+            app.state.entrada = self.entrada.state.banco
+            return app
+
+        app = await asyncio.to_thread(montar)
+        pronto, parar = asyncio.Event(), asyncio.Event()
+
+        async def viver() -> None:  # o MCP exige abrir e fechar na mesma tarefa
+            async with app.router.lifespan_context(app):
+                pronto.set()
+                await parar.wait()
+
+        tarefa = asyncio.create_task(viver(), context=contextvars.Context())
+        espera = asyncio.create_task(pronto.wait())
+        await asyncio.wait({tarefa, espera}, return_when=asyncio.FIRST_COMPLETED)
+        espera.cancel()
+        if tarefa.done():
+            tarefa.result()
+        return Aberto(app, parar, tarefa)
+
+    async def fechar(self) -> None:
+        todos, self.abertos = list(self.abertos.values()), {}
+        for x in todos:
+            x.parar.set()
+        await asyncio.gather(*(x.tarefa for x in todos), return_exceptions=True)
+
+
+async def _espiar(receive: Receive) -> tuple[bytes, Receive]:
+    """Lê o corpo pequeno do login e o devolve inteiro a quem vai atender."""
+    vieram: list[Message] = []
+    corpo = b""
+    while len(corpo) <= CORPO:
+        m = await receive()
+        vieram.append(m)
+        corpo += m.get("body", b"")
+        if m["type"] != "http.request" or not m.get("more_body"):
+            break
+
+    async def de_novo() -> Message:
+        return vieram.pop(0) if vieram else await receive()
+
+    return corpo[: CORPO + 1], de_novo
+
+
+def _do_corpo(onde: str, corpo: bytes) -> str:
+    if len(corpo) > CORPO:
+        return ""
+    texto = corpo.decode("utf-8", "replace")
+    if onde == "conectar":
+        try:
+            codigo = json.loads(texto)["codigo"]
+        except (ValueError, KeyError, TypeError):
+            return ""
+        return chaves.escritorio_do_codigo(codigo) if isinstance(codigo, str) else ""
+    campos = parse_qs(texto)
+    if onde == "entrar":
+        return chaves.escritorio_do_codigo(campos.get("codigo", [""])[0])
+    return next((c for n in NO_CORPO[onde] if (c := chaves.escritorio(campos.get(n, [""])[0]))), "")
+
+
+def criar(cfg: Config) -> ASGIApp:
+    from pauta.main import criar_app
+
+    for codigo, erro in escritorios.preparar(cfg).items():
+        print(f"{codigo}: não abriu, e os outros seguem: {erro}", flush=True)
+    da_entrada = cfg.model_copy(
+        update={
+            "banco": escritorios.preparar_entrada(cfg),
+            "escritorio": "Escritórios de advocacia",
+            "primeiro_socio": "",
+        }
+    )
+    entrada = criar_app(da_entrada, guarita=False, com_mestre=True)
+    portaria = Portaria(cfg, entrada)
+    dela = entrada.router.lifespan_context
+
+    @asynccontextmanager
+    async def com_os_escritorios(quem: FastAPI) -> AsyncIterator[Any]:
+        async with dela(quem) as estado:
+            try:
+                yield estado
+            finally:
+                await portaria.fechar()
+
+    entrada.router.lifespan_context = com_os_escritorios
+    return Guarita(portaria)

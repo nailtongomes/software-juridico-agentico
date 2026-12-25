@@ -6,21 +6,19 @@ pedir. O token vai direto do Pauta para o aplicativo, sem passar por conversa ne
 
 import hashlib
 import json
-import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from pauta import caderno, db, ias, pessoas, views
+from pauta import caderno, chaves, db, ias, pessoas, views
 from pauta.acesso import NIVEIS, Ator, exigir_decisao
 from pauta.erros import Invalido, SemPermissao
 from pauta.relogio import agora
 
 VALIDADE_CONVITE = timedelta(days=7)
 VALIDADE_CODIGO = timedelta(minutes=30)
-LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I: a pessoa vai digitar
 
 
 def sha(texto: str) -> str:
@@ -59,8 +57,8 @@ def convidar(
         exigir_socio(ator)
     if escopo not in NIVEIS:
         raise Invalido(f"O acesso é um destes: {', '.join(NIVEIS)}.")
-    token = secrets.token_urlsafe(24)
     with db.transacao(banco) as con:
+        token = chaves.nova(con)
         quem = pessoas.resolver(con, pessoa)
         p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (quem,)).fetchone()
         dela = ias.ficha(con, quem) if p["papel"] == "agente" else None
@@ -105,7 +103,7 @@ def guardar(
         "expira_em, revogado_em) VALUES (?, ?, 'convite', ?, ?, ?, ?, ?, ?)",
         (
             sha(token),
-            token[:8],
+            chaves.comeco(token),
             pessoa_id,
             escopo,
             json.dumps(dados, ensure_ascii=False),
@@ -174,24 +172,29 @@ def novo_codigo(banco: Path, convite: str, nivel: str = "") -> str:
     """Código que a pessoa digita ao conectar a IA. Pedir outro invalida o anterior."""
     ator, _ = views.abrir(banco, convite, "convite")
     nivel = _nivel(ator, nivel)
-    codigo = "".join(secrets.choice(LETRAS) for _ in range(10))
     with db.transacao(banco) as con:
+        codigo = chaves.novo_codigo(con)
         con.execute("DELETE FROM codigo_acesso WHERE pessoa_id = ?", (ator.pessoa_id,))
         con.execute(
             "INSERT INTO codigo_acesso (hash, pessoa_id, escopo, convite, expira_em) "
             "VALUES (?, ?, ?, ?, ?)",
-            (sha(codigo), ator.pessoa_id, nivel, sha(convite), daqui_a(VALIDADE_CODIGO)),
+            (
+                sha(chaves.limpar(codigo)),
+                ator.pessoa_id,
+                nivel,
+                sha(convite),
+                daqui_a(VALIDADE_CODIGO),
+            ),
         )
-    return f"{codigo[:5]}-{codigo[5:]}"
+    return codigo
 
 
 def usar_codigo(con: sqlite3.Connection, codigo: str) -> tuple[str, str]:
     """(pessoa, escopo). Vale uma vez, e o convite se encerra junto."""
-    limpo = "".join(c for c in codigo.upper() if c in LETRAS)
     x = con.execute(
         "SELECT c.*, l.revogado_em, p.ativo FROM codigo_acesso c JOIN link l ON l.hash = c.convite "
         "JOIN pessoa p ON p.id = c.pessoa_id WHERE c.hash = ?",
-        (sha(limpo),),
+        (sha(chaves.limpar(codigo)),),
     ).fetchone()
     if not x or x["revogado_em"] or not x["ativo"] or venceu(x["expira_em"]):
         raise Invalido(

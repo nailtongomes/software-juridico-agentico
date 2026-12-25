@@ -15,22 +15,23 @@ Para o uso de um escritório, por engano ou por excesso, não derrubar o servido
 
 200 MB guardam cerca de 17 mil publicações. Um escritório que recebe 50 por dia leva mais de um ano para encher.
 
-O plano fica no banco do escritório. Nenhuma tela, ferramenta ou IA consegue mudá-lo: só quem tem acesso ao servidor.
+O plano fica no banco do escritório. Nenhuma tela, ferramenta ou IA do escritório consegue mudá-lo: só quem hospeda, pela tela dele, pela IA dele
+([varios-escritorios.md](varios-escritorios.md)) ou no servidor:
 
 ```bash
-pauta novo silva --escritorio "Silva Advogados" --socio "Ana Silva" --plano teste
+pauta novo --escritorio "Silva Advogados" --socio "Ana Silva" --plano teste
 ```
 
 ```bash
-pauta --pasta dados/escritorios/silva plano assinatura
+pauta --em k7pm plano assinatura
 ```
 
 ```bash
-pauta --pasta dados/escritorios/silva plano teste --banco-mb 400
+pauta --em k7pm plano teste --banco-mb 400
 ```
 
 ```bash
-pauta plano --todos dados/escritorios
+pauta escritorios
 ```
 
 A mudança vale na hora, sem reiniciar. O último comando lista todos os hospedados, com espaço, pessoas, chamadas e o último uso.
@@ -63,8 +64,8 @@ Nada é cortado pela metade nem apagado para abrir espaço. O que não cabe é r
 
 ## Cobrar
 
-Uma conta para começar, com os seus próprios valores: divida o custo mensal do servidor pelos escritórios que cabem nele. Hoje cada
-um parado ocupa uns 130 MB de memória, então um servidor de 4 GB leva com folga uns 15; com a issue 28, muito mais. O custo de máquina
+Uma conta para começar, com os seus próprios valores: divida o custo mensal do servidor pelos escritórios que cabem nele. Cem
+escritórios em uso ocupam uns 500 MB de memória num processo só ([medição](varios-escritorios.md#quantos-cabem)). O custo de máquina
 tende a ser pequeno perto do seu tempo de suporte: é ele que deve formar o preço.
 
-Para medir antes de cobrar, olhe `pauta plano --todos` por um mês. Quem usa toda semana e passa de metade do espaço é quem pagaria.
+Para medir antes de cobrar, olhe `pauta escritorios` por um mês. Quem usa toda semana e passa de metade do espaço é quem pagaria.

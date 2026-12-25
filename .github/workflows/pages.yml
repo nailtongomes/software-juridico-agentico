@@ -1,11 +1,12 @@
 name: telas
 
 # Gera as capturas de tela (iPhone emulado) e publica o site de acompanhamento.
-# Em qualquer branch: as fotos ficam como artefato da execução ("telas").
-# Na main: além disso, publica no GitHub Pages (ative em Settings → Pages → GitHub Actions).
+# A cada merge na main: as fotos ficam como artefato da execução ("telas") e o site vai para o
+# GitHub Pages (ative em Settings → Pages → GitHub Actions). Noutra branch, só à mão: gera e não publica.
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

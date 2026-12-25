@@ -2,7 +2,7 @@
 
 Duas camadas. As travas de tamanho e de ritmo valem para todos, inclusive para quem hospeda o
 próprio Pauta: protegem de uma IA em laço. A cota de espaço, de pessoas e de chamadas por dia é do
-plano, guardado no banco do escritório, onde nenhuma ferramenta, tela ou IA alcança.
+plano, guardado no banco do escritório, onde nenhuma ferramenta, tela ou IA dele alcança.
 """
 
 import sqlite3
@@ -34,6 +34,9 @@ PLANOS = {
     "teste": Plano("teste", 200, 10, 60, 3_000),
     "assinatura": Plano("assinatura", 2_000, 20, 120, 20_000),
 }
+
+
+ROTULOS = {"teste": "Teste", "assinatura": "Assinatura", "proprio": "Sem limites"}
 
 
 def plano_em(con: sqlite3.Connection) -> Plano:
@@ -286,24 +289,15 @@ def situacao(banco: Path) -> dict[str, Any]:
         }
 
 
-def _de(tem: float, teto: int) -> str:
+def de(tem: float, teto: int) -> str:
     return f"{tem:.0f}/{teto}" if teto else f"{tem:.0f}"
 
 
-def como_texto(escritorios: dict[str, Path]) -> str:
-    linhas = [
-        f"{'Escritório':24} {'Plano':11} {'Espaço (MB)':>12} {'Pessoas':>8} "
-        f"{'Chamadas em 30 dias':>20}  Último uso"
-    ]
-    for nome, banco in escritorios.items():
-        try:
-            s = situacao(banco)
-        except sqlite3.Error as erro:  # um banco com defeito não esconde os outros
-            linhas.append(f"{nome[:24]:24} não abriu: {erro}")
-            continue
-        p = s["plano"]
-        linhas.append(
-            f"{nome[:24]:24} {p.nome:11} {_de(s['usado'] / MB, p.banco_mb):>12} "
-            f"{_de(s['pessoas'], p.pessoas):>8} {s['chamadas']:>20}  {(s['ultimo'] or '—')[:10]}"
-        )
-    return "\n".join(linhas)
+def como_texto(nome: str, banco: Path) -> str:
+    s = situacao(banco)
+    p = s["plano"]
+    return (
+        f"{nome}: plano {p.nome}, {de(s['usado'] / MB, p.banco_mb)} MB, "
+        f"{de(s['pessoas'], p.pessoas)} pessoas, {s['chamadas']} chamadas em 30 dias, "
+        f"último uso {(s['ultimo'] or '—')[:10]}."
+    )

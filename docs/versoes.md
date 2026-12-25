@@ -3,6 +3,17 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-vps-com-ubuntu-ou-debian).
 
+## 1.2.0: vários escritórios num endereço
+
+Para quem hospeda. Em servidor de um escritório só, nada muda.
+
+- `PAUTA_ESCRITORIOS` liga: um endereço, um processo e um banco para cada escritório. [Como ligar e cuidar](varios-escritorios.md).
+- Escritório novo pela tela de quem hospeda, já com o recado e o convite do sócio, sem reiniciar.
+- Lista com plano, uso e falhas de cada um, na tela, na IA de quem hospeda e em `pauta escritorios`. Casos e clientes não aparecem.
+- O banco de um pode quebrar sem levar os outros. Cada um tem as próprias cópias e volta sozinho.
+- `pauta --em CÓDIGO` substitui `--pasta`; `pauta escritorios` substitui `plano --todos`; `pauta novo` não pede mais o nome curto nem o endereço.
+- **Conserto:** quando um aplicativo de IA pedia para se desligar com a chave de acesso, o Pauta respondia que sim e a chave continuava valendo.
+
 ## 1.1.0: na dúvida, pergunta
 
 Junta o conserto da 1.0.1, que não foi publicada à parte. **Atualize antes de usar com publicação de verdade.**
@@ -48,7 +59,7 @@ Junta o conserto da 1.0.1, que não foi publicada à parte. **Atualize antes de 
 **O que ninguém viu funcionar fora daqui.** Leia antes de confiar: [roadmap](roadmap.md#o-que-nunca-foi-verificado-de-verdade). O principal: nenhuma IA
 comercial fez ainda o dia a dia de um escritório de verdade. Antes de adotar uma, dê a ela o [roteiro de testes](roteiro-de-testes.md).
 
-**O que não faz:** guardar arquivos, protocolar sozinho, vários escritórios num processo só, cobrança.
+**O que não faz:** guardar arquivos, protocolar sozinho, vários escritórios num processo só (chegou na 1.2.0), cobrança.
 
 ## Como sai uma versão
 

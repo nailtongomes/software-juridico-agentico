@@ -941,7 +941,7 @@ recebe um alerta, por sete dias, de quem baixou.
 **R-236 · O pacote abre em outro Pauta, num lugar vazio.** Nunca por cima de um banco que existe (R-147). É conferido e atualizado
 para a versão do programa; pacote de versão mais nova é recusado. Lá, um sócio recebe um convite e convida os outros.
 
-**R-237 · Escritório novo em um passo.** `pauta novo` cria a pasta do escritório com o banco pronto, as configurações e o convite do
+**R-237 · Escritório novo em um passo.** `pauta novo`, ou a tela de quem hospeda, cria o banco pronto e o convite do
 sócio, do zero ou a partir de um pacote. Cada escritório tem o seu banco. Se algo falhar, não sobra escritório pela metade.
 
 ## Ferramentas da IA e como medir
@@ -1185,3 +1185,19 @@ escritório e a versão. Nunca caso, cliente ou publicação. Se esse banco para
 **R-288 · Todo pedido tem resposta.** Quem faz o Pauta diz "vou fazer", "não vou, porque…" ou "pronto na versão tal", e a resposta aparece na caixa de quem
 pediu. Pedidos iguais se juntam: contam por escritório e recebem a mesma resposta. A que não conseguiu chegar fica à vista e é tentada de novo.
 - A tela e a conexão da IA dele têm endereço secreto próprio, que vence com 90 dias parado e se corta com `pauta mestre --cortar`.
+
+## Vários escritórios num endereço
+
+**R-289 · O código diz qual banco abrir, e mais nada.** Todo link, convite e chave de IA leva na frente o código do escritório, sorteado e sem relação com o
+nome. Quem confere a chave é o banco daquele escritório. Código trocado ou inexistente recebe a mesma resposta de chave que não vale.
+- Num servidor de um escritório só, não há código.
+- O pacote de dados não leva o código: em outro endereço, o escritório recebe outro.
+
+**R-290 · Nada passa de um escritório para outro.** Cada um tem o seu banco, as suas cópias, o seu ritmo de uso e as suas conexões. O que é comum a todos é só a
+porta de entrada, que não guarda pessoa, chave nem caso.
+
+**R-291 · A falha de um é só dele.** Banco que não abre deixa aquele escritório fora do ar, com aviso claro, e os outros seguem. As rotinas passam em um por vez e
+não param no que falhou. Sem o banco mestre, todos os escritórios continuam.
+
+**R-292 · Quem hospeda acompanha, e não entra.** A tela e a IA dele mostram nome, plano, uso e falhas; nunca caso, cliente ou publicação. Dali só sai convite enquanto
+ninguém do escritório entrou: depois, quem convida é um sócio.

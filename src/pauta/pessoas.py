@@ -7,14 +7,13 @@ identificar e revogar.
 import hashlib
 import json
 import re
-import secrets
 import sqlite3
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from pauta import db, limites
+from pauta import chaves, db, limites
 from pauta.acesso import NIVEIS, PAPEIS, PODEM_VER_TUDO, VIAS, Ator
 from pauta.erros import Invalido, NaoAutenticado, NaoEncontrado
 from pauta.ids import novo_id
@@ -67,11 +66,11 @@ def criar_token(banco: Path, pessoa_id: str, escopo: str = "total", nome: str = 
 
 
 def criar_token_em(con: sqlite3.Connection, pessoa_id: str, escopo: str, nome: str) -> str:
-    token = "pauta_" + secrets.token_urlsafe(32)
+    token = chaves.nova(con, "pauta_", 32)
     con.execute(
         "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (_hash(token), token[:12], pessoa_id, nome, escopo, agora()),
+        (_hash(token), chaves.comeco(token), pessoa_id, nome, escopo, agora()),
     )
     return token
 

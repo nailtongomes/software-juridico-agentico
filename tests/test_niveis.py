@@ -295,7 +295,13 @@ def test_quem_ja_estava_ligado_continua(tmp_path, monkeypatch):
         con.execute(
             "INSERT INTO pessoa (id, nome, papel, criada_em) VALUES ('pes_1', 'Ana', 'socio', 'x')"
         )
-    antigos = {e: pessoas.criar_token(banco, "pes_1", e, "Claude") for e in ("total", "leitura")}
+        antigos = {e: f"pauta_antigo_{e}" for e in ("total", "leitura")}
+        for e, token in antigos.items():
+            con.execute(
+                "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em) "
+                "VALUES (?, 'x', 'pes_1', 'Claude', ?, 'x')",
+                (pessoas._hash(token), e),
+            )
     monkeypatch.undo()
     db.migrar(banco)
     for escopo, token in antigos.items():

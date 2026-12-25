@@ -1,8 +1,9 @@
 # Instala o Pauta do zero, como faria um escritório: servidor (Docker + HTTPS), Linux e Windows.
 name: instalacao
 
+# Só no PR que mexe nisto, ou à mão
 on:
-  push:
+  pull_request:
     paths:
       - "instalar/**"
       - "tests/instalacao/**"
@@ -14,6 +15,10 @@ on:
       - "uv.lock"
       - ".github/workflows/instalacao.yml"
   workflow_dispatch:
+
+concurrency:
+  group: instalacao-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

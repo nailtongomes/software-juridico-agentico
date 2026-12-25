@@ -1,4 +1,4 @@
-"""Levar os dados embora, abrir o pacote em outro lugar e criar um escritório (R-61, R-234 a R-237).
+"""Levar os dados embora e abrir o pacote em outro lugar (R-61, R-234 a R-236).
 
 O pacote é um .zip com o banco pronto para outro Pauta, planilhas que o Excel abre e tudo em JSON.
 Sai de uma cópia única do banco: ninguém muda nada no meio. As chaves de acesso ficam: quem guarda o
@@ -9,10 +9,7 @@ import contextlib
 import csv
 import io
 import json
-import os
-import re
 import secrets
-import shlex
 import shutil
 import sqlite3
 import tempfile
@@ -24,9 +21,8 @@ from datetime import timedelta
 from itertools import chain
 from pathlib import Path
 from typing import Any, BinaryIO
-from urllib.parse import urlsplit
 
-from pauta import convites, copia, db, limites, pessoas
+from pauta import convites, copia, db
 from pauta.acesso import Ator
 from pauta.catalogo import OUTROS
 from pauta.erros import Conflito, Invalido
@@ -41,7 +37,7 @@ AVISAR_DIAS = 7
 # Chave de acesso não viaja. A ordem respeita as ligações entre as tabelas.
 CHAVES = ("codigo_acesso", "autorizacao", "renovacao", "app_ia", "token", "link")
 # A situação do servidor antigo: levada junto, diria que no novo já há cópia de segurança.
-DO_SERVIDOR = ("copia", "rotina", "aviso_fora", "uso_mcp", "plano")
+DO_SERVIDOR = ("copia", "rotina", "aviso_fora", "uso_mcp", "plano", "casa")
 # o que já sai de outro jeito, ou só serve ao programa
 FORA_DO_JSON = (*CHAVES, "nota", "pessoa", "extensao", "canal")
 _um_por_vez = threading.Lock()
@@ -290,9 +286,10 @@ O QUE NÃO VEM
 - As configurações do servidor, como a senha do e-mail que manda os avisos.
 {particulares}
 PARA ABRIR EM OUTRO PAUTA
-Quem cuida do servidor novo roda, trocando os nomes:
+Quem cuida do servidor novo roda um destes:
 
-  pauta novo nome-curto --de este-arquivo.zip --endereco https://endereco-do-escritorio
+  pauta restaurar --de este-arquivo.zip    (servidor só deste escritório, ainda vazio)
+  pauta novo --de este-arquivo.zip         (servidor com vários escritórios)
 
 Depois de conferir que está tudo lá, desligue o antigo: com os dois ligados, os avisos saem em dobro
 e os dados se separam.
@@ -375,102 +372,3 @@ def abrir(banco: Path, pacote: Path) -> dict[str, Any]:
         copia.apagar_solto(solto)
     db.migrar(banco)
     return ficha
-
-
-# ---------------------------------------------------------------- escritório novo (R-237)
-
-_CURTO = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
-
-
-def novo(
-    onde: Path,
-    curto: str,
-    *,
-    escritorio: str = "",
-    socio: str = "",
-    email: str | None = None,
-    oab: str | None = None,
-    endereco: str = "http://localhost:8000",
-    pacote: Path | None = None,
-    plano: str = "proprio",
-) -> dict[str, Any]:
-    """Uma pasta por escritório, com o banco pronto, as configurações e o convite de um sócio."""
-    if not _CURTO.fullmatch(curto) or len(curto) > 40:
-        raise Invalido(
-            f"'{curto}' não serve como nome curto.",
-            "Use letras minúsculas sem acento, números e hífen: silva-advogados.",
-        )
-    endereco = _endereco(endereco)
-    if not pacote and not (escritorio.strip() and socio.strip()):
-        raise Invalido("Faltam o nome do escritório e o do primeiro sócio.")
-    if plano not in limites.PLANOS:
-        raise Invalido(f"Não há plano '{plano}'.", f"Planos: {', '.join(limites.PLANOS)}.")
-    pasta = onde.resolve() / curto
-    if pasta.exists():
-        raise Conflito(f"Já existe um escritório em {pasta}.", "Escolha outro nome curto.")
-    onde.mkdir(parents=True, exist_ok=True)
-    # monta à parte e só então põe no lugar: não sobra escritório pela metade
-    with tempfile.TemporaryDirectory(prefix=".novo-", dir=onde) as solta:
-        obra = Path(solta) / curto
-        banco = obra / "dados" / BANCO
-        if pacote:
-            ficha = abrir(banco, pacote)
-            escritorio = escritorio.strip() or str(ficha.get("escritorio") or curto)
-            quem = _um_socio(banco, socio)
-        else:
-            db.migrar(banco)
-            quem = pessoas.criar_pessoa(banco, " ".join(socio.split()), "socio", email, oab)["id"]
-        limites.definir(banco, plano)  # o pacote veio de fora: não é ele que diz o plano
-        convite = convites.convidar(banco, None, quem, escritorio=escritorio, url_publica=endereco)
-        _configurar(obra / ".env", escritorio, endereco, pasta / "dados" / BANCO)
-        obra.rename(pasta)
-    return {
-        "pasta": pasta,
-        "escritorio": escritorio,
-        "socio": convite["nome"],
-        "convite": convite["url"],
-    }
-
-
-def _um_socio(banco: Path, nome: str) -> str:
-    with db.leitura(banco) as con:
-        if nome.strip():
-            return pessoas.resolver(con, nome)
-        socios = [p["id"] for p in pessoas.listar(con) if p["papel"] == "socio"]
-    if not socios:
-        raise Invalido("O pacote não tem sócio ativo.", "Diga quem convidar com --socio.")
-    return socios[0]
-
-
-def _endereco(url: str) -> str:
-    x = urlsplit(url.strip())
-    em_casa = x.hostname in ("localhost", "127.0.0.1")
-    if not x.hostname or not (x.scheme == "https" or (x.scheme == "http" and em_casa)):
-        raise Invalido(
-            f"'{url}' não serve como endereço.",
-            "Use https://, porque as IAs só conectam assim. No próprio computador, serve "
-            "http://localhost:8000.",
-        )
-    return url.strip().rstrip("/")
-
-
-def comando(pasta: Path) -> str:
-    """O começo de todo comando neste escritório; aparece nas dicas do programa."""
-    antes = os.environ.get("PAUTA_COMANDO") or "pauta"
-    return f"{antes} --pasta {shlex.quote(str(pasta))}"
-
-
-def _configurar(arquivo: Path, escritorio: str, endereco: str, banco: Path) -> None:
-    def aspas(texto: Any) -> str:
-        return "'" + " ".join(str(texto).split()).replace("'", "’").replace("\\", "/") + "'"
-
-    arquivo.write_text(
-        "# Criado por `pauta novo`. Mais opções: .env.example do programa\n"
-        f"PAUTA_ESCRITORIO={aspas(escritorio)}\n"
-        f"PAUTA_URL_PUBLICA={aspas(endereco)}\n"
-        f"PAUTA_BANCO={aspas(banco)}\n"
-        f"PAUTA_COPIAS={aspas(banco.parent.parent / 'copias')}\n"
-        f"PAUTA_COMANDO={aspas(comando(banco.parent.parent))}\n",
-        encoding="utf-8",
-    )
-    arquivo.chmod(0o600)

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from pauta import avisos, caderno, contagem, convites, db, pessoas, trabalho
+from pauta import avisos, caderno, chaves, contagem, convites, db, pessoas, trabalho
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoAutenticado, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -50,8 +50,8 @@ def ligar(banco: Path, ator: Ator, nome: str) -> dict[str, Any]:
     nome = " ".join((nome or "").split())[:60]
     if not nome:
         raise Invalido("Falta o nome do sistema.")
-    token = "porta_" + secrets.token_urlsafe(32)
     with db.transacao(banco) as con:
+        token = chaves.nova(con, "porta_", 32)
         if ligada(con):
             raise Conflito("Já há um executor ligado.", "Desligue-o antes de ligar outro.")
         con.execute(

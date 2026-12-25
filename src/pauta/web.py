@@ -1599,10 +1599,11 @@ def rotas_web(cfg: Config) -> APIRouter:
     async def entrar(request: Request, pedido: str) -> Response:
         codigo = str((await request.form(max_files=0, max_fields=5)).get("codigo") or "")
         try:
-            app, onde = oauth.quem_pede(banco(request), pedido)
+            entrada = request.app.state.entrada
+            app, onde = oauth.quem_pede(entrada, pedido)
             try:
                 volta = oauth.aprovar(
-                    banco(request), pedido, codigo, oauth.emissor(cfg.url_publica)
+                    banco(request), pedido, codigo, oauth.emissor(cfg.url_publica), entrada
                 )
             except Invalido as erro:
                 html = renderizar_entrar(

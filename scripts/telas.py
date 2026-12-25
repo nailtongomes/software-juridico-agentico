@@ -34,15 +34,18 @@ from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
 from pauta import (  # noqa: E402
     agentes,
     caderno,
+    chaves,
     chegou,
     contexto,
     copia,
     correio,
     demonstracao,
     escritorio,
+    escritorios,
     markdown,
     mestre,
     meu_painel,
+    predio,
     protocolos,
     regras,
     trabalho,
@@ -78,12 +81,12 @@ def agente_demo(banco: Path, ana: Ator, caso: str, url: str = "https://exemplo")
 
 
 @contextlib.contextmanager
-def servidor(cfg: Config):
+def servidor(cfg: Config, app=None):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         porta = s.getsockname()[1]
     srv = uvicorn.Server(
-        uvicorn.Config(criar_app(cfg), host="127.0.0.1", port=porta, log_level="warning")
+        uvicorn.Config(app or criar_app(cfg), host="127.0.0.1", port=porta, log_level="warning")
     )
     t = threading.Thread(target=srv.run, daemon=True)
     t.start()
@@ -761,6 +764,27 @@ def main() -> int:
         p.get_by_role("button", name="Vou fazer", exact=True).wait_for()
         foto(p, "63-pedidos-dos-escritorios", "Quem hospeda vê os pedidos de todos e responde")
         ctx.close()
+
+        # vários escritórios num endereço: quem hospeda cria mais um e manda o convite
+        varios = Config(escritorios=tmp / "e", url_publica=cfg.url_publica)
+        sorteio = iter(("k7pm", "m3xq", "t9wd"))  # sempre os mesmos, para a foto não mudar
+        chaves.novo_escritorio = lambda: next(sorteio)
+        for nome, socio in (("Silva Advogados", "Rita Silva"), ("Souza e Souza", "Hugo Souza")):
+            escritorios.criar(varios, nome, socio)
+        with servidor(varios, predio.criar(varios)) as endereco:
+            ctx, p = nova_pagina()
+            p.goto(f"{endereco}/mestre/{mestre.nova_chave(varios.mestre)}/escritorios")
+            p.get_by_text("Criar escritório").click()
+            p.get_by_label("Nome do escritório").fill("Prado Advocacia")
+            p.get_by_label("Nome completo do primeiro sócio").fill("Íris Prado")
+            p.get_by_role("button", name="Criar", exact=True).click()
+            p.get_by_role("button", name="Copiar o recado").wait_for()
+            p.evaluate(
+                "() => { const c = document.querySelector('#convite');"
+                "c.value = c.value.replace(/t9wd\\..*/, 't9wd.Qm4…'); }"
+            )
+            foto(p, "64-escritorios", "Quem hospeda cria o escritório e manda o convite", True)
+            ctx.close()
 
         # fechar o dia: uma resposta por item, e o que travou pede ajuda
         for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):

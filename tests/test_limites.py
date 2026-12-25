@@ -65,14 +65,8 @@ def test_plano_muda_sem_reiniciar_e_o_ajuste_vale_no_lugar_do_padrao(esc):
 def test_o_plano_fica_no_servidor_quando_os_dados_vao_embora(esc, tmp_path):
     limites.definir(esc.banco, "teste")
     levar.pacote(esc.banco, tmp_path / "p.zip")
-    r = levar.novo(tmp_path / "e", "casa", pacote=tmp_path / "p.zip", socio="Ana Lima")
-    assert limites.plano(r["pasta"] / "dados" / "pauta.db").nome == "proprio"
-    r = levar.novo(
-        tmp_path / "e", "hospede", pacote=tmp_path / "p.zip", socio="Ana Lima", plano="teste"
-    )
-    assert limites.plano(r["pasta"] / "dados" / "pauta.db").nome == "teste"
-    with pytest.raises(Invalido):
-        levar.novo(tmp_path / "e", "x", escritorio="X", socio="Y", plano="ouro")
+    levar.abrir(tmp_path / "volta.db", tmp_path / "p.zip")
+    assert limites.plano(tmp_path / "volta.db").nome == "proprio"
 
 
 def test_comando_plano_mostra_e_muda(esc, tmp_path, capsys):
@@ -81,12 +75,6 @@ def test_comando_plano_mostra_e_muda(esc, tmp_path, capsys):
     assert limites.plano(esc.banco).por_dia == 50
     assert "/200" in capsys.readouterr().out
     assert cli.main([*banco, "--pessoas", "3"]) == 1  # ajuste sem dizer o plano
-    levar.novo(tmp_path / "e", "silva", escritorio="Silva", socio="Rui Silva", plano="teste")
-    (tmp_path / "e" / "torto" / "dados").mkdir(parents=True)
-    (tmp_path / "e" / "torto" / "dados" / "pauta.db").write_text("isto não é um banco")
-    assert cli.main([*banco, "--todos", str(tmp_path / "e")]) == 0
-    dito = capsys.readouterr().out
-    assert "silva" in dito and "torto" in dito and "não abriu" in dito
 
 
 # ---------------------------------------------------------------- espaço (R-245)

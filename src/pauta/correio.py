@@ -10,7 +10,6 @@ pessoa, para os sócios e em `pauta conferir`, e o envio é tentado de novo.
 
 import hashlib
 import re
-import secrets
 import smtplib
 import sqlite3
 import ssl
@@ -20,7 +19,18 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
-from pauta import avisos, caderno, conexao, contagem, convites, db, novidades, pessoas, views
+from pauta import (
+    avisos,
+    caderno,
+    chaves,
+    conexao,
+    contagem,
+    convites,
+    db,
+    novidades,
+    pessoas,
+    views,
+)
 from pauta.acesso import Ator, exigir_decisao
 from pauta.config import Config
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
@@ -152,7 +162,7 @@ def configurar(
                 "Procure também no spam. Dá para pedir outro em 5 minutos.",
                 regra="R-199",
             )
-        codigo = secrets.token_urlsafe(24)
+        codigo = chaves.nova(con)
         dela = convites.entrou_por(con, ator.pessoa_id, email.lower())
         con.execute(
             "INSERT INTO canal (pessoa_id, email, quando, resumo, codigo, pedido_em) "

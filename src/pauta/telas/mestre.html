@@ -4,6 +4,7 @@
 <header class="topo">
   <h1>Pedidos dos escritórios</h1>
   <div class="sub">Só você vê esta página</div>
+  {% if varios %}<nav class="abas"><a href="{{ base }}" class="ativo">Pedidos</a><a href="{{ base }}/escritorios">Escritórios</a></nav>{% endif %}
   <nav class="abas">
     <a href="{{ base }}" class="{{ 'ativo' if not d.andamento }}">A resolver</a>
     <a href="{{ base }}?andamento=pronto" class="{{ 'ativo' if d.andamento == 'pronto' }}">Prontos ({{ d.contas.pronto }})</a>

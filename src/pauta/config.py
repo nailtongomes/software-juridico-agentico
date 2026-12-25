@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -38,13 +38,21 @@ class Config(BaseSettings):
     email_de: str = ""  # vazio: o usuário
     # quem hospeda para outros recebe os pedidos aqui, num banco à parte; vazio: vão para o GitHub
     mestre: Path | None = None
+    # vários escritórios neste endereço: a pasta com o banco de cada um (docs/varios-escritorios.md)
+    escritorios: Path | None = None
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
 
-    @field_validator("mestre", mode="before")
+    @field_validator("mestre", "escritorios", "copias", "modelo_peca", mode="before")
     @classmethod
-    def _sem_mestre(cls, valor: object) -> object:
+    def _vazio(cls, valor: object) -> object:
         return valor or None  # vazio no .env é "não tenho", e não a pasta atual
+
+    @model_validator(mode="after")
+    def _quem_hospeda_tem_mestre(self) -> "Config":
+        if self.escritorios and not self.mestre:
+            self.mestre = self.escritorios / "mestre.db"
+        return self
 
     @property
     def pasta_copias(self) -> Path:
