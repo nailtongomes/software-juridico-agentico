@@ -2,6 +2,7 @@
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
@@ -13,10 +14,13 @@ from pauta import (
     contagem,
     db,
     fechamento,
+    markdown,
     triagem,
     views,
 )
-from pauta.erros import Conflito, EstadoProtegido, Invalido
+from pauta.config import Config
+from pauta.erros import Conflito, EstadoProtegido, Invalido, JaExiste
+from pauta.main import criar_app
 
 N = "0801234-56.2025.8.20.0001"
 LIMINAR = (
@@ -221,3 +225,107 @@ async def test_pela_ia_e_pela_tela(esc):
         r = httpx.post(f"{t}/triar", json={"id": b["id"], "destino": "juntar"})
         assert r.status_code == 200 and "Juntas" in r.json()["mensagem"]
     assert triagem.PADRAO.dados["versao"] == 1
+
+
+# ---------------------------------------------------------------- duas iguais, um aviso (issue 54)
+
+
+def djen(dia):
+    return {"disponibilizada_em": dia, "data": None, "fonte": "DJEN"}
+
+
+def push(dia):
+    return {"data": dia, "fonte": "push PJe"}
+
+
+@pytest.mark.parametrize(
+    "ordem",
+    [
+        [push("2026-03-10"), djen("2026-03-09"), djen("2026-03-10")],  # some com a do dia 9 (1.0.0)
+        [push("2026-03-09"), push("2026-03-10"), djen("2026-03-09"), djen("2026-03-10")],
+        [djen("2026-03-09"), djen("2026-03-10"), push("2026-03-09"), push("2026-03-10")],
+        [djen("2026-03-09"), push("2026-03-09"), push("2026-03-10"), djen("2026-03-10")],
+        [push("2026-03-10"), djen("2026-03-10"), djen("2026-03-09")],
+    ],
+)
+def test_duas_iguais_sao_duas_em_qualquer_ordem_do_aviso(esc, ordem):
+    esc.caso_completo()
+    for x in ordem:
+        pub(esc, **x)
+    na_fila = [campos(esc, x["id"]) for x in fila(esc)]
+    assert sorted(c["data"] for c in na_fila) == ["2026-03-10", "2026-03-11"]
+    assert all(c["fonte"] == "DJEN" and not c.get("data_incerta") for c in na_fila)
+
+
+def test_o_aviso_vai_para_a_do_mesmo_dia(esc):
+    esc.caso_completo()
+    a, b = pub(esc, **djen("2026-03-09")), pub(esc, **djen("2026-03-10"))
+    assert pub(esc, **push("2026-03-10"))["id"] == b["id"]
+    assert pub(esc, **push("2026-03-09"))["id"] == a["id"]
+
+
+def test_no_empate_a_pessoa_escolhe(esc):
+    esc.caso_completo()
+    a = pub(esc, data="2026-03-10", fonte="DJEN")
+    b = pub(esc, **djen("2026-03-10"))
+    c = pub(esc, **push("2026-03-10"))
+    (dito,) = [x for x in c["alertas"] if "iguais" in x]
+    assert a["id"] in dito and b["id"] in dito and len(fila(esc)) == 3
+    na_caixa = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.dora), "X")
+    assert f"`{a['id']}` ou 11/03/2026 `{b['id']}`? pergunte" in na_caixa
+    web = TestClient(criar_app(Config(banco=esc.banco, url_publica="http://localhost")))
+    tela = web.get(views.gerar(esc.banco, esc.dora, "chegou")["caminho"]).text
+    assert "De qual destas é este aviso?" in tela
+    assert f'data-com="{a["id"]}"' in tela and f'data-com="{b["id"]}"' in tela
+    r = chegou.triar(esc.banco, esc.dora, c["id"], "juntar", {"com": a["id"]})
+    assert r["id"] == a["id"] and len(fila(esc)) == 2
+
+
+def test_texto_curto_e_identico_no_mesmo_dia_e_o_mesmo_ato(esc):
+    esc.caso_completo()
+    a = pub(esc, f"Processo {N}. Cite-se.")
+    assert pub(esc, f"Processo {N}. Cite-se.", fonte="DJEN")["id"] == a["id"]
+
+
+def test_sem_processo_so_o_texto_longo_e_identico_junta(esc):
+    longo = LIMINAR.replace(f"Processo {N}. ", "")
+    a = pub(esc, longo)
+    assert pub(esc, longo, fonte="DJEN")["id"] == a["id"]
+    pub(esc, "Intime-se.")
+    pub(esc, "Intime-se.", fonte="DJEN")
+    assert len(fila(esc)) == 3
+
+
+def test_aviso_descartado_nao_segura_o_diario(esc):
+    esc.caso_completo()
+    a = pub(esc)
+    chegou.triar(esc.banco, esc.dora, a["id"], "descartar", motivo="espero sair no diário")
+    assert pub(esc, fonte="DJEN")["id"] != a["id"] and len(fila(esc)) == 1
+
+
+def test_a_particular_de_um_colega_nao_recusa_a_da_equipe(esc):
+    esc.caso_completo()
+    dados = {"teor": LIMINAR, "data": "2026-03-12", "fonte": "DJEN"}
+    chegou.registrar_publicacao(esc.banco, esc.bruno, dados, visibilidade="privado")
+    pub(esc, fonte="DJEN")
+    assert len(fila(esc)) == 1
+
+
+def test_a_recusa_ensina_a_registrar_a_de_outro_dia(esc):
+    esc.caso_completo()
+    pub(esc, fonte="DJEN")
+    with pytest.raises(JaExiste) as e:
+        pub(esc, fonte="DJEN")
+    assert "disponibilizada_em" in e.value.proximo_passo
+    pub(esc, **djen("2026-03-12"))
+    assert len(fila(esc)) == 2
+
+
+def test_o_mesmo_aviso_de_novo_nao_vira_outra(esc):
+    esc.caso_completo()
+    pub(esc, **push("2026-03-09"))
+    pub(esc, **djen("2026-03-09"))  # a data oficial é outra: 10
+    for de_novo in (push("2026-03-09"), djen("2026-03-09")):
+        with pytest.raises(JaExiste):
+            pub(esc, **de_novo)
+    assert len(fila(esc)) == 1

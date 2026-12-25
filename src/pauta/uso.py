@@ -27,7 +27,8 @@ DIZER = {
     "estado_protegido": "tentou contornar uma regra",
     "sem_permissao": "sem permissão",
     "nao_encontrado": "não encontrado",
-    "conflito": "mudou nesse meio tempo",
+    "conflito": "mudou nesse meio tempo, ou já resolvido",
+    "ja_existe": "já registrado",
     "devagar": "chamadas ou mudanças demais",
     "sem_espaco": "acabou o espaço do plano",
 }
@@ -112,7 +113,7 @@ def como_texto(d: dict[str, Any]) -> str:
     linhas += [
         "",
         "Erro da IA: parâmetro, ferramenta que não existe ou pedido inválido. Falta de permissão, "
-        "item não encontrado e conflito aparecem no porquê, mas não contam.",
+        "item não encontrado, já registrado e conflito aparecem no porquê, mas não contam.",
     ]
     return "\n".join(linhas)
 

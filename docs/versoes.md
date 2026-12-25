@@ -3,6 +3,17 @@
 O número está em `/saude` e no fim de cada chamado. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-vps-com-ubuntu-ou-debian).
 
+## 1.0.1: publicação que podia sumir
+
+**Atualize antes de usar com publicação de verdade.**
+
+- **Conserto:** com duas publicações iguais em dias seguidos, se o aviso do tribunal da segunda chegasse antes do diário, a primeira era tratada como repetida
+  e não aparecia para ninguém. Agora ficam as duas, cada uma com o seu prazo.
+- Aviso que pode ser de duas publicações iguais: o Pauta mostra as duas e pergunta.
+- A IA erra menos caminho: a prévia da importação já traz o código, o contexto do caso mostra a notícia em rascunho, e a IA que só prepara ouve logo que
+  a decisão é da pessoa.
+- O [roteiro de testes](roteiro-de-testes.md) ganhou um [gabarito](roteiro-gabarito.md) separado.
+
 ## 1.0.0: a primeira
 
 **Para quem é:** um escritório-piloto de até 10 pessoas, no próprio servidor, com o sistema antigo ainda ligado por 2 a 4 semanas.
@@ -24,7 +35,7 @@ O número está em `/saude` e no fim de cada chamado. Um escritório instala e a
 - **Cuidado com os dados:** cópia diária conferida, ensaio de volta, desfazer, limites de uso e tudo num .zip para levar embora.
 
 **O que ninguém viu funcionar fora daqui.** Leia antes de confiar: [roadmap](roadmap.md#o-que-nunca-foi-verificado-de-verdade). O principal: nenhuma IA
-comercial fez ainda o dia a dia de um escritório. Antes de adotar uma, dê a ela o [roteiro de testes](roteiro-de-testes.md).
+comercial fez ainda o dia a dia de um escritório de verdade. Antes de adotar uma, dê a ela o [roteiro de testes](roteiro-de-testes.md).
 
 **O que não faz:** guardar arquivos, protocolar sozinho, vários escritórios num processo só, cobrança.
 

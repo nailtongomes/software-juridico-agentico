@@ -6,9 +6,27 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import acesso, caderno, conexao, contexto, db, noticias, painel, trabalho, views
+from pauta import (
+    acesso,
+    caderno,
+    conexao,
+    contexto,
+    db,
+    markdown,
+    noticias,
+    painel,
+    trabalho,
+    views,
+)
 from pauta.config import Config
-from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from pauta.erros import (
+    Conflito,
+    EstadoProtegido,
+    Invalido,
+    JaExiste,
+    NaoEncontrado,
+    SemPermissao,
+)
 from pauta.main import criar_app
 from pauta.relogio import hoje
 
@@ -203,6 +221,21 @@ def test_a_proxima_sabe_o_que_ja_foi_dito(esc):
     trabalho.conferir(esc.banco, esc.bruno, i, True)
     assert ler("cliente")["noticias"][0]["texto"] == "A perícia foi marcada."
     assert "noticias" not in ler("equipe")
+
+
+def test_o_contexto_mostra_a_que_ja_esta_em_rascunho(esc):
+    """Para mudar a que existe, em vez de tentar outra e ouvir não (issue 54)."""
+    cliente, caso = com_ritmo(esc)
+    i = rascunho(esc, esc.bruno, caso=caso["id"])
+    for para in ("equipe", "cliente"):
+        for alvo in (caso["id"], cliente["id"]):
+            dito = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, alvo, para))
+            assert f"`{i}` (versão 1, rascunho), de Bruno" in dito, (para, alvo)
+            assert ("A perícia foi marcada." in dito) == (para == "equipe")  # falta o ok
+    with pytest.raises(JaExiste, match=rf"{i} \(versão 1\)"):
+        rascunho(esc, esc.bruno, caso=caso["id"])
+    trabalho.conferir(esc.banco, esc.bruno, i, True)
+    assert i not in markdown.contexto(contexto.contexto(esc.banco, esc.bruno, caso["id"]))
 
 
 def test_duvida_e_documento_do_cliente_viram_tarefa(esc, web):

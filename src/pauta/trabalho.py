@@ -583,6 +583,8 @@ def entregar(
     cadastrado, e o Pauta cria a tarefa já com a entrega (R-169). Sem link nem texto, vale o link
     da minuta que já está no trabalho. No comprovante, `texto` é o que está escrito nele: serve
     para conferir o número do processo e não fica guardado."""
+    if comprovante:
+        exigir_decisao(ator)  # antes de pedir o link: quem só prepara não encerra (R-271)
     link, texto = link.strip(), texto.strip()
     with db.leitura(banco) as con:
         alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))

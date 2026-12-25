@@ -35,7 +35,15 @@ from pauta.acesso import (
     exigir_escrita,
 )
 from pauta.catalogo import Tipo
-from pauta.erros import Conflito, ErroPauta, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from pauta.erros import (
+    Conflito,
+    ErroPauta,
+    EstadoProtegido,
+    Invalido,
+    JaExiste,
+    NaoEncontrado,
+    SemPermissao,
+)
 from pauta.ids import novo_id
 from pauta.relogio import agora, dizer_passado, hoje, local
 
@@ -590,14 +598,14 @@ def _regras_da_noticia(
     if antigos is None:
         clausula, p = clausula_visivel(ator)
         aberta = con.execute(
-            f"SELECT n.id FROM nota n WHERE {clausula} AND n.tipo = 'noticia' "
+            f"SELECT n.id, n.versao FROM nota n WHERE {clausula} AND n.tipo = 'noticia' "
             "AND json_extract(n.campos_json, '$.cliente') = :cliente AND n.caso_id IS :caso "
             "AND json_extract(n.campos_json, '$.situacao') IN ('rascunho', 'devolvida')",
             {**p, "cliente": campos["cliente"], "caso": campos.get("caso")},
         ).fetchone()
         if aberta:
-            raise Conflito(
-                f"Já há um rascunho para este cliente: {aberta['id']}.",
+            raise JaExiste(
+                f"Já há um rascunho para este cliente: {aberta['id']} (versão {aberta['versao']}).",
                 "Leia com `ler` e mude com `atualizar`.",
                 regra="R-171",
             )
@@ -687,7 +695,7 @@ def _recusar_contrato_repetido(
         c = json.loads(x["campos_json"])
         mesmo_link = campos.get("link") and c.get("link") == campos["link"] and not sigiloso
         if mesmo_link or pessoas.normalizar(c["o_que"]) == pessoas.normalizar(campos["o_que"]):
-            raise Conflito(
+            raise JaExiste(
                 f"Este contrato já está no Pauta: {x['titulo']} ({x['id']}).",
                 "Cobre mais um caso ou mudou algo? `atualizar`. É outro? Use outro nome e link.",
                 regra="R-175",
@@ -740,11 +748,11 @@ def _recusar_ja_trazida(
         {**p, "tipo": tipo, "externo": campos["id_externo"], "dono": campos.get("dono") or ""},
     ).fetchone()
     if ja and tipo == "pedido":
-        raise Conflito(
+        raise JaExiste(
             f"Este pedido já está feito ({ja['id']}).", "Não precisa repetir.", regra="R-208"
         )
     if ja:
-        raise Conflito(
+        raise JaExiste(
             f"Isto já foi trazido ({ja['id']}).", "Se mudou na origem, atualize.", regra="R-133"
         )
 

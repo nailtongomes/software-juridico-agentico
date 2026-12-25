@@ -1,8 +1,9 @@
 """O mesmo ato por duas fontes, o aviso do tribunal e o diário, é uma publicação só (R-206).
 
 Junta sozinho só na certeza: mesmo processo, até um dia útil de diferença, fontes diferentes, mesmos
-sinais e prazos, e um texto contido no outro. Parecido, mas sem certeza, fica marcado como possível
-repetida, e uma pessoa decide. Juntar errado esconde um prazo; não juntar só dá trabalho.
+sinais e prazos, e um texto contido no outro. Parecido, ou igual a duas do mesmo dia, fica marcado
+como possível repetida, e uma pessoa decide. Juntar errado esconde um prazo; não juntar só dá
+trabalho.
 
 Nada se perde: a versão que saiu fica em `evidencias`, e `separar` a devolve à fila.
 """
@@ -22,6 +23,7 @@ from pauta.relogio import agora
 
 CERTO, PARECE = 0.8, 0.4
 MINIMO = 8  # palavras: menos que isso não prova que o ato é o mesmo
+LONGO = 80  # letras: sem número de processo, só texto deste tamanho para cima diz que é o mesmo
 AVISO_DO_TRIBUNAL = re.compile(r"\bpush\b|e-?mail|\bnotifica")
 SERVICO = ("evidencias", "possivel_igual", "data_incerta")
 LEVA = ("teor", "data", "disponibilizada_em", "fonte", "link", "achada_por")
@@ -30,6 +32,13 @@ LEVA = ("teor", "data", "disponibilizada_em", "fonte", "link", "achada_por")
 def so_aviso(fonte: str | None) -> bool:
     """Push do PJe, e-mail do eproc: avisa, mas a data que vale é a do diário."""
     return bool(AVISO_DO_TRIBUNAL.search(normalizar(fonte or "")))
+
+
+def registros(c: dict[str, Any], fonte: str | None = None) -> list[dict[str, Any]]:
+    """Como a publicação `c` veio de cada fonte: o que ficou e os de `evidencias`. Com `fonte`, só
+    os dela: o push de hoje se compara com o push, não com a data do diário."""
+    todos = [c, *_guardadas(c)]
+    return [x for x in todos if fonte is None or _origem(x.get("fonte")) == _origem(fonte)]
 
 
 def _peso(fonte: str | None) -> int:
@@ -82,14 +91,15 @@ def _numero(teor: str) -> str:
 
 def procurar(
     con: sqlite3.Connection, campos: dict[str, Any], processo: str | None, numero: str = ""
-) -> tuple[sqlite3.Row, bool] | None:
-    """(a publicação que já existe, se é certeza). `processo`: o achado, mesmo que ela não veja.
-    Fora da carteira, vale o número."""
+) -> tuple[sqlite3.Row, bool, list[sqlite3.Row]] | None:
+    """(a publicação que já existe, se é certeza, as outras que serviriam igual).
+
+    `processo`: o achado, mesmo que ela não veja. Fora da carteira, vale o número; sem nenhum dos
+    dois, só o texto longo e idêntico. Com duas iguais, é a do dia mais perto; empate não é certeza,
+    porque cada uma tem o seu prazo (R-280)."""
     if not campos.get("teor") or not campos.get("data"):
         return None
     numero = "" if processo else re.sub(r"\D", "", numero) or _numero(campos["teor"])
-    if not processo and not numero:
-        return None
     try:
         dia = _dia(campos)
     except ValueError:
@@ -97,7 +107,7 @@ def procurar(
     regras = triagem.ativas(con)
     feriados = contagem.feriados_de(con, None)
     nova, texto = triagem.ler(campos["teor"], regras), _palavras(campos["teor"])
-    talvez = None
+    talvez, certas = None, []
     for x in con.execute(
         "SELECT * FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
         "AND visibilidade = 'escritorio' AND json_extract(campos_json, '$.processo') IS ? "
@@ -108,21 +118,28 @@ def procurar(
         c = json.loads(x["campos_json"])
         if not processo and _numero(c["teor"]) != numero:
             continue
-        fontes = {_origem(c.get("fonte")), *(_origem(e.get("fonte")) for e in _guardadas(c))}
-        if _origem(campos.get("fonte")) in fontes or not _vizinhos(c, campos, feriados):
+        if registros(c, campos.get("fonte") or "") or not _vizinhos(c, campos, feriados):
             continue
         outra, dela = triagem.ler(c["teor"], regras), _palavras(c["teor"])
+        identica = texto == dela and (c["data"] == campos["data"] or _dia(c) == dia)
+        if not processo and not numero and not (identica and len("".join(texto)) >= LONGO):
+            continue
         quanto = _contido(texto, dela)
         mesmos = nova.sinais == outra.sinais and {p.chave for p in nova.prazos} == {
             p.chave for p in outra.prazos
         }
         curto = min(len(texto), len(dela)) < MINIMO
-        if mesmos and quanto >= CERTO and not curto:
-            return x, True
+        if mesmos and quanto >= CERTO and (not curto or identica):
+            certas.append((abs((_dia(c) - dia).days), x))
+            continue
         # "Expedida intimação" não diz de que ato: pode ser este
         if quanto >= PARECE or curto or (nova.grupos and nova.grupos == outra.grupos):
             talvez = talvez or x
-    return (talvez, False) if talvez else None
+    if certas:
+        perto = min(d for d, _ in certas)
+        primeira, *outras = [x for d, x in certas if d == perto]
+        return primeira, not outras, outras
+    return (talvez, False, []) if talvez else None
 
 
 def _guardadas(c: dict[str, Any]) -> list[dict[str, Any]]:

@@ -375,14 +375,17 @@ def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dic
             )
         caso = _caso(con, ator, alvo["caso_id"], para)
         do_cliente = (caso["cliente"] or {}).get("id")
-        return {"para": para, **caso, **_noticias(con, ator, do_cliente, para)}
+        return {"para": para, **caso, **_noticias(con, ator, do_cliente, para, alvo["caso_id"])}
 
 
-def _noticias(con: sqlite3.Connection, ator: Ator, cliente_id: str | None, para: str) -> dict:
-    """O que o cliente já leu: a próxima notícia conta o que mudou desde então."""
-    if para != "cliente" or not cliente_id:
+def _noticias(
+    con: sqlite3.Connection, ator: Ator, cliente_id: str | None, para: str, caso: str | None = None
+) -> dict[str, Any]:
+    """A notícia em rascunho e o que o cliente já leu: a próxima conta o que mudou desde então."""
+    if not cliente_id:
         return {}
-    return {"noticias": noticias.anteriores(con, ator, cliente_id)}
+    r = {"rascunhos": noticias.em_rascunho(con, ator, cliente_id, caso)}
+    return {**r, "noticias": noticias.anteriores(con, ator, cliente_id)} if para == "cliente" else r
 
 
 def _eventos(

@@ -136,6 +136,13 @@ def _tipos_de(chegou: list[dict[str, Any]]) -> str:
     return ", ".join([*(f"{n} {g}" for g, n in grupos), *([f"{outros} recados"] if outros else [])])
 
 
+def _de_qual(x: dict[str, Any]) -> str:
+    if x["outras"]:
+        quais = " ou ".join(f"{_data_br(o['data'])} `{o['id']}`" for o in x["outras"])
+        return f" [mesmo ato da publicada em {quais}? pergunte; `triar` juntar, campos {{com: id}}]"
+    return f" [possível repetida de `{x['possivel_igual']}`]" if x["possivel_igual"] else ""
+
+
 def _resumo_curto(x: dict[str, Any]) -> str:
     texto = " ".join((x["texto"] or "").split())
     return texto if len(texto) <= 160 else texto[:157].rstrip() + "…"
@@ -253,7 +260,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
             + (f" [{x['sinal']}]" if x["sinal"] else "")
             + (" [data a confirmar no diário]" if x["data_incerta"] else "")
-            + (f" [possível repetida de `{x['possivel_igual']}`]" if x["possivel_igual"] else "")
+            + _de_qual(x)
             + (
                 f" [saiu igual em {_data_br(x['igual_a_de'])}: outro prazo]"
                 if x["igual_a_de"]
@@ -849,8 +856,24 @@ def contexto(dados: dict[str, Any]) -> str:
         partes = [topo + f"Cliente: **{dados['cliente']['nome']}** · {len(dados['casos'])} caso(s)"]
         partes += _sem_caso(dados)
         partes += [_um_caso(c, para) for c in dados["casos"]] or ["Nenhum caso visível."]
-        return "\n\n".join(partes + _ja_leu(dados))
-    return "\n\n".join([topo + "\n" + _um_caso(dados, para), *_ja_leu(dados)])
+        return "\n\n".join(partes + _ja_leu(dados) + _em_rascunho(dados))
+    return "\n\n".join([topo + "\n" + _um_caso(dados, para), *_ja_leu(dados), *_em_rascunho(dados)])
+
+
+def _em_rascunho(dados: dict[str, Any]) -> list[str]:
+    """Para mudar a notícia que já existe, em vez de tentar outra (R-171)."""
+    if not (abertas := dados.get("rascunhos")):
+        return []
+    itens = [
+        f"- `{n['id']}` (versão {n['versao']}, {n['situacao']}), de {n['por']}"
+        + (f", sobre {n['caso']}" if n["caso"] else "")
+        + (f": “{_resumo_curto(n)}”" if dados["para"] == "equipe" else "")
+        for n in abertas
+    ]
+    return [
+        "## Notícia em rascunho, sem o ok de um advogado\nNão vai ao cliente assim. `ler` e mude "
+        "com `atualizar`.\n" + "\n".join(itens)
+    ]
 
 
 def _ja_leu(dados: dict[str, Any]) -> list[str]:
@@ -1560,7 +1583,7 @@ def importacoes(itens: list[dict[str, Any]], link: str) -> str:
 
 def importacao(d: dict[str, Any]) -> str:
     linhas = [
-        f"# {d['arquivo']} ({d['sistema']}, {d['assunto']}): {d['situacao']}",
+        f"# {d['arquivo']} ({d['sistema']}, {d['assunto']}): {d['situacao']} `{d['id']}`",
         *([d["mensagem"]] if d.get("mensagem") else []),
         *d["avisos"],
     ]
@@ -1646,7 +1669,7 @@ def importacao(d: dict[str, Any]) -> str:
             + ", ".join(r["ausentes_exemplos"]),
         ]
     if d["situacao"] == "espera" and r["entram"]:
-        linhas += ["", "Com o ok da pessoa, `decidir` gravar. Dá para desfazer."]
+        linhas += ["", f"Com o ok da pessoa, `decidir` gravar `{d['id']}`. Dá para desfazer."]
     return "\n".join(linhas)
 
 

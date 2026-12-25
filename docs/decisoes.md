@@ -663,3 +663,12 @@ Por isso os campos dos tipos comuns foram para a descrição de `registrar`, e a
 
 **D-156 · O roteiro de testes é um documento só, que a IA lê e o teste automático percorre.** Se uma situação deixa de funcionar, o teste cai e o
 documento não envelhece calado. O teste prova que o caminho existe; só a IA de verdade prova que ela o encontra.
+
+**D-157 · A repetida se compara com o registro da mesma fonte.** Até a 1.0.0, bastava a data e o texto baterem para recusar. Com duas publicações iguais
+em dias seguidos, o aviso da segunda tinha a data da primeira: o diário da primeira era recusado e só sobrava uma, contada como "repetida" sem ninguém
+saber. Quem achou o fio foi uma IA, no caso T09 do roteiro. Agora a recusa olha só a mesma fonte; entre fontes, decide a junção (R-206), que escolhe
+a do dia mais perto ou pergunta.
+- Custo: um aviso descartado por engano não segura mais o diário, e a publicação volta a aparecer. É o lado certo para errar.
+
+**D-158 · As respostas do roteiro ficam em outro arquivo.** Na primeira rodada, a IA procurou os títulos do documento e as respostas vieram junto. Os títulos
+também deixaram de contar o que se espera. A nota, de preferência, é de outra pessoa ou outra IA.

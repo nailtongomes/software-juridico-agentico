@@ -35,7 +35,7 @@
       b.closest("form").hidden = true; escolhas.forEach((e) => (e.hidden = false));
     }));
     $$("[data-guardar]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, "guardar", onde(b.dataset.guardar), "")));
-    $$("[data-direto]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, b.dataset.direto, {}, "")));
+    $$("[data-direto]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, b.dataset.direto, b.dataset.com ? { com: b.dataset.com } : {}, "")));
     $$("form", cartao).forEach((f) => f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const { motivo, ...campos } = dados(f);

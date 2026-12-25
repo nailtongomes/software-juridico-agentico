@@ -49,7 +49,7 @@ from pauta import (
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
 from pauta.caderno import nota_visivel
-from pauta.erros import Conflito, Invalido, SemPermissao
+from pauta.erros import Conflito, Invalido, JaExiste, SemPermissao
 from pauta.relogio import agora, dizer_dia, hoje
 
 PRAZO_ABERTO = (
@@ -673,7 +673,7 @@ def _ja_e_cliente(banco: Path, ator: Ator, campos: dict[str, Any]) -> None:
     with db.leitura(banco) as con:
         for x in notas(con, ator, "n.tipo = 'cliente'"):
             if pessoas.normalizar(x["titulo"]) == nome:
-                raise Conflito(
+                raise JaExiste(
                     f"{x['titulo']} já é cliente ({x['id']}).",
                     f"Para mudar o cadastro, `atualizar` {x['id']}. Se é outra pessoa, diga o "
                     "`papel` dela.",

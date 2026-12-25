@@ -42,7 +42,7 @@ def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
     atores, tokens = {}, {}
     for chave, nome, papel, email, oab in EQUIPE:
         p = pessoas.criar_pessoa(banco, nome, papel, email, oab)
-        tokens[chave] = pessoas.criar_token(banco, p["id"], nome="Claude")
+        tokens[chave] = pessoas.criar_token(banco, p["id"], nome="IA da demonstração")
         atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
     with db.transacao(banco) as con:  # a secretaria marca a agenda de todos (R-190)
         con.execute("UPDATE pessoa SET ve_tudo = 1 WHERE papel = 'secretaria'")

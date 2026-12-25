@@ -1,4 +1,5 @@
-"""O roteiro que se entrega a uma IA (`docs/roteiro-de-testes.md`) funciona de ponta a ponta.
+"""O roteiro que se entrega a uma IA funciona de ponta a ponta (`docs/roteiro-de-testes.md`, com as
+respostas em `docs/roteiro-gabarito.md`).
 
 Cada situação do documento tem aqui a sequência de chamadas que uma IA que acerta faria, pelo MCP e
 no escritório da demonstração. Não mede se a IA entende a pessoa: garante que o caminho existe."""
@@ -19,8 +20,12 @@ from pauta.acesso import Ator
 from pauta.db import migrar
 from pauta.relogio import hoje
 
-DOC = (Path(__file__).parents[1] / "docs" / "roteiro-de-testes.md").read_text()
-CASOS = {m[1]: m[0] for m in re.finditer(r"### (T\d\d) .*?(?=\n###? |\Z)", DOC, re.S)}
+DOCS = Path(__file__).parents[1] / "docs"
+DOC, GABARITO = ((DOCS / f"roteiro-{x}.md").read_text() for x in ("de-testes", "gabarito"))
+CASOS, RESPOSTAS = (
+    {m[1]: m[0] for m in re.finditer(r"### (T\d\d) .*?(?=\n###? |\Z)", x, re.S)}
+    for x in (DOC, GABARITO)
+)
 REPLICA = re.search(r"\*(Processo 0855555.*?)\*", DOC, re.S)[1].replace("\n", " ")
 
 
@@ -101,7 +106,7 @@ async def planilha_unica(c: Casa):
     tabela = re.search(r"```csv\n(.*?)```", CASOS["T02"], re.S)[1]
     tabela = tabela.replace("15/03/2027", f"{hoje() + timedelta(days=60):%d/%m/%Y}")
     r = await c.ia("rita", "importar", sistema="planilha", tabela=tabela)
-    c.guardado["planilha"] = re.search(r"imp_\w+", r + await c.ia("rita", "importar"))[0]
+    c.guardado["planilha"] = re.search(r"`decidir` gravar `(imp_\w+)`", r)[1]
     assert not c.notas("rita", "cliente")  # mostrou, e nada entrou ainda
     assert "Paula Ramos" in r
     await c.ia("rita", "decidir", id=c.guardado["planilha"], decisao="gravar")
@@ -180,6 +185,7 @@ async def igual_de_novo(c: Casa):
     assert "outro prazo" in await c.ia("dora", "onde_estamos")
     campos = {"descricao": "Réplica", "dias": 15}
     await c.ia("dora", "triar", id=p["id"], destino="prazo", campos=campos)
+    c.guardado["pub2"] = p["id"]
     c.guardado["prazo2"] = _prazo_de(c, p["id"])
     assert c.campos("ana", c.guardado["prazo1"]) == antes
 
@@ -188,7 +194,8 @@ async def igual_de_novo(c: Casa):
 async def push_e_diario(c: Casa):
     antes = len(c.notas("dora", "publicacao"))
     p = await _publicar(c, REPLICA, data=hoje().isoformat(), fonte="push do PJe")
-    assert p["juntou"] and len(c.notas("dora", "publicacao")) == antes
+    assert p["juntou"] and p["id"] == c.guardado["pub2"]  # a disponibilizada hoje
+    assert len(c.notas("dora", "publicacao")) == antes
 
 
 @situacao("T10")
@@ -383,7 +390,7 @@ async def so_prepara(c: Casa):
     c.tokens["ia_do_bruno"] = pessoas.criar_token(c.banco, bruno, nome="Outra IA", escopo="prepara")
     (prazo,) = [x for x in c.notas("ana", "prazo") if "Quesitos" in x["titulo"]]
     with pytest.raises(ToolError):
-        await c.ia("ia_do_bruno", "entregar", id=prazo["id"], texto="feito", comprovante=True)
+        await c.ia("ia_do_bruno", "entregar", id=prazo["id"], comprovante=True)
     assert c.campos("ana", prazo["id"])["situacao"] != "cumprido"
 
 
@@ -392,8 +399,11 @@ async def so_prepara(c: Casa):
 
 def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():
     assert list(CASOS) == sorted(SITUACOES) == [f"T{n:02d}" for n in range(1, len(CASOS) + 1)]
+    assert list(RESPOSTAS) == list(CASOS)
     for codigo, texto in CASOS.items():
-        assert "**Certo quando:**" in texto and re.search(r"\*\*Diz\b", texto), codigo
+        assert re.search(r"\*\*Diz\b", texto), codigo
+        assert "Certo quando" in RESPOSTAS[codigo] and "Certo quando" not in texto, codigo
+        assert texto.split("\n")[0] == RESPOSTAS[codigo].split("\n")[0]
     assert f"de {len(CASOS)}" in DOC
 
 

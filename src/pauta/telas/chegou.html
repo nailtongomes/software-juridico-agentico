@@ -31,7 +31,12 @@
     {% if x.data_incerta %}<p class="atencao">Só veio pelo aviso do tribunal. A data se confirma quando sair no diário.</p>{% endif %}
     {% if x.fontes|length > 1 %}<p class="meta">O mesmo ato veio por: {{ x.fontes|join(' e ') }}.{% if pode %} <button class="botao menor" type="button" data-direto="separar">São atos diferentes</button>{% endif %}</p>{% endif %}
     {% if x.igual_a_de %}<p class="meta">Saiu igual em {{ dia_curto(x.igual_a_de) }}. São duas publicações: cada uma tem o seu prazo.</p>{% endif %}
-    {% if x.possivel_igual %}
+    {% if x.outras %}
+    <div class="igual">
+      <p><b>De qual destas é este aviso?</b> Saíram {{ x.outras|length }} iguais, cada uma com o seu prazo.</p>
+      {% if pode %}<div class="escolhas">{% for o in x.outras %}<button class="botao" data-direto="juntar" data-com="{{ o.id }}">Da publicada em {{ dia_curto(o.data) }}</button>{% endfor %}<button class="botao" data-direto="separar">De nenhuma</button></div>{% endif %}
+    </div>
+    {% elif x.possivel_igual %}
     <div class="igual">
       <p><b>Parece repetida.</b> Compare com {{ x.outra.fonte or 'a outra' }}, de {{ dia_curto(x.outra.data) }}:</p>
       <details class="teor"><summary>{{ x.outra.teor[:160] }}{{ '…' if x.outra.teor|length > 160 }} <b>Ler tudo</b></summary><p>{{ x.outra.teor }}</p></details>
