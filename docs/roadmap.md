@@ -73,10 +73,11 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 |---|---|---|
 | Antes de aceitar nome e campo próprio (PR 43) | 16 de 40 | 42 de 102 |
 | Só as 9 frases que mais erravam, na versão do PR 46 | 3 de 9 (antes, nenhuma) | 1 em cada 4 |
-| As 40, depois das mudanças | falta medir de novo por inteiro | das 34 recusas que dá para refazer, 10 passam a funcionar |
+| As 40 de novo, na versão do PR 49 | 19 de 40 | 43 de 113 |
 
-O resto das recusas é quase todo código de nota inventado pelo modelo, ou ato que decide algo e pede o código de propósito. Refazer com uma
-IA comercial é o item 1 da lista acima.
+Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
+chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 1 da lista acima, e é o número que vale.
 
 ## O que nunca foi verificado de verdade
 
