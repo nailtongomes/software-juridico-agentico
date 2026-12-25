@@ -7,7 +7,7 @@ contratar quem o mantém.
 |---|---|
 | **O Pauta inteiro**: caderno, prazos, agenda, publicações do DJEN, telas, conexão com a sua IA | livre: [instalacao.md](instalacao.md) |
 | **Implantação**: servidor, computador que lê o diário, dados do sistema antigo, treinamento | contratado |
-| **Manutenção**: atualizações, cópias, avisos de falha e chamados acompanhados | contratado |
+| **Manutenção**: atualizações, cópias, avisos de falha e pedidos acompanhados | contratado |
 | **Captura nos sistemas dos tribunais**, com o acesso do próprio escritório: a única em tempo real | extensão, à parte |
 | **Peticionamento** (Alfred), ligado pela [porta de protocolo](portas/executor_tribunal.md) | extensão, à parte |
 | **Automações sob medida** para a rotina do escritório | algumas livres, outras contratadas |

@@ -106,8 +106,8 @@ Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu p
 | Publicações que só um dos sistemas achou | nenhuma | comparar toda sexta e anotar o motivo |
 | Pessoas que abriram o painel | metade ou mais | normal, se elas perguntam tudo à IA; senão, mandar o link no resumo da manhã |
 | Pessoas que usaram na semana | todas | conversar uma a uma; ver "usou" na tela Equipe |
-| Chamadas com erro da IA (`pauta uso`) | até 5% | ver qual ferramenta e qual aplicativo, e abrir um chamado |
-| Registros em dobro | nenhum | anotar qual IA e o que ela mandou; é defeito, abrir um chamado |
+| Chamadas com erro da IA (`pauta uso`) | até 5% | ver qual ferramenta e qual aplicativo, e pedir o conserto a quem faz o Pauta |
+| Registros em dobro | nenhum | anotar qual IA e o que ela mandou; é defeito, avisar quem faz o Pauta |
 | Trabalho da IA que prepara aceito sem correção | metade ou mais | olhar os motivos de devolução: quase sempre falta uma regra da casa |
 
 **Decisão:** duas semanas seguidas sem publicação perdida e sem prazo que só o sistema antigo tinha. Aí o

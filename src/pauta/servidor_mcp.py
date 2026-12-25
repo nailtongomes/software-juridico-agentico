@@ -22,6 +22,7 @@ from pydantic import ValidationError as ErroDeParametro
 
 from pauta import (
     __version__,
+    a_decidir,
     agenda,
     arrumacao,
     caderno,
@@ -44,6 +45,7 @@ from pauta import (
     meu_painel,
     noticias,
     novidades,
+    pendencias,
     pessoas,
     precedentes,
     protocolos,
@@ -77,8 +79,9 @@ aja. Assuntos: {wiki.INDICE}.
 caso e processo: vale o nome ou o número. O que a casa anota e não tem campo vai em `outros`.
 4. O que a pessoa mandou, faça. O que você deduziu ou propôs, mostre antes e espere o ok. Para \
 `atualizar`, leia com `ler` e passe a `versao`.
-5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Não há caminho: \
-diga à pessoa e ofereça um `chamado`.
+5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Ambíguo, confuso \
+ou contraditório: pergunte; se a pessoa não sabe ou não está, `registrar` pendencia. Não há \
+caminho: diga à pessoa e ofereça pedir a quem faz o Pauta (página `faltou`).
 6. Quem lê é advogado, não técnico: responda curto, em português simples, sem ids nem nomes de \
 ferramenta. Repasse os `alertas`.
 
@@ -128,7 +131,8 @@ COMUNS = (
     "processo: numero*, caso*, orgao; prazo: descricao*, processo*, data_fatal ou dias e "
     "a_partir_de; publicacao: teor*, fonte, disponibilizada_em (o dia em que saiu no diário); "
     "ausencia: inicio*, fim*, cobre; lead: nome*, contato, interesse; "
-    "noticia: texto*, cliente ou caso, falta. Outros: `tipos`"
+    "noticia: texto*, cliente ou caso, falta; pendencia (dúvida, conflito): o_que*, sobre, "
+    "opcoes, sugestao; para 'pauta': erro ou falta no Pauta. Outros: `tipos`"
 )
 SO_DE = {
     "importar": ("socio",),
@@ -147,9 +151,11 @@ SO_DE = {
 # o que cada nível não usa (R-271): não aparece na lista, e o serviço recusa se vier
 _DECIDEM = {
     *("conferir", "encerrar", "protocolar", "decidir", "mover_compromisso", "montar_escritorio"),
-    *("importar", "arrumar", "regras", "diario", "avisos", "link_para_cliente", "chamado"),
+    *("importar", "arrumar", "regras", "diario", "avisos", "link_para_cliente"),
 }
-_ESCREVEM = {"registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar"}
+_ESCREVEM = {
+    *("registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar", "pendencias"),
+}
 FORA_DO_NIVEL = {"prepara": _DECIDEM, "leitura": _DECIDEM | _ESCREVEM}
 
 
@@ -282,6 +288,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         auth=Porteiro(banco, cfg),
     )
 
+    casa = {"repo": cfg.chamados_repo, "escritorio": cfg.escritorio, "destino": cfg.mestre}
+
     def ator() -> Ator:
         try:
             cabecalho = get_http_request().headers.get("authorization", "")
@@ -382,6 +390,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = "escritorio",
     ) -> dict[str, Any]:
         """Registra uma nota nova. Busque antes, para não duplicar."""
+        if pendencias.ao_pauta(tipo, campos):
+            d = await rodar(chamados.pedir, campos, corpo_md, **casa)
+            return {"id": d["id"], "mensagem": markdown.ao_pauta(d)}
         return await rodar(
             conexao.registrar,
             tipo,
@@ -611,22 +622,18 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
 
-    @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def chamado(
-        tipo: Literal["erro", "ideia", "receita"] = "erro",
-        titulo: str = "",
-        texto: str = "",
-        enviar: Annotated[str, Field(description="id do rascunho, com o ok da pessoa")] = "",
+    @mcp.tool(name="pendencias", annotations=ESCRITA, output_schema=None)
+    async def das_pendencias(
+        id: str = "",
+        resposta: Annotated[
+            str, Field(description="o que a pessoa decidiu, ou o nº da opção")
+        ] = "",
     ) -> str:
-        """Erro ou ideia sobre o Pauta. É público: sem dado de cliente."""
-        casa = {"repo": cfg.chamados_repo, "escritorio": cfg.escritorio}
-        if enviar:
-            return markdown.chamado_enviado(
-                await rodar(chamados.enviar, enviar, token=cfg.chamados_token, **casa)
-            )
-        if titulo or texto:
-            return markdown.chamado(await rodar(chamados.abrir, tipo, titulo, texto, **casa))
-        return markdown.chamados(await rodar(chamados.listar))
+        """Dúvidas, conflitos e falhas à espera de decisão. Sem nada, lista."""
+        if not id:
+            return markdown.a_decidir(await rodar(a_decidir.ver))
+        r = await rodar(a_decidir.responder, id, resposta, token=cfg.chamados_token, **casa)
+        return markdown.pedido_enviado(r["pedido"]) if "pedido" in r else r["mensagem"]
 
     @mcp.tool(name="regras", annotations=ESCRITA, output_schema=None)
     async def das_regras(
@@ -837,7 +844,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         tela: Annotated[
             Literal[
                 *("caixa", "agenda", "chegou", "trabalho", "calendario", "equipe", "agentes"),
-                "cancelar",
+                *("pendencias", "cancelar"),
             ],
             Field(description="caixa: painel; cancelar: corta todos"),
         ],

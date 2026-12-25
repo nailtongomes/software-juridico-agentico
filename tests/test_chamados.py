@@ -1,4 +1,4 @@
-"""Chamado é público: mostra antes, não leva dado de ninguém e nunca some calado (R-166)."""
+"""O pedido que vai ao GitHub é público: mostra antes e não leva dado de ninguém (R-166)."""
 
 import json
 from urllib.parse import parse_qs, urlparse
@@ -95,7 +95,7 @@ def test_quem_pode(esc: Escritorio):
         enviar(esc, d["id"], quem=esc.carla)
     assert chamados.listar(esc.banco, esc.carla) == []
     with pytest.raises(SemPermissao):
-        enviar(esc, abrir(esc, esc.robo)["id"], quem=esc.robo)
+        abrir(esc, esc.robo)
     for i in range(chamados.MAX_POR_DIA):
         enviar(esc, abrir(esc, titulo=f"Erro {i}")["id"])
     with pytest.raises(Invalido, match="hoje"):
@@ -108,15 +108,21 @@ async def test_pela_ia(esc: Escritorio):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
 
-            async def pedir(ferramenta="chamado", **p):
+            async def pedir(ferramenta="pendencias", **p):
                 return (await bruno.call_tool(ferramenta, p)).content[0].text
 
-            assert "Nenhum" in await pedir()
-            texto = await pedir(tipo="ideia", titulo="Cor na agenda", texto="Por área.")
-            assert "ainda não enviado" in texto and "[Ideia] Cor na agenda" in texto
-            ident = texto.split()[1].rstrip(",")
-            assert "issues/new?title=" in await pedir(enviar=ident)
-            assert "link entregue" in await pedir()
+            c = {
+                "para": "pauta",
+                "o_que": "Cor na agenda",
+                "detalhes": "Por área.",
+                "tipo": "ideia",
+            }
+            r = json.loads(await pedir("registrar", tipo="pendencia", campos=c))
+            texto, ident = r["mensagem"], r["id"]
+            assert "Ainda não enviado" in texto and "[Ideia] Cor na agenda" in texto
+            assert "rascunho, não enviado" in await pedir()
+            assert "issues/new?title=" in await pedir(id=ident, resposta="enviar")
+            assert "falta criar no GitHub" in await pedir()
             fontes = await pedir("tipos", tipo="fontes")
             assert "DJEN" in fontes and "Domicílio" in fontes and "DataJud" in fontes
             assert "fontes" in await pedir("tipos")

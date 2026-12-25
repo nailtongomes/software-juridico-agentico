@@ -14,7 +14,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import codigos, contratos, db, leads, noticias, pessoas
+from pauta import codigos, contratos, db, leads, noticias, pendencias, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
@@ -282,6 +282,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
             "conhecimento": [
                 {"id": x["id"], "titulo": x["titulo"], "categoria": x["cat"]} for x in conhecimento
             ],
+            "a_decidir": [x for x in pendencias.abertas(con, ator) if x["caso_id"] == caso_id],
             "linha_do_tempo": _eventos(con, ator, caso_id, limite=10),
         }
     )

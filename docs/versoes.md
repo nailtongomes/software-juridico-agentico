@@ -1,11 +1,22 @@
 # Versões
 
-O número está em `/saude` e no fim de cada chamado. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
+O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-vps-com-ubuntu-ou-debian).
 
-## 1.0.1: publicação que podia sumir
+## 1.1.0: na dúvida, pergunta
 
-**Atualize antes de usar com publicação de verdade.**
+Junta o conserto da 1.0.1, que não foi publicada à parte. **Atualize antes de usar com publicação de verdade.**
+
+- **Para decidir:** o que ficou ambíguo ou em conflito vira uma pergunta, com opções, sugestão, quem decide e até quando. A pessoa responde na conversa ou na
+  tela. Enquanto ninguém responde, nada muda. Sem resposta, sobe a sócios e controladoria.
+- Uma lista só: as perguntas, o que o Pauta achou duvidoso e o que falhou.
+- **Falta algo no Pauta?** O pedido é escrito com as palavras da pessoa, que lê o texto exato antes de enviar. A resposta aparece na caixa dela.
+- **Para quem hospeda outros escritórios:** um banco mestre com os pedidos de todos, uma tela e uma conexão para a sua IA. Ligue com `PAUTA_MESTRE`:
+  [como](entrada-no-ar.md#banco-mestre).
+- `pauta uso` diz quanto as perguntas demoram e quantas foram decididas como a IA sugeriu.
+- A ferramenta `chamado` saiu: agora é `pendencias`. Quem já ligou a IA não precisa refazer nada; alguns aplicativos só veem a troca numa conversa nova.
+
+### O conserto da 1.0.1: publicação que podia sumir
 
 - **Conserto:** com duas publicações iguais em dias seguidos, se o aviso do tribunal da segunda chegasse antes do diário, a primeira era tratada como repetida
   e não aparecia para ninguém. Agora ficam as duas, cada uma com o seu prazo.

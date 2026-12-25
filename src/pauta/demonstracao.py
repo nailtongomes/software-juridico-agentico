@@ -578,6 +578,19 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             (f"{antes.isoformat()}T12:00:00+00:00", do_agravo["id"]),
         )
 
+    reg(  # a dúvida que a IA da Dora não resolveu sozinha
+        dora,
+        "pendencia",
+        {
+            "o_que": "O ofício do banco é do caso do FIES ou de outro contrato?",
+            "sobre": fies["id"],
+            "opcoes": ["É do FIES", "É de outro contrato"],
+            "sugestao": "É do FIES: o valor é o da última parcela",
+            "para": bruno.pessoa_id,
+        },
+        corpo_md="Veio sem número de processo e cita dois contratos.",
+    )
+
     return {
         "passagem": passagem,
         "clientes": {"joao": joao, "maria": maria, "construtora": constr, "pedro": pedro},

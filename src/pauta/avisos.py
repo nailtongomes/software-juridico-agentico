@@ -24,6 +24,7 @@ DESTINATARIO = {
     "contrato": ("responsavel", "contrato"),
     "lead": ("responsavel", "lead"),
     "pedido": ("para", "pedido"),
+    "pendencia": ("para", "pendencia"),
 }
 
 FRASES = {
@@ -60,6 +61,8 @@ FRASES = {
     "pedido_atendido": "{quem} fez o que você pediu",
     "pedido_recusado": "{quem} não pode fazer o que você pediu",
     "pedido_cancelado": "{quem} cancelou o pedido",
+    "pendencia": "{quem} precisa que você decida",
+    "pendencia_decidida": "{quem} decidiu",
     "protocolado": "Protocolado: o comprovante chegou",
     "protocolo_falhou": "Não foi protocolado: precisa de você",
     "protocolo_conferir": "Confira no tribunal se o protocolo saiu",
@@ -67,7 +70,7 @@ FRASES = {
 
 
 COM_TRECHO = ("mencao", "contestado")  # o aviso só faz sentido com o que foi escrito
-COM_RESPOSTA = ("pedido_atendido", "pedido_recusado", "pedido_aceito")
+COM_RESPOSTA = ("pedido_atendido", "pedido_recusado", "pedido_aceito", "pendencia_decidida")
 
 
 def como_ator(con: sqlite3.Connection, pessoa_id: str) -> Ator | None:

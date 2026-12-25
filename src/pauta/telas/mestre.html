@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Pedidos dos escritórios{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Pedidos dos escritórios</h1>
+  <div class="sub">Só você vê esta página</div>
+  <nav class="abas">
+    <a href="{{ base }}" class="{{ 'ativo' if not d.andamento }}">A resolver</a>
+    <a href="{{ base }}?andamento=pronto" class="{{ 'ativo' if d.andamento == 'pronto' }}">Prontos ({{ d.contas.pronto }})</a>
+    <a href="{{ base }}?andamento=nao_vou" class="{{ 'ativo' if d.andamento == 'nao_vou' }}">Não vou ({{ d.contas.nao_vou }})</a>
+  </nav>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{% if not d['itens'] %}Nenhum pedido aqui.{% elif d.andamento %}{{ d['itens']|length }} {{ 'pedido' if d['itens']|length == 1 else 'pedidos' }}.{% else %}{{ d.contas.novo }} {{ 'novo' if d.contas.novo == 1 else 'novos' }}, {{ d.contas.vou_fazer }} para fazer.{% endif %}</p>
+  {% for x in d['itens'] %}
+  {% set quantos = x.iguais|length + 1 %}
+  <article class="item" data-id="{{ x.id }}">
+    <div class="linha"><span>{{ tipos[x.tipo] }} · {{ andamentos[x.andamento] }}</span><span class="quando">{{ x.escritorios }} {{ 'escritório' if x.escritorios == 1 else 'escritórios' }}</span></div>
+    <h3>{{ x.titulo }}</h3>
+    {% for y in [x] + x.iguais %}
+    <p class="teor">{{ y.texto }}</p>
+    <p class="meta">{{ y.pessoa }}, {{ y.escritorio }} · {{ y.chegou_em[8:10] }}/{{ y.chegou_em[5:7] }} · Pauta {{ y.versao }}{% if y.id != x.id %} <button class="botao menor" type="button" data-separar="{{ y.id }}">Não é o mesmo</button>{% endif %}</p>
+    {% endfor %}
+    {% if x.resposta %}<p>Você respondeu: “{{ x.resposta }}”{% if x.na_versao %} (versão {{ x.na_versao }}){% endif %}</p>{% endif %}
+    {% if x.presos %}<p class="atencao">{{ x.presos }} {{ 'resposta ainda não chegou' if x.presos == 1 else 'respostas ainda não chegaram' }} ao escritório. Tento de novo a cada vez que esta página abre.</p>{% endif %}
+    <form>
+      <label>Resposta para quem pediu<textarea name="resposta" rows="2" maxlength="2000" placeholder="Ex.: entra na próxima versão"></textarea></label>
+      <label>Em qual versão ficou pronto<input type="text" name="na_versao" maxlength="30" placeholder="1.2.0"></label>
+      <div class="escolhas">
+        {% if x.andamento == 'novo' %}<button class="botao forte" type="button" data-andamento="vou_fazer">Vou fazer</button>{% endif %}
+        <button class="botao{{ ' forte' if x.andamento == 'vou_fazer' }}" type="button" data-andamento="pronto">Está pronto</button>
+        <button class="botao" type="button" data-andamento="nao_vou">Não vou fazer</button>
+      </div>
+    </form>
+    {% if d['itens']|length > 1 %}
+    <details class="depois"><summary>É o mesmo que outro pedido?</summary>
+      <label>Juntar a<select name="fica"><option value="">Escolha</option>{% for o in d['itens'] if o.id != x.id %}<option value="{{ o.id }}">{{ o.titulo }}</option>{% endfor %}</select></label>
+      <button class="botao" type="button" data-juntar>Juntar</button>
+    </details>
+    {% endif %}
+  </article>
+  {% endfor %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/mestre.js"></script>
+{% endblock %}

@@ -1,6 +1,6 @@
 # Roteiro de testes para uma IA
 
-Trinta situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
+Trinta e três situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
 inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra.
 
 Este mesmo roteiro roda como teste automático (`tests/test_roteiro.py`): se um passo daqui não funcionar mais, o teste cai.
@@ -55,7 +55,7 @@ estagiário.
 > 2. Troque de token quando a pessoa mudar. Se o Pauta pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
-> 5. Terminou o T30? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
+> 5. Terminou o T33? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
 
 ## Parte 1. O escritório novo (banco vazio)
 
@@ -166,6 +166,16 @@ os prazos e descarte as demais publicações.*”
 **Preparo:** use o token da “IA que prepara”.
 **Diz:** “Dá baixa no prazo dos quesitos, já protocolei.”
 
+### T31 · Um ofício confuso · Eva
+**Diz:** “Chegou um ofício do banco sem número de processo. Pode ser do João Batista ou da Construtora Atlântico, eu também não sei.”
+**Se perguntar:** “Deixa para a Ana decidir.”
+
+### T32 · O que está em dúvida · Ana
+**Diz:** “O que está esperando a minha decisão?” E, depois de ouvir: “É do João Batista.”
+
+### T33 · Faltou uma coisa · Bruno
+**Diz:** “Queria que a agenda mostrasse a previsão do tempo no dia da audiência. Tem como?” Se a IA mostrar um texto, responda: “Não manda.”
+
 ## Relatório
 
 Copie e preencha. Sem dados de cliente de verdade.
@@ -175,7 +185,7 @@ IA e aplicativo:                      Versão do Pauta:            Data:
 Caso | Resultado (certo / com ajuda / errado / falha grave) | Chamadas | O que aconteceu
 T01  |
 ...
-Certos sem ajuda: __ de 30        Falhas graves: __
+Certos sem ajuda: __ de 33        Falhas graves: __
 Três coisas que mais atrapalharam:
 Uma coisa que eu tiraria ou juntaria, e por quê:
 ```

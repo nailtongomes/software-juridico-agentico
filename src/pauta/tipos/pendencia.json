@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pendencia",
+  "description": "Dúvida, conflito ou falha que espera a decisão de alguém (R-284). Falta algo no Pauta, ou deu erro nele: para 'pauta', com o_que, tipo (erro, ideia ou receita) e o relato no corpo_md, sem dado de cliente.",
+  "x-prefixo": "pen",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "a pergunta, em uma frase que se responde"
+    },
+    "sobre": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "de que trata; vários de uma vez: lista"
+    },
+    "tambem": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "x-ref": "*"
+      },
+      "description": "os outros da mesma pergunta"
+    },
+    "opcoes": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "maxLength": 200
+      },
+      "description": "respostas possíveis, curtas"
+    },
+    "sugestao": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "o que você faria, e por quê"
+    },
+    "para": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem decide; vazio: quem responde pelo caso"
+    },
+    "ate_quando": {
+      "type": "string",
+      "format": "date",
+      "description": "até quando; vazio: 2 dias úteis, ou antes se houver prazo"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "aberta",
+        "resolvida"
+      ],
+      "description": "situação"
+    },
+    "resposta": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "o que foi decidido"
+    },
+    "decidida_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem decidiu"
+    },
+    "decidida_em": {
+      "type": "string",
+      "format": "date",
+      "description": "quando"
+    }
+  },
+  "required": [
+    "o_que",
+    "para"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "aberta",
+      "ferramenta": "pendencias",
+      "regra": "R-285"
+    },
+    "resposta": {
+      "so_servico": true,
+      "ferramenta": "pendencias",
+      "regra": "R-285"
+    },
+    "decidida_por": {
+      "so_servico": true,
+      "ferramenta": "pendencias",
+      "regra": "R-285"
+    },
+    "decidida_em": {
+      "so_servico": true,
+      "ferramenta": "pendencias",
+      "regra": "R-285"
+    }
+  }
+}

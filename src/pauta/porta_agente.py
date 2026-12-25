@@ -19,7 +19,7 @@ from pauta import agentes, convites, db, pessoas, planilha, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido
-from pauta.web import DE_ACESSO, SEM_CACHE, _corpo, _erro_html, telas
+from pauta.web import DE_ACESSO, SEM_CACHE, _corpo, erro_html, telas
 
 
 class Escolhas(BaseModel):
@@ -107,7 +107,7 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             guia = agentes.guia(banco(request), x)
         except ErroPauta as erro:
             if navegador:
-                return _erro_html(erro)
+                return erro_html(erro)
             raise
         if not navegador:
             return texto(guia)
@@ -199,7 +199,7 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
                 voltar=f"/equipe/{token}",
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.post("/equipe/{token}/agentes")
@@ -254,6 +254,6 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             ator, _ = views.abrir(banco(request), token, "equipe")
             return texto(agentes.previa(banco(request), ator, ia_id, tarefa_id))
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     return r

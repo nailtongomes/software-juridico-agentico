@@ -22,6 +22,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     "advogado": TODOS,
     "controladoria": frozenset(
         {
+            "pendencia",
             "publicacao",
             "chegada",
             "feriado",
@@ -44,6 +45,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     ),
     "secretaria": frozenset(
         {
+            "pendencia",
             "chegada",
             "feriado",
             "termo",
@@ -66,6 +68,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     ),
     "estagiario": frozenset(
         {
+            "pendencia",
             "chegada",
             "tarefa",
             "nota",
@@ -83,6 +86,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     ),
     "agente": frozenset(
         {
+            "pendencia",
             "nota",
             "conhecimento",
             "tarefa",
@@ -264,10 +268,12 @@ def _sem_caso(a: str) -> str:
             AND k.id = json_extract({a}.campos_json, '$.cliente')))"""
 
 
+# A pergunta sobre vários itens soltos só vai a quem ela é dirigida: quem vê um pode não ver outro.
 # Fora de caso, mais três: a conversa e o arquivo seguem aquilo de que tratam; a publicação achada
 # pela minha OAB é minha; a secretaria recebe o que chega e quem procura o escritório.
 _SOLTA = f"""({_sem_caso("{a}")}
-    OR ({{a}}.tipo IN ('comentario', 'documento', 'chegada') AND EXISTS (SELECT 1 FROM nota s
+    OR ({{a}}.tipo IN ('comentario', 'documento', 'chegada', 'pendencia')
+        AND json_extract({{a}}.campos_json, '$.tambem') IS NULL AND EXISTS (SELECT 1 FROM nota s
         WHERE s.id = coalesce(json_extract({{a}}.campos_json, '$.sobre'),
             json_extract({{a}}.campos_json, '$.trabalho'),
             json_extract({{a}}.campos_json, '$.lead'),
@@ -310,7 +316,7 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
     OR ({{a}}.tipo = 'cliente' AND {{a}}.id IN (
         SELECT json_extract(c.campos_json, '$.cliente') FROM nota c
         WHERE c.id IN (SELECT t.caso_id {_TAREFAS_DA_IA})))
-    OR ({{a}}.tipo IN ('documento', 'comentario') AND coalesce(
+    OR ({{a}}.tipo IN ('documento', 'comentario', 'pendencia') AND coalesce(
         json_extract({{a}}.campos_json, '$.trabalho'), json_extract({{a}}.campos_json, '$.sobre')
         ) IN (SELECT t.id {_TAREFAS_DA_IA}))
     OR ({{a}}.caso_id IS NULL AND {{a}}.tipo IN (
@@ -320,7 +326,10 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
         {{a}}.tipo IN ('caso', 'cliente', 'processo', 'contrato')
         OR ({{a}}.tipo IN ('publicacao', 'chegada') AND coalesce(
             json_extract({{a}}.campos_json, '$.destino'),
-            json_extract({{a}}.campos_json, '$.situacao')) = 'nova'))))"""
+            json_extract({{a}}.campos_json, '$.situacao')) = 'nova')
+        OR ({{a}}.tipo = 'pendencia' AND EXISTS (SELECT 1 FROM nota s
+            WHERE s.id = json_extract({{a}}.campos_json, '$.sobre')
+            AND s.tipo IN ('publicacao', 'chegada'))))))"""
 
 
 def clausula_visivel(
@@ -350,7 +359,8 @@ def clausula_visivel(
         # o comentário segue a nota comentada: o que se diz de um cliente não é para todos. O
         # documento e o que chegou de um possível cliente seguem a conversa com ele
         regra_caso = (
-            f"({solta(a)} OR ({a}.tipo IN ('comentario', 'documento', 'chegada') "
+            f"({solta(a)} OR ({a}.tipo IN ('comentario', 'documento', 'chegada', 'pendencia') "
+            f"AND json_extract({a}.campos_json, '$.tambem') IS NULL "
             f"AND {a}.caso_id IS NULL AND EXISTS (SELECT 1 FROM nota s WHERE s.id = coalesce("
             f"json_extract({a}.campos_json, '$.sobre'), json_extract({a}.campos_json, '$.lead'), "
             f"json_extract({a}.campos_json, '$.lead_sugerido')) "

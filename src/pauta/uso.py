@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import db, pessoas
+from pauta import db, pendencias, pessoas
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -67,7 +67,9 @@ def resumo(banco: Path, dias: int = 30) -> dict[str, Any]:
             "WHERE dia >= ? GROUP BY programa, ferramenta, resultado",
             (desde,),
         ).fetchall()
+        perguntas = pendencias.medir(con, desde)
     return {
+        "perguntas": perguntas,
         "desde": desde,
         "geral": _somar("tudo", linhas),
         "ferramentas": _por(linhas, "ferramenta"),
@@ -110,12 +112,27 @@ def como_texto(d: dict[str, Any]) -> str:
         for i in itens:
             motivos = ", ".join(f"{DIZER.get(m, m)}: {n}" for m, n in i["motivos"].items())
             linhas.append(f"{i['nome']:28}{i['chamadas']:>9}{_taxa(i):>8}   {motivos}".rstrip())
+    linhas += _das_perguntas(d["perguntas"])
     linhas += [
         "",
         "Erro da IA: parâmetro, ferramenta que não existe ou pedido inválido. Falta de permissão, "
         "item não encontrado, já registrado e conflito aparecem no porquê, mas não contam.",
     ]
     return "\n".join(linhas)
+
+
+def _das_perguntas(p: dict[str, Any]) -> list[str]:
+    if not p["sobre"]:
+        return []
+    demora = {None: "", 0: ", quase sempre no mesmo dia"}.get(
+        p["dias"], f", em {p['dias']} dia(s) na maioria"
+    )
+    return [
+        "",
+        f"Perguntas (pendências): {p['decididas']} decididas{demora}, {p['como_sugerido']} como a "
+        f"IA sugeriu; {p['abertas']} em aberto.",
+        "Sobre: " + ", ".join(f"{t} {n}" for t, n in p["sobre"].items()) + ".",
+    ]
 
 
 def _taxa(i: dict[str, Any]) -> str:

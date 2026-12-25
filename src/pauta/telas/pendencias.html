@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block titulo %}Para decidir · {{ escritorio }}{% endblock %}
+{% macro pergunta(x, responde) %}
+<article class="item" data-id="{{ x.id }}">
+  <div class="linha"><span>{{ x.de }} {{ 'pergunta' if responde else 'perguntou a ' ~ x.para }}</span><span class="quando {{ 'atrasado' if x.atrasada }}">{{ 'era para ' if x.atrasada else 'até ' }}{{ x.quando }}</span></div>
+  <h3>{{ x.o_que }}</h3>
+  {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
+  {% if x.detalhes %}<p class="teor">{{ x.detalhes }}</p>{% endif %}
+  {% if x['itens'] and not (x['itens']|length == 1 and x['itens'][0].titulo == x.caso) %}<p class="meta">Sobre: {% for i in x['itens'][:4] %}{{ i.titulo }}{{ '; ' if not loop.last }}{% endfor %}{{ ' e mais ' ~ (x['itens']|length - 4) if x['itens']|length > 4 }}</p>{% endif %}
+  {% if x.resolvida_na_origem %}<p class="atencao">Isto já foi resolvido em outro lugar. Responda só para fechar a pergunta.</p>{% endif %}
+  {% if x.sugestao %}<p>Sugestão: {{ x.sugestao }}</p>{% endif %}
+  {% if responde and pode %}
+  <div class="escolhas">
+    {% for o in x.opcoes %}<button class="botao" type="button" data-resposta="{{ o }}">{{ o }}</button>{% endfor %}
+    {% if x.sugestao and x.sugestao not in x.opcoes %}<button class="botao forte" type="button" data-resposta="{{ x.sugestao }}">Concordo com a sugestão</button>{% endif %}
+    <button class="botao" type="button" data-abrir>{{ 'Outra resposta' if x.opcoes or x.sugestao else 'Responder' }}</button>
+  </div>
+  <form hidden data-responder>
+    <label>O que fica decidido?<textarea name="resposta" rows="3" maxlength="2000" required></textarea></label>
+    <div class="escolhas"><button class="botao forte" type="submit">Responder</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+  </form>
+  {% endif %}
+</article>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>Para decidir</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  {% set n = d.minhas|length %}
+  <p class="resumo">{{ 'Nenhuma pergunta esperando você.' if not n else 'Uma pergunta espera a sua decisão.' if n == 1 else n ~ ' perguntas esperam a sua decisão.' }}</p>
+  {% if n %}<p class="meta">Enquanto ninguém responde, nada muda: o prazo continua contando.</p>{% endif %}
+  {% for x in d.minhas %}{{ pergunta(x, true) }}{% endfor %}
+
+  {% if d.duvidas %}
+  <h2>O Pauta ficou em dúvida</h2>
+  <a class="item chamada" href="{{ abas.chegou }}">
+    <b>{{ 'Uma publicação ou chegada precisa' if d.duvidas|length == 1 else d.duvidas|length ~ ' publicações ou chegadas precisam' }} de você</b>
+    {% for x in d.duvidas[:3] %}<span>{{ x.caso or 'Sem caso' }}: {{ x.duvida }}</span>{% endfor %}
+    <span class="ir">Resolver em “Chegou” ›</span>
+  </a>
+  {% endif %}
+
+  {% if d.falhas %}
+  <h2>Falhou ou parou</h2>
+  {% for a in d.falhas %}<p class="atencao">{{ a }}</p>{% endfor %}
+  {% endif %}
+
+  {% if d.de_outros %}
+  <details class="depois"><summary>Com outras pessoas ({{ d.de_outros|length }})</summary>
+  {% for x in d.de_outros %}{{ pergunta(x, false) }}{% endfor %}</details>
+  {% endif %}
+  {% if d.decididas %}
+  <details class="depois"><summary>Decididas nesta semana ({{ d.decididas|length }})</summary>
+  <ul class="lista-simples">{% for x in d.decididas %}<li><b>{{ x.o_que }}</b><small>{{ x.decidiu }}: {{ x.resposta }}</small></li>{% endfor %}</ul></details>
+  {% endif %}
+
+  <h2 id="pedir">Falta algo no Pauta?</h2>
+  {% for x in d.ao_pauta if x.rascunho %}
+  <article class="item" data-id="{{ x.id }}">
+    <p class="meta">{{ 'Rascunho. Vai ficar público no GitHub do projeto: confira se não há nome de ninguém.' if x.rascunho.repo else 'Rascunho. Vai assim a quem faz o Pauta: confira se não há nome de cliente.' }}</p>
+    <h3>{{ x.rascunho.titulo }}</h3>
+    <p class="teor">{{ x.rascunho.corpo }}</p>
+    {% if x.erro %}<p class="atencao">Não saiu da última vez: {{ x.erro }}.</p>{% endif %}
+    {% if pode %}<div class="escolhas"><button class="botao forte" type="button" data-pedido="enviar">Enviar</button><button class="botao" type="button" data-pedido="não enviar">Não enviar</button></div>{% endif %}
+  </article>
+  {% endfor %}
+  {% if d.ao_pauta|rejectattr("rascunho")|list %}
+  <ul class="lista-simples">
+    {% for x in d.ao_pauta if not x.rascunho %}<li><b>{{ x.titulo }}</b><small>{{ x.no_que_deu[0]|upper }}{{ x.no_que_deu[1:] }}</small></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if pode %}
+  <form class="item" id="pedido">
+    <label>Conte com as suas palavras<textarea name="texto" rows="4" maxlength="3000" required placeholder="Ex.: queria ver os prazos separados por comarca"></textarea></label>
+    <label>O que é<select name="tipo"><option value="ideia">Senti falta de algo</option><option value="erro">Não funcionou</option></select></label>
+    <p class="meta">Sem nome de cliente nem número de processo. Você vê o texto antes de enviar.</p>
+    <button class="botao forte" type="submit">Ver como vai</button>
+  </form>
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/pendencias.js"></script>
+{% endblock %}

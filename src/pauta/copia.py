@@ -50,6 +50,24 @@ def fazer(banco: Path, destino: Path) -> dict[str, Any]:
     return {"arquivo": gz.name, "tamanho": gz.stat().st_size}
 
 
+def do_mestre(mestre: Path, destino: Path) -> str:
+    """O banco de quem hospeda, ao lado das cópias do escritório (R-288). Ficam 14."""
+    destino.mkdir(parents=True, exist_ok=True)
+    solto, final = destino / ".mestre.db", destino / f"mestre-{hoje().isoformat()}.db"
+    apagar_solto(solto)
+    try:
+        retratar(mestre, solto)
+        with contextlib.closing(sqlite3.connect(solto)) as con:
+            if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise CopiaRuim("A cópia do banco mestre está corrompida.")
+        solto.replace(final)
+    finally:
+        apagar_solto(solto)
+    for velha in sorted(destino.glob("mestre-????-??-??.db"))[:-DIARIAS]:
+        velha.unlink()
+    return final.name
+
+
 def _banco(banco: Path, destino: Path) -> Path:
     solto = destino / ".copiando.db"
     final = destino / f"pauta-{hoje().isoformat()}.db.gz"
@@ -158,8 +176,10 @@ class Robo:
         destino: Path,
         hora: str,
         dizer: Callable[[str], None] = print,
+        mestre: Path | None = None,
     ) -> None:
         self.banco, self.destino, self.dizer = banco, destino, dizer
+        self.mestre = mestre
         try:
             self.hora = datetime.strptime(hora.strip(), "%H:%M").time()
         except ValueError:
@@ -185,6 +205,8 @@ class Robo:
             self.dizer(f"cópia: {r.get('erro') or r['arquivo']}")
             if "erro" not in r:  # só depois de haver cópia do que vai sair
                 limites.faxina(self.banco)
+            if self.mestre and self.mestre.exists():
+                self.dizer(f"cópia: {do_mestre(self.mestre, self.destino)}")
         except Exception as erro:  # o robô não pode morrer: o alerta de cópia atrasada aparece
             self.apos = momento + timedelta(hours=1)
             self.dizer(f"cópia: {erro}")

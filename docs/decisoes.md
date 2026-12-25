@@ -672,3 +672,18 @@ a do dia mais perto ou pergunta.
 
 **D-158 · As respostas do roteiro ficam em outro arquivo.** Na primeira rodada, a IA procurou os títulos do documento e as respostas vieram junto. Os títulos
 também deixaram de contar o que se espera. A nota, de preferência, é de outra pessoa ou outra IA.
+
+**D-159 · A pendência é uma nota, e o que o sistema marca não vira pendência.** Sendo nota, ela herda sigilo, histórico, busca, comentário e aviso sem código
+novo. Copiar para ela o que "Chegou" e os alertas já mostram criaria duas verdades: alguém resolveria uma e a outra ficaria aberta. Por isso a lista
+é montada na hora da leitura.
+- Não há limite de confiança nem lista do que a IA pode resolver. Quem usa isto usa as melhores IAs, que erram pouco; o que sobra é o material
+  confuso do Judiciário, e aí perguntar é a resposta certa. Rever com `pauta uso`: se quase tudo é decidido como a IA sugeriu, ela pergunta demais.
+
+**D-160 · A ferramenta `chamado` saiu.** Pedir algo a quem faz o Pauta virou uma pendência com para='pauta'. A lista de ferramentas do sócio está a poucas letras do teto, e
+duas ferramentas para "isto não funcionou" confundiam. `pendencias` lista e responde, e `registrar` abre.
+
+**D-161 · Os pedidos vão para um banco próprio, e não para um GitHub fechado.** É o lugar onde quem hospeda já olha, não exige conta do advogado e
+serve de base para acompanhar vários escritórios ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)). A resposta é gravada no banco do
+escritório, para a caixa dele nunca depender do mestre.
+- O MCP de quem cuida é outro, com quatro ferramentas: nenhuma letra a mais na conexão dos advogados.
+- Quem se hospeda sozinho continua mandando ao GitHub do projeto.

@@ -25,6 +25,7 @@ from pauta import (
     ias,
     limites,
     noticias,
+    pendencias,
     pessoas,
     protocolos,
     regras,
@@ -53,7 +54,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     exigir_papel(ator)
     with db.leitura(banco) as con:
         return {
-            "alertas": _alertas(con, ator),
+            "alertas": alertas(con, ator),
             "diario_parado": bool(diario.alertas(con)),
             "atencao": _atencao(con, ator),
             "carga": _carga(con, ator),
@@ -61,7 +62,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         }
 
 
-def _alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
+def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    """O que falhou ou precisa de alguém no escritório."""
     r = [
         *limites.alertas(con, ator),
         *copia.alertas(con),
@@ -162,9 +164,25 @@ def _atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         ("Publicação há mais de um dia sem destino", [_publicacao(n) for n in chegou]),
         ("Outros itens há mais de um dia sem destino", [_chegada(n) for n in chegadas]),
         ("Pedido sem resposta", grupo(pedidos, "para", "ate_quando")),
+        ("Dúvida esperando decisão", _duvidas(con, ator)),
         ("Contrato de honorários pendente", _contratos(con, ator)),
     ]
     return [{"titulo": t, "itens": i} for t, i in grupos if i]
+
+
+def _duvidas(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
+    return [
+        {
+            "id": x["id"],
+            "titulo": x["o_que"],
+            "caso": x["caso"],
+            "quem": x["para"],
+            "quando": x["quando"],
+            "falta": "",
+        }
+        for x in pendencias.abertas(con, ator)
+        if x["atrasada"]
+    ]
 
 
 def _contratos(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:

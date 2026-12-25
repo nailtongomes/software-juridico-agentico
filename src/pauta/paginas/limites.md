@@ -21,6 +21,6 @@
 - No processo civil e no trabalhista, conta em dias úteis; no criminal, em dias corridos. Fazenda Pública, Ministério Público e Defensoria têm prazo em dobro, com exceções. Diga a `contar_prazo` e confirme com a pessoa.
 - Citação chama a parte ao processo; intimação avisa de um ato. Onde cada uma aparece: página `fontes`.
 - Liminar ou tutela contra o cliente é urgente mesmo sem prazo escrito.
-- Segredo de justiça: não leve o conteúdo para nota geral, conhecimento ou chamado.
+- Segredo de justiça: não leve o conteúdo para nota geral, conhecimento ou pedido a quem faz o Pauta.
 
 **Quando chamar alguém:** prazo de hoje ou de amanhã sem saída, dúvida se corre prazo, publicação que não é de caso nosso, possível conflito de interesses. Grave `travou` com o motivo, que chega a quem controla o caso, e diga à pessoa para falar com ela.

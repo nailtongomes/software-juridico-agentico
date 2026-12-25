@@ -33,6 +33,13 @@
     <span class="ir">Ver e dar destino ›</span>
   </a>
   {% endif %}
+  {% if d.a_decidir %}
+  <a class="item chamada" href="{{ abas.pendencias }}">
+    <b>{{ 'Uma pergunta espera' if d.a_decidir|length == 1 else d.a_decidir|length ~ ' perguntas esperam' }} a sua decisão</b>
+    {% for x in d.a_decidir[:2] %}<span>{{ x.o_que }}</span>{% endfor %}
+    <span class="ir">Ver e decidir ›</span>
+  </a>
+  {% endif %}
   {% if noticias %}
   <a class="item chamada" href="{{ base_noticias }}">
     <b>Notícias para clientes</b><span>{{ noticias }}</span>

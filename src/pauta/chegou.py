@@ -20,6 +20,7 @@ from pauta import (
     fio,
     leads,
     mesmo_ato,
+    pendencias,
     pessoas,
     regras,
     triagem,
@@ -643,7 +644,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     papel_de = {x["id"]: x["papel"] for x in pessoas.listar(con)}
     controladoria = {i for i, papel in papel_de.items() if papel == "controladoria"}
     socios = {i for i, papel in papel_de.items() if papel == "socio"}
-    regras = triagem.ativas(con)
+    regras, perguntas = triagem.ativas(con), pendencias.por_item(con, ator)
     itens = []
     for x in linhas:
         c, do_caso = json.loads(x["campos_json"]), json.loads(x["caso_json"] or "{}")
@@ -704,6 +705,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 # a IA da triagem cuida do que ainda não tem sugestão
                 "meu": not c.get("sugestao") if ator.papel == "agente" else ator.pessoa_id in donos,
                 "igual_a_de": None,
+                "pergunta": perguntas.get(x["id"]),
             }
         )
     _iguais(con, ator, itens)
