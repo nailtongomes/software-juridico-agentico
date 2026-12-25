@@ -282,10 +282,11 @@ def primeiro_dia(cfg: Config) -> list[Item]:
 def dos_escritorios(cfg: Config, transporte: httpx.BaseTransport | None = None) -> list[Item]:
     """O mesmo, para quem hospeda vários num endereço só."""
     d = escritorios.listar(cfg)
-    itens = [Item("ok", f"{len(d['itens'])} escritórios em {cfg.escritorios}")]
+    n = len(d["itens"])
+    itens = [Item("ok", f"{n} {'escritório' if n == 1 else 'escritórios'} em {cfg.escritorios}")]
     if not d["itens"]:
         novo = _comando('novo --escritorio "Nome" --socio "Nome do sócio"')
-        itens = [Item("falha", "Nenhum escritório ainda", novo)]
+        itens = [Item("aviso", "Nenhum escritório ainda", novo)]
     for x in d["itens"]:
         itens += [Item("aviso", f"{x['nome']} ({x['codigo']}): {f}") for f in x["falhas"]]
     if d["copias_so_aqui"]:

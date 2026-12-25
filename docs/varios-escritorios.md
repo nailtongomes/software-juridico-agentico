@@ -4,7 +4,14 @@ Para quem hospeda o Pauta para outros. Um endereço, um servidor, e **um banco p
 
 ## Ligar
 
-No `.env`, uma linha:
+Servidor novo: baixe o Pauta ([como](instalacao.md#1-vps-com-ubuntu-ou-debian)) e instale com `--varios`. Ele pergunta o endereço, quem hospeda, o contato e quantas contas o público
+pode criar, e no fim mostra a sua página de quem hospeda.
+
+```bash
+sudo bash /opt/pauta/instalar/servidor.sh --varios
+```
+
+Servidor que já existe: no `.env`, uma linha:
 
 ```bash
 PAUTA_ESCRITORIOS=/dados/escritorios
@@ -38,7 +45,7 @@ O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que algu�
 
 ## Abrir ao público
 
-Com três linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
+Com três linhas no `.env` (o instalador com `--varios` já as escreve), qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
 
 ```bash
 PAUTA_CONTAS=100

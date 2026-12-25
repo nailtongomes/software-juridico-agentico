@@ -46,6 +46,26 @@ jobs:
       - if: failure()
         run: sudo docker compose logs --tail 50
 
+  # quem hospeda vários escritórios: instala, alguém cria a conta, e atualizar não perde nada
+  varios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "PAUTA_PORTA_HTTPS=$(sudo ss -Hltn 'sport = :443' | grep -q . && echo 8443 || echo 443)" >>"$GITHUB_ENV"
+      - run: sudo --preserve-env=PAUTA_PORTA_HTTPS bash instalar/servidor.sh --varios --dominio pauta.localhost --responsavel "Silva & Ávila" --contato "fale@pauta.example" --contas 100
+      - name: Cria a conta, atualiza e confere que ela continua lá
+        run: |
+          curl -fsS localhost:8000/ | grep '100 de 100'
+          curl -fsS localhost:8000/termos | grep 'Silva &amp; Ávila'
+          curl -fsS localhost:8000/contas -H 'content-type: application/json' \
+            -d '{"escritorio":"Prado Advocacia","nome":"Íris Prado","oab":"RN 1234","aceita_termos":true}' | grep criada
+          sudo bash instalar/servidor.sh </dev/null
+          curl -fsS localhost:8000/ | grep '99 de 100'
+          sudo docker compose exec -T pauta pauta escritorios | grep 'Prado Advocacia'
+      - if: failure()
+        run: sudo docker compose logs --tail 50
+
   local:
     runs-on: ubuntu-latest
     timeout-minutes: 10
