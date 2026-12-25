@@ -36,6 +36,7 @@ from zoneinfo import ZoneInfo
 
 from pauta import (
     chaves,
+    contas,
     convites,
     db,
     escritorio,
@@ -300,6 +301,8 @@ def _de_todos(args: argparse.Namespace) -> int:
         _servir(args)
     elif args.comando == "escritorios":
         print(escritorios.como_texto(escritorios.listar(cfg)))
+        if cfg.contas:
+            print(f"\n{contas.frase(contas.listar(cfg))}")
     elif args.comando == "migrar":
         falhas = escritorios.preparar(cfg)
         print(f"{len(escritorios.codigos(cfg)) - len(falhas)} bancos prontos.")

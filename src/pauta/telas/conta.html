@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Criar a conta · Pauta{% endblock %}
+{% block corpo %}
+<header class="topo"><h1>{{ 'Lista de espera' if feito or not vagas else 'Criar a conta do escritório' }}</h1><div class="sub">Pauta</div></header>
+<main class="caixa-entrada">
+{% if not aberta %}
+  <section class="item"><h3>{{ 'O cadastro está fora do ar' if quebrada else 'As contas são só por convite' }}</h3>
+    <p>{% if contato %}Fale com {{ contato }}.{% else %}Peça um convite ao seu escritório.{% endif %}</p></section>
+{% elif feito %}
+  <section class="item"><h3>Você está na lista: lugar {{ feito.lugar }}</h3>
+    <p>Quando abrir vaga, o convite vai para <b>{{ feito.email }}</b>. Não precisa fazer mais nada.</p>
+    <p class="meta">Quer sair da lista ou corrigir o e-mail? Fale com {{ contato }}.</p></section>
+{% else %}
+  <form class="item" method="post" action="/conta" id="conta">
+    {% if conferir %}<p class="atencao">Confira antes: quem recebe o acesso é <b>{{ conferir }}</b>. Só continue se foi você que pediu para ligar esta IA, agora há pouco. Se alguém lhe mandou este link, feche a página.</p>{% endif %}
+    {% if erro %}<p class="atencao" role="alert">{{ erro }}</p>{% endif %}
+    {% if not vagas %}<p>As contas de teste acabaram. Deixe os seus dados: o convite chega pelo e-mail quando abrir vaga.</p>
+    {% elif app %}<p>Ao terminar, o <b>{{ app }}</b> já fica ligado.</p>
+    {% else %}<p>Depois disto, a página seguinte mostra como ligar a sua IA.</p>{% endif %}
+    <label>Nome do escritório ou da equipe<input type="text" name="escritorio" value="{{ campos.escritorio }}" maxlength="80" required></label>
+    <label>Seu nome completo<input type="text" name="nome" value="{{ campos.nome }}" maxlength="120" autocomplete="name" required></label>
+    <label>Sua OAB{% if vagas %} (ou só o e-mail, abaixo){% endif %}<input type="text" name="oab" value="{{ campos.oab }}" maxlength="40" placeholder="RN 1234" autocapitalize="characters"></label>
+    <label>Seu e-mail{% if vagas %}, se quiser{% endif %}<input type="email" name="email" value="{{ campos.email }}" maxlength="120" autocomplete="email"{% if not vagas %} required{% endif %}></label>
+    <p class="meta">Com a OAB, dá para buscar as suas publicações já no primeiro dia.</p>
+    {% if pedido and vagas %}
+    <input type="hidden" name="pedido" value="{{ pedido }}">
+    <p><b>Como esta IA vai trabalhar?</b></p>
+    <label class="opcao"><input type="radio" name="nivel" value="total" required> <span>Eu converso com ela, e ela faz o que eu mando.</span></label>
+    <label class="opcao"><input type="radio" name="nivel" value="prepara"> <span>Ela trabalha sozinha e deixa pronto para eu conferir.</span></label>
+    <label class="opcao"><input type="radio" name="nivel" value="leitura"> <span>Ela só responde perguntas.</span></label>
+    {% endif %}
+    <label class="opcao"><input type="checkbox" name="termos" value="1" required> <span>Li e aceito os <a href="/termos" target="_blank">termos e a privacidade</a>.</span></label>
+    <button class="botao forte" type="submit">{{ 'Criar a conta' if vagas else 'Entrar na lista' }}</button>
+  </form>
+  <p class="meta">Um colega já usa o Pauta no seu escritório? Não crie outra conta: peça o convite a ele.</p>
+{% endif %}
+</main>
+<script>
+const f = document.querySelector("#conta");
+if (f) f.addEventListener("submit", () => { const b = f.querySelector("[type=submit]"); setTimeout(() => { b.disabled = true; b.textContent = "Um instante…"; }, 0); });
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+</script>
+{% endblock %}

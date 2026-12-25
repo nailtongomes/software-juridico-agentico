@@ -15,6 +15,7 @@
   <div class="sub">{{ escritorio }}{% if por %} · convite de {{ por }}{% endif %}</div>
 </header>
 <main class="caixa-entrada">
+  {% if nova %}<p class="atencao certo"><b>A conta está pronta.</b> Falta ligar a sua IA. Não vai fazer isso agora? Guarde este endereço nos favoritos: ele é só seu e vale 7 dias.</p>{% endif %}
   <section class="item">
     <h3>O que é</h3>
     {% if ia %}<p>Esta IA trabalha sozinha: olha a fila dela no Pauta, faz e entrega para uma pessoa conferir. Ligue-a em um programa separado da sua IA do dia a dia, para uma não usar o acesso da outra.</p>

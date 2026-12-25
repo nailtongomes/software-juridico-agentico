@@ -40,6 +40,10 @@ class Config(BaseSettings):
     mestre: Path | None = None
     # vários escritórios neste endereço: a pasta com o banco de cada um (docs/varios-escritorios.md)
     escritorios: Path | None = None
+    # contas que o público cria sozinho neste endereço; 0: só por convite. Precisa dos dois abaixo
+    contas: int = Field(default=0, ge=0)
+    responsavel: str = ""  # quem hospeda, como nos termos: nome ou razão social
+    contato: str = ""  # e-mail ou telefone para onde os escritórios escrevem
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
 

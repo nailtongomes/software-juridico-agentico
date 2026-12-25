@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-vps-com-ubuntu-ou-debian).
 
+## 1.3.0: cada um cria a sua conta
+
+Para quem hospeda. Em servidor de um escritório só, nada muda.
+
+- **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `PAUTA_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
+- **Página de lançamento** no próprio endereço, com o pedido pronto para colar na IA, e uma página de termos e privacidade.
+- Quem hospeda libera a lista de espera e suspende um escritório pela tela. [Como abrir ao público](varios-escritorios.md#abrir-ao-público).
+- **Conserto:** um escritório parado há meses podia ser tratado como nunca usado, e quem hospeda conseguiria fazer um convite para dentro dele.
+
 ## 1.2.0: vários escritórios num endereço
 
 Para quem hospeda. Em servidor de um escritório só, nada muda.

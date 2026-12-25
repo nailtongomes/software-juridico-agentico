@@ -1200,4 +1200,21 @@ porta de entrada, que não guarda pessoa, chave nem caso.
 não param no que falhou. Sem o banco mestre, todos os escritórios continuam.
 
 **R-292 · Quem hospeda acompanha, e não entra.** A tela e a IA dele mostram nome, plano, uso e falhas; nunca caso, cliente ou publicação. Dali só sai convite enquanto
-ninguém do escritório entrou: depois, quem convida é um sócio.
+ninguém do escritório entrou: depois, quem convida é um sócio. A primeira entrada fica registrada para sempre, mesmo que as chaves velhas se apaguem.
+
+## Conta criada pela própria pessoa
+
+**R-293 · Três campos, e a conta já atende.** Nome do escritório ou da equipe, nome da pessoa, e a OAB ou o e-mail. Vale pela página, pela IA dela ou no meio do login do
+aplicativo de IA. Quem cria é sócio, no plano de teste, e sai com o próprio convite.
+- Os termos, só a pessoa aceita. A IA mostra o endereço deles e pergunta.
+- Só abre com `PAUTA_CONTAS`, e se quem hospeda disser quem é e como se fala com ele.
+
+**R-294 · Uma conta por OAB e por e-mail.** Quem perdeu o link antes de entrar preenche de novo, com o mesmo nome, e recebe outro. Escritório em que alguém já entrou nunca se
+reabre assim: OAB é pública, e saber a de um colega não pode dar os casos dele. A OAB informada não é conferida; por isso, reclamação de quem é o dono vai a quem hospeda.
+
+**R-295 · Acabou a cota, há lista de espera.** As primeiras entram sozinhas. Depois, a pessoa deixa o e-mail, sabe o seu lugar, e quem hospeda libera um a um. Também vão para a
+lista os pedidos em excesso do mesmo endereço (5 por dia) ou de todos juntos (30 por hora): ninguém é recusado por engano, e robô não toma as vagas.
+- Sem e-mail ligado no servidor, a tela diz a quem hospeda que falta mandar o convite.
+
+**R-296 · Suspender não apaga.** Quem hospeda suspende com um motivo, que o escritório lê ao tentar entrar. Ninguém de lá entra, as rotinas param, e a cópia diária continua. Ao voltar,
+as conexões de antes ainda valem. O suspenso devolve a vaga, e a mesma OAB não cria outra conta.

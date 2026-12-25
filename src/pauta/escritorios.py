@@ -18,6 +18,7 @@ from pauta.relogio import agora, local
 
 BANCO = levar.BANCO
 ENTRADA = "entrada.db"  # onde a IA bate antes de se saber de qual escritório a pessoa é
+SUSPENSO = "suspenso.txt"  # na pasta do escritório: vale na hora, para o servidor e o terminal
 _NAO_ABRE = "O banco não abre"
 
 
@@ -32,6 +33,30 @@ def codigos(cfg: Config) -> list[str]:
 
 def existe(cfg: Config, codigo: str) -> bool:
     return bool(chaves.CODIGO.fullmatch(codigo)) and (cfg.escritorios / codigo / BANCO).is_file()
+
+
+def suspenso(cfg: Config, codigo: str) -> str:
+    """O motivo, ou vazio. Suspenso, ninguém de lá entra; os dados e as cópias ficam (R-296)."""
+    try:
+        return (cfg.escritorios / codigo / SUSPENSO).read_text("utf-8").strip() or "sem motivo"
+    except FileNotFoundError:
+        return ""
+
+
+def suspender(cfg: Config, codigo: str, motivo: str) -> dict[str, Any]:
+    if not existe(cfg, codigo):
+        raise NaoEncontrado(f"Não há escritório '{codigo}'.")
+    if not (motivo := " ".join(motivo.split())[:300]):
+        raise Invalido("Falta o motivo.", "O escritório vai lê-lo ao tentar entrar.")
+    (cfg.escritorios / codigo / SUSPENSO).write_text(motivo, "utf-8")
+    return {"mensagem": f"{codigo} está suspenso. Ninguém de lá entra, e nada foi apagado."}
+
+
+def reativar(cfg: Config, codigo: str) -> dict[str, Any]:
+    if not suspenso(cfg, codigo):
+        raise Invalido(f"{codigo} não está suspenso.")
+    (cfg.escritorios / codigo / SUSPENSO).unlink(missing_ok=True)
+    return {"mensagem": f"{codigo} voltou. As conexões de antes continuam valendo."}
 
 
 def config_de(cfg: Config, codigo: str) -> Config:
@@ -139,7 +164,7 @@ def convite_de_novo(cfg: Config, codigo: str) -> dict[str, Any]:
     feito aqui abriria os casos do escritório a quem hospeda (R-292)."""
     dele = config_de(cfg, codigo)
     with db.leitura(dele.banco) as con:
-        if convites.conectados(con):
+        if convites.ja_entraram(con):
             raise Invalido(
                 f"{dele.escritorio} já está em uso.",
                 "Quem convida agora é um sócio, na tela Equipe.",
@@ -207,10 +232,11 @@ def listar(cfg: Config) -> dict[str, Any]:
         try:
             banco = cfg.escritorios / codigo / BANCO
             x["nome"] = config_de(cfg, codigo).escritorio
+            x["suspenso"] = suspenso(cfg, codigo)
             x |= limites.situacao(banco)
             with db.leitura(banco) as con:
                 x["desde"] = con.execute("SELECT criada_em FROM casa").fetchone()["criada_em"]
-                x["comecou"] = bool(convites.conectados(con))
+                x["comecou"] = convites.ja_entraram(con)
                 x["falhas"] = [
                     *copia.alertas(con),
                     *(["O espaço do plano está no fim."] if limites.no_limite(con) else []),
@@ -244,6 +270,8 @@ def como_texto(d: dict[str, Any]) -> str:
             )
         else:
             linhas.append(f"{x['codigo']:7} {x['nome'][:26]}")
+        if x.get("suspenso"):
+            linhas.append(f"        suspenso: {x['suspenso']}")
         linhas += [f"        atenção: {f}" for f in x["falhas"]]
     if d["copias_so_aqui"]:
         linhas.append("\natenção: as cópias de segurança estão só neste servidor.")

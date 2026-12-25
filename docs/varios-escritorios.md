@@ -36,6 +36,32 @@ docker compose exec pauta pauta novo --de /dados/pacote.zip
 
 O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que alguém entrou, quem convida é um sócio, na tela Equipe.
 
+## Abrir ao público
+
+Com três linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
+
+```bash
+PAUTA_CONTAS=100
+PAUTA_RESPONSAVEL=Sua empresa Ltda.
+PAUTA_CONTATO=contato@sua-empresa.com.br
+```
+
+`PAUTA_CONTAS` é quantas contas entram sozinhas. Os outros dois aparecem nos termos: sem eles, a página não abre contas, e `pauta conferir` diz o que falta.
+
+**Antes de divulgar:**
+
+1. Leia `/termos` como advogado. O texto é um ponto de partida: promete aviso de 30 dias, apagar os dados em até 30 dias após o pedido e não abrir o banco
+   de ninguém sem pedido ou ordem judicial. Só publique o que você vai cumprir. Para mudar, edite `src/pauta/telas/termos.html` e a data em `contas.py`.
+2. Ligue o e-mail ([como](entrada-no-ar.md)). Sem ele, quem sai da lista de espera só recebe o convite se você mandar.
+3. Ligue a cópia fora do servidor e o aviso de falha (`PAUTA_AVISO_URL`).
+4. Crie uma conta de teste pelo celular, ligue uma IA e depois suspenda a conta: a vaga volta.
+
+**Acabou a cota?** A página passa a oferecer a lista de espera. Na tela **Escritórios**, toque em "Liberar a conta" em cada um, ou aumente o número e reinicie.
+
+**Suspender.** Também em **Escritórios**, com o motivo. Nada se apaga, a cópia diária continua, e o escritório pode pedir os dados: `pauta --em k7pm exportar`.
+
+**Encerrar e apagar.** A pedido do escritório, apague a pasta dele e a pasta das cópias dele, no servidor e fora.
+
 ## Como se separam
 
 - Cada escritório tem um código sorteado, de 4 letras e números: `k7pm`. Ele vai na frente de todo link, convite e chave de IA: `/convite/k7pm.Qm4…`.

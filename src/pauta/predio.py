@@ -42,7 +42,8 @@ class Aberto(NamedTuple):
 
 
 class ForaDoAr(Exception):
-    pass
+    def __init__(self, mensagem: str = FORA, status: int = 503) -> None:
+        self.mensagem, self.status = mensagem, status
 
 
 class Portaria:
@@ -60,8 +61,8 @@ class Portaria:
         codigo, receive = await self._de_quem(request)
         try:
             app = await self.abrir(codigo) if codigo else None
-        except ForaDoAr:
-            await dizer(request, 503, FORA)(scope, receive, send)
+        except ForaDoAr as fora:
+            await dizer(request, fora.status, fora.mensagem)(scope, receive, send)
             return
         # código que não existe recebe a mesma resposta de chave que não vale
         await (app or self.entrada)(scope, receive, send)
@@ -87,6 +88,11 @@ class Portaria:
             if x := self.abertos.pop(codigo, None):  # tiraram a pasta com o servidor no ar
                 x.parar.set()
             return None
+        if motivo := escritorios.suspenso(self.cfg, codigo):
+            if x := self.abertos.pop(codigo, None):
+                x.parar.set()
+            contato = f" Fale com {self.cfg.contato}." if self.cfg.contato else ""
+            raise ForaDoAr(f"Este escritório está suspenso: {motivo}.{contato}", 403)
         if x := self.abertos.get(codigo):
             return x.app
         async with self.travas[codigo]:

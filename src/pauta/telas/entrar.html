@@ -13,6 +13,9 @@
     <button class="botao forte" type="submit">Conectar</button>
     <p class="meta">O código está no convite que você recebeu, no botão “Mostrar o meu código”.</p>
   </form>
+  {% if criar %}<section class="item"><h3>Ainda não tem escritório aqui?</h3>
+    <p>Crie a conta agora, e o {{ app }} já fica ligado.</p>
+    <a class="botao" href="{{ criar }}">Criar a conta do escritório</a></section>{% endif %}
   <p class="meta">Não foi você que começou isto? Feche a página: nada foi liberado.</p>
 </main>
 {% endblock %}

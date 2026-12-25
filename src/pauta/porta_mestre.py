@@ -17,7 +17,7 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from pauta import __version__, chamados, escritorios, limites, markdown, mestre
+from pauta import __version__, chamados, contas, escritorios, limites, markdown, mestre
 from pauta.config import Config
 from pauta.erros import ErroPauta
 from pauta.escritorio import ler_oab
@@ -56,6 +56,10 @@ class Escritorio(BaseModel):
 
 class Plano(Escritorio):
     plano: str
+
+
+class Suspensao(Escritorio):
+    motivo: str = ""  # vazio: volta
 
 
 def rotas_do_mestre(cfg: Config) -> APIRouter:
@@ -97,7 +101,9 @@ def rotas_do_mestre(cfg: Config) -> APIRouter:
             mestre.exigir_chave(caminho, chave)
         except ErroPauta as erro:
             return erro_html(erro)
-        html = renderizar_escritorios(escritorios.listar(cfg), f"/mestre/{chave}")
+        html = renderizar_escritorios(
+            escritorios.listar(cfg) | {"contas": contas.listar(cfg)}, f"/mestre/{chave}"
+        )
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/escritorios")
@@ -116,6 +122,26 @@ def rotas_do_mestre(cfg: Config) -> APIRouter:
     def mudar_plano(chave: str, corpo: Plano) -> dict[str, Any]:
         mestre.exigir_chave(caminho, chave)
         return escritorios.mudar_plano(cfg, corpo.codigo, corpo.plano)
+
+    @r.post("/suspender")
+    def suspender(chave: str, corpo: Suspensao) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return escritorios.suspender(cfg, corpo.codigo, corpo.motivo)
+
+    @r.post("/reativar")
+    def reativar(chave: str, corpo: Escritorio) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return escritorios.reativar(cfg, corpo.codigo)
+
+    @r.post("/liberar")
+    def liberar(chave: str, corpo: Um) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return contas.liberar(cfg, corpo.id)
+
+    @r.post("/tirar-da-espera")
+    def tirar_da_espera(chave: str, corpo: Um) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return contas.tirar_da_espera(cfg, corpo.id)
 
     return r
 
@@ -203,8 +229,11 @@ def criar_mcp(cfg: Config) -> FastMCP:
 
     @mcp.tool(name="escritorios", output_schema=None, annotations={"readOnlyHint": True})
     async def ver_escritorios() -> str:
-        """Os escritórios deste endereço: código, plano, uso e o que falhou. Criar é na tela."""
-        return escritorios.como_texto(await run_in_threadpool(escritorios.listar, cfg))
+        """Os escritórios deste endereço: código, plano, uso e o que falhou, e quantos esperam na
+        lista. Criar, liberar e suspender é na tela."""
+        d = await run_in_threadpool(contas.listar, cfg)
+        texto = escritorios.como_texto(await run_in_threadpool(escritorios.listar, cfg))
+        return f"{texto}\n\n{contas.frase(d)}" if d["limite"] else texto
 
     @mcp.tool(output_schema=None)
     async def mudar_plano(

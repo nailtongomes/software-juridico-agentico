@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pauta: o caderno do escritório, escrito pela sua IA</title>
+<meta name="description" content="Casos, prazos, audiências e tarefas do escritório num lugar só. Cada pessoa usa a IA que já tem. Software livre para equipes de até 10 pessoas.">
+<meta name="theme-color" content="#1f4d42">
+<link rel="canonical" href="{{ url }}/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:url" content="{{ url }}/">
+<meta property="og:title" content="Você conversa. A pauta do escritório fica em dia.">
+<meta property="og:description" content="Casos, prazos, audiências e tarefas num lugar só. Cada pessoa usa a IA que já tem.">
+<meta property="og:image" content="{{ url }}/estatico/lancamento.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="{{ estatico }}/fontes/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ estatico }}/lancamento.css">
+</head>
+<body>
+<header class="mesa">
+  <div class="faixa-larga barra">
+    <span class="marca">Pauta</span>
+    <nav aria-label="Atalhos"><a href="#duvidas">Dúvidas</a><a href="#ja-tenho">Já tenho conta</a></nav>
+  </div>
+  <div class="faixa-larga abertura">
+    <div class="tese">
+      <h1>Você conversa. A pauta do escritório fica em dia.</h1>
+      <p>O Pauta é o caderno que a equipe divide: casos, prazos, audiências e tarefas. Cada pessoa usa a IA que já tem, e todas leem e anotam no mesmo lugar.</p>
+      {% if aberta %}
+      <div class="acoes"><a class="principal" href="/conta">{{ 'Criar a minha conta' if vagas else 'Entrar na lista de espera' }}</a><a class="segunda" href="#pela-ia">Pedir à minha IA</a></div>
+      <p class="vagas">{% if vagas %}Grátis no teste. {{ 'Resta' if vagas == 1 else 'Restam' }} <b>{{ vagas }} de {{ limite }}</b> contas.{% else %}As {{ limite }} contas de teste acabaram. Quem deixa o e-mail é chamado quando abrir vaga.{% endif %}</p>
+      {% else %}
+      <p class="vagas">{{ 'Não dá para criar contas agora: o cadastro está fora do ar.' if quebrada else 'Por enquanto, as contas são só por convite.' }} {% if contato %}Fale com {{ contato }}.{% endif %}</p>
+      {% endif %}
+    </div>
+    <section class="folha" aria-label="Exemplo inventado da pauta de um dia">
+      <h2>Pauta de terça, 10 de março</h2>
+      <ol>
+        <li><time>9h</time><div><b>Audiência, Célia Prado</b><span>2ª Vara Cível, por vídeo</span><q>anota a audiência da dona Célia, terça às nove, com o Bruno</q></div></li>
+        <li><time>11h30</time><div><b>Reunião com possível cliente</b><span>Distrato de imóvel na planta</span><q>o rapaz do apartamento vem terça antes do almoço</q></div></li>
+        <li><time>hoje</time><div><b>Contestação do FIES <mark>vence hoje</mark></b><span>Dora conferiu a data</span><q>a contestação do FIES está protocolada?</q></div></li>
+        <li><time>hoje</time><div><b>Buscar a certidão de matrícula</b><span>Com o Caio</span><q>pede ao Caio a certidão do apartamento</q></div></li>
+      </ol>
+      <p>Exemplo inventado. Entre aspas, o que cada um disse à própria IA.</p>
+    </section>
+  </div>
+</header>
+
+<main>
+  <section class="faixa-larga dupla">
+    <h2>O que muda no dia</h2>
+    <dl class="falas">
+      <div><dt>“O que tem para mim hoje?”</dt><dd>Audiências, prazos e o que os colegas pediram, na ordem em que vencem.</dd></div>
+      <div><dt>“Saiu alguma publicação?”</dt><dd>A busca no diário é pela OAB de cada um. A IA conta o que é novo e de que caso é.</dd></div>
+      <div><dt>“Quanto tempo eu tenho para responder?”</dt><dd>Mostra as contagens possíveis e a regra de cada uma. Quem escolhe a data é o advogado, e um colega confere.</dd></div>
+      <div><dt>“Estou de férias na semana que vem”</dt><dd>Os casos passam para quem vai cobrir, com o que está em aberto.</dd></div>
+      <div><dt>“O que ficou parado?”</dt><dd>Tarefa travada, caso sem movimento e pergunta sem resposta aparecem antes de virar problema.</dd></div>
+    </dl>
+  </section>
+
+  {% if aberta %}
+  <section class="tons" id="pela-ia">
+    <div class="faixa-larga caminhos">
+      <h2>Dois jeitos de começar</h2>
+      <article>
+        <h3>Pela sua IA</h3>
+        <p>Copie o pedido e cole na conversa. Ela pergunta o que faltar, prepara a conta e depois ajuda a trazer os processos, montar a equipe e combinar as rotinas.</p>
+        <blockquote id="pedido">{{ pedido }}</blockquote>
+        <button class="principal" type="button" id="copiar">Copiar o pedido</button>
+      </article>
+      <article>
+        <h3>Por aqui</h3>
+        <ol>
+          <li><b>Três campos.</b> O nome do escritório, o seu nome, e a OAB ou o e-mail.</li>
+          <li><b>Ligue a sua IA.</b> A página mostra onde colar o endereço e qual código digitar.</li>
+          <li><b>Diga: “me ajuda a montar o escritório”.</b> A busca no diário, pela OAB, já mostra os seus processos. A equipe entra por convite.</li>
+        </ol>
+        <a class="principal" href="/conta">{{ 'Criar a minha conta' if vagas else 'Entrar na lista de espera' }}</a>
+      </article>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="faixa-larga dupla">
+    <h2>O que ele não faz</h2>
+    <ul class="limites">
+      <li><b>Não decide prazo.</b> Mostra as opções e a regra. A decisão e a conferência são de gente.</li>
+      <li><b>Não protocola.</b> Guarda o comprovante e cobra quando ele falta.</li>
+      <li><b>Não guarda os seus arquivos.</b> Eles continuam no Drive do escritório. Aqui fica o link.</li>
+      <li><b>Não traz uma IA dentro.</b> Você usa a sua, com a sua assinatura.</li>
+    </ul>
+  </section>
+
+  <section class="faixa-larga dupla" id="duvidas">
+    <h2>Dúvidas</h2>
+    <div class="perguntas">
+      <details><summary>Com que IA funciona?</summary><p>Com as que aceitam conectores (o nome técnico é MCP), como Claude, ChatGPT e Grok. Em alguns planos do ChatGPT, o conector só lê e não anota.</p></details>
+      <details><summary>Quem vê os meus casos?</summary><p>Só a sua equipe, conforme o papel de cada um, e a IA de cada pessoa vê o que ela mesma pode ver. Cada escritório tem o próprio banco de dados. Quem cuida do servidor acompanha o tamanho e o uso, não os casos; mas, como em qualquer serviço na internet, tem acesso técnico à máquina. Se o seu sigilo não admite isso, hospede o seu: o programa é livre.</p></details>
+      <details><summary>As publicações chegam sozinhas?</summary><p>Quase. O CNJ costuma recusar pedidos que vêm de servidores de hospedagem. Por isso, um computador do escritório faz a leitura todo dia, com um programa pequeno que o Pauta fornece. Sem ele, é um toque em “Buscar publicações”. Se a leitura falhar, a equipe é avisada.</p></details>
+      <details><summary>Quanto custa?</summary><p>O teste é grátis: até {{ plano.pessoas }} pessoas e {{ plano.banco_mb }} MB, que guardam milhares de publicações. Não pedimos cartão. A sua IA é paga à parte, a quem a fornece.</p></details>
+      <details><summary>Serve para uma equipe dentro de um escritório grande?</summary><p>Serve. Crie a conta com o nome da equipe. Antes, veja com o escritório se os dados podem ficar fora dos sistemas dele.</p></details>
+      <details><summary>E se eu quiser sair?</summary><p>Um sócio baixa tudo num arquivo, quando quiser, sem pedir a ninguém. Ele abre em qualquer outro Pauta, inclusive num servidor seu.</p></details>
+      <details><summary>Preciso entender de tecnologia?</summary><p>Para usar, não: é uma conversa. Ligar a IA leva alguns minutos, com o passo a passo na tela.</p></details>
+    </div>
+  </section>
+
+  <section class="faixa-larga dupla" id="ja-tenho">
+    <h2>Já tenho conta</h2>
+    <div>
+      <p>Pergunte à sua IA: “me manda o link da minha caixa”. No fim da caixa, toque em “Entrar sem pedir link todo dia”, e este endereço passa a abrir nela.</p>
+      <p>Recebeu um convite? Abra o link que o seu colega mandou. Venceu? Peça outro a um sócio.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="faixa-larga">
+    <span class="marca">Pauta</span>
+    <p>{% if responsavel %}Mantido por {{ responsavel.rstrip('.') }}. {% endif %}{% if contato %}Fale com a gente: {{ contato }}.{% endif %}</p>
+    <p><a href="/termos">Termos e privacidade</a> <a href="{{ site }}">Ver as telas</a> <a href="{{ codigo_fonte }}">Código aberto (AGPL-3.0) e como hospedar o seu</a></p>
+  </div>
+</footer>
+<p class="aviso" id="aviso" role="status"></p>
+<script>window.PAUTA = { base: "", demo: false };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script>
+const copiar = document.querySelector("#copiar");
+if (copiar) copiar.addEventListener("click", () => window.Tela.copiar(document.querySelector("#pedido").textContent));
+</script>
+</body>
+</html>

@@ -138,13 +138,13 @@ def _um(
     return ""
 
 
-def _so_nome(nome: str) -> str:
+def so_nome(nome: str) -> str:
     """O nome vem da conversa: sem isto, daria para pôr um endereço no e-mail que o Pauta manda."""
     return " ".join(re.sub(r"[^\w\s'’-]|_", " ", nome).split())[:60]
 
 
 def escrever(cfg: Config, de: str, para: str, url: str) -> tuple[str, str]:
-    de, para = _so_nome(de), _so_nome(para)
+    de, para = so_nome(de), so_nome(para)
     return (
         f"{de} convidou você para o Pauta",
         f"Oi, {para.split()[0] if para else 'tudo bem'}!\n\n"

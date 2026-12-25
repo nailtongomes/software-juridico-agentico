@@ -54,15 +54,37 @@ CREATE TABLE chave (
 );
 """
 
+# quem criou a própria conta, ou espera a vez (R-293): o cadastro, e nada do escritório por dentro
+CONTAS = """
+CREATE TABLE conta (
+    id          TEXT PRIMARY KEY,
+    nome        TEXT NOT NULL,
+    escritorio  TEXT NOT NULL,
+    oab         TEXT UNIQUE,
+    email       TEXT UNIQUE,
+    estado      TEXT NOT NULL,              -- criando, criada ou espera
+    codigo      TEXT,                       -- do escritório, depois de criado
+    por         TEXT NOT NULL,              -- tela, ia ou login
+    termos      TEXT NOT NULL,              -- a versão que a pessoa aceitou
+    pediu_em    TEXT NOT NULL,
+    comecou_em  TEXT,                       -- parado em criando: o servidor caiu no meio
+    liberada_em TEXT
+)
+"""
+
 
 def migrar(caminho: Path) -> None:
     con = db.conectar(caminho)
     try:
+        if con.execute("PRAGMA user_version").fetchone()[0] == 2:
+            return
         con.execute("BEGIN IMMEDIATE")
-        if con.execute("PRAGMA user_version").fetchone()[0] == 0:
-            for comando in ESQUEMA.split(";"):
-                con.execute(comando)
-            con.execute("PRAGMA user_version = 1")
+        versao = con.execute("PRAGMA user_version").fetchone()[0]
+        for n, esquema in enumerate((ESQUEMA, CONTAS), 1):
+            if versao < n:
+                for comando in esquema.split(";"):
+                    con.execute(comando)
+                con.execute(f"PRAGMA user_version = {n}")
         con.execute("COMMIT")
     finally:
         con.close()
