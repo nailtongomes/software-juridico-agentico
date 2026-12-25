@@ -27,7 +27,8 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | A wiki cresce | qualquer colega sugere uma receita, sócio ou controladoria consolida, e a que serve a todos vai ao projeto: [receitas.md](receitas.md) | 48 |
 | A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | 49 |
 | Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | 49 |
-| Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | este |
+| Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
+| Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | este |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -36,13 +37,13 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [ ] Tornar o repositório público. Enquanto é privado, instalar pede uma chave, e ninguém de fora consegue mandar chamado nem receita.
 - [ ] Publicar a etiqueta `v1.0.0`. É ela que o escritório instala.
-- [ ] Os 7 passos com uma IA comercial (item 1 abaixo), de preferência antes do primeiro escritório.
+- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 1 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Rodada prática dos 7 passos com uma IA comercial | nenhuma foi testada até hoje | uma chave ou assinatura, e um servidor no ar |
+| 1 | Rodada prática, da primeira conversa ao fim do primeiro dia, com uma IA comercial | nenhuma foi testada até hoje | uma chave ou assinatura, e um servidor no ar |
 | 2 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 1 |
 | 3 | Vários escritórios num processo só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória | decidir subdomínio ou prefixo |
 | 4 | Criar a própria conta (OAB ou e-mail), já no plano de teste | passos 1 a 3 da [issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37) | item 3 |
@@ -65,6 +66,10 @@ e mais tribunais na leitura de cadernos.
 Receitas sugeridas por mês, quantas viraram da casa e em quantos dias. Se ninguém sugere, o problema é a IA não oferecer, ou a pessoa não saber
 que pode.
 
+Da primeira experiência: minutos até o sócio ver o primeiro processo dele (meta: 15), quantas colunas da planilha o Pauta reconhece sozinho (meta: 8
+em cada 10), quantos escritórios criam uma rotina na primeira semana, e quantas tarefas de rotina ficam sem fazer. Se passar de uma em cada três,
+há rotina demais.
+
 ## Quanto a IA acerta hoje
 
 Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qwen3 4B): o pior caso, não o esperado.
@@ -85,6 +90,9 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 
 - uma IA comercial fazendo o dia a dia de um escritório (só um modelo pequeno e local foi medido);
 - uma IA de fora seguindo o endereço de agente;
+- uma IA lendo o acervo de um tribunal pelo navegador. A receita foi escrita sem ver as telas: **teste com alguém ao lado**, porque abrir uma
+  intimação ali começa o prazo;
+- a primeira conversa com um advogado de verdade (aqui, só simulada passo a passo), e a planilha dele, com os nomes de coluna dele;
 - uma IA lendo uma receita e rodando o script para um advogado (os scripts, sim, rodaram: cálculo e processos contra o Banco Central e o
   DataJud reais; a pesquisa no diário, só com resposta simulada, porque o CNJ recusa este servidor);
 - o DJEN lido por semanas a fio no computador de um escritório;

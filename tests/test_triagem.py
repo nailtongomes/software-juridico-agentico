@@ -220,7 +220,7 @@ async def test_pela_ia(esc):
             assert "Valendo" in texto(r)
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
             with pytest.raises(ToolError):
-                await bruno.call_tool("regras")
+                await bruno.call_tool("regras", {"leitura": "ver"})
 
 
 # ---------------------------------------------------------------- regras e diário

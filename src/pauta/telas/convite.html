@@ -1,5 +1,14 @@
 {% extends "base.html" %}
 {% block titulo %}Seu acesso · {{ escritorio }}{% endblock %}
+{% macro recado(titulo=True) %}
+  <section{% if titulo %} class="item"{% endif %}>
+    {% if titulo %}<h3>Do jeito mais fácil: peça à própria IA</h3>{% endif %}
+    <p>Copie o recado e cole na conversa com ela. Claude e ChatGPT não aceitam: para eles, siga o passo a passo.</p>
+    <button class="botao{% if titulo %} forte{% endif %}" type="button" id="recado">Copiar o recado para a minha IA</button>
+    <details id="recado-ver" hidden><summary>Ver o recado</summary><p class="endereco" id="recado-texto"></p></details>
+    <p class="meta">O recado leva o seu código, que vale 30 minutos e uma vez só. Mande só para a sua IA.</p>
+  </section>
+{% endmacro %}
 {% block corpo %}
 <header class="topo">
   <h1>{{ "Ligar a IA " ~ nome if ia else "Olá, " ~ nome }}</h1>
@@ -23,23 +32,17 @@
   </section>
   {% endif %}
 
-  <section class="item">
-    <h3>Do jeito mais fácil: peça à sua IA</h3>
-    <p>Copie o recado e cole na conversa com ela. Serve para agentes que se configuram sozinhos, como Hermes ou OpenClaw.</p>
-    <button class="botao forte" type="button" id="recado">Copiar o recado para a minha IA</button>
-    <details id="recado-ver" hidden><summary>Ver o recado</summary><p class="endereco" id="recado-texto"></p></details>
-    <p class="meta">O recado leva o seu código, que vale 30 minutos e uma vez só. Mande só para a sua IA.</p>
-  </section>
-
-  <h2>Ou passo a passo</h2>
+  {% if ia %}{{ recado() }}
+  <h2>Ou passo a passo</h2>{% endif %}
   <section class="item">
     <h3>1. Copie o endereço do Pauta</h3>
     <p class="endereco">{{ endereco }}</p>
-    <button class="botao" type="button" data-copiar="{{ endereco }}">Copiar endereço</button>
+    <button class="botao forte" type="button" data-copiar="{{ endereco }}">Copiar endereço</button>
   </section>
 
   <section class="item">
     <h3>2. Cole na sua IA</h3>
+    <p>Toque na que você usa:</p>
     <details><summary>Claude</summary>
       <ol class="passos">
         <li>Abra o Claude e vá em <b>Personalizar › Conectores</b> (ou Configurações › Conectores).</li>
@@ -75,6 +78,9 @@
     {% else %}<p>Comece uma conversa nova e diga:</p>{% endif %}
     <ul class="frases">{% for f in papel.frases %}<li>“{{ f }}”</li>{% endfor %}</ul>
   </section>
+  {% if not ia %}
+  <details class="item"><summary>A minha IA se configura sozinha (Hermes, OpenClaw)</summary>{{ recado(False) }}</details>
+  {% endif %}
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>

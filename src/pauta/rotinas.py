@@ -7,12 +7,15 @@ próprio, o compose separa os três.
 import threading
 import time
 from collections.abc import Callable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pauta import captura, convites, copia, correio, db, diario, pessoas, vigia
+from pauta import captura, ciclos, convites, copia, correio, db, diario, pessoas, vigia
 from pauta.config import Config
+
+HORA_DOS_CICLOS = 5  # antes de alguém abrir o dia
+DE_NOVO = timedelta(hours=1)
 
 
 def dizer(mensagem: str) -> None:
@@ -53,6 +56,37 @@ def ligar_vigia(cfg: Config) -> None:
 def ligar_correio(cfg: Config) -> None:
     """Liga mesmo sem servidor de e-mail: quem já contava com o aviso precisa saber que parou."""
     _em_paralelo(correio.Carteiro(Path(cfg.banco), cfg, dizer).passo, cfg)
+
+
+class DosCiclos:
+    """As rotinas da casa, uma vez por dia, de madrugada; ao ligar, faz o que ficou para trás."""
+
+    def __init__(self, banco: Path, dizer: Callable[[str], None] = print) -> None:
+        self.banco, self.dizer = banco, dizer
+        self.feito: date | None = None
+        self.apos: datetime | None = None
+
+    def passo(self, momento: datetime) -> None:
+        if momento.hour < HORA_DOS_CICLOS or self.feito == momento.date():
+            return
+        if self.apos and momento < self.apos:
+            return
+        self.apos = momento + DE_NOVO
+        try:
+            n = ciclos.rodar(self.banco)
+            diario.anotar_rotina(self.banco, "rotinas")
+        except Exception as erro:
+            self.dizer(f"rotinas: {erro}")
+            diario.anotar_rotina(self.banco, "rotinas", str(erro) or type(erro).__name__)
+            return
+        self.feito, self.apos = momento.date(), None
+        if n:
+            self.dizer(f"rotinas: {n} tarefa(s) criada(s)")
+
+
+def ligar_ciclos(cfg: Config) -> None:
+    """As rotinas que a casa criou ("todo dia 5"): rodam onde o servidor estiver (R-274)."""
+    _em_paralelo(DosCiclos(Path(cfg.banco), dizer).passo, cfg)
 
 
 def _em_paralelo(passo: Callable[[datetime], None], cfg: Config) -> None:

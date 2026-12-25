@@ -29,11 +29,11 @@ def cnj(n: int, ano: int = 2024, tribunal: str = "820", origem: str = "0001") ->
     return f"{n:07d}-{dv:02d}.{ano}.{tribunal[0]}.{tribunal[1:]}.{origem}"
 
 
-PROCESSOS = f"""Código;Pasta;Nº do Processo;Cliente;CPF/CNPJ;Área;Vara;Status;Advogado;Réu
-1;P1;{cnj(1)};Maria Souza;529.982.247-25;Família;1ª Vara;Em andamento;Bruno Costa;José
-2;P1;{cnj(2)};Maria Souza;529.982.247-25;Família;2ª Câmara;Ativo;Bruno Costa;José
-3;P2;{cnj(3)};Padaria Sol Ltda;11.222.333/0001-81;Trabalhista;1ª VT;Arquivado;CARLA DIAS;Ana
-4;P3;{cnj(4)};João da Silva;;Cível;3ª Vara;Ativo;DR. JOSÉ ANTIGO;Banco
+PROCESSOS = f"""Código;Pasta;Nº do Processo;Cliente;CPF/CNPJ;Área;Vara;Status;Advogado;Réu;Nota
+1;P1;{cnj(1)};Maria Souza;529.982.247-25;Família;1ª Vara;Andamento;Bruno Costa;José;combinar
+2;P1;{cnj(2)};Maria Souza;529.982.247-25;Família;2ª Câmara;Ativo;Bruno Costa;José;
+3;P2;{cnj(3)};Padaria Sol Ltda;11.222.333/0001-81;Trabalhista;1ª VT;Arquivado;CARLA DIAS;Ana;
+4;P3;{cnj(4)};João da Silva;;Cível;3ª Vara;Ativo;DR. JOSÉ ANTIGO;Banco;
 """
 PRAZOS = f"""Id;Descrição;Data Fatal;Processo;Responsável;Situação
 10;Contestação;25/03/2026;{cnj(1)};Bruno Costa;Pendente
@@ -102,15 +102,16 @@ def test_a_carteira_entra_e_os_totais_batem(esc: Escritorio):
     assert {t: len(do_tipo(esc, t)) for t in novos} == novos
 
     casos = do_tipo(esc, "caso")
-    maria = casos["Maria Souza — Família"]["campos"]
+    maria = casos["Maria Souza x José"]["campos"]
     assert maria["responsavel"] == esc.bruno.pessoa_id
     assert maria["controlador"] == esc.dora.pessoa_id  # a única controladora
-    assert casos["Padaria Sol Ltda — Trabalhista"]["campos"]["situacao"] == "encerrado"
-    assert casos["João da Silva — Cível"]["campos"]["responsavel"] == esc.carla.pessoa_id
+    assert casos["Padaria Sol Ltda x Ana"]["campos"]["situacao"] == "encerrado"
+    assert casos["João da Silva x Banco"]["campos"]["responsavel"] == esc.carla.pessoa_id
     p = do_tipo(esc, "processo")
     assert p[cnj(1)]["caso_id"] == p[cnj(2)]["caso_id"]  # mesma pasta, mesmo caso
+    assert maria["parte_contraria"] == "José"
     texto_da_nota = caderno.ler(esc.banco, esc.ana, p[cnj(1)]["id"])["corpo_md"]
-    assert "Réu: José" in texto_da_nota  # coluna sem lugar próprio não se perde
+    assert "Nota: combinar" in texto_da_nota  # coluna sem lugar próprio não se perde
     with db.leitura(esc.banco) as con:
         assert con.execute("SELECT COUNT(*) FROM importacao_linha").fetchone()[0] == 0
         assert con.execute("SELECT COUNT(*) FROM aviso").fetchone()[0] == 0  # sem enxurrada
@@ -199,7 +200,7 @@ def test_compara_o_que_fechou_la_e_o_que_sumiu(esc: Escritorio):
 
 def test_desfazer_volta_tudo_menos_o_que_ja_foi_usado(esc: Escritorio):
     i = carteira(esc)
-    maria = do_tipo(esc, "caso")["Maria Souza — Família"]["id"]
+    maria = do_tipo(esc, "caso")["Maria Souza x José"]["id"]
     caderno.registrar(
         esc.banco, esc.bruno, "tarefa", {"o_que": "Ligar", "quem": "Bruno", "caso": maria}
     )
@@ -307,7 +308,7 @@ def test_ajustes_recusam_engano(esc: Escritorio):
     d = trazer(esc, PROCESSOS)
     for k in (
         {"mapa": {"Não existe": "guardar"}},
-        {"mapa": {"Vara": "prazo.data_fatal"}},
+        {"mapa": {"Vara": "tarefa.o_que"}},
         {"mapa": {"Vara": "caso.area", "Área": "caso.area"}},
         {"ajustes": {"cor": "azul"}},
         {"ajustes": {"assunto": "boletos"}},

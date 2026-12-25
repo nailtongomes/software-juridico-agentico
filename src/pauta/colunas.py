@@ -30,6 +30,13 @@ ENDERECO = re.compile(r"https?://[^\s<>\"']+")
 DE_LINK = ("cliente.pasta", "caso.pasta", "contrato.link", "lead.pasta", "conhecimento.link")
 CATEGORIAS = ("tese", "estrategia", "modelo", "aprendizado", "pasta")  # de conhecimento
 
+# é a parte contrária só quando outra coluna já diz quem é o cliente
+DO_OUTRO_LADO = ("reu", "requerido", "requerida", "reclamado", "reclamada", "executado")
+# a coluna chamada "prazo" traz a data ou o que fazer: quem diz é o conteúdo
+DE_DATA = ("prazo.data_fatal", "tarefa.ate_quando")
+DE_TEXTO = ("prazo.descricao", "tarefa.o_que")
+_AMBIGUOS = ("prazo", "proximo prazo")
+
 GUARDAR = "guardar"  # vai para o texto da nota, como observação
 IGNORAR = ""
 
@@ -69,6 +76,7 @@ _PROCESSO = {
             "numero processo",
             "numero unificado",
             "numero",
+            "autos",
         ),
     ),
 }
@@ -139,10 +147,26 @@ DESTINOS: dict[str, dict[str, Destino]] = {
         "caso.titulo": Destino(
             "Nome do caso", ("titulo", "nome do caso", "caso", "titulo do caso")
         ),
-        "caso.area": Destino("Área", ("area", "area do direito", "natureza", "area de atuacao")),
+        "caso.parte_contraria": Destino(
+            "Parte contrária",
+            (
+                *("parte contraria", "parte adversa", "contrario", "adverso", "adversa"),
+                *("ex adverso", *DO_OUTRO_LADO),
+            ),
+        ),
+        "caso.area": Destino(
+            "Área",
+            (
+                *("area", "area do direito", "natureza", "area de atuacao", "materia"),
+                *("tipo de acao", "tipo da acao", "acao"),
+            ),
+        ),
         "caso.responsavel": Destino(
             "Advogado responsável",
-            ("advogado responsavel", "responsavel", "advogado", "responsavel principal"),
+            (
+                *("advogado responsavel", "responsavel", "advogado", "responsavel principal"),
+                *("resp", "adv"),
+            ),
         ),
         "caso.participantes": Destino(
             "Outros advogados do caso",
@@ -181,6 +205,21 @@ DESTINOS: dict[str, dict[str, Destino]] = {
             "Situação do processo",
             ("situacao", "status", "situacao do processo", "status processo"),
         ),
+        # a planilha única do escritório pequeno: o próximo prazo na linha do processo (R-273)
+        "prazo.data_fatal": Destino(
+            "Data do próximo prazo",
+            (
+                *("proximo prazo", "prazo fatal", "data fatal", "data do prazo", "fatal"),
+                *("vencimento", "data limite", "prazo"),
+            ),
+        ),
+        "prazo.descricao": Destino(
+            "O que fazer no próximo prazo",
+            (
+                *("o que fazer", "providencia", "proxima providencia", "pendencia", "tarefa"),
+                *("proximo passo", "descricao do prazo", "tipo de prazo", "proximo prazo", "prazo"),
+            ),
+        ),
         "processo.codigo": Destino(
             "Código do processo no sistema antigo",
             ("id", "codigo", "cod", "id processo", "codigo do processo"),
@@ -189,7 +228,10 @@ DESTINOS: dict[str, dict[str, Destino]] = {
     "prazos": {
         "prazo.descricao": Destino(
             "O que fazer",
-            ("descricao", "prazo", "tarefa", "atividade", "titulo", "tipo de prazo", "evento"),
+            (
+                *("descricao", "prazo", "tarefa", "atividade", "titulo", "tipo de prazo", "evento"),
+                *("o que fazer", "providencia", "pendencia"),
+            ),
         ),
         "prazo.data_fatal": Destino(
             "Data fatal",
@@ -203,13 +245,15 @@ DESTINOS: dict[str, dict[str, Destino]] = {
                 "data de vencimento",
                 "data limite",
                 "data",
+                "proximo prazo",
+                "prazo",
             ),
         ),
         "prazo.data_interna": Destino(
             "Data interna", ("data interna", "prazo interno", "prazo de seguranca", "data prevista")
         ),
         "prazo.responsavel": Destino(
-            "Quem faz", ("responsavel", "advogado responsavel", "advogado", "executor")
+            "Quem faz", ("responsavel", "advogado responsavel", "advogado", "executor", "resp")
         ),
         "prazo.situacao": Destino(
             "Situação do prazo", ("situacao", "status", "concluido", "cumprido", "status do prazo")
@@ -298,10 +342,26 @@ def com_links(colunas: list[str], linhas: list[list[str]]) -> set[str]:
     return r
 
 
-def sugerir(colunas: list[str], assunto: str, links: set[str] = frozenset()) -> dict[str, str]:
+def com_datas(colunas: list[str], linhas: list[list[str]]) -> set[str]:
+    """As colunas em que quase tudo o que está preenchido começa por uma data."""
+    r = set()
+    for i, c in enumerate(colunas):
+        cheias = [v[i] for v in linhas if v[i]]
+        if cheias and sum(1 for x in cheias if _BR.match(x) or _ISO.match(x)) * 2 > len(cheias):
+            r.add(c)
+    return r
+
+
+def _do_outro_advogado(chave: str) -> bool:
+    """ "Advogado da parte contrária" não é da casa, nem é a parte."""
+    return bool(re.search(r"\badv\w*\b.*\b(?:contrari|advers|outra parte)", chave))
+
+
+def sugerir(colunas: list[str], assunto: str, linhas: list[list[str]] = ()) -> dict[str, str]:
     """Destino provável de cada coluna. Cada destino é usado uma vez; o resto vira observação.
 
-    `links`: as colunas que trazem endereço. O nome "pasta" não diz se é número ou Drive."""
+    O conteúdo desempata o nome: "pasta" é número ou Drive, "prazo" é data ou texto."""
+    links, datas = com_links(colunas, linhas), com_datas(colunas, linhas)
     mapa: dict[str, str] = {}
     livres = dict(DESTINOS[assunto])
     chaves = {c: _chave(c) for c in colunas}
@@ -328,9 +388,19 @@ def sugerir(colunas: list[str], assunto: str, links: set[str] = frozenset()) -> 
                     continue
                 if (alvo in DE_LINK) != (c in links) and alvo != "compromisso.local":
                     continue
+                if alvo in DE_TEXTO and c in datas:
+                    continue
+                if alvo in DE_DATA and nome in _AMBIGUOS and c not in datas:
+                    continue
+                if _do_outro_advogado(chaves[c]):
+                    continue
                 mapa[c] = alvo
                 del livres[alvo]
                 break
+    contraria = next((c for c, d in mapa.items() if d == "caso.parte_contraria"), None)
+    sem_cliente = contraria and "cliente.nome" not in mapa.values()
+    if sem_cliente and any(f" {x} " in f" {chaves[contraria]} " for x in DO_OUTRO_LADO):
+        del mapa[contraria]  # o cliente pode ser justamente o réu
     for c in colunas:
         # senha de portal aparece em cadastro antigo: não vai parar no texto de uma nota
         mapa.setdefault(c, IGNORAR if "senha" in chaves[c] else GUARDAR)
@@ -356,7 +426,9 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
         if pista in nome:
             return assunto
     todas = " | ".join(_chave(c) for c in colunas)
-    if re.search(r"fatal|vencimento|prazo", todas):
+    com_prazo = re.search(r"fatal|vencimento|prazo", todas)
+    do_caso = re.search(r"\b(?:vara|acao|area|juizo|orgao|classe|contrari[oa]|advers[oa])\b", todas)
+    if com_prazo and not do_caso:
         return "prazos"
     if re.search(r"compromisso|audiencia|horario|\bhora\b", todas):
         return "compromissos"
@@ -364,6 +436,8 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
         return "processos"
     if re.search(r"\blead|possivel cliente|interess|prospec|\bfunil\b|proposta", todas):
         return "leads"
+    if re.search(r"\b(?:vara|acao|contrari[oa]|advers[oa])\b", todas):
+        return "processos"  # sem número ainda: entra o caso (R-273)
     return "tarefas" if "tarefa" in todas else "clientes"
 
 

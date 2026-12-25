@@ -15,7 +15,7 @@ from typing import Any
 
 import re2
 
-from pauta import avisos, caderno, contagem, db, ias, pessoas, triagem
+from pauta import avisos, caderno, ciclos, contagem, db, ias, pessoas, triagem
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_decisao
 from pauta.diario_leitor import compilar, sem_acento
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -71,13 +71,16 @@ def salvar(
     instrucoes: str,
     quem: str | None = None,
     quem_confere: str | None = None,
-    dias: int = 2,
+    dias: int | None = None,
     confirmar: bool = False,
     nome: str = "",
 ) -> dict[str, Any]:
     """Sem `confirmar`, só ensaia nas publicações que já existem e mostra o que pegaria."""
-    _exigir_papel(ator)
     quando, instrucoes = " ".join((quando or "").split()), (instrucoes or "").strip()
+    if ciclos.entender(quando):
+        return ciclos.salvar(banco, ator, quando, instrucoes, quem, dias, confirmar, nome)
+    _exigir_papel(ator)
+    dias = 2 if dias is None else dias
     nome = " ".join((nome or quando).split())[:80]
     lado = _LADO.search(quando)
     if lado and instrucoes:
@@ -187,9 +190,13 @@ def _ensaio(con: sqlite3.Connection, ator: Ator, quando: str) -> dict[str, Any]:
 
 
 def listar(banco: Path, ator: Ator) -> dict[str, Any]:
+    if ator.papel not in (*PAPEIS, "agente"):  # as próprias rotinas, cada um vê e cria
+        with db.leitura(banco) as con:
+            return {"regras": [], "reconhece": [], "ias": [], "ciclos": ciclos.listar(con, ator)}
     _exigir_papel(ator)
     with db.leitura(banco) as con:
         return {
+            "ciclos": ciclos.listar(con, ator),
             "regras": [
                 dict(x)
                 for x in con.execute(
@@ -205,8 +212,10 @@ def listar(banco: Path, ator: Ator) -> dict[str, Any]:
 
 
 def ligar(banco: Path, ator: Ator, nome: str, ativo: bool) -> dict[str, Any]:
-    _exigir_papel(ator)
     with db.transacao(banco) as con:
+        if dita := ciclos.ligar(con, ator, nome, ativo):
+            return {"mensagem": dita}
+        _exigir_papel(ator)
         if not con.execute(
             "UPDATE regra SET ativo = ? WHERE nome = ?", (int(ativo), nome)
         ).rowcount:

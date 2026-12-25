@@ -103,6 +103,17 @@ def receitas() -> list[str]:
     return [x for x in paginas() if x.startswith(RECEITA)]
 
 
+def receita(curto: str) -> str:
+    if RECEITA + curto not in receitas():
+        raise NaoEncontrado("Não há receita com este nome.", "A lista está em /receitas")
+    return RECEITA + curto
+
+
+def tem_script(nome: str) -> bool:
+    """Há receita que é só o caminho: cada tribunal desenha a sua tela (R-278)."""
+    return nome in receitas() and "```python\n" in paginas()[nome]
+
+
 def script(nome: str) -> str:
     """O script sugerido numa receita, letra por letra como está na página (R-264)."""
     achado = re.search(r"```python\n(.*?)```", paginas().get(nome, ""), re.DOTALL)

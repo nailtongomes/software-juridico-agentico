@@ -23,7 +23,7 @@ PAPEIS: dict[str, dict[str, Any]] = {
     "socio": {
         "nome": "Sócio(a)",
         "pode": "Vê tudo, inclusive os casos sigilosos, e cuida da equipe e da importação.",
-        "frases": ["O que tem para mim?", "Me ajuda a montar o escritório", "Me manda a agenda"],
+        "frases": ["Me ajuda a montar o escritório", "O que tem para mim?", "Me manda a agenda"],
     },
     "advogado": {
         "nome": "Advogado(a)",
@@ -67,16 +67,19 @@ SINONIMOS = {
 UFS = frozenset(
     ("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO").split()  # noqa: SIM905
 )
-# nesta ordem: em poucos minutos a pessoa vê os próprios processos; a equipe entra depois
+# nesta ordem: em poucos minutos a pessoa vê os próprios processos; a equipe entra depois, já com
+# casos para dividir (R-185)
 ETAPAS = {
+    "publicacoes": "Seus processos: a OAB basta para o diário mostrar o que você já tem",
+    "carteira": "Carteira: clientes, processos e prazos que o diário não mostrou",
     "equipe": "Equipe: quem divide o trabalho, o papel e a OAB de cada um",
-    "publicacoes": "Publicações: o DJEN lido pela OAB, que mostra os processos e os clientes",
-    "carteira": "Carteira: clientes, processos e prazos que já existem",
+    "rotinas": "Rotinas: o que se repete toda semana ou todo mês",
     "ferramentas": "O que você já usa: e-mail, agenda, Drive e sistema, para a IA aproveitar",
     "modelos": "Modelos e contratos de honorários: onde ficam no Drive",
     "pastas": "Pastas e nomes: um padrão curto no Drive, igual para todos",
     "termos": "Jeito da casa: como o escritório chama as coisas",
 }
+ESSENCIAIS = 4  # com estas o escritório anda; as demais aparecem quando houver tempo
 VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
 
 
@@ -283,7 +286,11 @@ def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
 
 def _alertas(itens: list[dict[str, Any]], papeis: list[str]) -> list[str]:
     r = []
-    socios = [x["nome"] for x in itens if x["papel"] == "socio" and x["situacao"] != "igual"]
+    socios = [
+        x["nome"]
+        for x in itens
+        if x["papel"] == "socio" and (x["situacao"] == "nova" or "papel" in x["antes"])
+    ]
     if socios:
         r.append(
             f"{', '.join(socios)}: sócio vê até os casos sigilosos e mexe na equipe. Confirme."
@@ -291,9 +298,7 @@ def _alertas(itens: list[dict[str, Any]], papeis: list[str]) -> list[str]:
     sem_oab = [x["nome"] for x in itens if x["papel"] in ("socio", "advogado") and not x["oab"]]
     if sem_oab:
         r.append(f"Sem OAB não dá para buscar as publicações de {', '.join(sem_oab)}.")
-    if len(papeis) == 1:
-        r.append("Com uma pessoa só, ninguém confere as datas dos prazos: redobre a atenção.")
-    elif "controladoria" not in papeis:
+    if len(papeis) > 1 and "controladoria" not in papeis:
         r.append("Ninguém na controladoria: diga em cada caso quem controla os prazos.")
     return r
 
@@ -354,7 +359,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     elif not lidas:
         diario = "OAB cadastrada; falta ler os últimos 45 dias"
     elif not h["total"]:
-        diario = "últimos 45 dias lidos; falta oferecer o histórico de 5 anos"
+        diario = "últimos 45 dias lidos"
     else:
         diario = f"diário lido; histórico: {h['lidas']} de {h['total']} períodos"
     dele = usa(con, ator)
@@ -376,9 +381,14 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         equipe += f"; falta convidar: {', '.join(fora)}"
     if esperando:
         equipe += f"; convite enviado, falta conectar: {', '.join(esperando)}"
+    rotinas = con.execute(
+        "SELECT (SELECT count(*) FROM ciclo WHERE ativo = 1) + "
+        "(SELECT count(*) FROM regra WHERE ativo = 1) AS n"
+    ).fetchone()["n"]
     pronto = {
+        "rotinas": (rotinas > 0, f"{rotinas} valendo"),
         "ferramentas": (bool(dele), ", ".join(dele) or "ainda não perguntado"),
-        "publicacoes": (lidas > 0 and h["total"] > 0, diario),
+        "publicacoes": (lidas > 0, diario),
         "carteira": (casos > 0, carteira),
         "modelos": (bool(casa["itens"]), ha),
         "pastas": (bool(padrao), padrao or "ainda sem padrão"),
@@ -393,6 +403,8 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
                 "pronta": pronto[k][0],
                 "pulada": k in pulou,
                 "detalhe": pronto[k][1],
+                # equipe já gravada: falta só chamar, e perguntar tudo de novo irrita
+                "pagina": "convites" if k == "equipe" and len(gente) > 1 else k,
             }
             for k, titulo in ETAPAS.items()
         ],

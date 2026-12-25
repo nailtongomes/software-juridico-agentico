@@ -66,7 +66,21 @@ def test_a_pagina_lista_as_receitas_e_as_da_casa(esc: Escritorio):
     assert "receita-calculo" not in ler(esc, esc.caio)
 
 
-@pytest.mark.parametrize("nome", wiki.receitas())
+COM_SCRIPT = [x for x in wiki.receitas() if wiki.tem_script(x)]
+
+
+def test_so_o_acervo_do_tribunal_vai_sem_script(esc: Escritorio):
+    """Cada tribunal desenha a sua tela. E abrir intimação lá começa o prazo (R-278)."""
+    assert set(wiki.receitas()) - set(COM_SCRIPT) == {"receita-acervo"}
+    dito = ler(esc, esc.bruno, "receita-acervo")
+    assert "não abra intimação" in dito and "11.419" in dito and "/receitas/" not in dito
+    cabecalho = "Número do processo;Cliente;Parte contrária;Vara;Classe;Sistema;Sigiloso"
+    assert cabecalho in dito  # o que ela manda copiar é o que o Pauta entende
+    destinos = colunas.sugerir(cabecalho.split(";"), "processos")
+    assert all(destinos.values()), destinos
+
+
+@pytest.mark.parametrize("nome", COM_SCRIPT)
 def test_receita_tem_caminho_cuidado_e_script(esc: Escritorio, nome):
     dito = ler(esc, esc.bruno, nome)
     curto = nome.removeprefix(wiki.RECEITA)
@@ -94,7 +108,8 @@ def test_endereco_publico_entrega_o_mesmo_script(esc: Escritorio):
         assert lista.status_code == 200 and "https://pauta.exemplo/receitas/NOME.md" in lista.text
         for nome in wiki.receitas():
             curto = nome.removeprefix(wiki.RECEITA)
-            assert c.get(f"/receitas/{curto}.py").text == wiki.script(nome)
+            if nome in COM_SCRIPT:
+                assert c.get(f"/receitas/{curto}.py").text == wiki.script(nome)
             assert c.get(f"/receitas/{curto}.md").text.startswith(wiki.texto(nome))
         for fora in ("planeta.py", "planeta.md", "..%2Fcasa.md"):
             assert c.get(f"/receitas/{fora}").status_code == 404

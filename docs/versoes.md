@@ -11,6 +11,8 @@ O número está em `/saude` e no fim de cada chamado. Um escritório instala e a
 
 - **Um lugar só para a equipe:** clientes, casos, processos, prazos, agenda, pedidos entre colegas e conhecimento. Cada um vê o que é seu.
 - **Pela IA que cada um já usa**, por MCP, ou pelas telas. As ferramentas mudam com o papel da pessoa.
+- **Primeira conversa:** a pessoa diz a OAB e vê os próprios processos. Planilha, equipe e rotinas vêm depois, uma pergunta por vez.
+- **Rotinas em português:** "todo dia 5", "cliente sem notícia há 30 dias", "caso novo de família".
 - **Publicações:** lidas do DJEN por um computador do escritório, separadas por assunto, com opções de prazo que o advogado escolhe e outra pessoa
   confere. Só o comprovante encerra.
 - **Trabalho:** minuta no Drive do escritório, conferência por outra pessoa, protocolo pela porta de um sistema de fora.

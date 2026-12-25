@@ -171,11 +171,11 @@ def test_quem_entrou_pelo_email_nao_confirma_de_novo(esc: Escritorio, cfg, caixa
 
 def test_convite_vencido_aparece(esc: Escritorio, cfg, caixa):
     convite_email.mandar(esc.banco, esc.ana, cfg, confirmar=True)
-    equipe = escritorio.situacao(esc.banco, esc.ana)["etapas"][0]
+    equipe = escritorio.situacao(esc.banco, esc.ana)["etapas"][2]
     assert "Bruno Costa (convite hoje)" in equipe["detalhe"]
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE link SET expira_em = '2026-01-01T00:00:00+00:00'")
-    equipe = escritorio.situacao(esc.banco, esc.ana)["etapas"][0]
+    equipe = escritorio.situacao(esc.banco, esc.ana)["etapas"][2]
     assert not equipe["pronta"] and "Bruno Costa (o convite venceu sem uso)" in equipe["detalhe"]
 
 

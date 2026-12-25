@@ -98,7 +98,6 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
 | "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `regras` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
-| "Me ajuda a montar o escritório" | `montar_escritorio` | conduz a conversa, um passo por vez: equipe, diário, carteira, ferramentas, modelos, pastas e jeito da casa |
 | "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
 | "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |
@@ -110,6 +109,10 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
 | "Completa a vara e a classe dos processos antigos" | receita `processos`, `importar`, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
+| "Me ajuda a montar o escritório" | `montar_escritorio`, `diario`, `importar` | começa pela OAB: em poucos minutos, os próprios processos; depois carteira, equipe e rotinas |
+| "Todo dia 5, a Dora cobra os honorários" | `regras` | diz quando cai e para quem; com o ok, a tarefa aparece sozinha no dia |
+| "Cliente sem notícia há 30 dias, quero saber" | `regras` | tarefa para o responsável, até 3 por dia, dos mais antigos aos mais novos |
+| "Pega meus processos no PJe" | receita `acervo`, `importar` | a IA lê a lista no navegador da pessoa, sem abrir intimação, que começaria o prazo |
 | "Junta esses PDFs", "atualiza esse valor", "faz a procuração" | `tipos` receitas | os passos, os cuidados e um script que a IA roda no computador da pessoa |
 | "Guarda isso como receita para os colegas" | `registrar` orientacao | sugestão à vista de todos; sócio ou controladoria consolida ([como a wiki cresce](docs/receitas.md)) |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
@@ -174,8 +177,8 @@ uv run pauta comecar --nome "Ana Lima" --oab "RN 1234"
 ```
 
 O comando cadastra o primeiro sócio e mostra o convite dele. O convite ensina a ligar o Claude, o
-ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritório"**. A IA pergunta quem
-é a equipe e, com o seu ok, manda o convite de cada um por e-mail. Pelo WhatsApp, os convites saem da tela Equipe.
+ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritório"**. A IA pede só a sua
+OAB, mostra os seus processos e, depois, a equipe: com o seu ok, manda o convite de cada um por e-mail. Pelo WhatsApp, os convites saem da tela Equipe.
 
 Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
 `PAUTA_URL_PUBLICA`. Qualquer outra IA

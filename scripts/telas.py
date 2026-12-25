@@ -381,10 +381,10 @@ def main() -> int:
         p.locator("form[data-ajuste=pessoas] select").select_option(label="Bruno Costa")
         with p.expect_navigation():
             p.locator("form[data-ajuste=pessoas] [type=submit]").click()
-        p.get_by_text("5 de 6 linhas entram").wait_for()
+        p.get_by_text("6 de 6 linhas entram").wait_for()
         with p.expect_navigation():
             p.get_by_role("button", name="Gravar no Pauta").click()
-        p.get_by_text("5 de 6 linhas entraram").wait_for()
+        p.get_by_text("6 de 6 linhas entraram").wait_for()
         foto(p, "25-importado", "Já está no Pauta, com os totais, e dá para desfazer", True)
         casos = caderno.buscar(cfg.banco, gente["ana"], tipo="caso", texto="Helena")["itens"]
         if len(casos) != 1:  # dois processos da mesma pasta, um caso só
@@ -418,15 +418,18 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + "/convite/" + mensagem.split("/convite/")[1])
         # sem dizer como a IA vai trabalhar, não sai código
-        p.get_by_role("button", name="Copiar o recado para a minha IA").click()
+        p.get_by_role("button", name="Mostrar o meu código").click()
         p.get_by_text("Escolha primeiro como esta IA vai trabalhar.").wait_for()
         p.get_by_label("Ela trabalha sozinha").check()
         p.get_by_text("peça a um sócio um segundo convite").wait_for()
         foto(p, "60-convite-nivel", "Convite: a pessoa diz como a IA vai trabalhar")
         p.get_by_label("Eu converso com ela").check()
+        p.get_by_role("button", name="Mostrar o meu código").click()
+        p.get_by_role("button", name="Mostrar outro código").wait_for()
+        foto(p, "27-convite", "Convite: copiar o endereço, colar na IA e digitar o código", True)
+        p.get_by_text("A minha IA se configura sozinha").click()
         p.get_by_role("button", name="Copiar o recado para a minha IA").click()
         p.get_by_role("button", name="Copiar outro recado").wait_for()
-        foto(p, "27-convite", "Convite: um recado para a IA, ou o passo a passo", True)
         codigo = p.locator("#codigo").inner_text()
         volta = "https://claude.ai/api/mcp/auth_callback"
         app = p.request.post(

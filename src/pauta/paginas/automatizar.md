@@ -1,8 +1,13 @@
 # O que o Pauta pode fazer sozinho
-> "quando sair sentença, quero…", "isto se repete toda semana", "completa a vara dos processos"
+> "toda segunda, me lembra de…", "quando sair sentença, quero…", "cliente sem notícia", "completa a vara dos processos"
 
 Do mais simples ao mais técnico. Proponha o primeiro que resolve:
-1. **Regra: quando chegar X, peça Y.** Saiu um tipo de publicação, nasce a tarefa para alguém. `regras` (sócio ou controladoria): em `quando`, o nome do que o Pauta já reconhece, como "sentença improcedente". Sem confirmar, é ensaio: mostra em quais publicações passadas teria agido.
+1. **Rotina.** `regras`, com `quando` do jeito que a pessoa falou e `instrucoes` com o que fazer. Sem confirmar, é prévia: leia quando cai e para quem vai.
+   - **Por data:** "toda segunda", "todo dia 5", "a cada 15 dias", "último dia útil do mês". Qualquer pessoa cria para si; para um colega, sócio ou controladoria. A tarefa nasce de manhã. Com hora marcada, use a agenda dela.
+   - **Por silêncio:** "cliente sem notícia há 30 dias", "processo parado há 90 dias". Até 3 por dia para cada um, os mais antigos primeiro.
+   - **Ao abrir um caso:** "caso novo de família", uma tarefa por linha em `instrucoes`.
+   - **Ao chegar publicação:** em `quando`, o nome do que o Pauta já reconhece, como "sentença improcedente". A prévia mostra em quais publicações passadas teria agido.
+   Parar: `regras` com `nome` e ligado=false.
 2. **O Pauta leu errado do que a publicação trata:** `regras` com leitura='ver' explica, e uma mudança se ensaia antes de valer.
 3. **Acompanhar um nome ou assunto no diário:** `diario` com `vigiar`, `padrao` e `exemplo`; para de vez com `parar`.
 4. **Conversa agendada no seu aplicativo:** abrir e fechar o dia, trazer o e-mail. Mande `id_externo` no que registrar.

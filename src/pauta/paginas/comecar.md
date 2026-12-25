@@ -3,11 +3,12 @@
 
 Quem monta é um sócio. `montar_escritorio` diz em que pé está e traz só o passo de agora.
 
-1. **Equipe e convites.** Quem divide o trabalho, com papel e OAB. Vem primeiro porque publicação, prazo e cliente precisam de dono.
-2. **Base.** Publicações pela OAB, processos, clientes, prazos e quem ainda não fechou.
-3. **Rotina.** Com a base no lugar, combine a abertura às 8h e o fechamento às 18h: página `rotina`.
-4. **Drive e e-mail.** O que você já acessa, modelos, contratos de honorários, pastas e nomes.
-5. **Jeito da casa.** As palavras e as regras do escritório: página `casa`.
+1. **Seus processos.** Só a OAB de quem está falando: o diário mostra os processos e o que tem prazo.
+2. **Carteira.** Clientes, prazos e o que o diário não mostrou: planilha, outro sistema ou o tribunal.
+3. **Equipe e convites.** Agora já há casos para dividir.
+4. **Rotinas.** O que se repete toda semana ou todo mês.
+
+Com os quatro, o escritório já anda. O resto (Drive, modelos, pastas, palavras da casa) aparece um por vez, quando houver tempo.
 
 Como conduzir: um passo e uma pergunta por vez. Proponha e deixe a pessoa corrigir. Se ela já deu a resposta de um passo adiante, grave e siga.
 

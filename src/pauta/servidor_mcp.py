@@ -128,7 +128,7 @@ SO_DE = {
     "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
-    "regras": regras.PAPEIS,
+    "regras": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "painel": tuple(meu_painel.PADRAO),
     "protocolar": protocolos.PAPEIS,
 }
@@ -608,11 +608,14 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(name="regras", annotations=ESCRITA, output_schema=None)
     async def das_regras(
-        quando: Annotated[str, Field(description="ex.: 'sentença improcedente'")] = "",
+        quando: Annotated[
+            str,
+            Field(description="'todo dia 5', 'cliente sem notícia há 30 dias', 'sentença…'"),
+        ] = "",
         instrucoes: str = "",
         quem: Annotated[str, Field(description="pessoa ou IA")] = "",
         quem_confere: str = "",
-        dias: int = 2,
+        dias: int | None = None,
         nome: str = "",
         ligado: Annotated[bool | None, Field(description="só pausa ou religa")] = None,
         leitura: Annotated[
@@ -621,7 +624,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = "",
         confirmar: bool = False,
     ) -> str:
-        """Quando chegar tal publicação, pedir tal trabalho; e como o Pauta a entende.
+        """Rotina: por data, por silêncio, ao abrir caso ou ao chegar publicação, pedir algo.
         Sem nada, mostra; sem `confirmar`, ensaia."""
         if leitura == "ver":
             return markdown.triagem(await rodar(triagem.ver))

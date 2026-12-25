@@ -197,8 +197,8 @@ def test_planilha_de_possiveis_clientes(fechado):
 
 def test_o_guia_lembra_dos_possiveis_clientes():
     dito = " ".join(guia.como("carteira").split())
-    assert "possíveis clientes e propostas em aberto" in dito and "`lead_origem`" in dito
-    assert "de cada advogado que divide a carteira" in " ".join(guia.como("publicacoes").split())
+    assert "ainda não fechou" in dito and "`lead_origem`" in dito
+    assert "agora com a OAB dele" in " ".join(guia.como("equipe").split())
 
 
 # ---------------------------------------------------------------- 25: links

@@ -21,6 +21,7 @@ from pauta import (
     caderno,
     catalogo,
     chegou,
+    ciclos,
     contagem,
     contratos,
     convite_email,
@@ -241,6 +242,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             ]
         alertas = [*protocolos.alertas(con, ator), *alertas]
         alertas += [
+            *ciclos.alertas(con, ator),
             *ias.alertas(con, ator),
             *wiki.alertas(con, ator),
             *agentes.alertas(con, ator),
