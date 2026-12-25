@@ -23,6 +23,7 @@ MODELOS = {
     "agenda": "/v/{token}",
     "caixa": "/v/{token}/caixa",  # também abre a agenda da própria pessoa
     "chegou": "/v/{token}/chegou",  # o mesmo link pessoal da caixa, aberto nesta aba
+    "pendencias": "/v/{token}/pendencias",  # idem
     "importacao": "/v/{token}/importar",  # idem; só o sócio abre
     "painel": "/v/{token}/painel",  # o mesmo que a caixa: a página inicial da pessoa
     "calendario": "/calendario/{token}",  # assinar a agenda no celular
@@ -40,7 +41,7 @@ MODELOS = {
 # o que a pessoa abre para si. "Cancela meus links" corta estes; o calendário e o computador que
 # lê o diário parariam em silêncio, e os de cliente estão com outra gente (R-225)
 DA_PESSOA = (
-    *("caixa", "painel", "agenda", "chegou", "importacao"),
+    *("caixa", "painel", "agenda", "chegou", "pendencias", "importacao"),
     *("trabalho", "arquivo", "arrumar", "equipe"),
 )
 MAX_ENVIOS = 20  # por link: um link vazado não enche a lista de ninguém

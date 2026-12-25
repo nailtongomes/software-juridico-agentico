@@ -29,7 +29,7 @@ async def test_frases_pedem_o_que_existe_e_cobrem_as_ferramentas(esc: Escritorio
     mcp = servidor_mcp.criar_mcp(esc.banco, Config(banco=esc.banco))
     todas = {f.name: f for f in await mcp.list_tools(run_middleware=False)}
     papeis = {chave: papel for chave, _, papel, *_ in demonstracao.EQUIPE}
-    assert len({c["diga"] for c in CASOS}) == len(CASOS) == 40
+    assert len({c["diga"] for c in CASOS}) == len(CASOS) == 42
     for caso in CASOS:
         for nome in esperadas(caso):
             papel = papeis[caso["quem"]]
@@ -82,7 +82,7 @@ async def test_certo_so_quando_a_esperada_da_certo():
 
 async def test_acerta_e_para_na_ferramenta_certa(capsys):
     caso = {"diga": "O que tem para mim?", "quem": "ana", "espera": ["painel", "onde_estamos"]}
-    modelo, viu = ia_de_mentira({"tipos": {}}, {"onde_estamos": {}}, {"chamado": {}})
+    modelo, viu = ia_de_mentira({"tipos": {}}, {"onde_estamos": {}}, {"pendencias": {}})
     (r,) = await frases.ensaiar([caso], modelo)
     assert r["acertou"] and r["recusas"] == 0 and len(viu) == 2
     assert "tipos > onde_estamos" in capsys.readouterr().out

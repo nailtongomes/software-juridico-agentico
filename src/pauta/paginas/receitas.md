@@ -19,4 +19,4 @@ Cada receita traz o caminho, o que perguntar, os cuidados e, quase sempre, um sc
 - Sem nome, processo nem dado de cliente: todos leem.
 De sócio ou controladoria, já vale. De outra pessoa, fica como sugestão, à vista de todos, até um deles consolidar.
 
-**Serve a qualquer escritório?** Com o ok da pessoa, `chamado` tipo receita. É público. Quem mantém o Pauta confere, testa e pode trazê-la para todos.
+**Serve a qualquer escritório?** Com o ok da pessoa, `registrar` pendencia com para='pauta', tipo receita e o texto em `corpo_md`. Quem mantém o Pauta confere, testa e pode trazê-la para todos.

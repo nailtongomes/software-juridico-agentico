@@ -67,7 +67,7 @@ def modelo_por_http(url: str, nome: str, chave: str, temperatura: float | None) 
 
 @contextlib.contextmanager
 def servir(banco: Path) -> Iterator[str]:
-    """Um Pauta só para esta frase, sem e-mail, sem chamado e sem ir ao CNJ."""
+    """Um Pauta só para esta frase, sem e-mail, sem pedido a quem o faz e sem ir ao CNJ."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         porta = s.getsockname()[1]

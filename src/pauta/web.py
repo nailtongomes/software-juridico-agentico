@@ -30,11 +30,13 @@ from starlette.background import BackgroundTask
 from starlette.datastructures import UploadFile
 
 from pauta import (
+    a_decidir,
     agenda,
     arrumacao,
     caderno,
     calendario,
     captura,
+    chamados,
     chegou,
     conexao,
     consultas,
@@ -65,7 +67,7 @@ from pauta import (
 )
 from pauta.acesso import Ator, pode_escrever
 from pauta.config import Config
-from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
+from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import DIAS, dizer_dia, dizer_passado, hoje, local
 
 telas = Environment(
@@ -186,6 +188,7 @@ def renderizar_caixa(
     do_cliente = sum(map(len, d["noticias"].values()))
     esperando = (
         bool(do_cliente)
+        + len(d["a_decidir"])
         + bool(d["contratos"]["pendentes"])
         + len(agora)
         + sum(
@@ -618,6 +621,28 @@ def renderizar_fechar(
     )
 
 
+def renderizar_pendencias(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    casa: dict[str, Any],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    return telas.get_template("pendencias.html").render(
+        d=a_decidir.ver(banco, ator, **casa),
+        escritorio=escritorio,
+        base=base,
+        abas=abas,
+        aba="caixa",
+        pode=ator.escopo == "total",
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_contratos(
     banco: Path,
     ator: Ator,
@@ -688,7 +713,7 @@ def renderizar_envio_ok(escritorio: str, mensagem: str) -> str:
     )
 
 
-def _erro_html(erro: ErroPauta) -> HTMLResponse:
+def erro_html(erro: ErroPauta) -> HTMLResponse:
     html = telas.get_template("erro.html").render(
         mensagem=erro.mensagem, proximo_passo=erro.proximo_passo or "", estatico="/estatico"
     )
@@ -699,6 +724,16 @@ class RespostaDoDia(BaseModel):
     id: str
     resposta: Literal["feito", "amanha", "travou"]
     motivo: str = ""
+
+
+class RespostaDaPendencia(BaseModel):
+    id: str
+    resposta: str = Field(max_length=2000)
+
+
+class PedidoAoPauta(BaseModel):
+    tipo: Literal["erro", "ideia"]
+    texto: str = Field(max_length=3000)
 
 
 class AcaoNoContrato(BaseModel):
@@ -875,7 +910,7 @@ class Reorganizar(BaseModel):
 # o link que é só da pessoa: caixa, o que chegou, a agenda dela e, para sócio, a importação
 # só diz por qual endereço este aparelho entra; quem dá o acesso é o link que ele guarda (R-282)
 ENTRADA = "pauta_entrada"
-PESSOAL = ("caixa", "chegou", "importacao", "painel")
+PESSOAL = ("caixa", "chegou", "pendencias", "importacao", "painel")
 DA_AGENDA = ("agenda", *PESSOAL)
 DO_DIARIO = ("diario", *PESSOAL)
 SEM_CACHE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
@@ -906,6 +941,7 @@ def _abas(token: str, ator: Ator) -> dict[str, Any]:
     return {
         "caixa": f"/v/{token}/caixa",
         "chegou": f"/v/{token}/chegou",
+        "pendencias": f"/v/{token}/pendencias",
         "agenda": f"/v/{token}",
         "so_mostra": ator.escopo != "total",  # veio de uma IA que não decide (R-271)
     }
@@ -946,7 +982,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 abas=_abas(token, ator) if params["_modelo"] in PESSOAL else None,
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.get("/v/{token}/painel", response_class=HTMLResponse)
@@ -967,7 +1003,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             )
             views.anotar_abertura(banco(request), token)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.get("/v/{token}/lista", response_class=HTMLResponse)
@@ -983,7 +1019,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 _abas(token, ator),
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/painel")
@@ -1031,7 +1067,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, "calendario")
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         base = f"/calendario/{token}"
         html = renderizar_calendario(ator, cfg.escritorio, base, cfg.url_publica.rstrip("/") + base)
         return HTMLResponse(html, headers=DE_ACESSO)
@@ -1091,7 +1127,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/chegou")
@@ -1130,7 +1166,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 voltar=f"{v}/importar" if importacao_id else f"{v}/caixa",
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/importar")
@@ -1190,7 +1226,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/noticia")
@@ -1216,13 +1252,47 @@ def rotas_web(cfg: Config) -> APIRouter:
                 banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/fechar")
     def fechar(request: Request, token: str, corpo: RespostaDoDia) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return fechamento.responder(banco(request), ator, corpo.id, corpo.resposta, corpo.motivo)
+
+    casa = {"repo": cfg.chamados_repo, "escritorio": cfg.escritorio, "destino": cfg.mestre}
+
+    @r.get("/v/{token}/pendencias", response_class=HTMLResponse)
+    def ver_pendencias(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_pendencias(
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator), casa
+            )
+        except ErroPauta as erro:
+            return erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/pendencias")
+    def responder_pendencia(
+        request: Request, token: str, corpo: RespostaDaPendencia
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        r = a_decidir.responder(
+            banco(request), ator, corpo.id, corpo.resposta, token=cfg.chamados_token, **casa
+        )
+        if "pedido" not in r:
+            return r
+        pedido = r["pedido"]
+        if not pedido["enviado"] and not pedido["url"]:
+            raise Conflito(f"Não saiu: {pedido['erro']}.", "Ficou guardado. Tente daqui a pouco.")
+        falta = {} if pedido["enviado"] else {"link": pedido["url"]}
+        return {"mensagem": "Enviado. A resposta aparece aqui.", **falta}
+
+    @r.post("/v/{token}/pedir")
+    def pedir_ao_pauta(request: Request, token: str, corpo: PedidoAoPauta) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return chamados.pedir(banco(request), ator, {"tipo": corpo.tipo}, corpo.texto, **casa)
 
     @r.get("/v/{token}/contratos", response_class=HTMLResponse)
     def ver_contratos(request: Request, token: str) -> HTMLResponse:
@@ -1232,7 +1302,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.post("/v/{token}/contrato")
@@ -1262,14 +1332,14 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             return pagina_de_confirmar(correio.ver_codigo(banco(request), codigo))
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     @r.post("/avisos/{codigo}", response_class=HTMLResponse)
     def confirmar_email(request: Request, codigo: str) -> HTMLResponse:
         try:
             return pagina_de_confirmar(correio.confirmar(banco(request), codigo))
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     @r.get("/cliente/{token}", response_class=HTMLResponse)
     def ver_cliente(request: Request, token: str, recebido: str = "") -> HTMLResponse:
@@ -1278,7 +1348,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             pagina = noticias.pagina(banco(request), ator, params["cliente"])
             expira = views.expira_em(banco(request), token)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         aviso = "Recebido. O escritório foi avisado." if recebido == "1" else ""
         html = renderizar_cliente(pagina, cfg.escritorio, f"/cliente/{token}", expira, aviso)
         return HTMLResponse(html, headers=DE_ACESSO)
@@ -1298,7 +1368,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             )
             views.contar_uso(banco(request), token)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         # recarregar a página depois de enviar não manda de novo
         return RedirectResponse(f"/cliente/{token}?recebido=1", status_code=303)
 
@@ -1374,7 +1444,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 request, ator, nota_id, f"{v}/trabalho/{nota_id}", f"{v}/arquivo", f"{v}/caixa"
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     @r.post("/v/{token}/trabalho/{nota_id}")
     def entregar_pela_caixa(
@@ -1396,7 +1466,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             return baixar(request, ator, doc_id)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     @r.get("/trabalho/{token}", response_class=HTMLResponse)
     def ver_trabalho(request: Request, token: str) -> HTMLResponse:
@@ -1405,7 +1475,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             t = f"/trabalho/{token}"
             return pagina(request, ator, p["trabalho"], t, f"{t}/arquivo")
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     @r.post("/trabalho/{token}")
     def entregar(request: Request, token: str, corpo: Entrega) -> dict[str, Any]:
@@ -1428,7 +1498,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 raise NaoEncontrado("Este arquivo não faz parte deste trabalho.")
             return baixar(request, ator, doc_id)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
 
     @r.get("/arquivo/{token}")
     def baixar_por_link(request: Request, token: str) -> Response:
@@ -1447,7 +1517,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             pagina = documentos.pagina(banco(request), ator, params)
             expira = views.expira_em(banco(request), token)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         html = renderizar_envio(pagina, ator.nome, cfg.escritorio, f"/enviar/{token}", expira)
         return HTMLResponse(html, headers=SEM_CACHE)
 
@@ -1464,7 +1534,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             resultado = documentos.receber(banco(request), ator, params, nome, o_que, link)
             views.contar_uso(banco(request), token)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         html = renderizar_envio_ok(cfg.escritorio, resultado["mensagem"])
         return HTMLResponse(html, headers=SEM_CACHE)
 
@@ -1475,7 +1545,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, params = views.abrir(banco(request), token, "convite")
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         with db.leitura(banco(request)) as con:
             ve_tudo = pessoas.ve_tudo(con, ator.pessoa_id)
         html = renderizar_convite(
@@ -1521,7 +1591,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             app, onde = oauth.quem_pede(banco(request), pedido)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         html = renderizar_entrar(cfg.escritorio, app, conferir=onde)
         return HTMLResponse(html, headers=DE_ACESSO)
 
@@ -1540,7 +1610,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 )
                 return HTMLResponse(html, status_code=422, headers=DE_ACESSO)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return RedirectResponse(volta, status_code=303, headers=SEM_CACHE)
 
     @r.get("/diario/{token}", response_class=HTMLResponse)
@@ -1549,7 +1619,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
             html = renderizar_diario(banco(request), ator, cfg, f"/diario/{token}")
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.get("/diario/{token}/janelas")
@@ -1623,7 +1693,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             ator, _ = views.abrir(banco(request), token, "arrumar", *PESSOAL)
             html = renderizar_arrumar(banco(request), ator, cfg.escritorio, f"/arrumar/{token}")
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.post("/arrumar/{token}/{acao}")
@@ -1653,7 +1723,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 manda_email=convite_email.ligado(cfg),
             )
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.post("/equipe/{token}/convidar")
@@ -1709,7 +1779,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 raise SemPermissao("Isto não funciona na demonstração aberta.", regra="R-150")
             arquivo = levar.baixar(banco(request), ator, cfg.escritorio)
         except ErroPauta as erro:
-            return _erro_html(erro)
+            return erro_html(erro)
         cabecalhos = {
             **SEM_CACHE,
             "Content-Disposition": f'attachment; filename="pauta-{hoje().isoformat()}.zip"',

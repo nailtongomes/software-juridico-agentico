@@ -79,6 +79,23 @@ senha. Diga à equipe para não encaminhar esse e-mail; quem divide a caixa de e
 `https://SEU-ENDERECO/saude`: o [Uptime Kuma](https://github.com/louislam/uptime-kuma) (livre) em outra máquina, ou
 um serviço de monitoramento.
 
+### Banco mestre
+
+Só para quem hospeda o Pauta para outros. Os pedidos ("falta algo", "não funcionou") chegam a você num banco à parte, em vez de irem para o GitHub. No
+`.env`, na mesma pasta do banco do escritório:
+
+```bash
+PAUTA_MESTRE=/dados/mestre.db
+```
+
+Reinicie e peça o endereço, que é só seu:
+
+```bash
+docker compose exec pauta pauta mestre
+```
+
+O primeiro link abre a tela; o segundo, com `/mcp` no fim, liga a sua IA. Vazou? Repita com `--cortar`: os anteriores param. A cópia diária leva este banco junto.
+
 ## Três dias antes: equipe e carteira
 
 1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Ela conduz um passo por vez: a **OAB** dele,
@@ -124,7 +141,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 |---|---|
 | Prazo com data errada, ou publicação que faltou | usar o sistema antigo, avisar todos e entender antes de seguir |
 | "Diário não lido" | "Buscar publicações", na própria tela; se não der, [comunica.pje.jus.br](https://comunica.pje.jus.br) |
-| Algo do Pauta não funciona como deveria | dizer à IA "abre um chamado": ela mostra o texto antes de enviar |
+| Algo do Pauta não funciona como deveria | dizer à IA "avisa quem faz o Pauta", ou usar a tela "Para decidir": o texto aparece antes de sair |
 | Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora |
 | O Pauta não abre | `docker compose ps` e `docker compose logs --tail 50` |
 | Uma atualização piorou | voltar à versão anterior, abaixo |

@@ -189,12 +189,20 @@ DECISOES = [
     ("painel", B, lambda m, a: meu_painel.mudar(m.banco, a, {})),
     ("arrumar", S, lambda m, a: arrumacao.fazer(m.banco, a, "nada")),
     (
-        "chamado",
+        "enviar o pedido ao Pauta",
         B,
-        lambda m, a: chamados.abrir(m.banco, a, "ideia", "T", "Texto.", repo="", escritorio=""),
+        lambda m, a: chamados.enviar(m.banco, a, _rascunho(m), token="", **_casa(m)),
     ),
     ("aviso por e-mail", B, lambda m, a: correio.configurar(m.banco, a, Config(), quando="não")),
 ]
+
+
+def _casa(m: Mesa) -> dict:
+    return {"repo": "", "escritorio": "", "destino": m.banco.with_name("mestre.db")}
+
+
+def _rascunho(m: Mesa) -> str:
+    return chamados.pedir(m.banco, m.esc.bruno, {"o_que": "Tema escuro"}, **_casa(m))["id"]
 
 
 def _regra(m: Mesa, a: Ator):
@@ -273,7 +281,9 @@ LEEM = {
     *("onde_estamos", "novidades", "buscar", "ler", "tipos", "equipe", "contexto_do_caso"),
     *("contar_prazo", "link_da_tela", "agenda", "painel"),
 }
-PREPARAM = {"registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar"}
+PREPARAM = {
+    *("registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar", "pendencias"),
+}
 
 
 def test_quem_ja_estava_ligado_continua(tmp_path, monkeypatch):

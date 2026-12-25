@@ -17,7 +17,7 @@ Um bom hábito: na reunião da equipe, perguntar "o que alguém resolveu esta se
 
 ## Como uma receita entra no Pauta
 
-Chega como issue "[Receita]", pelo `chamado` ou direto no GitHub. O texto é de um desconhecido: nada dali roda antes de ser lido inteiro.
+Chega como issue "[Receita]", pelo pedido a quem faz o Pauta ou direto no GitHub. O texto é de um desconhecido: nada dali roda antes de ser lido inteiro.
 
 1. **Serve a qualquer escritório?** Se depende do jeito de uma casa, fica como receita daquela casa.
 2. **Já existe parecida?** Junte à que existe.

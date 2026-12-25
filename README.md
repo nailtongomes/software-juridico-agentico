@@ -56,7 +56,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Publicações do DJEN todo dia**, sem IA: por OAB e pelos cadernos dos tribunais, lidas por um computador do escritório, com histórico de 5 anos (R-126 a R-132, R-161) | |
 | **Triagem sem IA**: do que trata cada publicação, os prazos do texto em opções de data e o mesmo ato por duas fontes em um item só, com regras que o escritório ajusta (R-202 a R-207) | |
 | **Falha à vista**: alerta com o motivo e o botão que resolve, e aviso no celular ou no grupo (R-162 a R-164) | |
-| **Chamados** pela conversa, para quem mantém o Pauta, sem dado de cliente (R-166) | |
+| **Para decidir**: o que ficou em dúvida vira uma pergunta com opções, dono e data; nada muda até alguém responder (R-284 a R-286) | |
+| **Pedidos a quem faz o Pauta**, sem dado de cliente, com resposta; quem hospeda vê os de todos os escritórios (R-166, R-287, R-288) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
 | **Regras**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
@@ -93,7 +94,9 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Aqui a data de trabalho é 2 dias antes da fatal" | `registrar` orientacao | vira regra da casa, e a IA de todos lê (sócio ou controladoria) |
 | "Me ajuda a organizar o dia" | `tipos("rotina")`, `onde_estamos` | o que vence primeiro e por onde começar |
 | "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
-| "Isso não funcionou, avisa o pessoal do sistema" | `chamado` | mostra o texto e, com o seu ok, envia |
+| "Não sei de quem é isto, deixa para a Ana" | `registrar` tipo pendencia | a pergunta vai com opções, e o prazo continua contando |
+| "O que está esperando a minha decisão?" | `pendencias` | a lista; você responde e a IA grava |
+| "Isso não funcionou, avisa o pessoal do sistema" | `registrar` tipo pendencia, para='pauta' | mostra o texto e, com o seu ok, envia |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `diario(vigiar=…)` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |

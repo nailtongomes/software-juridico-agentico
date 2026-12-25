@@ -152,7 +152,7 @@ async def test_ferramenta_fora_da_fase_devolve_o_passo(esc):
 
 
 def test_fase_so_segura_o_que_nao_teria_sobre_o_que_agir(esc):
-    for livre in ("registrar", "diario", "importar", "montar_escritorio", "agenda", "chamado"):
+    for livre in ("registrar", "diario", "importar", "montar_escritorio", "agenda", "pendencias"):
         guia.exigir_fase(esc.banco, esc.ana, livre)
     usa(esc, esc.ana)
     with pytest.raises(Conflito, match="vazio"):

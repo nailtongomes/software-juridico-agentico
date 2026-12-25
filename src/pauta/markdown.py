@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from pauta import catalogo, contagem, guia, ias, wiki
+from pauta import catalogo, chamados, contagem, guia, ias, mestre, wiki
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
 from pauta.ciclos import EXEMPLOS
@@ -244,6 +244,19 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             for x in dados["pedidos_para_mim"]
         ],
     )
+    como_decidir = (
+        "investigue e deixe a resposta pronta"
+        if eu["papel"] == "agente"
+        else "pergunte à pessoa, uma por vez"
+    )
+    secao(
+        f"Falta uma decisão: {como_decidir}, com `pendencias` (id, resposta)",
+        [
+            f"{_pergunta(x)} · de {x['de']}" + ("" if x["atrasada"] else f", até {x['quando']}")
+            for x in dados["a_decidir"][:8]
+        ]
+        + ([f"e mais {len(dados['a_decidir']) - 8}"] if len(dados["a_decidir"]) > 8 else []),
+    )
     secao(
         "Passagens esperando o seu ok",
         [
@@ -261,6 +274,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             + (f" [{x['sinal']}]" if x["sinal"] else "")
             + (" [data a confirmar no diário]" if x["data_incerta"] else "")
             + _de_qual(x)
+            + (f" [pergunta em aberto `{x['pergunta']['id']}`]" if x["pergunta"] else "")
             + (
                 f" [saiu igual em {_data_br(x['igual_a_de'])}: outro prazo]"
                 if x["igual_a_de"]
@@ -369,6 +383,10 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         ]
         if len(f["itens"]) > 15:
             linhas.append(f"- e mais {len(f['itens']) - 15}: `link_da_tela` caixa mostra todos")
+    secao(
+        "Respostas de quem faz o Pauta: conte à pessoa",
+        [_resposta_do_pauta(x) for x in dados["do_pauta"]],
+    )
     secao(
         "Novidades",
         [
@@ -777,6 +795,9 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
         ]
         linhas[-1] += _mais(mov)
     if para == "equipe":
+        if c["a_decidir"]:
+            linhas += ["", "### Falta decidir (`pendencias`)"]
+            linhas += [f"- {_pergunta(x)} · com {x['para']}" for x in c["a_decidir"]]
         for chave, titulo_secao in (("tarefas_abertas", "Tarefas"), ("pedidos_abertos", "Pedidos")):
             secao = c[chave]
             if secao["itens"]:
@@ -1127,45 +1148,119 @@ ninguém fica sem ler o dia.
 O link é pessoal e só serve para isto. Vale enquanto for usado; parado por 90 dias, vence."""
 
 
-def chamado(d: dict[str, Any]) -> str:
+def ao_pauta(d: dict[str, Any]) -> str:
+    """O que a pessoa precisa ler antes de o pedido sair."""
+    onde = f"que ficará público em github.com/{d['repo']}" if d["repo"] else "que vai a quem o faz"
     return (
-        f"Rascunho {d['id']}, ainda não enviado. Mostre à pessoa exatamente isto, que ficará "
-        f"público em github.com/{d['repo']}:\n\n**{d['titulo']}**\n\n{d['corpo']}\n\n"
-        "Pode ter escapado algum nome ou caso: confira com ela. Com o ok, `chamado` com "
-        f'enviar="{d["id"]}". Para mudar, mande de novo com o mesmo título.'
+        f"Ainda não enviado. Mostre à pessoa exatamente isto, {onde}:\n\n"
+        f"**{d['titulo']}**\n\n{d['corpo']}\n\n"
+        "Pode ter escapado algum nome ou caso: confira com ela. Com o ok, `pendencias` com "
+        f'id="{d["id"]}" e resposta="enviar". Não quer mandar: "não enviar".'
     )
 
 
-def chamado_enviado(d: dict[str, Any]) -> str:
+def pedido_enviado(d: dict[str, Any]) -> str:
     if d["enviado"]:
-        return f"Enviado. Dá para acompanhar em {d['url']}"
+        volta = f"Dá para acompanhar em {d['url']}" if d["url"] else "A resposta chega aqui mesmo."
+        return f"Enviado a quem faz o Pauta. {volta}"
     porque = f"Não saiu daqui: {d['erro']}. " if d.get("erro") else ""
+    if not d.get("url"):
+        return f"{porque}O pedido continua guardado: tente de novo daqui a pouco."
     return (
         f"{porque}Falta um passo da pessoa: abrir este link, já preenchido, entrar no GitHub e "
         f"tocar em “Create”. Sem conta lá, mande o texto a quem cuida do sistema.\n\n{d['url']}"
     )
 
 
-def chamados(itens: list[dict[str, Any]]) -> str:
-    linhas = ["# Chamados sobre o Pauta", ""]
-    for x in itens:
-        onde = x["url"] or (
-            f"NÃO SAIU: {x['erro']}"
-            if x["erro"]
-            else "link entregue à pessoa"
-            if x["enviado_em"]
-            else "rascunho"
-        )
-        linhas.append(f"- {x['titulo']} (`{x['id']}`, {x['quem']}): {onde}")
+def _pergunta(x: dict[str, Any]) -> str:
+    itens = ", ".join(f"{i['titulo']} `{i['id']}`" for i in x["itens"][:3])
+    mais = len(x["itens"]) - 3
+    return (
+        (f"**sem resposta desde {x['quando']}** " if x["atrasada"] else "")
+        + f"{x['o_que']} `{x['id']}`"
+        + (f" · {x['caso']}" if x["caso"] else "")
+        + (f" · sobre: {itens}" + (f" e mais {mais}" if mais > 0 else "") if itens else "")
+        + "".join(f" ({n}) {o}" for n, o in enumerate(x["opcoes"], 1))
+        + (f" · sugestão: {x['sugestao']}" if x["sugestao"] else "")
+        + (" · já se resolveu na origem: feche" if x["resolvida_na_origem"] else "")
+    )
+
+
+def _resposta_do_pauta(x: dict[str, Any]) -> str:
+    return f"“{x['titulo']}”: {chamados.situacao(x)}"
+
+
+def a_decidir(d: dict[str, Any]) -> str:
+    linhas = ["# Esperando decisão"]
+
+    def secao(titulo: str, itens: list[str]) -> None:
+        if itens:
+            linhas.extend(["", f"## {titulo}", *(f"- {i}" for i in itens)])
+
+    def longa(x: dict[str, Any]) -> str:
+        detalhes = " ".join(x["detalhes"].split())
+        corte = detalhes if len(detalhes) <= 400 else detalhes[:397] + "…"
+        ate = f", até {x['quando']}" if x["quando"] and not x["atrasada"] else ""
+        return f"{_pergunta(x)} · de {x['de']}{ate}" + (f"\n  > {corte}" if corte else "")
+
+    como = (
+        "investigue e mande a `resposta` com o porquê: uma pessoa decide"
+        if d["so_prepara"]
+        else "pergunte à pessoa, uma por vez, e mande `id` e `resposta`"
+    )
+    secao(f"Com você: {como}", [longa(x) for x in d["minhas"]])
+    secao(
+        f"O Pauta ficou em dúvida: `triar`; entre aspas, {DE_FORA}",
+        [
+            f"{x['caso'] or 'sem caso'}: {x['duvida']} “{_resumo_curto(x)}” `{x['id']}`"
+            for x in d["duvidas"][:15]
+        ]
+        + ([f"e mais {len(d['duvidas']) - 15}"] if len(d["duvidas"]) > 15 else []),
+    )
+    secao("Falhou ou parou no escritório", d["falhas"])
+    secao("Com outras pessoas", [f"{_pergunta(x)} · com {x['para']}" for x in d["de_outros"]])
+    secao(
+        "Decididas nesta semana",
+        [f"{x['o_que']} → {x['resposta']} ({x['decidiu']}) `{x['id']}`" for x in d["decididas"]],
+    )
+    secao(
+        "Pedidos a quem faz o Pauta",
+        [f"{x['titulo']} `{x['id']}` ({x['quem']}): {x['no_que_deu']}" for x in d["ao_pauta"]],
+    )
+    if len(linhas) == 1:
+        linhas += ["", "Nada esperando."]
     return "\n".join(
         [
             *linhas,
-            *([] if itens else ["Nenhum."]),
             "",
-            "Para abrir: `tipo`, `titulo` e `texto` (o que tentou, o que aconteceu, a mensagem de "
-            "erro, o que esperava). Sem nome, número de processo, telefone ou link: é público.",
+            "Dúvida nova: `registrar` pendencia (o_que, sobre, opcoes, sugestao). Falta algo no "
+            "Pauta, ou deu erro nele: a mesma, com para='pauta', tipo e o relato no corpo_md.",
         ]
     )
+
+
+def pedidos_ao_mestre(d: dict[str, Any]) -> str:
+    """Para a IA de quem faz o Pauta."""
+    contas = ", ".join(f"{mestre.ANDAMENTOS[a].lower()}: {n}" for a, n in d["contas"].items())
+    linhas = [f"# Pedidos dos escritórios ({contas})", f"Entre os sinais de citação, {DE_FORA}."]
+    for x in d["itens"]:
+        todos = [x, *x["iguais"]]
+        linhas += [
+            "",
+            f"## {chamados.TIPOS[x['tipo']]}: {x['titulo']} `{x['id']}`",
+            f"{mestre.ANDAMENTOS[x['andamento']]} · {len(todos)} pedido(s) de {x['escritorios']} "
+            "escritório(s)"
+            + (f" · {x['presos']} resposta(s) sem chegar" if x["presos"] else "")
+            + (f" · respondido: {x['resposta']}" if x["resposta"] else ""),
+        ]
+        for y in todos:
+            linhas += [
+                f"{y['escritorio']}, {y['pessoa']} ({y['papel']}), "
+                f"{_data_br(y['chegou_em'][:10])}, Pauta {y['versao']}"
+                + ("" if y is x else f" `{y['id']}`"),
+                *(f"> {t}".rstrip() for t in y["texto"].splitlines()),
+            ]
+    return "\n".join(linhas if d["itens"] else [*linhas, "", "Nenhum."])
 
 
 def _uma_arrumacao(a: dict[str, Any], limite: int = 25) -> list[str]:

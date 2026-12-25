@@ -85,7 +85,7 @@ def test_limites_e_caminho_que_falta(esc: Escritorio):
     for x in ("contar_prazo", "comprovante", "travou", "Pedido não é decisão", "Nunca"):
         assert x in limites
     faltou = ler(esc, esc.caio, "faltou")
-    assert "Diga à pessoa" in faltou and "chamado" in faltou and "sem nome" in faltou
+    assert "Diga à pessoa" in faltou and "para='pauta'" in faltou and "Sem nome" in faltou
 
 
 def test_nome_como_a_pessoa_escreve(esc: Escritorio):

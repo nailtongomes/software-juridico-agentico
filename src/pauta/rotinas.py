@@ -28,7 +28,7 @@ def robos(cfg: Config) -> list[Callable[[datetime], None]]:
     leitor = captura.Robo(
         banco, diario.Cnj(cfg.djen_url), cfg.diario_horas, cfg.diario_tribunais, dizer
     )
-    copiador = copia.Robo(banco, cfg.pasta_copias, cfg.copia_hora, dizer)
+    copiador = copia.Robo(banco, cfg.pasta_copias, cfg.copia_hora, dizer, cfg.mestre)
     return [leitor.passo, copiador.passo]
 
 

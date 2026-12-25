@@ -14,6 +14,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from pauta import avisos, conexao, contagem, db, pessoas
+from pauta import pendencias as das_pendencias
 from pauta.acesso import Ator
 from pauta.erros import Invalido
 from pauta.relogio import agora, hoje, local
@@ -30,7 +31,26 @@ DO_ZERO = "Chame sem `desde` para começar de novo, com tudo o que ainda não fo
 def pendencias(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     """`chave` não muda enquanto o assunto for o mesmo: quem consulta sabe o que já tratou."""
     vistos = avisos.novos(con, ator, LIMITE)
-    return [*prazos(con, ator), *(_da_novidade(con, n) for n in vistos)]
+    return [
+        *prazos(con, ator),
+        *_sem_resposta(con, ator),
+        *(_da_novidade(con, n) for n in vistos),
+    ]
+
+
+def _sem_resposta(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    """A pergunta passou da data sem ninguém decidir: sobe, uma vez, a quem pode (R-285)."""
+    return [
+        _item(
+            con,
+            {"id": x["id"], "tipo": "pendencia", "titulo": x["o_que"]},
+            f"pendencia:{x['id']}:{x['quando']}",
+            f"Sem decisão desde {x['quando']}, com {x['para']}",
+            True,
+        )
+        for x in das_pendencias.do_ator(con, ator)
+        if x["atrasada"]
+    ]
 
 
 def _meus_prazos(con: sqlite3.Connection, ator: Ator, onde: str, p: dict) -> list[dict[str, Any]]:
@@ -152,7 +172,8 @@ def consultar(banco: Path, ator: Ator, desde: str = "") -> dict[str, Any]:
             itens, onde = _prazos_que_mudaram(con, ator, antes), "a.ordem > :de"
         else:
             antes = (0,)
-            itens, onde = prazos(con, ator), "a.visto_em IS NULL AND a.ordem > :de"
+            itens = [*prazos(con, ator), *_sem_resposta(con, ator)]
+            onde = "a.visto_em IS NULL AND a.ordem > :de"
         # do mais antigo ao mais novo: o que não couber vem na próxima
         novos, parou = avisos.ler(
             con,

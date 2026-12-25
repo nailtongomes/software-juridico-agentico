@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -36,8 +36,15 @@ class Config(BaseSettings):
     email_usuario: str = ""
     email_senha: str = ""  # de preferência, uma senha só para isto (senha de aplicativo)
     email_de: str = ""  # vazio: o usuário
+    # quem hospeda para outros recebe os pedidos aqui, num banco à parte; vazio: vão para o GitHub
+    mestre: Path | None = None
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
+
+    @field_validator("mestre", mode="before")
+    @classmethod
+    def _sem_mestre(cls, valor: object) -> object:
+        return valor or None  # vazio no .env é "não tenho", e não a pasta atual
 
     @property
     def pasta_copias(self) -> Path:

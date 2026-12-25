@@ -552,7 +552,7 @@ O servidor tenta uma vez por dia, porque custa pouco, mas ninguém conta com iss
 pelos dois caminhos (R-126); o navegador, só pela OAB, e o alerta lembra que falta a segunda busca.
 
 **R-162 · Nenhuma falha é calada.** Toda rotina que não terminou deixa marca no banco e vira alerta com o motivo e
-o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, chamado e o próprio aviso. O
+o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, pedido a quem faz o Pauta e o próprio aviso. O
 programa do computador conta ao Pauta quando falha. Se parar sem contar, a falta de leitura alerta. Um alerta
 por causa, com o botão que resolve ao lado: dez alertas iguais são o mesmo que nenhum.
 
@@ -567,11 +567,12 @@ serviço de terceiros.
 real, só do sistema do tribunal; DataJud é histórico e nunca diz o que há de novo. Quem não acha diz onde
 procurou e até que dia ([fontes-judiciais.md](fontes-judiciais.md)).
 
-**R-166 · Chamado é público e só sai com o ok.** Qualquer pessoa relata um erro ou uma ideia pela IA. O texto exato
-aparece antes. CPF, CNPJ, número de processo, telefone, e-mail, link, senha e nome completo de cliente, parte ou
-colega são recusados. Isso pega o comum, não tudo: por isso uma pessoa lê antes. IA cadastrada como agente
-rascunha, mas não envia. São até 10 por dia por escritório. Se o GitHub não aceitar, a pessoa recebe o link já
-preenchido, e a falha fica na lista.
+**R-166 · Pedido a quem faz o Pauta só sai com o ok.** Qualquer pessoa relata um erro, uma ideia ou uma receita, pela IA ou pela tela
+"Para decidir". O texto exato aparece antes. CPF, CNPJ, número de processo, telefone, e-mail, link, senha e nome completo de cliente ou
+parte são recusados. Isso pega o comum, não tudo: por isso uma pessoa lê antes.
+- Quem hospeda recebe no banco mestre (R-287). Sem ele, o pedido vai ao GitHub do projeto, que é público: aí nem nome de colega sai.
+- A IA que só prepara rascunha, mas não envia. A cadastrada como agente registra uma pendência para quem responde por ela.
+- São até 10 por dia por escritório. Se o GitHub não aceitar, a pessoa recebe o link já preenchido, e a falha fica na lista.
 
 ## Praticidade: nomes, links e menos passos
 
@@ -868,7 +869,7 @@ garante isso é o sistema, não o texto. Tirar o `texto` retira a regra, e o his
 aplicativo que não mostra as instruções à IA, `onde_estamos` também diz os assuntos e de quais deles a casa tem regra.
 
 **R-221 · Sem caminho pronto, a pessoa fica sabendo.** A IA diz que o Pauta não faz aquilo, guarda o de agora em nota ou tarefa
-para nada se perder e oferece um chamado, sem dado de cliente. Nada é registrado às escondidas.
+para nada se perder e oferece um pedido a quem faz o Pauta, sem dado de cliente (R-166). Nada é registrado às escondidas.
 
 ## O painel de cada pessoa
 
@@ -1060,7 +1061,7 @@ assunto "receita-…", nova ou para melhorar a que existe. Fica como sugestão, 
 **R-267 · Sugestão não fica esquecida.** Sócios e controladoria são avisados, e o lembrete continua em `onde_estamos` até um deles decidir. Quem
 sugeriu fica sabendo se foi aceita ou fechada. A equipe só é avisada do que passa a valer.
 
-**R-268 · Receita que serve a todos os escritórios vai por `chamado`.** Segue as regras do chamado (R-166): é público, e a pessoa vê o texto e dá o
+**R-268 · Receita que serve a todos os escritórios vai como pedido a quem faz o Pauta.** Segue as mesmas regras (R-166): a pessoa vê o texto e dá o
 ok. A diferença é que o script pode citar endereço de órgão público (`.jus.br`, `.gov.br`, `.leg.br`), sem parâmetro. Quem mantém o Pauta
 confere, testa e a traz numa versão nova: [como uma receita entra](receitas.md).
 
@@ -1158,3 +1159,29 @@ a caixa dela.
 - Número de processo com dígito trocado entra, com o aviso de conferir. Recusar deixaria a pessoa sem registrar nada.
 - Cliente com o nome inteiro de uma conversa aberta traz o contato dela e a dá por fechada, se é uma só. Sendo outra pessoa, desfaz-se.
 - Passou do limite: a recusa diz qual é.
+
+## Pendências
+
+**R-284 · Na dúvida, pergunta-se; não se adivinha.** O que é ambíguo, está em conflito ou não tem caminho vira uma pendência: a pergunta, de que se
+trata, as opções, a sugestão, quem decide e até quando. A IA usa o próprio juízo: não há lista do que ela pode resolver sozinha, e vale o nível
+da conexão (R-271).
+- **Enquanto ninguém responde, nada muda.** O prazo continua contando e a publicação continua sem destino, com a marca de que há pergunta.
+- Quem decide: quem responde pelo caso. Sem caso, a pessoa da conversa, ou quem responde pela IA. Até quando: 2 dias úteis, ou a data do prazo, se vier antes.
+- Uma pergunta pode valer para até 50 itens. Item de caso sigiloso vai em separado, e pergunta sobre casos diferentes só aparece para quem ela é
+  dirigida, além de sócio e controladoria: quem vê um caso pode não ver o outro.
+- A mesma pergunta sobre os mesmos itens não se abre duas vezes.
+
+**R-285 · Quem decide é uma pessoa, e uma vez só.** Decidem: a quem foi perguntado, quem perguntou, quem responde pelo caso, quem cobre a ausência, sócio e
+controladoria. Os outros comentam. A IA que trabalha sozinha deixa a resposta pronta, e a pessoa concorda ou não.
+- Passou da data: a pergunta sobe a sócios e controladoria, na caixa, no painel e no e-mail de quem o ligou.
+- A resposta lembra em que itens ainda falta agir, e oferece virar regra da casa para não se perguntar de novo.
+
+**R-286 · Uma lista só do que espera decisão.** "Para decidir" junta as perguntas, o que o Pauta achou duvidoso ("Chegou") e o que falhou. O que o sistema
+marca não é copiado: some quando se resolve na origem. Pergunta cujo item já se resolveu avisa isso, em vez de sumir calada.
+
+**R-287 · O pedido chega a quem hospeda, com nome e escritório.** Com `PAUTA_MESTRE`, ele vai para um banco à parte: o texto, quem pediu, o papel, o
+escritório e a versão. Nunca caso, cliente ou publicação. Se esse banco parar, o escritório continua, e o pedido fica guardado para mandar depois.
+
+**R-288 · Todo pedido tem resposta.** Quem faz o Pauta diz "vou fazer", "não vou, porque…" ou "pronto na versão tal", e a resposta aparece na caixa de quem
+pediu. Pedidos iguais se juntam: contam por escritório e recebem a mesma resposta. A que não conseguiu chegar fica à vista e é tentada de novo.
+- A tela e a conexão da IA dele têm endereço secreto próprio, que vence com 90 dias parado e se corta com `pauta mestre --cortar`.

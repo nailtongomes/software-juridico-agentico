@@ -131,12 +131,15 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
     if not args.repetir:
         r = copia.fazer(banco, destino)
         print(r.get("erro") or f"Cópia pronta e conferida: {destino / r['arquivo']}")
+        if cfg.mestre and cfg.mestre.exists():
+            print(f"E a do banco mestre: {destino / copia.do_mestre(cfg.mestre, destino)}")
         return 1 if "erro" in r else 0
     robo = copia.Robo(
         banco,
         destino,
         cfg.copia_hora,
         lambda m: print(f"{datetime.now():%d/%m %H:%M} {m}", flush=True),
+        cfg.mestre,
     )
     robo.rodar(lambda: datetime.now(ZoneInfo(cfg.fuso)))
     return 0
@@ -203,6 +206,8 @@ def _servir(args: argparse.Namespace) -> None:
         levar.varrer(Path(cfg.banco).parent)
         if url := rotinas.primeiro_convite(cfg):
             print(f"\nConvite do primeiro sócio (vale 7 dias, abra no navegador):\n\n{url}\n")
+        if cfg.mestre and not _tem_chave_do_mestre(cfg.mestre):
+            _mestre(cortar=False)
         if args.tudo or cfg.rotinas:
             rotinas.ligar(cfg)
         rotinas.ligar_vigia(cfg)
@@ -217,6 +222,13 @@ def _servir(args: argparse.Namespace) -> None:
     )
 
 
+def _tem_chave_do_mestre(caminho: Path) -> bool:
+    from pauta import mestre
+
+    mestre.migrar(caminho)
+    return mestre.tem_chave(caminho)
+
+
 def _conferir(banco: Path) -> int:
     from pauta import conferencia
 
@@ -227,6 +239,17 @@ def _conferir(banco: Path) -> int:
         return falta
     print("\nAntes de começar com dados reais (docs/entrada-no-ar.md):")
     print(conferencia.como_texto(conferencia.primeiro_dia(cfg)))
+    return 0
+
+
+def _mestre(cortar: bool) -> int:
+    from pauta import mestre
+
+    cfg = config()
+    if not cfg.mestre:
+        raise Invalido("PAUTA_MESTRE está vazio.", "Veja docs/entrada-no-ar.md, “Banco mestre”.")
+    url = f"{cfg.url_publica.rstrip('/')}/mestre/{mestre.nova_chave(cfg.mestre, cortar)}"
+    print(f"Os pedidos dos escritórios. Não encaminhe:\n\n{url}\n\nPara a sua IA: {url}/mcp")
     return 0
 
 
@@ -295,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     servir.add_argument("--tudo", action="store_true", help="com o diário e a cópia de segurança")
     sub.add_parser("conferir", help="mostra o que falta para o escritório começar")
 
+    dele = sub.add_parser("mestre", help="o endereço dos pedidos de todos os escritórios")
+    dele.add_argument("--cortar", action="store_true", help="os endereços anteriores param")
+
     medir = sub.add_parser("uso", help="em quais ferramentas as IAs erram")
     medir.add_argument("--dias", type=int, default=30)
     sub.add_parser("avisar", help="manda um aviso de teste para PAUTA_AVISO_URL")
@@ -341,6 +367,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.comando == "avisar":
         try:
             return _avisar()
+        except ErroPauta as erro:
+            print(erro.como_texto(), file=sys.stderr)
+            return 1
+    if args.comando == "mestre":
+        try:
+            return _mestre(args.cortar)
         except ErroPauta as erro:
             print(erro.como_texto(), file=sys.stderr)
             return 1

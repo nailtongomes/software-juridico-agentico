@@ -365,6 +365,9 @@ def _caso_de(tipo: Tipo, nota_id: str, alvos: dict[str, sqlite3.Row]) -> str | N
     """O caso a que a nota pertence: ela mesma, um caso referenciado ou o caso de uma referência."""
     if tipo.nome == "caso":
         return nota_id
+    if tipo.nome == "pendencia":  # uma pergunta sobre vários casos não é de nenhum
+        casos = {x["id"] if x["tipo"] == "caso" else x["caso_id"] for x in alvos.values()} - {None}
+        return casos.pop() if len(casos) == 1 else None
     for linha in alvos.values():
         if linha["tipo"] == "caso":
             return linha["id"]
@@ -971,6 +974,7 @@ QUEM_FAZ = {
     "tarefa": "quem",
     "compromisso": "dono",
     "pedido": "para",
+    "pendencia": "para",
     "documento": "revisor",
 }
 

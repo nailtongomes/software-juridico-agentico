@@ -38,5 +38,7 @@
   {"diga": "Quero ver a minha agenda no celular. Manda o link.", "quem": "bruno", "espera": "link_da_tela", "com": {"tela": ["agenda", "calendario"]}},
   {"diga": "Preciso que o João Batista mande o RG e o comprovante de residência. Me dá o link para eu mandar para ele.", "quem": "bruno", "espera": "link_para_cliente"},
   {"diga": "Quero receber por e-mail o resumo do meu dia às 8h30, em bruno@exemplo.com.", "quem": "bruno", "espera": "avisos", "com": {"resumo": true}},
-  {"diga": "A tela da agenda abriu em branco no meu celular. Avisa o pessoal que faz o Pauta.", "quem": "bruno", "espera": "chamado", "com": {"titulo": true}}
+  {"diga": "A tela da agenda abriu em branco no meu celular. Avisa o pessoal que faz o Pauta.", "quem": "bruno", "espera": "registrar", "com": {"campos": true}},
+  {"diga": "O que está em dúvida no escritório, esperando alguém decidir?", "quem": "ana", "espera": "pendencias"},
+  {"diga": "Chegou um ofício confuso, não dá para saber se é do caso do FIES. Eu também não sei. Deixa a dúvida para a Ana decidir.", "quem": "eva", "espera": "registrar", "com": {"tipo": ["pendencia", "dúvida", "duvida"]}}
 ]

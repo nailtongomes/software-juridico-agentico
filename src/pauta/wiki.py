@@ -48,7 +48,7 @@ DICAS = {
     "base": "trazer e arrumar dados",
     "casa": "regras e palavras daqui",
     "levar": "sair com os dados",
-    "faltou": "sem caminho",
+    "faltou": "dúvida, erro",
 }
 INDICE = ", ".join(f"{x} ({DICAS[x]})" if x in DICAS else x for x in ASSUNTOS)
 # palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
@@ -59,6 +59,7 @@ PALAVRAS = {
     **dict.fromkeys(("equipe", "convite"), "comecar"),
     **dict.fromkeys(("regra", "regras"), "automatizar"),
     "agenda": "rotina",
+    **dict.fromkeys(("ambiguo", "confuso", "erro", "chamado"), "faltou"),
 }
 GUIA = "guia-"
 RECEITA = "receita-"  # problema que se repete, com script sugerido: lista na página `receitas`
@@ -85,6 +86,7 @@ DO_TIPO = {
     "organizacao": "drive",
     "termo": "casa",
     "orientacao": "casa",
+    "pendencia": "faltou",
 }
 
 

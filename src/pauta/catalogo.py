@@ -286,7 +286,7 @@ def tipos() -> dict[str, Tipo]:
 GRUPOS = {
     "Todo dia": (
         *("tarefa", "compromisso", "prazo", "pedido", "comentario", "documento", "nota"),
-        *("publicacao", "chegada", "noticia"),
+        *("publicacao", "chegada", "noticia", "pendencia"),
     ),
     "Cadastro": ("cliente", "caso", "processo", "contrato", "lead", "contato", "valor"),
     "Do escritório": (
@@ -309,6 +309,7 @@ APELIDOS: dict[str, tuple[str, dict[str, str]]] = {
     "parceiro": ("contato", {}),
     "intimacao": ("publicacao", {}),
     "atividade": ("tarefa", {}),
+    **dict.fromkeys(("duvida", "conflito"), ("pendencia", {})),
 }
 ARQUIVOS = ("procuracao", "arquivo", "peticao", "peca", "parecer", "minuta")
 

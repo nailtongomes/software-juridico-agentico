@@ -20,6 +20,7 @@ from pauta import (
     avisos,
     caderno,
     catalogo,
+    chamados,
     chegou,
     ciclos,
     contagem,
@@ -37,6 +38,7 @@ from pauta import (
     limites,
     noticias,
     pedidos,
+    pendencias,
     pessoas,
     protocolos,
     regras,
@@ -196,6 +198,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         sem_destino = {x["id"] for x in chegaram}
         # pedido e entrega já têm lista própria, com o que fazer: não se repetem embaixo
         listado = {("pedido", x["id"]) for x in pedidos_para_mim}
+        a_decidir = pendencias.do_ator(con, ator)
+        listado |= {("pendencia", x["id"]) for x in a_decidir}
         listado |= {("conferir", x["id"]) for x in conferir}
         novidades = [
             x
@@ -209,6 +213,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         listadas = {t["id"] for t in minhas_tarefas}
         novidades = [x for x in novidades if x["motivo"] != "tarefa" or x["id"] not in listadas]
         alertas, cobrindo = _ausencias(con, ator, quem)
+        respostas = chamados.respostas(con, ator)
         para_clientes = noticias.do_ator(con, ator)
         meus_contratos = contratos.do_ator(con, ator)
         alertas = fechamento.alertas(con, ator) + alertas
@@ -282,6 +287,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "passagens_para_confirmar": passagens,
         "chegou": chegaram,
         "para_conferir": conferir,
+        "a_decidir": a_decidir,
+        "do_pauta": respostas,
         "noticias": para_clientes,
         "contratos": meus_contratos,
         "fechar": fechar,
@@ -304,6 +311,11 @@ def marcar_visto(banco: Path, ator: Ator, ate: int | None = None) -> dict[str, A
             "UPDATE aviso SET visto_em = :agora WHERE pessoa_id = :eu AND visto_em IS NULL "
             "AND (:ate IS NULL OR ordem <= :ate)",
             {"agora": agora(), "eu": ator.pessoa_id, "ate": ate},
+        )
+        con.execute(
+            "UPDATE chamado SET visto_em = ? WHERE pessoa_id = ? AND respondido_em IS NOT NULL "
+            "AND visto_em IS NULL",
+            (agora(), ator.pessoa_id),
         )
     return {"vistas": cur.rowcount, "mensagem": f"{cur.rowcount} novidade(s) marcada(s) como lida."}
 
@@ -690,6 +702,8 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     tipo, pelo_nome = catalogo.qual(tipo)
     if pelo_nome:
         dados["campos"] = {**pelo_nome, **(dados.get("campos") or {})}
+    if tipo == "pendencia":
+        return pendencias.abrir(banco, ator, **dados)
     if tipo == "publicacao":
         return chegou.registrar_publicacao(banco, ator, **dados)
     if tipo == "chegada" and remessas.e_email(dados.get("campos")):

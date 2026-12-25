@@ -19,7 +19,7 @@ from pauta.main import criar_app
 from pauta.servidor_mcp import SO_DE
 
 FERRAMENTAS = {
-    "chamado",
+    "pendencias",
     "montar_escritorio",
     "diario",
     "importar",

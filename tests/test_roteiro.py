@@ -394,6 +394,33 @@ async def so_prepara(c: Casa):
     assert c.campos("ana", prazo["id"])["situacao"] != "cumprido"
 
 
+@situacao("T31")
+async def oficio_confuso(c: Casa):
+    opcoes = ["Do João Batista", "Da Construtora Atlântico"]
+    o_que = "De quem é o ofício do banco?"
+    campos = {"o_que": o_que, "opcoes": opcoes, "para": "Ana"}
+    r = await c.json("eva", "registrar", tipo="pendencia", campos=campos)
+    assert "Ana" in r["mensagem"] and "até" in r["mensagem"]
+
+
+@situacao("T32")
+async def decidir_a_duvida(c: Casa):
+    if not [x for x in c.notas("ana", "pendencia") if "ofício do banco?" in x["titulo"]]:
+        await SITUACOES["T31"](c)
+    lista = await c.ia("ana", "pendencias")
+    ident = re.search(r"De quem é o ofício do banco\? `(pen_\w+)`", lista)[1]
+    assert "Decidido" in await c.ia("ana", "pendencias", id=ident, resposta="Do João Batista")
+    assert c.campos("eva", ident)["situacao"] == "resolvida"
+
+
+@situacao("T33")
+async def faltou_uma_coisa(c: Casa):
+    campos = {"para": "pauta", "o_que": "Previsão do tempo no dia da audiência", "tipo": "ideia"}
+    r = await c.json("bruno", "registrar", tipo="pendencia", campos=campos)
+    assert "Previsão do tempo" in r["mensagem"] and "Ainda não enviado" in r["mensagem"]
+    assert "Não enviei" in await c.ia("bruno", "pendencias", id=r["id"], resposta="não enviar")
+
+
 # ---------------------------------------------------------------- um teste por situação
 
 

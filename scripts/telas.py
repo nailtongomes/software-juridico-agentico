@@ -41,6 +41,7 @@ from pauta import (  # noqa: E402
     demonstracao,
     escritorio,
     markdown,
+    mestre,
     meu_painel,
     protocolos,
     regras,
@@ -156,6 +157,7 @@ def main() -> int:
         email_servidor="smtp.exemplo.com",
         escritorio="Lima & Costa Advogados",
         url_publica="https://pauta.escritorio.example",
+        mestre=tmp / "mestre.db",
     )
     from pauta import db
 
@@ -736,6 +738,30 @@ def main() -> int:
             p.get_by_role("button", name="Guardar o link").first.click()
         ctx.close()
 
+        # para decidir: a pergunta que a IA não resolveu, e o que falta no Pauta
+        ctx, p = nova_pagina()
+        p.goto(base + link_caixa)
+        p.get_by_role("link", name="a sua decisão").click()
+        p.get_by_role("button", name="É do FIES", exact=True).wait_for()
+        foto(p, "61-para-decidir", "Para decidir: a IA ficou em dúvida e pergunta", True)
+        p.get_by_label("Conte com as suas palavras").fill(
+            "Queria ver os prazos separados por comarca. Hoje eu rolo a lista inteira."
+        )
+        with p.expect_navigation():
+            p.get_by_role("button", name="Ver como vai").click()
+        mandar = p.get_by_role("button", name="Enviar", exact=True)
+        mandar.scroll_into_view_if_needed()
+        p.wait_for_timeout(4200)  # o aviso some
+        foto(p, "62-pedir-ao-pauta", "Faltou algo? A pessoa lê o texto exato antes de enviar")
+        with p.expect_navigation():
+            mandar.click()
+        ctx.close()
+        ctx, p = nova_pagina()
+        p.goto(f"{base}/mestre/{mestre.nova_chave(cfg.mestre)}")
+        p.get_by_role("button", name="Vou fazer", exact=True).wait_for()
+        foto(p, "63-pedidos-dos-escritorios", "Quem hospeda vê os pedidos de todos e responde")
+        ctx.close()
+
         # fechar o dia: uma resposta por item, e o que travou pede ajuda
         for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):
             campos = {"o_que": o_que, "quem": bruno.pessoa_id, "caso": fies}
@@ -1051,6 +1077,19 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    (site / "demo" / "pendencias.html").write_text(
+        web.renderizar_pendencias(
+            demo_db,
+            g["bruno"],
+            cfg.escritorio,
+            "#",
+            abas,
+            {"repo": "", "escritorio": cfg.escritorio, "destino": cfg.mestre},
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "contratos.html").write_text(
         web.renderizar_contratos(
             demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
@@ -1131,6 +1170,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>
 <a href="demo/fechar.html">Fechar o dia</a>
+<a href="demo/pendencias.html">Para decidir</a>
 <a href="demo/contratos.html">Contratos e modelos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>

@@ -1,11 +1,14 @@
 """Aplicativo: API em /v1, MCP em /mcp, guia da IA em /llms.txt."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from pauta import __version__, db, limites, markdown, vitrine, wiki
+from pauta import __version__, db, limites, markdown, mestre, porta_mestre, vitrine, wiki
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
@@ -45,6 +48,8 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
     db.migrar(banco)
+    if cfg.mestre:
+        mestre.migrar(cfg.mestre)
     freio = limites.Freio()
     mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
 
@@ -55,6 +60,8 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
         lifespan=mcp_app.lifespan,
     )
     app.state.banco, app.state.freio = banco, freio
+    if cfg.mestre:
+        _ligar_mestre(app, cfg.mestre)
 
     @app.exception_handler(ErroPauta)
     async def _erro(_: Request, erro: ErroPauta) -> JSONResponse:
@@ -98,6 +105,21 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
     montar_estatico(app)
     app.mount("/", mcp_app)
     return app
+
+
+def _ligar_mestre(app: FastAPI, caminho: Path) -> None:
+    """A porta de quem faz o Pauta (R-288). O MCP dele tem o próprio ciclo de vida."""
+    dele = porta_mestre.criar_mcp(caminho).http_app(path="/mcp", stateless_http=True)
+    do_escritorio = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def os_dois(quem: FastAPI) -> AsyncIterator[Any]:
+        async with do_escritorio(quem) as estado, dele.lifespan(quem):
+            yield estado
+
+    app.router.lifespan_context = os_dois
+    app.include_router(porta_mestre.rotas_do_mestre(caminho))
+    app.mount("/mestre/{chave}", porta_mestre.ComChave(dele, caminho))
 
 
 def app() -> FastAPI:  # para `uvicorn pauta.main:app --factory`
