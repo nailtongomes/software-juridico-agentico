@@ -29,8 +29,8 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | 49 |
 | Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
 | Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
-| Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | este |
-| Roteiro de testes | 30 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | este |
+| Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
+| Roteiro de testes | 30 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -119,7 +119,28 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
 
-## O que não vamos fazer
+## O que foi descartado ou adiado, e por quê
 
-GED e guarda de arquivos (ficam no Drive), IA embutida, e-mail e agenda próprios. O que a IA da pessoa já acessa por fora, o Pauta só
-sugere ligar.
+O que foi feito está na [primeira tabela](#o-que-está-pronto), com o PR. Aqui fica o resto, para rever sem refazer a conversa. **Descartado** é
+decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, o motivo é a avaliação de quando se propôs: discordou, é só dizer.
+
+| O quê | Situação | Por quê | Rever quando |
+|---|---|---|---|
+| Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Pauta fica leve e guarda o link (D-98) | não previsto |
+| IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Pauta sugere ligar | não previsto |
+| Rodar scripts dentro do servidor | descartado, PR 47 | pesava guardar, examinar e aprovar código, e só servia a quem tem prática. Virou receita que a IA da pessoa roda (D-139, D-141) | não previsto |
+| Robô no servidor entrando no tribunal | descartado, PR 51 | exigiria guardar certificado de advogado e quebraria a cada mudança de tela (D-150) | não previsto |
+| Juntar publicações iguais de dias diferentes | descartado, PR 53 | cada publicação tem o seu prazo; a nova não invalida a anterior (R-280) | não previsto |
+| Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
+| Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | no teste do Grok, os erros foram de limite e campo, não de excesso; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | uma IA fizer o [roteiro](roteiro-de-testes.md), ou o piloto der números |
+| Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
+| Vários escritórios num processo só (issue 28) | adiado | é a maior mudança; só compensa acima de uns 15 escritórios | houver fila de escritórios |
+| Teste grátis com validade | adiado | depende de quanto dura e do que acontece no fim | o piloto terminar |
+| Avisar a IA quando algo chega (MCP Events) | adiado | padrão ainda em teste, e não se sabe que IAs aceitam | a IA do piloto aceitar |
+| Ficha de cada IA, com botão de pausar | adiado | a primeira experiência passou na frente | houver mais de uma IA por escritório |
+| IA em canal de equipe | adiado | o que ela escreve ali todos leem: risco para caso sigiloso | um escritório pedir |
+| Guia por produto de IA | adiado | só se escreve bem depois de testar cada produto | o roteiro rodar em cada um |
+| Tela única "Para o seu ok" | adiado | a caixa e "Chegou" já mostram o que espera pela pessoa | alguém deixar passar o que a IA preparou |
+| Anotar uma reunião inteira numa chamada | adiado | ganho pequeno diante dos erros que a IA cometia antes | o piloto mostrar reuniões perdidas |
+| Avisar n8n e Zapier | adiado | nenhum uso real pediu, e o aviso não pode levar dado de cliente | um escritório pedir |
+| Passar um caso de um Pauta para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |
