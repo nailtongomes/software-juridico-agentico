@@ -2,7 +2,6 @@
 
 import re
 import shutil
-import sqlite3
 import time
 from datetime import datetime
 from pathlib import Path
@@ -324,18 +323,19 @@ def test_mestre_e_entrada_quebrados_nao_param_ninguem(cfg, dois, capsys):
 
 
 def test_atualizar_alcanca_todos_os_bancos(cfg, dois):
+    a, b = dois
     for x in dois:
         with db.transacao(x.banco) as con:
-            con.execute("ALTER TABLE app_ia DROP COLUMN usado_em")
-        con = sqlite3.connect(x.banco)
-        con.executescript("CREATE TABLE guarda AS SELECT * FROM casa; DROP TABLE casa;")
-        con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")
-        con.close()
+            con.execute("ALTER TABLE casa DROP COLUMN entrou_em")
+            con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")
+    with db.transacao(b.banco) as con:
+        con.execute("DELETE FROM casa")
     falhas = escritorios.preparar(cfg)
     for x in dois:
         with db.leitura(x.banco) as con:
             assert con.execute("PRAGMA user_version").fetchone()[0] == db.ultima_versao()
-        assert "outro escritório" in falhas[x.codigo]  # sem a ficha, não adivinha de quem é
+    assert a.codigo not in falhas
+    assert "outro escritório" in falhas[b.codigo]  # sem a ficha, não adivinha de quem é
 
 
 def test_pasta_tirada_ou_posta_com_o_servidor_no_ar(site, dois, cfg):

@@ -703,3 +703,18 @@ entrada não participa. Se esse banco quebrar, começa outro: só se perde quem 
 
 **D-165 · Sai o `--pasta`, e o `.env` de cada escritório.** Eram a base do modo de um processo por escritório. Agora há dois jeitos só: servidor de um, ou endereço de
 vários. Num endereço de vários, comando que não diz em qual (`--em`) é recusado, em vez de criar um banco que ninguém usa.
+
+**D-166 · Sem confirmar e-mail nem conferir a OAB.** Confirmar e-mail poria um passo a mais bem onde se perde gente, e exigiria um serviço de e-mail antes de abrir. A OAB não
+tem consulta pública estável para conferir na hora. O risco é alguém usar a OAB de outro: não ganha nada com isso, porque o que o diário mostra é público, e o dono reclama a
+quem hospeda, que suspende. Rever se acontecer mais de uma vez.
+
+**D-167 · O cadastro fica no banco mestre; a existência do escritório, na pasta.** Se o mestre quebra, ninguém cria conta e a página diz isso; quem já tem escritório nem percebe. A vaga é
+reservada antes de criar o banco, na mesma transação que conta quantas restam: cem pedidos juntos não passam da cota.
+
+**D-168 · Três caminhos para a IA criar a conta.** Umas mandam um pedido (`POST /contas`), outras só escrevem links (`/conta?…`, já preenchido), e quem cola o endereço no Claude ou no ChatGPT
+cai no login, que oferece criar ali mesmo. O `/llms.txt` ensina os dois primeiros. Não virou ferramenta do MCP: quem ainda não tem conta não está ligado a ele.
+
+**D-169 · Suspensão é um arquivo na pasta do escritório.** Vale na hora para o servidor e para os comandos, sem depender do banco mestre nem de abrir o banco suspenso.
+
+**D-170 · A página de lançamento vem com o programa.** Mesmo endereço, sem site à parte para manter, e o número de vagas é o de verdade. As duas letras (Besley e Atkinson Hyperlegible,
+livres) vão junto: nenhuma visita é contada a terceiros.

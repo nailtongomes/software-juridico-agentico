@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from pauta import convites, copia, correio, db, diario, escritorios, pessoas
+from pauta import contas, convites, copia, correio, db, diario, escritorios, pessoas
 from pauta.config import Config
 from pauta.erros import ErroPauta
 
@@ -294,6 +294,15 @@ def dos_escritorios(cfg: Config, transporte: httpx.BaseTransport | None = None) 
                 "aviso", "As cópias ficam só neste servidor", "docs/piloto.md, “Fora do servidor”."
             )
         )
+    if cfg.contas:
+        if sem := contas.falta(cfg):
+            itens.append(
+                Item("falha", "Ninguém consegue criar conta", f"Preencha {' e '.join(sem)}.")
+            )
+        else:
+            itens.append(
+                Item("ok", f"Contas abertas: {contas.porta(cfg).vagas} de {cfg.contas} vagas")
+            )
     if not cfg.aviso_url:
         falta = "Se algo falhar, só sabe quem olhar a lista de escritórios"
         itens.append(Item("aviso", falta, "Preencha PAUTA_AVISO_URL (docs/entrada-no-ar.md)."))

@@ -10,7 +10,18 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp
 
-from pauta import __version__, db, limites, markdown, mestre, porta_mestre, predio, vitrine, wiki
+from pauta import (
+    __version__,
+    db,
+    limites,
+    markdown,
+    mestre,
+    porta_contas,
+    porta_mestre,
+    predio,
+    vitrine,
+    wiki,
+)
 from pauta.api import rotas
 from pauta.config import Config, config
 from pauta.erros import ErroPauta
@@ -30,11 +41,11 @@ LLMS_TXT = """# Pauta
 - Com OAuth: conecte no endereço acima; ela digita o código na tela que abrir.
 - Sem OAuth: POST {url}/conectar com JSON codigo e programa (o seu nome). A resposta traz o token;
   guarde-o na sua configuração, no cabeçalho Authorization: Bearer, e não o escreva na conversa.
-- Sem código: um sócio gera outro convite.
+- Sem código: um sócio gera outro convite.{sem_conta}
 - API HTTP: {url}/v1 (documentação em {url}/docs)
 - Roda sozinho, de tempos em tempos? GET {url}/v1/avisos traz o que pede atenção agora; `chave` não
   muda enquanto for o mesmo assunto: aja só no que é novo e avise a pessoa.
-
+{conta}
 ## Licença
 Software livre sob AGPL-3.0. Código-fonte: {codigo}
 
@@ -81,6 +92,8 @@ def criar_app(
             url=cfg.url_publica.rstrip("/"),
             instrucoes=INSTRUCOES,
             codigo=CODIGO_FONTE,
+            conta=(conta := porta_contas.para_a_ia(cfg) if com_mestre else ""),
+            sem_conta=" A pessoa ainda não tem escritório aqui? Veja abaixo." if conta else "",
             fontes=wiki.texto("fontes").replace("# ", "## ", 1),
         )
 
@@ -97,6 +110,8 @@ def criar_app(
     def script(nome: str) -> str:
         return wiki.script(wiki.RECEITA + nome)
 
+    if com_mestre:  # a entrada de vários escritórios: a página inicial e as contas (R-293)
+        app.include_router(porta_contas.rotas_das_contas(cfg))
     app.include_router(rotas)
     app.include_router(rotas_da_porta(cfg))
     app.include_router(rotas_do_agente(cfg))

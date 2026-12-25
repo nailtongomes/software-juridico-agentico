@@ -2,8 +2,8 @@
 
 Atualizado em 25/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
-**Em uma frase:** o Pauta está completo para um escritório-piloto em servidor próprio, e já hospeda vários num endereço só. Falta cada um criar a própria conta, e
-usá-lo com gente e IA de verdade.
+**Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Falta pôr o endereço no ar, e usá-lo com
+gente e IA de verdade.
 
 ## O que está pronto
 
@@ -35,6 +35,7 @@ usá-lo com gente e IA de verdade.
 | Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Pauta achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
 | Vários escritórios num endereço | um banco para cada, no mesmo processo; quem hospeda cria, acompanha e não vê casos: [varios-escritorios.md](varios-escritorios.md) | 57 |
+| Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -43,14 +44,14 @@ usá-lo com gente e IA de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a `v1.2.0`, que traz também a 1.1.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a `v1.3.0`, que traz também a 1.1.0, a 1.2.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 2 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Criar a própria conta (OAB ou e-mail), com as 100 primeiras liberadas sozinhas, e a página de lançamento ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | o convite no X | o endereço no ar |
+| 1 | Pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 2 | Repetir o [roteiro](roteiro-de-testes.md) na versão estável, com o Grok e com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura, e um servidor no ar |
 | 3 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 2 |
 | 4 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 1 e 3 |
@@ -61,8 +62,8 @@ e mais tribunais na leitura de cadernos.
 
 ## Antes de hospedar o escritório de outra pessoa
 
-- [ ] Termo de uso e contrato de tratamento de dados. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
-- [ ] Dizer com clareza que quem cuida do servidor consegue abrir o banco. Para sigilo mais forte, o escritório hospeda o próprio.
+- [ ] Ler e assumir os termos (`/termos`), que são um ponto de partida. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
+- [x] Dizer com clareza que quem cuida do servidor consegue abrir o banco (na página, nas dúvidas e nos termos). Para sigilo mais forte, o escritório hospeda o próprio.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
 - [x] Escritório novo já nasce no plano `teste`.
 - [ ] A lista de escritórios (tela de quem hospeda, ou `pauta escritorios`) olhada toda semana.
@@ -110,6 +111,7 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 - a entrada fixa num iPhone ou Android de verdade (aqui, só no Chromium);
 - uma IA perguntando na hora certa: nem demais, nem de menos;
 - mais de um escritório de verdade no mesmo endereço, e os pedidos deles no banco mestre (aqui, só inventados, com o servidor no ar);
+- a criação da conta por uma IA comercial, pelo pedido da página, pelo link preenchido e pelo login (aqui, só simulada);
 - a memória com bancos cheios e muita gente ao mesmo tempo (medido até 100 escritórios, com bancos novos);
 - uma IA de fora seguindo o endereço de agente;
 - uma IA lendo o acervo de um tribunal pelo navegador. A receita foi escrita sem ver as telas: **teste com alguém ao lado**, porque abrir uma
@@ -129,7 +131,7 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 | Que outra IA comercial faz o roteiro, além do Grok? | o item 2 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 3, e se hospedam ou são hóspedes |
-| O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento e os links |
+| O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
 
@@ -151,7 +153,9 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Rodar testes, fotos e instalação a cada envio de código | descartado, PR 57 | repetia tudo duas ou três vezes por PR e esgotou o limite do GitHub. Agora: testes no PR e na main, fotos na main, instalação só no PR que mexe nela | algum defeito escapar por isso |
 | Um aplicativo só, trocando de banco a cada pedido | descartado, PR 57 | pouparia uns 4 MB por escritório, mas um caminho esquecido mostraria o caso de um a outro (D-162) | não previsto |
 | Desligar da memória o escritório que ninguém usa | adiado | 100 em uso cabem em 500 MB; só o que alguém abriu ocupa | passar de uns 150 em uso no mesmo servidor |
-| Suspender um escritório com um botão | adiado | ainda não há conta aberta ao público; hoje dá para apertar o plano | a conta própria entrar no ar (próximo PR) |
+| Confirmar o e-mail ou conferir a OAB ao criar a conta | descartado, PR 58 | um passo a mais onde mais se perde gente; usar a OAB de outro não dá acesso a nada, e a suspensão resolve (D-166) | acontecer mais de uma vez |
+| Liberar a lista de espera sozinha quando a cota aumenta | adiado | quem hospeda libera um a um, e vê quem entra | a lista passar de umas 30 pessoas |
+| Criar a conta também pelo CPF | adiado | OAB e e-mail bastam, e CPF é um dado a mais para guardar | aparecer quem não tem OAB nem queira dar o e-mail |
 | Endereço próprio para cada escritório | descartado | um só, de quem hospeda; o que separa os bancos é o código dentro do token e do link | não previsto |
 | Lista do que a IA pode ou não resolver sozinha | descartado, PR 56 | as boas IAs erram pouco; a pergunta é para o que está confuso, e vale o nível que a pessoa escolheu (D-159) | quase tudo ser decidido como a IA sugeriu |
 | Pedidos num GitHub fechado | descartado, PR 56 | ficam no banco mestre, onde quem hospeda acompanha todos (D-161) | não previsto |

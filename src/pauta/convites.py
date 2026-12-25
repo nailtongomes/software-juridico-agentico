@@ -210,6 +210,13 @@ def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
         "UPDATE link SET parametros = json_set(parametros, '$.usado', 1) WHERE hash = ?", (convite,)
     )
     _fechar_convites(con, pessoa_id)
+    con.execute("UPDATE casa SET entrou_em = coalesce(entrou_em, ?)", (agora(),))
+
+
+def ja_entraram(con: sqlite3.Connection) -> bool:
+    """Alguém daqui já usou, mesmo que hoje não reste chave nenhuma valendo (R-292)."""
+    x = con.execute("SELECT entrou_em FROM casa").fetchone()
+    return bool((x and x["entrou_em"]) or conectados(con))
 
 
 def entrou_por(con: sqlite3.Connection, pessoa_id: str, email: str) -> bool:

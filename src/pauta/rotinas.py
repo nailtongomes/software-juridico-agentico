@@ -67,13 +67,19 @@ class EmCada:
     """O mesmo passo em cada escritório, um por vez. O que falha num não para os outros, e quem
     chegou com o servidor no ar entra na volta seguinte (R-291)."""
 
-    def __init__(self, cfg: Config, criar: Callable[[Config], Passo]) -> None:
-        self.cfg, self.criar = cfg, criar
+    def __init__(
+        self, cfg: Config, criar: Callable[[Config], Passo], ate_suspensos: bool = False
+    ) -> None:
+        self.cfg, self.criar, self.ate_suspensos = cfg, criar, ate_suspensos
         self.passos: dict[str, Passo] = {}
         self.dito: dict[str, str] = {}  # o mesmo erro, a cada minuto, encheria o registro
 
     def passo(self, momento: datetime) -> None:
-        quais = escritorios.codigos(self.cfg)
+        quais = [
+            c
+            for c in escritorios.codigos(self.cfg)
+            if self.ate_suspensos or not escritorios.suspenso(self.cfg, c)
+        ]
         for codigo in quais:
             try:
                 if codigo not in self.passos:
@@ -88,16 +94,16 @@ class EmCada:
             del self.passos[codigo]
 
 
-def para_todos(cfg: Config, criar: Callable[[Config], Passo]) -> Passo:
+def para_todos(cfg: Config, criar: Callable[[Config], Passo], ate_suspensos: bool = False) -> Passo:
     """Num servidor de um escritório, o passo dele; no de vários, o de cada um. O horário mal
     escrito aparece aqui, antes de o servidor subir."""
     dele = criar(cfg)
-    return EmCada(cfg, criar).passo if cfg.escritorios else dele
+    return EmCada(cfg, criar, ate_suspensos).passo if cfg.escritorios else dele
 
 
 def passos_da_copia(cfg: Config) -> list[Passo]:
     """As cópias dos escritórios e, de quem hospeda, a do banco mestre."""
-    passos = [para_todos(cfg, copiador)]
+    passos = [para_todos(cfg, copiador, ate_suspensos=True)]
     if cfg.mestre:
         passos.append(
             copia.RoboDoMestre(cfg.mestre, pasta_do_mestre(cfg), cfg.copia_hora, dizer).passo

@@ -766,8 +766,14 @@ def main() -> int:
         ctx.close()
 
         # vários escritórios num endereço: quem hospeda cria mais um e manda o convite
-        varios = Config(escritorios=tmp / "e", url_publica=cfg.url_publica)
-        sorteio = iter(("k7pm", "m3xq", "t9wd"))  # sempre os mesmos, para a foto não mudar
+        varios = Config(
+            escritorios=tmp / "e",
+            url_publica=cfg.url_publica,
+            contas=100,
+            responsavel="Exemplo Tecnologia Ltda.",
+            contato="fale@pauta.example",
+        )
+        sorteio = iter(("k7pm", "m3xq", "t9wd", "h4rc"))  # sempre os mesmos, para a foto não mudar
         chaves.novo_escritorio = lambda: next(sorteio)
         for nome, socio in (("Silva Advogados", "Rita Silva"), ("Souza e Souza", "Hugo Souza")):
             escritorios.criar(varios, nome, socio)
@@ -784,6 +790,16 @@ def main() -> int:
                 "c.value = c.value.replace(/t9wd\\..*/, 't9wd.Qm4…'); }"
             )
             foto(p, "64-escritorios", "Quem hospeda cria o escritório e manda o convite", True)
+            # a página de lançamento, e a conta que a própria pessoa cria
+            p.goto(endereco)
+            p.wait_for_timeout(2800)  # a pauta termina de se escrever
+            foto(p, "65-lancamento", "A página de lançamento, com o pedido pronto para a IA", True)
+            p.goto(f"{endereco}/conta?escritorio=Nunes+Advocacia&nome=Rosa+Nunes&oab=RN+4321")
+            foto(p, "66-criar-a-conta", "Três campos, que a IA já deixa preenchidos", True)
+            p.get_by_role("checkbox").check()
+            p.get_by_role("button", name="Criar a conta").click()
+            p.get_by_text("A conta está pronta").wait_for()
+            foto(p, "67-conta-pronta", "A conta criada já mostra como ligar a IA")
             ctx.close()
 
         # fechar o dia: uma resposta por item, e o que travou pede ajuda

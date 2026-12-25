@@ -40,6 +40,7 @@ from pauta import (
     chegou,
     conexao,
     consultas,
+    contas,
     contratos,
     convite_email,
     convites,
@@ -330,8 +331,10 @@ def renderizar_convite(
     estatico: str = "/estatico",
     demo: bool = False,
     ve_tudo: bool = False,
+    nova: bool = False,
 ) -> str:
     return telas.get_template("convite.html").render(
+        nova=nova,
         nome=ator.nome if ator.papel == "agente" else ator.nome.split()[0],
         papel=escritorio.guia(ator.papel, ve_tudo),
         ia=ator.papel == "agente",
@@ -357,10 +360,20 @@ def renderizar_inicio(
 
 
 def renderizar_entrar(
-    escritorio_nome: str, app: str, erro: str = "", estatico="/estatico", conferir: str = ""
+    escritorio_nome: str,
+    app: str,
+    erro: str = "",
+    estatico: str = "/estatico",
+    conferir: str = "",
+    criar: str = "",
 ) -> str:
     return telas.get_template("entrar.html").render(
-        escritorio=escritorio_nome, app=app, erro=erro, estatico=estatico, conferir=conferir
+        escritorio=escritorio_nome,
+        app=app,
+        erro=erro,
+        estatico=estatico,
+        conferir=conferir,
+        criar=criar,
     )
 
 
@@ -1541,7 +1554,7 @@ def rotas_web(cfg: Config) -> APIRouter:
     # ---- primeiro acesso: convite, login da IA e equipe
 
     @r.get("/convite/{token}", response_class=HTMLResponse)
-    def ver_convite(request: Request, token: str) -> HTMLResponse:
+    def ver_convite(request: Request, token: str, nova: bool = False) -> HTMLResponse:
         try:
             ator, params = views.abrir(banco(request), token, "convite")
         except ErroPauta as erro:
@@ -1555,6 +1568,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             f"{cfg.url_publica.rstrip('/')}/mcp",
             params.get("por", ""),
             ve_tudo=ve_tudo,
+            nova=nova,
         )
         return HTMLResponse(html, headers=DE_ACESSO)
 
@@ -1592,7 +1606,9 @@ def rotas_web(cfg: Config) -> APIRouter:
             app, onde = oauth.quem_pede(banco(request), pedido)
         except ErroPauta as erro:
             return erro_html(erro)
-        html = renderizar_entrar(cfg.escritorio, app, conferir=onde)
+        # na entrada comum, quem chega pela IA sem ter escritório cria a conta no caminho (R-293)
+        criar = f"/conta?pedido={pedido}" if contas.abertas(cfg) else ""
+        html = renderizar_entrar(cfg.escritorio, app, conferir=onde, criar=criar)
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.post("/entrar/{pedido}", response_class=HTMLResponse)

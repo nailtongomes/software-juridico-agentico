@@ -17,7 +17,7 @@ CORPO = 4_000_000  # bytes: o maior texto que um serviço aceita, com folga para
 ARQUIVO = planilha.MAX_ARQUIVO + 1_000_000
 COM_ARQUIVO = re.compile(r"/(v/[^/]+/importar|agente/[^/]+/dados|diario/[^/]+/(entregar|caderno))")
 # onde se entra sem ter entrado: chutar código e encher o cadastro de aplicativos custa caro aqui
-DE_ACESSO = re.compile(r"/(register|authorize|token|conectar|entrar/.*|convite/.*)")
+DE_ACESSO = re.compile(r"/(register|authorize|token|conectar|contas?|entrar/.*|convite/.*)")
 SEM_CONTA = re.compile(r"/(mcp|saude|estatico/.*)")
 ACESSO_POR_MINUTO, POR_MINUTO = 60, 600
 GRANDE = "É grande demais para mandar de uma vez. Nada foi gravado: divida em partes."

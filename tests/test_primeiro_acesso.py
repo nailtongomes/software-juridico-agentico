@@ -37,7 +37,8 @@ def convite_de(esc: Escritorio, nome: str) -> str:
     return urlsplit(c["url"]).path
 
 
-def conectar(site: TestClient, codigo: str, volta: str = CLAUDE) -> dict:
+def comecar_login(site: TestClient, volta: str = CLAUDE) -> tuple[str, str]:
+    """O aplicativo se cadastra e pede para entrar: (cadastro dele, tela que a pessoa vê)."""
     app = site.post(
         "/register",
         json={
@@ -60,12 +61,20 @@ def conectar(site: TestClient, codigo: str, volta: str = CLAUDE) -> dict:
         },
     )
     assert r.status_code == 302, r.text
-    tela = urlsplit(r.headers["location"]).path
+    return ident, urlsplit(r.headers["location"]).path
+
+
+def conectar(site: TestClient, codigo: str, volta: str = CLAUDE) -> dict:
+    ident, tela = comecar_login(site, volta)
     pagina = site.get(tela)
     assert "Conectar o Claude" in pagina.text
     r = site.post(tela, data={"codigo": codigo})
     if r.status_code != 303:
         return {"recusa": r}
+    return terminar_login(site, ident, r, volta)
+
+
+def terminar_login(site: TestClient, ident: str, r, volta: str = CLAUDE) -> dict:
     q = parse_qs(urlsplit(r.headers["location"]).query)
     assert r.headers["location"].startswith(volta) and q["state"] == ["abc"]
     troca = {

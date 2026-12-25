@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Termos e privacidade · Pauta</title>
+<meta name="theme-color" content="#1f4d42">
+<link rel="stylesheet" href="{{ estatico }}/lancamento.css">
+</head>
+<body>
+<header class="mesa"><div class="faixa-larga barra"><a class="marca" href="/" style="text-decoration:none">Pauta</a></div></header>
+<main class="texto">
+  <h1>Termos e privacidade</h1>
+  <p>Versão de {{ data[8:10] }}/{{ data[5:7] }}/{{ data[:4] }}. {% if responsavel %}Este endereço é mantido por <b>{{ responsavel }}</b>. Contato: {{ contato }}.{% else %}Quem mantém este endereço ainda não se identificou: não crie conta aqui.{% endif %}</p>
+
+  <h2>O que é</h2>
+  <p>Um caderno de trabalho para equipes de advocacia, operado pela IA que cada pessoa já usa. Está em fase de teste.</p>
+
+  <h2>O que ele não garante</h2>
+  <ul>
+    <li><b>Prazo se confere no tribunal.</b> O Pauta mostra contagens possíveis e lembra datas. A responsabilidade pelo prazo continua com o advogado.</li>
+    <li>A busca no diário oficial pode falhar ou atrasar. Quando falha, o Pauta avisa a equipe. Mantenha a conferência que você já faz.</li>
+    <li>A IA é escolhida e contratada por você e pode errar. O que ela prepara, uma pessoa confere.</li>
+    <li>O serviço pode sair do ar. Durante o teste, não há prazo garantido para voltar.</li>
+  </ul>
+
+  <h2>O teste</h2>
+  <ul>
+    <li>É grátis, para até {{ plano.pessoas }} pessoas e {{ plano.banco_mb }} MB por escritório.</li>
+    <li>Se o teste acabar ou passar a ser pago, você é avisado com pelo menos 30 dias e pode levar os seus dados antes.</li>
+  </ul>
+
+  <h2>De quem são os dados</h2>
+  <ul>
+    <li>Do escritório. Pela Lei Geral de Proteção de Dados (LGPD), ele é o <b>controlador</b> dos dados dos clientes, e quem mantém este endereço é o <b>operador</b>: guarda e trata os dados só para o Pauta funcionar.</li>
+    <li>Do cadastro (seu nome, OAB, e-mail e o nome do escritório), quem mantém este endereço é o controlador. Serve para criar a conta, falar com você e evitar contas repetidas.</li>
+    <li>Nada é vendido, nem usado para treinar IA ou para anúncio.</li>
+  </ul>
+
+  <h2>Quem vê</h2>
+  <ul>
+    <li>A sua equipe, conforme o papel de cada um.</li>
+    <li>A IA de cada pessoa. O que ela lê passa pela empresa que a fornece, nos termos que você contratou com ela. Veja se eles servem para dado de cliente.</li>
+    <li>Quem mantém este endereço vê o nome do escritório, o tamanho, a quantidade de uso e as falhas. Tem acesso técnico ao servidor, como em qualquer serviço hospedado, e só abre o banco de um escritório a pedido dele ou por ordem judicial.</li>
+    <li>O pedido de melhoria que você mandar chega com o seu nome e o do escritório. Não escreva nele dado de cliente.</li>
+  </ul>
+
+  <h2>Cópias, saída e exclusão</h2>
+  <ul>
+    <li>Há cópia de segurança todos os dias.</li>
+    <li>Um sócio baixa tudo num arquivo, quando quiser, na tela Equipe.</li>
+    <li>Para encerrar a conta, escreva para {{ contato or 'quem mantém este endereço' }}. O banco e as cópias são apagados em até 30 dias, salvo o que a lei mandar guardar.</li>
+    <li>Havendo incidente com os seus dados, você é avisado assim que ele for confirmado.</li>
+  </ul>
+
+  <h2>O que pode suspender uma conta</h2>
+  <p>Uso que prejudique os outros escritórios, tentativa de entrar em dados alheios, cadastro com OAB de outra pessoa ou uso contra a lei. O escritório é avisado do motivo, os dados não são apagados, e ele pode pedir o arquivo com tudo.</p>
+
+  <h2>Mudanças</h2>
+  <p>Mudança nestes termos é avisada a quem tem conta antes de valer.</p>
+</main>
+</body>
+</html>
