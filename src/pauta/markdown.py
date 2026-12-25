@@ -254,6 +254,11 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             + (f" [{x['sinal']}]" if x["sinal"] else "")
             + (" [data a confirmar no diário]" if x["data_incerta"] else "")
             + (f" [possível repetida de `{x['possivel_igual']}`]" if x["possivel_igual"] else "")
+            + (
+                f" [saiu igual em {_data_br(x['igual_a_de'])}: outro prazo]"
+                if x["igual_a_de"]
+                else ""
+            )
             + f": “{_resumo_curto(x)}” `{x['id']}`"
             for x in chegou[:8]
         ]
@@ -998,6 +1003,11 @@ def coleta(d: dict[str, Any]) -> str:
     texto = f"{d['novas']} publicações novas, {d['repetidas']} já estavam no Pauta."
     if d.get("vazias"):
         texto += f"\n{d['vazias']} sem texto: `diario` diz os processos, para olhar no tribunal."
+    if d.get("conferir"):
+        texto += (
+            f"\n{d['conferir']} não deu para ler por inteiro: em `inicio`, no que chegou. Alguém "
+            "confere no site do diário e dá o destino."
+        )
     if d["falhas"]:
         texto += "\nNÃO FORAM LIDAS: " + " ".join(d["falhas"]) + "\nAvise a pessoa agora."
     if d.get("bloqueado"):

@@ -390,7 +390,7 @@ class _Carga:
         if not colunas.CNJ.search(bruto):
             raise Fora(
                 "Não parece número de processo",
-                "O número do CNJ tem 20 dígitos, como 0801234-56.2025.8.20.0001. Confira e cole "
+                "O número do CNJ tem 20 dígitos, como 0801234-75.2025.8.20.0001. Confira e cole "
                 "de novo.",
             )
         numero, confere = colunas.numero_do_processo(bruto)
@@ -1417,11 +1417,11 @@ def ajustar(
         for papel in ("responsavel", "controlador"):
             if papel in ajustes:
                 quem = ajustes.pop(papel)
-                novos[papel] = pessoas.resolver(con, quem) if quem else None
+                novos[papel] = pessoas.resolver(con, quem, ator.pessoa_id) if quem else None
         for nome, quem in (ajustes.pop("pessoas", None) or {}).items():
             de_para = novos.setdefault("pessoas", {})
             if quem:
-                de_para[nome] = pessoas.resolver(con, quem)
+                de_para[nome] = pessoas.resolver(con, quem, ator.pessoa_id)
             else:
                 de_para.pop(nome, None)
         if "cliente" in ajustes:

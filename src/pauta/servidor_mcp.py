@@ -120,6 +120,14 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
     return {**{k: v for k, v in esquema.items() if k not in fora}, "properties": campos}
 
 
+# os tipos de todo dia, para não gastar uma chamada só para descobrir os campos (R-283)
+COMUNS = (
+    "* obrigatório. tarefa: o_que*, quem, ate_quando, caso; "
+    "pedido: o_que*, para*, ate_quando, caso; compromisso: o_que*, quando*, local, caso; "
+    "cliente: nome*, cpf_cnpj, telefone, email; caso: titulo*, cliente*, area, parte_contraria; "
+    "processo: numero*, caso*, orgao; prazo: descricao*, processo*, data_fatal ou dias e "
+    "a_partir_de. Outros: `tipos`"
+)
 SO_DE = {
     "importar": ("socio",),
     "montar_escritorio": ("socio",),
@@ -151,6 +159,16 @@ class Recusa(ToolError):
         self.motivo = motivo
 
 
+_LIMITE = {"greater_than_equal": "é no mínimo", "less_than_equal": "vai até"}
+_FORMA = {
+    "int": "é um número inteiro",
+    "bool": "é true ou false",
+    "string": "é um texto",
+    "dict": "é um objeto {campo: valor}",
+    "list": "é uma lista",
+}
+
+
 def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]) -> ToolError:
     """A IA erra o parâmetro; quem lê a recusa crua, em inglês, é o advogado."""
     ditos = []
@@ -162,8 +180,10 @@ def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]
             ditos.append(f"`{onde}` não existe aqui")
         elif e["type"] == "literal_error":
             ditos.append(f"`{onde}` aceita só: {e['ctx']['expected'].replace(' or ', ' ou ')}")
+        elif e["type"] in ("greater_than_equal", "less_than_equal"):
+            ditos.append(f"`{onde}` {_LIMITE[e['type']]} {next(iter(e['ctx'].values()))}")
         else:
-            ditos.append(f"`{onde}` está em formato inválido")
+            ditos.append(f"`{onde}` {_FORMA.get(e['type'].split('_')[0], 'veio em outro formato')}")
     return Recusa(
         f"`{ferramenta}`: {'; '.join(ditos)}. Próximo passo: corrija e chame de novo, sem "
         f"incomodar a pessoa. Aceita: {', '.join(aceita)}.",
@@ -352,7 +372,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
                 "cliente, conhecimento (tese, modelo)…"
             ),
         ],
-        campos: Annotated[dict[str, Any] | None, Field(description="veja `tipos`")] = None,
+        campos: Annotated[dict[str, Any] | None, Field(description=COMUNS)] = None,
         titulo: str | None = None,
         corpo_md: str = "",
         visibilidade: Annotated[
@@ -441,7 +461,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def passar(
         item: str | None = None,
         para: str | None = None,
-        quadro: str = "",
+        quadro: Annotated[str, Field(description="como está; mande os 4 juntos")] = "",
         pendencias: str = "",
         riscos: Annotated[str, Field(description="ou 'nenhum'")] = "",
         proximos_passos: str = "",
@@ -794,7 +814,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             Field(description="'eu' (padrão), 'escritorio' ou alguém"),
         ] = None,
         inicio: str | None = None,
-        dias: Annotated[int, Field(ge=1, le=31)] = 7,
+        dias: Annotated[int, Field(ge=1, le=agenda.MAX_DIAS)] = 7,
     ) -> str:
         """Compromissos e prazos do período, dia a dia."""
         dados = await rodar(agenda.listar, pessoa, inicio, dias)
@@ -831,7 +851,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             r = await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica)
             return {**r, "url": f"{r['url']}/agentes", "caminho": f"{r['caminho']}/agentes"}
         horas = 8 if tela == "equipe" else cfg.validade_view_horas  # equipe dá acesso a outros
-        return await rodar(
+        r = await rodar(
             views.gerar,
             tela,
             {k: v for k, v in dados.items() if v},
@@ -839,6 +859,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             None,
             cfg.url_publica,
         )
+        if tela == "caixa":  # R-282
+            r["dica"] = (
+                "Cansou de pedir link? No fim da página, “Entrar sem pedir link todo dia” deixa o "
+                "Pauta aberto no aparelho. Só em aparelho que ninguém mais usa."
+            )
+        return r
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_para_cliente(

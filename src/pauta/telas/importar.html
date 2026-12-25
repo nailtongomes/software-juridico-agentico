@@ -12,13 +12,14 @@
     <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
     <p><b>clientes, processos</b> e depois <b>prazos, tarefas e compromissos</b>.</p>
     <p class="meta">Também vale a planilha de possíveis clientes. Coluna com link do Drive ou do contrato entra como link.</p>
+    <p class="meta">Não tem planilha? Abra o processo ou a lista no site do tribunal, salve a página (Ctrl+S) e envie o arquivo .html: leio a vara, a classe e as partes. Salvar a página não abre intimação.</p>
   </section>
   <section class="item">
     <h3>2. Envie aqui</h3>
     <p class="meta">Nada entra no Pauta agora. Você vê tudo antes.</p>
     <form id="trazer">
       <label>De qual sistema?<input type="text" name="sistema" required maxlength="60" value="{{ itens[0].sistema if itens }}" placeholder="Ex.: Astrea, ou planilha da Ana"></label>
-      <label class="soltar"><span>Escolher a planilha</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
+      <label class="soltar"><span>Escolher a planilha ou a página salva</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
       <button class="botao forte" type="submit">Ler o arquivo</button>
     </form>
   </section>
@@ -26,7 +27,7 @@
     <h3>Só tem os números dos processos?</h3>
     <p class="meta">Cole um por linha. Se quiser, escreva o cliente ao lado do número.</p>
     <form id="lista">
-      <label>Processos<textarea name="texto" rows="5" required maxlength="200000" placeholder="0801234-56.2025.8.20.0001 Maria da Silva"></textarea></label>
+      <label>Processos<textarea name="texto" rows="5" required maxlength="200000" placeholder="0801234-75.2025.8.20.0001 Maria da Silva"></textarea></label>
       <button class="botao" type="submit">Conferir a lista</button>
     </form>
   </section>

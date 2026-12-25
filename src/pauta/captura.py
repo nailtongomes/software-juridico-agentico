@@ -224,17 +224,15 @@ def receber_caderno(
         faltam = [x["dia"] for x in cadernos(con, tribunais) if x["tribunal"] == tribunal]
         quem = diario.quem_registra(con)
     peneira = diario_leitor.Peneira(alvos)
-    estranhas, certos = 0, []
+    lidos = []
     for x in itens:
         try:
             if motivo := peneira.motivo(x):
-                certos.append((x, motivo))
+                lidos.append((x, motivo))
         except (AttributeError, TypeError, ValueError):
-            estranhas += 1
+            lidos.append((x, chave))  # `guardar` tenta e, se não der, põe para conferir (R-279)
     try:
-        diario.guardar(banco, quem, certos, r)
-        if estranhas:
-            raise diario.Falhou(f"{estranhas} publicação(ões) num formato que não conheço")
+        diario.guardar(banco, quem, lidos, r)
     except diario.Falhou as erro:
         diario.marcar(banco, chave, erro=str(erro))
         r["falhas"].append(f"{chave}: {erro}.")

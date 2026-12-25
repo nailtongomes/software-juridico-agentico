@@ -10,6 +10,7 @@ então, é a leitura sair de um computador do escritório (`captura`, `coletor.p
 porque custa pouco, e em algumas redes consegue (R-161).
 """
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -288,7 +289,7 @@ def coletar(
         chave = f"caderno {sigla}"
         ultima = cobertas.get(chave)
         dia = desde or (ultima + timedelta(days=1) if ultima else hoje() - timedelta(days=1))
-        sem, amplos = [], set()
+        sem, amplos, estranhos = [], set(), 0
         seguido = not ultima or dia <= ultima + timedelta(days=1)
         with tempfile.TemporaryDirectory() as pasta:
             while dia <= hoje():
@@ -298,6 +299,7 @@ def coletar(
                     arquivo.unlink()
                     r["lidos"] += d["lidos"]
                     amplos |= set(d["amplos"])
+                    estranhos += d["estranhos"]
                     guardar(banco, ator, [(x["item"], x["motivo"]) for x in d["itens"]], r)
                 elif not contagem.nao_util(dia, []):
                     if dia == hoje():  # ainda pode sair: tenta de novo na próxima
@@ -308,6 +310,8 @@ def coletar(
                 dia += timedelta(days=1)
         avisos = [f"sem caderno em {', '.join(sem)}"] if sem else []
         avisos += [f"a busca “{n}” acha demais: deixe mais específica" for n in sorted(amplos)]
+        if estranhos:
+            avisos.append(f"{estranhos} item(ns) do caderno vieram ilegíveis")
         return "; ".join(avisos)
 
     try:
@@ -376,10 +380,42 @@ def marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
 def guardar(
     banco: Path, ator: Ator, itens: list[tuple[dict[str, Any], str]], r: dict[str, Any]
 ) -> None:
-    """Uma publicação estranha não esconde as outras: entram todas as que dão, e a fonte falha."""
-    estranhas = [x for x, motivo in itens if not _guardar_uma(banco, ator, x, motivo, r)]
-    if estranhas:
-        raise Falhou(f"{len(estranhas)} publicação(ões) num formato que não conheço")
+    """Uma publicação estranha não esconde as outras nem prende a leitura: vai para “Chegou”, com
+    o que deu para ler, e alguém confere (R-279). Quase todas estranhas: o formato é que mudou, e
+    a fonte falha."""
+    estranhas = [x for x in itens if not _guardar_uma(banco, ator, *x, r)]
+    if len(estranhas) > POUCAS and len(estranhas) * 2 > len(itens):
+        raise Falhou(f"{len(estranhas)} publicações num formato que não conheço")
+    for item, motivo in estranhas:
+        _por_para_conferir(banco, ator, item, motivo, r)
+
+
+POUCAS = 3
+
+
+def _por_para_conferir(banco: Path, ator: Ator, item: Any, motivo: str, r: dict[str, Any]) -> None:
+    dados = item if isinstance(item, dict) else {}
+    inteiro = json.dumps(item, ensure_ascii=False, sort_keys=True, default=str)
+    codigo = str(dados.get("id") or hashlib.sha256(inteiro.encode()).hexdigest()[:16])
+    try:
+        texto = _teor(dados)
+    except (AttributeError, TypeError, ValueError):
+        texto = ""
+    dia = str(dados.get("data_disponibilizacao") or "nenhuma")[:40]
+    resumo = (
+        "Publicação do diário que o Pauta não conseguiu ler por inteiro. Confira no site do DJEN "
+        f"(comunica.pje.jus.br) o texto e a data. Data que veio: {dia}. Achada por: {motivo}."
+        f"\n\n{texto or diario_leitor.limpar(inteiro)}"
+    )
+    with db.transacao(banco) as con:
+        nova = con.execute(
+            "INSERT OR IGNORE INTO publicacao_externa VALUES (?, NULL, ?, ?)",
+            (f"ilegível:{codigo}", motivo, agora()),
+        ).rowcount
+        if nova:
+            numero = diario_leitor.numero_do_item(dados)
+            chegou.registrar_ilegivel(con, ator, resumo[:20_000], numero)
+    r["conferir" if nova else "repetidas"] = r.get("conferir" if nova else "repetidas", 0) + 1
 
 
 def _guardar_uma(
@@ -387,15 +423,16 @@ def _guardar_uma(
 ) -> bool:
     try:
         codigo = str(item["id"])
-        dia = str(item["data_disponibilizacao"])[:10]
-        date.fromisoformat(dia)
+        dia = diario_leitor.dia_do_item(item)
+        if dia > hoje():  # o diário não disponibiliza no futuro: a conta do prazo sairia errada
+            return False
         tribunal = str(item.get("siglaTribunal") or "").strip()
         teor = _teor(item)
     except (KeyError, ValueError, TypeError, AttributeError):
         return False
     link = str(item.get("link") or "")
     campos = {
-        "disponibilizada_em": dia,
+        "disponibilizada_em": dia.isoformat(),
         "teor": teor,
         "fonte": f"DJEN {tribunal}".strip(),
         "link": link if link.startswith(("https://", "http://")) else None,
@@ -464,7 +501,7 @@ _SEGREDO = re.compile(r"(?i)segredo\s+de\s+justi[çc]a")
 
 def processo_do_item(item: dict[str, Any], equipe: set[str]) -> dict[str, Any]:
     segredo = bool(_SEGREDO.search(diario_leitor.limpar(item.get("texto"))))
-    dia = date.fromisoformat(str(item["data_disponibilizacao"])[:10]).isoformat()
+    dia = diario_leitor.dia_do_item(item).isoformat()
     nossas = [o for o in diario_leitor.oabs_do_item(item) if o in equipe]
     return {**achados.ler_processo(item, equipe, segredo), "dia": dia, "oabs": nossas}
 

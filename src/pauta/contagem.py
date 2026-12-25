@@ -202,7 +202,7 @@ def contar(
 
 
 def tribunal_do(numero: str) -> str | None:
-    """Número CNJ → sigla: 0801234-56.2026.8.20.5001 é TJRN."""
+    """Número CNJ → sigla: 0801234-76.2026.8.20.5001 é TJRN."""
     n = re.sub(r"\D", "", numero or "")
     if len(n) != 20:
         return None

@@ -642,3 +642,24 @@ lista exportada.
 
 **D-151 · No convite, o caminho de quase todos vem primeiro.** Copiar o endereço, colar no Claude ou no ChatGPT, digitar o código. O recado para agentes
 que se configuram sozinhos ficou recolhido no fim: na frente, ele parecia o caminho certo para quem usa Claude, e lá não funciona.
+
+**D-152 · Item ilegível do diário vira chegada, e não erro do dia.** Antes, uma publicação sem data fazia o dia inteiro ser relido para sempre, e as boas
+ficavam presas com ela. Não há tabela nova: "Chegou" já é o lugar do que alguém precisa olhar. Mais da metade ruim ainda falha, porque aí o
+defeito é nosso ou do CNJ, e encher a caixa de alguém não resolve.
+
+**D-153 · A página do tribunal é lida aqui, por rótulo e valor.** Não há leitor por tribunal: "Classe", "Órgão julgador" e "Autuação" se escrevem quase
+igual em todos. Roda no mesmo processo isolado que abre planilhas.
+- **É o plano B.** O serviço de Datalake lê melhor e entra depois, como extensão ligada por configuração. Sem ele, ou com ele fora do ar, isto continua.
+- Nada do código dele foi copiado: a licença é outra (GPL-3.0).
+- Só foi testado com páginas inventadas. Falta a de verdade.
+
+**D-154 · A entrada fixa é um cookie que só leva ao link.** Não há senha, conta nem sessão nova. O cookie guarda o mesmo tipo de link que a IA manda, com
+prazo maior, e as telas continuam conferindo o link. Assim, tudo o que já valia (nível, revogação, saída da equipe) vale de graça.
+- Custo: quem pega o aparelho destravado entra. Por isso não vem ligado e a tela diz para não ligar em aparelho de mais gente.
+
+**D-155 · Nenhuma ferramenta foi juntada.** Uma IA fez 71 chamadas em dados inventados e errou 3. Os erros foram em `agenda` e `passar`, por limite e campo que
+ela não tinha como saber, e uma em cada quatro chamadas foi para perguntar os campos (`tipos`). Ter ferramentas demais não apareceu como causa.
+Por isso os campos dos tipos comuns foram para a descrição de `registrar`, e a recusa passou a dizer o limite. Rever com os números do piloto.
+
+**D-156 · O roteiro de testes é um documento só, que a IA lê e o teste automático percorre.** Se uma situação deixa de funcionar, o teste cai e o
+documento não envelhece calado. O teste prova que o caminho existe; só a IA de verdade prova que ela o encontra.

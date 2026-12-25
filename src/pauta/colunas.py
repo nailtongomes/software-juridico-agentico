@@ -328,7 +328,7 @@ EXIGE = {
 }
 
 
-def _chave(cabecalho: str) -> str:
+def chave(cabecalho: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", normalizar(cabecalho)))
 
 
@@ -364,7 +364,7 @@ def sugerir(colunas: list[str], assunto: str, linhas: list[list[str]] = ()) -> d
     links, datas = com_links(colunas, linhas), com_datas(colunas, linhas)
     mapa: dict[str, str] = {}
     livres = dict(DESTINOS[assunto])
-    chaves = {c: _chave(c) for c in colunas}
+    chaves = {c: chave(c) for c in colunas}
     for c in colunas:  # quem já escreveu o destino não precisa de palpite
         if c in livres:
             mapa[c] = c
@@ -408,7 +408,7 @@ def sugerir(colunas: list[str], assunto: str, linhas: list[list[str]] = ()) -> d
 
 
 def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
-    nome = _chave(arquivo)
+    nome = chave(arquivo)
     for assunto, pista in (
         ("conhecimento", "conhecimento"),
         ("leads", "lead"),
@@ -425,7 +425,7 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
     ):
         if pista in nome:
             return assunto
-    todas = " | ".join(_chave(c) for c in colunas)
+    todas = " | ".join(chave(c) for c in colunas)
     com_prazo = re.search(r"fatal|vencimento|prazo", todas)
     do_caso = re.search(r"\b(?:vara|acao|area|juizo|orgao|classe|contrari[oa]|advers[oa])\b", todas)
     if com_prazo and not do_caso:

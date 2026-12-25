@@ -1125,3 +1125,33 @@ ver o caso não recebe: a tarefa vai para quem responde por ele, com o motivo.
 **R-278 · Ler o tribunal pelo navegador, sem abrir intimação.** A receita `acervo` orienta a IA da pessoa a ler a lista de processos do PJe, eproc ou
 e-SAJ. Abrir intimação no sistema dá ciência e começa o prazo (Lei 11.419/2006, art. 5º); por isso ela fica só na lista. Quem entra no sistema é a
 pessoa: senha, certificado e código nunca passam pela IA. O Pauta não acessa tribunal nenhum com login.
+
+## Menos atrito
+
+**R-279 · Publicação que não deu para ler não some nem trava o dia.** Veio sem data, sem texto ou com data no futuro: vira uma chegada em "Chegou",
+com o que veio escrito e o pedido de conferir no site do DJEN. O resto do dia conta como lido.
+- Se mais da metade não se lê, e são mais de três, o formato mudou: a leitura falha e avisa.
+- Processo de caso restrito: a chegada vai só para a equipe do caso.
+
+**R-280 · Publicação igual em outro dia é outra publicação.** Cada uma tem o seu prazo; a nova não cancela, não substitui nem se junta à anterior.
+"Chegou" e a caixa só avisam que saiu igual, e quando.
+- O que conta é o dia em que foi **disponibilizada**. Sexta e sábado caem na mesma data de publicação, e mesmo assim são duas.
+- O mesmo ato por dois caminhos (push do tribunal e diário) continua sendo uma publicação com duas fontes.
+
+**R-281 · A página salva do tribunal vira linha de importação.** A pessoa salva a página do processo, ou da lista, e envia em "Trazer dados". O Pauta lê
+número, classe, vara, partes e data, no próprio servidor, sem mandar a página a ninguém.
+- Passa pela prévia, como planilha. Quem é o cliente e quem responde, a pessoa diz.
+- Movimentação nunca vira prazo. CPF e CNPJ não são guardados. Sinal de segredo de justiça marca o caso como sigiloso.
+- Não reconheceu a página: diz isso, sem adivinhar.
+
+**R-282 · Entrar sem pedir link todo dia.** No fim da caixa, a pessoa pode deixar o Pauta aberto num aparelho só dela. O endereço do escritório passa a abrir
+a caixa dela.
+- Vale 30 dias sem uso e 90 dias ao todo; depois, um link novo. "Sair deste aparelho" encerra na hora.
+- Vale o nível da conexão que abriu a tela (R-271) e a situação da pessoa: quem sai da equipe perde a entrada.
+
+**R-283 · O que dá para saber não se pergunta; o que se completou se diz.**
+- Compromisso ou ausência sem nome é de quem fala; prazo sem responsável é de quem responde pelo caso. Secretaria e IA do escritório marcam para os
+  outros: aí o Pauta pergunta.
+- Número de processo com dígito trocado entra, com o aviso de conferir. Recusar deixaria a pessoa sem registrar nada.
+- Cliente com o nome inteiro de uma conversa aberta traz o contato dela e a dá por fechada, se é uma só. Sendo outra pessoa, desfaz-se.
+- Passou do limite: a recusa diz qual é.

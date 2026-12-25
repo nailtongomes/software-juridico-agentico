@@ -114,7 +114,8 @@ Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu p
 antigo fica só para consulta. Se não der, a exportação leva tudo embora.
 
 **Para quem cuida do servidor.** `pauta uso --dias 14` mostra em quais ferramentas as IAs erram, sem dizer quem
-pediu nem o quê. Para testar uma IA antes de recomendá-la ao escritório, `scripts/frases.py` dá a ela 40 pedidos do
+pediu nem o quê. Antes de recomendar uma IA ao escritório, dê a ela o [roteiro de testes](roteiro-de-testes.md): 30 situações
+com dados inventados e o que é falha grave em cada uma. Para comparar modelos sem ninguém olhando, `scripts/frases.py` dá a ela 40 pedidos do
 dia a dia num escritório inventado e diz quantos acertou. Funciona com um modelo gratuito no próprio computador.
 
 ## Onde costuma haver resistência

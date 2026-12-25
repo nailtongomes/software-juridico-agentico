@@ -162,6 +162,43 @@ def gerar(
     }
 
 
+# a entrada fixa: vence sem uso, e de tempos em tempos a pessoa confirma que o aparelho é dela
+FIXA_SEM_USO, FIXA_AO_TODO = timedelta(days=30), timedelta(days=90)
+
+
+def manter(banco: Path, token: str, ator: Ator, url_publica: str = "") -> dict[str, Any]:
+    """Um link novo só para este aparelho: o que passou pela conversa vence no dia dele (R-282)."""
+    if entrada(banco, token, ator)["fixa"]:
+        raise Invalido("Este aparelho já entra direto.")
+    horas = int(FIXA_SEM_USO.total_seconds() // 3600)
+    return gerar(banco, ator, "caixa", {"fixa": True}, horas, None, url_publica)
+
+
+def entrada(banco: Path, token: str, ator: Ator) -> dict[str, Any]:
+    """Como a pessoa está entrando, e em quantos aparelhos o Pauta fica aberto."""
+    with db.leitura(banco) as con:
+        este = con.execute(
+            "SELECT parametros, expira_em FROM link WHERE hash = ?", (_hash(token),)
+        ).fetchone()
+        aparelhos = con.execute(
+            "SELECT count(*) AS n FROM link WHERE pessoa_id = ? AND modelo = 'caixa' "
+            "AND revogado_em IS NULL AND expira_em > ? AND json_extract(parametros, '$.fixa')",
+            (ator.pessoa_id, agora()),
+        ).fetchone()["n"]
+    fixa = bool(este and json.loads(este["parametros"]).get("fixa"))
+    return {"fixa": fixa, "ate": este["expira_em"] if este else "", "aparelhos": aparelhos}
+
+
+def sair(banco: Path, token: str) -> None:
+    """Só este aparelho. "Cancelar os meus links" corta todos."""
+    with db.transacao(banco) as con:
+        con.execute(
+            "UPDATE link SET revogado_em = ? WHERE hash = ? AND modelo = 'caixa' "
+            "AND revogado_em IS NULL AND json_extract(parametros, '$.fixa')",
+            (agora(), _hash(token)),
+        )
+
+
 def abrir(banco: Path, token: str, *modelos: str) -> tuple[Ator, dict[str, Any]]:
     """Confere o link e devolve quem o gerou (como ator, via 'link') e os parâmetros."""
     with db.leitura(banco) as con:
@@ -229,9 +266,22 @@ def cancelar(banco: Path, ator: Ator) -> dict[str, Any]:
 
 
 def anotar_abertura(banco: Path, token: str) -> None:
-    """Para a semana dizer quantas pessoas abriram o painel; só a contagem aparece (R-226)."""
+    """Para a semana dizer quantas pessoas abriram o painel; só a contagem aparece (R-226).
+    A entrada fixa ganha mais 30 dias, até 90 desde que a pessoa a ligou (R-282)."""
     with db.transacao(banco, sem_teto=True) as con:
-        con.execute("UPDATE link SET aberto_em = ? WHERE hash = ?", (agora(), _hash(token)))
+        x = con.execute(
+            "UPDATE link SET aberto_em = ? WHERE hash = ? RETURNING criado_em, parametros",
+            (agora(), _hash(token)),
+        ).fetchone()
+        if x and json.loads(x["parametros"]).get("fixa"):
+            fim = min(
+                datetime.now(UTC) + FIXA_SEM_USO,
+                datetime.fromisoformat(x["criado_em"]) + FIXA_AO_TODO,
+            )
+            con.execute(
+                "UPDATE link SET expira_em = ? WHERE hash = ?",
+                (fim.isoformat(timespec="seconds"), _hash(token)),
+            )
 
 
 def expira_em(banco: Path, token: str) -> str:

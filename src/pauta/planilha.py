@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, BinaryIO, NamedTuple
 
+from pauta import capa
 from pauta.erros import Invalido
 from pauta.leitura import decodificar, isolado, limitar
 
@@ -181,8 +182,11 @@ class _Tabelas(HTMLParser):
 
 
 def _da_pagina(caminho: str) -> dict[str, Any]:
+    pagina = decodificar(Path(caminho).read_bytes())
+    if achada := capa.ler(pagina):
+        return achada
     leitor = _Tabelas()
-    leitor.feed(decodificar(Path(caminho).read_bytes()))
+    leitor.feed(pagina)
     leitor.close()
 
     def tamanho(t: list[list[str]]) -> int:  # moldura de layout tem uma coluna só
@@ -191,8 +195,8 @@ def _da_pagina(caminho: str) -> dict[str, Any]:
     maior = max(leitor.prontas, key=tamanho, default=[])
     if tamanho(maior) < 2:
         return {
-            "erro": "Não achei uma tabela nesta página. Mande um print ou o conteúdo dela na "
-            "conversa com a sua IA: ela transcreve e traz para cá."
+            "erro": "Não achei uma lista nem a capa de um processo nesta página. Mande um print "
+            "ou o conteúdo dela na conversa com a sua IA: ela transcreve e traz para cá."
         }
     aviso = (
         "Li só o que a página mostrava. Se a lista tem outras páginas, salve e envie cada uma: o "

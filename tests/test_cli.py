@@ -29,3 +29,12 @@ def test_pessoa_e_token(tmp_path, capsys):
     )
     token = capsys.readouterr().out.strip()
     assert pessoas.autenticar(banco, token, "cli").escopo == "leitura"
+
+
+def test_token_pelo_nome_da_pessoa(tmp_path, capsys):
+    banco = tmp_path / "pauta.db"
+    cli.main(["--banco", str(banco), "comecar", "--nome", "Rita Prado", "--oab", "RN 9001"])
+    capsys.readouterr()
+    cli.main(["--banco", str(banco), "token", "criar", "--pessoa", "rita prado"])
+    ator = pessoas.autenticar(banco, capsys.readouterr().out.strip(), "ia")
+    assert ator.nome == "Rita Prado" and ator.papel == "socio"

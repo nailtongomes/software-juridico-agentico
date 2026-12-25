@@ -422,7 +422,7 @@ def _rascunhar(
         raise SemPermissao(
             f"Quem passa é {quem.get(de)}, responsável hoje, ou um sócio.", regra="R-88"
         )
-    destino = pessoas.resolver(con, para)
+    destino = pessoas.resolver(con, para, ator.pessoa_id)
     if destino == de:
         raise Invalido(f"{quem.get(destino)} já é responsável.")
     papel = avisos.como_ator(con, destino).papel

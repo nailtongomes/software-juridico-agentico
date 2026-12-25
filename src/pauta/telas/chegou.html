@@ -30,6 +30,7 @@
     {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}
     {% if x.data_incerta %}<p class="atencao">Só veio pelo aviso do tribunal. A data se confirma quando sair no diário.</p>{% endif %}
     {% if x.fontes|length > 1 %}<p class="meta">O mesmo ato veio por: {{ x.fontes|join(' e ') }}.{% if pode %} <button class="botao menor" type="button" data-direto="separar">São atos diferentes</button>{% endif %}</p>{% endif %}
+    {% if x.igual_a_de %}<p class="meta">Saiu igual em {{ dia_curto(x.igual_a_de) }}. São duas publicações: cada uma tem o seu prazo.</p>{% endif %}
     {% if x.possivel_igual %}
     <div class="igual">
       <p><b>Parece repetida.</b> Compare com {{ x.outra.fonte or 'a outra' }}, de {{ dia_curto(x.outra.data) }}:</p>
@@ -50,7 +51,7 @@
       <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
       <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
       {% if x.tipo == 'publicacao' %}<button class="botao" data-abrir="ciencia">Só ciência</button>
-      <button class="botao" data-abrir="descartar">Não é nosso, ou veio repetida</button>
+      <button class="botao" data-abrir="descartar">{{ 'Não é nosso' if x.igual_a_de else 'Não é nosso, ou veio repetida' }}</button>
       {% else %}<button class="botao" data-abrir="guardar">{{ 'Guardar em outro caso' if x.caso_sugerido else 'Guardar em um caso' }}</button>
       <button class="botao" data-abrir="descartar">Não precisa guardar</button>{% endif %}
     </div>

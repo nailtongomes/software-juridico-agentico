@@ -481,7 +481,7 @@ def main() -> int:
         ensaio = markdown.ensaio_da_regra(regras.salvar(cfg.banco, dora, **REGRA_DEMO))
         regras.salvar(cfg.banco, dora, **REGRA_DEMO, confirmar=True)
         processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
-        sentenca = {"processo": processo, "data": time.strftime("%Y-%m-%d"), "teor": SENTENCA}
+        sentenca = {"processo": processo, "data": os.environ["PAUTA_HOJE"], "teor": SENTENCA}
         chegou.registrar_publicacao(cfg.banco, dora, sentenca)
         tarefa = caderno.buscar(
             cfg.banco, analista, tipo="tarefa", filtros={"quem": analista.pessoa_id}
@@ -625,6 +625,10 @@ def main() -> int:
             p.get_by_role("button", name="Ver a agenda no calendário do celular").click()
         p.get_by_role("link", name="iPhone ou Mac").wait_for()
         foto(p, "36-calendario", "A agenda do Pauta dentro do calendário do celular", True)
+        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"])
+        p.locator("#entrar-direto summary").click()
+        p.locator("#entrar-direto").scroll_into_view_if_needed()
+        foto(p, "58-entrada-fixa", "Entrar no celular sem pedir link todo dia")
         ctx.close()
 
         # plano B do diário: o CNJ é simulado; a página é a de verdade
@@ -641,7 +645,7 @@ def main() -> int:
         )
         achada = {
             "id": 1,
-            "data_disponibilizacao": time.strftime("%Y-%m-%d"),
+            "data_disponibilizacao": os.environ["PAUTA_HOJE"],
             "siglaTribunal": "TJRN",
             "texto": "Intimação de teste do plano B.",
         }
@@ -654,7 +658,7 @@ def main() -> int:
         p.get_by_role("button", name="Tentar de novo").click()
         p.get_by_text("Tudo lido até hoje").wait_for()
         if "1 publicação nova" not in p.locator("#andamento").inner_text():
-            raise SystemExit("o navegador não entregou a publicação")
+            raise SystemExit(f"o navegador não entregou: {p.locator('#andamento').inner_text()}")
         ctx.close()
 
         # notícias: o advogado lê, aprova e manda; o cliente abre a página dele

@@ -159,6 +159,10 @@ def _recusar_repetida(
         (campos.get("data"),),
     ):
         c = json.loads(x["campos_json"])
+        # disponibilizadas em dias diferentes, o feriado põe as duas na mesma data: são duas (R-280)
+        dias = {c.get("disponibilizada_em"), campos.get("disponibilizada_em")}
+        if None not in dias and len(dias) > 1:
+            continue
         if c.get("processo") == processo and _so_letras(c["teor"]) == novo:
             qual = f" ({x['id']})" if avisos.enxerga(con, ator.pessoa_id, x["id"]) else ""
             raise Conflito(f"Esta publicação já foi registrada{qual}.", regra="R-110")
@@ -254,15 +258,31 @@ def _por_no_processo(
 def _encaminhar(con: sqlite3.Connection, ator: Ator, pub_id: str, processo: sqlite3.Row) -> None:
     """Sigilosa registrada por quem não vê o caso: vai à equipe, sem contar qual é (R-111)."""
     _por_no_processo(con, ator, pub_id, processo)
+    _entregar_a_equipe(con, ator, pub_id, processo["caso_id"])
+
+
+def _entregar_a_equipe(con: sqlite3.Connection, ator: Ator, nota_id: str, caso_id: str) -> None:
+    responsavel = _campos_de(con, caso_id).get("responsavel")
     con.execute(
-        "UPDATE nota SET dono_id = coalesce((SELECT json_extract(campos_json, '$.responsavel') "
-        "FROM nota WHERE id = :caso), dono_id) WHERE id = :id",
-        {"caso": processo["caso_id"], "id": pub_id},
+        "UPDATE nota SET caso_id = ?, dono_id = coalesce(?, dono_id) WHERE id = ?",
+        (caso_id, responsavel, nota_id),
     )
-    caderno.evento(con, ator, "encaminhou à equipe do caso", pub_id)
-    responsavel = _campos_de(con, processo["caso_id"]).get("responsavel")
+    caderno.evento(con, ator, "encaminhou à equipe do caso", nota_id)
     if responsavel:
-        avisos.avisar(con, ator, responsavel, "chegou", pub_id)
+        avisos.avisar(con, ator, responsavel, "chegou", nota_id)
+
+
+def registrar_ilegivel(con: sqlite3.Connection, ator: Ator, resumo: str, numero: str) -> None:
+    """Publicação do diário sem data ou texto que se leia: espera destino como o que chegou por
+    fora, e quem dá o destino informa o dia (R-279)."""
+    campos = {"resumo": resumo, "de": "Diário (DJEN)"}
+    processo = _processo_citado(con, {"teor": resumo}, numero)
+    visivel = processo and avisos.enxerga(con, ator.pessoa_id, processo["id"])
+    if visivel and processo["caso_id"]:
+        campos["caso_sugerido"] = processo["caso_id"]
+    r = caderno.registrar_em(con, ator, "chegada", campos, servico=True)
+    if processo and not visivel:  # de caso restrito: só a equipe dele vê
+        _entregar_a_equipe(con, ator, r["id"], processo["caso_id"])
 
 
 def _campos_de(con: sqlite3.Connection, nota_id: str | None) -> dict[str, Any]:
@@ -653,9 +673,37 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "responsavel": do_caso.get("responsavel"),
                 # a IA da triagem cuida do que ainda não tem sugestão
                 "meu": not c.get("sugestao") if ator.papel == "agente" else ator.pessoa_id in donos,
+                "igual_a_de": None,
             }
         )
+    _iguais(con, ator, itens)
     return itens
+
+
+def _iguais(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]) -> None:
+    """Saiu de novo, igual, em outro dia: só um recado. Cada publicação tem o seu prazo (R-280)."""
+    pubs = [x for x in itens if x["tipo"] == "publicacao" and x["processo"]]
+    if not pubs:
+        return
+    marcas = ", ".join("?" * len({x["processo"] for x in pubs}))
+    do_processo: dict[str, list[tuple[str, str, str]]] = {}
+    dia_de: dict[str, str] = {}
+    for x in con.execute(
+        "SELECT id, campos_json FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
+        f"AND json_extract(campos_json, '$.processo') IN ({marcas})",
+        sorted({x["processo"] for x in pubs}),
+    ):
+        c = json.loads(x["campos_json"])
+        dia_de[x["id"]] = c.get("disponibilizada_em") or c["data"]
+        do_processo.setdefault(c["processo"], []).append((dia_de[x["id"]], x["id"], c["teor"]))
+    for x in pubs:
+        antes = [
+            (dia, ident)
+            for dia, ident, teor in do_processo[x["processo"]]
+            if dia < dia_de[x["id"]] and _so_letras(teor) == _so_letras(x["texto"])
+        ]
+        if antes and avisos.enxerga(con, ator.pessoa_id, max(antes)[1]):
+            x["igual_a_de"] = max(antes)[0]
 
 
 def _links(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[dict[str, str]]:

@@ -16,6 +16,7 @@ from pauta import (
     catalogo,
     ciclos,
     codigos,
+    colunas,
     contagem,
     db,
     fio,
@@ -34,7 +35,7 @@ from pauta.acesso import (
     exigir_escrita,
 )
 from pauta.catalogo import Tipo
-from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from pauta.erros import Conflito, ErroPauta, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
 from pauta.relogio import agora, dizer_passado, hoje, local
 
@@ -272,6 +273,33 @@ def _quem_cuida(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> 
         for c in faltava
     ]
     return [f"Como não foi dito, ficou {'; '.join(ditos)}. Confirme com a pessoa."]
+
+
+def _de_quem_e(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any]) -> list[str]:
+    """Compromisso ou ausência sem dono é de quem fala; prazo, de quem responde pelo caso (R-283).
+    Secretaria e IA marcam para os outros: aí a validação pergunta de quem é."""
+    campo = {"compromisso": "dono", "ausencia": "pessoa"}.get(tipo)
+    if campo and not campos.get(campo):
+        if ator.papel in ("agente", "secretaria"):
+            return []
+        campos[campo] = ator.pessoa_id
+        return [f"Ficou no nome de {ator.nome}, porque não foi dito de quem é."]
+    if tipo == "prazo" and not campos.get("responsavel") and campos.get("processo"):
+        try:
+            processo = achar(con, ator, str(campos["processo"]), ("processo",))
+        except ErroPauta:
+            return []  # a validação explica
+        quem = _campos_da(con, processo["caso_id"]).get("responsavel")
+        if quem:
+            campos["responsavel"] = quem
+            nome = pessoas.nomes(con).get(quem, quem)
+            return [f"Ficou com {nome}, que responde pelo caso, porque não foi dito com quem."]
+    return []
+
+
+def _campos_da(con: sqlite3.Connection, nota_id: str | None) -> dict[str, Any]:
+    x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (nota_id,)).fetchone()
+    return json.loads(x["campos_json"]) if x else {}
 
 
 def _texto_busca(titulo: str, corpo: str, campos: dict[str, Any]) -> str:
@@ -721,6 +749,20 @@ def _recusar_ja_trazida(
         )
 
 
+def _numero_do_processo(campos: dict[str, Any]) -> list[str]:
+    """Um dígito trocado deixa o processo sem publicação, e ninguém percebe (R-283)."""
+    try:
+        campos["numero"], confere = colunas.numero_do_processo(str(campos.get("numero") or ""))
+    except colunas.Fora as erro:
+        raise Invalido(f"{erro.motivo}.", "Peça o número inteiro à pessoa.") from None
+    if confere:
+        return []
+    return [
+        f"O número {campos['numero']} tem algum dígito trocado: a conta do CNJ não fecha. Gravei; "
+        "confira com a pessoa e corrija, senão as publicações dele não chegam aqui."
+    ]
+
+
 REPETIU = timedelta(minutes=10)
 
 
@@ -811,6 +853,10 @@ def registrar_em(
             )
         campos[campo] = inicial
 
+    if t.nome == "processo" and not servico:
+        da_conta = _numero_do_processo(campos)
+    if not servico:
+        da_conta = [*da_conta, *_de_quem_e(con, ator, t.nome, campos)]
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
@@ -1052,6 +1098,8 @@ def atualizar_em(
     campos, da_casa = catalogo.acomodar(
         catalogo.tipo(linha["tipo"]), campos or {}, json.loads(linha["campos_json"])
     )
+    if linha["tipo"] == "processo" and campos.get("numero"):
+        da_casa = [*da_casa, *_numero_do_processo(campos)]
     reabrir = _data_mudou_depois_de_conferida(linha, campos)
     r = aplicar_mudanca(
         con,
