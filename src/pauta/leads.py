@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any
 
 from pauta.acesso import Ator, clausula_visivel
+from pauta.pessoas import normalizar
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
@@ -25,7 +26,7 @@ def remetente(texto: str | None) -> str:
 
 def telefone(texto: str | None) -> str | None:
     """O telefone que está num contato escrito à mão ("84 99999-0000, ana@x.com")."""
-    m = re.search(r"\+?\d[\d\s().-]{7,}\d", EMAIL.sub(" ", texto or ""))
+    m = re.search(r"\+?\(?\d[\d\s().-]{7,}\d", EMAIL.sub(" ", texto or ""))
     return " ".join(m[0].split()) if m else None
 
 
@@ -54,6 +55,9 @@ def herdar(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any
         # o primeiro caso nasce da mesma conversa; os seguintes, só se alguém disser
         if not outro and do_cliente and do_cliente["l"] and origem(con, ator, do_cliente["l"]):
             campos["lead_origem"] = do_cliente["l"]
+    ditos = []
+    if tipo == "cliente" and not campos.get("lead_origem"):
+        ditos = _pelo_nome(con, ator, campos)
     lead = origem(con, ator, campos.get("lead_origem"))
     if not lead:
         return []
@@ -67,7 +71,7 @@ def herdar(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any
         for campo, valor in achado.items():
             if valor and not campos.get(campo):
                 campos[campo] = valor
-        return []
+        return ditos
     # quem acompanhava a conversa segue no caso; no sigiloso, só entra quem for escolhido
     quem = [lead.get("responsavel"), *lead.get("participantes", [])]
     ja = {campos.get("responsavel"), None}
@@ -81,6 +85,31 @@ def herdar(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any
         ]
     campos["participantes"] = gente
     return []
+
+
+def _pelo_nome(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> list[str]:
+    """ "Ele fechou": o nome inteiro é o de uma conversa aberta, e só de uma (R-283)."""
+    nome = normalizar(campos.get("nome") or "")
+    if len(nome.split()) < 2:
+        return []
+    clausula, p = clausula_visivel(ator)
+    iguais = [
+        x
+        for x in con.execute(
+            f"SELECT n.id, n.titulo FROM nota n WHERE n.tipo = 'lead' AND {clausula} "
+            "AND json_extract(n.campos_json, '$.etapa') NOT IN ('virou_cliente', 'perdido')",
+            p,
+        )
+        if normalizar(x["titulo"]) == nome
+    ]
+    if len(iguais) != 1:
+        return []
+    campos["lead_origem"] = iguais[0]["id"]
+    return [
+        f"Já havia uma conversa com {iguais[0]['titulo']} ({iguais[0]['id']}): trouxe o contato de "
+        "lá e a dei por fechada. É outra pessoa com o mesmo nome? Tire com `atualizar`, "
+        "lead_origem vazio."
+    ]
 
 
 def documentos_soltos(con: sqlite3.Connection, lead_id: str) -> list[str]:

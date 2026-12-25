@@ -102,9 +102,11 @@ def salvar(
     if _acha(expressao, ""):
         raise Invalido("Isto pega qualquer publicação.", "Diga o que o texto deve conter.")
     with db.transacao(banco) as con:
-        faz = avisos.como_ator(con, pessoas.resolver(con, quem)) if quem else None
+        faz = avisos.como_ator(con, pessoas.resolver(con, quem, ator.pessoa_id)) if quem else None
         confere = (
-            avisos.como_ator(con, pessoas.resolver(con, quem_confere)) if quem_confere else None
+            avisos.como_ator(con, pessoas.resolver(con, quem_confere, ator.pessoa_id))
+            if quem_confere
+            else None
         )
         if faz and faz.papel == "agente" and not ias.ficha(con, faz.pessoa_id):
             raise Invalido(f"Ninguém responde pela IA {faz.nome}.", regra="R-134")

@@ -169,6 +169,8 @@ def renderizar_caixa(
     buscar: str | None = None,
     base_trabalho: str | None = None,
     arrumar: str | None = None,
+    entrada: dict[str, Any] | None = None,
+    endereco: str = "",
 ) -> str:
     d = conexao.onde_estamos(banco, ator)
     p = meu_painel.ver(banco, ator)
@@ -203,6 +205,8 @@ def renderizar_caixa(
         alertas=[*d["alertas"], *do_escritorio],
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
         arrumar=arrumar,
+        entrada=entrada,
+        endereco=endereco,
         email=email,
         horas_do_resumo=sorted(
             {"07:00", "07:30", "08:00", "08:30", "09:00", email["resumo"] or "08:30"}
@@ -869,6 +873,8 @@ class Reorganizar(BaseModel):
 
 
 # o link que é só da pessoa: caixa, o que chegou, a agenda dela e, para sócio, a importação
+# só diz por qual endereço este aparelho entra; quem dá o acesso é o link que ele guarda (R-282)
+ENTRADA = "pauta_entrada"
 PESSOAL = ("caixa", "chegou", "importacao", "painel")
 DA_AGENDA = ("agenda", *PESSOAL)
 DO_DIARIO = ("diario", *PESSOAL)
@@ -912,7 +918,15 @@ def rotas_web(cfg: Config) -> APIRouter:
         return request.app.state.banco
 
     @r.get("/", response_class=HTMLResponse)
-    def inicio() -> HTMLResponse:
+    def inicio(request: Request) -> Response:
+        if token := request.cookies.get(ENTRADA):
+            try:
+                views.abrir(banco(request), token, "caixa")
+                return RedirectResponse(f"/v/{token}/caixa", 303, headers=SEM_CACHE)
+            except ErroPauta:  # venceu ou foi cancelado: a página comum diz como entrar
+                r = HTMLResponse(renderizar_inicio(cfg.escritorio, []), headers=SEM_CACHE)
+                r.delete_cookie(ENTRADA)
+                return r
         gente = vitrine.equipe() if cfg.demo else []
         return HTMLResponse(renderizar_inicio(cfg.escritorio, gente), headers=SEM_CACHE)
 
@@ -948,6 +962,8 @@ def rotas_web(cfg: Config) -> APIRouter:
                 _abas(token, ator),
                 buscar=f"/diario/{token}",
                 arrumar=f"/arrumar/{token}",
+                entrada=views.entrada(banco(request), token, ator),
+                endereco=cfg.url_publica.rstrip("/").split("://")[-1],
             )
             views.anotar_abertura(banco(request), token)
         except ErroPauta as erro:
@@ -979,6 +995,29 @@ def rotas_web(cfg: Config) -> APIRouter:
     def cancelar_link(request: Request, token: str) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return views.cancelar(banco(request), ator)
+
+    @r.post("/v/{token}/manter")
+    def manter_aberto(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        novo = views.manter(banco(request), token, ator)
+        r = JSONResponse({"ir": novo["caminho"], "mensagem": "Pronto: este aparelho entra direto."})
+        r.set_cookie(
+            ENTRADA,
+            novo["caminho"].split("/")[2],
+            max_age=int(views.FIXA_AO_TODO.total_seconds()),
+            httponly=True,
+            secure=cfg.url_publica.startswith("https://"),
+            samesite="lax",
+        )
+        return r
+
+    @r.post("/v/{token}/sair")
+    def sair_do_aparelho(request: Request, token: str) -> JSONResponse:
+        views.abrir(banco(request), token, *PESSOAL)
+        views.sair(banco(request), token)
+        r = JSONResponse({"mensagem": "Este aparelho não entra mais direto."})
+        r.delete_cookie(ENTRADA)
+        return r
 
     # ---- a agenda no calendário do celular (R-145)
 

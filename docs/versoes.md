@@ -10,11 +10,13 @@ O número está em `/saude` e no fim de cada chamado. Um escritório instala e a
 **O que faz**
 
 - **Um lugar só para a equipe:** clientes, casos, processos, prazos, agenda, pedidos entre colegas e conhecimento. Cada um vê o que é seu.
-- **Pela IA que cada um já usa**, por MCP, ou pelas telas. As ferramentas mudam com o papel da pessoa.
-- **Primeira conversa:** a pessoa diz a OAB e vê os próprios processos. Planilha, equipe e rotinas vêm depois, uma pergunta por vez.
+- **Pela IA que cada um já usa**, por MCP, ou pelas telas. As ferramentas mudam com o papel da pessoa. No
+  aparelho que é só dela, a pessoa entra sem pedir link.
+- **Primeira conversa:** a pessoa diz a OAB e vê os próprios processos. Planilha, página salva do tribunal, equipe e rotinas vêm depois,
+  uma pergunta por vez.
 - **Rotinas em português:** "todo dia 5", "cliente sem notícia há 30 dias", "caso novo de família".
 - **Publicações:** lidas do DJEN por um computador do escritório, separadas por assunto, com opções de prazo que o advogado escolhe e outra pessoa
-  confere. Só o comprovante encerra.
+  confere. Publicação igual em outro dia é outra, com o seu prazo. Só o comprovante encerra.
 - **Trabalho:** minuta no Drive do escritório, conferência por outra pessoa, protocolo pela porta de um sistema de fora.
 - **Cliente:** notícias aprovadas pelo advogado, página do cliente, documentos por e-mail.
 - **Wiki e receitas** que o escritório aumenta, e agentes de IA de fora que trabalham por um endereço.
@@ -22,7 +24,7 @@ O número está em `/saude` e no fim de cada chamado. Um escritório instala e a
 - **Cuidado com os dados:** cópia diária conferida, ensaio de volta, desfazer, limites de uso e tudo num .zip para levar embora.
 
 **O que ninguém viu funcionar fora daqui.** Leia antes de confiar: [roadmap](roadmap.md#o-que-nunca-foi-verificado-de-verdade). O principal: nenhuma IA
-comercial fez ainda o dia a dia de um escritório.
+comercial fez ainda o dia a dia de um escritório. Antes de adotar uma, dê a ela o [roteiro de testes](roteiro-de-testes.md).
 
 **O que não faz:** guardar arquivos, protocolar sozinho, vários escritórios num processo só, cobrança.
 

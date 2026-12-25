@@ -82,7 +82,7 @@ def cadastrar(
     if papel_novo:
         responsavel = Ator("", str(quem), papel_novo)
     else:
-        responsavel = avisos.como_ator(con, pessoas.resolver(con, quem))
+        responsavel = avisos.como_ator(con, pessoas.resolver(con, quem, ator.pessoa_id))
     if responsavel.papel in ("agente", "estagiario"):
         raise Invalido(
             f"{responsavel.nome} não pode responder por uma IA.",

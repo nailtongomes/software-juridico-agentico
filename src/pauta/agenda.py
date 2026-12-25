@@ -73,6 +73,9 @@ def _dono_filtro(con: sqlite3.Connection, ator: Ator, pessoa: str | None) -> str
     return pessoas.resolver(con, pessoa, ator.pessoa_id)
 
 
+MAX_DIAS = 92  # um trimestre
+
+
 def listar(
     banco: Path,
     ator: Ator,
@@ -80,7 +83,7 @@ def listar(
     inicio: str | None = None,
     dias: int = 7,
 ) -> dict[str, Any]:
-    dias = max(1, min(int(dias), 31))
+    dias = max(1, min(int(dias), MAX_DIAS))
     primeiro = date.fromisoformat(inicio) if inicio else hoje()
     ultimo = primeiro + timedelta(days=dias - 1)
     clausula, params = clausula_visivel(ator)

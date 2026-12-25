@@ -1,4 +1,4 @@
-/* Meu painel: voltar ao padrão, deixar uma lista nele e cancelar os links. */
+/* Meu painel: voltar ao padrão, manter aberto no aparelho, deixar uma lista nele e cancelar os links. */
 (function () {
   const { avisar, enviar, recarregar } = window.Tela;
   const P = window.PAUTA;
@@ -12,6 +12,15 @@
     try {
       if (oque === "cancelar") {
         const r = await enviar("/cancelar", {});
+        document.querySelector("main").textContent = r.mensagem + " Para abrir de novo, peça um link à sua IA.";
+        return window.scrollTo(0, 0);
+      }
+      if (oque === "manter" || oque === "sair") {
+        const r = await enviar("/" + oque, {});
+        if (oque === "manter") {
+          sessionStorage.setItem("pauta-aviso", JSON.stringify({ texto: r.mensagem }));
+          return location.replace(r.ir);
+        }
         document.querySelector("main").textContent = r.mensagem + " Para abrir de novo, peça um link à sua IA.";
         return window.scrollTo(0, 0);
       }

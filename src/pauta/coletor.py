@@ -112,6 +112,8 @@ def pelas_oabs():
 
 def contar(o_que, r):
     print(f"{o_que}: {r['novas']} novas", flush=True)
+    if r.get("conferir"):
+        print(f"{r['conferir']} para alguém conferir em “Chegou”", flush=True)
     for falha in r["falhas"]:
         print("ATENÇÃO: " + falha, flush=True)
     return r["novas"]

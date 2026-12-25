@@ -301,7 +301,8 @@ def test_caderno_recusa_o_que_nao_e_da_casa_e_nao_pula_dia(esc: Escritorio):
     with db.leitura(esc.banco) as con:
         assert [x["dia"] for x in captura.cadernos(con)][0] == "2026-03-10"
     r = captura.receber_caderno(esc.banco, esc.dora, "TJRN", "2026-03-10", [{"texto": 1}, 7])
-    assert "formato" in r["falhas"][0]
+    assert r["conferir"] == 1 and not r["falhas"]  # vai para “Chegou” e o dia conta como lido
+    assert diario.situacao(esc.banco, esc.ana)["fontes"][-1]["coberta_ate"] == "2026-03-10"
     captura.receber_caderno(esc.banco, esc.dora, "TJRN", "2026-03-10", [], publicado=False)
     fonte = next(f for f in diario.situacao(esc.banco, esc.ana)["fontes"] if "TJRN" in f["chave"])
     assert fonte["coberta_ate"] == "2026-03-10" and "sem caderno em 10/03" in fonte["aviso"]

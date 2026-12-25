@@ -12,7 +12,7 @@ import httpx
 import pytest
 from conftest import Escritorio
 
-from pauta import chegou, conexao, db, diario, diario_leitor
+from pauta import caderno, chegou, conexao, db, diario, diario_leitor
 from pauta.erros import Invalido, SemPermissao
 
 HOJE = date(2026, 3, 12)  # quinta
@@ -273,9 +273,78 @@ def test_formato_novo_do_cnj_nao_passa_em_silencio(esc: Escritorio):
     oab(esc, esc.bruno, "RN 2002")
     estranho = {k: v for k, v in item(1).items() if k != "data_disponibilizacao"}
     r = diario.coletar(esc.banco, Falso({"2002": [estranho, item(2)]}).cnj(), com_cadernos=False)
-    assert r["novas"] == 1 and "formato" in r["falhas"][0]
+    assert r["novas"] == 1 and r["conferir"] == 1 and not r["falhas"]
     with db.leitura(esc.banco) as con:
-        assert diario.alertas(con)
+        assert not diario.alertas(con)  # o resto foi lido: não fica alertando para sempre
+        (x,) = [x for x in chegou.pendentes(con, esc.dora) if x["tipo"] == "chegada"]
+    assert "não conseguiu ler" in x["texto"] and "0809999-11" in x["texto"] and x["meu"]
+    outra = diario.coletar(esc.banco, Falso({"2002": [estranho]}).cnj(), com_cadernos=False)
+    assert "conferir" not in outra and outra["repetidas"] == 1  # a mesma não volta todo dia
+
+
+def test_quase_tudo_ilegivel_e_o_formato_que_mudou(esc: Escritorio):
+    oab(esc, esc.bruno, "RN 2002")
+    ruins = [{**item(i), "data_disponibilizacao": "ontem"} for i in range(1, 6)]
+    r = diario.coletar(esc.banco, Falso({"2002": ruins}).cnj(), com_cadernos=False)
+    assert "formato" in r["falhas"][0] and "conferir" not in r
+    with db.leitura(esc.banco) as con:
+        assert diario.alertas(con) and not chegou.pendentes(con, esc.dora)
+
+
+def test_data_brasileira_vale_e_data_futura_nao(esc: Escritorio):
+    oab(esc, esc.bruno, "RN 2002")
+    itens = [
+        {**item(1), "data_disponibilizacao": "11/03/2026"},
+        {**item(2, "Cite-se o réu."), "data_disponibilizacao": "2027-03-11"},
+    ]
+    r = diario.coletar(esc.banco, Falso({"2002": itens}).cnj(), com_cadernos=False)
+    assert (r["novas"], r["conferir"]) == (1, 1)
+    (p,) = caderno.buscar(esc.banco, esc.ana, tipo="publicacao")["itens"]
+    assert p["campos"]["disponibilizada_em"] == "2026-03-11"
+
+
+def test_ilegivel_de_caso_restrito_so_a_equipe_ve(esc: Escritorio):
+    _, caso, _ = esc.caso_completo(sigiloso=True)
+    oab(esc, esc.bruno, "RN 2002")
+    ruim = {**item(1, numero=NOSSO), "data_disponibilizacao": None}
+    diario.coletar(esc.banco, Falso({"2002": [ruim]}).cnj(), com_cadernos=False)
+    with db.leitura(esc.banco) as con:
+        assert not chegou.pendentes(con, esc.dora)
+        (x,) = chegou.pendentes(con, esc.bruno)
+    assert x["caso_id"] == caso["id"]
+
+
+def test_igual_que_o_fim_de_semana_poe_na_mesma_data_tambem_sao_duas(esc: Escritorio, monkeypatch):
+    monkeypatch.setenv("PAUTA_HOJE", "2026-03-14")
+    esc.caso_completo()
+    oab(esc, esc.bruno, "RN 2002")
+    itens = [
+        item(1, numero=NOSSO, data_disponibilizacao="2026-03-13"),
+        item(2, numero=NOSSO, data_disponibilizacao="2026-03-14"),
+        item(3, numero=NOSSO, data_disponibilizacao="2026-03-14"),
+    ]
+    r = diario.coletar(esc.banco, Falso({"2002": itens}).cnj(), com_cadernos=False)
+    assert (r["novas"], r["repetidas"]) == (2, 1)  # a do mesmo dia, sim, é a mesma
+    with db.leitura(esc.banco) as con:
+        a, b = chegou.pendentes(con, esc.dora)
+    assert a["data"] == b["data"] == "2026-03-16"
+    assert sorted([a["igual_a_de"] or "", b["igual_a_de"] or ""]) == ["", "2026-03-13"]
+
+
+def test_igual_em_outro_dia_sao_duas_com_o_recado(esc: Escritorio):
+    """Cada publicação tem o seu prazo: a segunda não junta, não substitui, só avisa (R-280)."""
+    esc.caso_completo()
+    oab(esc, esc.bruno, "RN 2002")
+    itens = [
+        item(1, numero=NOSSO),
+        item(2, numero=NOSSO, data_disponibilizacao="2026-03-12"),
+    ]
+    r = diario.coletar(esc.banco, Falso({"2002": itens}).cnj(), com_cadernos=False)
+    assert r["novas"] == 2
+    with db.leitura(esc.banco) as con:
+        a, b = sorted(chegou.pendentes(con, esc.dora), key=lambda x: x["data"])
+    assert (a["igual_a_de"], b["igual_a_de"]) == (None, "2026-03-11")
+    assert not b["possivel_igual"]
 
 
 def test_oab_corrigida_deixa_de_alertar(esc: Escritorio):

@@ -78,7 +78,8 @@ def _diario(banco: Path, args: argparse.Namespace) -> int:
         r = diario.coletar(banco, diario.Cnj(cfg.djen_url), args.desde, cfg.diario_tribunais)
         print(
             f"{datetime.now():%d/%m %H:%M} {r['novas']} novas, {r['repetidas']} repetidas, "
-            f"{r['lidos']} lidas em cadernos. Fontes: {', '.join(r['fontes'])}",
+            f"{r.get('conferir', 0)} para conferir, {r['lidos']} lidas em cadernos. "
+            f"Fontes: {', '.join(r['fontes'])}",
             *r["falhas"],
             sep="\n",
             flush=True,
@@ -307,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
 
     token = sub.add_parser("token").add_subparsers(dest="acao", required=True)
     tcriar = token.add_parser("criar")
-    tcriar.add_argument("--pessoa", required=True, help="id da pessoa")
+    tcriar.add_argument("--pessoa", required=True, help="nome, e-mail ou id")
     tcriar.add_argument("--escopo", default="total", choices=NIVEIS)
     tcriar.add_argument("--nome", default="", help="ex.: Claude da Ana")
     trevogar = token.add_parser("revogar")
@@ -378,7 +379,9 @@ def main(argv: list[str] | None = None) -> int:
         x = pessoas.criar_pessoa(banco, args.nome, args.papel, args.email, args.oab)
         print(f"Pessoa criada: {x['id']} ({x['papel']}). Gere o token com 'pauta token criar'.")
     elif args.comando == "token" and args.acao == "criar":
-        print(pessoas.criar_token(banco, args.pessoa, args.escopo, args.nome))
+        with db.leitura(banco) as con:
+            quem = pessoas.resolver(con, args.pessoa)
+        print(pessoas.criar_token(banco, quem, args.escopo, args.nome))
     elif args.comando == "token" and args.acao == "revogar":
         n = pessoas.revogar_token(banco, args.prefixo)
         print("Token revogado." if n else "Nenhum token ativo com esse prefixo.")

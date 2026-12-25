@@ -311,6 +311,21 @@
     </form>
   </details>
   {% endif %}
+  {% if entrada %}
+  <details class="depois" id="entrar-direto"><summary>{{ 'Este aparelho entra direto' if entrada.fixa else 'Entrar sem pedir link todo dia' }}</summary>
+    <div class="item">
+      {% if entrada.fixa %}
+      <p>Para voltar, abra <b>{{ endereco }}</b> neste navegador, ou salve esta página nos favoritos. Vale até {{ dia_curto(entrada.ate[:10]) }} e se renova quando você abre, por até 90 dias.</p>
+      {% if entrada.aparelhos > 1 %}<p class="meta">Ao todo, {{ entrada.aparelhos }} aparelhos entram direto no seu nome. Não reconhece algum? Cancele os seus links, logo abaixo.</p>{% endif %}
+      <button class="botao" data-painel="sair">Sair deste aparelho</button>
+      {% else %}
+      <p>Se este celular ou computador é só seu, o Pauta pode ficar aberto nele: depois é só entrar em <b>{{ endereco }}</b>.</p>
+      <p class="meta">Outras pessoas usam este aparelho? Então não ligue: quem abrir entra no seu nome.{% if entrada.aparelhos %} Já {{ 'entra direto 1 aparelho seu' if entrada.aparelhos == 1 else 'entram direto ' ~ entrada.aparelhos ~ ' aparelhos seus' }}.{% endif %}</p>
+      <button class="botao forte" data-painel="manter">Manter aberto neste aparelho</button>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
   <details class="depois" id="meu-painel"><summary>Mudar este painel ou cancelar o link</summary>
     <div class="item">
       <p>Para mudar, diga à sua IA, por exemplo: “tira a agenda do meu painel”, “põe os prazos primeiro” ou “deixa no painel as propostas sem retorno há 7 dias”.</p>

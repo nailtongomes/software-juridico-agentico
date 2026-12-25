@@ -314,7 +314,7 @@ def _linhas(texto: str) -> list[str]:
 
 
 def _quem(con: sqlite3.Connection, ator: Ator, quem: str | None, r: dict) -> Ator | None:
-    faz = avisos.como_ator(con, pessoas.resolver(con, quem)) if quem else None
+    faz = avisos.como_ator(con, pessoas.resolver(con, quem, ator.pessoa_id)) if quem else None
     if r["tipo"] == "data" and not faz:
         faz = ator
     if faz and faz.papel == "agente":

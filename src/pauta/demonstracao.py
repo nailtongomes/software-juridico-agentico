@@ -104,7 +104,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         bruno,
         "processo",
         {
-            "numero": "0801234-56.2026.8.20.5001",
+            "numero": "0801234-76.2026.8.20.5001",
             "caso": fies["id"],
             "orgao": "3ª Vara Federal de Natal",
             "com_quem": "terceiro",
@@ -115,7 +115,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         bruno,
         "processo",
         {
-            "numero": "0812345-11.2026.4.05.0000",
+            "numero": "0812345-75.2026.4.05.0000",
             "caso": fies["id"],
             "orgao": "TRF5 — 2ª Turma",
             "processo_pai": p_fies["id"],
@@ -141,7 +141,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         carla,
         "processo",
         {
-            "numero": "0000456-78.2026.5.21.0003",
+            "numero": "0000456-23.2026.5.21.0003",
             "caso": trab["id"],
             "orgao": "3ª Vara do Trabalho de Natal",
             "com_quem": "parte_contraria",
@@ -162,7 +162,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     reg(
         ana,
         "processo",
-        {"numero": "0855555-22.2026.8.20.5001", "caso": obra["id"], "orgao": "8ª Vara Cível"},
+        {"numero": "0855555-61.2026.8.20.5001", "caso": obra["id"], "orgao": "8ª Vara Cível"},
     )
     sigilo = reg(
         ana,
@@ -237,7 +237,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "data": h.isoformat(),
             "teor": (
-                "Processo 0000456-78.2026.5.21.0003. Julgo parcialmente procedentes os pedidos "
+                "Processo 0000456-23.2026.5.21.0003. Julgo parcialmente procedentes os pedidos "
                 "para condenar a reclamada ao pagamento de horas extras de 2021 a 2024, com "
                 "reflexos. Improcedente o pedido relativo ao intervalo intrajornada. Custas pela "
                 "reclamada. Intimem-se as partes. Prazo de 8 dias para recurso."

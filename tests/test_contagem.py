@@ -69,11 +69,11 @@ def test_recusa_conta_sem_sentido():
 
 
 def test_tribunal_pelo_numero():
-    assert contagem.tribunal_do("0801234-56.2026.8.20.5001") == "TJRN"
+    assert contagem.tribunal_do("0801234-76.2026.8.20.5001") == "TJRN"
     assert contagem.tribunal_do("0801234-56.2026.8.26.0100") == "TJSP"
     assert contagem.tribunal_do("0801234-56.2026.8.07.0001") == "TJDFT"
-    assert contagem.tribunal_do("0000456-78.2026.5.21.0003") == "TRT21"
-    assert contagem.tribunal_do("0812345-11.2026.4.05.0000") == "TRF5"
+    assert contagem.tribunal_do("0000456-23.2026.5.21.0003") == "TRT21"
+    assert contagem.tribunal_do("0812345-75.2026.4.05.0000") == "TRF5"
     assert contagem.tribunal_do("123/2026") is None
 
 

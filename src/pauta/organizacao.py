@@ -19,7 +19,7 @@ EXEMPLO = {
     "peca": "Contestação",
     "cliente": "João da Silva",
     "caso": "Revisional FIES",
-    "processo": "0801234-56.2025.8.20.0001",
+    "processo": "0801234-75.2025.8.20.0001",
     "versao": "v1",
 }
 _VARIAVEL = re.compile(r"\{([^{}]*)\}")

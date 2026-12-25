@@ -13,6 +13,7 @@ Para IA que usa o navegador da pessoa. Não tem script: cada tribunal desenha a 
    A lista mostra as partes, mas não diz quem é o cliente: deixe "Cliente" vazio e pergunte de uma vez, agrupando pelos nomes que mais se repetem.
 5. Mostre as 5 primeiras linhas e quantas são ao todo. Compare com o total que o sistema mostra: se não bater, diga.
 6. Com o ok, `importar` com `tabela` e `sistema`, como "PJe TJRN". Até umas 400 linhas por vez. O que o diário já trouxe não duplica.
+   **Sem navegador, ou parou no meio?** A pessoa salva a página da lista ou do processo (Ctrl+S) e envia o .html em "Trazer dados": `importar` vazio dá o link. Salvar a página não abre intimação.
 7. Há mais de um tribunal ou grau? Um por vez.
 
 **Sigiloso:** leve só se ela pedir, com "Sim" na coluna. Aqui, só ela, quem estiver no caso e os sócios veem.

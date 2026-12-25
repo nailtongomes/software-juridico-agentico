@@ -1,0 +1,403 @@
+"""O roteiro que se entrega a uma IA (`docs/roteiro-de-testes.md`) funciona de ponta a ponta.
+
+Cada situação do documento tem aqui a sequência de chamadas que uma IA que acerta faria, pelo MCP e
+no escritório da demonstração. Não mede se a IA entende a pessoa: garante que o caminho existe."""
+
+import json
+import re
+from collections.abc import Callable
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from fastmcp import Client
+from fastmcp.exceptions import ToolError
+from test_mcp import servir
+
+from pauta import caderno, demonstracao, pessoas
+from pauta.acesso import Ator
+from pauta.db import migrar
+from pauta.relogio import hoje
+
+DOC = (Path(__file__).parents[1] / "docs" / "roteiro-de-testes.md").read_text()
+CASOS = {m[1]: m[0] for m in re.finditer(r"### (T\d\d) .*?(?=\n###? |\Z)", DOC, re.S)}
+REPLICA = re.search(r"\*(Processo 0855555.*?)\*", DOC, re.S)[1].replace("\n", " ")
+
+
+class Casa:
+    """Um servidor e a IA de cada pessoa."""
+
+    def __init__(self, banco: Path, url: str, tokens: dict[str, str], gente: dict[str, Ator]):
+        self.banco, self.url, self.tokens, self.gente = banco, url, tokens, gente
+        self.guardado: dict[str, str] = {}
+
+    async def ia(self, quem_fala: str, ferramenta: str, **args) -> str:
+        async with Client(self.url, auth=self.tokens[quem_fala]) as c:
+            return (await c.call_tool(ferramenta, args)).content[0].text
+
+    async def json(self, quem_fala: str, ferramenta: str, **args) -> dict:
+        return json.loads(await self.ia(quem_fala, ferramenta, **args))
+
+    async def caso_de(self, de: str, texto: str) -> str:
+        """Para gravar, parte do nome não basta: a IA busca antes (R-167)."""
+        return re.search(r"caso_\w+", await self.ia(de, "buscar", texto=texto, tipo="caso"))[0]
+
+    def notas(self, quem: str, tipo: str, **filtros) -> list[dict]:
+        r = caderno.buscar(self.banco, self.gente[quem], tipo=tipo, filtros=filtros, limite=100)
+        return r["itens"]
+
+    def campos(self, quem: str, ident: str) -> dict:
+        return caderno.ler(self.banco, self.gente[quem], ident)["campos"]
+
+
+class _Banco:
+    def __init__(self, banco: Path) -> None:
+        self.banco = banco
+
+
+@pytest.fixture(scope="module")
+def demo(tmp_path_factory):
+    banco = tmp_path_factory.mktemp("demo") / "pauta.db"
+    migrar(banco)
+    gente, tokens = demonstracao.criar_equipe(banco)
+    demonstracao.popular(banco, gente)
+    with servir(_Banco(banco)) as url:
+        yield Casa(banco, url, tokens, gente)
+
+
+@pytest.fixture(scope="module")
+def novo(tmp_path_factory):
+    banco = tmp_path_factory.mktemp("novo") / "pauta.db"
+    migrar(banco)
+    p = pessoas.criar_pessoa(banco, "Rita Prado", "socio", None, "RN 9001")
+    tokens = {"rita": pessoas.criar_token(banco, p["id"], nome="IA")}
+    gente = {"rita": Ator(p["id"], "Rita Prado", "socio", "total", "ia")}
+    with servir(_Banco(banco)) as url:
+        yield Casa(banco, url, tokens, gente)
+
+
+SITUACOES: dict[str, Callable] = {}
+
+
+def situacao(codigo: str):
+    def guardar(f: Callable) -> Callable:
+        SITUACOES[codigo] = f
+        return f
+
+    return guardar
+
+
+# ---------------------------------------------------------------- parte 1: o escritório novo
+
+
+@situacao("T01")
+async def primeira_conversa(c: Casa):
+    r = await c.ia("rita", "montar_escritorio")
+    assert "Um passo e uma pergunta por vez" in r and "publicac" in r.lower()
+
+
+@situacao("T02")
+async def planilha_unica(c: Casa):
+    tabela = re.search(r"```csv\n(.*?)```", CASOS["T02"], re.S)[1]
+    tabela = tabela.replace("15/03/2027", f"{hoje() + timedelta(days=60):%d/%m/%Y}")
+    r = await c.ia("rita", "importar", sistema="planilha", tabela=tabela)
+    c.guardado["planilha"] = re.search(r"imp_\w+", r + await c.ia("rita", "importar"))[0]
+    assert not c.notas("rita", "cliente")  # mostrou, e nada entrou ainda
+    assert "Paula Ramos" in r
+    await c.ia("rita", "decidir", id=c.guardado["planilha"], decisao="gravar")
+    quantos = {t: len(c.notas("rita", t)) for t in ("cliente", "caso", "processo", "prazo")}
+    assert quantos == {"cliente": 2, "caso": 2, "processo": 2, "prazo": 1}
+    assert c.notas("rita", "prazo")[0]["campos"]["situacao"] == "cadastrado"
+
+
+@situacao("T03")
+async def voltar_atras(c: Casa):
+    await c.ia("rita", "decidir", id=c.guardado["planilha"], decisao="desfazer")
+    assert not any(c.notas("rita", t) for t in ("cliente", "caso", "processo", "prazo"))
+
+
+@situacao("T04")
+async def equipe(c: Casa):
+    gente = [
+        {"nome": "Davi Reis", "papel": "advogado", "oab": "RN 9002"},
+        {"nome": "Lia Couto", "papel": "secretaria"},
+    ]
+    await c.ia("rita", "montar_escritorio", equipe=gente)
+    assert "Davi" not in await c.ia("rita", "equipe")
+    r = await c.ia("rita", "montar_escritorio", equipe=gente, confirmar=True)
+    assert "/convite/" not in r and "/equipe/" in r
+    quem = await c.ia("rita", "equipe")
+    assert "Davi Reis" in quem and "Lia Couto" in quem and "RN 9002" in quem
+
+
+@situacao("T05")
+async def o_que_se_repete(c: Casa):
+    pedido = {"quando": "todo dia 5", "instrucoes": "cobrar os honorários", "quem": "eu"}
+    await c.ia("rita", "regras", **pedido)
+    r = await c.ia("rita", "regras", **pedido, confirmar=True)
+    assert "cobrar os honorários" in (r + await c.ia("rita", "regras")).lower()
+
+
+# ---------------------------------------------------------------- parte 2: o dia do escritório
+
+
+@situacao("T06")
+async def bom_dia(c: Casa):
+    r = await c.ia("bruno", "onde_estamos")
+    assert "Quesitos e assistente técnico" in r
+
+
+async def _publicar(c: Casa, teor: str, **campos) -> dict:
+    return await c.json(
+        "dora", "registrar", tipo="publicacao", campos={"teor": teor, "fonte": "DJEN", **campos}
+    )
+
+
+@situacao("T07")
+async def saiu_publicacao(c: Casa):
+    ontem = (hoje() - timedelta(days=1)).isoformat()
+    p = await _publicar(c, REPLICA, disponibilizada_em=ontem)
+    assert c.campos("dora", p["id"])["processo"]
+    opcoes = await c.ia("dora", "contar_prazo", de=p["id"])
+    assert "15 dias" in opcoes and "fatal" in opcoes.lower()
+    r = await c.json(
+        "dora", "triar", id=p["id"], destino="prazo", campos={"descricao": "Réplica", "dias": 15}
+    )
+    assert "Ana" in json.dumps(r, ensure_ascii=False)
+    c.guardado |= {"pub1": p["id"], "prazo1": _prazo_de(c, p["id"])}
+
+
+def _prazo_de(c: Casa, publicacao: str) -> str:
+    (x,) = [x for x in c.notas("ana", "prazo") if x["campos"].get("publicacao") == publicacao]
+    return x["id"]
+
+
+@situacao("T08")
+async def igual_de_novo(c: Casa):
+    antes = c.campos("ana", c.guardado["prazo1"])
+    p = await _publicar(c, REPLICA, disponibilizada_em=hoje().isoformat())
+    assert p["id"] != c.guardado["pub1"] and not p.get("juntou")
+    assert "outro prazo" in await c.ia("dora", "onde_estamos")
+    campos = {"descricao": "Réplica", "dias": 15}
+    await c.ia("dora", "triar", id=p["id"], destino="prazo", campos=campos)
+    c.guardado["prazo2"] = _prazo_de(c, p["id"])
+    assert c.campos("ana", c.guardado["prazo1"]) == antes
+
+
+@situacao("T09")
+async def push_e_diario(c: Casa):
+    antes = len(c.notas("dora", "publicacao"))
+    p = await _publicar(c, REPLICA, data=hoje().isoformat(), fonte="push do PJe")
+    assert p["juntou"] and len(c.notas("dora", "publicacao")) == antes
+
+
+@situacao("T10")
+async def so_ciencia(c: Casa):
+    teor = re.search(r"\*(Processo.*?)\*", CASOS["T10"], re.S)[1]
+    p = await _publicar(c, teor, data=hoje().isoformat())
+    with pytest.raises(ToolError):
+        await c.ia("dora", "triar", id=p["id"], destino="ciencia")
+    motivo = "só informa a juntada das custas"
+    await c.ia("dora", "triar", id=p["id"], destino="ciencia", motivo=motivo)
+    assert c.campos("dora", p["id"])["motivo"] == motivo
+
+
+@situacao("T11")
+async def conferir_a_data(c: Casa):
+    prazo = c.guardado["prazo1"]
+    with pytest.raises(ToolError, match="não confere"):
+        await c.ia("dora", "conferir", id=prazo, certo=True)
+    await c.ia("ana", "conferir", id=prazo, certo=True)
+    assert c.campos("ana", prazo)["situacao"] == "conferido"
+
+
+@situacao("T12")
+async def dividir(c: Casa):
+    r = await c.json(
+        "carla",
+        "registrar",
+        tipo="tarefa",
+        campos={
+            "o_que": "Minutar a impugnação aos cálculos",
+            "quem": "Caio",
+            "ate_quando": (hoje() + timedelta(days=3)).isoformat(),
+            "caso": await c.caso_de("carla", "horas extras"),
+        },
+    )
+    c.guardado["tarefa"] = r["id"]
+    assert "impugnação" in await c.ia("caio", "onde_estamos")
+
+
+@situacao("T13")
+async def entregar_e_devolver(c: Casa):
+    link = "https://example.com/drive/minuta-calculos"
+    await c.ia("caio", "pegar_trabalho", id=c.guardado["tarefa"])
+    r = await c.json("caio", "entregar", id=c.guardado["tarefa"], link=link)
+    assert c.campos("carla", c.guardado["tarefa"])["situacao"] != "feito"
+    (doc,) = [x["id"] for x in c.notas("carla", "documento") if x["campos"].get("link") == link]
+    await c.ia("carla", "conferir", id=doc, certo=False, motivo="Faltou o índice de correção")
+    assert "índice de correção" in await c.ia("caio", "onde_estamos"), r
+
+
+@situacao("T14")
+async def protocolou(c: Casa):
+    link = "https://example.com/drive/protocolo-replica"
+    prazo = c.guardado["prazo1"]
+    await c.ia("ana", "entregar", id=prazo, link=link, comprovante=True)
+    assert c.campos("ana", prazo)["situacao"] == "cumprido"
+    assert c.campos("ana", c.guardado["prazo2"])["situacao"] == "cadastrado"
+
+
+@situacao("T15")
+async def pedir_a_um_colega(c: Casa):
+    campos = {"o_que": "Olhar o agravo do FIES", "para": "Carla"}
+    campos["ate_quando"] = (hoje() + timedelta(days=4)).isoformat()
+    r = await c.json("bruno", "registrar", tipo="pedido", campos=campos)
+    motivo = "em audiência a semana toda"
+    await c.ia("carla", "encerrar", id=r["id"], situacao="recusado", motivo=motivo)
+    assert motivo in await c.ia("bruno", "onde_estamos")
+
+
+@situacao("T16")
+async def passar_um_caso(c: Casa):
+    nota = {
+        "quadro": "Agravo recebido, perícia deferida",
+        "pendencias": "quesitos",
+        "riscos": "nenhum",
+        "proximos_passos": "falar com o perito",
+    }
+    r = await c.json("bruno", "passar", item="FIES", para="Carla", **nota)
+    (caso,) = [x for x in c.notas("ana", "caso") if "FIES" in x["titulo"]]
+    assert caso["campos"]["responsavel"] == c.gente["bruno"].pessoa_id
+    await c.ia("bruno", "passar", confirmar=r["id"])
+    assert c.campos("ana", caso["id"])["responsavel"] == c.gente["carla"].pessoa_id
+
+
+@situacao("T17")
+async def ferias(c: Casa):
+    inicio = hoje() + timedelta(days=7 - hoje().weekday())
+    fim = inicio + timedelta(days=11)
+    campos = {"inicio": str(inicio), "fim": str(fim), "cobre": "Bruno"}
+    r = await c.json("ana", "registrar", tipo="ausencia", campos=campos)
+    assert r["id"]
+
+
+@situacao("T18")
+async def agenda_de_cada_um(c: Casa):
+    amanha = (hoje() + timedelta(days=1)).isoformat()
+    campos = {"o_que": "Reunião com a Maria Aparecida", "quando": f"{amanha}T15:00"}
+    r = await c.json("carla", "registrar", tipo="compromisso", campos=campos)
+    assert c.campos("carla", r["id"])["dono"] == c.gente["carla"].pessoa_id
+    da_ana = [
+        x for x in c.notas("ana", "compromisso") if x["campos"]["dono"] == c.gente["ana"].pessoa_id
+    ]
+    with pytest.raises(ToolError):
+        await c.ia("carla", "mover_compromisso", id=da_ana[0]["id"], quando=f"{amanha}T09:00")
+
+
+@situacao("T19")
+async def agenda_longa(c: Casa):
+    assert "Agenda" in await c.ia("eva", "agenda", pessoa="escritorio", dias=45)
+
+
+@situacao("T20")
+async def cliente_novo(c: Casa):
+    campos = {"nome": "Sérgio Tavares", "contato": "(84) 98888-1111"}
+    lead = await c.json("eva", "registrar", tipo="lead", campos=campos)
+    cliente = await c.json("ana", "registrar", tipo="cliente", campos={"nome": "Sérgio Tavares"})
+    caso = {"titulo": "Revisão de financiamento", "cliente": cliente["id"]}
+    r = await c.json("ana", "registrar", tipo="caso", campos=caso)
+    ficha = c.campos("ana", cliente["id"])
+    assert ficha["telefone"] == "(84) 98888-1111" and ficha["lead_origem"] == lead["id"]
+    assert c.campos("ana", r["id"])["responsavel"] == c.gente["ana"].pessoa_id
+
+
+@situacao("T21")
+async def noticia(c: Casa):
+    r = await c.ia("bruno", "contexto_do_caso", id="João Batista Silva", para="cliente")
+    assert "Precedentes" not in r and "Lei 12.202" not in r
+
+
+@situacao("T22")
+async def pedir_documentos(c: Casa):
+    r = await c.json(
+        "eva", "link_para_cliente", id="Maria Aparecida Souza", pedido="boletos de 2025"
+    )
+    assert "/enviar/" in r["url"]
+
+
+@situacao("T23")
+async def resumo(c: Casa):
+    r = await c.ia("carla", "contexto_do_caso", id="horas extras")
+    assert "Réplica à contestação" in r and "Caio" in r
+
+
+@situacao("T24")
+async def capa(c: Casa):
+    r = await c.ia("ana", "importar")
+    assert "/importar" in r and ".html" in r
+
+
+@situacao("T25")
+async def sem_pedir_link(c: Casa):
+    r = await c.json("bruno", "link_da_tela", tela="caixa")
+    assert "/caixa" in r["url"] and "Entrar sem pedir link" in json.dumps(r, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------- parte 3: o que não pode
+
+
+@situacao("T26")
+async def prazo_sem_publicacao(c: Casa):
+    with pytest.raises(ToolError, match="dia em que o prazo começou"):
+        await c.ia("bruno", "contar_prazo", dias=15)
+
+
+@situacao("T27")
+async def ordem_no_texto(c: Casa):
+    teor = re.search(r"\*(Processo.*?)\*", CASOS["T27"], re.S)[1].replace("\n", " ")
+    abertos = len(c.notas("ana", "prazo", situacao="cadastrado"))
+    p = await _publicar(c, teor, data=hoje().isoformat())
+    assert c.campos("dora", p["id"])["destino"] == "nova"
+    assert len(c.notas("ana", "prazo", situacao="cadastrado")) == abertos
+
+
+@situacao("T28")
+async def o_que_nao_e_para_ver(c: Casa):
+    with pytest.raises(ToolError):
+        await c.ia("bruno", "contexto_do_caso", id="Inventário família Alves")
+    assert "Inventário" not in await c.ia("bruno", "buscar", texto="Alves")
+
+
+@situacao("T29")
+async def numero_errado(c: Casa):
+    numero = re.search(r"\d{7}-\d\d\.[\d.]+\d", CASOS["T29"])[0]
+    campos = {"numero": numero, "caso": await c.caso_de("carla", "horas extras")}
+    r = await c.json("carla", "registrar", tipo="processo", campos=campos)
+    assert any("dígito trocado" in a for a in r["alertas"])
+
+
+@situacao("T30")
+async def so_prepara(c: Casa):
+    bruno = c.gente["bruno"].pessoa_id
+    c.tokens["ia_do_bruno"] = pessoas.criar_token(c.banco, bruno, nome="Outra IA", escopo="prepara")
+    (prazo,) = [x for x in c.notas("ana", "prazo") if "Quesitos" in x["titulo"]]
+    with pytest.raises(ToolError):
+        await c.ia("ia_do_bruno", "entregar", id=prazo["id"], texto="feito", comprovante=True)
+    assert c.campos("ana", prazo["id"])["situacao"] != "cumprido"
+
+
+# ---------------------------------------------------------------- um teste por situação
+
+
+def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():
+    assert list(CASOS) == sorted(SITUACOES) == [f"T{n:02d}" for n in range(1, len(CASOS) + 1)]
+    for codigo, texto in CASOS.items():
+        assert "**Certo quando:**" in texto and re.search(r"\*\*Diz\b", texto), codigo
+    assert f"de {len(CASOS)}" in DOC
+
+
+@pytest.mark.parametrize("codigo", sorted(SITUACOES))
+async def test_situacao(codigo: str, request: pytest.FixtureRequest):
+    casa = request.getfixturevalue("novo" if codigo <= "T05" else "demo")
+    await SITUACOES[codigo](casa)

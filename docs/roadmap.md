@@ -28,7 +28,9 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | 49 |
 | Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | 49 |
 | Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
-| Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | este |
+| Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
+| Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | este |
+| Roteiro de testes | 30 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | este |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -43,7 +45,7 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Rodada prática, da primeira conversa ao fim do primeiro dia, com uma IA comercial | nenhuma foi testada até hoje | uma chave ou assinatura, e um servidor no ar |
+| 1 | Rodada prática, da primeira conversa ao fim do primeiro dia, com uma IA comercial | só houve uma sessão livre. O [roteiro](roteiro-de-testes.md) está pronto para isto | uma chave ou assinatura, e um servidor no ar |
 | 2 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 1 |
 | 3 | Vários escritórios num processo só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória | decidir subdomínio ou prefixo |
 | 4 | Criar a própria conta (OAB ou e-mail), já no plano de teste | passos 1 a 3 da [issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37) | item 3 |
@@ -84,11 +86,17 @@ Melhorou pouco: três frases a mais, diferença que pode ser só variação de u
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
 caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 1 da lista acima, e é o número que vale.
 
+**Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
+3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos. As 30 situações do
+[roteiro](roteiro-de-testes.md) contam isso. Até agora só foram percorridas pelo teste automático, que já sabe o caminho; nenhuma IA as fez.
+
 ## O que nunca foi verificado de verdade
 
 Passa nos testes, mas ninguém viu funcionar fora daqui:
 
-- uma IA comercial fazendo o dia a dia de um escritório (só um modelo pequeno e local foi medido);
+- uma IA comercial fazendo o dia a dia de um escritório (houve uma sessão livre, com dados inventados);
+- a página de um processo salva de um tribunal de verdade (só páginas inventadas, nos formatos do PJe, eproc e e-SAJ);
+- a entrada fixa num iPhone ou Android de verdade (aqui, só no Chromium);
 - uma IA de fora seguindo o endereço de agente;
 - uma IA lendo o acervo de um tribunal pelo navegador. A receita foi escrita sem ver as telas: **teste com alguém ao lado**, porque abrir uma
   intimação ali começa o prazo;
@@ -104,7 +112,8 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 
 | Pergunta | O que muda |
 |---|---|
-| Que IA comercial testar primeiro? | o item 1 |
+| Que IA comercial faz o roteiro primeiro? | o item 1 |
+| Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 2, e se hospedam ou são hóspedes |
 | Subdomínio (`silva.pauta…`) ou prefixo (`pauta…/silva`)? | o desenho do item 3 |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |

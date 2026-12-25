@@ -13,6 +13,7 @@ import unicodedata
 import zipfile
 from collections import Counter
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +62,14 @@ def padrao_da_oab(oab: str) -> str:
 def numero_do_item(item: dict[str, Any]) -> str:
     bruto = item.get("numeroprocessocommascara") or item.get("numero_processo") or ""
     return re.sub(r"\D", "", str(bruto))
+
+
+def dia_do_item(item: dict[str, Any]) -> date:
+    """AAAA-MM-DD, com ou sem hora, ou DD/MM/AAAA. Outro formato ninguém adivinha: ValueError."""
+    texto = str(item["data_disponibilizacao"]).strip()[:10]
+    if m := re.fullmatch(r"(\d\d)/(\d\d)/(\d{4})", texto):
+        return date(int(m[3]), int(m[2]), int(m[1]))
+    return date.fromisoformat(texto)
 
 
 def oabs_do_item(item: dict[str, Any]) -> list[str]:
@@ -120,17 +129,24 @@ def _paginas(caminho: Path) -> Iterator[Any]:
 
 def peneirar(caminho: Path, alvos: dict[str, Any]) -> dict[str, Any]:
     peneira = Peneira(alvos)
-    lidos, itens = 0, []
+    lidos, itens, estranhos = 0, [], 0
     for pagina in _paginas(caminho):
         dados = pagina.get("items") if isinstance(pagina, dict) else pagina
         if not isinstance(dados, list):
             return {"erro": "O caderno veio num formato que não conheço."}
         for item in dados:
             lidos += 1
-            if motivo := peneira.motivo(item):
+            try:
+                motivo = peneira.motivo(item)
+            except (AttributeError, TypeError, ValueError):
+                estranhos += 1  # um item torto não esconde os outros milhares (R-279)
+                continue
+            if motivo:
                 itens.append({"item": item, "motivo": motivo})
+    if estranhos * 2 > lidos:
+        return {"erro": "O caderno veio num formato que não conheço."}
     demais = [n for n, q in peneira.achados.items() if q > MAX_POR_PADRAO]
-    return {"lidos": lidos, "itens": itens, "amplos": demais}
+    return {"lidos": lidos, "itens": itens, "amplos": demais, "estranhos": estranhos}
 
 
 if __name__ == "__main__":
