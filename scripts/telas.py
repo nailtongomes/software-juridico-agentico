@@ -28,8 +28,8 @@ DIA_FIXO = "2026-03-10"  # uma terça: as fotos só mudam quando a tela muda
 os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
 
 import uvicorn  # noqa: E402
+from playwright.sync_api import Error, sync_playwright  # noqa: E402
 from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
-from playwright.sync_api import sync_playwright  # noqa: E402
 
 from pauta import (  # noqa: E402
     agentes,
@@ -197,7 +197,15 @@ def main() -> int:
             if inteira:
                 pagina.evaluate("scrollTo(0, 0)")
             pagina.wait_for_timeout(250)
-            pagina.screenshot(path=str(destino / f"{nome}.png"), full_page=inteira)
+            arquivo = str(destino / f"{nome}.png")
+            try:
+                pagina.screenshot(path=arquivo, full_page=inteira)
+            except Error as erro:  # o Chromium às vezes não entrega a imagem; a página está certa
+                if "Unable to capture screenshot" not in str(erro):
+                    raise
+                print(f"  {nome}: o navegador não entregou a foto; tentando mais uma vez")
+                pagina.wait_for_timeout(1000)
+                pagina.screenshot(path=arquivo, full_page=inteira)
             fotos.append((nome, legenda))
             print(f"  {nome}.png — {legenda}")
 
@@ -837,7 +845,8 @@ def main() -> int:
         escritorio.montar_equipe(cfg.banco, gente["ana"], falta, confirmar=True)
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
-        p.locator("[data-por-email='']").click()
+        with p.expect_navigation():  # a recarga fecharia o cartão aberto antes dela
+            p.locator("[data-por-email='']").click()
         p.locator(".pessoa", has_text="Otto").locator("summary").click()
         p.get_by_text("Convite enviado hoje para otto@demo.adv.br").wait_for()
         foto(p, "50-convites-de-uma-vez", "Um convite por e-mail para cada pessoa da equipe")
