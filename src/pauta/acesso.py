@@ -95,6 +95,21 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
     ),
 }
 
+# O que a conexão que só prepara registra (R-271). Fora: prazo, pedido, ausência, caso e regra da
+# casa, que decidem data, falam por alguém ou abrem acesso.
+PREPARA = frozenset(PODE_ESCREVER["agente"]) | {
+    "publicacao",
+    "lead",
+    "cliente",
+    "contato",
+    "processo",
+    "compromisso",
+    "passagem",
+}
+
+# Do mais solto ao mais preso: uma conexão nunca sai mais solta do que o convite.
+NIVEIS = ("total", "prepara", "leitura")
+
 # Notas sem caso que o estagiário pode ver (ele só vê os casos em que foi incluído).
 SEM_CASO_ESTAGIARIO = (
     "conhecimento",
@@ -112,9 +127,14 @@ class Ator:
     pessoa_id: str
     nome: str
     papel: str
-    escopo: str = "total"  # total | leitura
+    escopo: str = "total"  # total | prepara | leitura (R-271)
     via: str = "ia"
     agente: str = ""  # qual IA ou programa: a mesma pessoa pode ter mais de um (R-197)
+
+    @property
+    def sozinha(self) -> bool:
+        """IA que trabalha sem ninguém olhando: deixa pronto, e uma pessoa decide."""
+        return self.papel == "agente" or self.escopo == "prepara"
 
     @property
     def rotulo(self) -> str:
@@ -127,18 +147,32 @@ def por_onde(via: str, agente: str | None) -> str:
 
 
 def pode_escrever(ator: Ator, tipo: str) -> bool:
-    if ator.escopo != "total":
+    if ator.escopo != "total" and not (ator.escopo == "prepara" and tipo in PREPARA):
         return False
     permitidos = PODE_ESCREVER.get(ator.papel, frozenset())
     return permitidos == TODOS or tipo in permitidos
 
 
-def exigir_escrita(ator: Ator, tipo: str) -> None:
+def exigir_decisao(ator: Ator) -> None:
+    """O ato é da pessoa: só a conexão que faz o que ela manda passa (R-271)."""
+    if ator.escopo == "prepara":
+        raise SemPermissao(
+            "Esta conexão só prepara: decidir é com a pessoa.",
+            "Deixe pronto e diga a ela o que falta. Ela decide pela IA com que conversa ou pelo "
+            "link que chega no e-mail da manhã.",
+            regra="R-271",
+        )
     if ator.escopo != "total":
         raise SemPermissao(
             "Esta conexão é só de leitura.",
-            "Peça ao sócio um token com escopo total, se precisar registrar ou alterar.",
+            "Para registrar ou decidir, a pessoa liga a IA de novo com um convite do sócio.",
+            regra="R-271",
         )
+
+
+def exigir_escrita(ator: Ator, tipo: str) -> None:
+    if ator.escopo != "total" and not (ator.escopo == "prepara" and tipo in PREPARA):
+        exigir_decisao(ator)
     if not pode_escrever(ator, tipo):
         permitidos = PODE_ESCREVER.get(ator.papel, frozenset())
         lista = ", ".join(sorted(permitidos)) if permitidos != TODOS else "todos"

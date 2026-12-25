@@ -215,7 +215,7 @@ def test_duvida_e_documento_do_cliente_viram_tarefa(esc, web):
     minhas = conexao.onde_estamos(esc.banco, esc.bruno)["minhas_tarefas"]
     titulos = [t["titulo"] for t in minhas]
     assert "Responder João da Silva: “Preciso ir à perícia?”" in titulos
-    assert "Conferir o que João da Silva mandou: Meu RG" in titulos
+    assert "Conferir o que João da Silva mandou: “Meu RG”" in titulos
     for _ in range(18):  # link vazado não enche a caixa para sempre
         web.post(url, data={"recado": "oi"})
     assert web.get(url).status_code == 404

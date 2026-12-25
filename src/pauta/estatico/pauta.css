@@ -233,3 +233,6 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
 .pessoa > summary b::after { content: " ›"; color: var(--marca); }
 .pessoa[open] > summary b::after { content: " ⌄"; }
 .pessoa > summary .linha { font-weight: 400; }
+.opcao { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; font-weight: 400; } .opcao + .opcao { border-top: 1px solid var(--linha); }
+.opcao input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--marca); }
+.so-mostra { margin: 12px 16px 0; }

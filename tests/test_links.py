@@ -9,7 +9,7 @@ from test_mcp import servir, texto
 from test_trabalho import campos, prazo_de, situacao, web  # noqa: F401
 
 from pauta import caderno, conexao, contexto, markdown, trabalho, views
-from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 
 DRIVE = "https://docs.google.com/document/d/abc/edit"
 PASTA = "https://drive.google.com/drive/folders/xyz"
@@ -61,8 +61,10 @@ def test_entrega_sem_nada_cadastrado(esc: Escritorio):
     assert campos(esc, r["trabalho"])["caso"] == caso["id"]
     assert situacao(esc, prazo) == "conferido"  # o prazo do caso continua correndo
     # a IA repetiu a chamada: não vira outra tarefa
-    with pytest.raises(Conflito, match="já foi entregue"):
-        trabalho.entregar(esc.banco, esc.bruno, caso["id"], link=DRIVE, nome="Petição de juntada")
+    de_novo = trabalho.entregar(
+        esc.banco, esc.bruno, caso["id"], link=DRIVE, nome="Petição de juntada"
+    )
+    assert de_novo["repetida"] and de_novo["id"] == r["id"]
     with pytest.raises(NaoEncontrado):  # IA sem tarefa no caso nem sabe que ele existe
         trabalho.entregar(esc.banco, esc.robo, caso["id"], link=DRIVE, nome="Peça")
     with pytest.raises(Invalido, match="diga qual"):
@@ -129,7 +131,7 @@ def test_nome_no_lugar_do_id_e_na_duvida_pergunta(esc: Escritorio):
     assert campos(esc, r["id"])["cliente"] == cliente["id"]
     with pytest.raises(Invalido, match="pode ser: João da Silva"):  # gravar não adivinha
         caderno.registrar(esc.banco, esc.bruno, "caso", {**novo, "cliente": "João"})
-    caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "João da Silva"})
+    caderno.registrar(esc.banco, esc.ana, "cliente", {"nome": "João da Silva"})
     with pytest.raises(Invalido, match=r"João da Silva \(cliente cli_.*; João da Silva"):
         caderno.registrar(esc.banco, esc.bruno, "caso", {**novo, "cliente": "João da Silva"})
     with pytest.raises(NaoEncontrado, match="não tem acesso"):

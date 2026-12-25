@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode
 import httpx
 
 from pauta import __version__, db, pessoas
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
 from pauta.pessoas import normalizar
@@ -109,8 +109,7 @@ def abrir(
     escritorio: str,
 ) -> dict[str, Any]:
     """Guarda e mostra o que iria. Não envia nada."""
-    if ator.escopo != "total":
-        raise SemPermissao("Esta conexão é só de leitura.")
+    exigir_decisao(ator)
     titulo, texto = " ".join((titulo or "").split()), (texto or "").strip()
     if tipo not in TIPOS:
         raise Invalido(f"`tipo` deve ser um destes: {', '.join(TIPOS)}.")
@@ -149,10 +148,11 @@ def enviar(
     transporte: httpx.BaseTransport | None = None,
 ) -> dict[str, Any]:
     """Com o ok da pessoa. Se o GitHub não aceitar, devolve o link para ela abrir à mão."""
-    if ator.papel == "agente" or ator.escopo != "total":
+    if ator.papel == "agente":
         raise SemPermissao(
             "Quem envia um chamado é uma pessoa.", "Mostre o texto ao responsável.", regra="R-166"
         )
+    exigir_decisao(ator)
     with db.transacao(banco) as con:
         x = con.execute(
             "SELECT * FROM chamado WHERE id = ? AND pessoa_id = ?", (ident, ator.pessoa_id)

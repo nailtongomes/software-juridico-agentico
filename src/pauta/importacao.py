@@ -29,7 +29,7 @@ from pauta import (
     pessoas,
     planilha,
 )
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.colunas import DESTINOS, EXIGE, GUARDAR, IGNORAR, PRINCIPAL, Fora, digitos
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -66,12 +66,13 @@ SEM_DESCRICAO = "Prazo sem descrição no sistema antigo"
 
 
 def exigir_socio(ator: Ator) -> None:
-    if ator.papel != "socio" or ator.escopo != "total":
+    if ator.papel != "socio":
         raise SemPermissao(
             "Só um sócio importa dados de outro sistema.",
             "A importação mexe na carteira inteira, sigilosos inclusive. Peça a um sócio.",
             regra="R-114",
         )
+    exigir_decisao(ator)
 
 
 def _igual(campo: str, a: Any, b: Any) -> bool:

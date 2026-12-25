@@ -36,7 +36,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | Pronto | Ainda não |
 |---|---|
 | Notas tipadas (25 tipos em JSON Schema, mais os campos de cada casa), vínculos, histórico, proveniência por campo | |
-| Equipe com 6 papéis, token por pessoa, escopo total ou leitura |  |
+| Equipe com 6 papéis; cada IA ligada **faz**, só **prepara** ou só **lê**, e quem escolhe é a pessoa (R-271) |  |
+| **Aguenta IA que trabalha sozinha**: pedido repetido não duplica, texto de fora vem citado, aplicativo novo se apresenta pelo próprio endereço (R-270, R-272, D-147) | |
 | **Acesso por caso**: cada um vê os casos em que está; sigilosos, privadas, cobertura de férias (R-40, R-41, R-190 a R-194) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `novidades` com o histórico | |
@@ -205,7 +206,7 @@ uv run pauta token revogar --prefixo pauta_AbCdEf
 ```
 
 Papéis: `socio`, `advogado`, `controladoria`, `secretaria`, `estagiario`, `agente`. Um token
-com `--escopo leitura` só consulta.
+com `--escopo leitura` só consulta; com `--escopo prepara`, deixa pronto e a pessoa decide (R-271).
 
 ## Instalar
 

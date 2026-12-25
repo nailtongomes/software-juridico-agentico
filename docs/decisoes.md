@@ -604,3 +604,22 @@ com o jeito de gravar, e as instruções dizem que o que a pessoa mandou se faz.
 **D-144 · O escritório recebe versão publicada, não o main.** `instalar/atualizar.sh` busca a etiqueta mais nova, e a mesma linha, com o número, volta
 atrás. Assim o main pode mudar sem medo. Nada de canal de testes nem atualização automática: em escritório, quem escolhe a hora de atualizar é
 uma pessoa.
+
+**D-145 · A repetição se reconhece pela nota, não por uma chave nem pela resposta guardada.** O protocolo MCP novo manda o aplicativo repetir o pedido
+quando a conexão cai. Uma chave de repetição dependeria de cada IA mandá-la. Guardar a resposta diria "registrado" sobre algo já desfeito. Comparar
+com a própria nota não pede nada à IA e olha o estado de agora. Dez minutos cobrem a queda sem engolir a rotina que se repete todo dia.
+- O custo: dois clientes de mesmo nome, cadastrados em seguida só com o nome, viram um. O aviso diz como registrar o segundo.
+
+**D-146 · O nível é da conexão, não da pessoa.** A mesma advogada pode ter uma IA que faz e outra que prepara. Reaproveita o `escopo` que já existia no
+token, no link e no login. Três níveis, e não uma lista de permissões: ninguém marca vinte caixas num convite.
+- **A escolha é obrigatória e nada vem marcado.** Começar todos em "prepara" deixaria quem só tem uma IA sem ter por onde decidir; começar em "faz"
+  daria tudo à que trabalha sozinha.
+- **A recusa mora no serviço.** Esconder a ferramenta só evita oferecer. Um teste tenta cada decisão nos três níveis e compara o banco antes e depois.
+- De passagem, fechou-se um furo: a conexão só de leitura de um sócio conseguia conferir e dispensar prazo.
+
+**D-147 · O aplicativo pode se apresentar pelo endereço de uma página dele.** É o Client ID Metadata Document, que o MCP passou a preferir. O Pauta busca a
+página, confere que o endereço de volta está nela e guarda a ficha. O cadastro automático de antes (`/register`) continua.
+- A busca usa a proteção do FastMCP contra endereço interno, com limite de 5 KB e sem seguir desvio.
+- O site do aplicativo caiu: quem já estava ligado continua, pela ficha guardada.
+- A resposta do login diz de qual escritório ela é (`iss`, RFC 9207): protege quem está em dois.
+- O módulo do FastMCP ainda é beta. Ao atualizar a biblioteca, `tests/test_ficha_do_app.py` diz se algo mudou.

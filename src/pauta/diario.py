@@ -25,7 +25,7 @@ import httpx
 import re2
 
 from pauta import achados, caderno, chegou, contagem, db, diario_leitor, pessoas
-from pauta.acesso import Ator
+from pauta.acesso import Ator, exigir_decisao
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.leitura import isolado
 from pauta.relogio import agora, hoje
@@ -587,8 +587,7 @@ def exigir_papel(ator: Ator) -> None:
         raise SemPermissao(
             "Quem cuida do diário é a controladoria ou um sócio.", "Peça a um deles.", regra="R-126"
         )
-    if ator.escopo != "total":
-        raise SemPermissao("Esta conexão é só de leitura.")
+    exigir_decisao(ator)
 
 
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:

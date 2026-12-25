@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import avisos, caderno, conexao, contagem, db, pessoas, trabalho
-from pauta.acesso import Ator
+from pauta.acesso import Ator, exigir_decisao
 from pauta.caderno import nota_visivel
 from pauta.contagem import Feriado
 from pauta.erros import Invalido, SemPermissao
@@ -137,6 +137,7 @@ def responder(
     banco: Path, ator: Ator, nota_id: str, resposta: str, motivo: str = ""
 ) -> dict[str, Any]:
     """`feito`, `amanha` (o próximo dia útil) ou `travou`, com o motivo."""
+    exigir_decisao(ator)
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
         if linha["tipo"] not in FAZ:

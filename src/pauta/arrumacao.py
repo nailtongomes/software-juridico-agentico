@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import caderno, catalogo, db, organizacao, pessoas
-from pauta.acesso import Ator, clausula_visivel, exigir_escrita, pode_escrever
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita, pode_escrever
 from pauta.colunas import digitos
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -335,8 +335,9 @@ def marcar_diferentes(banco: Path, ator: Ator, pares: list[list[str]]) -> dict[s
 
 
 def _so_gente(ator: Ator) -> None:
-    if ator.papel == "agente" or ator.escopo != "total":
+    if ator.papel == "agente":
         raise SemPermissao("Quem arruma o cadastro é uma pessoa da equipe.", regra="R-156")
+    exigir_decisao(ator)
 
 
 def _pares(pares: Any) -> list[tuple[str, str]]:

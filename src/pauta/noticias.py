@@ -13,7 +13,7 @@ from typing import Any
 from urllib.parse import quote
 
 from pauta import caderno, db, documentos, pessoas, views
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.avisos import avisar
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Conflito, Invalido, SemPermissao
@@ -56,12 +56,13 @@ def decidir(
     lido: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """O ok (ou não) de um advogado. `lido`: o texto que estava na tela, já com os ajustes dele."""
-    if ator.papel not in APROVAM or ator.escopo != "total":
+    if ator.papel not in APROVAM:
         raise SemPermissao(
             "Só um advogado ou um sócio aprova o que vai ao cliente.",
             "Deixe o rascunho: ele aparece para quem cuida do cliente.",
             regra="R-171",
         )
+    exigir_decisao(ator)
     situacao = campos["situacao"]
     if certo and situacao == "aprovada":  # pediu de novo: a pessoa quer o link
         return {"id": linha["id"], "situacao": situacao, "mensagem": "Já estava aprovada."}
@@ -149,6 +150,7 @@ def link_do_cliente(banco: Path, ator: Ator, cliente: str, url_publica: str) -> 
 
 
 def mandei(banco: Path, ator: Ator, noticia_id: str) -> dict[str, Any]:
+    exigir_decisao(ator)
     with db.transacao(banco) as con:
         linha, _ = _uma(con, ator, noticia_id)
         caderno.aplicar_mudanca(

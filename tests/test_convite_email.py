@@ -126,7 +126,7 @@ def test_endereco_recusado_nao_para_os_outros_e_servidor_fora_para(esc: Escritor
 def test_pela_conversa_nao_troca_quem_ja_entrou_nem_poe_socio(esc: Escritorio, cfg, caixa):
     """Texto plantado que convença a IA não pode levar o acesso de quem já usa (R-255)."""
     convites.token_direto(
-        esc.banco, convites.convidar(esc.banco, esc.ana, "Bruno")["url"].rsplit("/", 1)[1]
+        esc.banco, convites.convidar(esc.banco, esc.ana, "Bruno")["url"].rsplit("/", 1)[1], "total"
     )
     time = [
         {"id": esc.bruno.pessoa_id, "email": "ladrao@fora.com"},
@@ -161,7 +161,7 @@ def test_nome_nao_leva_endereco_para_o_email(cfg):
 
 def test_quem_entrou_pelo_email_nao_confirma_de_novo(esc: Escritorio, cfg, caixa):
     convite_email.mandar(esc.banco, esc.ana, cfg, confirmar=True)
-    codigo = convites.novo_codigo(esc.banco, token_de(caixa.saiu[0][2]))
+    codigo = convites.novo_codigo(esc.banco, token_de(caixa.saiu[0][2]), "total")
     convites.trocar_codigo(esc.banco, codigo, "Claude")
     assert correio.configurar(esc.banco, esc.bruno, cfg, quando="urgente")["confirmado"]
     # outro endereço, ou quem não entrou pelo e-mail, confirma como antes

@@ -13,7 +13,7 @@ from typing import Any
 from urllib.parse import quote
 
 from pauta import avisos, caderno, codigos, db, ias, leads, organizacao
-from pauta.acesso import Ator, exigir_escrita
+from pauta.acesso import Ator, exigir_decisao, exigir_escrita
 from pauta.erros import Conflito, Invalido, SemPermissao
 from pauta.relogio import agora, hoje
 
@@ -38,8 +38,9 @@ def como_mandar(con: sqlite3.Connection, nota_id: str | None) -> dict[str, str] 
 
 def guardar_email(banco: Path, ator: Ator, email: str) -> dict[str, Any]:
     """O endereço em que o escritório recebe documentos. Vazio: deixa de oferecer."""
-    if ator.papel != "socio" or ator.escopo != "total":
+    if ator.papel != "socio":
         raise SemPermissao("Quem decide este e-mail é um sócio.", regra="R-195")
+    exigir_decisao(ator)
     email = email.strip().lower()
     if email and leads.emails(email) != [email]:
         raise Invalido("Este e-mail não parece certo.", "Ex.: documentos@escritorio.com.br.")

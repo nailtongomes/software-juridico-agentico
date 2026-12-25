@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import db, limites
-from pauta.acesso import PAPEIS, PODEM_VER_TUDO, VIAS, Ator
+from pauta.acesso import NIVEIS, PAPEIS, PODEM_VER_TUDO, VIAS, Ator
 from pauta.erros import Invalido, NaoAutenticado, NaoEncontrado
 from pauta.ids import novo_id
 from pauta.relogio import agora
@@ -58,8 +58,8 @@ def criar_pessoa(
 
 
 def criar_token(banco: Path, pessoa_id: str, escopo: str = "total", nome: str = "") -> str:
-    if escopo not in ("total", "leitura"):
-        raise Invalido("Escopo deve ser 'total' ou 'leitura'.")
+    if escopo not in NIVEIS:
+        raise Invalido(f"Escopo é um destes: {', '.join(NIVEIS)}.")
     with db.transacao(banco) as con:
         if not con.execute("SELECT 1 FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone():
             raise NaoEncontrado(f"Não encontrei a pessoa {pessoa_id}.")

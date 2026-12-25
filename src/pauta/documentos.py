@@ -149,7 +149,7 @@ def receber(
             ator,
             "tarefa",
             {
-                "o_que": f"Conferir o que {remetente} mandou: {curto}",
+                "o_que": f"Conferir o que {remetente} mandou: “{curto}”",
                 "quem": responsavel,
                 "ate_quando": hoje().isoformat(),
                 "caso": caso_id,

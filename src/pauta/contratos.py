@@ -13,7 +13,7 @@ from typing import Any
 from urllib.parse import quote
 
 from pauta import caderno, contagem, db, pessoas
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, Invalido
 from pauta.relogio import dizer_dia, hoje, local
@@ -224,6 +224,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 
 def agir(banco: Path, ator: Ator, contrato_id: str, acao: str, data: str = "") -> dict[str, Any]:
     """`data`: a nova data de fim ou, no reajuste, a que estava na tela."""
+    exigir_decisao(ator)
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, contrato_id)
         if linha["tipo"] != "contrato":
@@ -247,6 +248,7 @@ def agir(banco: Path, ator: Ator, contrato_id: str, acao: str, data: str = "") -
 
 def ligar(banco: Path, ator: Ator, casos: list[str], link: str, motivo: str) -> dict[str, Any]:
     """Casos sem contrato: a pessoa cola o link do que existe ou diz por que não terá (R-176)."""
+    exigir_decisao(ator)
     link, motivo = link.strip(), motivo.strip()
     if not casos or not (link or motivo):
         raise Invalido("Cole o link do contrato ou diga por que não terá contrato.")

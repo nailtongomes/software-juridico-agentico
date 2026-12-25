@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 24/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+Atualizado em 25/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
 **Em uma frase:** o Pauta está completo para um escritório-piloto em servidor próprio. Falta usá-lo com gente e IA de verdade, e
 preparar a hospedagem de vários escritórios no mesmo servidor.
@@ -25,8 +25,9 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | 47 |
 | Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | 47 |
 | A wiki cresce | qualquer colega sugere uma receita, sócio ou controladoria consolida, e a que serve a todos vai ao projeto: [receitas.md](receitas.md) | 48 |
-| A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | este |
-| Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | este |
+| A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | 49 |
+| Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | 49 |
+| Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | este |
 
 ## Para fechar a primeira versão (1.0.0)
 

@@ -16,7 +16,7 @@ from typing import Any
 import re2
 
 from pauta import avisos, caderno, contagem, db, ias, pessoas, triagem
-from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
+from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_decisao
 from pauta.diario_leitor import compilar, sem_acento
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
@@ -34,12 +34,13 @@ _LADO = re2.compile(r"(?i)\b(?:(?:des)?favor[aá]ve(?:l|is))\b")
 
 
 def _exigir_papel(ator: Ator) -> None:
-    if ator.papel not in PAPEIS or ator.escopo != "total":
+    if ator.papel not in PAPEIS:
         raise SemPermissao(
             "Quem cuida das regras é a controladoria ou um sócio.",
             "Peça a um deles.",
             regra="R-137",
         )
+    exigir_decisao(ator)
 
 
 def _serve(quando: str, teor: str, leitura: triagem.Regras) -> bool:

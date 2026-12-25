@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import avisos, caderno, conexao, contagem, convites, db, novidades, pessoas, views
-from pauta.acesso import Ator
+from pauta.acesso import Ator, exigir_decisao
 from pauta.config import Config
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import DIAS, agora, dizer_dia, hoje
@@ -96,8 +96,9 @@ def configurar(
     """Liga, muda ou desliga os avisos da própria pessoa. Sem nada: como está.
 
     `resumo`: a hora do resumo da manhã, ou "nunca"."""
-    if ator.papel == "agente" or ator.escopo != "total":
+    if ator.papel == "agente":
         raise SemPermissao("Aviso por e-mail é de uma pessoa da equipe.", regra="R-199")
+    exigir_decisao(ator)
     email, resumo = email.strip(), resumo.strip().lower()
     if not email and not quando and not resumo:
         return situacao(banco, ator)

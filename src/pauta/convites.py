@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import quote
 
 from pauta import caderno, db, ias, pessoas, views
-from pauta.acesso import Ator
+from pauta.acesso import NIVEIS, Ator, exigir_decisao
 from pauta.erros import Invalido, SemPermissao
 from pauta.relogio import agora
 
@@ -43,8 +43,7 @@ def venceu(quando: str | None) -> bool:
 def exigir_socio(ator: Ator) -> None:
     if ator.papel != "socio":
         raise SemPermissao("Só um sócio monta a equipe.", "Peça a um sócio.", regra="R-120")
-    if ator.escopo != "total":
-        raise SemPermissao("Esta conexão é só de leitura.", "Use a conexão principal do sócio.")
+    exigir_decisao(ator)
 
 
 def convidar(
@@ -58,8 +57,8 @@ def convidar(
     """Convite novo; os anteriores da pessoa deixam de valer. `ator` None é o operador (CLI)."""
     if ator:
         exigir_socio(ator)
-    if escopo not in ("total", "leitura"):
-        raise Invalido("O acesso é 'total' ou 'leitura'.")
+    if escopo not in NIVEIS:
+        raise Invalido(f"O acesso é um destes: {', '.join(NIVEIS)}.")
     token = secrets.token_urlsafe(24)
     with db.transacao(banco) as con:
         quem = pessoas.resolver(con, pessoa)
@@ -159,16 +158,29 @@ def _fechar_convites(con: sqlite3.Connection, pessoa_id: str) -> None:
     con.execute("DELETE FROM codigo_acesso WHERE pessoa_id = ?", (pessoa_id,))
 
 
-def novo_codigo(banco: Path, convite: str) -> str:
+def _nivel(ator: Ator, pedido: str) -> str:
+    """Quem escolhe é a pessoa, na página, antes de a IA receber o código (R-271). O convite é o
+    teto: o de só leitura não vira outra coisa."""
+    if not pedido:
+        if ator.papel == "agente" or ator.escopo != "total":
+            return ator.escopo
+        raise Invalido("Escolha como esta IA vai trabalhar.", "Está no começo da página.")
+    if pedido not in NIVEIS or NIVEIS.index(pedido) < NIVEIS.index(ator.escopo):
+        raise Invalido("Este convite não dá esse acesso.", "Peça outro a um sócio.")
+    return pedido
+
+
+def novo_codigo(banco: Path, convite: str, nivel: str = "") -> str:
     """Código que a pessoa digita ao conectar a IA. Pedir outro invalida o anterior."""
     ator, _ = views.abrir(banco, convite, "convite")
+    nivel = _nivel(ator, nivel)
     codigo = "".join(secrets.choice(LETRAS) for _ in range(10))
     with db.transacao(banco) as con:
         con.execute("DELETE FROM codigo_acesso WHERE pessoa_id = ?", (ator.pessoa_id,))
         con.execute(
             "INSERT INTO codigo_acesso (hash, pessoa_id, escopo, convite, expira_em) "
             "VALUES (?, ?, ?, ?, ?)",
-            (sha(codigo), ator.pessoa_id, ator.escopo, sha(convite), daqui_a(VALIDADE_CODIGO)),
+            (sha(codigo), ator.pessoa_id, nivel, sha(convite), daqui_a(VALIDADE_CODIGO)),
         )
     return f"{codigo[:5]}-{codigo[5:]}"
 
@@ -236,10 +248,10 @@ def recado_para_ia(url_publica: str, codigo: str) -> str:
     )
 
 
-def token_direto(banco: Path, convite: str) -> str:
+def token_direto(banco: Path, convite: str, nivel: str = "") -> str:
     """Para programa que só aceita token em cabeçalho (Claude Code, integrações)."""
     ator, _ = views.abrir(banco, convite, "convite")
-    token = pessoas.criar_token(banco, ator.pessoa_id, ator.escopo, "convite")
+    token = pessoas.criar_token(banco, ator.pessoa_id, _nivel(ator, nivel), "convite")
     with db.transacao(banco) as con:
         _usar(con, ator.pessoa_id, sha(convite))
         caderno.evento(con, ator, "conectou a IA", None, None, {"app": "token"})
@@ -253,14 +265,15 @@ def conectados(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
     """Por pessoa: aplicativos ligados e último uso."""
     r: dict[str, dict[str, Any]] = {}
     for x in con.execute(
-        "SELECT pessoa_id, nome, conexao, max(ultimo_uso) AS uso FROM token t "
+        "SELECT pessoa_id, nome, escopo, conexao, max(ultimo_uso) AS uso FROM token t "
         "WHERE revogado_em IS NULL AND (expira_em IS NULL OR EXISTS (SELECT 1 FROM renovacao r "
         "WHERE r.conexao = t.conexao AND r.trocada_em IS NULL AND r.expira_em > ?)) "
         "GROUP BY pessoa_id, coalesce(conexao, hash)",
         (ja(),),
     ):
         p = r.setdefault(x["pessoa_id"], {"apps": [], "uso": None})
-        p["apps"].append(x["nome"] or "token")
+        nivel = {"prepara": " (só prepara)", "leitura": " (só lê)"}.get(x["escopo"], "")
+        p["apps"].append((x["nome"] or "token") + nivel)
         p["uso"] = max(filter(None, (p["uso"], x["uso"])), default=None)
     for x in con.execute(  # a IA de fora trabalha por um endereço (R-227)
         "SELECT pessoa_id, aberto_em FROM link WHERE modelo = 'agente' AND revogado_em IS NULL "
