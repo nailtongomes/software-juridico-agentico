@@ -62,17 +62,13 @@ O servidor também tenta, uma vez por dia. Se a rede dele for aceita, melhor: vi
 Antes: crie no painel do seu domínio um registro **A**, por exemplo `pauta.silva.adv.br`, com o IP do
 servidor. Se o provedor tiver firewall, abra as portas 80 e 443.
 
-Enquanto o repositório for privado, o servidor precisa de uma chave só de leitura. Crie a chave:
+Entre no servidor e baixe o Pauta:
 
 ```bash
-ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 && cat ~/.ssh/id_ed25519.pub
+git clone https://github.com/nailtongomes/software-juridico-agentico.git /opt/pauta
 ```
 
-Cole a linha em GitHub › repositório › Settings › Deploy keys, sem marcar "Allow write access". Depois:
-
-```bash
-git clone git@github.com:nailtongomes/software-juridico-agentico.git /opt/pauta
-```
+E instale:
 
 ```bash
 sudo bash /opt/pauta/instalar/servidor.sh

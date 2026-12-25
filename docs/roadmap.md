@@ -41,9 +41,9 @@ usá-lo com gente e IA de verdade.
 - [x] Tudo o que ela promete está pronto e escrito em [versoes.md](versoes.md).
 - [x] Atualizar e voltar por número de versão.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
-- [ ] Tornar o repositório público. Enquanto é privado, instalar pede uma chave, e ninguém de fora consegue mandar pedido nem receita.
+- [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a `v1.1.0` (o commit do PR 56), que já traz o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a `v1.2.0`, que traz também a 1.1.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 2 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -148,6 +148,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
 | Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
+| Rodar testes, fotos e instalação a cada envio de código | descartado, PR 57 | repetia tudo duas ou três vezes por PR e esgotou o limite do GitHub. Agora: testes no PR e na main, fotos na main, instalação só no PR que mexe nela | algum defeito escapar por isso |
 | Um aplicativo só, trocando de banco a cada pedido | descartado, PR 57 | pouparia uns 4 MB por escritório, mas um caminho esquecido mostraria o caso de um a outro (D-162) | não previsto |
 | Desligar da memória o escritório que ninguém usa | adiado | 100 em uso cabem em 500 MB; só o que alguém abriu ocupa | passar de uns 150 em uso no mesmo servidor |
 | Suspender um escritório com um botão | adiado | ainda não há conta aberta ao público; hoje dá para apertar o plano | a conta própria entrar no ar (próximo PR) |
