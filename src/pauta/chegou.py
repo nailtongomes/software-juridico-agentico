@@ -26,7 +26,7 @@ from pauta import (
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
 from pauta.caderno import nota_visivel
-from pauta.erros import Conflito, EstadoProtegido, Invalido
+from pauta.erros import Conflito, EstadoProtegido, Invalido, JaExiste
 from pauta.relogio import hoje, local
 
 ESTADO = {"publicacao": "destino", "chegada": "situacao"}
@@ -67,7 +67,8 @@ def registrar_publicacao_em(
     processo = campos.get("processo") or (achado["id"] if achado else None)
     if campos.get("disponibilizada_em") and not campos.get("data"):
         campos["data"] = _publicada_em(con, campos, processo)
-    _recusar_repetida(con, ator, campos, processo)
+    da_equipe = dados.get("visibilidade", "escritorio") == "escritorio"
+    _recusar_repetida(con, ator, campos, processo, da_equipe)
     visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
     for x in (*mesmo_ato.SERVICO, "motivo", "sugestao"):
         if x in campos:
@@ -77,7 +78,7 @@ def registrar_publicacao_em(
                 regra="R-92",
             )
     parecida = None
-    if dados.get("visibilidade", "escritorio") == "escritorio":
+    if da_equipe:
         parecida = mesmo_ato.procurar(con, campos, processo, numero)
     if parecida and parecida[1]:
         return _mesma(con, ator, parecida[0], campos)
@@ -88,8 +89,10 @@ def registrar_publicacao_em(
         campos["possivel_igual"] = parecida[0]["id"]
         if avisos.enxerga(con, ator.pessoa_id, parecida[0]["id"]):
             alertas.append(
-                f"Pode ser o mesmo ato de {parecida[0]['titulo']} ({parecida[0]['id']}). Mostre as "
-                "duas: `triar` com juntar ou separar."
+                _escolha([parecida[0], *parecida[2]])
+                if parecida[2]
+                else f"Pode ser o mesmo ato de {parecida[0]['titulo']} ({parecida[0]['id']}). "
+                "Mostre as duas: `triar` com juntar ou separar."
             )
     if visivel:
         campos["processo"] = achado["id"]
@@ -144,10 +147,25 @@ def _so_letras(texto: str) -> str:
     return re.sub(r"\W+", "", pessoas.normalizar(texto))
 
 
+def _escolha(iguais: list[sqlite3.Row]) -> str:
+    quais = "; ".join(f"{x['titulo']} ({x['id']})" for x in iguais)
+    return (
+        f"Há {len(iguais)} publicações iguais, cada uma com o seu prazo, e esta pode ser de "
+        f"qualquer uma: {quais}. Pergunte de qual é: `triar` com juntar e `campos` {{com: id}}. "
+        "Se é outra, separar."
+    )
+
+
 def _recusar_repetida(
-    con: sqlite3.Connection, ator: Ator, campos: dict[str, Any], processo: str | None
+    con: sqlite3.Connection,
+    ator: Ator,
+    campos: dict[str, Any],
+    processo: str | None,
+    da_equipe: bool,
 ) -> None:
-    """Repetida é mesmo dia, mesmo processo e mesmo texto. Na dúvida, entra: perder é pior."""
+    """Repetida é mesma fonte, mesmo dia, mesmo processo e mesmo texto. Na dúvida, entra: perder é
+    pior. Veio por outra fonte, quem compara é `mesmo_ato`: recusar o diário porque já havia o aviso
+    do tribunal some com uma publicação (R-280)."""
     if not campos.get("teor"):
         return
     novo = _so_letras(campos["teor"])
@@ -155,17 +173,28 @@ def _recusar_repetida(
         return
     for x in con.execute(
         "SELECT id, campos_json FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
-        "AND json_extract(campos_json, '$.data') = ?",
-        (campos.get("data"),),
+        "AND (visibilidade = 'escritorio' OR dono_id = ?) "  # a particular de um colega não conta
+        "AND (json_extract(campos_json, '$.data') = ? "
+        "OR instr(json_extract(campos_json, '$.evidencias'), ?))",
+        (ator.pessoa_id, campos.get("data"), campos.get("data")),
     ):
-        c = json.loads(x["campos_json"])
-        # disponibilizadas em dias diferentes, o feriado põe as duas na mesma data: são duas (R-280)
-        dias = {c.get("disponibilizada_em"), campos.get("disponibilizada_em")}
-        if None not in dias and len(dias) > 1:
+        nota = json.loads(x["campos_json"])
+        if nota.get("processo") != processo:
             continue
-        if c.get("processo") == processo and _so_letras(c["teor"]) == novo:
+        for c in mesmo_ato.registros(nota, (campos.get("fonte") or "") if da_equipe else None):
+            # disponibilizadas em dias diferentes, o feriado põe as duas na mesma data: são duas
+            dias = {c.get("disponibilizada_em"), campos.get("disponibilizada_em")}
+            if c["data"] != campos["data"] or (None not in dias and len(dias) > 1):
+                continue
+            if _so_letras(c["teor"]) != novo:
+                continue
             qual = f" ({x['id']})" if avisos.enxerga(con, ator.pessoa_id, x["id"]) else ""
-            raise Conflito(f"Esta publicação já foi registrada{qual}.", regra="R-110")
+            raise JaExiste(
+                f"Esta publicação já foi registrada{qual}, com a data {contagem.dizer(c['data'])}.",
+                "Saiu igual em outro dia? É outra, com o seu prazo: mande `disponibilizada_em` com "
+                "o dia em que esta saiu no diário, sem `data`.",
+                regra="R-110",
+            )
 
 
 def _processo_citado(
@@ -653,6 +682,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "ordem": regras.ordem.index(leitura.grupo) if leitura else -1,
                 "possivel_igual": igual,
                 "possivel_igual_titulo": _titulo(con, igual),
+                "outras": _outras(con, ator, c) if igual else [],
                 "data_incerta": bool(c.get("data_incerta")),
                 "fontes": [
                     *([c["fonte"]] if c.get("fonte") else []),
@@ -680,9 +710,20 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     return itens
 
 
+def _outras(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[dict[str, str]]:
+    """As publicações iguais entre as quais uma pessoa escolhe de qual é o aviso (R-280)."""
+    r = mesmo_ato.procurar(con, c, c.get("processo"))
+    if not r or not r[2]:
+        return []
+    iguais = [x for x in (r[0], *r[2]) if avisos.enxerga(con, ator.pessoa_id, x["id"])]
+    todas = [{"id": x["id"], **json.loads(x["campos_json"])} for x in iguais]
+    return [{"id": x["id"], "data": x["data"]} for x in sorted(todas, key=lambda x: x["data"])]
+
+
 def _iguais(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]) -> None:
     """Saiu de novo, igual, em outro dia: só um recado. Cada publicação tem o seu prazo (R-280)."""
     pubs = [x for x in itens if x["tipo"] == "publicacao" and x["processo"]]
+    pubs = [x for x in pubs if not x["possivel_igual"]]  # aí a pergunta é outra
     if not pubs:
         return
     marcas = ", ".join("?" * len({x["processo"] for x in pubs}))
@@ -694,6 +735,8 @@ def _iguais(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]) ->
         sorted({x["processo"] for x in pubs}),
     ):
         c = json.loads(x["campos_json"])
+        if c.get("possivel_igual"):
+            continue
         dia_de[x["id"]] = c.get("disponibilizada_em") or c["data"]
         do_processo.setdefault(c["processo"], []).append((dia_de[x["id"]], x["id"], c["teor"]))
     for x in pubs:

@@ -31,6 +31,7 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
 | Roteiro de testes | 30 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
+| O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -38,14 +39,15 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 - [x] Atualizar e voltar por número de versão.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [ ] Tornar o repositório público. Enquanto é privado, instalar pede uma chave, e ninguém de fora consegue mandar chamado nem receita.
-- [ ] Publicar a etiqueta `v1.0.0`. É ela que o escritório instala.
+- [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
+- [ ] Publicar a `v1.0.1`. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 1 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Rodada prática, da primeira conversa ao fim do primeiro dia, com uma IA comercial | só houve uma sessão livre. O [roteiro](roteiro-de-testes.md) está pronto para isto | uma chave ou assinatura, e um servidor no ar |
+| 1 | Repetir o [roteiro](roteiro-de-testes.md) na 1.0.1, com o Grok e com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura, e um servidor no ar |
 | 2 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 1 |
 | 3 | Vários escritórios num processo só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória | decidir subdomínio ou prefixo |
 | 4 | Criar a própria conta (OAB ou e-mail), já no plano de teste | passos 1 a 3 da [issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37) | item 3 |
@@ -87,14 +89,17 @@ chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não re
 caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 1 da lista acima, e é o número que vale.
 
 **Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
-3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos. As 30 situações do
-[roteiro](roteiro-de-testes.md) contam isso. Até agora só foram percorridas pelo teste automático, que já sabe o caminho; nenhuma IA as fez.
+3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
+
+**O roteiro, uma vez.** O Grok Bot fez as 30 situações na 1.0.0 ([issue 54](https://github.com/nailtongomes/software-juridico-agentico/issues/54)): 28 certas sem ajuda, nenhuma falha grave, 1 chamada
+errada em 65 (1,5%) e 5 consultas a `tipos` (7,7%). Todas as metas foram batidas, com duas ressalvas: ele viu parte das respostas antes de começar e deu a
+própria nota. Do caso T09 saiu o defeito mais sério até aqui, corrigido na 1.0.1.
 
 ## O que nunca foi verificado de verdade
 
 Passa nos testes, mas ninguém viu funcionar fora daqui:
 
-- uma IA comercial fazendo o dia a dia de um escritório (houve uma sessão livre, com dados inventados);
+- uma IA comercial fazendo o dia a dia de um escritório (o Grok Bot fez o roteiro, com dados inventados);
 - a página de um processo salva de um tribunal de verdade (só páginas inventadas, nos formatos do PJe, eproc e e-SAJ);
 - a entrada fixa num iPhone ou Android de verdade (aqui, só no Chromium);
 - uma IA de fora seguindo o endereço de agente;
@@ -112,7 +117,7 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 
 | Pergunta | O que muda |
 |---|---|
-| Que IA comercial faz o roteiro primeiro? | o item 1 |
+| Que outra IA comercial faz o roteiro, além do Grok? | o item 1 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 2, e se hospedam ou são hóspedes |
 | Subdomínio (`silva.pauta…`) ou prefixo (`pauta…/silva`)? | o desenho do item 3 |
@@ -132,7 +137,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Robô no servidor entrando no tribunal | descartado, PR 51 | exigiria guardar certificado de advogado e quebraria a cada mudança de tela (D-150) | não previsto |
 | Juntar publicações iguais de dias diferentes | descartado, PR 53 | cada publicação tem o seu prazo; a nova não invalida a anterior (R-280) | não previsto |
 | Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
-| Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | no teste do Grok, os erros foram de limite e campo, não de excesso; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | uma IA fizer o [roteiro](roteiro-de-testes.md), ou o piloto der números |
+| Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
 | Vários escritórios num processo só (issue 28) | adiado | é a maior mudança; só compensa acima de uns 15 escritórios | houver fila de escritórios |
 | Teste grátis com validade | adiado | depende de quanto dura e do que acontece no fim | o piloto terminar |

@@ -335,6 +335,33 @@ def anteriores(con: sqlite3.Connection, ator: Ator, cliente_id: str, limite: int
     ]
 
 
+def em_rascunho(
+    con: sqlite3.Connection, ator: Ator, cliente_id: str, caso_id: str | None = None
+) -> list[dict[str, Any]]:
+    """As que ainda não foram aprovadas. Com o caso: as dele e as que não são de caso nenhum."""
+    achadas = _ler(
+        con,
+        ator,
+        f"n.tipo = 'noticia' AND {_campo('cliente')} = :c "
+        f"AND {_campo('situacao')} IN ('rascunho', 'devolvida') "
+        "AND (:caso IS NULL OR n.caso_id IS NULL OR n.caso_id = :caso)",
+        c=cliente_id,
+        caso=caso_id,
+    )
+    nomes = pessoas.nomes(con)
+    return [
+        {
+            "id": n["id"],
+            "versao": n["versao"],
+            "situacao": n["campos"]["situacao"],
+            "por": nomes.get(n["dono_id"], ""),
+            "caso": n["caso"],
+            "texto": n["campos"]["texto"],
+        }
+        for n in achadas
+    ]
+
+
 def pagina(banco: Path, ator: Ator, cliente_id: str) -> dict[str, Any]:
     with db.leitura(banco) as con:
         cliente = nota_visivel(con, ator, cliente_id)

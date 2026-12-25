@@ -52,6 +52,13 @@ class Conflito(ErroPauta):
     status_http = 409
 
 
+class JaExiste(Conflito):
+    """O que se pediu já está gravado: a mensagem diz onde. Separado do conflito de versão para o
+    `pauta uso` mostrar qual dos dois atrapalha."""
+
+    codigo = "ja_existe"
+
+
 class LimiteDoDia(ErroPauta):
     codigo = "limite_do_dia"
     status_http = 429

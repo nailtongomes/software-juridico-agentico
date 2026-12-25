@@ -346,8 +346,8 @@ incluir a pessoa no caso ou escolher outra. Nos outros casos, receber trabalho j
 
 ## O que chegou (semana 5)
 
-**R-110 · Repetida não entra duas vezes; na dúvida, entra.** Mesmo dia, mesmo processo e mesmo texto
-é a mesma publicação. Texto curto sem número de processo ("Intime-se.") nunca é tratado como
+**R-110 · Repetida não entra duas vezes; na dúvida, entra.** Mesma fonte, mesmo dia, mesmo processo e mesmo
+texto é a mesma publicação. A recusa ensina a registrar a igual de outro dia (R-280). Texto curto sem número de processo ("Intime-se.") nunca é tratado como
 repetido: perder uma publicação custa mais que ver duas iguais.
 
 **R-111 · Publicação de caso sigiloso não se perde.** O sistema procura o processo pelo número no
@@ -953,7 +953,7 @@ pedido (R-87). O que foi feito se entrega. Situação de um usada no outro é re
 
 **R-240 · Onde a IA erra fica contado.** Por dia, aplicativo e ferramenta: quantas chamadas deram certo e quantas foram recusadas,
 com o motivo. O que foi pedido e quem pediu não entram, e o nome da pessoa sai do nome da conexão. `pauta uso` mostra. Conta como
-erro da IA o parâmetro errado, a ferramenta que não existe e o pedido inválido; regra do escritório que recusa, não. A meta é até 5%.
+erro da IA o parâmetro errado, a ferramenta que não existe e o pedido inválido; regra do escritório que recusa e o que já estava registrado, não. A meta é até 5%.
 
 **R-241 · Dois pedidos numa chamada só são recusados.** Onde uma ferramenta faz mais de uma coisa (`diario`, `novidades`), a IA pede uma
 por vez. Escolher uma e calar sobre a outra seria falha silenciosa.
@@ -1136,7 +1136,10 @@ com o que veio escrito e o pedido de conferir no site do DJEN. O resto do dia co
 **R-280 · Publicação igual em outro dia é outra publicação.** Cada uma tem o seu prazo; a nova não cancela, não substitui nem se junta à anterior.
 "Chegou" e a caixa só avisam que saiu igual, e quando.
 - O que conta é o dia em que foi **disponibilizada**. Sexta e sábado caem na mesma data de publicação, e mesmo assim são duas.
-- O mesmo ato por dois caminhos (push do tribunal e diário) continua sendo uma publicação com duas fontes.
+- O mesmo ato por dois caminhos (push do tribunal e diário) continua sendo uma publicação com duas fontes. O diário nunca é recusado porque o aviso
+  chegou antes: ou se junta a ele, ou entra.
+- Há duas iguais e chega um aviso: ele se junta à do dia mais perto. No empate, entra como possível repetida, com as duas à vista, e uma pessoa
+  escolhe. Assim, nenhuma ordem de chegada faz uma delas sumir.
 
 **R-281 · A página salva do tribunal vira linha de importação.** A pessoa salva a página do processo, ou da lista, e envia em "Trazer dados". O Pauta lê
 número, classe, vara, partes e data, no próprio servidor, sem mandar a página a ninguém.

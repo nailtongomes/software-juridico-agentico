@@ -126,7 +126,9 @@ COMUNS = (
     "pedido: o_que*, para*, ate_quando, caso; compromisso: o_que*, quando*, local, caso; "
     "cliente: nome*, cpf_cnpj, telefone, email; caso: titulo*, cliente*, area, parte_contraria; "
     "processo: numero*, caso*, orgao; prazo: descricao*, processo*, data_fatal ou dias e "
-    "a_partir_de. Outros: `tipos`"
+    "a_partir_de; publicacao: teor*, fonte, disponibilizada_em (o dia em que saiu no diário); "
+    "ausencia: inicio*, fim*, cobre; lead: nome*, contato, interesse; "
+    "noticia: texto*, cliente ou caso, falta. Outros: `tipos`"
 )
 SO_DE = {
     "importar": ("socio",),
