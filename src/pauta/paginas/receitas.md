@@ -1,7 +1,7 @@
 # Receitas: problemas que se repetem na advocacia
-> "junta esses PDFs", "atualiza esse valor", "faz a procuração", "completa a vara dos processos", "faz um script"
+> "pega meus processos no PJe", "junta esses PDFs", "atualiza esse valor", "faz a procuração", "completa a vara dos processos", "faz um script"
 
-Cada receita traz o caminho, o que perguntar, os cuidados e um script pronto, que você roda onde estiver: no computador da pessoa ou no seu próprio ambiente. O Pauta não roda nada. Peça `tipos` com o nome dela.
+Cada receita traz o caminho, o que perguntar, os cuidados e, quase sempre, um script pronto, que você roda onde estiver: no computador da pessoa ou no seu próprio ambiente. O Pauta não roda nada. Peça `tipos` com o nome dela.
 
 **Antes de rodar**
 - O script é sugestão. Já resolve com o que você tem? Faça do seu jeito, com os mesmos cuidados.

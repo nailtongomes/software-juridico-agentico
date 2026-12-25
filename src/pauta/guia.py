@@ -27,7 +27,6 @@ SO_COM_TRABALHO = {
     "mover_compromisso",
     "contexto_do_caso",
     "arrumar",
-    "regras",
     "painel",
 }
 _DA_CASA = (
@@ -60,16 +59,22 @@ def passo(
         if escritorio.usa(con, ator):
             return None
         titulo = "O que você já usa"
-        return {"id": "ferramentas", "titulo": titulo, "detalhe": "", "n": 1, "de": 1}
-    etapas = etapas or escritorio.etapas(con, ator)
+        return {"id": "ferramentas", "titulo": titulo, "detalhe": "", "n": 1, "de": 1} | {
+            "pagina": "ferramentas"
+        }
+    return proximo(etapas or escritorio.etapas(con, ator))
+
+
+def proximo(etapas: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """A primeira etapa que falta. Depois das essenciais, `n` é 0: não há mais o que contar."""
     for n, e in enumerate(etapas, 1):
-        if not e["pronta"] and not e["pulada"]:
-            titulo = e["titulo"].split(":")[0]
-            return {k: e[k] for k in ("id", "detalhe")} | {
-                "titulo": titulo,
-                "n": n,
-                "de": len(etapas),
-            }
+        if e["pronta"] or e["pulada"]:
+            continue
+        return {k: e[k] for k in ("id", "detalhe", "pagina")} | {
+            "titulo": e["titulo"].split(":")[0],
+            "n": n if n <= escritorio.ESSENCIAIS else 0,
+            "de": escritorio.ESSENCIAIS,
+        }
     return None
 
 

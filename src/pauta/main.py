@@ -80,8 +80,7 @@ def criar_app(cfg: Config | None = None) -> FastAPI:
 
     @app.get("/receitas/{nome}.md", response_class=PlainTextResponse)
     def receita(nome: str) -> str:
-        wiki.script(wiki.RECEITA + nome)  # recusa o que não é receita
-        return markdown.receita_publica(wiki.RECEITA + nome, cfg.url_publica)
+        return markdown.receita_publica(wiki.receita(nome), cfg.url_publica)
 
     @app.get("/receitas/{nome}.py", response_class=PlainTextResponse)
     def script(nome: str) -> str:

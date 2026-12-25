@@ -395,9 +395,16 @@ async def test_ferramentas_novas_respeitam_o_papel(esc: Escritorio):
     esc.caso_completo()  # com o escritório vazio, a recusa seria outra (R-187)
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
-            assert "regras" not in {f.name for f in await bruno.list_tools()}
-            with pytest.raises(ToolError, match="controladoria"):
-                await bruno.call_tool("regras", {})
+            # rotina própria, sim; mandar na equipe, não (R-274)
+            meu = {"quando": "toda segunda", "instrucoes": "Rever a pauta", "confirmar": True}
+            assert "criada" in str((await bruno.call_tool("regras", meu)).content)
+            for args in (
+                {**meu, "quem": "Dora"},
+                {**meu, "quando": "sentença"},
+                {"leitura": "ver"},
+            ):
+                with pytest.raises(ToolError, match="controladoria"):
+                    await bruno.call_tool("regras", args)
 
 
 def test_desfavoravel_depende_do_lado_e_a_pessoa_fica_sabendo(esc: Escritorio):

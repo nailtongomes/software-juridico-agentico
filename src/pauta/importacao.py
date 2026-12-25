@@ -12,7 +12,7 @@ import re
 import sqlite3
 from collections import Counter
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +62,7 @@ COMO_SEM_NUMERO = (
     "Complete na planilha e envie de novo: o que já entrou não duplica. Caso só de consultoria, "
     "sem processo, cadastre à parte."
 )
+VELHO = timedelta(days=30)  # "próximo prazo" mais antigo que isto é planilha desatualizada
 SEM_DESCRICAO = "Prazo sem descrição no sistema antigo"
 
 
@@ -104,6 +105,7 @@ class _Carga:
         self.entraram: list[int] = []
         self.repetidas: list[int] = []
         self.perguntados: set[tuple[str, str]] = set()
+        self.prazos_a_mao: list[dict[str, Any]] = []  # o processo entrou; o prazo dele, não
         self.sem_cliente: dict[str, str] = {}  # número do processo → as partes, se o diário disse
         self.partes: dict[str, str] = {}
         self.casos_novos: dict[str, set[str]] = {}
@@ -195,6 +197,7 @@ class _Carga:
         }
         fazer = getattr(self, f"_{PRINCIPAL[self.imp['assunto']]}")
         for numero, valores in linhas:
+            self.linha = numero
             self._na_linha: list[Callable[[], None]] = []
             self.con.execute("SAVEPOINT linha")
             try:
@@ -258,12 +261,41 @@ class _Carga:
                 self._alertar(f"“{coluna}” sem endereço de internet: ficou como observação")
                 resto.append(f"- {coluna}: {bruto}")
                 continue
+            if self.imp["assunto"] == "processos" and destino == "prazo.data_fatal":
+                self._data_do_prazo(coluna, bruto, v, resto)
+                continue
             limpo = self._valor(coluna, tipo, campo, bruto)
             if limpo is None:
                 resto.append(f"- {coluna}: {bruto}")  # não entendi, mas não some
             elif limpo != "":
                 v.setdefault(tipo, {})[campo] = limpo
+        outro = v.get("caso", {}).get("parte_contraria")
+        if outro and _igual("nome", outro, v.get("cliente", {}).get("nome")):
+            del v["caso"]["parte_contraria"]  # "Réu" era o próprio cliente
+            resto.append(f"- Do outro lado, na planilha: {outro}")
         return v, resto
+
+    def _data_do_prazo(self, coluna: str, bruto: str, v: dict, resto: list[str]) -> None:
+        """Na linha do processo, prazo ilegível não derruba o processo, mas também não some."""
+        z = v.setdefault("prazo", {})
+        m = re.match(r"\S+", bruto)
+        try:
+            if coluna in self.em_mes_dia:
+                raise Fora("a coluna parece estar em mês/dia/ano")
+            z["data_fatal"], _ = colunas.data_e_hora(m[0] if m else "")
+        except Fora as erro:
+            z["ilegivel"] = bruto
+            z["por_que"] = erro.motivo if coluna in self.em_mes_dia else "não entendi a data"
+            resto.append(f"- {coluna}: {bruto}")
+            return
+        sobra = bruto[m.end() :].strip(" -–—:;,.()")  # "15/01/2027 - réplica"
+        if sobra and re.search(r"[^\W\d_]{3}", sobra):
+            z["junto"] = sobra
+
+    def _prazo_a_mao(self, texto: str, motivo: str) -> None:
+        self._depois(
+            self.prazos_a_mao.append, {"linha": self.linha, "texto": texto[:80], "motivo": motivo}
+        )
 
     def _valor(self, coluna: str, tipo: str, campo: str, bruto: str) -> Any:
         if f"{tipo}.{campo}" in colunas.DE_LINK:
@@ -348,7 +380,9 @@ class _Carga:
         if not self._quem[chave]:
             self.pessoas_novas[nome] += 1
             raise Fora(
-                "Pessoa do sistema antigo que não reconheci na equipe", "Diga quem é cada uma."
+                "Pessoa do sistema antigo que não reconheci na equipe",
+                "Diga quem é cada uma. É da equipe e ainda não entrou? Cadastre antes e confira "
+                "de novo.",
             )
         return self._quem[chave]
 
@@ -493,13 +527,13 @@ class _Carga:
 
     def _processo(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
         p = dict(v.get("processo", {}))
-        if not p.get("numero"):
-            raise Fora(SEM_NUMERO, COMO_SEM_NUMERO)
         do_caso = dict(v.get("caso", {}))
+        if not p.get("numero"):
+            return self._sem_processo(v, do_caso, resto)
         achado = self._por_codigo("processo", p) or self.por_numero.get(self._numero(p["numero"]))
         if achado:
-            if achado in self.situacao:
-                return None
+            if achado in self.situacao:  # uma linha por prazo, com o processo repetido
+                return self._proximo_prazo(v, self.notas[achado]["campos"]["caso"], achado, resto)
             caso = self.notas[self.notas[achado]["campos"]["caso"]]
             do_caso.pop("codigo", None)
             c = caso["campos"]
@@ -515,9 +549,10 @@ class _Carga:
                     self._atualizar(caso["campos"]["cliente"], {"pasta": pasta}, None)
             i = self._gravar_principal("processo", achado, p, resto)
             self._contrato(v, caso["campos"]["cliente"], caso["id"])
+            self._proximo_prazo(v, caso["id"], achado, resto)
             return i
 
-        caso_id = self._por_codigo("caso", do_caso)
+        caso_id = self._por_codigo("caso", do_caso) or self._caso_sem_numero(v, do_caso)
         if not caso_id:
             caso_id = self._novo_caso(v, do_caso, p)
         elif caso_id in self.ja_existiam and "responsavel" in do_caso:
@@ -527,17 +562,131 @@ class _Carga:
             self._depois(lambda: self.casos_novos.setdefault(caso_id, set()).add(sit))
         i = self._gravar_principal("processo", None, {**p, "caso": caso_id}, resto)
         self._contrato(v, self.notas[caso_id]["campos"]["cliente"], caso_id)
+        self._proximo_prazo(v, caso_id, i, resto)
         return i
 
-    def _novo_caso(self, v: dict, do_caso: dict[str, Any], p: dict[str, Any]) -> str:
+    def _titulo(self, nome: str, do_caso: dict[str, Any], numero: str = "") -> str:
+        """Como o advogado chama o caso: "Fulano x Beltrano"."""
+        if do_caso.get("titulo"):
+            return do_caso["titulo"]
+        if do_caso.get("parte_contraria"):
+            return f"{nome} x {do_caso['parte_contraria']}"
+        return f"{nome} — {do_caso.get('area') or numero}"
+
+    def _caso_sem_numero(self, v: dict, do_caso: dict[str, Any]) -> str | None:
+        """O caso que veio antes sem processo e ainda não tem nenhum: agora a ação foi proposta."""
+        nome = v.get("cliente", {}).get("nome")
+        if not nome:
+            return None
+        titulo = normalizar(self._titulo(nome, do_caso))
+        com_processo = {
+            n["campos"].get("caso") for n in self.notas.values() if n["tipo"] == "processo"
+        }
+        return next(
+            (
+                i
+                for i in self.veio
+                if self.notas[i]["tipo"] == "caso"
+                and i not in com_processo
+                and normalizar(self.notas[i]["titulo"]) == titulo
+                and _igual("nome", self._cliente_de(i), nome)
+            ),
+            None,
+        )
+
+    def _cliente_de(self, caso_id: str) -> str:
+        return self.notas[self.notas[caso_id]["campos"]["cliente"]]["titulo"]
+
+    def _sem_processo(self, v: dict, do_caso: dict[str, Any], resto: list[str]) -> str | None:
+        """Ação ainda não proposta, ou só consultoria: entra o caso, sem processo (R-273)."""
+        nome = v.get("cliente", {}).get("nome")
+        diz = any(do_caso.get(k) for k in ("titulo", "parte_contraria", "area"))
+        if self.imp["assunto"] != "processos" or not nome or not diz:
+            raise Fora(SEM_NUMERO, COMO_SEM_NUMERO)
+        resto += [
+            f"- {DESTINOS['processos'][f'processo.{k}'].rotulo}: {x}"
+            for k, x in v.get("processo", {}).items()
+            if k != "codigo"
+        ]
+        titulo = normalizar(self._titulo(nome, do_caso))
+        achado = self._por_codigo("caso", do_caso) or next(
+            (
+                i
+                for i, n in self.notas.items()
+                if n["tipo"] == "caso"
+                and normalizar(n["titulo"]) == titulo
+                and _igual("nome", self._cliente_de(i), nome)
+            ),
+            None,
+        )
+        if achado:
+            novo = achado not in self.situacao
+            if novo:
+                self._atualizar(achado, do_caso, do_caso.get("codigo"))
+            prazo = self._proximo_prazo(v, achado, None, resto)
+            return achado if novo else prazo
+        caso_id = self._novo_caso(v, do_caso, {}, resto)
+        self._alertar("Caso sem número de processo: entrou só o caso")
+        self._proximo_prazo(v, caso_id, None, resto)
+        return caso_id
+
+    def _proximo_prazo(
+        self, v: dict, caso_id: str, processo_id: str | None, resto: list[str]
+    ) -> str | None:
+        """O prazo que veio na linha do processo. Sem processo, é tarefa do caso."""
+        z = dict(v.get("prazo", {}))
+        junto, dia = z.pop("junto", None), z.get("data_fatal")
+        z["descricao"] = " · ".join(filter(None, (z.get("descricao"), junto)))
+        if not dia:
+            dito = " · ".join(filter(None, (z.get("ilegivel"), z["descricao"])))
+            if dito:
+                self._prazo_a_mao(dito, z.get("por_que") or "veio sem data")
+            return None
+        dito = f"{dia[8:]}/{dia[5:7]}/{dia[:4]} {z['descricao']}".strip()
+        if v.get("processo", {}).get("situacao") in ("arquivado", "encerrado"):
+            self._prazo_a_mao(dito, "o processo está encerrado")
+            return None
+        if date.fromisoformat(dia) < hoje() - VELHO:
+            self._prazo_a_mao(dito, "já venceu há mais de 30 dias")
+            return None
+        if not z["descricao"]:
+            z["descricao"] = SEM_DESCRICAO
+            self._alertar("Prazo sem descrição: entrou assim mesmo, para não se perder")
+        caso = self.notas[caso_id]["campos"]
+        if not processo_id:
+            t = {
+                "o_que": z["descricao"],
+                "quem": caso["responsavel"],
+                "ate_quando": dia,
+                "caso": caso_id,
+            }
+            if self.por_chave.get(self._chave("tarefa", t)):
+                return None
+            self._alertar("Prazo de caso sem processo: entrou como tarefa, com a mesma data")
+            return self._criar("tarefa", t, [])
+        z["processo"] = processo_id
+        if self.por_chave.get(self._chave("prazo", z)):
+            return None
+        z["responsavel"] = caso["responsavel"]
+        z["memoria_calculo"] = self._veio_de_la()
+        if dia < hoje().isoformat():
+            self._alertar("Prazo em aberto com a data fatal já vencida: veja um por um")
+        return self._criar("prazo", z, [])
+
+    def _veio_de_la(self) -> str:
+        return f"Data trazida do sistema antigo ({self.imp['rotulo']}). A conta não foi refeita."
+
+    def _novo_caso(
+        self, v: dict, do_caso: dict[str, Any], p: dict[str, Any], resto: list[str] = ()
+    ) -> str:
         cliente_id, c = self._achar_cliente(v)
         if cliente_id:
             self._atualizar(cliente_id, c, c.get("codigo"))
         else:
             cliente_id = self._criar("cliente", c, [])
         nome = self.notas[cliente_id]["campos"]["nome"]
-        titulo = do_caso.get("titulo") or f"{nome} — {do_caso.get('area') or p['numero']}"
-        if normalizar(titulo) in self.titulos:
+        titulo = self._titulo(nome, do_caso, p.get("numero", ""))
+        if p.get("numero") and normalizar(titulo) in self.titulos:
             titulo = f"{titulo} ({p['numero']})"
         responde = self._responsavel(do_caso.get("responsavel"))
         if outros := [x for x in do_caso.pop("participantes", []) if x != responde]:
@@ -551,7 +700,7 @@ class _Carga:
                 "responsavel": responde,
                 "controlador": self.ajustes.get("controlador"),
             },
-            [],
+            resto,
         )
 
     def _responsavel(self, *candidatos: str | None) -> str:
@@ -591,9 +740,7 @@ class _Carga:
         achado = self._por_codigo("prazo", z) or self.por_chave.get(self._chave("prazo", z))
         if not achado:
             z["responsavel"] = self._responsavel(z.get("responsavel"), caso.get("responsavel"))
-            z["memoria_calculo"] = (
-                f"Data trazida do sistema antigo ({self.imp['rotulo']}). A conta não foi refeita."
-            )
+            z["memoria_calculo"] = self._veio_de_la()
             if z["data_fatal"] < hoje().isoformat():
                 self._alertar("Prazo em aberto com a data fatal já vencida: veja um por um")
         return self._gravar_principal("prazo", achado, z, resto)
@@ -879,6 +1026,8 @@ class _Carga:
             ],
             "diferencas": self.diferencas[:MAX_DIFERENCAS],
             "total_diferencas": len(self.diferencas),
+            "prazos_a_mao": self.prazos_a_mao[:MAX_DIFERENCAS],
+            "total_prazos_a_mao": len(self.prazos_a_mao),
             "ausentes": len(ausentes),
             "ausentes_exemplos": ausentes[:MAX_EXEMPLOS],
             "amostra": self.amostra,
@@ -919,10 +1068,15 @@ def _linhas(con: sqlite3.Connection, importacao_id: str) -> list[tuple[int, list
     ]
 
 
-def _faltam(imp: sqlite3.Row) -> list[str]:
+def _faltam(imp: sqlite3.Row, linhas: list[tuple[int, list[str]]]) -> list[str]:
     """O que impede qualquer linha de entrar."""
     tem = set(json.loads(imp["mapa"]).values())
     destinos = DESTINOS[imp["assunto"]]
+    # planilha sem número nenhum: entram os casos. Se há número e a coluna ficou de fora, é engano,
+    # e o caso entraria sem o processo sem ninguém notar (R-273)
+    ha_numero = any(colunas.CNJ.search(str(c or "")) for _, linha in linhas for c in linha)
+    if imp["assunto"] == "processos" and "cliente.nome" in tem and not ha_numero:
+        tem.add("processo.numero")
     faltam = [
         f"Diga qual coluna é “{destinos[x].rotulo}”." for x in EXIGE[imp["assunto"]] if x not in tem
     ]
@@ -935,12 +1089,9 @@ def _faltam(imp: sqlite3.Row) -> list[str]:
 def _conferir(banco: Path, ator: Ator, importacao_id: str) -> None:
     with db.copia_descartavel(banco) as copia:
         imp = _ler(copia, importacao_id, "espera")
-        faltam = _faltam(imp)
-        resultado = (
-            {"faltam": faltam}
-            if faltam
-            else _Carga(copia, ator, imp).rodar(_linhas(copia, importacao_id))
-        )
+        linhas = _linhas(copia, importacao_id)
+        faltam = _faltam(imp, linhas)
+        resultado = {"faltam": faltam} if faltam else _Carga(copia, ator, imp).rodar(linhas)
     with db.transacao(banco) as con:
         con.execute(
             "UPDATE importacao SET conferencia = ? WHERE id = ? AND mapa = ? AND ajustes = ?",
@@ -1043,7 +1194,6 @@ def _por_na_espera(
 ) -> dict[str, Any]:
     nomes = tabela["colunas"]
     assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo)
-    links = colunas.com_links(nomes, [v for _, v in tabela["linhas"]])
     chave = normalizar(rotulo)
     importacao_id = novo_id("imp")
     with db.transacao(banco) as con:
@@ -1053,7 +1203,7 @@ def _por_na_espera(
             "AND situacao IN ('espera', 'gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",
             (chave,),
         ).fetchall()
-        mapa = colunas.sugerir(nomes, assunto, links)
+        mapa = colunas.sugerir(nomes, assunto, [v for _, v in tabela["linhas"]])
         for x in antes:  # o mesmo relatório de novo: vale o que a pessoa já ensinou
             aprendido = json.loads(x["mapa"])
             if x["assunto"] == assunto and set(nomes) & set(aprendido):
@@ -1068,6 +1218,8 @@ def _por_na_espera(
         controladoria = [p["id"] for p in gente if p["papel"] == "controladoria" or len(gente) == 1]
         if "controlador" not in ajustes and len(controladoria) == 1:
             ajustes["controlador"] = controladoria[0]
+        if "responsavel" not in ajustes and len(gente) == 1:  # quem está só cuida de tudo
+            ajustes["responsavel"] = gente[0]["id"]
         con.execute(
             "INSERT INTO importacao (id, sistema, rotulo, arquivo, assunto, colunas, mapa, "
             "ajustes, avisos, criada_por, criada_em, ia_id) "
@@ -1106,7 +1258,7 @@ def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str,
     return trazer(
         banco,
         ator,
-        sistema,
+        sistema or "Planilha",
         planilha.Planilha(TRANSCRITO, io.BytesIO(tabela.encode())),
         avisos=(
             "Lido de imagem ou texto pela IA: confira números, nomes e datas com o original antes "
@@ -1240,7 +1392,7 @@ def ajustar(
         atual = json.loads(imp["mapa"])
         if assunto != imp["assunto"]:
             linhas = [v for _, v in _linhas(con, importacao_id)]
-            atual = colunas.sugerir(nomes, assunto, colunas.com_links(nomes, linhas))
+            atual = colunas.sugerir(nomes, assunto, linhas)
         for coluna, destino in (mapa or {}).items():
             if coluna not in nomes:
                 raise Invalido(f"O arquivo não tem a coluna “{coluna}”.")

@@ -623,3 +623,22 @@ página, confere que o endereço de volta está nela e guarda a ficha. O cadastr
 - O site do aplicativo caiu: quem já estava ligado continua, pela ficha guardada.
 - A resposta do login diz de qual escritório ela é (`iss`, RFC 9207): protege quem está em dois.
 - O módulo do FastMCP ainda é beta. Ao atualizar a biblioteca, `tests/test_ficha_do_app.py` diz se algo mudou.
+
+**D-148 · A primeira conversa começa pelo que a pessoa já tem.** Antes eram sete passos, com a equipe na frente. Agora o sócio diz a OAB e vê os próprios
+processos; a equipe vem quando já há caso para dividir.
+- **São quatro essenciais, e só eles se contam.** Passo "2 de 7" desanima quem nunca montou um sistema. O resto é oferta de fim de conversa.
+- **O que é do servidor saiu da conversa.** O sócio recebia nome de variável e de comando. Agora a IA oferece um recado pronto para quem instalou.
+- Custo: por alguns dias, o que chegar é todo do sócio. Está dito no passo da equipe.
+
+**D-149 · Rotina é texto em português, guardado como a pessoa disse.** Expressão regular entende umas poucas formas e a prévia devolve o que
+entendeu. Não há agenda no formato `cron`, nem IA no servidor para interpretar.
+- Usa a ferramenta `regras`, que já existia: quem fala não separa "quando chegar sentença" de "todo dia 5". Passou a valer para todos os papéis.
+- A tarefa é criada uma vez por dia, às 5h, por uma tarefa do próprio servidor, como a leitura do diário. Uma tabela guarda cada vez, para não repetir.
+- Hora marcada fica de fora: compromisso com hora é da agenda de cada um.
+
+**D-150 · Quem lê o tribunal é a IA da pessoa, no navegador dela.** Um robô no servidor exigiria guardar certificado de advogado, e quebraria a cada
+mudança de tela de cada tribunal. A receita vai sem script pelo mesmo motivo. Alguns tribunais proíbem uso automático: ela manda parar e oferece a
+lista exportada.
+
+**D-151 · No convite, o caminho de quase todos vem primeiro.** Copiar o endereço, colar no Claude ou no ChatGPT, digitar o código. O recado para agentes
+que se configuram sozinhos ficou recolhido no fim: na frente, ele parecia o caminho certo para quem usa Claude, e lá não funciona.

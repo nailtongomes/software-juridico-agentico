@@ -11,6 +11,7 @@ from pauta import (
     achados,
     captura,
     conexao,
+    conferencia,
     convites,
     db,
     diario,
@@ -19,6 +20,7 @@ from pauta import (
     importacao,
     markdown,
     pessoas,
+    regras,
     triagem,
 )
 from pauta.acesso import Ator
@@ -52,23 +54,27 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc):
     for q in (esc.ana, esc.bruno, esc.carla, esc.dora, esc.eva, esc.caio):
         with db.transacao(esc.banco) as con:
             con.execute("UPDATE token SET ultimo_uso = ? WHERE pessoa_id = ?", (HOJE, q.pessoa_id))
-    a = abertura(esc, esc.ana)  # a equipe já está conectada: o passo é o seguinte
-    assert "(2 de 7): Publicações" in a and "falta a OAB" in a
+    a = abertura(esc, esc.ana)
+    assert "(1 de 4): Seus processos" in a and "falta a OAB" in a
+    assert "faça já a pergunta do passo" in a and "Sugira experimentar" not in a
     assert "Nunca peça senha" not in a  # só o passo de agora
     oab(esc, esc.ana, "RN 2002")
     assert "falta ler os últimos 45 dias" in abertura(esc, esc.ana)
     diario.marcar(esc.banco, "OAB RN 2002")
-    assert "falta oferecer o histórico" in abertura(esc, esc.ana)
-    captura.pedir_historico(esc.banco, esc.ana)
-    assert passo(esc) == "carteira"
+    assert passo(esc) == "carteira" and "cinco_anos" in abertura(esc, esc.ana)
     esc.caso_completo()
-    assert passo(esc) == "ferramentas" and "Nunca peça senha" in abertura(esc, esc.ana)
+    assert passo(esc) == "rotinas"  # a equipe já está conectada
+    regras.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários", confirmar=True)
+    # o essencial acabou: daqui em diante é oferta, sem número nem pressa
+    a = abertura(esc, esc.ana)
+    assert "## Quando houver tempo: O que você já usa" in a and "Passo de agora" not in a
+    assert "Nunca peça senha" in a
     usa(esc, esc.ana)
     assert "Usa: Gmail" in abertura(esc, esc.ana) and passo(esc) == "modelos"
 
 
-def test_equipe_vem_primeiro_e_convite_enviado_basta(banco):
-    """Esperar todos conectarem prenderia o sócio no primeiro passo."""
+def test_equipe_ja_gravada_so_pede_o_convite(banco):
+    """Esperar todos conectarem prenderia o sócio; perguntar tudo de novo, também."""
     p = pessoas.criar_pessoa(banco, "Ana Lima", "socio", "ana@teste.adv.br")
     ana = Ator(p["id"], "Ana Lima", "socio", "total", "ia")
     pessoas.criar_token(banco, p["id"])
@@ -76,17 +82,34 @@ def test_equipe_vem_primeiro_e_convite_enviado_basta(banco):
     def agora():
         return conexao.onde_estamos(banco, ana)["passo"]
 
-    assert agora()["id"] == "equipe" and agora()["n"] == 1
+    assert agora()["id"] == "publicacoes"
+    eu = escritorio.montar_equipe(banco, ana, [{"nome": "Ana Lima", "oab": "RN 1001"}], True)
+    assert eu["alertas"] == []  # é ela dizendo a própria OAB: nada a confirmar
+    escritorio.pular(banco, ana, "publicacoes")
+    escritorio.pular(banco, ana, "carteira")
+    assert (agora()["id"], agora()["n"], agora()["pagina"]) == ("equipe", 3, "equipe")
     time = [{"nome": "Bruno Costa", "papel": "advogado", "oab": "RN 2002"}]
     escritorio.montar_equipe(banco, ana, time, True)
-    assert agora()["id"] == "equipe" and "falta convidar: Bruno Costa" in agora()["detalhe"]
+    assert agora()["pagina"] == "convites" and "falta convidar: Bruno Costa" in agora()["detalhe"]
+    assert "não pergunte de novo" in markdown.onde_estamos(conexao.onde_estamos(banco, ana), "L")
     convites.convidar_todos(banco, ana)
-    assert agora()["id"] == "publicacoes"
+    assert agora()["id"] == "rotinas"
     assert "falta conectar: Bruno Costa" in markdown.montagem(escritorio.situacao(banco, ana))
     # o convite venceu sem uso: o passo volta sozinho
     with db.transacao(banco) as con:
         con.execute("UPDATE link SET expira_em = '2026-01-01T00:00:00+00:00'")
     assert agora()["id"] == "equipe"
+
+
+def test_o_que_e_do_servidor_vai_num_recado_so(esc):
+    falta = [
+        conferencia.Item("aviso", "Falta X", "Faça X.", "pessoa"),
+        conferencia.Item("aviso", "As cópias ficam só aqui", "PAUTA_Y no .env", "servidor"),
+        conferencia.Item("aviso", "Nenhum processo", "Peça.", "passo"),
+    ]
+    dito = markdown.montagem(escritorio.situacao(esc.banco, esc.ana), falta)
+    assert "Falta X. Faça X." in dito and "as cópias ficam só aqui" in dito
+    assert "PAUTA_Y" not in dito and "Nenhum processo" not in dito and "pauta conferir" in dito
 
 
 def test_agora_nao_volta_em_uma_semana_e_na_segunda_vez_nao(esc, monkeypatch):
@@ -112,14 +135,14 @@ def test_quem_nao_e_socio_so_conta_o_que_usa(esc):
         usa(esc, q)
         assert passo(esc, q) is None
     assert passo(esc, esc.robo) is None  # IA do escritório não passa por isso
-    assert not escritorio.situacao(esc.banco, esc.ana)["etapas"][3]["pronta"]  # cada um diz o seu
+    assert not escritorio.situacao(esc.banco, esc.ana)["etapas"][4]["pronta"]  # cada um diz o seu
 
 
 async def test_ferramenta_fora_da_fase_devolve_o_passo(esc):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["ana"]) as ana:
             antes = {f.name for f in await ana.list_tools()}
-            with pytest.raises(ToolError, match="ainda está vazio.*Publicações"):
+            with pytest.raises(ToolError, match="ainda está vazio.*Seus processos"):
                 await ana.call_tool("painel")
             campos = {"nome": "Maria Alves"}
             await ana.call_tool("registrar", {"tipo": "cliente", "campos": campos})

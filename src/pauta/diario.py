@@ -559,6 +559,8 @@ def _rotinas_paradas(con: sqlite3.Connection) -> list[str]:
     paradas = {x["nome"]: x for x in con.execute("SELECT * FROM rotina")}
     if x := paradas.get("diário"):
         r.append(f"A busca automática do diário não rodou: {x['erro'].rstrip('.')}.")
+    if x := paradas.get("rotinas"):
+        r.append(f"As rotinas do escritório não rodaram hoje: {x['erro'].rstrip('.')}.")
     if x := paradas.get("histórico"):
         h = con.execute(
             "SELECT count(*) - count(lida_em) AS faltam, max(lida_em) AS ultima "

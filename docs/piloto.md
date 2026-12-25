@@ -37,16 +37,15 @@ O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, 
 
 | Passo | O que ela pergunta | O que ele ganha |
 |---|---|---|
-| 1. Equipe | com quem você divide o trabalho? qual a OAB de cada um? | cada publicação, prazo e cliente já entra com dono |
-| 2. Publicações | falta a OAB de alguém? | as publicações dos últimos 45 dias, com as de prazo na frente |
-| 3. Carteira | "BANCO X" é cliente ou parte contrária? | processos, clientes e áreas, sem digitar |
-| 4. O que já usa | o que você já usa? | ela aproveita o e-mail, a agenda e o Drive que já acessa |
-| 5. Modelos | onde ficam? | contrato, procuração e iniciais à mão |
-| 6. Pastas e nomes | cada um guarda de um jeito? | um padrão curto, parecido com o que já fazem |
-| 7. Jeito da casa | como vocês chamam as coisas? | a IA fala a língua do escritório |
+| 1. Seus processos | qual a sua OAB? | os processos dele e o que tem prazo, nos últimos 45 dias |
+| 2. Carteira | tem uma planilha? "BANCO X" é cliente ou parte contrária? | o que o diário não mostrou, sem digitar |
+| 3. Equipe | com quem você divide o trabalho? | cada caso com dono, e o convite de cada um |
+| 4. Rotinas | o que se repete e alguém esquece? | a tarefa aparece sozinha no dia |
+
+Com os quatro, o escritório já anda. Depois, quando houver tempo e um por vez: o que ele já usa, modelos, pastas e as palavras da casa.
 
 "Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Pauta em até 15 minutos. O diário é lido por
-um computador do escritório; se ele não estiver pronto, comece pelo passo 3 com uma planilha.
+um computador do escritório; se ele não estiver pronto, comece pelo passo 2 com uma planilha.
 
 ## As regras da casa
 
@@ -125,6 +124,8 @@ dia a dia num escritório inventado e diz quantos acertou. Funciona com um model
 | "Mais um sistema para alimentar" | nas primeiras semanas, só a controladoria lança; os outros recebem |
 | "Não confio na IA com prazo" | mostrar que a conta aparece inteira e que outra pessoa confere |
 | "E se ela fizer algo sozinha?" | ligar no nível "prepara": ela deixa pronto e não decide nada |
+| "Minha planilha é uma bagunça" | mandar assim mesmo: nada entra sem ele ver, e dá para desfazer |
+| "O sistema fica me mandando tarefa" | rever as rotinas: comece com uma ou duas, e pare a que ninguém faz |
 | "Fechar o dia é mais uma obrigação" | mostrar que são três respostas, e que "travou" traz ajuda em vez de cobrança |
 | "Mais uma tela para configurar" | não precisa: já vem pronta; quem quiser muda falando com a IA |
 | "O painel é para vigiar a gente" | dizer antes: mostra trabalho parado e quem está cheio; não mede horas nem uso |

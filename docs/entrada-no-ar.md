@@ -81,9 +81,11 @@ um serviço de monitoramento.
 
 ## Três dias antes: equipe e carteira
 
-1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Ela conduz um passo por vez: a equipe
-   com a **OAB** de cada um, o diário, a carteira, o que ele já usa, os modelos, as pastas e o jeito da casa.
+1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Ela conduz um passo por vez: a **OAB** dele,
+   que já mostra os processos; a carteira; a equipe, com a OAB de cada um; e uma ou duas rotinas. O resto fica para quando houver tempo.
 2. O diário já traz boa parte dos processos. Para o resto, uma planilha **pequena** primeiro, com uns 10 processos. Confira na tela e só então traga o resto.
+   Uma planilha só serve: cliente, parte contrária, processo e próximo prazo na mesma linha. **Leia a lista "Prazos que não entram"**: são os que
+   ficaram de fora, com o motivo.
    A planilha aceita os links do Drive (pasta do cliente, do caso e contrato). Sem planilha, cole só os números dos processos.
    Traga também os possíveis clientes e as propostas em aberto: é outra lista, no mesmo lugar.
 3. "Arruma os cadastros repetidos". Só junte o que tiver certeza.

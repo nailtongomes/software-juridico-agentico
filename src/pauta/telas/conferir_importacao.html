@@ -71,6 +71,12 @@
   </ul>
   {% endif %}
 
+  {% if r and r.total_prazos_a_mao %}
+  <h2>Prazos que {{ 'não entram' if espera else 'não entraram' }} ({{ r.total_prazos_a_mao }})</h2>
+  <p class="meta">O processo {{ 'entra' if espera else 'entrou' }}, o prazo não. Veja um por um e cadastre o que ainda vale.</p>
+  <ul class="lista-simples">{% for x in r.prazos_a_mao %}<li><b>{{ x.texto }}</b><small>Linha {{ x.linha }}: {{ x.motivo }}</small></li>{% endfor %}</ul>
+  {% endif %}
+
   {% if r and r.alertas %}
   <h2>Vale olhar</h2>
   <ul class="lista-simples">{% for a in r.alertas %}<li><b>{{ a.texto }}</b><small>{{ linhas(a.linhas) }}</small></li>{% endfor %}</ul>

@@ -14,6 +14,7 @@ from typing import Any
 from pauta import (
     avisos,
     catalogo,
+    ciclos,
     codigos,
     contagem,
     db,
@@ -688,7 +689,11 @@ def registrar(
 ) -> dict[str, Any]:
     _so_pela_ferramenta(catalogo.tipo(tipo))
     with db.transacao(banco) as con:
-        return registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
+        r = registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
+        novo_caso = r["tipo"] == "caso" and not r.get("repetida")
+        if novo_caso and (dito := ciclos.ao_abrir(con, r["id"])):
+            r["alertas"] = [*r.get("alertas", []), *dito]
+        return r
 
 
 def _recusar_ja_trazida(

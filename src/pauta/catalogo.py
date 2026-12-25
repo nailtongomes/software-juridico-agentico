@@ -121,12 +121,17 @@ def _quis_dizer(tipo: Tipo, campo: str) -> str:
     return perto[0] if perto else ""
 
 
+_REPETE = re.compile(r"repet|recorr|frequen|periodic")
+
+
 def _engano(tipo: Tipo, campo: str, valor: Any, usados: dict[str, Any]) -> str:
     """O que fazer com um campo que parece engano, e não anotação da casa."""
     if c := _quis_dizer(tipo, campo):
         return f"é {c}?"
     if igual(campo) in ("caso", "cliente", "processo"):
         return "registre e ligue com `atualizar`, `ligar_a`"
+    if tipo.nome in ("tarefa", "compromisso") and _REPETE.match(igual(campo)):
+        return "o que se repete é rotina: `regras`"
     # data que a pessoa espera ver na agenda não pode sumir num campo que ninguém lê
     ate = "ate_quando"
     livre = ate in tipo.schema["properties"] and not usados.get(ate)

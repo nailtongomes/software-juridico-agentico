@@ -20,6 +20,7 @@ class Item(NamedTuple):
     situacao: str  # ok, aviso ou falha
     texto: str
     fazer: str = ""
+    com: str = "pessoa"  # quem resolve: a pessoa, o servidor (quem cuida dele) ou um passo do guia
 
 
 def _comando(resto: str) -> str:
@@ -162,8 +163,8 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         )
     itens = []
 
-    def ver(certo: Any, texto: str, falta: str, fazer: str) -> None:
-        itens.append(Item("ok", texto) if certo else Item("aviso", falta, fazer))
+    def ver(certo: Any, texto: str, falta: str, fazer: str, com: str = "pessoa") -> None:
+        itens.append(Item("ok", texto) if certo else Item("aviso", falta, fazer, com))
 
     if (urlsplit(cfg.url_publica).hostname or "").endswith("sslip.io"):
         ver(
@@ -171,6 +172,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
             "",
             "O endereço ainda é o provisório",
             "Use um domínio do escritório: trocar depois obriga todos a conectar de novo.",
+            "servidor",
         )
     fora = ", ".join(p["nome"] for p in gente if p["id"] not in ligados)
     ver(
@@ -178,6 +180,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         "Toda a equipe conectou a IA",
         f"Falta conectar: {fora or 'cadastre a equipe'}",
         "Mande o convite pela tela Equipe, ou o link pessoal a quem não quiser usar IA.",
+        "passo",
     )
     sem_oab = ", ".join(
         p["nome"] for p in gente if p["papel"] in ("socio", "advogado") and not p["oab"]
@@ -187,6 +190,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         "OAB de todos os advogados cadastrada",
         f"Sem OAB: {sem_oab}",
         "Sem ela, as publicações dessas pessoas não são achadas. Peça à IA: “a OAB da Ana é…”.",
+        "passo",
     )
     ver(
         len(gente) > 1,
@@ -200,12 +204,14 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         diario_falhou[0] if diario_falhou else "O diário ainda não foi lido nenhuma vez",
         "Leia por um computador do escritório (docs/instalacao.md, “O diário”) e procure uma "
         "publicação que vocês já conhecem.",
+        "pessoa" if diario_falhou else "passo",
     )
     ver(
         cfg.aviso_url,
         "Aviso de falha sai do Pauta para o celular ou o grupo",
         "Se algo falhar, só fica sabendo quem abrir o Pauta",
         "Preencha PAUTA_AVISO_URL e teste com " + _comando("avisar") + " (docs/entrada-no-ar.md).",
+        "servidor",
     )
     if cfg.email_servidor:
         erro = correio.testar(cfg)
@@ -214,6 +220,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
             "E-mail pronto para avisar",
             f"E-mail: {erro}",
             "Confira PAUTA_EMAIL_* no .env.",
+            "servidor",
         )
     else:
         ver(
@@ -223,6 +230,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
             if com_email
             else "Prazo urgente só avisa quem abrir o Pauta",
             "Preencha PAUTA_EMAIL_SERVIDOR (docs/entrada-no-ar.md, “E-mail”).",
+            "servidor",
         )
     if cfg.email_servidor:
         sem_alarme = [p["nome"] for p in gente if p["id"] not in recebem]
@@ -244,6 +252,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         f"Carteira com {processos} processos",
         "Nenhum processo cadastrado",
         "Peça à IA: “trazer os dados do outro sistema”.",
+        "passo",
     )
     ver(
         not sem_conferir,
@@ -256,12 +265,14 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         "Cópia de segurança também fora do servidor",
         "As cópias ficam só neste servidor",
         "docs/piloto.md, “Fora do servidor”.",
+        "servidor",
     )
     ver(
         guardada["ensaiada_em"],
         "Ensaio de volta da cópia feito",
         "Ninguém ensaiou voltar uma cópia",
         "Leva segundos e não mexe em nada: " + _comando("ensaiar"),
+        "servidor",
     )
     return itens
 

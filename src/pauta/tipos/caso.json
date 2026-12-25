@@ -16,6 +16,10 @@
       "x-ref": "cliente",
       "description": "cliente do caso"
     },
+    "parte_contraria": {
+      "type": "string",
+      "description": "quem está do outro lado"
+    },
     "area": {
       "type": "string",
       "description": "área do direito"

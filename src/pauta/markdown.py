@@ -7,6 +7,7 @@ from typing import Any
 from pauta import catalogo, contagem, guia, ias, wiki
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
+from pauta.ciclos import EXEMPLOS
 from pauta.escritorio import PAPEIS, alcance
 from pauta.escritorio import guia as guia_do_papel
 from pauta.relogio import dizer_dia, local
@@ -182,23 +183,33 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
 
     papel = PAPEIS.get(eu["papel"]) and guia_do_papel(eu["papel"], eu["ve_tudo"])
     if dados["primeira_vez"] and papel:
-        linhas += [
-            "",
-            f"**Primeira conversa.** Dê as boas-vindas em até 4 linhas. {papel['pode']} "
-            f"Sugira experimentar: {'; '.join(papel['frases'])}. Se você consegue agendar "
-            "conversas, ofereça duas nos dias úteis: 8h, o que tem para hoje; 18h, fechar o dia.",
-        ]
+        if eu["papel"] == "socio" and dados["passo"]:
+            dito = (
+                "Dê as boas-vindas em uma frase, diga que em poucos minutos ela vai ver os "
+                "próprios processos aqui, e faça já a pergunta do passo. Sem lista do que o "
+                "Pauta faz."
+            )
+        else:
+            dito = (
+                f"Dê as boas-vindas em até 4 linhas. {papel['pode']} Sugira experimentar: "
+                f"{'; '.join(papel['frases'])}. Se você consegue agendar conversas, ofereça duas "
+                "nos dias úteis: 8h, o que tem para hoje; 18h, fechar o dia."
+            )
+        linhas += ["", f"**Primeira conversa.** {dito}"]
     if eu["papel"] == "agente":
         linhas += ["", _para_a_ia(dados["ia"])]
     if dados["usa"] and dados["usa"] != [guia.NENHUMA]:
         linhas += ["", f"Usa: {', '.join(dados['usa'])}. O que você também acessa, aproveite."]
     if p := dados["passo"]:
         hoje_ = f" Hoje: {p['detalhe']}." if p["detalhe"] else ""
+        agora = f"Passo de agora ({p['n']} de {p['de']})" if p["n"] else "Quando houver tempo"
         linhas += [
             "",
-            f"## Passo de agora ({p['n']} de {p['de']}): {p['titulo']}",
-            f"Prazo, pedido ou alerta abaixo vem antes. Depois, conduza só este passo.{hoje_}",
-            guia.como(p["id"]),
+            f"## {agora}: {p['titulo']}",
+            f"Prazo, pedido ou alerta abaixo vem antes. Depois, conduza só este passo.{hoje_}"
+            if p["n"]
+            else f"O escritório já anda. Ofereça no fim da conversa, sem insistir.{hoje_}",
+            guia.como(p["pagina"]),
         ]
         if eu["papel"] == "socio":
             linhas.append(
@@ -480,6 +491,8 @@ def _receitas(da_equipe: list[dict[str, Any]]) -> list[str]:
 
 
 def _de_onde_baixar(nome: str, url: str) -> str:
+    if not wiki.tem_script(nome):
+        return "Esta receita não tem script: é o caminho, para você seguir."
     curto = nome.removeprefix(wiki.RECEITA)
     return (
         f"O mesmo script, sem copiar: {url.rstrip('/')}/receitas/{curto}.py (o `uv run` aceita o "
@@ -920,16 +933,20 @@ def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
     for e in d["etapas"]:
         estado = "pronta" if e["pronta"] else "pulada" if e["pulada"] else "falta"
         linhas.append(f"- [{estado}] **{e['id']}**: {e['titulo']} ({e['detalhe']})")
-    if falta:
-        linhas += ["", "## Antes de começar com dados reais"]
-        linhas += [f"- {x.texto}. {x.fazer}" for x in falta]
-        linhas.append(
-            "O que pede comando no servidor é com quem cuida dele: passe o recado pronto."
-        )
+    if da_pessoa := [x for x in falta if x.com == "pessoa"]:
+        linhas += ["", "## Também falta", *(f"- {x.texto}. {x.fazer}" for x in da_pessoa)]
+    if do_servidor := [x for x in falta if x.com == "servidor"]:
+        ditos = "; ".join(x.texto[0].lower() + x.texto[1:] for x in do_servidor)
+        linhas += [
+            "",
+            "## Com quem cuida do servidor",
+            f"Antes de contar com o Pauta para prazo de verdade: {ditos}. Não explique à pessoa. "
+            "Uma vez só, ofereça este recado para ela mandar a quem instalou: “Rode `pauta "
+            "conferir` no servidor do Pauta e resolva o que aparecer”.",
+        ]
     linhas += ["", "## Hoje na equipe", equipe(d["equipe"]), "", "## Como conduzir", CONDUZIR]
-    agora = next((e["id"] for e in d["etapas"] if not e["pronta"] and not e["pulada"]), None)
-    if agora:
-        linhas += ["", f"### Passo de agora: {agora}", guia.como(agora)]
+    if agora := guia.proximo(d["etapas"]):
+        linhas += ["", f"### Passo de agora: {agora['id']}", guia.como(agora["pagina"])]
     else:
         linhas += ["", "Montagem pronta. Ofereça só o que a pessoa pedir."]
     return "\n".join(linhas)
@@ -938,10 +955,8 @@ def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
 def diario(d: dict[str, Any]) -> str:
     linhas = ["# Diário (DJEN)", *(f"**Atenção:** {a}" for a in d["alertas"]), ""]
     linhas.append(f"Procura por: {', '.join(f'OAB {o}' for o in d['oabs']) or 'nenhuma OAB'}")
-    linhas.append(
-        f"e por {d['processos']} processos da carteira, nos cadernos de: "
-        f"{', '.join(d['tribunais']) or 'nenhum tribunal'}."
-    )
+    onde = f", nos cadernos de: {', '.join(d['tribunais'])}" if d["tribunais"] else ""
+    linhas.append(f"e por {d['processos']} processos da carteira{onde}.")
     if d["sem_oab"]:
         linhas.append(f"Sem OAB cadastrada: {', '.join(d['sem_oab'])}.")
     if d["entrega"]:
@@ -1270,7 +1285,38 @@ def equipe_montada(
     return "\n".join(linhas)
 
 
+def _ensaio_do_ciclo(d: dict[str, Any]) -> str:
+    acao = "mudou" if d["muda"] else "criada"
+    fazer = "no mesmo dia" if not d["dias"] else f"com {d['dias']} dia(s) para fazer"
+    linhas = [f"# Rotina “{d['nome']}”" + (f" {acao}" if d["confirmado"] else " (prévia)"), ""]
+    linhas += [f"Quando: {d['dito']}.", f"Para: {d['quem']}, {fazer}."]
+    if d["proximas"]:
+        linhas.append(f"Próximas: {', '.join(map(_data_br, d['proximas']))}.")
+        linhas.append("Caiu em dia sem expediente: a tarefa fica para o dia útil seguinte.")
+    if d["tipo"] == "caso":
+        linhas += ["Tarefas de cada caso novo:", *(f"- {x}" for x in d["tarefas"])]
+        linhas.append("Não vale para os casos que já existem nem para os que vierem de planilha.")
+    if d["tipo"] == "silencio":
+        linhas.append(f"Hoje pegaria {d['total']}, do mais antigo ao mais novo:")
+        linhas += [f"- {x['titulo']}, desde {_data_br(x['desde'])}" for x in d["hoje"]]
+        linhas.append(
+            "No máximo 3 tarefas novas por dia para cada pessoa. O tempo conta do dia em que o "
+            "caso entrou no Pauta: carteira recém-chegada só aparece depois."
+        )
+    linhas.append("")
+    if d["confirmado"]:
+        linhas.append("Começa amanhã." if d["tipo"] != "caso" else "Vale para o próximo caso.")
+    else:
+        linhas.append(
+            "Nada foi gravado. Leia para a pessoa quando cai e para quem vai; com o ok, repita com "
+            "confirmar=true."
+        )
+    return "\n".join(linhas)
+
+
 def ensaio_da_regra(d: dict[str, Any]) -> str:
+    if "dito" in d:
+        return _ensaio_do_ciclo(d)
     acao = "mudou" if d["muda"] else "criada"
     linhas = [f"# Regra “{d['nome']}”" + (f" {acao}" if d["confirmado"] else " (ensaio)"), ""]
     linhas += [
@@ -1306,8 +1352,28 @@ def ensaio_da_regra(d: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
+def _ciclos(itens: list[dict[str, Any]]) -> list[str]:
+    linhas = ["# Rotinas", ""]
+    linhas += [
+        f"- {x['nome']}{'' if x['ativo'] else ' (parada)'}: {x['dito']} → "
+        f"{x['quem'] or 'responsável pelo caso'}."
+        + (f" Próxima: {_data_br(x['proxima'])}." if x["proxima"] else "")
+        + (f" Já pediu {x['vezes']} vez(es)." if x["vezes"] else "")
+        for x in itens
+    ] or ["Nenhuma ainda."]
+    return [
+        *linhas,
+        "",
+        f"Para criar: `quando` como a pessoa fala ({EXEMPLOS}), `instrucoes` com o que fazer. Na "
+        "lista de caso novo, uma tarefa por linha.",
+    ]
+
+
 def regras(d: dict[str, Any]) -> str:
-    linhas = ["# Quando chegar…, o Pauta pede…", ""]
+    linhas = _ciclos(d["ciclos"])
+    if not d["reconhece"]:
+        return "\n".join(linhas)
+    linhas += ["", "# Quando chegar…, o Pauta pede…", ""]
     linhas += [
         f"- {x['nome']}{'' if x['ativo'] else ' (parada)'}: `{x['quando']}` → "
         f"{x['quem'] or 'responsável pelo caso'}; confere: "
@@ -1544,6 +1610,13 @@ def importacao(d: dict[str, Any]) -> str:
         linhas += [
             f"- {x['numero']}" + (f": {'; '.join(x['partes'])}" if x["partes"] else "")
             for x in r["sem_cliente"]
+        ]
+    if r.get("total_prazos_a_mao"):
+        linhas += [
+            "",
+            f"**{r['total_prazos_a_mao']} prazo(s) não {'entraram' if feito else 'entram'}**, só o "
+            "processo. Leia cada um para a pessoa e cadastre o que ainda vale:",
+            *(f"- linha {x['linha']}: “{x['texto']}”, {x['motivo']}" for x in r["prazos_a_mao"]),
         ]
     if r["pessoas"]:
         nomes = ", ".join(f"{p['nome']} ({p['linhas']})" for p in r["pessoas"])
