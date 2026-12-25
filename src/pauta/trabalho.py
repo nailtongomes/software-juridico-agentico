@@ -36,7 +36,7 @@ from pauta import (
     regras,
     views,
 )
-from pauta.acesso import Ator, clausula_visivel, exigir_escrita
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import dizer_dia, hoje
@@ -304,10 +304,12 @@ def _pegar_pedido(
         "tipo": "pedido",
         "titulo": linha["titulo"],
         "detalhes": linha["corpo_md"],
+        "de_fora": "(enviado por" in linha["origem"],
         "ate": campos.get("ate_quando"),
         "fatal": None,
         "passo": "",
         "de": pessoas.nomes(con).get(linha["dono_id"], ""),
+        "avisado": campos["situacao"] == "aceito",
         "link": campos.get("link"),
         "sobre": pedidos.sobre(con, ator, campos),
         "origem": _origem(con, ator, linha["id"]),
@@ -366,6 +368,7 @@ def _pegar_trabalho(
         "tipo": linha["tipo"],
         "titulo": linha["titulo"],
         "detalhes": linha["corpo_md"],
+        "de_fora": "(enviado por" in linha["origem"],
         "ate": _ate(campos),
         "fatal": campos.get("data_fatal"),
         "passo": passo(con, ator, nota)["passo"],
@@ -461,6 +464,8 @@ def link_do_word(banco: Path, ator: Ator, doc_id: str, url_publica: str = "") ->
 
 def _pode_entregar(con: sqlite3.Connection, ator: Ator, linha, campos, comprovante: bool) -> None:
     exigir_escrita(ator, "documento")
+    if comprovante:
+        exigir_decisao(ator)
     exigir_aberto(linha, campos)
     executor = campos.get(EXECUTOR[linha["tipo"]])
     if ator.papel == "agente" and (comprovante or executor != ator.pessoa_id):
@@ -595,6 +600,11 @@ def entregar(
         raise Invalido("Este texto é longo demais.", "Escreva no Drive e mande o `link`.")
     protocolado = protocolado_em or hoje().isoformat()
     with db.leitura(banco) as con:
+        dele = json.loads(alvo["campos_json"])
+        aberto = dele.get("situacao") not in ENCERRADO.get(alvo["tipo"], ())
+        qual = link or (dele.get("minuta") or "" if aberto and not texto else "")
+        if (qual or texto) and (ja := _ja_entregue(con, ator, alvo, comprovante, texto, qual)):
+            return ja
         avulso = _dados_do_avulso(con, ator, alvo, nome, link, comprovante)
         if avulso:
             pasta = avulso.get("cliente") or json.loads(alvo["campos_json"])["cliente"]
@@ -669,7 +679,7 @@ def entregar(
             alertas += protocolos.ao_comprovar(con, ator, trabalho_id)
         else:
             alertas = extras
-            situacao, mensagem = _depois_da_entrega(con, linha, campos, escolhido)
+            situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, escolhido)
         if situacao and situacao != campos["situacao"]:
             caderno.aplicar_mudanca(
                 con,
@@ -697,6 +707,53 @@ def entregar(
         "mensagem": mensagem,
         **({"no_drive": _nome_no_drive(da_casa)} if link and da_casa and not comprovante else {}),
         **({"alertas": alertas} if alertas else {}),
+    }
+
+
+def _ja_entregue(
+    con: sqlite3.Connection,
+    ator: Ator,
+    alvo: sqlite3.Row,
+    comprovante: bool,
+    texto: str,
+    link: str,
+) -> dict[str, Any] | None:
+    """A mesma entrega outra vez: a conexão caiu e a IA repetiu (R-270). A que voltou para corrigir
+    não conta: o arquivo do Drive muda sem mudar o link."""
+    clausula, p = clausula_visivel(ator)
+    x = con.execute(
+        "SELECT n.* FROM nota n WHERE n.tipo = 'documento' AND n.dono_id = :eu "
+        "AND n.arquivada = 0 AND n.criada_em >= :desde "
+        "AND json_extract(n.campos_json, '$.papel') = :papel "
+        "AND json_extract(n.campos_json, '$.situacao') != 'recusado' "
+        "AND coalesce(json_extract(n.campos_json, '$.link'), '') = :link AND n.corpo_md = :texto "
+        "AND (json_extract(n.campos_json, '$.trabalho') = :alvo OR n.caso_id = :alvo "
+        "OR (n.caso_id IS NULL AND json_extract(n.campos_json, '$.cliente') = :alvo)) "
+        f"AND {clausula} ORDER BY n.criada_em DESC LIMIT 1",
+        {
+            **p,
+            "eu": ator.pessoa_id,
+            "desde": caderno.ha_pouco(),
+            "papel": "comprovante" if comprovante else "entrega",
+            "link": link,
+            "texto": "" if link else texto,
+            "alvo": alvo["id"],
+        },
+    ).fetchone()
+    if not x:
+        return None
+    campos = json.loads(x["campos_json"])
+    trabalho = caderno.nota_visivel(con, ator, campos["trabalho"])
+    como_esta = json.loads(trabalho["campos_json"])["situacao"]
+    if trabalho["tipo"] == "tarefa" and como_esta == "fazendo" and ator.escopo == "total":
+        return None  # a IA que prepara guardou; agora é a pessoa, concluindo
+    return {
+        "id": x["id"],
+        "trabalho": trabalho["id"],
+        "arquivo": campos["arquivo"],
+        "situacao": como_esta,
+        "repetida": True,
+        "mensagem": f"Isto já estava entregue: {_sem_prefixo(trabalho)}. Não dupliquei.",
     }
 
 
@@ -773,12 +830,14 @@ def _abertos_no_caso(
 
 
 def _depois_da_entrega(
-    con: sqlite3.Connection, linha: sqlite3.Row, campos: dict, revisor: str | None
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, campos: dict, revisor: str | None
 ) -> tuple[str | None, str]:
     quem = pessoas.nomes(con).get(revisor, "")
     if linha["tipo"] == "tarefa":
         if revisor:
             return "aguardando", f"Entregue. {quem} vai conferir."
+        if ator.escopo == "prepara":  # sem quem confira, quem conclui é a pessoa (R-271)
+            return "fazendo", "Guardado. A tarefa continua aberta: a pessoa lê e conclui."
         return "feito", "Entregue, e a tarefa está concluída."
     # prazo sem a data conferida continua cadastrado: a minuta anda, mas a pendência não some
     andando = campos["situacao"] != "cadastrado"
@@ -811,6 +870,7 @@ def conferir(
     motivo = motivo.strip()
     if ator.papel == "agente":
         raise SemPermissao("Quem confere é uma pessoa.", regra="R-106")
+    exigir_decisao(ator)
     if not certo and not motivo:
         raise Invalido(
             "Diga o que está errado.", "Pergunte à pessoa e envie em `motivo`, em uma frase."
@@ -1036,6 +1096,7 @@ def encerrar(
     banco: Path, ator: Ator, item_id: str, situacao: str, motivo: str = ""
 ) -> dict[str, Any]:
     """O que não vai ser feito: prazo ou pedido, cada um com as suas saídas (R-239)."""
+    exigir_decisao(ator)
     with db.leitura(banco) as con:
         tipo = nota_visivel(con, ator, item_id)["tipo"]
     if tipo == "pedido":
@@ -1057,6 +1118,7 @@ def encerrar_prazo(
     banco: Path, ator: Ator, prazo_id: str, situacao: str, justificativa: str
 ) -> dict[str, Any]:
     """Dispensado, perdido ou reaberto, sempre com justificativa."""
+    exigir_decisao(ator)
     justificativa = justificativa.strip()
     if situacao not in ("dispensado", "perdido", "reaberto"):
         raise Invalido("Use dispensado, perdido ou reaberto.", "Cumprido exige comprovante.")
@@ -1141,6 +1203,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "tipo": linha["tipo"],
             "titulo": _sem_prefixo(linha),
             "detalhes": linha["corpo_md"],
+            "de_fora": "(enviado por" in linha["origem"],
             "caso": caso["titulo"] if caso else None,
             "caso_id": linha["caso_id"],
             "processo": processo["n"] if processo else None,

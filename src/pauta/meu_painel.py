@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import consultas, db, painel
-from pauta.acesso import Ator
+from pauta.acesso import Ator, exigir_decisao
 from pauta.consultas import EU, TODOS, VENCIDOS
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
 from pauta.pessoas import normalizar
@@ -253,8 +253,7 @@ def _nome(g: dict[str, Any], k: str) -> str:
 def mudar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
     """Aplica tudo ou nada, e devolve o que mudou em português, para a IA repetir à pessoa."""
     _exigir_pessoa(ator)
-    if ator.escopo != "total":
-        raise SemPermissao("Esta conexão é só de leitura.", "Peça ao sócio um acesso completo.")
+    exigir_decisao(ator)
     if not pedido or (estranhos := sorted(set(pedido) - set(MUDANCAS))):
         raise Invalido(
             f"Não conheço: {', '.join(estranhos)[:80]}." if pedido else "Não disse o que mudar.",

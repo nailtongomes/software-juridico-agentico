@@ -14,16 +14,32 @@
     botao.disabled = false;
   }
 
+  // sem escolher, não sai código: ligar no nível errado passaria despercebido
+  const niveis = $$("[name=nivel]");
+  function nivel() {
+    if (!niveis.length) return "";
+    const escolhido = niveis.find((n) => n.checked);
+    if (escolhido) return escolhido.value;
+    $("#nivel").scrollIntoView({ block: "center" });
+    throw new Error("Escolha primeiro como esta IA vai trabalhar.");
+  }
+  niveis.forEach((n) => n.addEventListener("change", () => {
+    $("#nivel-prepara").hidden = n.value !== "prepara";
+    $("#aviso").style.display = "none";
+    $("#codigo").textContent = "•••••-•••••"; $("#recado-ver").hidden = true;  // o de antes era de outro nível
+    $("#gerar").textContent = "Mostrar o meu código"; $("#recado").textContent = "Copiar o recado para a minha IA";
+  }));
+
   const gerar = $("#gerar");
   if (gerar) gerar.addEventListener("click", () => com(gerar, async () => {
-    const r = await enviar("/codigo", {});
+    const r = await enviar("/codigo", { nivel: nivel() });
     $("#codigo").textContent = r.demo ? "K7MPX-3RHTB" : r.codigo;
     gerar.textContent = "Mostrar outro código";
   }));
 
   const recado = $("#recado");
   if (recado) recado.addEventListener("click", () => com(recado, async () => {
-    const r = await enviar("/codigo", {});
+    const r = await enviar("/codigo", { nivel: nivel() });
     const texto = r.demo ? "Conecte-se ao Pauta… (exemplo: na demonstração não há código)" : r.recado;
     $("#recado-texto").textContent = texto; $("#recado-ver").hidden = false;
     if (!r.demo) $("#codigo").textContent = r.codigo;
@@ -33,9 +49,10 @@
 
   const token = $("#token");
   if (token) token.addEventListener("click", () => {
-    if (!window.confirm("O token aparece uma vez só, e este convite se encerra. Continuar?")) return;
     com(token, async () => {
-      const r = await enviar("/token", {});
+      const escolhido = nivel();
+      if (!window.confirm("O token aparece uma vez só, e este convite se encerra. Continuar?")) return;
+      const r = await enviar("/token", { nivel: escolhido });
       const v = $("#token-valor");
       v.textContent = r.demo ? "pauta_exemplo" : r.token; v.hidden = false; token.hidden = true;
       if (!r.demo) gerar.hidden = true;

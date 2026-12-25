@@ -328,7 +328,8 @@ def renderizar_convite(
         nome=ator.nome if ator.papel == "agente" else ator.nome.split()[0],
         papel=escritorio.guia(ator.papel, ve_tudo),
         ia=ator.papel == "agente",
-        leitura=ator.escopo == "leitura",
+        escolhe=ator.papel != "agente" and ator.escopo == "total",
+        nivel={"prepara": "só prepara", "leitura": "só leitura"}.get(ator.escopo, ""),
         por=por,
         escritorio=escritorio_nome,
         endereco=endereco,
@@ -791,6 +792,10 @@ class Ajuste(BaseModel):
     ajustes: dict[str, Any] = {}
 
 
+class Nivel(BaseModel):
+    nivel: str = Field("", max_length=10)
+
+
 class Conexao(BaseModel):
     codigo: str = Field(max_length=40)
     programa: str = Field("", max_length=200)
@@ -891,13 +896,13 @@ async def _lido[M: BaseModel](request: Request, modelo: type[M]) -> M:
         raise Invalido("Não entendi o que chegou.", "Baixe o programa de novo.") from None
 
 
-def _abas(token: str) -> dict[str, str]:
-    abas = {
+def _abas(token: str, ator: Ator) -> dict[str, Any]:
+    return {
         "caixa": f"/v/{token}/caixa",
         "chegou": f"/v/{token}/chegou",
         "agenda": f"/v/{token}",
+        "so_mostra": ator.escopo != "total",  # veio de uma IA que não decide (R-271)
     }
-    return abas
 
 
 def rotas_web(cfg: Config) -> APIRouter:
@@ -924,7 +929,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 base=f"/v/{token}",
                 pessoa=pessoa or params.get("pessoa"),
                 inicio=inicio,
-                abas=_abas(token) if params["_modelo"] in PESSOAL else None,
+                abas=_abas(token, ator) if params["_modelo"] in PESSOAL else None,
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -940,7 +945,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 ator,
                 cfg.escritorio,
                 f"/v/{token}",
-                _abas(token),
+                _abas(token, ator),
                 buscar=f"/diario/{token}",
                 arrumar=f"/arrumar/{token}",
             )
@@ -959,7 +964,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 cfg.escritorio,
                 f"/v/{token}",
                 dict(request.query_params),
-                _abas(token),
+                _abas(token, ator),
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1044,7 +1049,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_chegou(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1143,7 +1148,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_noticias(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1169,7 +1174,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_fechar(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1185,7 +1190,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             ator, _ = views.abrir(banco(request), token, *PESSOAL)
             html = renderizar_contratos(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token)
+                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
             )
         except ErroPauta as erro:
             return _erro_html(erro)
@@ -1446,8 +1451,8 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     # só o toque no botão cria o código: a prévia do WhatsApp abre o link sozinha
     @r.post("/convite/{token}/codigo")
-    def codigo_do_convite(request: Request, token: str) -> JSONResponse:
-        codigo = convites.novo_codigo(banco(request), token)
+    def codigo_do_convite(request: Request, token: str, corpo: Nivel | None = None) -> JSONResponse:
+        codigo = convites.novo_codigo(banco(request), token, corpo.nivel if corpo else "")
         recado = convites.recado_para_ia(cfg.url_publica, codigo)
         return JSONResponse({"codigo": codigo, "recado": recado}, headers=SEM_CACHE)
 
@@ -1468,8 +1473,8 @@ def rotas_web(cfg: Config) -> APIRouter:
         )
 
     @r.post("/convite/{token}/token")
-    def token_do_convite(request: Request, token: str) -> JSONResponse:
-        novo = convites.token_direto(banco(request), token)
+    def token_do_convite(request: Request, token: str, corpo: Nivel | None = None) -> JSONResponse:
+        novo = convites.token_direto(banco(request), token, corpo.nivel if corpo else "")
         return JSONResponse({"token": novo}, headers=SEM_CACHE)
 
     @r.get("/entrar/{pedido}", response_class=HTMLResponse)
@@ -1487,7 +1492,9 @@ def rotas_web(cfg: Config) -> APIRouter:
         try:
             app, onde = oauth.quem_pede(banco(request), pedido)
             try:
-                volta = oauth.aprovar(banco(request), pedido, codigo)
+                volta = oauth.aprovar(
+                    banco(request), pedido, codigo, oauth.emissor(cfg.url_publica)
+                )
             except Invalido as erro:
                 html = renderizar_entrar(
                     cfg.escritorio, app, f"{erro.mensagem} {erro.proximo_passo}", conferir=onde

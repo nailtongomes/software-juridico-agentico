@@ -45,7 +45,7 @@ from pauta import (
     vigia,
     wiki,
 )
-from pauta.acesso import Ator, clausula_visivel, exigir_escrita
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from pauta.agenda import RECEBEM_TRANSFERENCIA
 from pauta.caderno import nota_visivel
 from pauta.erros import Conflito, Invalido, SemPermissao
@@ -296,6 +296,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
 
 def marcar_visto(banco: Path, ator: Ator, ate: int | None = None) -> dict[str, Any]:
     """Tira as novidades da caixa. `ate` limita às que a pessoa de fato viu na tela."""
+    exigir_decisao(ator)  # quem leu foi a IA, e não a pessoa
     with db.transacao(banco) as con:
         cur = con.execute(
             "UPDATE aviso SET visto_em = :agora WHERE pessoa_id = :eu AND visto_em IS NULL "
@@ -385,6 +386,8 @@ def passar(
             "Diga uma coisa por vez: `item` (com `para` e a nota), `confirmar` ou `cancelar`."
         )
     exigir_escrita(ator, "passagem")
+    if confirmar:
+        exigir_decisao(ator)
     with db.transacao(banco) as con:
         if confirmar or cancelar:
             return _concluir_passagem(con, ator, confirmar or cancelar, bool(confirmar))
@@ -692,6 +695,8 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     if tipo == "contato":
         _ja_e_cliente(banco, ator, dados.get("campos") or {})
     r = caderno.registrar(banco, ator, tipo, **dados)
+    if r.get("repetida"):
+        return r
     if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
         r["alertas"] = [*r.get("alertas", []), *ja_existe]
     if tipo == "cliente" and ator.papel == "secretaria":

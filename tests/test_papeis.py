@@ -101,7 +101,9 @@ def test_aplicativo_conectado_pelo_convite_aparece_pelo_nome(
     esc: Escritorio,
     site: TestClient,  # noqa: F811
 ):
-    codigo = site.post(f"{convite_de(esc, 'Bruno')}/codigo").json()["codigo"]
+    codigo = site.post(f"{convite_de(esc, 'Bruno')}/codigo", json={"nivel": "total"}).json()[
+        "codigo"
+    ]
     acesso = conectar(site, codigo)["access_token"]
     ator = pessoas.autenticar(esc.banco, acesso, "ia")
     i = caderno.registrar(esc.banco, ator, "cliente", {"nome": "Rita"})["id"]

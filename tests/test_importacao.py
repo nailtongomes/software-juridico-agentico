@@ -240,8 +240,8 @@ def test_numero_arredondado_pelo_excel(esc: Escritorio):
 
 
 def test_xara_pede_cpf(esc: Escritorio):
-    for _ in range(2):
-        caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "João da Silva"})
+    for quem in (esc.bruno, esc.ana):
+        caderno.registrar(esc.banco, quem, "cliente", {"nome": "João da Silva"})
     r = trazer(esc, PROCESSOS.replace("DR. JOSÉ ANTIGO", "Bruno"))["resultado"]
     assert r["fora"] == 1 and "mais de um cliente" in r["motivos"][0]["motivo"]
     d = trazer(esc, "Nome;CPF\nJoão da Silva;\nJoão da Silva;529.982.247-25", "clientes.csv")

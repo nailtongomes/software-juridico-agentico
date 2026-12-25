@@ -6,6 +6,7 @@ Toda regra mora aqui. MCP, API e telas chamam estas funções e não têm regra 
 import json
 import re
 import sqlite3
+from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -24,11 +25,17 @@ from pauta import (
     pessoas,
     wiki,
 )
-from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_escrita
+from pauta.acesso import (
+    PODEM_VER_TUDO,
+    Ator,
+    clausula_visivel,
+    exigir_decisao,
+    exigir_escrita,
+)
 from pauta.catalogo import Tipo
 from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
-from pauta.relogio import agora, hoje
+from pauta.relogio import agora, dizer_passado, hoje, local
 
 _NOME_CAMPO = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -442,7 +449,10 @@ def _regras_do_tipo(
 ) -> None:
     if tipo.nome == "compromisso":
         dono = (antigos or campos).get("dono")
-        if dono != ator.pessoa_id and ator.papel not in AGENDA_DE_OUTROS:
+        if dono != ator.pessoa_id:
+            if ator.papel in AGENDA_DE_OUTROS:
+                exigir_decisao(ator)  # marcar na agenda de um colega é da pessoa
+                return
             raise SemPermissao(
                 "A agenda tem dono: só o dono, os sócios, a controladoria e a secretaria "
                 "registram ou alteram compromissos na agenda de outra pessoa.",
@@ -458,6 +468,13 @@ def _regras_do_tipo(
                 regra="R-205",
             )
     elif tipo.nome == "tarefa":
+        if ator.escopo == "prepara":
+            antes = antigos or {}
+            acabou = campos.get("situacao") == "feito" != antes.get("situacao")
+            quem = campos.get("quem")
+            # concluir e dar tarefa a um colega são da pessoa
+            if acabou or (quem not in (None, ator.pessoa_id) and quem != antes.get("quem")):
+                exigir_decisao(ator)
         if ator.papel == "agente" and campos.get("situacao") == "feito":
             raise SemPermissao(
                 "Uma IA não dá a própria tarefa por concluída.",
@@ -606,7 +623,7 @@ def _regras_do_contrato(
         raise Invalido("Caso sigiloso fica em contrato separado.", "Registre um só para ele.")
     antes = antigos or {}
     if (
-        ator.papel == "agente"
+        ator.sozinha
         and campos["situacao"] != antes.get("situacao")
         and campos["situacao"] in ("dispensado", "encerrado")
     ):
@@ -699,6 +716,41 @@ def _recusar_ja_trazida(
         )
 
 
+REPETIU = timedelta(minutes=10)
+
+
+def ha_pouco() -> str:
+    return (datetime.fromisoformat(agora()) - REPETIU).isoformat(timespec="seconds")
+
+
+def _igual(
+    con: sqlite3.Connection,
+    ator: Ator,
+    tipo: str,
+    titulo: str,
+    campos_json: str,
+    corpo_md: str,
+    visibilidade: str,
+) -> sqlite3.Row | None:
+    """A mesma nota, da mesma pessoa, em que ninguém mexeu. Quando a conexão cai, a IA não sabe se
+    gravou e manda de novo: o pedido é igual letra por letra (R-270)."""
+    clausula, p = clausula_visivel(ator)
+    return con.execute(
+        "SELECT n.* FROM nota n WHERE n.dono_id = :eu AND n.tipo = :tipo AND n.titulo = :titulo "
+        "AND n.campos_json = :campos AND n.corpo_md = :corpo AND n.visibilidade = :visivel "
+        f"AND n.versao = 1 AND n.arquivada = 0 AND {clausula} ORDER BY n.criada_em DESC LIMIT 1",
+        {
+            **p,
+            "eu": ator.pessoa_id,
+            "tipo": tipo,
+            "titulo": titulo,
+            "campos": campos_json,
+            "corpo": corpo_md or "",
+            "visivel": visibilidade,
+        },
+    ).fetchone()
+
+
 def registrar_em(
     con: sqlite3.Connection,
     ator: Ator,
@@ -764,12 +816,29 @@ def registrar_em(
     _recusar_ja_trazida(con, ator, t.nome, campos)
     if t.nome == "contrato" and campos["situacao"] == "assinado" and not campos.get("link"):
         da_conta = ["Falta o `link` do contrato assinado no Drive."]
-    titulo_final = (titulo or "").strip() or _titulo(con, t, campos)
+    titulo_final = catalogo.uma_linha(titulo or "") or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
     campos_json = json.dumps(campos, ensure_ascii=False)
     limites.exigir_tamanho(titulo_final, campos_json, corpo_md or "", servico)
     limites.exigir_espaco(con, t.nome, len(campos_json) + len(corpo_md or ""))
+    da_conta = list(da_conta)
+    ja = None
+    if not servico:
+        ja = _igual(con, ator, t.nome, titulo_final, campos_json, corpo_md, visibilidade)
+    if ja:
+        if ja["criada_em"] >= ha_pouco():
+            return {
+                **_resumo(ja),
+                "repetida": True,
+                "mensagem": f"Já estava registrado ({t.nome}): {titulo_final}. Não dupliquei. "
+                "Se é mesmo outro, mande de novo com algo que o distinga.",
+            }
+        if t.nome in ("tarefa", "pedido", "compromisso"):
+            da_conta.append(
+                f"Já havia outro igual, registrado {dizer_passado(local(ja['criada_em']))} "
+                f"({ja['id']}). Diga à pessoa: se é o mesmo, um dos dois sobra."
+            )
     nota_id = novo_id(t.prefixo)
     caso_id = _caso_de(t, nota_id, alvos)
     momento = agora()
@@ -1148,7 +1217,7 @@ def aplicar_mudanca(
 
     titulo_novo = linha["titulo"]
     if titulo is not None and titulo.strip():
-        titulo_novo = titulo.strip()
+        titulo_novo = catalogo.uma_linha(titulo)
     elif linha["titulo"] == _titulo(con, t, antigos):
         titulo_novo = _titulo(con, t, novos) or linha["titulo"]
 

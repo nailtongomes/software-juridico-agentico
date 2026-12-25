@@ -1,6 +1,8 @@
 # Agentes de IA de fora
 > "manda esta tarefa para outra IA", "quero que o Claude Code leia minha pasta e traga os dados", "cria um agente"
 
+**Assistente que trabalha sozinho e aceita conector** (Claude Duet, ChatGPT Dots, Grok Bot): não precisa de agente. A pessoa liga pelo convite dela e escolhe "Ela trabalha sozinha": ele anota, escreve e sugere, e ela decide. Já usou o convite? O sócio manda outro.
+
 Uma IA que não está conectada ao Pauta trabalha por um endereço: lê, faz e envia pela internet. Quem cria é um sócio, na tela.
 
 **Criar:** `link_da_tela` "agentes". Lá a pessoa dá um nome, marca o que o agente pode (fazer tarefas, trazer dados), o limite por dia, e copia o recado para colar na outra IA. O endereço é uma chave: não o peça na conversa.

@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 24/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+Atualizado em 25/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
 **Em uma frase:** o Pauta está completo para um escritório-piloto em servidor próprio. Falta usá-lo com gente e IA de verdade, e
 preparar a hospedagem de vários escritórios no mesmo servidor.
@@ -25,8 +25,9 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | 47 |
 | Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | 47 |
 | A wiki cresce | qualquer colega sugere uma receita, sócio ou controladoria consolida, e a que serve a todos vai ao projeto: [receitas.md](receitas.md) | 48 |
-| A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | este |
-| Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | este |
+| A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | 49 |
+| Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | 49 |
+| Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | este |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -72,10 +73,11 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 |---|---|---|
 | Antes de aceitar nome e campo próprio (PR 43) | 16 de 40 | 42 de 102 |
 | Só as 9 frases que mais erravam, na versão do PR 46 | 3 de 9 (antes, nenhuma) | 1 em cada 4 |
-| As 40, depois das mudanças | falta medir de novo por inteiro | das 34 recusas que dá para refazer, 10 passam a funcionar |
+| As 40 de novo, na versão do PR 49 | 19 de 40 | 43 de 113 |
 
-O resto das recusas é quase todo código de nota inventado pelo modelo, ou ato que decide algo e pede o código de propósito. Refazer com uma
-IA comercial é o item 1 da lista acima.
+Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
+chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 1 da lista acima, e é o número que vale.
 
 ## O que nunca foi verificado de verdade
 

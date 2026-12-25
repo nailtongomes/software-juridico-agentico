@@ -25,7 +25,12 @@ class Escritorio:
     def caso_completo(self, quem: Ator | None = None, sigiloso: bool = False, **extra):
         """Cliente + caso + processo, registrados por Bruno (ou por quem for indicado)."""
         quem = quem or self.bruno
-        cliente = caderno.registrar(self.banco, quem, "cliente", {"nome": "João da Silva"})
+        # um caso por chamada: sem o texto diferente, seria a mesma nota repetida (R-270)
+        self.casos = getattr(self, "casos", 0) + 1
+        texto = f"Caso {self.casos} do teste." if self.casos > 1 else ""
+        cliente = caderno.registrar(
+            self.banco, quem, "cliente", {"nome": "João da Silva"}, corpo_md=texto
+        )
         caso = caderno.registrar(
             self.banco,
             quem,

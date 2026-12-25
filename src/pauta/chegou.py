@@ -290,7 +290,7 @@ def triar(
         linha = nota_visivel(con, ator, nota_id)
         if linha["tipo"] not in ESTADO:
             raise Invalido("Só publicação ou algo que chegou recebe destino.")
-        if ator.papel == "agente":
+        if ator.sozinha:
             return _sugerir(con, ator, linha, destino, campos, motivo)
         exigir_escrita(ator, linha["tipo"])
         if destino in REPETIDA:

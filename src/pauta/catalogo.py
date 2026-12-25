@@ -81,7 +81,7 @@ class Tipo:
     def titulo(self, campos: dict[str, Any]) -> str:
         valores = {k: ("" if v is None else v) for k, v in campos.items()}
         try:
-            return self.modelo_titulo.format_map(_Faltando(valores)).strip(" :")
+            return uma_linha(self.modelo_titulo.format_map(_Faltando(valores))).strip(" :")
         except (ValueError, KeyError):
             return ""
 
@@ -98,6 +98,11 @@ class Tipo:
                 desc = prop.get("format") or prop.get("type", "")
             partes.append(f"{nome}{marca} ({desc})")
         return ", ".join(partes)
+
+
+def uma_linha(texto: str) -> str:
+    """Título é uma linha: com quebra, o que veio de fora abriria uma seção na leitura (R-272)."""
+    return " ".join(texto.split())
 
 
 class _Faltando(dict):

@@ -3,7 +3,7 @@
 pauta comecar --nome "Ana Lima" --oab "RN 1234"    # primeiro sócio e o convite dele
 pauta migrar
 pauta pessoa criar --nome "Ana Lima" --papel socio --email ana@escritorio.adv.br
-pauta token criar --pessoa pes_xxxx [--escopo leitura] [--nome "Claude da Ana"]
+pauta token criar --pessoa pes_xxxx [--escopo prepara|leitura] [--nome "Claude da Ana"]
 pauta token revogar --prefixo pauta_AbCdEf
 pauta equipe
 pauta demo            # escritório fictício para testar com a IA
@@ -35,7 +35,7 @@ from zoneinfo import ZoneInfo
 from dotenv import dotenv_values
 
 from pauta import convites, db, escritorio, levar, limites, pessoas, uso
-from pauta.acesso import PAPEIS
+from pauta.acesso import NIVEIS, PAPEIS
 from pauta.config import config
 from pauta.erros import ErroPauta, Invalido
 
@@ -307,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     token = sub.add_parser("token").add_subparsers(dest="acao", required=True)
     tcriar = token.add_parser("criar")
     tcriar.add_argument("--pessoa", required=True, help="id da pessoa")
-    tcriar.add_argument("--escopo", default="total", choices=("total", "leitura"))
+    tcriar.add_argument("--escopo", default="total", choices=NIVEIS)
     tcriar.add_argument("--nome", default="", help="ex.: Claude da Ana")
     trevogar = token.add_parser("revogar")
     trevogar.add_argument("--prefixo", required=True, help="os 12 primeiros caracteres")

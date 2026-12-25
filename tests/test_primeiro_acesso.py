@@ -98,7 +98,7 @@ def test_do_convite_a_ia_conectada(esc: Escritorio, site: TestClient):
     assert "frame-ancestors" in pagina.headers["content-security-policy"]
     site.get(caminho)  # a prévia do WhatsApp não gasta o convite
 
-    codigo = site.post(f"{caminho}/codigo").json()["codigo"]
+    codigo = site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()["codigo"]
     c = conectar(site, codigo.lower().replace("-", " "))  # como a pessoa digitar
     ator = pessoas.autenticar(esc.banco, c["access_token"], "ia")
     assert (ator.nome, ator.papel, ator.escopo) == ("Bruno Costa", "advogado", "total")
@@ -128,8 +128,8 @@ def test_sem_login_o_app_descobre_onde_entrar(site: TestClient):
 
 def test_codigo_novo_vence_o_anterior_e_errado_nao_passa(esc: Escritorio, site: TestClient):
     caminho = convite_de(esc, "Carla")
-    velho = site.post(f"{caminho}/codigo").json()["codigo"]
-    novo = site.post(f"{caminho}/codigo").json()["codigo"]
+    velho = site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()["codigo"]
+    novo = site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()["codigo"]
     r = conectar(site, velho)["recusa"]
     assert r.status_code == 422 and "não vale" in r.text
     assert conectar(site, novo)["access_token"]
@@ -178,7 +178,7 @@ def test_qualquer_ia_pede_e_a_pessoa_confere_o_endereco(site: TestClient, esc: E
 
 def test_ia_se_conecta_sozinha_com_o_codigo_da_pessoa(esc: Escritorio, site: TestClient):
     caminho = convite_de(esc, "Bruno")
-    r = site.post(f"{caminho}/codigo").json()
+    r = site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()
     assert r["codigo"] in r["recado"] and "/conectar" in r["recado"]
     pedido = {"codigo": r["codigo"], "programa": "Hermes"}
     c = site.post("/conectar", json=pedido)
@@ -186,7 +186,7 @@ def test_ia_se_conecta_sozinha_com_o_codigo_da_pessoa(esc: Escritorio, site: Tes
     assert pessoas.autenticar(esc.banco, c.json()["token"], "ia").nome == "Bruno Costa"
     # uma vez só, e o convite se encerra junto
     assert site.post("/conectar", json=pedido).status_code == 422
-    assert site.post(f"{caminho}/codigo").status_code == 404
+    assert site.post(f"{caminho}/codigo", json={"nivel": "total"}).status_code == 404
     assert "Hermes" in next(
         p["apps"] for p in convites.equipe(esc.banco, esc.ana) if p["nome"] == "Bruno Costa"
     )
@@ -197,7 +197,7 @@ def test_ia_se_conecta_sozinha_com_o_codigo_da_pessoa(esc: Escritorio, site: Tes
 
 def test_renovacao_troca_o_token_e_copia_derruba(esc: Escritorio, site: TestClient):
     caminho = convite_de(esc, "Bruno")
-    c = conectar(site, site.post(f"{caminho}/codigo").json()["codigo"])
+    c = conectar(site, site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()["codigo"])
     d = renovar(site, c, c["refresh_token"]).json()
     assert pessoas.autenticar(esc.banco, d["access_token"], "ia").nome == "Bruno Costa"
     # a resposta se perdeu na rede: tentar de novo logo em seguida funciona
@@ -215,7 +215,7 @@ def test_renovacao_troca_o_token_e_copia_derruba(esc: Escritorio, site: TestClie
 
 def test_acesso_vencido_nao_entra(esc: Escritorio, site: TestClient):
     caminho = convite_de(esc, "Bruno")
-    c = conectar(site, site.post(f"{caminho}/codigo").json()["codigo"])
+    c = conectar(site, site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()["codigo"])
     with db.transacao(esc.banco) as con:
         con.execute(
             "UPDATE token SET expira_em = '2020-01-01T00:00:00+00:00' WHERE expira_em IS NOT NULL"
@@ -227,7 +227,7 @@ def test_acesso_vencido_nao_entra(esc: Escritorio, site: TestClient):
 
 def test_tirar_acesso_derruba_tudo(esc: Escritorio, site: TestClient):
     caminho = convite_de(esc, "Bruno")
-    c = conectar(site, site.post(f"{caminho}/codigo").json()["codigo"])
+    c = conectar(site, site.post(f"{caminho}/codigo", json={"nivel": "total"}).json()["codigo"])
     outro = convite_de(esc, "Bruno")
     link = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
     tela = views.gerar(esc.banco, esc.ana, "equipe", validade_horas=8)["caminho"]
@@ -263,9 +263,9 @@ def test_tela_da_equipe_convida(esc: Escritorio, site: TestClient):
 
 def test_token_para_programa_sem_login(esc: Escritorio, site: TestClient):
     caminho = convite_de(esc, "Dora")
-    token = site.post(f"{caminho}/token").json()["token"]
+    token = site.post(f"{caminho}/token", json={"nivel": "total"}).json()["token"]
     assert pessoas.autenticar(esc.banco, token, "ia").nome == "Dora Melo"
-    assert site.post(f"{caminho}/token").status_code == 404
+    assert site.post(f"{caminho}/token", json={"nivel": "total"}).status_code == 404
 
 
 # ---------------------------------------------------------------- equipe pela conversa

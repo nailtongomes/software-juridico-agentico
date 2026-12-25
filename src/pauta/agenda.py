@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import caderno, db, pessoas
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.caderno import AGENDA_DE_OUTROS, nota_visivel
 from pauta.erros import Invalido, SemPermissao
 from pauta.relogio import DIAS, hoje
@@ -312,6 +312,7 @@ def mover(
     versao: int | None = None,
 ) -> dict[str, Any]:
     """Remarca (novo `quando`) e/ou transfere (novo `dono`) um compromisso."""
+    exigir_decisao(ator)
     with db.transacao(banco) as con:
         return _mover_em(con, ator, compromisso_id, quando, dono, versao)
 
@@ -350,6 +351,7 @@ def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[st
     Quem veio de outro dia chega no mesmo horário. Depois, os horários do dia são redistribuídos
     na nova ordem (o conjunto de horários não muda; muda quem fica em cada um).
     """
+    exigir_decisao(ator)
     date.fromisoformat(data)
     mudados: list[dict[str, Any]] = []
     antes: dict[str, str] = {}

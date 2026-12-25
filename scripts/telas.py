@@ -417,6 +417,13 @@ def main() -> int:
         ctx.close()
         ctx, p = nova_pagina()
         p.goto(base + "/convite/" + mensagem.split("/convite/")[1])
+        # sem dizer como a IA vai trabalhar, não sai código
+        p.get_by_role("button", name="Copiar o recado para a minha IA").click()
+        p.get_by_text("Escolha primeiro como esta IA vai trabalhar.").wait_for()
+        p.get_by_label("Ela trabalha sozinha").check()
+        p.get_by_text("peça a um sócio um segundo convite").wait_for()
+        foto(p, "60-convite-nivel", "Convite: a pessoa diz como a IA vai trabalhar")
+        p.get_by_label("Eu converso com ela").check()
         p.get_by_role("button", name="Copiar o recado para a minha IA").click()
         p.get_by_role("button", name="Copiar outro recado").wait_for()
         foto(p, "27-convite", "Convite: um recado para a IA, ou o passo a passo", True)

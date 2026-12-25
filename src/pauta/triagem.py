@@ -23,7 +23,7 @@ from typing import Any
 import re2
 
 from pauta import caderno, db
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.diario_leitor import compilar, sem_acento
 from pauta.erros import Conflito, Invalido, SemPermissao
 from pauta.relogio import agora, hoje
@@ -436,12 +436,13 @@ def contar_grupos(leituras: list[str], ordem: list[str]) -> list[tuple[str, int]
 
 
 def _exigir_papel(ator: Ator) -> None:
-    if ator.papel not in PAPEIS or ator.escopo != "total":
+    if ator.papel not in PAPEIS:
         raise SemPermissao(
             "Quem muda as regras da triagem é a controladoria ou um sócio.",
             "Peça a um deles.",
             regra="R-203",
         )
+    exigir_decisao(ator)
 
 
 CHAVES = ("marcas", "nao_julgam", "ultimas_letras", "prazo_legal", "regras")

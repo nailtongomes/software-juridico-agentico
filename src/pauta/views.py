@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import db, diario
-from pauta.acesso import Ator
+from pauta.acesso import Ator, exigir_decisao
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import agora
@@ -86,15 +86,15 @@ def gerar(
         raise Invalido("Convite se cria na tela da equipe.", regra="R-121")
     if modelo == "agente":
         raise Invalido("Endereço de IA se cria na tela Agentes de IA.", regra="R-227")
-    if modelo == "equipe" and (ator.papel != "socio" or ator.escopo != "total"):
+    if modelo == "equipe" and ator.papel != "socio":
         raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
-    if modelo == "arrumar" and (ator.papel == "agente" or ator.escopo != "total"):
+    if modelo == "arrumar" and ator.papel == "agente":
         raise SemPermissao("Quem cuida disto é uma pessoa da equipe.", regra="R-155")
+    if modelo in ("equipe", "arrumar", "envio_documentos", "cliente"):
+        exigir_decisao(ator)
     if modelo == "diario":
         diario.exigir_papel(ator)
     if modelo in ("envio_documentos", "cliente"):
-        if ator.escopo != "total":
-            raise SemPermissao("Conexão só de leitura não gera link de envio.")
         if ator.papel not in ("socio", "advogado", "secretaria"):
             raise SemPermissao(
                 "Quem manda link ao cliente é um advogado, um sócio ou a secretaria.", regra="R-98"

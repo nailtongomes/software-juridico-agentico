@@ -85,7 +85,7 @@ async def test_ciclo_completo_com_dois_agentes(esc: Escritorio):
 
 
 def test_entrega_com_link_ou_com_resumo(esc: Escritorio):
-    so_link, so_resumo, pelo_pegar = pedir(esc), pedir(esc), pedir(esc)
+    so_link, so_resumo, pelo_pegar = (pedir(esc, o_que=f"Pedido {i}") for i in range(3))
     assert "abrir" in trabalho.entregar(esc.banco, esc.carla, so_link, link=DRIVE + "a")
     trabalho.entregar(esc.banco, esc.carla, so_resumo, texto="Liguei: a perícia é dia 20.")
     # o link anotado ao pegar vale na entrega, como na minuta de um prazo

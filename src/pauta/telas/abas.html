@@ -4,4 +4,5 @@
   <a href="{{ abas.chegou }}" class="{{ 'ativo' if aba == 'chegou' }}">Chegou</a>
   <a href="{{ abas.agenda }}" class="{{ 'ativo' if aba == 'agenda' }}">Agenda</a>
 </nav>
+{% if abas.so_mostra %}<p class="meta so-mostra">Este link só mostra, porque veio de uma IA que não decide. Para decidir, use o link do e-mail da manhã ou a IA com que você conversa.</p>{% endif %}
 {% endif %}

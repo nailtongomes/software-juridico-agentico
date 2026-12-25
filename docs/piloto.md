@@ -108,6 +108,8 @@ Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu p
 | Pessoas que abriram o painel | metade ou mais | normal, se elas perguntam tudo à IA; senão, mandar o link no resumo da manhã |
 | Pessoas que usaram na semana | todas | conversar uma a uma; ver "usou" na tela Equipe |
 | Chamadas com erro da IA (`pauta uso`) | até 5% | ver qual ferramenta e qual aplicativo, e abrir um chamado |
+| Registros em dobro | nenhum | anotar qual IA e o que ela mandou; é defeito, abrir um chamado |
+| Trabalho da IA que prepara aceito sem correção | metade ou mais | olhar os motivos de devolução: quase sempre falta uma regra da casa |
 
 **Decisão:** duas semanas seguidas sem publicação perdida e sem prazo que só o sistema antigo tinha. Aí o
 antigo fica só para consulta. Se não der, a exportação leva tudo embora.
@@ -122,6 +124,7 @@ dia a dia num escritório inventado e diz quantos acertou. Funciona com um model
 |---|---|
 | "Mais um sistema para alimentar" | nas primeiras semanas, só a controladoria lança; os outros recebem |
 | "Não confio na IA com prazo" | mostrar que a conta aparece inteira e que outra pessoa confere |
+| "E se ela fizer algo sozinha?" | ligar no nível "prepara": ela deixa pronto e não decide nada |
 | "Fechar o dia é mais uma obrigação" | mostrar que são três respostas, e que "travou" traz ajuda em vez de cobrança |
 | "Mais uma tela para configurar" | não precisa: já vem pronta; quem quiser muda falando com a IA |
 | "O painel é para vigiar a gente" | dizer antes: mostra trabalho parado e quem está cheio; não mede horas nem uso |

@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from pauta import avisos, caderno, contagem, convites, db, pessoas, trabalho
-from pauta.acesso import Ator, clausula_visivel
+from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoAutenticado, NaoEncontrado, SemPermissao
 from pauta.ids import novo_id
 from pauta.relogio import agora, hoje
@@ -106,8 +106,9 @@ def pedir(
     confirmar: bool = False,
 ) -> dict[str, Any]:
     """Sem `confirmar`, mostra o que iria ao tribunal. Protocolar não tem desfazer."""
-    if ator.papel not in PAPEIS or ator.escopo != "total":
+    if ator.papel not in PAPEIS:
         raise SemPermissao("Quem manda protocolar é um advogado ou um sócio.", regra="R-141")
+    exigir_decisao(ator)
     with db.transacao(banco) as con:
         x = ligada(con)
         if not x:
@@ -243,8 +244,9 @@ def resolver(banco: Path, ator: Ator, trabalho_id: str) -> dict[str, Any]:
         caso = trabalho.campos_do_caso(con, linha)
         meus = (p["pedido_por"], campos.get(trabalho.EXECUTOR[linha["tipo"]]), caso["responsavel"])
         pode = ator.papel in ("socio", "controladoria") or ator.pessoa_id in meus
-        if ator.papel == "agente" or ator.escopo != "total" or not pode:
+        if ator.papel == "agente" or not pode:
             raise SemPermissao("Quem resolve é quem pediu, a controladoria ou um sócio.")
+        exigir_decisao(ator)
         if p["situacao"] == "em_andamento":
             raise Conflito(
                 "O protocolo já começou e não dá para parar.",

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from pauta import avisos, caderno, db, pessoas
-from pauta.acesso import Ator
+from pauta.acesso import Ator, exigir_decisao
 from pauta.erros import Conflito, Invalido, SemPermissao
 
 VIVOS = ("aberto", "aceito")
@@ -51,6 +51,7 @@ def responder(
     resposta: str | None = None,
     link: str = "",
 ) -> dict[str, Any]:
+    exigir_decisao(ator)  # responde a um colega em nome da pessoa
     if situacao not in ("aceito", "atendido", "recusado", "cancelado"):
         raise Invalido(
             f"Um pedido não fica '{situacao}'.", "Use aceito, atendido, recusado ou cancelado."
@@ -65,6 +66,13 @@ def responder(
         )
     with db.transacao(banco) as con:
         linha = caderno.nota_visivel(con, ator, pedido_id)
+        if linha["tipo"] == "pedido" and _ja_respondido(linha, ator, situacao, resposta, link):
+            return {
+                "id": linha["id"],
+                "situacao": situacao,
+                "repetida": True,
+                "mensagem": f"Este pedido já estava {situacao}, com a mesma resposta.",
+            }
         campos = _vivo(linha)
         nomes = pessoas.nomes(con)
         if situacao == "cancelado":
@@ -107,6 +115,19 @@ def responder(
     return {**r, "situacao": situacao, "mensagem": mensagem}
 
 
+def _ja_respondido(linha: sqlite3.Row, ator: Ator, situacao: str, resposta: str, link: str) -> bool:
+    """A mesma resposta outra vez: a conexão caiu e a IA repetiu (R-270)."""
+    campos = json.loads(linha["campos_json"])
+    return (
+        campos["para"] == ator.pessoa_id
+        and situacao in ("atendido", "recusado")
+        and campos["situacao"] == situacao
+        and resposta == (campos.get("resposta") or "")
+        and link in ("", campos.get("entrega") or "")
+        and linha["atualizada_em"] >= caderno.ha_pouco()
+    )
+
+
 def _gravar(
     con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, mudancas: dict[str, Any], acao: str
 ) -> dict[str, Any]:
@@ -122,7 +143,7 @@ def pegar(
     campos = _vivo(linha)
     _so_quem_recebeu(con, ator, campos)
     mudancas = {}
-    if campos["situacao"] == "aberto":
+    if campos["situacao"] == "aberto" and not ator.sozinha:  # aceitar é resposta da pessoa
         mudancas["situacao"] = "aceito"
     if link and link != campos.get("entrega"):
         mudancas["entrega"] = link

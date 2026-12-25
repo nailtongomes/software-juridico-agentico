@@ -16,6 +16,7 @@ O número está em `/saude` e no fim de cada chamado. Um escritório instala e a
 - **Trabalho:** minuta no Drive do escritório, conferência por outra pessoa, protocolo pela porta de um sistema de fora.
 - **Cliente:** notícias aprovadas pelo advogado, página do cliente, documentos por e-mail.
 - **Wiki e receitas** que o escritório aumenta, e agentes de IA de fora que trabalham por um endereço.
+- **IA que conversa e IA que trabalha sozinha:** cada conexão faz, só prepara ou só lê, e a pessoa escolhe ao ligar. Pedido repetido não duplica.
 - **Cuidado com os dados:** cópia diária conferida, ensaio de volta, desfazer, limites de uso e tudo num .zip para levar embora.
 
 **O que ninguém viu funcionar fora daqui.** Leia antes de confiar: [roadmap](roadmap.md#o-que-nunca-foi-verificado-de-verdade). O principal: nenhuma IA

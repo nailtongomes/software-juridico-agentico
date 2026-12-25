@@ -21,6 +21,7 @@ from pydantic import Field
 from pydantic import ValidationError as ErroDeParametro
 
 from pauta import (
+    __version__,
     agenda,
     arrumacao,
     caderno,
@@ -133,6 +134,15 @@ SO_DE = {
 }
 
 
+# o que cada nível não usa (R-271): não aparece na lista, e o serviço recusa se vier
+_DECIDEM = {
+    *("conferir", "encerrar", "protocolar", "decidir", "mover_compromisso", "montar_escritorio"),
+    *("importar", "arrumar", "regras", "diario", "avisos", "link_para_cliente", "chamado"),
+}
+_ESCREVEM = {"registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar"}
+FORA_DO_NIVEL = {"prepara": _DECIDEM, "leitura": _DECIDEM | _ESCREVEM}
+
+
 class Recusa(ToolError):
     """O texto vai para a IA; o motivo, para a contagem (R-240)."""
 
@@ -183,7 +193,7 @@ class ListaEnxuta(Middleware):
     def _quem(self) -> tuple[str, set[str]]:
         quem = self.ator()
         fora = set() if protocolos.equipe_ve(self.banco) else {"protocolar"}
-        return quem.papel, fora
+        return quem.papel, fora | FORA_DO_NIVEL.get(quem.escopo, set())
 
     async def on_call_tool(self, context, call_next):
         quem, resultado = self.ator(), uso.FALHOU
@@ -244,6 +254,7 @@ class ListaEnxuta(Middleware):
 def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> FastMCP:
     mcp = FastMCP(
         "pauta",
+        version=__version__,
         instructions=INSTRUCOES,
         middleware=[ListaEnxuta(lambda: ator(), banco, freio or limites.Freio())],
         auth=Porteiro(banco, cfg),
