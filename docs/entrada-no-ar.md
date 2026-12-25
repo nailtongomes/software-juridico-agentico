@@ -129,17 +129,17 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 | O banco quebrou | [voltar a cópia](piloto.md#ensaio-de-volta) |
 
 **Voltar à versão anterior.** Os dados ficam: o banco novo só ganha colunas e tabelas, e a versão anterior
-continua abrindo. Escolha a linha de antes da atualização:
+continua abrindo. Veja as que existem:
 
 ```bash
-cd /opt/pauta && git log --first-parent --oneline -5
+bash /opt/pauta/instalar/atualizar.sh --lista
 ```
+
+E diga qual, trocando o número:
 
 ```bash
-git checkout CODIGO && sudo bash instalar/servidor.sh
+bash /opt/pauta/instalar/atualizar.sh v1.0.0
 ```
-
-Para voltar a receber atualizações: `git checkout main`.
 
 Se você testou uma versão de quando os arquivos ficavam no servidor: eles continuam em `arquivos`, ao lado do banco, mas
 a cópia diária não os leva mais. `pauta conferir` diz quantos são. Leve para o Drive e anote os links nos documentos.

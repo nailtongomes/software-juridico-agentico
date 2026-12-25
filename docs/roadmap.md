@@ -24,7 +24,18 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
 | Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | 47 |
 | Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | 47 |
-| A wiki cresce | qualquer colega sugere uma receita, sócio ou controladoria consolida, e a que serve a todos vai ao projeto: [receitas.md](receitas.md) | este |
+| A wiki cresce | qualquer colega sugere uma receita, sócio ou controladoria consolida, e a que serve a todos vai ao projeto: [receitas.md](receitas.md) | 48 |
+| A IA se perde menos | índice com dicas, jeito de gravar no fim de cada tipo, "desfavorável" tratado conforme o lado do cliente | este |
+| Versão publicada | escritório atualiza e volta por número, sem receber o que está em obra: [versoes.md](versoes.md) | este |
+
+## Para fechar a primeira versão (1.0.0)
+
+- [x] Tudo o que ela promete está pronto e escrito em [versoes.md](versoes.md).
+- [x] Atualizar e voltar por número de versão.
+- [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
+- [ ] Tornar o repositório público. Enquanto é privado, instalar pede uma chave, e ninguém de fora consegue mandar chamado nem receita.
+- [ ] Publicar a etiqueta `v1.0.0`. É ela que o escritório instala.
+- [ ] Os 7 passos com uma IA comercial (item 1 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 

@@ -225,3 +225,19 @@ def test_pela_api_e_llms(esc: Escritorio):
         assert api.get("/v1/tipos").status_code == 401
         publico = api.get("/llms.txt").text  # aberto a todos: sem nada da casa
         assert "contar_prazo" in publico and "Domicílio" in publico and REGRA not in publico
+
+
+def test_a_ia_nao_se_perde_na_wiki(esc: Escritorio):
+    """Num teste com 40 frases, a IA lia página atrás de página e não registrava nada."""
+    # o índice diz o que o nome sozinho não conta, nas instruções e na abertura
+    abertura = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.bruno), "Lima")
+    for texto_ in (servidor_mcp.INSTRUCOES, abertura):
+        assert "colegas (pedir algo, férias, passar caso)" in texto_
+    # palavra do dia a dia leva à página, e a página do tipo diz como gravar
+    assert ler(esc, esc.dora, "ciência") == ler(esc, esc.dora, "publicacoes")
+    assert set(wiki.PALAVRAS.values()) <= set(wiki.ASSUNTOS)
+    for palavra in wiki.PALAVRAS:
+        assert catalogo.qual(palavra)[0] not in catalogo.tipos() and palavra not in wiki.ASSUNTOS
+    assert 'tipo="ausencia" e campos={"pessoa": …, "inicio": …, "fim": …}' in ler(
+        esc, esc.ana, "férias"
+    )

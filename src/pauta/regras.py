@@ -29,6 +29,8 @@ DIAS_RECENTES = 10  # publicação mais velha, trazida na carga inicial, não di
 DIAS_DO_ENSAIO = 90
 NAO_RODOU = "regra não rodou"
 log = logging.getLogger(__name__)
+# bom ou ruim depende de quem é o cliente, e isso o texto da publicação não diz (R-269)
+_LADO = re2.compile(r"(?i)\b(?:(?:des)?favor[aá]ve(?:l|is))\b")
 
 
 def _exigir_papel(ator: Ator) -> None:
@@ -76,6 +78,13 @@ def salvar(
     _exigir_papel(ator)
     quando, instrucoes = " ".join((quando or "").split()), (instrucoes or "").strip()
     nome = " ".join((nome or quando).split())[:80]
+    lado = _LADO.search(quando)
+    if lado and instrucoes:
+        quando = " ".join(_LADO.sub("", quando).split())
+        instrucoes = (
+            f"Primeiro diga se é {lado[0].lower()} ao nosso cliente. Se não for, encerre a tarefa "
+            f"dizendo isso. Se for:\n{instrucoes}"
+        )
     if not quando or not instrucoes:
         raise Invalido("Falta o `quando` (o que chegou) ou as `instrucoes` (o que pedir).")
     if len(quando) > 300 or len(instrucoes) > 4_000:
@@ -98,7 +107,11 @@ def salvar(
         if confere and confere.papel == "agente":
             raise Invalido("Quem confere é uma pessoa.", regra="R-106")
         if faz and confere and faz.pessoa_id == confere.pessoa_id:
-            raise Invalido("Quem faz não confere o próprio trabalho.", regra="R-04")
+            raise Invalido(
+                "Quem faz não confere o próprio trabalho.",
+                "Deixe `quem_confere` vazio: confere o responsável pelo caso.",
+                regra="R-04",
+            )
         antigo = con.execute("SELECT id FROM regra WHERE nome = ?", (nome,)).fetchone()
         r = {
             "nome": nome,
@@ -108,6 +121,7 @@ def salvar(
             "dias": dias,
             "muda": bool(antigo),
             "confirmado": confirmar,
+            "lado": lado[0].lower() if lado else "",
             **_ensaio(con, ator, quando),
         }
         if not confirmar:
@@ -162,7 +176,7 @@ def _ensaio(con: sqlite3.Connection, ator: Ator, quando: str) -> dict[str, Any]:
         "olhadas": len(linhas),
         "pegaria": len(pegas),
         "conhecido": conhecido,
-        # nada pego costuma ser nome trocado: "desfavorável" por "improcedente"
+        # nada pego costuma ser nome trocado: "liminar cassada" por "liminar revogada"
         "reconhece": [] if pegas or conhecido else triagem.reconhece(leitura),
         "exemplos": [
             {"data": x["data"], "caso": x["caso"], "trecho": " ".join(x["teor"].split())[:160]}

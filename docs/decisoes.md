@@ -596,3 +596,11 @@ leu. Exigir um sócio desde o começo faria a boa solução se perder. Então a 
 
 O risco aceito: a IA de um colega pode rodar um script sugerido que tem erro. Por isso a página manda ler inteiro, dizer que é sugestão e
 trabalhar em arquivo novo. Vale medir no piloto: sugestões por mês, quantas foram consolidadas e em quantos dias.
+
+**D-143 · O índice da wiki diz do que cada página trata.** Medido com 40 frases e um modelo pequeno: ele lia página atrás de página, sem registrar,
+porque "colegas" não conta que férias ficam ali. Agora o nome vem com uma dica, a palavra do dia a dia leva à página, a página do tipo termina
+com o jeito de gravar, e as instruções dizem que o que a pessoa mandou se faz. Nada foi escrito para as frases do teste.
+
+**D-144 · O escritório recebe versão publicada, não o main.** `instalar/atualizar.sh` busca a etiqueta mais nova, e a mesma linha, com o número, volta
+atrás. Assim o main pode mudar sem medo. Nada de canal de testes nem atualização automática: em escritório, quem escolhe a hora de atualizar é
+uma pessoa.

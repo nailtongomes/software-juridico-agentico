@@ -2,8 +2,12 @@
 
 import contextlib
 import gzip
+import os
 import re
+import shutil
 import sqlite3
+import subprocess
+import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,7 +16,18 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import caderno, cli, conferencia, config, copia, db, documentos, pessoas, rotinas
+from pauta import (
+    __version__,
+    caderno,
+    cli,
+    conferencia,
+    config,
+    copia,
+    db,
+    documentos,
+    pessoas,
+    rotinas,
+)
 from pauta.config import Config
 from pauta.erros import Invalido
 from pauta.main import criar_app
@@ -319,3 +334,59 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
     guardada.write_bytes(guardada.read_bytes()[:-2000])
     with pytest.raises(Invalido, match="não abre"):
         copia.ensaiar(b, copias)
+
+
+# ---------------------------------------------------------------- versões (D-144)
+
+
+def test_o_numero_da_versao_e_um_so():
+    projeto = tomllib.loads((RAIZ / "pyproject.toml").read_text(encoding="utf-8"))
+    assert projeto["project"]["version"] == __version__
+    assert f"## {__version__}" in (RAIZ / "docs/versoes.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="o servidor é Linux")
+def test_atualizar_usa_a_versao_publicada_e_volta(tmp_path):
+    def git(*args, em="origem"):
+        gente = (
+            "-c",
+            "user.name=x",
+            "-c",
+            "user.email=x@exemplo.com",
+            "-c",
+            "commit.gpgsign=false",
+        )
+        subprocess.run(["git", *gente, *args], cwd=tmp_path / em, check=True, capture_output=True)
+
+    def atualizar(*args):
+        r = subprocess.run(
+            ["bash", tmp_path / "casa/instalar/atualizar.sh", *args], capture_output=True, text=True
+        )
+        return r.returncode, r.stdout + r.stderr
+
+    (tmp_path / "origem/instalar").mkdir(parents=True)
+    git("init", "-b", "main")
+    shutil.copy(RAIZ / "instalar/atualizar.sh", tmp_path / "origem/instalar")
+
+    def publicar(texto, etiqueta=None):
+        (tmp_path / "origem/instalar/servidor.sh").write_text(f"echo montei {texto}")
+        git("add", "-A")
+        git("commit", "-m", texto)
+        if etiqueta:
+            git("tag", etiqueta)
+
+    publicar("em obra")
+    subprocess.run(["git", "clone", "-q", "origem", "casa"], cwd=tmp_path, check=True)
+    assert "Ainda não há versão publicada" in atualizar()[1]
+    for n in ("v1.0.0", "v1.9.0", "v1.10.0", "v2.0.0-teste"):
+        publicar(n, n)
+    publicar("em obra de novo")
+    assert atualizar("--lista")[1].split() == ["v1.10.0", "v1.9.0", "v1.0.0"]
+    codigo, dito = atualizar()
+    assert codigo == 0 and "montei v1.10.0" in dito
+    assert "montei v1.0.0" in atualizar("v1.0.0")[1]
+    codigo, dito = atualizar("v9.9.9")
+    assert codigo == 1 and "Não conheço a versão v9.9.9" in dito
+    (tmp_path / "casa/instalar/servidor.sh").write_text("echo mexido")
+    codigo, dito = atualizar()
+    assert codigo == 1 and "mudado à mão" in dito

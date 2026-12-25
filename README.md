@@ -15,6 +15,7 @@ link, de quem é e em que pé está. O que não pode, o servidor
 recusa e explica.
 
 - **Onde estamos e o que falta: [docs/roadmap.md](docs/roadmap.md)**
+- O que há em cada versão: [docs/versoes.md](docs/versoes.md)
 - Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)
 - Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
 - Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)

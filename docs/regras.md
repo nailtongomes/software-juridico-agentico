@@ -1062,3 +1062,7 @@ sugeriu fica sabendo se foi aceita ou fechada. A equipe só é avisada do que pa
 **R-268 · Receita que serve a todos os escritórios vai por `chamado`.** Segue as regras do chamado (R-166): é público, e a pessoa vê o texto e dá o
 ok. A diferença é que o script pode citar endereço de órgão público (`.jus.br`, `.gov.br`, `.leg.br`), sem parâmetro. Quem mantém o Pauta
 confere, testa e a traz numa versão nova: [como uma receita entra](receitas.md).
+
+**R-269 · Favorável ou desfavorável depende de quem é o cliente.** O Pauta não guarda de que lado ele está, e a publicação não diz. Regra que fala em
+"sentença desfavorável" pega toda sentença, e a tarefa começa por "diga se é desfavorável ao nosso cliente". O ensaio explica, e mostra a saída
+para quem só defende um lado: "sentença improcedente" para o autor, "sentença procedente" para o réu.

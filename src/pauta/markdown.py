@@ -337,7 +337,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
     if len(linhas) == 1:
         linhas += ["", "Nada pendente."]
     # há aplicativo que não mostra à IA as instruções do servidor: o caminho vai também aqui
-    linhas += ["", f"Como conduzir cada assunto: `tipos` com {', '.join(wiki.ASSUNTOS)}."]
+    linhas += ["", f"Como conduzir cada assunto: `tipos` com {wiki.INDICE}."]
     if regras := dados["regras_da_casa"]:
         linhas.append(
             f"**A casa tem regra sobre: {', '.join(regras)}.** Leia antes de tratar disso."
@@ -517,6 +517,8 @@ def _campos_do_tipo(nome: str) -> str:
             f"- {c}: use `{i['ferramenta']}` ({i.get('regra', '')})"
             for c, i in t.protegidos.items()
         ]
+    exemplo = ", ".join(f'"{c}": …' for c in t.schema["properties"] if c in t.obrigatorios)
+    linhas += ["", f'Para gravar: `registrar` com tipo="{t.nome}" e campos={{{exemplo}}}.']
     return "\n".join(linhas)
 
 
@@ -1257,6 +1259,13 @@ def ensaio_da_regra(d: dict[str, Any]) -> str:
         linhas.append("O Pauta reconhece esse tipo; só não saiu nenhuma nesse período.")
     if d["reconhece"]:
         linhas.append(f"Talvez a pessoa queira um destes: {', '.join(d['reconhece'])}.")
+    if d["lado"]:
+        linhas.append(
+            f"O Pauta não sabe de que lado o cliente está, e por isso não separa o que é "
+            f"{d['lado']}: a regra pega todas, e a tarefa manda dizer primeiro se é o caso. Se o "
+            "escritório só defende um lado, use o resultado: “sentença improcedente”, para quem é "
+            "autor; “sentença procedente”, para quem é réu."
+        )
     if d["confirmado"]:
         linhas.append("Vale para as próximas publicações. Não cria nem adia prazo.")
     else:

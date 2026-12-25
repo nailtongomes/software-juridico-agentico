@@ -1,0 +1,33 @@
+# Versões
+
+O número está em `/saude` e no fim de cada chamado. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
+[como atualizar](instalacao.md#1-vps-com-ubuntu-ou-debian).
+
+## 1.0.0: a primeira
+
+**Para quem é:** um escritório-piloto de até 10 pessoas, no próprio servidor, com o sistema antigo ainda ligado por 2 a 4 semanas.
+
+**O que faz**
+
+- **Um lugar só para a equipe:** clientes, casos, processos, prazos, agenda, pedidos entre colegas e conhecimento. Cada um vê o que é seu.
+- **Pela IA que cada um já usa**, por MCP, ou pelas telas. As ferramentas mudam com o papel da pessoa.
+- **Publicações:** lidas do DJEN por um computador do escritório, separadas por assunto, com opções de prazo que o advogado escolhe e outra pessoa
+  confere. Só o comprovante encerra.
+- **Trabalho:** minuta no Drive do escritório, conferência por outra pessoa, protocolo pela porta de um sistema de fora.
+- **Cliente:** notícias aprovadas pelo advogado, página do cliente, documentos por e-mail.
+- **Wiki e receitas** que o escritório aumenta, e agentes de IA de fora que trabalham por um endereço.
+- **Cuidado com os dados:** cópia diária conferida, ensaio de volta, desfazer, limites de uso e tudo num .zip para levar embora.
+
+**O que ninguém viu funcionar fora daqui.** Leia antes de confiar: [roadmap](roadmap.md#o-que-nunca-foi-verificado-de-verdade). O principal: nenhuma IA
+comercial fez ainda o dia a dia de um escritório.
+
+**O que não faz:** guardar arquivos, protocolar sozinho, vários escritórios num processo só, cobrança.
+
+## Como sai uma versão
+
+1. Tudo verde no main, `docs/roadmap.md` em dia e o que mudou escrito aqui, em português de advogado.
+2. O número em `pyproject.toml` e em `src/pauta/__init__.py` (o teste confere se são iguais).
+3. Uma etiqueta `vX.Y.Z` nesse commit. É ela que os escritórios recebem.
+
+Mudou o meio (1.**1**.0): coisa nova. Mudou o fim (1.0.**1**): conserto. Mudou o começo (**2**.0.0): exige alguma ação de quem cuida do servidor, dita na
+primeira linha.

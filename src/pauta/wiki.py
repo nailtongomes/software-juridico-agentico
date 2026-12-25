@@ -40,6 +40,26 @@ ASSUNTOS = (
     "limites",
     "faltou",
 )
+# o que o nome sozinho não conta: vai junto dele onde a IA escolhe a página
+DICAS = {
+    "publicacoes": "e prazos",
+    "trabalho": "fazer, conferir, protocolar",
+    "colegas": "pedir algo, férias, passar caso",
+    "base": "trazer e arrumar dados",
+    "casa": "regras e palavras daqui",
+    "levar": "sair com os dados",
+    "faltou": "sem caminho",
+}
+INDICE = ", ".join(f"{x} ({DICAS[x]})" if x in DICAS else x for x in ASSUNTOS)
+# palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
+PALAVRAS = {
+    **dict.fromkeys(("ciencia", "triagem", "diario", "intimacoes"), "publicacoes"),
+    **dict.fromkeys(("protocolo", "conferencia", "comprovante", "revisao"), "trabalho"),
+    **dict.fromkeys(("importacao", "planilha", "cadastro"), "base"),
+    **dict.fromkeys(("equipe", "convite"), "comecar"),
+    **dict.fromkeys(("regra", "regras"), "automatizar"),
+    "agenda": "rotina",
+}
 GUIA = "guia-"
 RECEITA = "receita-"  # problema que se repete, com script sugerido: lista na página `receitas`
 SO_NA_FICHA = ("número de processo", "CPF ou telefone", "CNPJ", "senha")
@@ -152,6 +172,8 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
             tipo, _ = catalogo.qual(nome)
             if tipo in catalogo.tipos():
                 return {"tipo": tipo, "assunto": DO_TIPO.get(tipo)}
+            if nome in PALAVRAS:
+                return ler(banco, ator, PALAVRAS[nome])
             if RECEITA + nome in paginas() or _escritas(con, ator, RECEITA + nome):
                 return ler(banco, ator, RECEITA + nome)
             proprios = [x["assunto"] for x in da_casa(con, ator) if x["assunto"] not in ASSUNTOS]
