@@ -16,6 +16,7 @@ recusa e explica.
 
 - **Onde estamos e o que falta: [docs/roadmap.md](docs/roadmap.md)**
 - O que há em cada versão: [docs/versoes.md](docs/versoes.md)
+- Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)
 - Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)
 - Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
 - Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)
@@ -27,7 +28,7 @@ recusa e explica.
 - **Instalar**: [docs/instalacao.md](docs/instalacao.md)
 - **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
-- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 30 situações com relatório
+- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 33 situações com relatório
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 
 ## O que já faz

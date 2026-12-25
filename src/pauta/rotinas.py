@@ -11,7 +11,18 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pauta import captura, ciclos, convites, copia, correio, db, diario, pessoas, vigia
+from pauta import (
+    captura,
+    ciclos,
+    convites,
+    copia,
+    correio,
+    db,
+    diario,
+    escritorios,
+    pessoas,
+    vigia,
+)
 from pauta.config import Config
 
 HORA_DOS_CICLOS = 5  # antes de alguém abrir o dia
@@ -22,17 +33,83 @@ def dizer(mensagem: str) -> None:
     print(f"{datetime.now():%d/%m %H:%M} {mensagem}", flush=True)
 
 
-def robos(cfg: Config) -> list[Callable[[datetime], None]]:
-    """O passo de cada rotina. Horário mal escrito aparece aqui, antes de o servidor subir."""
-    banco = Path(cfg.banco)
-    leitor = captura.Robo(
-        banco, diario.Cnj(cfg.djen_url), cfg.diario_horas, cfg.diario_tribunais, dizer
-    )
-    copiador = copia.Robo(banco, cfg.pasta_copias, cfg.copia_hora, dizer, cfg.mestre)
-    return [leitor.passo, copiador.passo]
+Passo = Callable[[datetime], None]
 
 
-def _repetir(passo: Callable[[datetime], None], fuso: ZoneInfo) -> None:
+def dizer_de(cfg: Config) -> Callable[[str], None]:
+    """No registro do servidor, cada linha conta de qual escritório é."""
+    if not cfg.escritorios:
+        return dizer
+    codigo = Path(cfg.banco).parent.name
+    return lambda mensagem: dizer(f"{codigo}: {mensagem}")
+
+
+def leitor(cfg: Config) -> Passo:
+    cnj = diario.Cnj(cfg.djen_url)
+    return captura.Robo(
+        Path(cfg.banco), cnj, cfg.diario_horas, cfg.diario_tribunais, dizer_de(cfg)
+    ).passo
+
+
+def copiador(cfg: Config) -> Passo:
+    return copia.Robo(Path(cfg.banco), cfg.pasta_copias, cfg.copia_hora, dizer_de(cfg)).passo
+
+
+def carteiro(cfg: Config) -> Passo:
+    return correio.Carteiro(Path(cfg.banco), cfg, dizer_de(cfg)).passo
+
+
+def dos_ciclos(cfg: Config) -> Passo:
+    return DosCiclos(Path(cfg.banco), dizer_de(cfg)).passo
+
+
+class EmCada:
+    """O mesmo passo em cada escritório, um por vez. O que falha num não para os outros, e quem
+    chegou com o servidor no ar entra na volta seguinte (R-291)."""
+
+    def __init__(self, cfg: Config, criar: Callable[[Config], Passo]) -> None:
+        self.cfg, self.criar = cfg, criar
+        self.passos: dict[str, Passo] = {}
+        self.dito: dict[str, str] = {}  # o mesmo erro, a cada minuto, encheria o registro
+
+    def passo(self, momento: datetime) -> None:
+        quais = escritorios.codigos(self.cfg)
+        for codigo in quais:
+            try:
+                if codigo not in self.passos:
+                    self.passos[codigo] = self.criar(escritorios.config_de(self.cfg, codigo))
+                self.passos[codigo](momento)
+                self.dito.pop(codigo, None)
+            except Exception as erro:
+                if self.dito.get(codigo) != str(erro):
+                    dizer(f"{codigo}: {erro}")
+                self.dito[codigo] = str(erro)
+        for codigo in set(self.passos) - set(quais):
+            del self.passos[codigo]
+
+
+def para_todos(cfg: Config, criar: Callable[[Config], Passo]) -> Passo:
+    """Num servidor de um escritório, o passo dele; no de vários, o de cada um. O horário mal
+    escrito aparece aqui, antes de o servidor subir."""
+    dele = criar(cfg)
+    return EmCada(cfg, criar).passo if cfg.escritorios else dele
+
+
+def passos_da_copia(cfg: Config) -> list[Passo]:
+    """As cópias dos escritórios e, de quem hospeda, a do banco mestre."""
+    passos = [para_todos(cfg, copiador)]
+    if cfg.mestre:
+        passos.append(
+            copia.RoboDoMestre(cfg.mestre, pasta_do_mestre(cfg), cfg.copia_hora, dizer).passo
+        )
+    return passos
+
+
+def pasta_do_mestre(cfg: Config) -> Path:
+    return cfg.copias or (cfg.escritorios / "copias" if cfg.escritorios else cfg.pasta_copias)
+
+
+def _repetir(passo: Passo, fuso: ZoneInfo) -> None:
     while True:
         try:
             passo(datetime.now(fuso))
@@ -42,20 +119,23 @@ def _repetir(passo: Callable[[datetime], None], fuso: ZoneInfo) -> None:
 
 
 def ligar(cfg: Config) -> None:
-    for passo in robos(cfg):
+    for passo in (para_todos(cfg, leitor), *passos_da_copia(cfg)):
         _em_paralelo(passo, cfg)
 
 
 def ligar_vigia(cfg: Config) -> None:
-    """No processo do servidor, que é quem está de pé: vê também os robôs que pararam (R-164)."""
-    if cfg.aviso_url:
+    """No processo do servidor, que é quem está de pé: vê também os robôs que pararam (R-164). Com
+    vários escritórios, o prazo de cada um é assunto dele: a quem hospeda, só o do servidor."""
+    if cfg.aviso_url and cfg.escritorios:
+        _em_paralelo(escritorios.Zelador(cfg, dizer).passo, cfg)
+    elif cfg.aviso_url:
         v = vigia.Vigia(cfg.banco, cfg.aviso_url, cfg.escritorio, dizer, lembretes=cfg.lembretes)
         _em_paralelo(v.passo, cfg)
 
 
 def ligar_correio(cfg: Config) -> None:
     """Liga mesmo sem servidor de e-mail: quem já contava com o aviso precisa saber que parou."""
-    _em_paralelo(correio.Carteiro(Path(cfg.banco), cfg, dizer).passo, cfg)
+    _em_paralelo(para_todos(cfg, carteiro), cfg)
 
 
 class DosCiclos:
@@ -86,10 +166,10 @@ class DosCiclos:
 
 def ligar_ciclos(cfg: Config) -> None:
     """As rotinas que a casa criou ("todo dia 5"): rodam onde o servidor estiver (R-274)."""
-    _em_paralelo(DosCiclos(Path(cfg.banco), dizer).passo, cfg)
+    _em_paralelo(para_todos(cfg, dos_ciclos), cfg)
 
 
-def _em_paralelo(passo: Callable[[datetime], None], cfg: Config) -> None:
+def _em_paralelo(passo: Passo, cfg: Config) -> None:
     threading.Thread(target=_repetir, args=(passo, ZoneInfo(cfg.fuso)), daemon=True).start()
 
 

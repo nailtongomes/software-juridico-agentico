@@ -6,7 +6,6 @@ pessoa conferir; dado enviado fica na área de espera até um sócio gravar.
 """
 
 import json
-import secrets
 import sqlite3
 from datetime import timedelta
 from pathlib import Path
@@ -16,6 +15,7 @@ from pauta import (
     achados,
     avisos,
     caderno,
+    chaves,
     colunas,
     contexto,
     convites,
@@ -97,8 +97,8 @@ def ligar(
     """Endereço novo; o anterior desta IA deixa de valer. Ele só aparece agora."""
     convites.exigir_socio(ator)
     pode, por_dia, dias = _conferir(pode, por_dia, dias)
-    token = secrets.token_urlsafe(24)
     with db.transacao(banco) as con:
+        token = chaves.nova(con)
         _da_equipe(con, ia_id)
         nome = pessoas.nomes(con)[ia_id]
         _cortar(con, ia_id)
@@ -108,7 +108,7 @@ def ligar(
             "expira_em) VALUES (?, ?, 'agente', ?, 'total', ?, ?, ?)",
             (
                 convites.sha(token),
-                token[:8],
+                chaves.comeco(token),
                 ia_id,
                 json.dumps(parametros),
                 agora(),

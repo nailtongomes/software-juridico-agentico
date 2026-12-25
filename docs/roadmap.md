@@ -2,8 +2,8 @@
 
 Atualizado em 25/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
-**Em uma frase:** o Pauta está completo para um escritório-piloto em servidor próprio. Falta usá-lo com gente e IA de verdade, e
-preparar a hospedagem de vários escritórios no mesmo servidor.
+**Em uma frase:** o Pauta está completo para um escritório-piloto em servidor próprio, e já hospeda vários num endereço só. Falta cada um criar a própria conta, e
+usá-lo com gente e IA de verdade.
 
 ## O que está pronto
 
@@ -32,9 +32,9 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
 | Roteiro de testes | 30 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
-
 | Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Pauta achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
+| Vários escritórios num endereço | um banco para cada, no mesmo processo; quem hospeda cria, acompanha e não vê casos: [varios-escritorios.md](varios-escritorios.md) | 57 |
 
 ## Para fechar a primeira versão (1.0.0)
 
@@ -43,19 +43,18 @@ preparar a hospedagem de vários escritórios no mesmo servidor.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [ ] Tornar o repositório público. Enquanto é privado, instalar pede uma chave, e ninguém de fora consegue mandar pedido nem receita.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a `v1.1.0`, que já traz o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
-- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 3 abaixo), de preferência antes do primeiro escritório.
+- [ ] Publicar a `v1.1.0` (o commit do PR 56), que já traz o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 2 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Vários escritórios num endereço só, um banco para cada ([issue 28](https://github.com/nailtongomes/software-juridico-agentico/issues/28)) | hoje cada escritório parado ocupa uns 130 MB de memória; é a base da conta própria | nada: é o próximo |
-| 2 | Criar a própria conta (OAB ou e-mail), com as 100 primeiras liberadas sozinhas, e a página de lançamento ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | o convite no X | item 1, e o endereço no ar |
-| 3 | Repetir o [roteiro](roteiro-de-testes.md) na versão estável, com o Grok e com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura, e um servidor no ar |
-| 4 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 3 |
-| 5 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 2 e 4 |
-| 6 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 4 |
+| 1 | Criar a própria conta (OAB ou e-mail), com as 100 primeiras liberadas sozinhas, e a página de lançamento ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | o convite no X | o endereço no ar |
+| 2 | Repetir o [roteiro](roteiro-de-testes.md) na versão estável, com o Grok e com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura, e um servidor no ar |
+| 3 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 2 |
+| 4 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 1 e 3 |
+| 5 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 3 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -65,7 +64,8 @@ e mais tribunais na leitura de cadernos.
 - [ ] Termo de uso e contrato de tratamento de dados. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
 - [ ] Dizer com clareza que quem cuida do servidor consegue abrir o banco. Para sigilo mais forte, o escritório hospeda o próprio.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
-- [ ] `pauta --pasta … plano teste` em cada escritório, e `pauta plano --todos …` olhado toda semana.
+- [x] Escritório novo já nasce no plano `teste`.
+- [ ] A lista de escritórios (tela de quem hospeda, ou `pauta escritorios`) olhada toda semana.
 - [ ] Aviso de falha ligado (`PAUTA_AVISO_URL`).
 
 ## Vale medir no piloto
@@ -92,7 +92,7 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 
 Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
-caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 3 da lista acima, e é o número que vale.
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 2 da lista acima, e é o número que vale.
 
 **Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
@@ -109,7 +109,8 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 - a página de um processo salva de um tribunal de verdade (só páginas inventadas, nos formatos do PJe, eproc e e-SAJ);
 - a entrada fixa num iPhone ou Android de verdade (aqui, só no Chromium);
 - uma IA perguntando na hora certa: nem demais, nem de menos;
-- os pedidos com mais de um escritório de verdade no banco mestre;
+- mais de um escritório de verdade no mesmo endereço, e os pedidos deles no banco mestre (aqui, só inventados, com o servidor no ar);
+- a memória com bancos cheios e muita gente ao mesmo tempo (medido até 100 escritórios, com bancos novos);
 - uma IA de fora seguindo o endereço de agente;
 - uma IA lendo o acervo de um tribunal pelo navegador. A receita foi escrita sem ver as telas: **teste com alguém ao lado**, porque abrir uma
   intimação ali começa o prazo;
@@ -125,9 +126,9 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 
 | Pergunta | O que muda |
 |---|---|
-| Que outra IA comercial faz o roteiro, além do Grok? | o item 3 |
+| Que outra IA comercial faz o roteiro, além do Grok? | o item 2 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
-| Quem são os escritórios do piloto? | o item 4, e se hospedam ou são hóspedes |
+| Quem são os escritórios do piloto? | o item 3, e se hospedam ou são hóspedes |
 | O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
@@ -147,6 +148,9 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
 | Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
+| Um aplicativo só, trocando de banco a cada pedido | descartado, PR 57 | pouparia uns 4 MB por escritório, mas um caminho esquecido mostraria o caso de um a outro (D-162) | não previsto |
+| Desligar da memória o escritório que ninguém usa | adiado | 100 em uso cabem em 500 MB; só o que alguém abriu ocupa | passar de uns 150 em uso no mesmo servidor |
+| Suspender um escritório com um botão | adiado | ainda não há conta aberta ao público; hoje dá para apertar o plano | a conta própria entrar no ar (próximo PR) |
 | Endereço próprio para cada escritório | descartado | um só, de quem hospeda; o que separa os bancos é o código dentro do token e do link | não previsto |
 | Lista do que a IA pode ou não resolver sozinha | descartado, PR 56 | as boas IAs erram pouco; a pergunta é para o que está confuso, e vale o nível que a pessoa escolheu (D-159) | quase tudo ser decidido como a IA sugeriu |
 | Pedidos num GitHub fechado | descartado, PR 56 | ficam no banco mestre, onde quem hospeda acompanha todos (D-161) | não previsto |

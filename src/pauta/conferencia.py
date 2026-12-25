@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from pauta import convites, copia, correio, db, diario, pessoas
+from pauta import convites, copia, correio, db, diario, escritorios, pessoas
 from pauta.config import Config
 from pauta.erros import ErroPauta
 
@@ -274,7 +274,31 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         "Leva segundos e não mexe em nada: " + _comando("ensaiar"),
         "servidor",
     )
+    if cfg.escritorios:  # hóspede: do servidor cuida quem hospeda, em `pauta escritorios`
+        return [x for x in itens if x.com != "servidor"]
     return itens
+
+
+def dos_escritorios(cfg: Config, transporte: httpx.BaseTransport | None = None) -> list[Item]:
+    """O mesmo, para quem hospeda vários num endereço só."""
+    d = escritorios.listar(cfg)
+    itens = [Item("ok", f"{len(d['itens'])} escritórios em {cfg.escritorios}")]
+    if not d["itens"]:
+        novo = _comando('novo --escritorio "Nome" --socio "Nome do sócio"')
+        itens = [Item("falha", "Nenhum escritório ainda", novo)]
+    for x in d["itens"]:
+        itens += [Item("aviso", f"{x['nome']} ({x['codigo']}): {f}") for f in x["falhas"]]
+    if d["copias_so_aqui"]:
+        itens.append(
+            Item(
+                "aviso", "As cópias ficam só neste servidor", "docs/piloto.md, “Fora do servidor”."
+            )
+        )
+    if not cfg.aviso_url:
+        falta = "Se algo falhar, só sabe quem olhar a lista de escritórios"
+        itens.append(Item("aviso", falta, "Preencha PAUTA_AVISO_URL (docs/entrada-no-ar.md)."))
+    with httpx.Client(transport=transporte, timeout=15) as http:
+        return [*itens, *_endereco(cfg, http)]
 
 
 def conferir(

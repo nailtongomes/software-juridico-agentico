@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Escritórios{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Escritórios</h1>
+  <div class="sub">Só você vê esta página. Casos e clientes não aparecem aqui</div>
+  <nav class="abas"><a href="{{ base }}">Pedidos</a><a href="{{ base }}/escritorios" class="ativo">Escritórios</a></nav>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo" id="quantos">{% if not d['itens'] %}Nenhum escritório ainda.{% else %}{{ d['itens']|length }} {{ 'escritório' if d['itens']|length == 1 else 'escritórios' }}{% if d.com_falha %}, {{ d.com_falha }} {{ 'pede' if d.com_falha == 1 else 'pedem' }} atenção{% endif %}.{% endif %}</p>
+  {% if d.copias_so_aqui %}<p class="atencao">As cópias de segurança estão só neste servidor. Se ele se perder, elas se perdem junto.</p>{% endif %}
+
+  <article class="item" id="pronto" hidden>
+    <h3 id="pronto-titulo"></h3>
+    <p>Mande este recado ao sócio. O link é a chave do escritório: só para ele, e vale 7 dias.</p>
+    <textarea id="convite" rows="7" readonly aria-label="Recado com o convite do sócio"></textarea>
+    <div class="escolhas"><button class="botao forte" type="button" id="copiar">Copiar o recado</button></div>
+  </article>
+
+  <details class="item"{% if not d['itens'] %} open{% endif %}><summary><b>Criar escritório</b></summary>
+    <form id="novo">
+      <label>Nome do escritório<input type="text" name="escritorio" maxlength="80" required></label>
+      <label>Nome completo do primeiro sócio<input type="text" name="socio" maxlength="120" required></label>
+      <label>OAB dele, se souber<input type="text" name="oab" placeholder="RN 1234" maxlength="30"></label>
+      <label>E-mail dele, se quiser<input type="email" name="email" maxlength="120"></label>
+      <label>Plano<select name="plano">{% for p in planos %}<option value="{{ p }}"{{ ' selected' if p == 'teste' }}>{{ rotulos[p] }}</option>{% endfor %}</select></label>
+      <button class="botao forte" type="submit">Criar</button>
+    </form>
+  </details>
+
+  {% for x in d['itens'] %}
+  <article class="item" data-codigo="{{ x.codigo }}">
+    <div class="linha"><span>{{ x.codigo }}{% if x.plano %} · plano {{ x.plano.nome }}{% endif %}</span>{% if x.desde %}<span class="quando">desde {{ x.desde[8:10] }}/{{ x.desde[5:7] }}/{{ x.desde[:4] }}</span>{% endif %}</div>
+    <h3>{{ x.nome }}</h3>
+    {% for f in x.falhas %}<p class="atencao">{{ f }}</p>{% endfor %}
+    {% if x.plano %}
+    <p class="meta">{{ x.pessoas }}{% if x.plano.pessoas %} de {{ x.plano.pessoas }}{% endif %} {{ 'pessoa' if x.pessoas == 1 and not x.plano.pessoas else 'pessoas' }} · {{ (x.usado / mb)|round|int }}{% if x.plano.banco_mb %} de {{ x.plano.banco_mb }}{% endif %} MB · {{ x.chamadas }} chamadas das IAs em 30 dias{% if x.ultimo %} · última em {{ x.ultimo[8:10] }}/{{ x.ultimo[5:7] }}{% endif %}</p>
+    {% if not x.comecou %}<p>O sócio ainda não conectou a IA. <button class="botao menor" type="button" data-convite>Fazer outro convite</button></p>{% endif %}
+    <details class="depois"><summary>Mudar o plano</summary>
+      <label>Plano<select name="plano">{% for p in planos %}<option value="{{ p }}"{{ ' selected' if p == x.plano.nome }}>{{ rotulos[p] }}</option>{% endfor %}</select></label>
+      <button class="botao" type="button" data-plano>Mudar</button>
+    </details>
+    {% endif %}
+  </article>
+  {% endfor %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/escritorios.js"></script>
+{% endblock %}

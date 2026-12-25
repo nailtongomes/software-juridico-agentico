@@ -8,7 +8,6 @@ pode pedir; se o Pauta não o conhece, a tela mostra o endereço para a pessoa c
 O protocolo (metadados, PKCE, /register, /authorize, /token) é do SDK do MCP.
 """
 
-import secrets
 import sqlite3
 import time
 from datetime import timedelta
@@ -42,7 +41,7 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyHttpUrl
 from starlette.routing import Route
 
-from pauta import caderno, convites, db, pessoas
+from pauta import caderno, chaves, convites, db, pessoas
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.convites import daqui_a, ja, sha, venceu
@@ -209,7 +208,9 @@ class Porteiro(OAuthProvider):
             ator = await self._rodar(pessoas.autenticar, token, "ia")
         except NaoAutenticado:
             return None
-        return AccessToken(token=token, client_id=ator.pessoa_id, scopes=[])
+        # com o dono certo, o aplicativo que se desliga com este token é atendido
+        dono = await self._rodar(_app_do_token, token)
+        return AccessToken(token=token, client_id=dono or ator.pessoa_id, scopes=[])
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
         await self._rodar(_revogar, token.token)
@@ -247,20 +248,21 @@ def _guardar_app(banco: Path, app_id: str, dados: str) -> None:
         # o cadastro é aberto por natureza: o que ninguém usou em um dia sai
         con.execute("DELETE FROM autorizacao WHERE expira_em < ?", (ja(),))
         con.execute(
-            "DELETE FROM app_ia WHERE criado_em < ? AND id NOT IN (SELECT app_id FROM renovacao) "
+            "DELETE FROM app_ia WHERE criado_em < ? AND usado_em IS NULL "
+            "AND id NOT IN (SELECT app_id FROM renovacao) "
             "AND id NOT IN (SELECT app_id FROM autorizacao)",
             (daqui_a(-timedelta(days=1)),),
         )
         con.execute(
-            "INSERT INTO app_ia VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET "
-            "dados = excluded.dados",
+            "INSERT INTO app_ia (id, dados, criado_em) VALUES (?, ?, ?) "
+            "ON CONFLICT (id) DO UPDATE SET dados = excluded.dados",
             (app_id, dados, ja()),
         )
 
 
 def _pedir(banco: Path, app: OAuthClientInformationFull, params: str) -> str:
-    pedido = secrets.token_urlsafe(24)
     with db.transacao(banco) as con:
+        pedido = chaves.nova(con)
         con.execute(
             "INSERT INTO autorizacao (hash, etapa, app_id, dados, expira_em) "
             "VALUES (?, 'pedido', ?, ?, ?)",
@@ -302,17 +304,32 @@ def quem_pede(banco: Path, pedido: str) -> tuple[str, str]:
     return nome, "" if conhecido(volta) else para_onde(volta)
 
 
-def aprovar(banco: Path, pedido: str, codigo: str, emissor: str = "") -> str:
-    """A pessoa digitou o código do convite: devolve o endereço de volta ao aplicativo."""
-    chave = secrets.token_urlsafe(32)
-    with db.transacao(banco) as con:
+def aprovar(
+    banco: Path, pedido: str, codigo: str, emissor: str = "", entrada: Path | None = None
+) -> str:
+    """A pessoa digitou o código do convite: devolve o endereço de volta ao aplicativo.
+
+    `entrada`: onde o pedido nasceu, quando o endereço é de vários escritórios. Só o código diz de
+    qual deles a pessoa é; daqui em diante o aplicativo está cadastrado no banco dela (R-289)."""
+    entrada = entrada or banco
+    with db.leitura(entrada) as con:
         x, params, _ = _achar_pedido(con, pedido)
+        dados = con.execute("SELECT dados FROM app_ia WHERE id = ?", (x["app_id"],)).fetchone()
+    with db.transacao(banco) as con:
         pessoa, escopo = convites.usar_codigo(con, codigo)
-        con.execute("DELETE FROM autorizacao WHERE hash = ?", (x["hash"],))
+        chave = chaves.nova(con, bytes_=32)
+        con.execute(
+            "INSERT INTO app_ia (id, dados, criado_em) VALUES (?, ?, ?) "
+            "ON CONFLICT (id) DO UPDATE SET dados = excluded.dados",
+            (x["app_id"], dados["dados"], ja()),
+        )
         con.execute(
             "INSERT INTO autorizacao VALUES (?, 'codigo', ?, ?, ?, ?, ?)",
             (sha(chave), x["app_id"], x["dados"], pessoa, escopo, daqui_a(CODIGO)),
         )
+    with db.transacao(entrada, sem_teto=True) as con:
+        con.execute("DELETE FROM autorizacao WHERE hash = ?", (x["hash"],))
+        con.execute("UPDATE app_ia SET usado_em = ? WHERE id = ?", (ja(), x["app_id"]))
     # `iss`: o aplicativo confere que a resposta é deste escritório, e não de outro (RFC 9207)
     return construct_redirect_uri(
         str(params.redirect_uri), code=chave, state=params.state, iss=emissor or None
@@ -356,11 +373,11 @@ def _trocar_codigo(banco: Path, app_id: str, chave: str) -> OAuthToken | None:
 def _emitir(
     con: sqlite3.Connection, conexao: str, app_id: str, pessoa: str, escopo: str, nome: str
 ) -> OAuthToken:
-    acesso, renovacao = (f"pauta_{secrets.token_urlsafe(32)}" for _ in range(2))
+    acesso, renovacao = (chaves.nova(con, "pauta_", 32) for _ in range(2))
     con.execute(
         "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em, expira_em, conexao) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (sha(acesso), acesso[:12], pessoa, nome, escopo, ja(), daqui_a(ACESSO), conexao),
+        (sha(acesso), chaves.comeco(acesso), pessoa, nome, escopo, ja(), daqui_a(ACESSO), conexao),
     )
     con.execute(
         "INSERT INTO renovacao VALUES (?, ?, ?, ?, ?, ?, NULL)",
@@ -416,6 +433,16 @@ def _derrubar(con: sqlite3.Connection, conexao: str) -> None:
         "UPDATE token SET revogado_em = ? WHERE conexao = ? AND revogado_em IS NULL",
         (ja(), conexao),
     )
+
+
+def _app_do_token(banco: Path, token: str) -> str:
+    with db.leitura(banco) as con:
+        x = con.execute(
+            "SELECT r.app_id FROM token t JOIN renovacao r ON r.conexao = t.conexao "
+            "WHERE t.hash = ? LIMIT 1",
+            (sha(token),),
+        ).fetchone()
+    return x["app_id"] if x else ""
 
 
 def _revogar(banco: Path, token: str) -> None:

@@ -6,7 +6,6 @@ e o convite que a pessoa já tinha continua valendo.
 
 import json
 import re
-import secrets
 import sqlite3
 import time
 from collections.abc import Callable
@@ -14,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, convites, correio, db, views
+from pauta import caderno, chaves, convites, correio, db, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.relogio import agora, hoje, local
@@ -108,8 +107,8 @@ def _um(
     enviar: Callable[[Config, str, str, str], str],
 ) -> str:
     """O convite nasce fechado e só abre depois que o e-mail saiu: se cair no meio, nada vale."""
-    token = secrets.token_urlsafe(24)
     with db.transacao(banco) as con:
+        token = chaves.nova(con)
         n = con.execute(
             "SELECT count(*) AS n FROM link WHERE modelo = 'convite' AND criado_em >= ? "
             "AND json_extract(parametros, '$.email') IS NOT NULL",

@@ -222,7 +222,9 @@ def test_pelo_terminal(esc: Escritorio, dele, monkeypatch, capsys):
 def test_a_copia_diaria_leva_o_mestre(esc: Escritorio, dele, tmp_path, monkeypatch):
     mandar(esc, dele, pedir(esc, dele)["id"])
     destino = tmp_path / "copias"
-    robo = copia.Robo(esc.banco, destino, "02:00", lambda _: None, dele)
+    robo = copia.RoboDoMestre(dele, destino, "02:00", lambda _: None)
+    robo.passo(datetime(2027, 3, 1, 1))
+    assert not destino.exists()  # ainda não deu a hora
     robo.passo(datetime(2027, 3, 1, 3))
     (arquivo,) = destino.glob("mestre-*.db")
     assert len(mestre.ver(arquivo)["itens"]) == 1

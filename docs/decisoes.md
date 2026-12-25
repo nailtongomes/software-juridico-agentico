@@ -513,8 +513,7 @@ e o arquivo é compactado (`VACUUM`), para o apagado não ficar legível. Um tes
 a cópia recomeçar. Vale também para a cópia diária.
 
 **D-125 · Uma pasta por escritório.** `pauta novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/pauta.db`, e `pauta --pasta` usa
-qualquer comando nela. É o mesmo desenho de que o modo de vários escritórios num processo só vai precisar (issue 28); até lá, cada um
-roda no seu processo.
+qualquer comando nela. Substituída pela D-162: a pasta por escritório ficou, e o processo de cada um saiu.
 
 **D-126 · Juntar só o que é do mesmo assunto, e medir.** Cinco ferramentas saíram: `vincular` entrou em `atualizar`, `linha_do_tempo` em
 `novidades`, `vigiar_termo` e `processos_do_diario` em `diario`, `responder_pedido` em `encerrar`. O sócio vê 30, e não 35.
@@ -687,3 +686,20 @@ serve de base para acompanhar vários escritórios ([issue 28](https://github.co
 escritório, para a caixa dele nunca depender do mestre.
 - O MCP de quem cuida é outro, com quatro ferramentas: nenhuma letra a mais na conexão dos advogados.
 - Quem se hospeda sozinho continua mandando ao GitHub do projeto.
+
+**D-162 · Um aplicativo inteiro por escritório, no mesmo processo.** A portaria (`predio.py`) lê o código na chave e entrega o pedido ao aplicativo daquele escritório,
+que é o mesmo de um servidor próprio. A outra saída era um aplicativo só, que trocasse de banco a cada pedido: ocuparia menos memória, mas um
+caminho esquecido mostraria o caso de um escritório a outro. Aqui, o código que atende nem sabe que existem outros.
+- Custa uns 4 MB por escritório em uso, contra uns 130 MB de um processo para cada. Medido: 100 em uso, 495 MB.
+- Um teste percorre as rotas e cai se nascer um link que a portaria não conhece; outro cai se uma chave for criada fora de `chaves.py`.
+
+**D-163 · A pasta é o cadastro.** Não há lista de escritórios no banco mestre: quem existe é quem tem pasta com banco dentro. Assim nada que o mestre faça ou deixe de fazer
+tira um escritório do ar, e a lista de quem hospeda é lida na hora, sem uma segunda verdade para ficar velha.
+- Pasta copiada ou renomeada não abre: o banco guarda o próprio código, e os dois precisam bater.
+
+**D-164 · O login começa na entrada e termina no escritório.** O aplicativo da IA se apresenta antes de alguém dizer de que escritório é. Esse começo fica num banco de
+passagem, `entrada.db`, sem ninguém dentro. Quando a pessoa digita o código do convite, o cadastro do aplicativo vai para o banco dela, e dali em diante a
+entrada não participa. Se esse banco quebrar, começa outro: só se perde quem estava no meio do login.
+
+**D-165 · Sai o `--pasta`, e o `.env` de cada escritório.** Eram a base do modo de um processo por escritório. Agora há dois jeitos só: servidor de um, ou endereço de
+vários. Num endereço de vários, comando que não diz em qual (`--em`) é recusado, em vez de criar um banco que ninguém usa.

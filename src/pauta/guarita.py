@@ -55,7 +55,7 @@ class Guarita:
             return
         request = Request(scope)
         if nao := self._recusa(request):
-            await _dizer(request, *nao)(scope, receive, send)
+            await dizer(request, *nao)(scope, receive, send)
             return
         teto, veio, passou, comecou = self._teto(request.url.path), 0, False, False
 
@@ -81,10 +81,10 @@ class Guarita:
             if not passou or comecou:
                 raise
         if passou and not comecou:
-            await _dizer(request, 413, GRANDE)(scope, receive, send)
+            await dizer(request, 413, GRANDE)(scope, receive, send)
 
 
-def _dizer(request: Request, codigo: int, mensagem: str) -> Any:
+def dizer(request: Request, codigo: int, mensagem: str) -> Any:
     espera = {"Retry-After": "60"} if codigo == 429 else {}
     if "text/html" in request.headers.get("accept", ""):
         return HTMLResponse(f"<p>{mensagem}</p>", status_code=codigo, headers=espera)

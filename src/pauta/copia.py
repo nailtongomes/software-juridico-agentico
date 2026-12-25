@@ -13,9 +13,9 @@ import re
 import shutil
 import sqlite3
 import tempfile
-import time
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from datetime import time as dia_hora
 from pathlib import Path
 from typing import Any
 
@@ -156,7 +156,10 @@ def _registrar(banco: Path, arquivo: str | None, tamanho: int | None, erro: str 
 
 def ver_se_saiu(banco: Path, destino: Path) -> None:
     """O rclone deixa uma marca quando termina: assim o Pauta sabe que há cópia fora daqui."""
+    # com vários escritórios, a pasta deles sai inteira, e a marca fica nela
     marca = destino / MARCA_FORA
+    if not marca.is_file():
+        marca = destino.parent / MARCA_FORA
     if marca.is_file():
         quando = datetime.fromtimestamp(marca.stat().st_mtime, UTC).isoformat(timespec="seconds")
         with db.transacao(banco) as con:
@@ -165,6 +168,13 @@ def ver_se_saiu(banco: Path, destino: Path) -> None:
                 "AND coalesce(fora_em, '') < ?",
                 (quando, quando),
             )
+
+
+def _hora(texto: str) -> dia_hora:
+    try:
+        return datetime.strptime(texto.strip(), "%H:%M").time()
+    except ValueError:
+        raise Invalido("PAUTA_COPIA_HORA deve ser como 02:00.") from None
 
 
 class Robo:
@@ -176,14 +186,9 @@ class Robo:
         destino: Path,
         hora: str,
         dizer: Callable[[str], None] = print,
-        mestre: Path | None = None,
     ) -> None:
         self.banco, self.destino, self.dizer = banco, destino, dizer
-        self.mestre = mestre
-        try:
-            self.hora = datetime.strptime(hora.strip(), "%H:%M").time()
-        except ValueError:
-            raise Invalido("PAUTA_COPIA_HORA deve ser como 02:00.") from None
+        self.hora = _hora(hora)
         self.apos: datetime | None = None
 
     def passo(self, momento: datetime) -> None:
@@ -205,8 +210,6 @@ class Robo:
             self.dizer(f"cópia: {r.get('erro') or r['arquivo']}")
             if "erro" not in r:  # só depois de haver cópia do que vai sair
                 limites.faxina(self.banco)
-            if self.mestre and self.mestre.exists():
-                self.dizer(f"cópia: {do_mestre(self.mestre, self.destino)}")
         except Exception as erro:  # o robô não pode morrer: o alerta de cópia atrasada aparece
             self.apos = momento + timedelta(hours=1)
             self.dizer(f"cópia: {erro}")
@@ -223,10 +226,26 @@ class Robo:
             x = con.execute("SELECT erro FROM copia ORDER BY id DESC LIMIT 1").fetchone()
         return bool(x and x["erro"])
 
-    def rodar(self, relogio: Callable[[], datetime]) -> None:
-        while True:
-            self.passo(relogio())
-            time.sleep(60)
+
+class RoboDoMestre:
+    """O banco de quem hospeda, uma vez por dia. Se falhar, tenta a cada hora."""
+
+    def __init__(
+        self, mestre: Path, destino: Path, hora: str, dizer: Callable[[str], None] = print
+    ) -> None:
+        self.mestre, self.destino, self.dizer = mestre, destino, dizer
+        self.hora, self.apos = _hora(hora), None
+
+    def passo(self, momento: datetime) -> None:
+        feita = (self.destino / f"mestre-{hoje().isoformat()}.db").is_file()
+        cedo = momento.time() < self.hora or (self.apos and momento < self.apos)
+        if feita or cedo or not self.mestre.is_file():
+            return
+        self.apos = momento + timedelta(hours=1)
+        try:
+            self.dizer(f"cópia: {do_mestre(self.mestre, self.destino)}")
+        except (OSError, sqlite3.Error, CopiaRuim) as erro:
+            self.dizer(f"cópia do banco mestre: {erro}")
 
 
 # ---------------------------------------------------------------- situação e alertas (R-146)

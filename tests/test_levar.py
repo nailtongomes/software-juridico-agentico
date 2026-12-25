@@ -3,7 +3,6 @@
 import csv
 import io
 import json
-import os
 import re
 import sqlite3
 import threading
@@ -18,11 +17,9 @@ from fastapi.testclient import TestClient
 from pauta import (
     agentes,
     caderno,
-    cli,
     conexao,
     config,
     convites,
-    copia,
     db,
     levar,
     pessoas,
@@ -148,6 +145,7 @@ def test_tabela_nova_com_chave_precisa_entrar_na_lista(esc: Escritorio):
     # nesta não é chave: é a impressão do texto da publicação
     assert com_chave - {"publicacao_externa"} <= {
         *levar.CHAVES,
+        *levar.DO_SERVIDOR,
         "extensao",
         "canal",
     }
@@ -261,80 +259,13 @@ def test_pacote_ruim_nao_deixa_banco(esc: Escritorio, tmp_path, defeito: str):
     assert not novo.exists() and not list(novo.parent.glob(".abrindo*"))
 
 
-# ---------------------------------------------------------------- escritório novo
-
-
-def test_escritorio_novo_em_um_passo(tmp_path, capsys):
-    pedido = ["novo", "silva", "--em", str(tmp_path), "--escritorio", "Silva d'Ávila Advogados"]
-    pedido += ["--socio", "Ana Silva", "--endereco", "https://pauta.silva.adv.br/"]
-    assert cli.main(pedido) == 0
-    dito = capsys.readouterr().out
-    url = re.search(r"https://pauta\.silva\.adv\.br/convite/\S+", dito)[0]
-    pasta = tmp_path / "silva"
-    assert (pasta / ".env").stat().st_mode & 0o077 == 0
-
-    assert cli.main(["--pasta", str(pasta), "equipe"]) == 0
-    assert "Ana Silva" in capsys.readouterr().out
-    cfg = config.config()
-    assert cfg.escritorio == "Silva d’Ávila Advogados"
-    assert Path(cfg.banco) == pasta / "dados" / "pauta.db"
-    with db.leitura(cfg.banco) as con:
-        assert con.execute("PRAGMA user_version").fetchone()[0] == db.ultima_versao()
-    pagina = TestClient(criar_app(cfg)).get(url.removeprefix("https://pauta.silva.adv.br"))
-    assert pagina.status_code == 200 and "Ana" in pagina.text
-
-    assert cli.main(pedido) == 1  # nunca por cima
-    assert "Já existe um escritório" in capsys.readouterr().err
-
-
-def test_a_pasta_vale_mais_que_o_ambiente(esc: Escritorio, tmp_path, monkeypatch, capsys):
-    """No contêiner, PAUTA_BANCO aponta para o primeiro escritório: não pode abrir o errado."""
-    monkeypatch.setenv("PAUTA_BANCO", str(esc.banco))
-    monkeypatch.setenv("PAUTA_COMANDO", "docker compose exec pauta pauta")
-    levar.novo(tmp_path, "outro", escritorio="Outro", socio="Rita Reis")
-    cli.main(["--pasta", str(tmp_path / "outro"), "equipe"])
-    dito = capsys.readouterr().out
-    assert "Rita Reis" in dito and "Ana Lima" not in dito
-    assert os.environ["PAUTA_COMANDO"].startswith("docker compose exec pauta pauta --pasta /")
-
-
-def test_novo_a_partir_do_pacote(esc: Escritorio, tmp_path, capsys):
-    esc.caso_completo()
-    copia.fazer(esc.banco, tmp_path / "copias")
-    pacote = tmp_path / "p.zip"
-    levar.pacote(esc.banco, pacote, esc.ana, "Lima & Costa")
-    assert cli.main(["novo", "lima", "--em", str(tmp_path), "--de", str(pacote)]) == 0
-    dito = capsys.readouterr().out
-    assert "Lima & Costa está pronto" in dito and "Convite de Ana Lima" in dito
-    banco = tmp_path / "lima" / "dados" / "pauta.db"
-    assert len(caderno.buscar(banco, esc.ana, tipo="caso")["itens"]) == 1
-    with db.leitura(banco) as con:
-        assert copia.situacao(con)["quando"] is None  # aqui ainda não há cópia
-
-
-@pytest.mark.parametrize(
-    "curto, mais",
-    [
-        ("../fora", {}),
-        ("Silva", {}),
-        ("silva", {"socio": ""}),
-        ("silva", {"endereco": "http://silva.adv.br"}),
-        ("silva", {"pacote": Path("nao-existe.zip")}),
-    ],
-)
-def test_novo_recusado_nao_deixa_nada(tmp_path, curto: str, mais: dict):
-    with pytest.raises(Invalido):
-        levar.novo(tmp_path / "e", curto, **{"escritorio": "Silva", "socio": "Ana", **mais})
-    assert not (tmp_path / "e").exists() or not list((tmp_path / "e").iterdir())
-
-
 # ---------------------------------------------------------------- só o que se usa
 
 
 def test_toda_dependencia_tem_uso():
     projeto = tomllib.loads((RAIZ / "pyproject.toml").read_text())["project"]
     codigo = "\n".join(x.read_text() for x in (RAIZ / "src").rglob("*.py"))
-    modulo = {"google-re2": "re2", "python-docx": "docx", "python-dotenv": "dotenv"}
+    modulo = {"google-re2": "re2", "python-docx": "docx"}
     por_dentro = {"defusedxml", "python-multipart", "tzdata"}  # o porquê está no pyproject
     for x in projeto["dependencies"]:
         nome = re.match(r"[\w-]+", x)[0]

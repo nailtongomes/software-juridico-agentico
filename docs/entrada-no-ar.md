@@ -81,7 +81,7 @@ um serviço de monitoramento.
 
 ### Banco mestre
 
-Só para quem hospeda o Pauta para outros. Os pedidos ("falta algo", "não funcionou") chegam a você num banco à parte, em vez de irem para o GitHub. No
+Só para quem hospeda o Pauta para outros. Com [vários escritórios num endereço](varios-escritorios.md), já vem ligado: pule esta parte. Os pedidos ("falta algo", "não funcionou") chegam a você num banco à parte, em vez de irem para o GitHub. No
 `.env`, na mesma pasta do banco do escritório:
 
 ```bash

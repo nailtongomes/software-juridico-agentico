@@ -37,7 +37,12 @@ SEGREDOS = (
     (re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b"), "CNPJ"),
     (re.compile(r"[\w.+-]+@[\w-]+\.\w+"), "e-mail"),
     (re.compile(r"\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b"), "telefone"),
-    (re.compile(r"(?i)\bpauta_\w{6,}|\bgh[pousr]_\w+|\bgithub_pat_\w+|\bsk-[\w-]{12,}"), "senha"),
+    (
+        re.compile(
+            r"(?i)\b(?:pauta|porta)_[\w.-]{6,}|\bgh[pousr]_\w+|\bgithub_pat_\w+|\bsk-[\w-]{12,}"
+        ),
+        "senha",
+    ),
     (re.compile(r"(?i)https?://\S+"), "link"),
 )
 # sem parâmetro: ali poderia ir o nome ou o número que se procurou

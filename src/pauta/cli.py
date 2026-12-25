@@ -12,31 +12,42 @@ pauta copiar [--repetir]            # cópia de segurança conferida, todo dia
 pauta restaurar [--dia AAAA-MM-DD]  # só num lugar vazio, nunca por cima
 pauta restaurar --de pacote.zip     # abre aqui o que saiu de outro Pauta
 pauta exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
-pauta novo silva --escritorio "Silva Advogados" --socio "Ana Silva"   # outro escritório, pronto
-pauta novo silva --de pacote.zip                     # outro escritório, com os dados de um pacote
-pauta --pasta dados/escritorios/silva servir         # qualquer comando, no escritório daquela pasta
+pauta novo --escritorio "Silva Advogados" --socio "Ana Silva"   # com PAUTA_ESCRITORIOS: mais um
+pauta novo --de pacote.zip          # mais um, com os dados que saíram de outro Pauta
+pauta escritorios                   # todos os daqui: plano, uso e o que falhou
+pauta --em k7pm equipe              # qualquer comando, no escritório com esse código
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
 pauta conferir                      # o que falta para o escritório começar
 pauta uso [--dias 30]               # em quais ferramentas as IAs erram
 pauta plano [teste|assinatura|proprio] [--banco-mb 300]   # vê ou muda os limites do escritório
-pauta plano --todos dados/escritorios                # todos os hospedados aqui, com o uso
 pauta avisar                        # testa o aviso de falhas (PAUTA_AVISO_URL)
 """
 
 import argparse
 import os
+import sqlite3
 import sys
 import time
 from datetime import date, datetime
 from pathlib import Path
+from typing import Any, NoReturn
 from zoneinfo import ZoneInfo
 
-from dotenv import dotenv_values
-
-from pauta import convites, db, escritorio, levar, limites, pessoas, uso
+from pauta import (
+    chaves,
+    convites,
+    db,
+    escritorio,
+    escritorios,
+    levar,
+    limites,
+    pessoas,
+    rotinas,
+    uso,
+)
 from pauta.acesso import NIVEIS, PAPEIS
-from pauta.config import config
+from pauta.config import Config, config
 from pauta.erros import ErroPauta, Invalido
 
 
@@ -70,7 +81,7 @@ def _convite(banco: Path, args: argparse.Namespace) -> int:
 
 
 def _diario(banco: Path, args: argparse.Namespace) -> int:
-    from pauta import captura, diario
+    from pauta import diario
 
     cfg = config()
 
@@ -88,16 +99,7 @@ def _diario(banco: Path, args: argparse.Namespace) -> int:
 
     if not args.repetir:
         return ler()
-    robo = captura.Robo(
-        banco,
-        diario.Cnj(cfg.djen_url),
-        cfg.diario_horas,
-        cfg.diario_tribunais,
-        lambda m: print(f"{datetime.now():%d/%m %H:%M} {m}", flush=True),
-    )
-    while True:
-        robo.passo(datetime.now(ZoneInfo(cfg.fuso)))
-        time.sleep(60)
+    _repetir([rotinas.leitor(cfg.model_copy(update={"banco": banco}))], cfg)
 
 
 def _copia(banco: Path, args: argparse.Namespace) -> int:
@@ -134,77 +136,89 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
         if cfg.mestre and cfg.mestre.exists():
             print(f"E a do banco mestre: {destino / copia.do_mestre(cfg.mestre, destino)}")
         return 1 if "erro" in r else 0
-    robo = copia.Robo(
-        banco,
-        destino,
-        cfg.copia_hora,
-        lambda m: print(f"{datetime.now():%d/%m %H:%M} {m}", flush=True),
-        cfg.mestre,
-    )
-    robo.rodar(lambda: datetime.now(ZoneInfo(cfg.fuso)))
-    return 0
+    _repetir(rotinas.passos_da_copia(cfg.model_copy(update={"banco": banco})), cfg)
+
+
+def _repetir(passos: list[Any], cfg: Config) -> NoReturn:
+    while True:
+        for passo in passos:
+            passo(datetime.now(ZoneInfo(cfg.fuso)))
+        time.sleep(60)
+
+
+def _copiar_todos(cfg: Config) -> int:
+    from pauta import copia
+
+    ruins = 0
+    for codigo in escritorios.codigos(cfg):
+        try:
+            dele = escritorios.config_de(cfg, codigo)
+            r = copia.fazer(dele.banco, dele.pasta_copias)
+        except (ErroPauta, sqlite3.Error) as erro:
+            r = {"erro": str(erro)}
+        ruins += "erro" in r
+        print(f"{codigo}: {r.get('erro') or r['arquivo']}")
+    if cfg.mestre.exists():
+        print(f"banco mestre: {copia.do_mestre(cfg.mestre, rotinas.pasta_do_mestre(cfg))}")
+    return 1 if ruins else 0
 
 
 def _novo(args: argparse.Namespace) -> int:
-    onde = args.em or Path(config().banco).parent / "escritorios"
-    r = levar.novo(
-        onde,
-        args.curto,
-        escritorio=args.escritorio,
-        socio=args.socio,
-        email=args.email,
-        oab=escritorio.ler_oab(args.oab),
-        endereco=args.endereco,
-        pacote=args.de,
-        plano=args.plano,
+    r = escritorios.criar(
+        config(),
+        args.escritorio,
+        args.socio,
+        args.email,
+        escritorio.ler_oab(args.oab),
+        args.plano,
+        args.de,
     )
-    print(f"{r['escritorio']} está pronto em {r['pasta']}.\n")
-    if args.plano == "proprio":
-        print("Sem limite de espaço nem de uso. É hóspede no seu servidor? Limite com:\n")
-        print(f"  {levar.comando(r['pasta'])} plano teste\n")
-    print(f"Para ligar:\n\n  {levar.comando(r['pasta'])} servir --tudo\n")
-    print(f"Convite de {r['socio']} (vale 7 dias, abra depois de ligar):\n\n  {r['convite']}\n")
+    print(f"{r['mensagem']} Plano: {args.plano}.\n")
+    print(f"Convite de {r['socio']} (vale 7 dias; só para essa pessoa):\n\n  {r['convite']}\n")
     return 0
 
 
 def _plano(banco: Path, args: argparse.Namespace) -> int:
-    if args.todos:
-        achados = {x.parent.parent.name: x for x in sorted(args.todos.glob("*/dados/pauta.db"))}
-        if not achados:
-            raise Invalido(f"Não há escritórios em {args.todos}.")
-        print(limites.como_texto(achados))
-        return 0
     ajustes = {k: getattr(args, k) for k in limites.Plano._fields[1:]}
     if any(v is not None for v in ajustes.values()) and not args.nome:
         raise Invalido("Diga também o plano.", "Ex.: pauta plano teste --banco-mb 300")
     db.migrar(banco)
     if args.nome:
         limites.definir(banco, args.nome, **ajustes)
-    print(limites.como_texto({config().escritorio: banco}))
+    print(limites.como_texto(config().escritorio, banco))
     return 0
 
 
-def _entrar(pasta: Path) -> None:
-    """As configurações do escritório daquela pasta valem mais que as do ambiente: num contêiner, o
-    ambiente aponta para outro banco."""
-    arquivo = pasta / ".env"
-    if not arquivo.is_file():
-        raise Invalido(f"Não há escritório em {pasta}.", "Crie com: pauta novo NOME-CURTO")
-    for nome, valor in dotenv_values(arquivo).items():
-        if nome.startswith("PAUTA_") and valor is not None:
-            os.environ[nome] = valor
+def _entrar(codigo: str, comando: str) -> None:
+    """Daqui em diante, este processo é de um escritório só."""
+    cfg = config()
+    if not cfg.escritorios:
+        raise Invalido("Este servidor é de um escritório só.", "Rode o comando sem --em.")
+    pasta = cfg.escritorios / codigo
+    if comando == "restaurar" and chaves.CODIGO.fullmatch(codigo) and pasta.is_dir():
+        # o banco foi tirado do lugar, e é ele que a cópia vai repor
+        nome, copias = codigo, cfg.copias / codigo if cfg.copias else pasta / "copias"
+    else:
+        dele = escritorios.config_de(cfg, codigo)
+        nome, copias = dele.escritorio, dele.pasta_copias
+    os.environ |= {
+        "PAUTA_BANCO": str(pasta / escritorios.BANCO),
+        "PAUTA_ESCRITORIO": nome,
+        "PAUTA_COPIAS": str(copias),
+        "PAUTA_ESCRITORIOS": "",
+        "PAUTA_COMANDO": f"{os.environ.get('PAUTA_COMANDO') or 'pauta'} --em {codigo}",
+    }
     config.cache_clear()
 
 
 def _servir(args: argparse.Namespace) -> None:
     import uvicorn
 
-    from pauta import rotinas
-
     cfg = config()
     if not cfg.demo:
-        levar.varrer(Path(cfg.banco).parent)
-        if url := rotinas.primeiro_convite(cfg):
+        for banco in _bancos(cfg):
+            levar.varrer(banco.parent)
+        if not cfg.escritorios and (url := rotinas.primeiro_convite(cfg)):
             print(f"\nConvite do primeiro sócio (vale 7 dias, abra no navegador):\n\n{url}\n")
         if cfg.mestre and not _tem_chave_do_mestre(cfg.mestre):
             _mestre(cortar=False)
@@ -222,17 +236,30 @@ def _servir(args: argparse.Namespace) -> None:
     )
 
 
+def _bancos(cfg: Config) -> list[Path]:
+    if cfg.escritorios:
+        return [cfg.escritorios / c / escritorios.BANCO for c in escritorios.codigos(cfg)]
+    return [Path(cfg.banco)]
+
+
 def _tem_chave_do_mestre(caminho: Path) -> bool:
     from pauta import mestre
 
-    mestre.migrar(caminho)
-    return mestre.tem_chave(caminho)
+    try:
+        mestre.migrar(caminho)
+        return mestre.tem_chave(caminho)
+    except sqlite3.Error:  # quebrado, não segura os escritórios (R-291); quem conta é o servidor
+        return True
 
 
 def _conferir(banco: Path) -> int:
     from pauta import conferencia
 
     cfg = config().model_copy(update={"banco": banco})
+    if cfg.escritorios:
+        itens = conferencia.dos_escritorios(cfg)
+        print(conferencia.como_texto(itens))
+        return any(x.situacao == "falha" for x in itens)
     itens = conferencia.conferir(cfg)
     print(conferencia.como_texto(itens))
     if falta := any(x.situacao == "falha" for x in itens):
@@ -266,10 +293,43 @@ def _avisar() -> int:
     return 0
 
 
+def _de_todos(args: argparse.Namespace) -> int:
+    """Num endereço de vários escritórios, o que vale sem dizer qual."""
+    cfg = config()
+    if args.comando == "servir":
+        _servir(args)
+    elif args.comando == "escritorios":
+        print(escritorios.como_texto(escritorios.listar(cfg)))
+    elif args.comando == "migrar":
+        falhas = escritorios.preparar(cfg)
+        print(f"{len(escritorios.codigos(cfg)) - len(falhas)} bancos prontos.")
+        for codigo, erro in falhas.items():
+            print(f"{codigo}: {erro}", file=sys.stderr)
+        return 1 if falhas else 0
+    elif args.comando == "conferir":
+        return _conferir(Path(cfg.banco))
+    elif args.comando == "mestre":
+        return _mestre(args.cortar)
+    elif args.comando == "avisar":
+        return _avisar()
+    elif args.comando == "copiar" and not args.repetir:
+        return _copiar_todos(cfg)
+    elif args.comando == "copiar":
+        _repetir(rotinas.passos_da_copia(cfg), cfg)
+    elif args.comando == "diario" and args.repetir:
+        _repetir([rotinas.para_todos(cfg, rotinas.leitor)], cfg)
+    else:
+        raise Invalido(
+            "Aqui há vários escritórios: falta dizer em qual.",
+            f"pauta --em CÓDIGO {args.comando} … Os códigos: pauta escritorios",
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="pauta", description="Operação do Pauta")
     p.add_argument("--banco", help="caminho do banco (padrão: PAUTA_BANCO)")
-    p.add_argument("--pasta", type=Path, help="escritório criado com `pauta novo`")
+    p.add_argument("--em", metavar="CÓDIGO", help="em qual escritório, onde há vários")
     sub = p.add_subparsers(dest="comando", required=True)
 
     comecar = sub.add_parser("comecar", help="cadastra o primeiro sócio e mostra o convite dele")
@@ -288,23 +348,20 @@ def main(argv: list[str] | None = None) -> int:
     restaurar = sub.add_parser("restaurar", help="volta uma cópia, num lugar vazio")
     restaurar.add_argument("--dia", help="AAAA-MM-DD (padrão: a mais recente)")
     restaurar.add_argument("--de", type=Path, help="pacote.zip vindo de outro Pauta")
-    novo = sub.add_parser("novo", help="cria um escritório, já com o convite do sócio")
-    novo.add_argument("curto", help="nome curto, sem espaço nem acento: silva-advogados")
+    sub.add_parser("escritorios", help="todos os daqui: plano, uso e o que falhou")
+    novo = sub.add_parser("novo", help="mais um escritório neste endereço, já com o convite")
     novo.add_argument("--escritorio", default="", help="nome que aparece nas telas")
     novo.add_argument("--socio", default="", help="nome completo do primeiro sócio")
     novo.add_argument("--email")
     novo.add_argument("--oab", help="RN 1234")
-    novo.add_argument("--endereco", default="http://localhost:8000", help="https://…")
     novo.add_argument("--de", type=Path, help="pacote.zip: começa com os dados dele")
-    novo.add_argument("--em", type=Path, help="onde criar (padrão: escritorios, ao lado do banco)")
-    novo.add_argument("--plano", default="proprio", choices=limites.PLANOS)
-    plano = sub.add_parser("plano", help="limites deste escritório, ou de todos os daqui")
+    novo.add_argument("--plano", default="teste", choices=limites.PLANOS)
+    plano = sub.add_parser("plano", help="limites deste escritório")
     plano.add_argument("nome", nargs="?", choices=limites.PLANOS)
     plano.add_argument("--banco-mb", type=int, help="0: sem limite; vale para os demais")
     plano.add_argument("--pessoas", type=int)
     plano.add_argument("--por-minuto", type=int, help="chamadas da IA de cada pessoa")
     plano.add_argument("--por-dia", type=int, help="chamadas de todas as IAs do escritório")
-    plano.add_argument("--todos", type=Path, metavar="PASTA", help="a pasta dos escritórios")
     sub.add_parser("ensaiar", help="testa a volta da cópia, sem tocar no banco em uso")
     exportar = sub.add_parser("exportar", help="tudo num .zip: planilhas, JSON e o banco")
     exportar.add_argument("--para", type=Path, required=True)
@@ -342,61 +399,44 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     try:
-        if args.pasta:
-            _entrar(args.pasta)
-        if args.comando == "novo":
-            return _novo(args)
-    except ErroPauta as erro:
-        print(erro.como_texto(), file=sys.stderr)
-        return 1
-    banco = _banco(args)
-    if args.comando in ("copiar", "ensaiar", "restaurar", "exportar"):
-        try:
-            return _copia(banco, args)
-        except ErroPauta as erro:
-            print(erro.como_texto(), file=sys.stderr)
-            return 1
-    if args.comando == "conferir":
-        return _conferir(banco)
-    if args.comando == "plano":
-        try:
-            return _plano(banco, args)
-        except ErroPauta as erro:
-            print(erro.como_texto(), file=sys.stderr)
-            return 1
-    if args.comando == "avisar":
-        try:
-            return _avisar()
-        except ErroPauta as erro:
-            print(erro.como_texto(), file=sys.stderr)
-            return 1
-    if args.comando == "mestre":
-        try:
-            return _mestre(args.cortar)
-        except ErroPauta as erro:
-            print(erro.como_texto(), file=sys.stderr)
-            return 1
-    if args.comando == "servir" and config().demo:  # não encosta no banco configurado
-        _servir(args)
-        return 0
-    try:
-        db.migrar(banco)
+        return _rodar(args)
     except ErroPauta as erro:
         print(erro.como_texto(), file=sys.stderr)
         return 1
 
+
+def _rodar(args: argparse.Namespace) -> int:
+    if args.em:
+        _entrar(args.em, args.comando)
+    if args.comando == "novo":
+        return _novo(args)
+    if args.comando == "servir" and config().demo:  # não encosta no banco configurado
+        _servir(args)
+        return 0
+    if config().escritorios and not args.banco:
+        return _de_todos(args)
+    banco = _banco(args)
+    if args.comando in ("copiar", "ensaiar", "restaurar", "exportar"):
+        return _copia(banco, args)
+    if args.comando == "conferir":
+        return _conferir(banco)
+    if args.comando == "plano":
+        return _plano(banco, args)
+    if args.comando == "avisar":
+        return _avisar()
+    if args.comando == "mestre":
+        return _mestre(args.cortar)
+    if args.comando == "escritorios":
+        raise Invalido(
+            "Este servidor é de um escritório só.",
+            "Para ter vários, veja docs/varios-escritorios.md.",
+        )
+
+    db.migrar(banco)
     if args.comando in ("comecar", "convite"):
-        try:
-            return _convite(banco, args)
-        except ErroPauta as erro:
-            print(erro.como_texto(), file=sys.stderr)
-            return 1
+        return _convite(banco, args)
     if args.comando == "diario":
-        try:
-            return _diario(banco, args)
-        except ErroPauta as erro:
-            print(erro.como_texto(), file=sys.stderr)
-            return 1
+        return _diario(banco, args)
     if args.comando == "migrar":
         print(f"Banco pronto em {banco}.")
     elif args.comando == "equipe":

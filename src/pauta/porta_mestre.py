@@ -1,8 +1,9 @@
-"""A porta de quem faz o Pauta: a tela dos pedidos e o MCP da IA dele (R-288).
+"""A porta de quem hospeda: os pedidos, os escritórios e o MCP da IA dele (R-288, R-292).
 
 O endereço secreto é a chave, como nos outros links do Pauta. Só existe com `PAUTA_MESTRE`.
 """
 
+from functools import partial
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -16,8 +17,10 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from pauta import __version__, chamados, markdown, mestre
+from pauta import __version__, chamados, escritorios, limites, markdown, mestre
+from pauta.config import Config
 from pauta.erros import ErroPauta
+from pauta.escritorio import ler_oab
 from pauta.web import SEM_CACHE, erro_html, telas
 
 Andamento = Literal["novo", "vou_fazer", "nao_vou", "pronto", "todos"]
@@ -39,14 +42,33 @@ class Um(BaseModel):
     id: str
 
 
-def rotas_do_mestre(caminho: Path) -> APIRouter:
+class Novo(BaseModel):
+    escritorio: str
+    socio: str
+    oab: str = ""
+    email: str = ""
+    plano: str = "teste"
+
+
+class Escritorio(BaseModel):
+    codigo: str
+
+
+class Plano(Escritorio):
+    plano: str
+
+
+def rotas_do_mestre(cfg: Config) -> APIRouter:
+    caminho = cfg.mestre
     r = APIRouter(include_in_schema=False, prefix="/mestre/{chave}")
 
     @r.get("", response_class=HTMLResponse)
     def ver(chave: str, andamento: str = "") -> HTMLResponse:
         try:
             mestre.exigir_chave(caminho, chave)
-            html = renderizar(mestre.ver(caminho, andamento), f"/mestre/{chave}")
+            html = renderizar(
+                mestre.ver(caminho, andamento), f"/mestre/{chave}", varios=bool(cfg.escritorios)
+            )
         except ErroPauta as erro:
             return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
@@ -66,11 +88,58 @@ def rotas_do_mestre(caminho: Path) -> APIRouter:
         mestre.exigir_chave(caminho, chave)
         return mestre.separar(caminho, corpo.id)
 
+    if not cfg.escritorios:
+        return r
+
+    @r.get("/escritorios", response_class=HTMLResponse)
+    def ver_escritorios(chave: str) -> HTMLResponse:
+        try:
+            mestre.exigir_chave(caminho, chave)
+        except ErroPauta as erro:
+            return erro_html(erro)
+        html = renderizar_escritorios(escritorios.listar(cfg), f"/mestre/{chave}")
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.post("/escritorios")
+    def criar(chave: str, corpo: Novo) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return escritorios.criar(
+            cfg, corpo.escritorio, corpo.socio, corpo.email, ler_oab(corpo.oab), corpo.plano
+        )
+
+    @r.post("/convite")
+    def convidar(chave: str, corpo: Escritorio) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return escritorios.convite_de_novo(cfg, corpo.codigo)
+
+    @r.post("/plano")
+    def mudar_plano(chave: str, corpo: Plano) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return escritorios.mudar_plano(cfg, corpo.codigo, corpo.plano)
+
     return r
 
 
-def renderizar(
+def renderizar_escritorios(
     d: dict[str, Any], base: str, estatico: str = "/estatico", demo: bool = False
+) -> str:
+    return telas.get_template("escritorios.html").render(
+        d=d,
+        base=base,
+        planos=limites.PLANOS,
+        rotulos=limites.ROTULOS,
+        mb=limites.MB,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
+def renderizar(
+    d: dict[str, Any],
+    base: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+    varios: bool = False,
 ) -> str:
     return telas.get_template("mestre.html").render(
         d=d,
@@ -79,6 +148,7 @@ def renderizar(
         tipos=chamados.TIPOS,
         estatico=estatico,
         demo=demo,
+        varios=varios,
     )
 
 
@@ -89,7 +159,8 @@ INSTRUCOES = (
 )
 
 
-def criar_mcp(caminho: Path) -> FastMCP:
+def criar_mcp(cfg: Config) -> FastMCP:
+    caminho = cfg.mestre
     mcp = FastMCP("pauta-mestre", version=__version__, instructions=INSTRUCOES)
 
     async def rodar(funcao: Any, *args: Any) -> Any:
@@ -126,6 +197,32 @@ def criar_mcp(caminho: Path) -> FastMCP:
     async def separar(id: str) -> str:
         """Juntou errado: volta a ser um pedido à parte."""
         return (await rodar(mestre.separar, id))["mensagem"]
+
+    if not cfg.escritorios:
+        return mcp
+
+    @mcp.tool(name="escritorios", output_schema=None, annotations={"readOnlyHint": True})
+    async def ver_escritorios() -> str:
+        """Os escritórios deste endereço: código, plano, uso e o que falhou. Criar é na tela."""
+        return escritorios.como_texto(await run_in_threadpool(escritorios.listar, cfg))
+
+    @mcp.tool(output_schema=None)
+    async def mudar_plano(
+        codigo: str,
+        plano: Literal["teste", "assinatura", "proprio"],
+        banco_mb: Annotated[int | None, Field(description="0: sem limite; idem os demais")] = None,
+        pessoas: int | None = None,
+        por_dia: Annotated[int | None, Field(description="chamadas das IAs por dia")] = None,
+    ) -> str:
+        """Muda o que cabe num escritório."""
+        ajustes = {"banco_mb": banco_mb, "pessoas": pessoas, "por_dia": por_dia}
+        try:
+            r = await run_in_threadpool(
+                partial(escritorios.mudar_plano, cfg, codigo, plano, **ajustes)
+            )
+        except ErroPauta as erro:
+            raise ToolError(erro.como_texto()) from None
+        return r["mensagem"]
 
     return mcp
 
