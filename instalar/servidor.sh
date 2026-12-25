@@ -4,10 +4,11 @@
 #
 #   sudo bash instalar/servidor.sh
 #   sudo bash instalar/servidor.sh --dominio pauta.silva.adv.br --escritorio "Silva Advogados" --socio "Ana Silva"
+#   sudo bash instalar/servidor.sh --varios     vários escritórios num endereço só, cada um com o seu banco
 set -euo pipefail
 
 PASTA="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DOMINIO="" ESCRITORIO="" SOCIO=""
+DOMINIO="" ESCRITORIO="" SOCIO="" VARIOS="" RESPONSAVEL="" CONTATO="" CONTAS=""
 PEDIDOS=("$@")
 
 passo() { printf '\n== %s\n' "$*"; }
@@ -19,7 +20,11 @@ while [ $# -gt 0 ]; do
         --dominio) DOMINIO="${2:-}"; shift 2 || parar "Faltou o domínio." ;;
         --escritorio) ESCRITORIO="${2:-}"; shift 2 || parar "Faltou o nome do escritório." ;;
         --socio) SOCIO="${2:-}"; shift 2 || parar "Faltou o nome do sócio." ;;
-        -h | --help) sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        --varios) VARIOS=1; shift ;;
+        --responsavel) RESPONSAVEL="${2:-}"; shift 2 || parar "Faltou quem hospeda." ;;
+        --contato) CONTATO="${2:-}"; shift 2 || parar "Faltou o contato." ;;
+        --contas) CONTAS="${2:-}"; shift 2 || parar "Faltou quantas contas." ;;
+        -h | --help) sed -n '2,8s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) parar "Não conheço a opção $1." ;;
     esac
 done
@@ -75,9 +80,17 @@ porta_livre() {
 
 configurar() {
     passo "Configuração"
-    perguntar ESCRITORIO "Nome do escritório:"
-    perguntar SOCIO "Nome completo do primeiro sócio:"
-    [ -n "$ESCRITORIO" ] && [ -n "$SOCIO" ] || parar "Preciso do nome do escritório e do sócio."
+    if [ -n "$VARIOS" ]; then
+        perguntar RESPONSAVEL "Quem hospeda, como aparece nos termos (empresa ou pessoa):"
+        perguntar CONTATO "Contato de quem hospeda (e-mail ou telefone):"
+        perguntar CONTAS "Quantas contas o público cria sozinho (0: só por convite seu):"
+        [ -n "$RESPONSAVEL" ] && [ -n "$CONTATO" ] || parar "Preciso de quem hospeda e do contato."
+        [[ "$CONTAS" =~ ^[0-9]{1,5}$ ]] || parar "Quantas contas? Responda com um número, como 100."
+    else
+        perguntar ESCRITORIO "Nome do escritório:"
+        perguntar SOCIO "Nome completo do primeiro sócio:"
+        [ -n "$ESCRITORIO" ] && [ -n "$SOCIO" ] || parar "Preciso do nome do escritório e do sócio."
+    fi
     if [ -z "$DOMINIO" ] && [ -t 0 ]; then
         echo "Endereço do Pauta, já apontando para este servidor. Exemplo: pauta.silva.adv.br"
         read -r -p "Endereço (vazio: um provisório, só para testar): " DOMINIO
@@ -104,9 +117,18 @@ configurar() {
 COMPOSE_PROFILES=https
 PAUTA_DOMINIO=$DOMINIO
 PAUTA_URL_PUBLICA=https://$DOMINIO
-PAUTA_ESCRITORIO=$(entre_aspas "$ESCRITORIO")
 PAUTA_PORTA_HTTPS=${PAUTA_PORTA_HTTPS:-443}
 FIM
+        if [ -n "$VARIOS" ]; then
+            cat >>.env <<FIM
+PAUTA_ESCRITORIOS=/dados/escritorios
+PAUTA_CONTAS=$((10#$CONTAS))
+PAUTA_RESPONSAVEL=$(entre_aspas "$RESPONSAVEL")
+PAUTA_CONTATO=$(entre_aspas "$CONTATO")
+FIM
+        else
+            echo "PAUTA_ESCRITORIO=$(entre_aspas "$ESCRITORIO")" >>.env
+        fi
     )
 }
 
@@ -125,6 +147,7 @@ esperar_servidor() {
 [ "$(df -Pk "$PASTA" | awk 'NR==2 {print $4}')" -gt 3000000 ] || parar "Preciso de pelo menos 3 GB livres em disco."
 instalar_docker
 
+NOVO=""
 if [ -f .env ]; then
     passo "O Pauta já está configurado aqui: vou atualizar"
     if [ -n "$(docker compose ps -q --status running pauta 2>/dev/null)" ]; then
@@ -132,13 +155,22 @@ if [ -f .env ]; then
     fi
 else
     configurar
+    NOVO=1
 fi
+# quem manda é o .env: na atualização ninguém repete a opção
+VARIOS=""
+if grep -Eq "^PAUTA_ESCRITORIOS=['\"]?[^'\"[:space:]]" .env; then VARIOS=1; fi
 
 passo "Montando e ligando (a primeira vez leva alguns minutos)"
 docker compose up -d --build --remove-orphans
 esperar_servidor
 
-if ! grep -q ' socio ' <<<"$(docker compose exec -T pauta pauta equipe)"; then
+if [ -n "$VARIOS" ]; then
+    if [ -n "$NOVO" ]; then
+        passo "A sua página de quem hospeda"
+        docker compose exec -T pauta pauta mestre
+    fi
+elif ! grep -q ' socio ' <<<"$(docker compose exec -T pauta pauta equipe)"; then
     perguntar SOCIO "Nome completo do primeiro sócio:"
     passo "Primeiro sócio"
     docker compose exec -T pauta pauta comecar --nome "$SOCIO"
@@ -153,6 +185,21 @@ for tentativa in 1 2 3 4 5 6; do
     [ "$tentativa" = 6 ] || sleep 10
 done
 printf '\n%s\n' "$resultado"
+
+if [ -n "$VARIOS" ]; then
+    cat <<FIM
+
+$FIM Guarde estes comandos (rode dentro de $PASTA):
+  docker compose exec pauta pauta conferir       o que falta
+  docker compose exec pauta pauta mestre         o endereço da sua página
+  docker compose exec pauta pauta escritorios    todos: plano, uso e o que falhou
+  docker compose logs --tail 50                  o que aconteceu
+  bash instalar/atualizar.sh                     atualizar
+
+Antes de divulgar: docs/varios-escritorios.md, "Abrir ao público"
+FIM
+    exit 0
+fi
 
 cat <<FIM
 

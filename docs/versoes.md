@@ -10,6 +10,7 @@ Para quem hospeda. Em servidor de um escritório só, nada muda.
 - **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `PAUTA_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
 - **Página de lançamento** no próprio endereço, com o pedido pronto para colar na IA, e uma página de termos e privacidade.
 - Quem hospeda libera a lista de espera e suspende um escritório pela tela. [Como abrir ao público](varios-escritorios.md#abrir-ao-público).
+- **Instalar para vários escritórios:** `sudo bash instalar/servidor.sh --varios`. Antes, instalar ou atualizar nesse modo parava perguntando pelo primeiro sócio.
 - **Conserto:** um escritório parado há meses podia ser tratado como nunca usado, e quem hospeda conseguiria fazer um convite para dentro dele.
 
 ## 1.2.0: vários escritórios num endereço
