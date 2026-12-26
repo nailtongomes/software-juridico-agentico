@@ -9,8 +9,8 @@ import pytest
 from conftest import Escritorio
 from test_mcp import FERRAMENTAS
 
-from pauta import demonstracao, servidor_mcp
-from pauta.config import Config
+from temis import demonstracao, servidor_mcp
+from temis.config import Config
 
 RAIZ = Path(__file__).parent.parent
 _spec = importlib.util.spec_from_file_location("frases", RAIZ / "scripts" / "frases.py")
@@ -59,7 +59,7 @@ def ia_de_mentira(*respostas: dict | str) -> tuple[Callable, list]:
     return responder, viu
 
 
-RECUSAR = {"diga": "Avisa a Carla que não dá.", "quem": "bruno", "espera": "encerrar"}
+RECUSAR = {"diga": "Avisa a Carla que não dá.", "quem": "nailton", "espera": "encerrar"}
 
 
 async def test_certo_so_quando_a_esperada_da_certo():
@@ -70,7 +70,7 @@ async def test_certo_so_quando_a_esperada_da_certo():
         {"buscar": {"tipo": "pedido"}},
     )
     (r,) = await frases.ensaiar([recusar], modelo, avisar=lambda _: None)
-    assert not r["acertou"] and r["recusas"] == 1  # chamou a certa, mas o Pauta recusou
+    assert not r["acertou"] and r["recusas"] == 1  # chamou a certa, mas o Têmis recusou
     assert [c["ferramenta"] for c in r["caminho"]] == ["encerrar", "buscar"]
     mensagens, ferramentas = viu[1]
     assert mensagens[-1]["content"] == frases.SEGUE  # a pessoa confirma uma vez

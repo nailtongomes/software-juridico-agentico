@@ -11,7 +11,7 @@ depois, a decisão de desligar o sistema antigo e as resistências estão em [pi
 Um comando diz o que falta. O sócio vê a mesma lista ao pedir à IA "me ajuda a montar o escritório".
 
 ```bash
-docker compose exec pauta pauta conferir
+docker compose exec temis temis conferir
 ```
 
 **Dados reais só entram** sem nenhum `FALTA`, com a cópia fora do servidor e com o ensaio de volta feito.
@@ -21,28 +21,28 @@ docker compose exec pauta pauta conferir
 
 | Passo | Quem | Pronto quando |
 |---|---|---|
-| Ligar o Pauta num servidor com Docker (2 GB) e pôr o endereço na frente: [instalacao.md](instalacao.md#1-servidor-com-docker) | servidor | a página abre com HTTPS |
+| Ligar o Têmis num servidor com Docker (2 GB) e pôr o endereço na frente: [instalacao.md](instalacao.md#1-servidor-com-docker) | servidor | a página abre com HTTPS |
 | Preparar **dois computadores do escritório** para ler o DJEN: [instalacao.md](instalacao.md#o-diário) | servidor | "Pronto." no fim, nos dois |
 | Ligar os avisos no celular: [abaixo](#avisos) | servidor | o teste chegou |
 | Configurar o e-mail dos avisos: [abaixo](#e-mail) | servidor | `ok` no placar |
 | Levar as cópias para fora: [piloto.md](piloto.md#fora-do-servidor) | servidor | `ok` no placar |
-| Ensaiar a volta: `docker compose exec pauta pauta ensaiar` | servidor | "volta inteira" |
+| Ensaiar a volta: `docker compose exec temis temis ensaiar` | servidor | "volta inteira" |
 
 "O CNJ recusa este servidor" é o esperado, em qualquer provedor. O que não pode faltar é um computador do
 escritório lendo: **sem isso, pare aqui**.
 
 ### Avisos
 
-O alerta dentro do Pauta só ajuda quem abre o Pauta. Escolha para onde mandar uma frase quando algo falhar:
+O alerta dentro do Têmis só ajuda quem abre o Têmis. Escolha para onde mandar uma frase quando algo falhar:
 
 1. Instale no celular o [ntfy](https://ntfy.sh) (livre, sem cadastro) e assine um tema com nome comprido e difícil
    de adivinhar: quem souber o nome lê os avisos. Também servem Slack, Discord, Google Chat ou n8n, pelo endereço
    de webhook de cada um.
-2. No `.env` do servidor, `PAUTA_AVISO_URL=https://ntfy.sh/seu-tema`, e `docker compose up -d`.
-3. Teste: `docker compose exec pauta pauta avisar`.
+2. No `.env` do servidor, `TEMIS_AVISO_URL=https://ntfy.sh/seu-tema`, e `docker compose up -d`.
+3. Teste: `docker compose exec temis temis avisar`.
 
 Pelo mesmo canal saem os lembretes de abrir e fechar o dia, às 8h e às 18h, só em dia útil e só se houver o que
-responder. Para mudar: `PAUTA_LEMBRETES=08:30,17:30`, ou `nenhum`.
+responder. Para mudar: `TEMIS_LEMBRETES=08:30,17:30`, ou `nenhum`.
 
 O aviso de falha sai uma vez por dia, das 9h às 20h, até alguém resolver, e outra vez quando se resolve. Não leva cliente
 nem processo.
@@ -53,23 +53,23 @@ Com isto, cada pessoa pode pedir "me avisa por e-mail" e receber o prazo que est
 de e-mail do escritório, ou por uma criada só para isso. No `.env`:
 
 ```
-PAUTA_EMAIL_SERVIDOR=smtp.gmail.com:587
-PAUTA_EMAIL_USUARIO=pauta@seu-escritorio.adv.br
-PAUTA_EMAIL_SENHA=a-senha-de-aplicativo
+TEMIS_EMAIL_SERVIDOR=smtp.gmail.com:587
+TEMIS_EMAIL_USUARIO=temis@seu-escritorio.adv.br
+TEMIS_EMAIL_SENHA=a-senha-de-aplicativo
 ```
 
 - **Senha:** no Google e em outros com verificação em duas etapas, crie uma *senha de aplicativo*; a normal é recusada.
   No Microsoft 365, o administrador precisa permitir o envio por SMTP autenticado nessa conta.
-- `PAUTA_EMAIL_DE` só é preciso se o remetente for diferente do usuário.
-- `docker compose up -d`, e depois `pauta conferir`: ele entra na conta, sem mandar nada, e diz se deu certo.
+- `TEMIS_EMAIL_DE` só é preciso se o remetente for diferente do usuário.
+- `docker compose up -d`, e depois `temis conferir`: ele entra na conta, sem mandar nada, e diz se deu certo.
 - Não respondeu? Alguns provedores de VPS bloqueiam a saída de e-mail até você pedir a liberação ao suporte.
 
 Cada um liga o próprio aviso, na conversa com a IA ou no fim de "Meu painel", e confirma pelo link que chega. Peça
 que olhem o spam na primeira vez. O e-mail não leva cliente, caso nem número de processo (R-199).
 
 **Alarme de fim de dia.** Às 17h, quem faz, quem controla o caso e os sócios recebem um e-mail se um prazo de hoje ainda
-estiver sem comprovante (R-210). Só chega a quem confirmou o e-mail: a tela **Equipe** e o `pauta conferir` dizem quem falta.
-Para mudar a hora: `PAUTA_ALARME=16:30`, ou `nenhum`.
+estiver sem comprovante (R-210). Só chega a quem confirmou o e-mail: a tela **Equipe** e o `temis conferir` dizem quem falta.
+Para mudar a hora: `TEMIS_ALARME=16:30`, ou `nenhum`.
 
 **Resumo da manhã.** É opcional, e cada um escolhe a hora (R-211). Leva um link que abre a lista da pessoa por 24 horas, sem
 senha. Diga à equipe para não encaminhar esse e-mail; quem divide a caixa de entrada com alguém não deve ligar.
@@ -80,17 +80,17 @@ um serviço de monitoramento.
 
 ### Banco mestre
 
-Só para quem hospeda o Pauta para outros. Com [vários escritórios num endereço](varios-escritorios.md), já vem ligado: pule esta parte. Os pedidos ("falta algo", "não funcionou") chegam a você num banco à parte, em vez de irem para o GitHub. No
+Só para quem hospeda o Têmis para outros. Com [vários escritórios num endereço](varios-escritorios.md), já vem ligado: pule esta parte. Os pedidos ("falta algo", "não funcionou") chegam a você num banco à parte, em vez de irem para o GitHub. No
 `.env`, na mesma pasta do banco do escritório:
 
 ```bash
-PAUTA_MESTRE=/dados/mestre.db
+TEMIS_MESTRE=/dados/mestre.db
 ```
 
 Reinicie e peça o endereço, que é só seu:
 
 ```bash
-docker compose exec pauta pauta mestre
+docker compose exec temis temis mestre
 ```
 
 O primeiro link abre a tela; o segundo, com `/mcp` no fim, liga a sua IA. Vazou? Repita com `--cortar`: os anteriores param. A cópia diária leva este banco junto.
@@ -114,9 +114,9 @@ O primeiro link abre a tela; o segundo, com `/mcp` no fim, liga a sua IA. Vazou?
 
 ## Um dia antes: as pessoas
 
-Diga à sua IA “convida a equipe”: ela mostra os endereços e, com o ok, o Pauta manda um link a cada pessoa. Sem e-mail configurado, ou para mandar pelo WhatsApp, a tela Equipe prepara todos de uma vez. Uma mensagem para mandar no grupo:
+Diga à sua IA “convida a equipe”: ela mostra os endereços e, com o ok, o Têmis manda um link a cada pessoa. Sem e-mail configurado, ou para mandar pelo WhatsApp, a tela Equipe prepara todos de uma vez. Uma mensagem para mandar no grupo:
 
-> Amanhã começamos a usar o Pauta junto com o sistema atual. Nada sai do sistema atual por enquanto.
+> Amanhã começamos a usar o Têmis junto com o sistema atual. Nada sai do sistema atual por enquanto.
 > Você só precisa de uma pergunta, de manhã, para a sua IA: **"O que tem para mim?"**
 > Se preferir não conversar com a IA, abra o link pessoal que você recebeu: é a mesma lista, com botões.
 > Prazo: confira sempre a data que aparece. Dúvida ou coisa estranha, me chame na hora.
@@ -140,9 +140,9 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 |---|---|
 | Prazo com data errada, ou publicação que faltou | usar o sistema antigo, avisar todos e entender antes de seguir |
 | "Diário não lido" | "Buscar publicações", na própria tela; se não der, [comunica.pje.jus.br](https://comunica.pje.jus.br) |
-| Algo do Pauta não funciona como deveria | dizer à IA "avisa quem faz o Pauta", ou usar a tela "Para decidir": o texto aparece antes de sair |
+| Algo do Têmis não funciona como deveria | dizer à IA "avisa quem faz o Têmis", ou usar a tela "Para decidir": o texto aparece antes de sair |
 | Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora |
-| O Pauta não abre | `docker compose ps` e `docker compose logs --tail 50` |
+| O Têmis não abre | `docker compose ps` e `docker compose logs --tail 50` |
 | Uma atualização piorou | voltar à versão anterior, abaixo |
 | O banco quebrou | [voltar a cópia](piloto.md#ensaio-de-volta) |
 
@@ -150,7 +150,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-PAUTA_VERSAO=1.9.0
+TEMIS_VERSAO=2.0.0
 ```
 
 ```bash
@@ -158,10 +158,10 @@ docker compose up -d
 ```
 
 Se você testou uma versão de quando os arquivos ficavam no servidor: eles continuam em `arquivos`, ao lado do banco, mas
-a cópia diária não os leva mais. `pauta conferir` diz quantos são. Leve para o Drive e anote os links nos documentos.
+a cópia diária não os leva mais. `temis conferir` diz quantos são. Leve para o Drive e anote os links nos documentos.
 
 ## Depois
 
 - **Toda sexta, 15 minutos:** comparar as publicações dos dois sistemas e olhar o Painel.
 - **Não atualize na segunda nem em véspera de prazo.** Prefira terça ou quarta, depois das 18h.
-- **Todo mês:** `pauta ensaiar`.
+- **Todo mês:** `temis ensaiar`.

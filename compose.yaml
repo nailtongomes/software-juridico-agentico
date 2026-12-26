@@ -1,24 +1,24 @@
-# O Pauta num contêiner só: servidor, leitura do diário e cópia de segurança (docs/instalacao.md).
+# O Têmis num contêiner só: servidor, leitura do diário e cópia de segurança (docs/instalacao.md).
 # Atualizar: docker compose pull && docker compose up -d
-name: pauta  # fixo: os volumes seguem o nome, e a pasta pode mudar
+name: temis  # fixo: os volumes seguem o nome, e a pasta pode mudar
 
 services:
-  pauta:
-    # PAUTA_VERSAO no .env: um número (1.5.0) fica nele; "teste" acompanha o que entra na main
-    image: ghcr.io/nailtongomes/software-juridico-agentico:${PAUTA_VERSAO:-latest}
+  temis:
+    # TEMIS_VERSAO no .env: um número (1.5.0) fica nele; "teste" acompanha o que entra na main
+    image: ghcr.io/nailtongomes/software-juridico-agentico:${TEMIS_VERSAO:-latest}
     env_file: .env
     environment:
-      PAUTA_BANCO: /dados/pauta.db
-      PAUTA_COPIAS: /copias
-      PAUTA_COMANDO: docker compose exec pauta pauta
-      PAUTA_ROTINAS: "1"  # o diário e a cópia rodam aqui dentro
+      TEMIS_BANCO: /dados/temis.db
+      TEMIS_COPIAS: /copias
+      TEMIS_COMANDO: docker compose exec temis temis
+      TEMIS_ROTINAS: "1"  # o diário e a cópia rodam aqui dentro
     volumes:
       - dados:/dados
       - copias:/copias
-    mem_limit: ${PAUTA_MEMORIA:-1536m}  # um excesso reinicia só este, e não o servidor inteiro
+    mem_limit: ${TEMIS_MEMORIA:-1536m}  # um excesso reinicia só este, e não o servidor inteiro
     pids_limit: 200
     ports:
-      - "127.0.0.1:${PAUTA_PORTA:-8000}:8000"  # para fora, só pelo seu proxy, com HTTPS
+      - "127.0.0.1:${TEMIS_PORTA:-8000}:8000"  # para fora, só pelo seu proxy, com HTTPS
     logging: &registro
       options: {max-size: 10m, max-file: "3"}
     restart: unless-stopped
@@ -31,7 +31,7 @@ services:
     command:
       - |
         while true; do
-          rclone copy /copias pauta: --exclude ".*" && touch /copias/.fora
+          rclone copy /copias temis: --exclude ".*" && touch /copias/.fora
           sleep 3600
         done
     volumes:

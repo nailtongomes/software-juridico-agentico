@@ -8,9 +8,9 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-from pauta import contas, porta_contas
-from pauta.config import Config
-from pauta.web import PASTA_ESTATICA
+from temis import contas, porta_contas
+from temis.config import Config
+from temis.web import PASTA_ESTATICA
 
 SEM = ".barra nav, .acoes, .vagas, .folha > p, .folha li:nth-child(4)"
 ESTILO = f"""

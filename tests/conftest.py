@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from pauta import caderno, db, pessoas
-from pauta.acesso import Ator
+from temis import caderno, db, pessoas
+from temis.acesso import Ator
 
 
 @dataclass
@@ -57,15 +57,15 @@ class Escritorio:
 @pytest.fixture(scope="session")
 def molde(tmp_path_factory) -> Path:
     """Banco vazio já migrado: cada teste recebe uma cópia, sem repetir as migrações."""
-    caminho = tmp_path_factory.mktemp("molde") / "pauta.db"
+    caminho = tmp_path_factory.mktemp("molde") / "temis.db"
     db.migrar(caminho)
-    assert not caminho.with_name("pauta.db-wal").exists()  # tudo está no arquivo principal
+    assert not caminho.with_name("temis.db-wal").exists()  # tudo está no arquivo principal
     return caminho
 
 
 @pytest.fixture
 def banco(tmp_path: Path, molde: Path) -> Path:
-    return Path(shutil.copy(molde, tmp_path / "pauta.db"))
+    return Path(shutil.copy(molde, tmp_path / "temis.db"))
 
 
 @pytest.fixture

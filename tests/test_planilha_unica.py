@@ -6,9 +6,9 @@ import pytest
 from conftest import Escritorio
 from test_importacao import arq, cnj, do_tipo
 
-from pauta import caderno, colunas, importacao, markdown, pessoas
-from pauta.acesso import Ator
-from pauta.relogio import hoje
+from temis import caderno, colunas, importacao, markdown, pessoas
+from temis.acesso import Ator
+from temis.relogio import hoje
 
 
 def em(dias: int) -> str:

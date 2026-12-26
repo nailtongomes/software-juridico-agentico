@@ -8,9 +8,9 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from pauta import caderno, cli, conexao, db, markdown, trabalho, uso
-from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from pauta.relogio import hoje
+from temis import caderno, cli, conexao, db, markdown, trabalho, uso
+from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from temis.relogio import hoje
 
 DIA = "2027-03-10"
 

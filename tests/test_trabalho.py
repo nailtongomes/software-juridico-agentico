@@ -12,11 +12,11 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from pauta import caderno, conexao, db, minuta, trabalho, views
-from pauta.config import Config
-from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis import caderno, conexao, db, minuta, trabalho, views
+from temis.config import Config
+from temis.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from temis.main import criar_app
+from temis.relogio import hoje
 
 NUMERO = "0801234-56.2025.8.20.0001"
 
@@ -133,7 +133,7 @@ def test_word_da_minuta_respeita_sigilo_e_deixa_rastro(esc: Escritorio, tmp_path
         ).fetchall()
     assert [x["pessoa_id"] for x in rastro] == [esc.ana.pessoa_id]
     # nada vira arquivo no servidor: só o banco
-    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"pauta.db"}
+    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"temis.db"}
 
 
 def test_entregue_nao_muda_por_baixo(esc: Escritorio):

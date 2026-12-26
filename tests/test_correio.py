@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from pauta import (
+from temis import (
     caderno,
     conexao,
     contexto,
@@ -20,10 +20,10 @@ from pauta import (
     trabalho,
     views,
 )
-from pauta.config import Config
-from pauta.erros import Invalido, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import agora
+from temis.config import Config
+from temis.erros import Invalido, NaoEncontrado, SemPermissao
+from temis.main import criar_app
+from temis.relogio import agora
 
 QUARTA = "2026-03-11"
 MANHA = datetime(2026, 3, 11, 9, 0)
@@ -32,7 +32,7 @@ AMANHA, SEGUNDA = "2026-03-12", "2026-03-16"
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("PAUTA_HOJE", QUARTA)
+    monkeypatch.setenv("TEMIS_HOJE", QUARTA)
 
 
 class Correio:
@@ -63,13 +63,13 @@ def cfg(esc: Escritorio) -> Config:
     return Config(
         banco=esc.banco,
         escritorio="Lima Advogados",
-        url_publica="https://pauta.exemplo",
+        url_publica="https://temis.exemplo",
         email_servidor="smtp.exemplo.com",
     )
 
 
 def codigo_de(mensagem: str) -> str:
-    return re.search(r"https://pauta\.exemplo/avisos/(\S+)", mensagem)[1]
+    return re.search(r"https://temis\.exemplo/avisos/(\S+)", mensagem)[1]
 
 
 def ligar(esc, cfg, caixa, *quem, quando="urgente"):
@@ -162,16 +162,16 @@ def test_vespera_dia_e_vencido_a_quem_faz_e_a_quem_controla(
         "2026-03-18": "Venceu em 16/03 e está sem comprovante: Contestação",
     }  # fmt: skip
     for quando, frase in esperado.items():
-        monkeypatch.setenv("PAUTA_HOJE", quando)
+        monkeypatch.setenv("TEMIS_HOJE", quando)
         caixa.saiu.clear()
         for _ in range(3):  # um passo por minuto não repete o aviso
             carteiro.passo(MANHA)
         for quem in ("bruno", "dora"):
             [m] = caixa.para(quem)  # vencido, um por dia, até alguém resolver
-            assert m.startswith("Pauta: 1 aviso urgente") and f"- {frase}" in m
+            assert m.startswith("Têmis: 1 aviso urgente") and f"- {frase}" in m
         assert caixa.para("carla") == []
     trabalho.encerrar_prazo(esc.banco, esc.bruno, p, "dispensado", "Acordo.")
-    monkeypatch.setenv("PAUTA_HOJE", "2026-03-19")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-03-19")
     caixa.saiu.clear()
     carteiro.passo(MANHA)
     assert caixa.para("bruno") == []
@@ -385,7 +385,7 @@ def test_alarme_das_17h_vai_a_quem_faz_a_quem_controla_e_ao_socio(esc: Escritori
     carteiro(esc, cfg).passo(TARDE + timedelta(minutes=30))  # nem o servidor que reiniciou
     assert sorted(x[0].split("@")[0] for x in caixa.saiu) == ["ana", "bruno", "dora"]
     [dele], [dela] = caixa.para("bruno"), caixa.para("ana")
-    assert dele.startswith("Pauta: um prazo vence HOJE e está sem comprovante")
+    assert dele.startswith("Têmis: um prazo vence HOJE e está sem comprovante")
     assert "- Vence hoje, e está sem comprovante: Contestação" in dele
     assert "- Vence hoje, com Bruno Costa, e está sem comprovante: Contestação" in dela
     for fora in ("João", "Revisional", "0801234", "http"):
@@ -420,7 +420,7 @@ def test_alarme_configuravel(esc: Escritorio, cfg, caixa):
     carteiro(esc, cfg.model_copy(update={"alarme": "15h30"})).passo(TARDE.replace(hour=16))
     assert len(caixa.para("ana")) == 1
     for ruim in ("25:00", "17", "cinco", "23:00", "06:00"):  # aparece antes de o servidor subir
-        with pytest.raises(Invalido, match="PAUTA_ALARME"):
+        with pytest.raises(Invalido, match="TEMIS_ALARME"):
             carteiro(esc, cfg.model_copy(update={"alarme": ruim}))
 
 
@@ -490,7 +490,7 @@ def test_resumo_da_manha_so_para_quem_pediu(esc: Escritorio, cfg, caixa):
     c = carteiro(esc, cfg)
 
     def resumos(quem):
-        return [m for m in caixa.para(quem) if m.startswith("Pauta: seu dia")]
+        return [m for m in caixa.para(quem) if m.startswith("Têmis: seu dia")]
 
     c.passo(OITO_E_MEIA - timedelta(minutes=1))
     assert resumos("bruno") == []
@@ -504,7 +504,7 @@ def test_resumo_da_manha_so_para_quem_pediu(esc: Escritorio, cfg, caixa):
     for fora in ("Fulana", "João", "Revisional", "0801234"):
         assert fora not in m
     # o link abre a lista dele, por um dia
-    caminho = re.search(r"https://pauta\.exemplo(/v/\S+)", m)[1]
+    caminho = re.search(r"https://temis\.exemplo(/v/\S+)", m)[1]
     with TestClient(criar_app(cfg)) as web:
         assert "Pedir extrato" in web.get(caminho).text
     with db.leitura(esc.banco) as con:
@@ -518,14 +518,14 @@ def test_resumo_so_em_dia_util_e_atrasado_ainda_sai(esc: Escritorio, cfg, caixa,
     ligar(esc, cfg, caixa, esc.bruno)
     correio.configurar(esc.banco, esc.bruno, cfg, resumo="06:30")
     c = carteiro(esc, cfg)
-    monkeypatch.setenv("PAUTA_HOJE", "2026-03-14")  # sábado
+    monkeypatch.setenv("TEMIS_HOJE", "2026-03-14")  # sábado
     c.passo(datetime(2026, 3, 14, 9, 0))
     assert caixa.saiu == []
-    monkeypatch.setenv("PAUTA_HOJE", SEGUNDA)
+    monkeypatch.setenv("TEMIS_HOJE", SEGUNDA)
     c.passo(datetime(2026, 3, 16, 6, 30))  # a pessoa escolheu: sai antes das 7h
     [m] = caixa.para("bruno")
     assert "Nada com o seu nome por agora" in m
-    monkeypatch.setenv("PAUTA_HOJE", "2026-03-17")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-03-17")
     c.passo(datetime(2026, 3, 17, 11, 0))  # o servidor voltou às 11h
     assert len(caixa.para("bruno")) == 2
 

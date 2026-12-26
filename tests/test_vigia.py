@@ -1,4 +1,4 @@
-"""Falha nunca calada: o aviso sai do Pauta, uma vez por dia, sem dado de ninguém (R-164)."""
+"""Falha nunca calada: o aviso sai do Têmis, uma vez por dia, sem dado de ninguém (R-164)."""
 
 import json
 from datetime import datetime, timedelta
@@ -8,9 +8,9 @@ import pytest
 from conftest import Escritorio
 from test_diario import Falso, dia, oab  # noqa: F401
 
-from pauta import cli, conexao, db, diario, vigia
-from pauta.config import Config
-from pauta.erros import Invalido
+from temis import cli, conexao, db, diario, vigia
+from temis.config import Config
+from temis.erros import Invalido
 
 MANHA = datetime(2026, 3, 12, 9, 30)
 
@@ -46,7 +46,7 @@ def test_avisa_uma_vez_por_dia_e_quando_resolve(esc: Escritorio, monkeypatch):
     texto = canal.textos()[0]
     assert "não foram lidas" in texto and "Lima" in texto
     assert "2002" not in texto and "http" not in texto  # passa por terceiros
-    monkeypatch.setenv("PAUTA_HOJE", "2026-03-13")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-03-13")
     v.passo(MANHA + timedelta(days=1))
     assert len(canal.chegou) == 2  # continua sem ninguém resolver
     diario.coletar(esc.banco, Falso().cnj(), com_cadernos=False)
@@ -91,4 +91,4 @@ def test_endereco_sem_https_nao_serve(esc: Escritorio, capsys, monkeypatch):
     with pytest.raises(Invalido):
         vigia.Vigia(esc.banco, "http://avisos.exemplo/x", "Lima")
     monkeypatch.setattr(cli, "config", lambda: Config(aviso_url=""))
-    assert cli.main(["avisar"]) == 1 and "PAUTA_AVISO_URL" in capsys.readouterr().err
+    assert cli.main(["avisar"]) == 1 and "TEMIS_AVISO_URL" in capsys.readouterr().err

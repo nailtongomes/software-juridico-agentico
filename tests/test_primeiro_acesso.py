@@ -10,11 +10,11 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from pauta import conexao, convites, db, escritorio, importacao, markdown, oauth, pessoas, views
-from pauta.cli import main as cli
-from pauta.config import Config
-from pauta.erros import ErroPauta, Invalido, NaoAutenticado, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
+from temis import conexao, convites, db, escritorio, importacao, markdown, oauth, pessoas, views
+from temis.cli import main as cli
+from temis.config import Config
+from temis.erros import ErroTemis, Invalido, NaoAutenticado, NaoEncontrado, SemPermissao
+from temis.main import criar_app
 
 CLAUDE = "https://claude.ai/api/mcp/auth_callback"
 VERIFICADOR = "v" * 50
@@ -389,7 +389,7 @@ def test_print_transcrito_passa_pela_conferencia(esc: Escritorio):
 
 
 def test_pagina_salva_do_tribunal(esc: Escritorio, tmp_path):
-    from pauta import planilha
+    from temis import planilha
 
     pagina = """<html><head><style>td{}</style><script>var x="<td>não</td>"</script></head><body>
     <table><tr><td><h1>Painel</h1>
@@ -426,4 +426,4 @@ def test_tela_de_conexao_vencida(esc: Escritorio, site: TestClient):
     assert site.get("/entrar/nada").status_code == 404
     with pytest.raises(NaoEncontrado):
         oauth.quem_pede(esc.banco, "nada")
-    assert issubclass(NaoEncontrado, ErroPauta)
+    assert issubclass(NaoEncontrado, ErroTemis)

@@ -1,6 +1,6 @@
 """A IA acha a ferramenta certa? Pedidos do dia a dia num escritório fictício e descartável (D-127).
 
-Cada frase de `frases.json` roda no Pauta de verdade, com o banco da demonstração. Conta como acerto
+Cada frase de `frases.json` roda no Têmis de verdade, com o banco da demonstração. Conta como acerto
 a ferramenta esperada, com os parâmetros esperados, ter dado certo em até 6 passos. Nada sai para
 fora além das frases e dos dados inventados.
 
@@ -33,10 +33,10 @@ import uvicorn
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
-from pauta import db, demonstracao, servidor_mcp
-from pauta.config import Config
-from pauta.main import criar_app
-from pauta.relogio import DIAS, hoje
+from temis import db, demonstracao, servidor_mcp
+from temis.config import Config
+from temis.main import criar_app
+from temis.relogio import DIAS, hoje
 
 FRASES = Path(__file__).with_name("frases.json")
 PASSOS = 6
@@ -67,13 +67,13 @@ def modelo_por_http(url: str, nome: str, chave: str, temperatura: float | None) 
 
 @contextlib.contextmanager
 def servir(banco: Path) -> Iterator[str]:
-    """Um Pauta só para esta frase, sem e-mail, sem pedido a quem o faz e sem ir ao CNJ."""
+    """Um Têmis só para esta frase, sem e-mail, sem pedido a quem o faz e sem ir ao CNJ."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         porta = s.getsockname()[1]
     cfg = Config(
         banco=banco,
-        escritorio="Lima & Costa",
+        escritorio="N3W Advocacia",
         djen_url="http://127.0.0.1:9",
         email_servidor="",
         chamados_token="",
@@ -87,7 +87,7 @@ def servir(banco: Path) -> Iterator[str]:
     fio.start()
     while not srv.started:
         if not fio.is_alive():
-            raise SystemExit("O Pauta de teste não subiu.")
+            raise SystemExit("O Têmis de teste não subiu.")
         time.sleep(0.02)
     try:
         yield f"http://127.0.0.1:{porta}/mcp"
@@ -193,7 +193,7 @@ async def ensaiar(
     casos: list[dict[str, Any]], modelo: Modelo, avisar: Callable[[str], None] = print
 ) -> list[dict[str, Any]]:
     resultados = []
-    with tempfile.TemporaryDirectory(prefix="pauta-frases-") as pasta:
+    with tempfile.TemporaryDirectory(prefix="temis-frases-") as pasta:
         molde = Path(pasta) / "molde.db"
         db.migrar(molde)
         gente, tokens = demonstracao.criar_equipe(molde)

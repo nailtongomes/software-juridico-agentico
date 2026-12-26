@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from test_escritorios import CABECA, URL, mcp
 from test_primeiro_acesso import comecar_login, terminar_login
 
-from pauta import (
+from temis import (
     conferencia,
     contas,
     convites,
@@ -24,9 +24,9 @@ from pauta import (
     predio,
     rotinas,
 )
-from pauta.config import Config
-from pauta.erros import Conflito, Invalido
-from pauta.main import criar_app
+from temis.config import Config
+from temis.erros import Conflito, Invalido
+from temis.main import criar_app
 
 EU = {"escritorio": "Prado Advocacia", "nome": "Íris Prado", "oab": "OAB/RN 1.234", "email": ""}
 OUTRO = {"escritorio": "Reis e Reis", "nome": "Lia Reis", "oab": "", "email": "Lia@Reis.example"}
@@ -39,7 +39,7 @@ def cfg(tmp_path) -> Config:
         url_publica=URL,
         contas=3,
         responsavel="Exemplo Ltda.",
-        contato="fale@pauta.example",
+        contato="fale@temis.example",
         _env_file=None,
     )
 
@@ -75,7 +75,7 @@ def test_a_pagina_de_lancamento(site, cfg):
     for caminho in ("lancamento.css", "lancamento.png", "fontes/besley.woff2"):
         assert site.get(f"/estatico/{caminho}").status_code == 200, caminho
     termos = site.get("/termos").text
-    assert "Exemplo Ltda." in termos and "fale@pauta.example" in termos
+    assert "Exemplo Ltda." in termos and "fale@temis.example" in termos
     encher(cfg, 2)
     assert "Resta <b>1 de 3" in site.get("/").text
     encher(cfg)
@@ -209,7 +209,7 @@ def test_escritorio_em_uso_nao_se_reabre_pela_oab(cfg):
             con.execute(f"DELETE FROM {tabela}")
     with pytest.raises(Conflito) as erro:
         contas.criar(cfg, pedido())
-    assert "fale@pauta.example" in erro.value.proximo_passo
+    assert "fale@temis.example" in erro.value.proximo_passo
     with pytest.raises(Invalido):
         escritorios.convite_de_novo(cfg, um["codigo"])
     assert escritorios.listar(cfg)["itens"][0]["comecou"]
@@ -338,7 +338,7 @@ def test_suspender_e_voltar(site, cfg, chave, capsys):
     corpo["motivo"] = "OAB de outra pessoa"
     assert site.post(f"/mestre/{chave}/suspender", json=corpo).status_code == 200
     r = mcp(site, token, "onde_estamos")
-    assert r.status_code == 403 and "OAB de outra pessoa" in r.text and "fale@pauta" in r.text
+    assert r.status_code == 403 and "OAB de outra pessoa" in r.text and "fale@temis" in r.text
     assert contas.porta(cfg).vagas == 3  # a vaga volta
     assert "Suspenso" in site.get(f"/mestre/{chave}/escritorios").text
     with pytest.raises(Conflito):  # criar de novo não contorna

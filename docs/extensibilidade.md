@@ -94,7 +94,7 @@ O quadro é só uma **visão** de um workflow. Cada coluna é um ou mais estados
 
 ## 4. Toyota aplicada ao escritório
 
-| Conceito | No escritório | No Pauta |
+| Conceito | No escritório | No Têmis |
 |---|---|---|
 | **Kanban + WIP** | limitar o trabalho simultâneo, porque advogado com 15 peças abertas não termina nenhuma | quadros com limite por pessoa (seção 3) |
 | **Sistema puxado** | quem tem capacidade puxa a próxima tarefa | `proxima_tarefa` |
@@ -146,7 +146,7 @@ ao_falhar: andon
 
 | Nível | O que pode | Onde roda |
 |---|---|---|
-| **1. Sem código** | conectores prontos + transformação declarativa (expressões JSONata/JMESPath) + ações do Pauta | dentro do app |
+| **1. Sem código** | conectores prontos + transformação declarativa (expressões JSONata/JMESPath) + ações do Têmis | dentro do app |
 | **2. HTTP declarativo** | chamar uma API pública nova a partir de uma lista de hosts permitidos, com mapeamento declarativo da resposta | dentro do app, com cliente HTTP restrito |
 | **3. Script Python** | extração complexa (HTML, PDF), cálculo | **contêiner sandbox** separado, sem rede (ou só pela lista permitida), com limite de tempo e memória, entrada e saída validadas por JSON Schema |
 
@@ -182,7 +182,7 @@ tocar na produção. Para um escritório de até 10 usuários, o SQLite tem pouc
 MB, e a API de backup do SQLite copia isso em segundos. Exemplos de resposta:
 
 - *Campo:* "230 casos vão ficar com `valor_atualizado` vazio; 12 relatórios não são afetados."
-- *Automação:* "Nos últimos 30 dias, esta regra teria criado 14 tarefas: 9 para a Dra. Ana e 5 para o Dr. Bruno. Veja a lista."
+- *Automação:* "Nos últimos 30 dias, esta regra teria criado 14 tarefas: 9 para a Dra. Ana e 5 para o Dr. Nailton. Veja a lista."
 - *Workflow:* "41 cards existentes vão ser mapeados assim; 3 ficam num estado que não existe mais. Proposta: movê-los para `calcular`."
 - *Rotina:* executa contra os conectores reais, em modo leitura, e mostra o que faria.
 
@@ -244,7 +244,7 @@ VPS
 │                              relatórios, ensaios, agendador (APScheduler)
 ├─ sandbox (contêiner)         só os scripts de nível 3; sem rede ou com proxy de lista
 │                              permitida; tempo e memória limitados; sem acesso ao banco
-└─ volume: pauta.db (SQLite) + Litestream → S3/R2
+└─ volume: temis.db (SQLite) + Litestream → S3/R2
 ```
 
 - **Motor de automação:** lê a tabela `evento`, que já existe para a auditoria, como fila.

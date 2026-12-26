@@ -7,7 +7,7 @@ Para o uso de um escritório, por engano ou por excesso, não derrubar o servido
 
 | | `proprio` | `teste` | `assinatura` |
 |---|---|---|---|
-| Para quem | hospeda o próprio Pauta | hóspede, de graça | hóspede que paga |
+| Para quem | hospeda o próprio Têmis | hóspede, de graça | hóspede que paga |
 | Espaço do banco | sem limite | 200 MB | 2 GB |
 | Pessoas | sem limite | 10 | 20 |
 | Chamadas da IA de cada um, por minuto | 300 | 60 | 120 |
@@ -19,19 +19,19 @@ O plano fica no banco do escritório. Nenhuma tela, ferramenta ou IA do escritó
 ([varios-escritorios.md](varios-escritorios.md)) ou no servidor:
 
 ```bash
-pauta novo --escritorio "Silva Advogados" --socio "Ana Silva" --plano teste
+temis novo --escritorio "N3W Advocacia" --socio "Ana Silva" --plano teste
 ```
 
 ```bash
-pauta --em k7pm plano assinatura
+temis --em k7pm plano assinatura
 ```
 
 ```bash
-pauta --em k7pm plano teste --banco-mb 400
+temis --em k7pm plano teste --banco-mb 400
 ```
 
 ```bash
-pauta escritorios
+temis escritorios
 ```
 
 A mudança vale na hora, sem reiniciar. O último comando lista todos os hospedados, com espaço, pessoas, chamadas e o último uso.
@@ -52,9 +52,9 @@ Nada é cortado pela metade nem apagado para abrir espaço. O que não cabe é r
 
 - **Tamanho:** título até 500 letras, texto até 100 mil (umas 40 páginas). Acima disso é arquivo, e arquivo mora no Drive.
 - **IA que sai mudando tudo:** depois de 40 mudanças em 10 minutos, ela para e a pessoa confere.
-- **Engano se desfaz:** "volta essa nota como estava". A IA desfaz uma mudança por vez. Nada se apaga de verdade no Pauta.
+- **Engano se desfaz:** "volta essa nota como estava". A IA desfaz uma mudança por vez. Nada se apaga de verdade no Têmis.
 - **Porta:** pedido grande demais nem é lido, e chutar códigos de convite para em 60 tentativas por minuto.
-- **Contêiner:** memória e número de processos com teto (`PAUTA_MEMORIA`, padrão 1 GB). Se estourar, reinicia só ele.
+- **Contêiner:** memória e número de processos com teto (`TEMIS_MEMORIA`, padrão 1 GB). Se estourar, reinicia só ele.
 
 ## O que os limites não resolvem
 
@@ -68,4 +68,4 @@ Uma conta para começar, com os seus próprios valores: divida o custo mensal do
 escritórios em uso ocupam uns 500 MB de memória num processo só ([medição](varios-escritorios.md#quantos-cabem)). O custo de máquina
 tende a ser pequeno perto do seu tempo de suporte: é ele que deve formar o preço.
 
-Para medir antes de cobrar, olhe `pauta escritorios` por um mês. Quem usa toda semana e passa de metade do espaço é quem pagaria.
+Para medir antes de cobrar, olhe `temis escritorios` por um mês. Quem usa toda semana e passa de metade do espaço é quem pagaria.

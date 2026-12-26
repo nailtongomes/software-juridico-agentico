@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import pytest
 
-from pauta import (
+from temis import (
     agenda,
     arrumacao,
     caderno,
@@ -17,8 +17,8 @@ from pauta import (
     pessoas,
     precedentes,
 )
-from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
-from pauta.relogio import hoje
+from temis.erros import ErroTemis, Invalido, NaoEncontrado, SemPermissao
+from temis.relogio import hoje
 
 
 def dia(n: int) -> str:
@@ -98,7 +98,7 @@ def test_so_quem_esta_no_caso_ve(fechado):
     # nem por nome, busca, painel do dia, contagem ou precedente
     assert caderno.buscar(esc.banco, esc.carla, "João")["itens"] == []
     assert conexao.quem_sabe(esc.banco, esc.carla, "FIES")["pessoas"] == []
-    with pytest.raises(ErroPauta):
+    with pytest.raises(ErroTemis):
         contexto.contexto(esc.banco, esc.carla, "Revisional FIES")
     d = json.dumps(conexao.onde_estamos(esc.banco, esc.carla), default=str, ensure_ascii=False)
     assert "João" not in d and "FIES" not in d
@@ -214,7 +214,7 @@ def test_sigiloso_nao_abre_sozinho(fechado):
         ("tarefa", {"o_que": "Cálculo", "quem": "Carla"}),
         ("pedido", {"o_que": "Opinar", "para": "Carla", "ate_quando": dia(2)}),
     ):
-        with pytest.raises(ErroPauta, match="não enxergaria|não tem acesso"):
+        with pytest.raises(ErroTemis, match="não enxergaria|não tem acesso"):
             caderno.registrar(esc.banco, esc.bruno, tipo, {**campos, "caso": caso["id"]})
     assert not ve(esc, esc.carla, caso["id"])
 
@@ -265,7 +265,7 @@ def test_quem_cobre_ve_so_no_periodo(fechado, monkeypatch):
     assert ids["prazo"] in [i["id"] for i in d["cobrindo"][0]["itens"]]
     assert "vê os casos de" not in str(conexao.onde_estamos(esc.banco, esc.bruno)["alertas"])
     for n, abre in ((5, True), (15, True), (16, False)):
-        monkeypatch.setattr("pauta.acesso.hoje", lambda n=n: hoje() + timedelta(days=n))
+        monkeypatch.setattr("temis.acesso.hoje", lambda n=n: hoje() + timedelta(days=n))
         assert [k for k, i in ids.items() if ve(esc, esc.carla, i) != abre] == [], n
         assert not ve(esc, esc.carla, segredo["id"])
 

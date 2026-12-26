@@ -10,7 +10,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import FERRAMENTAS, servir, texto
 
-from pauta import (
+from temis import (
     caderno,
     catalogo,
     conexao,
@@ -21,9 +21,9 @@ from pauta import (
     servidor_mcp,
     wiki,
 )
-from pauta.config import Config
-from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
+from temis.config import Config
+from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from temis.main import criar_app
 
 REGRA = "Data de trabalho: 2 dias úteis antes da possível fatal."
 
@@ -37,7 +37,7 @@ def regra(esc, quem, assunto="publicacoes", texto_=REGRA, **mais):
     return conexao.registrar(esc.banco, quem, "orientacao", campos=campos)
 
 
-# ---------------------------------------------------------------- as páginas que vêm com o Pauta
+# ---------------------------------------------------------------- as páginas que vêm com o Têmis
 
 
 def test_a_lista_mostra_assuntos_e_tipos(esc: Escritorio):
@@ -85,7 +85,7 @@ def test_limites_e_caminho_que_falta(esc: Escritorio):
     for x in ("contar_prazo", "comprovante", "travou", "Pedido não é decisão", "Nunca"):
         assert x in limites
     faltou = ler(esc, esc.caio, "faltou")
-    assert "Diga à pessoa" in faltou and "para='pauta'" in faltou and "Sem nome" in faltou
+    assert "Diga à pessoa" in faltou and "para='temis'" in faltou and "Sem nome" in faltou
 
 
 def test_nome_como_a_pessoa_escreve(esc: Escritorio):
@@ -167,7 +167,7 @@ def test_assunto_so_da_casa(esc: Escritorio):
     assert "atendimento-inss" in erro.value.como_texto()
 
 
-def test_versao_nova_do_pauta_nao_apaga_o_que_a_casa_escreveu(esc: Escritorio, monkeypatch):
+def test_versao_nova_do_temis_nao_apaga_o_que_a_casa_escreveu(esc: Escritorio, monkeypatch):
     regra(esc, esc.ana)
     regra(esc, esc.ana, "drive", "Cópia em PDF.")
     nova = {**wiki.paginas(), "publicacoes": "# Publicações, edição nova\n> chegou"}

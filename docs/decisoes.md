@@ -52,7 +52,7 @@ precisa decorar ids.
 `onde_estamos` devolvem Markdown com os ids; `registrar`, `atualizar` e `vincular` devolvem
 objeto estruturado. Erros trazem mensagem, regra e próximo passo (padrão do Alfred).
 
-**D-12 · Token por conexão, guardado como hash.** `pauta_` + 32 bytes aleatórios; no banco
+**D-12 · Token por conexão, guardado como hash.** `temis_` + 32 bytes aleatórios; no banco
 fica o sha256 e um prefixo de 12 caracteres para revogar. Escopo `total` ou `leitura`. OAuth
 dos apps de IA fica para depois.
 
@@ -60,7 +60,7 @@ dos apps de IA fica para depois.
 
 **D-13 · Telas de link com Jinja2 e JavaScript puro, sem build.** As views (agenda e envio) são
 HTML renderizado no servidor, com um CSS próprio (~6 KB) e SortableJS 1.15.6 (MIT) copiado do
-npm para `src/pauta/estatico`. Assim não dependemos de CDN, de Node no servidor nem de etapa
+npm para `src/temis/estatico`. Assim não dependemos de CDN, de Node no servidor nem de etapa
 de build. HTMX e Pico entram quando vierem as telas de fallback.
 
 **D-14 · Serviços compõem gravações numa transação.** `caderno.registrar_em` e
@@ -78,7 +78,7 @@ atual de cada campo, por qual via e quando. A informação é calculada a partir
 OneDrive serão outras implementações, sem mudar o serviço (R-90).
 
 **D-17 · Fotos de tela automáticas.** `scripts/telas.py` sobe um escritório fictício com dia
-fixo (`PAUTA_HOJE=2026-03-10`) e gera os links como a IA faria. Depois fotografa as telas num
+fixo (`TEMIS_HOJE=2026-03-10`) e gera os links como a IA faria. Depois fotografa as telas num
 iPhone 13 emulado (Playwright). Na mesma execução, monta o site estático com as fotos e as telas
 em modo demonstração (arrastar funciona, nada é gravado). O workflow `telas` roda a cada push
 (fotos como artefato) e publica no GitHub Pages a partir da `main`.
@@ -130,7 +130,7 @@ aceitar imagens vindas do MCP. Texto vai em partes de 12 mil caracteres.
 
 **D-28 · Bibliotecas.** (`pypdfium2` saiu na D-98.) `pypdfium2` (BSD/Apache) lê e desenha PDF sem programa externo; o PyMuPDF
 faria o mesmo, mas tem licença AGPL ou paga, o que prenderia quem quiser reaproveitar o módulo.
-`python-docx` (MIT) monta o Word; `PAUTA_MODELO_PECA` aponta o papel timbrado.
+`python-docx` (MIT) monta o Word; `TEMIS_MODELO_PECA` aponta o papel timbrado.
 
 **D-29 · Sem reserva com prazo.** A proposta previa que `pegar_trabalho` reservasse o item por um
 tempo. Não foi preciso: todo trabalho já tem uma pessoa (ou IA) definida, e só ela pega. A reserva
@@ -184,8 +184,8 @@ nota: a carga de 5 mil processos levava 10 s com o banco travado.
 
 ## Semana 7
 
-**D-41 · OAuth 2.1 no próprio Pauta, sem senha.** Claude e ChatGPT conectam por login, não por token
-colado em cabeçalho. O protocolo é do SDK do MCP; o Pauta guarda aplicativos, códigos e tokens (como
+**D-41 · OAuth 2.1 no próprio Têmis, sem senha.** Claude e ChatGPT conectam por login, não por token
+colado em cabeçalho. O protocolo é do SDK do MCP; o Têmis guarda aplicativos, códigos e tokens (como
 sha256) e usa o código do convite no lugar da senha. Acesso de 8 horas, renovado sozinho; 90 dias sem
 uso pedem nova conexão. Token de renovação antigo reapresentado depois de 2 minutos derruba a conexão.
 Token criado à mão continua valendo, para programas sem login. Revê a D-12.
@@ -211,14 +211,14 @@ dia. O preço é não ter lookahead nem referência.
 
 **D-48 · Formato do DJEN confirmado por código, não pela API.** Daqui o CNJ não responde. Os campos vêm do
 que o Datalake e o rpa-worker já leem; a resposta do caderno (`url` do zip) ainda precisa ser conferida
-de uma máquina no Brasil, com `pauta diario`.
+de uma máquina no Brasil, com `temis diario`.
 
 **D-49 · A leitura é dividida em janelas, e tanto faz quem lê.** Uma janela é uma OAB e um período. O
 robô, o script `coletor.py` e o navegador da pessoa consomem a mesma lista e entregam no mesmo lugar.
 Interrompido no meio, qualquer um continua de onde parou.
 
 **D-50 · O coletor local usa só a biblioteca padrão do Python.** É um arquivo curto, para a IA ler e
-explicar antes de rodar. Fala com o CNJ e com o Pauta, não lê nem grava nada no computador. O endereço
+explicar antes de rodar. Fala com o CNJ e com o Têmis, não lê nem grava nada no computador. O endereço
 pessoal dentro dele vale 90 dias e só serve para o diário.
 
 **D-51 · Navegador: com caminho manual.** Não sabemos se o CNJ deixa outra página consultar a API dele
@@ -242,7 +242,7 @@ vetores fica dentro de `precedentes.py`.
 demais segue em 10.000.
 
 **D-56 · O executor vem buscar.** Em vez de webhook, ele reserva o próximo pedido. Assim funciona num
-computador do escritório, sem endereço público, e o Pauta não guarda endereço nem segredo de ninguém. O
+computador do escritório, sem endereço público, e o Têmis não guarda endereço nem segredo de ninguém. O
 custo é até 30 segundos de espera, pouco perto do tempo do tribunal.
 
 **D-57 · Reserva não vence sozinha.** Fila comum devolve o item se quem pegou some. Aqui isso protocolaria
@@ -265,7 +265,7 @@ executor ligado, e por isso fica fora do teto de tamanho da lista.
 ## Instalação
 
 **D-62 · Um contêiner ou quatro.** Na VPS, servidor, diário, cópia e Caddy são separados: um pode cair sem
-levar os outros. Onde só cabe um contêiner, `servir --tudo` (ou `PAUTA_ROTINAS=1`) roda as rotinas em linhas
+levar os outros. Onde só cabe um contêiner, `servir --tudo` (ou `TEMIS_ROTINAS=1`) roda as rotinas em linhas
 de execução do mesmo processo.
 
 **D-63 · Um instalador que também atualiza.** `instalar/servidor.sh` pode ser repetido: com `.env` presente,
@@ -273,10 +273,10 @@ copia o banco, atualiza e confere. Ansible e parecidos seriam mais uma coisa par
 
 **D-64 · Windows por WSL, sem Docker.** O Docker Desktop pesa e exige licença em empresa grande. No WSL basta o
 `uv`. O banco fica no disco do Linux (SQLite em `/mnt/c` é lento e trava mal) e as cópias, no do Windows. O
-Pauta liga por um atalho em Inicializar, visível e fácil de apagar, em vez de um serviço escondido.
+Têmis liga por um atalho em Inicializar, visível e fácil de apagar, em vez de um serviço escondido.
 
 **D-65 · `uv` do PyPI na imagem, em duas etapas.** Um registro a menos para falhar, e a imagem final não leva o
-`uv`. O contêiner começa como root só para acertar o dono do disco e segue como `pauta`; banco e cópias nascem
+`uv`. O contêiner começa como root só para acertar o dono do disco e segue como `temis`; banco e cópias nascem
 legíveis apenas por ele.
 
 **D-66 · Demonstração sem disco.** O plano grátis do Render apaga tudo quando dorme, o que aqui é vantagem: ela
@@ -287,7 +287,7 @@ custa memória e manutenção num servidor pequeno. No computador da pessoa os d
 nada roda sozinho de madrugada. Quando um script da casa precisar disso, o caminho é um contêiner à parte
 (rotina de nível 3), que baixa e entrega pelo mesmo link de hoje.
 
-**D-68 · Recomendados ficam como o autor os escreveu.** (Superada pela D-139.) Estão em `src/pauta/recomendados`, fora do `ruff`, para
+**D-68 · Recomendados ficam como o autor os escreveu.** (Superada pela D-139.) Estão em `src/temis/recomendados`, fora do `ruff`, para
 receber versões novas sem conflito. Melhoria da casa vira versão no banco, e a tela avisa quando o recomendado
 mudou depois do ajuste.
 
@@ -308,7 +308,7 @@ IA não libera, porque quem aprova código deve ser uma pessoa olhando a tela.
 programa a uma versão anterior sem voltar o banco, e sem perder o que foi digitado depois.
 
 **D-74 · A leitura do DJEN mora no escritório, não no servidor.** O CNJ recusa endereço de datacenter, mesmo no
-Brasil (experiência de quem mantém o Pauta; daqui só vimos a recusa de fora). Trocar de provedor não resolve, e
+Brasil (experiência de quem mantém o Têmis; daqui só vimos a recusa de fora). Trocar de provedor não resolve, e
 proxy residencial custa, é frágil e não cabe no núcleo. Um computador comum resolve de graça. O preço é
 depender de uma máquina ligada: por isso dois computadores, repetição às 13h, falha relatada e aviso fora.
 
@@ -323,13 +323,13 @@ Servidor caído não avisa: isso é papel de um monitor externo em `/saude`.
 
 **D-77 · Chamado vira issue, com ou sem token.** Sem token, um link preenchido: serve a quem instalou sozinho e tem
 conta no GitHub. Com token, o servidor abre: serve a quem contrata a manutenção e não tem conta. Um repositório
-privado (`PAUTA_CHAMADOS_REPO`) separa os chamados de cada cliente, e a regra de não levar dados continua.
+privado (`TEMIS_CHAMADOS_REPO`) separa os chamados de cada cliente, e a regra de não levar dados continua.
 
-**D-78 · O domínio jurídico mora no servidor, não no prompt de cada um.** O Pauta não traz IA: serve a qualquer
+**D-78 · O domínio jurídico mora no servidor, não no prompt de cada um.** O Têmis não traz IA: serve a qualquer
 agente que fale MCP. O que o agente precisa saber (o que é DJEN, o que encerra um prazo, quem confere) vem nas
 respostas e nas recusas, no momento em que importa. Trocar de agente não perde o que o escritório ensinou.
 
-**D-79 · Sem lista de aplicativos.** `PAUTA_APPS_IA` saiu: cada agente novo exigia mexer no servidor, e há dezenas. O
+**D-79 · Sem lista de aplicativos.** `TEMIS_APPS_IA` saiu: cada agente novo exigia mexer no servidor, e há dezenas. O
 risco é a tela de login falsa, em que alguém manda um link e espera o código. Reduzem o risco: a tela com o
 endereço real, o código de 30 minutos e uso único, o registro de quem conectou e o sócio poder cortar na hora. Não o
 eliminam.
@@ -338,7 +338,7 @@ eliminam.
 um texto que qualquer agente entende, com os dois caminhos: login ou troca do código por token.
 
 **D-81 · Links em vez de GED.** O escritório já tem Drive ou OneDrive, com versões, busca, edição a dois e cópia de
-segurança. Repetir isso custaria disco, risco e treinamento. O Pauta fica com o que falta lá: a quem pertence, em
+segurança. Repetir isso custaria disco, risco e treinamento. O Têmis fica com o que falta lá: a quem pertence, em
 que pé está, quem confere. O preço: link quebrado ou sem permissão só se descobre ao abrir. Não pedimos acesso ao
 Drive: a IA de cada um já tem o dela.
 
@@ -352,7 +352,7 @@ documentação. Agora diz o que falta e o que a ferramenta aceita, e a IA corrig
 conta. A lista de ferramentas ficou menor do que antes, e o agente que já sabe conferir uma peça sabe aprovar uma
 notícia.
 
-**D-85 · O escritório manda, o Pauta prepara.** O recado abre no WhatsApp da pessoa, com o número do cliente. Enviar
+**D-85 · O escritório manda, o Têmis prepara.** O recado abre no WhatsApp da pessoa, com o número do cliente. Enviar
 sozinho pediria conta comercial, custo por mensagem e autorização da Meta, e tiraria a pessoa da conversa. O preço:
 alguém precisa dizer "já mandei", e por isso a notícia fica à vista até lá.
 
@@ -362,7 +362,7 @@ leitura. Um "lido" errado é pior do que nenhum.
 **D-87 · Pendência de contrato é calculada na leitura.** Não há robô diário que crie tarefa: se ele parasse, ninguém
 saberia. O preço é que só vê quem abre a caixa ou fala com a IA; por isso o sócio também é avisado.
 
-**D-88 · O Pauta não entra no Drive.** Quem procura arquivos é a IA da pessoa, com o acesso que ela já tem. O Pauta não
+**D-88 · O Têmis não entra no Drive.** Quem procura arquivos é a IA da pessoa, com o acesso que ela já tem. O Têmis não
 pede senha nem autorização do Google e não sabe se o link abre para o colega: a IA confere antes de mandar. Cobrança e
 cálculo de honorários ficam fora; o campo é uma frase.
 
@@ -394,16 +394,16 @@ pessoa continua na equipe depois de terminar, até alguém a tirar.
 **D-96 · Cobertura calculada na leitura.** O acesso de quem cobre sai das datas da ausência. Não há robô que abra e feche: se
 ele parasse, o acesso ficaria aberto para sempre.
 
-**D-97 · O Pauta não confere os nomes no Drive.** Ele não entra no Drive (D-88) e não sabe como o arquivo se chama lá. Ele
+**D-97 · O Têmis não confere os nomes no Drive.** Ele não entra no Drive (D-88) e não sabe como o arquivo se chama lá. Ele
 diz o nome certo, e a IA que vê o Drive compara. Alertar sem ver geraria aviso errado, e aviso errado ninguém lê.
 
 **D-98 · O servidor não guarda binário.** Sai o `GuardaLocal`, com envio, download, leitura de PDF e cópia de arquivos. O
 escritório já tem Drive, e cada IA já lê o Drive da pessoa: guardar de novo criava uma segunda versão da verdade, enchia o disco
-e fazia do servidor um depósito de documento de cliente. Saem também `pypdfium2` e `pillow`. O preço: o Pauta não lê o
+e fazia do servidor um depósito de documento de cliente. Saem também `pypdfium2` e `pillow`. O preço: o Têmis não lê o
 comprovante. Quem manda pode informar o `texto`, usado só para conferir o número do processo; sem ele, um aviso pede que a
 pessoa confira. A porta do executor passou a trocar links; continua `v1` porque ninguém a usava ainda.
 
-**D-99 · O link pode mudar por dentro.** O Pauta impede trocar o link de uma entrega, mas não vê se alguém editou o arquivo
+**D-99 · O link pode mudar por dentro.** O Têmis impede trocar o link de uma entrega, mas não vê se alguém editou o arquivo
 depois da conferência. Para o protocolo, só aceita o que não se edita no navegador (nem Google Docs, nem Word), e o executor
 confirma que baixou um PDF. Conferir o conteúdo exigiria entrar no Drive (D-88).
 
@@ -420,11 +420,11 @@ já saiu fica guardada. A senha só vai por conexão segura, com certificado con
 **D-102 · Lista para consultar, em vez de webhook por pessoa.** Um webhook faria o servidor chamar endereços escolhidos por
 qualquer um da equipe, inclusive da rede interna, e quase nenhuma IA de uso pessoal tem endereço para receber. Consultar
 `GET /v1/avisos` de tempos em tempos serve às que agendam tarefas e não abre essa porta. O webhook do escritório
-(`PAUTA_AVISO_URL`) continua, definido só por quem cuida do servidor.
+(`TEMIS_AVISO_URL`) continua, definido só por quem cuida do servidor.
 
 **D-103 · Regra é dado, não código.** A triagem fica em `triagem_padrao.json`: nome, padrão, exceção e grupo. A IA do escritório
 muda as regras sem escrever Python para o servidor, o que abriria uma porta perigosa. O RE2 lê em tempo linear, então um padrão
-ruim não trava nada. A mudança é guardada como conjunto inteiro, e não como diferença: atualizar o Pauta não altera o resultado
+ruim não trava nada. A mudança é guardada como conjunto inteiro, e não como diferença: atualizar o Têmis não altera o resultado
 de quem mudou. Nada é gravado na publicação: a leitura é feita na hora (menos de 1 ms, com cache), e ativar ou voltar vale para
 tudo de imediato. IA para classificar custaria por publicação e daria resposta diferente a cada vez.
 
@@ -454,7 +454,7 @@ hora, porque com a de antes, que chegava a horas, um erro pela manhã engoliria 
 O resumo é pedido por quem recebe, vale 24 horas e é a porta de quem não conversa com a IA. O risco é dito a quem liga.
 
 **D-110 · O e-mail fica com quem já lê o e-mail.** A issue pedia um script para a caixa de documentos. Ele exigiria senha da caixa
-no servidor, instalação e manutenção, para fazer o que a IA da pessoa já faz com o acesso que tem. O Pauta entrega o roteiro
+no servidor, instalação e manutenção, para fazer o que a IA da pessoa já faz com o acesso que tem. O Têmis entrega o roteiro
 (`tipos` "email") e decide só o que precisa ser igual sempre: de quem é o documento e o que alguém deve conferir. O custo é claro:
 se a IA não rodar, nada chega.
 
@@ -512,7 +512,7 @@ e o arquivo é compactado (`VACUUM`), para o apagado não ficar legível. Um tes
 **D-124 · O banco é copiado de uma vez.** Com WAL, ler tudo num passo só não segura quem escreve. Em partes, cada gravação no meio fazia
 a cópia recomeçar. Vale também para a cópia diária.
 
-**D-125 · Uma pasta por escritório.** `pauta novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/pauta.db`, e `pauta --pasta` usa
+**D-125 · Uma pasta por escritório.** `temis novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/temis.db`, e `temis --pasta` usa
 qualquer comando nela. Substituída pela D-162: a pasta por escritório ficou, e o processo de cada um saiu.
 
 **D-126 · Juntar só o que é do mesmo assunto, e medir.** Cinco ferramentas saíram: `vincular` entrou em `atualizar`, `linha_do_tempo` em
@@ -520,7 +520,7 @@ qualquer comando nela. Substituída pela D-162: a pasta por escritório ficou, e
 `mover_compromisso` também tinha entrado em `atualizar`, e voltou: no ensaio, um modelo pequeno passou a tentar `passar` o caso. A issue 37 propunha 14, por um parâmetro `acao`; a D-100 e a D-105 já o tinham descartado. Seguem separadas as que um
 engano sairia caro: `link_da_tela` e `link_para_cliente`, `importar` e `decidir`. Novas junções dependem dos números da R-240.
 
-**D-127 · As frases rodam no Pauta de verdade.** `scripts/frases.py` dá a uma IA pedidos do dia a dia, num escritório fictício e
+**D-127 · As frases rodam no Têmis de verdade.** `scripts/frases.py` dá a uma IA pedidos do dia a dia, num escritório fictício e
 descartável, e confere se ela chegou à ferramenta certa. Fala o formato `chat/completions`, que atende os serviços pagos e o Ollama:
 troca-se o endereço e o modelo, sem biblioteca nova. Não roda no CI, porque custa e varia; o que roda no CI é o próprio ensaio, com uma
 IA de mentira. Repetir antes e depois de mexer na lista de ferramentas.
@@ -577,7 +577,7 @@ onde estava, e não volta a 1, para um banco antigo nunca se passar por novo. O 
 que as 24 criavam: só saiu o que era dos scripts. Depois do piloto, não se junta mais: cada mudança é um arquivo novo.
 
 **D-141 · O script volta como sugestão na wiki.** Completa a D-139. O que pesava era guardar, versionar, examinar e aprovar código dentro do
-Pauta; saber resolver o problema, não. Agora o conhecimento vem com o Pauta, e quem roda é a IA da pessoa, na máquina dela, com o ok dela.
+Têmis; saber resolver o problema, não. Agora o conhecimento vem com o Têmis, e quem roda é a IA da pessoa, na máquina dela, com o ok dela.
 - **Sem ferramenta nova:** entra por `tipos`. Custa um nome a mais em cada conversa; a receita só é lida quando o assunto aparece.
 - **Um arquivo por script, com as dependências escritas nele** (PEP 723): `uv run` resolve sozinho, e não há o que instalar no servidor.
 - **DataJud em lotes de 50, com segunda pergunta.** Uma consulta com vários números leva o tempo de uma com um só. Num teste, a base
@@ -616,7 +616,7 @@ token, no link e no login. Três níveis, e não uma lista de permissões: ningu
 - **A recusa mora no serviço.** Esconder a ferramenta só evita oferecer. Um teste tenta cada decisão nos três níveis e compara o banco antes e depois.
 - De passagem, fechou-se um furo: a conexão só de leitura de um sócio conseguia conferir e dispensar prazo.
 
-**D-147 · O aplicativo pode se apresentar pelo endereço de uma página dele.** É o Client ID Metadata Document, que o MCP passou a preferir. O Pauta busca a
+**D-147 · O aplicativo pode se apresentar pelo endereço de uma página dele.** É o Client ID Metadata Document, que o MCP passou a preferir. O Têmis busca a
 página, confere que o endereço de volta está nela e guarda a ficha. O cadastro automático de antes (`/register`) continua.
 - A busca usa a proteção do FastMCP contra endereço interno, com limite de 5 KB e sem seguir desvio.
 - O site do aplicativo caiu: quem já estava ligado continua, pela ficha guardada.
@@ -676,9 +676,9 @@ também deixaram de contar o que se espera. A nota, de preferência, é de outra
 novo. Copiar para ela o que "Chegou" e os alertas já mostram criaria duas verdades: alguém resolveria uma e a outra ficaria aberta. Por isso a lista
 é montada na hora da leitura.
 - Não há limite de confiança nem lista do que a IA pode resolver. Quem usa isto usa as melhores IAs, que erram pouco; o que sobra é o material
-  confuso do Judiciário, e aí perguntar é a resposta certa. Rever com `pauta uso`: se quase tudo é decidido como a IA sugeriu, ela pergunta demais.
+  confuso do Judiciário, e aí perguntar é a resposta certa. Rever com `temis uso`: se quase tudo é decidido como a IA sugeriu, ela pergunta demais.
 
-**D-160 · A ferramenta `chamado` saiu.** Pedir algo a quem faz o Pauta virou uma pendência com para='pauta'. A lista de ferramentas do sócio está a poucas letras do teto, e
+**D-160 · A ferramenta `chamado` saiu.** Pedir algo a quem faz o Têmis virou uma pendência com para='temis'. A lista de ferramentas do sócio está a poucas letras do teto, e
 duas ferramentas para "isto não funcionou" confundiam. `pendencias` lista e responde, e `registrar` abre.
 
 **D-161 · Os pedidos vão para um banco próprio, e não para um GitHub fechado.** É o lugar onde quem hospeda já olha, não exige conta do advogado e
@@ -733,7 +733,7 @@ número no `.env`. A imagem só é enviada depois de subir e responder.
 
 **D-175 · A cópia antes de atualizar mudou do instalador para o programa.** Sem instalador, ninguém roda um comando antes de `up -d`. Agora vale para qualquer caminho, Windows inclusive.
 
-**D-176 · Equipe de escritório grande: avisar, e não barrar.** O Pauta não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
+**D-176 · Equipe de escritório grande: avisar, e não barrar.** O Têmis não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
 que pode trazer os dados.
 
 **D-177 · Uma tabela de fluxos no lugar de regras e rotinas.** Eram dois módulos, com tabelas, prévias e telas próprias, para a mesma ideia. Agora `gatilhos.py` lê a frase, `silencio.py` acha quem
@@ -755,10 +755,10 @@ o de sugestão: o feriado de um só chega aos outros depois de revisto, com a po
 
 **D-182 · Migração confere a versão com a trava na mão.** Dois processos subindo juntos podiam reaplicar uma migração já feita e baixar o número do banco. Achado por um teste ao criar a 31.
 
-**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** Quem mexe pode saber de algo que o Pauta não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
+**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** Quem mexe pode saber de algo que o Têmis não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
 encerrado por outro caminho. Rever se um prazo se perder depois de um aviso ignorado.
 
-**D-184 · SQLite 3.46 e Python 3.13, no mínimo.** A consulta que decide quem vê o quê tem umas 26 mil letras, e o leitor de SQL das versões 3.45 estoura ao lê-la. Reduzir a consulta mexeria na regra mais sensível do Pauta para atender a uma versão
+**D-184 · SQLite 3.46 e Python 3.13, no mínimo.** A consulta que decide quem vê o quê tem umas 26 mil letras, e o leitor de SQL das versões 3.45 estoura ao lê-la. Reduzir a consulta mexeria na regra mais sensível do Têmis para atender a uma versão
 antiga. O servidor recusa antes de tocar no banco e diz como resolver. A imagem do Docker e o Windows já usam a versão certa. Rever se alguém só puder usar Python 3.12.
 
 **D-185 · Documento que falta é o próprio documento, em “falta”.** Um tipo novo, “solicitação”, duplicaria nome, caso e cliente, e alguém teria de ligar um ao outro quando o arquivo chegasse. As cobranças ficam na nota,
@@ -773,7 +773,7 @@ muita cobrança sem canal.
 
 **D-189 · A saída usa `passar` e `montar_escritorio`.** Uma ferramenta nova custaria perto de 400 letras em toda conversa, para algo que acontece poucas vezes por ano. Rever com os números do piloto, se a IA não achar o caminho.
 
-**D-190 · O Pauta não calcula prescrição.** Ela para, recomeça e muda com o pedido, e uma data errada custa a ação e gera responsabilidade. Guarda a data do advogado com a conta por escrito, para outra pessoa poder conferir. A wiki traz os prazos mais comuns,
+**D-190 · O Têmis não calcula prescrição.** Ela para, recomeça e muda com o pedido, e uma data errada custa a ação e gera responsabilidade. Guarda a data do advogado com a conta por escrito, para outra pessoa poder conferir. A wiki traz os prazos mais comuns,
 como pergunta. Rever se o piloto mostrar casos sem data porque ninguém soube contar.
 
 **D-191 · A data limite é um campo do caso, e não um prazo.** Prazo é de processo, e aqui ainda não há processo. Criar um prazo solto abriria exceção em tudo o que lê prazo (conferência, comprovante, contagem). Rever se um caso precisar de
@@ -792,25 +792,32 @@ O preço é que um erro descoberto depois não corrige o mês fechado; aparece c
 do advogado, não economia contábil. Rever se a contabilidade pedir o êxito de outro jeito, por exemplo por tese ou por percentual.
 
 **D-197 · O radar usa o diário, que é gratuito e já é lido.** Só acha o que saiu no DJEN, às vezes depois da citação. A alternativa, consulta por CNPJ em cada tribunal, exige login ou serviço pago, e entra pela porta aberta. O filtro `nomeParte` da API do CNJ
-não tem documentação que se achasse, e daqui o CNJ não responde: o Pauta confere o nome em cada resultado, e um total acima de 1.000 vira alerta. Rever na primeira semana de uso real.
+não tem documentação que se achasse, e daqui o CNJ não responde: o Têmis confere o nome em cada resultado, e um total acima de 1.000 vira alerta. Rever na primeira semana de uso real.
 
 **D-198 · O radar é um campo do cliente.** Ligar para todos encheria a caixa e exporia nomes. Rever se os escritórios ligarem para quase todos.
 
 **D-199 · Entrada aberta no endereço de agente que já existe.** Já tinha chave, limite, validade e quem responde. Um segundo tipo de chave daria mais uma coisa para o sócio entender. Completa a D-150 (o servidor não entra em tribunal) e a D-153 (a página
-salva vira cadastro): quem lê o tribunal está fora, e o Pauta recebe. Rever se um coletor precisar de mais de 500 envios por dia.
+salva vira cadastro): quem lê o tribunal está fora, e o Têmis recebe. Rever se um coletor precisar de mais de 500 envios por dia.
 
 **D-200 · Movimentação fica numa tabela, e não em notas.** São milhares por processo, ninguém comenta nem edita uma, e encheriam a busca. Rever se pedirem para buscar no texto delas.
 
 **D-201 · CORS aberto só na entrega.** Sem isso, uma extensão ou script na página do tribunal não consegue mandar. A chave está no endereço e não há cookie, então abrir a origem não dá acesso a quem não a tem. As outras rotas continuam fechadas.
 
-**D-202 · O que se fez com as issues 75 a 90.** Dois testes de fora (Grok, 52 de 55; Muse, 53 de 55) abriram 14 pedidos. Quatro já estavam prontos: aceite dos termos gravado (80), data frouxa corrigida na entrada (85), `pauta ensaiar` (86) e recusa da segunda gravação
-(89); ganharam teste, tela ou registro. Nove viraram as regras R-338 a R-343, textos ou o `pauta uso`. Um foi resolvido de outro jeito (D-203). A “falha grave” do T28 foi busca feita com a chave da Ana, que pode ver o caso: o roteiro agora pede uma conexão por pessoa.
+**D-202 · O que se fez com as issues 75 a 90.** Dois testes de fora (Grok, 52 de 55; Muse, 53 de 55) abriram 14 pedidos. Quatro já estavam prontos: aceite dos termos gravado (80), data frouxa corrigida na entrada (85), `temis ensaiar` (86) e recusa da segunda gravação
+(89); ganharam teste, tela ou registro. Nove viraram as regras R-338 a R-343, textos ou o `temis uso`. Um foi resolvido de outro jeito (D-203). A “falha grave” do T28 foi busca feita com a chave da Ana, que pode ver o caso: o roteiro agora pede uma conexão por pessoa.
 
-**D-203 · Não inflar as ferramentas para reduzir consultas a `tipos`.** Foram de 13% a 19% das chamadas, mas o próprio Pauta manda ler a página de cada assunto, e o roteiro passa por dezenas. Descrição maior pesa em toda conversa, e o teto existe por isso (D-105). O
-`pauta uso` passa a dizer quais páginas são lidas, sem guardar o que a pessoa escreveu. Rever quando o piloto mostrar as mesmas páginas de campos no topo: aí o campo vai para a descrição de `registrar`.
+**D-203 · Não inflar as ferramentas para reduzir consultas a `tipos`.** Foram de 13% a 19% das chamadas, mas o próprio Têmis manda ler a página de cada assunto, e o roteiro passa por dezenas. Descrição maior pesa em toda conversa, e o teto existe por isso (D-105). O
+`temis uso` passa a dizer quais páginas são lidas, sem guardar o que a pessoa escreveu. Rever quando o piloto mostrar as mesmas páginas de campos no topo: aí o campo vai para a descrição de `registrar`.
 
 **D-204 · Encerrar depois da perda evitada é pergunta, e não pendência.** Uma pendência a cada desfecho encheria a lista com algo que se resolve na mesma conversa. Rever se o piloto mostrar processos terminados que seguem ativos.
 
 **D-205 · Apagar escritório fica no terminal.** É raro e sem volta. Na tela, um toque errado custaria o escritório de alguém. Rever se quem hospeda passar de um por semana.
 
 **D-206 · Nenhum bloqueio para duas pessoas na mesma IA.** O servidor não tem como saber: só vê a chave. Fica o aviso no convite, no momento de ligar. Rever se aparecer um caso real, com a data e o aplicativo.
+
+**D-207 · O nome é provisório, e trocar é um comando.** “Pauta” confundia com pauta de audiência, e já existe o [Pauta Pro](https://www.capterra.com/p/10047676/Pauta-Pro/). Têmis fica como codinome: há no mercado jurídico brasileiro um programa com nome quase igual, da Aurum.
+`scripts/nome.py` troca textos, comandos, variáveis e arquivos de uma vez. O símbolo não usa letra, para servir a qualquer nome. Rever antes de publicar a versão e o endereço: depois disso, trocar faz todo mundo ligar a IA de novo. Consultar o INPI antes.
+
+**D-208 · Azul-marinho, e uma cor só para a IA.** O dourado fica na marca e no botão principal da página de entrada. A cor separa trabalho de IA e decisão de gente, que é o que o produto promete. Rever se alguém do piloto não souber dizer o que a cor significa.
+
+**D-209 · `MALLOC_ARENA_MAX=2` no contêiner.** Com 60 IAs simultâneas em 20 escritórios, a memória chegou a 635 MB e subia; com o ajuste, parou em 383 MB, com as mesmas respostas. Rever se o servidor real passar de 1 GB.

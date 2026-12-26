@@ -1,4 +1,4 @@
-# Proposta de MVP — "Pauta" (codinome provisório) · v3
+# Proposta de MVP — "Têmis" (codinome provisório) · v3
 
 > Um **motor de conhecimento** do escritório que **conecta advogados**, e que a IA de cada um
 > consegue ler, escrever e evoluir dentro das permissões da pessoa. É pequeno, roda numa VPS e
@@ -11,14 +11,14 @@ Documentos relacionados: [regras de negócio](regras.md) · [extensibilidade](ex
 
 > **Onde estamos hoje: [roadmap.md](roadmap.md).** Este documento é a proposta original.
 >
-> **Plano atualizado (22/12/2026):** [Pauta como ponto de encontro de IAs e pessoas](trabalho-e-agentes.md)
+> **Plano atualizado (22/12/2026):** [Têmis como ponto de encontro de IAs e pessoas](trabalho-e-agentes.md)
 > traz o plano aprovado para as semanas 4 a 8, que substitui o da seção 10.
 
 ---
 
 ## 1. O paradigma
 
-| Sistema jurídico tradicional | Pauta |
+| Sistema jurídico tradicional | Têmis |
 |---|---|
 | O advogado vai até a tela | A IA do advogado vai até o sistema (MCP); a tela é fallback |
 | Quer ser o lugar de tudo | Núcleo pequeno de **conhecimento e conexão**; o resto se pluga como extensão |
@@ -107,7 +107,7 @@ cabeça e na conversa de cada um**. O núcleo cria poucos mecanismos, bem defini
 | Mecanismo | Como funciona | Regra |
 |---|---|---|
 | **Caixa de entrada por pessoa** | tudo o que chegou para mim: pedidos, menções, itens adicionados na minha agenda, prazos distribuídos, documentos de clientes | — |
-| **Pedido entre colegas** | "pede para o Bruno revisar a minuta até quinta" vira um `pedido` com o quê, para quem, até quando e o vínculo ao caso. O outro aceita, devolve com resposta ou recusa com motivo | R-87 |
+| **Pedido entre colegas** | "pede para o Nailton revisar a minuta até quinta" vira um `pedido` com o quê, para quem, até quando e o vínculo ao caso. O outro aceita, devolve com resposta ou recusa com motivo | R-87 |
 | **Passagem de bastão** | transferir um caso, prazo ou tarefa exige uma nota de passagem: situação, pendências, riscos e próximos passos. A IA rascunha a partir do caderno, e quem passa confirma | R-88 |
 | **Menção** | `@pessoa` numa nota ou num comentário avisa a pessoa e cria um vínculo | — |
 | **Cobertura** | com uma ausência registrada (férias, audiência fora), os prazos e as revisões do período mostram quem cobre, e a passagem é sugerida antes | R-89 |
@@ -116,7 +116,7 @@ cabeça e na conversa de cada um**. O núcleo cria poucos mecanismos, bem defini
 | **Parceiro convidado** (fase 2) | correspondente ou advogado de outro escritório com acesso a um único caso, usando a própria IA | R-40 vale igual |
 
 A IA de cada pessoa é quem mais usa isso: "o que me pediram?", "passa o caso da Maria para o
-Bruno, que eu entro de férias", "quem aqui já fez revisional de FIES?".
+Nailton, que eu entro de férias", "quem aqui já fez revisional de FIES?".
 
 ## 5. Pessoas, papéis e as IAs
 

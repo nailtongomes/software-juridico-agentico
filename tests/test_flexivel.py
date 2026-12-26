@@ -10,7 +10,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from pauta import (
+from temis import (
     agenda,
     arrumacao,
     caderno,
@@ -23,7 +23,7 @@ from pauta import (
     markdown,
     wiki,
 )
-from pauta.erros import Conflito, Invalido, NaoEncontrado
+from temis.erros import Conflito, Invalido, NaoEncontrado
 
 
 def reuniao(esc: Escritorio, o_que: str, dono: str = "Bruno", dia: str = "2026-03-12") -> str:
@@ -105,7 +105,7 @@ def cliente(esc: Escritorio, **campos) -> dict:
     return caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "Paula Ramos", **campos})
 
 
-def test_campo_que_o_pauta_nao_conhece_fica_guardado_e_e_dito(esc: Escritorio):
+def test_campo_que_o_temis_nao_conhece_fica_guardado_e_e_dito(esc: Escritorio):
     r = cliente(esc, indicado_por="Dr. Otávio", plano_de_saude="Unimed", filhos=["Lia", "Ravi"])
     assert "indicado_por, plano_de_saude, filhos" in r["alertas"][0]
     nota = caderno.ler(esc.banco, esc.bruno, r["id"])

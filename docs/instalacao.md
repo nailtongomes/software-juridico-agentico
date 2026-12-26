@@ -1,4 +1,4 @@
-# Instalar o Pauta
+# Instalar o Têmis
 
 ## Onde instalar
 
@@ -28,7 +28,7 @@ escritório ou de casa, no Brasil:
 ```
 computador do escritório ──lê──▶ DJEN (CNJ)
           │
-          └──entrega──▶ Pauta (servidor) ──▶ "Chegou", IAs e avisos
+          └──entrega──▶ Têmis (servidor) ──▶ "Chegou", IAs e avisos
 ```
 
 **Preparar, uma vez só (Windows, cinco minutos).** A controladoria ou um sócio abre o link pessoal, toca em
@@ -39,7 +39,7 @@ senha de administrador. Sem o link à mão? Peça à IA: "lê o diário pelo meu
 **Mac ou Linux.** Baixe o `coletor.py` do mesmo link e agende. No `cron`, por exemplo:
 
 ```
-0 8,13 * * 1-5 python3 ~/pauta/coletor.py
+0 8,13 * * 1-5 python3 ~/temis/coletor.py
 ```
 
 **Prepare dois computadores**, de pessoas diferentes, se puder. O segundo encontra tudo lido e não faz nada; se o
@@ -52,7 +52,7 @@ primeiro faltar, ele cobre.
 | O CNJ recusou ou não respondeu | alerta na hora, com o motivo | "Buscar publicações", pelo navegador |
 | O computador ficou desligado | alerta no dia útil seguinte, no máximo no outro | idem |
 | O navegador também não conseguiu | a página mostra o caminho manual | ler em [comunica.pje.jus.br](https://comunica.pje.jus.br) e registrar |
-| Ninguém abriu o Pauta para ver o alerta | aviso no celular ou no grupo | configure em [entrada-no-ar.md](entrada-no-ar.md#avisos) |
+| Ninguém abriu o Têmis para ver o alerta | aviso no celular ou no grupo | configure em [entrada-no-ar.md](entrada-no-ar.md#avisos) |
 
 O servidor também tenta, uma vez por dia. Se a rede dele for aceita, melhor: vira mais um leitor.
 
@@ -68,10 +68,10 @@ curl -fsSLO https://raw.githubusercontent.com/nailtongomes/software-juridico-age
 Crie ao lado dele um arquivo `.env`:
 
 ```
-PAUTA_URL_PUBLICA=https://pauta.exemplo.com.br
-PAUTA_ESCRITORIO=Silva Advogados
-PAUTA_PRIMEIRO_SOCIO=Ana Silva
-PAUTA_VERSAO=teste
+TEMIS_URL_PUBLICA=https://temis.exemplo.com.br
+TEMIS_ESCRITORIO=N3W Advocacia
+TEMIS_PRIMEIRO_SOCIO=Ana Silva
+TEMIS_VERSAO=teste
 ```
 
 É para hospedar vários escritórios? As linhas são outras: [varios-escritorios.md](varios-escritorios.md#ligar). E ligue:
@@ -83,19 +83,19 @@ docker compose up -d
 O convite do sócio aparece no registro. Quem lê o registro vê o convite: abra-o logo.
 
 ```bash
-docker compose logs pauta
+docker compose logs temis
 ```
 
 O que falta, a qualquer momento:
 
 ```bash
-docker compose exec pauta pauta conferir
+docker compose exec temis temis conferir
 ```
 
-**A versão.** `teste` é o que acabou de entrar no projeto. Sem `PAUTA_VERSAO`, vale a última [versão publicada](versoes.md). Com
-um número, `1.9.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
+**A versão.** `teste` é o que acabou de entrar no projeto. Sem `TEMIS_VERSAO`, vale a última [versão publicada](versoes.md). Com
+um número, `2.0.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
 
-**Atualizar.** O Pauta copia o banco antes de mudá-lo. Se a cópia falhar, ele não muda nada e diz por quê.
+**Atualizar.** O Têmis copia o banco antes de mudá-lo. Se a cópia falhar, ele não muda nada e diz por quê.
 
 ```bash
 docker compose pull && docker compose up -d
@@ -108,30 +108,30 @@ O contêiner só atende dentro do servidor, em `127.0.0.1:8000`. Quem põe o HTT
 **Caddy instalado no servidor.** No `Caddyfile`:
 
 ```
-pauta.exemplo.com.br {
+temis.exemplo.com.br {
     reverse_proxy 127.0.0.1:8000
 }
 ```
 
 **Caddy em contêiner.** Ele não enxerga o `127.0.0.1` do servidor. Ponha os dois na mesma rede com um `compose.override.yaml` ao lado
-do `compose.yaml`, trocando `caddy` pelo nome da rede dele (`docker network ls`), e use `reverse_proxy pauta:8000`:
+do `compose.yaml`, trocando `caddy` pelo nome da rede dele (`docker network ls`), e use `reverse_proxy temis:8000`:
 
 ```yaml
 services:
-  pauta:
+  temis:
     networks: [default, caddy]
 networks:
   caddy: {external: true}
 ```
 
-**Cloudflare Tunnel (cloudflared), com ou sem Caddy.** No túnel, aponte o endereço para o Caddy ou direto para o Pauta. Se passar pelo
-Caddy, o bloco começa com `http://pauta.exemplo.com.br`, porque o certificado já é do Cloudflare. Mais duas coisas:
+**Cloudflare Tunnel (cloudflared), com ou sem Caddy.** No túnel, aponte o endereço para o Caddy ou direto para o Têmis. Se passar pelo
+Caddy, o bloco começa com `http://temis.exemplo.com.br`, porque o certificado já é do Cloudflare. Mais duas coisas:
 
 1. **O endereço de quem visita.** Atrás do túnel, todos chegam com o mesmo endereço, e os limites contra abuso não sabem quem é quem. No
    `.env`:
 
    ```
-   PAUTA_IP_DO_VISITANTE=CF-Connecting-IP
+   TEMIS_IP_DO_VISITANTE=CF-Connecting-IP
    ```
 
    Só use se o túnel for a única entrada: quem chegasse direto ao servidor poderia inventar esse endereço.
@@ -140,7 +140,7 @@ Caddy, o bloco começa com `http://pauta.exemplo.com.br`, porque o certificado j
    este endereço, ou para o domínio se o seu plano não separar. Confirme em *Security › Events*, onde aparece o que foi barrado.
 
 Endereço no ar, dados de clientes ainda não: o caminho até o primeiro dia está em **[entrada-no-ar.md](entrada-no-ar.md)**, e a cópia fora
-do servidor em [piloto.md](piloto.md#fora-do-servidor). Mudou o endereço? Troque `PAUTA_URL_PUBLICA`; cada pessoa conecta a IA outra vez.
+do servidor em [piloto.md](piloto.md#fora-do-servidor). Mudou o endereço? Troque `TEMIS_URL_PUBLICA`; cada pessoa conecta a IA outra vez.
 
 ## 2. Sliplane, ou outro serviço de contêiner
 
@@ -152,17 +152,17 @@ do repositório (ele acha o `Dockerfile`), e preencha:
 | Volume | montado em `/dados` (**sem ele, os dados somem a cada atualização**) |
 | Verificação de saúde | `/saude` |
 | `PORT` | `8000` |
-| `PAUTA_ROTINAS` | `1` |
-| `PAUTA_ESCRITORIO` | `Silva Advogados` |
-| `PAUTA_PRIMEIRO_SOCIO` | `Ana Silva` |
-| `PAUTA_URL_PUBLICA` | `https://` + o endereço que o serviço der, ou o seu domínio |
+| `TEMIS_ROTINAS` | `1` |
+| `TEMIS_ESCRITORIO` | `N3W Advocacia` |
+| `TEMIS_PRIMEIRO_SOCIO` | `Ana Silva` |
+| `TEMIS_URL_PUBLICA` | `https://` + o endereço que o serviço der, ou o seu domínio |
 
 O convite do sócio aparece no registro (*logs*) do serviço. Quem lê o registro vê o convite: abra-o logo.
 Enquanto ninguém conectar uma IA, cada reinício faz um convite novo.
 
 - Rode **uma cópia só** do contêiner: o banco é um arquivo.
 - Segundo a documentação do Sliplane, serviço com volume para antes de trocar de versão (segundos fora do
-  ar), e o volume tem cópia diária deles. As cópias do Pauta ficam no mesmo volume, então o painel continua
+  ar), e o volume tem cópia diária deles. As cópias do Têmis ficam no mesmo volume, então o painel continua
   avisando que elas não saíram dali. Baixe uma exportação de tempos em tempos.
 - Os servidores ficam na Alemanha e na Finlândia. Para o diário, diga à sua IA: "o servidor está fora do
   Brasil, me ajuda a ler o diário por aqui".
@@ -175,9 +175,9 @@ Enquanto ninguém conectar uma IA, cada reinício faz um convite novo.
 3. Se ainda não houver Linux no Windows, ele instala e pede para reiniciar. Depois, clique em `windows.cmd`
    de novo.
 
-O Pauta passa a ligar junto com o Windows, numa janela minimizada, e ganha um atalho na área de trabalho.
-As cópias de segurança ficam em `Pauta-copias`, na pasta do seu usuário. Para atualizar, feche a janela do
-Pauta, baixe o ZIP novo e repita.
+O Têmis passa a ligar junto com o Windows, numa janela minimizada, e ganha um atalho na área de trabalho.
+As cópias de segurança ficam em `Temis-copias`, na pasta do seu usuário. Para atualizar, feche a janela do
+Têmis, baixe o ZIP novo e repita.
 
 **Limites:** só abre naquele computador. Claude Code e programas parecidos conectam; o Claude e o ChatGPT do
 navegador e do celular, não, porque precisam de um endereço público. Para a equipe, use um servidor.
@@ -196,26 +196,26 @@ a própria IA.
 Para demonstrar no próprio computador:
 
 ```bash
-PAUTA_DEMO=1 uv run pauta servir
+TEMIS_DEMO=1 uv run temis servir
 ```
 
 O modo de demonstração nunca abre o banco do escritório, nem se for ligado por engano.
 
 ## Quando algo não funciona
 
-`pauta conferir` diz o que falta e o próximo passo. No servidor:
+`temis conferir` diz o que falta e o próximo passo. No servidor:
 
 ```bash
-docker compose exec pauta pauta conferir
+docker compose exec temis temis conferir
 ```
 
 | Aparece | Quase sempre é |
 |---|---|
 | "não responde" | o domínio não aponta para o servidor, o proxy está parado, ou as portas 80 e 443 estão fechadas |
 | A página abre, mas a IA não liga | proteção contra robôs do Cloudflare, em [O HTTPS](#o-https) |
-| "não é o Pauta" | o domínio aponta para outro servidor, ou há um site antigo nele |
+| "não é o Têmis" | o domínio aponta para outro servidor, ou há um site antigo nele |
 | "O CNJ recusa este servidor" | é o esperado: prepare um computador do escritório, em [O diário](#o-diário) |
-| Perdeu o convite, no Windows | abra o Ubuntu e rode `~/pauta/pauta convite --pessoa "Seu nome"` |
+| Perdeu o convite, no Windows | abra o Ubuntu e rode `~/temis/temis convite --pessoa "Seu nome"` |
 | "Não consigo gravar" | volume não montado, ou disco cheio |
 
 Fontes: [Sliplane, preços](https://sliplane.io/pricing) e
@@ -229,4 +229,4 @@ Fontes: [Sliplane, preços](https://sliplane.io/pricing) e
 No mesmo endereço, com um banco para cada: [varios-escritorios.md](varios-escritorios.md). É uma linha no `.env`, e depois cada escritório nasce pela sua tela ou
 com um comando.
 
-Prefere separar de todo? Suba outro serviço igual ao primeiro, com `PAUTA_ESCRITORIO` e `PAUTA_PRIMEIRO_SOCIO` do novo: o convite sai no registro.
+Prefere separar de todo? Suba outro serviço igual ao primeiro, com `TEMIS_ESCRITORIO` e `TEMIS_PRIMEIRO_SOCIO` do novo: o convite sai no registro.

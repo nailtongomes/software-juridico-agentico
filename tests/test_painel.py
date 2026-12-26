@@ -10,12 +10,12 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from pauta import caderno, consultas, db, meu_painel, painel, relatorios, views
-from pauta.acesso import Ator
-from pauta.config import Config
-from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis import caderno, consultas, db, meu_painel, painel, relatorios, views
+from temis.acesso import Ator
+from temis.config import Config
+from temis.erros import ErroTemis, Invalido, NaoEncontrado, SemPermissao
+from temis.main import criar_app
+from temis.relogio import hoje
 
 PROPOSTAS = {
     "titulo": "Propostas sem retorno",
@@ -298,7 +298,7 @@ def test_prazos_fatais_da_minha_carteira(esc: Escritorio):
     ],
 )
 def test_filtro_estranho_e_recusado(esc: Escritorio, filtro):
-    with pytest.raises(ErroPauta):
+    with pytest.raises(ErroTemis):
         mudar(esc, esc.ana, fixar={"titulo": "X", **filtro})
     assert not meu_painel.ver(esc.banco, esc.ana)["mudado"]
 
@@ -504,7 +504,7 @@ def test_exemplos_da_pagina_funcionam(esc: Escritorio):
     """Exemplo que o sistema recusa ensinaria a IA a errar."""
     import re
 
-    from pauta import wiki
+    from temis import wiki
 
     exemplos = re.findall(r"(\{\"\w+\": .*?\})(?=[.,]? |[.]?$)", wiki.texto("painel"), re.M)
     assert len(exemplos) >= 7

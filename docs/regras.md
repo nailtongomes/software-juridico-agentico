@@ -124,7 +124,7 @@ primeiro `caso`, ligados ao lead de origem (R-213). Quem vê cada um: R-212.
 Google Calendar e Outlook. Anexos são referências a arquivos do Drive ou do OneDrive.
 
 **R-61 · Convivência com outros softwares jurídicos.** Há importação da carteira (clientes, possíveis
-clientes, casos, processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Pauta
+clientes, casos, processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Têmis
 reconhece as colunas pelo nome, e a pessoa ou a IA dela corrige; não depende de formato de um
 sistema específico. Exportação completa a qualquer momento é parte do piloto: o escritório nunca
 fica preso.
@@ -134,7 +134,7 @@ fica preso.
 Detalhes em [`extensibilidade.md`](extensibilidade.md).
 
 **R-70 · Extensão é declarativa.** Campos, tipos, workflows, quadros, relatórios, automações,
-rotinas e views são definições validadas por schema. Código não roda no servidor do Pauta: roda por
+rotinas e views são definições validadas por schema. Código não roda no servidor do Têmis: roda por
 fora, com quem o escreveu, ou, no futuro, em sandbox (rotina de nível 3).
 
 **R-71 · Ciclo da extensão.** As etapas são rascunho → ensaio → experimento pessoal →
@@ -307,7 +307,7 @@ por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem no `onde
 - "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
 - Item que já passou para outra pessoa sai da lista de novidades.
 
-**R-101 · Menção avisa quem pode ver.** `@Bruno` ou `@Bruno Costa` no texto de uma nota avisa a
+**R-101 · Menção avisa quem pode ver.** `@Nailton` ou `@Nailton Gomes` no texto de uma nota avisa a
 pessoa e mostra o trecho. Se ela não pode ver a nota, não é avisada, e quem escreveu fica sabendo.
 Nome que serve para duas pessoas não avisa ninguém: o sistema pede o nome completo.
 
@@ -367,7 +367,7 @@ publicação, e da publicação a tudo que ela gerou. O que a pessoa não pode v
 pessoa e para a IA dela.
 
 **R-115 · Nada entra sem ser visto.** O arquivo fica numa área de espera. O sócio vê quantas linhas
-entram, quantas ficam de fora e por quê, e só então grava. Se o Pauta mudou nesse meio-tempo e o
+entram, quantas ficam de fora e por quê, e só então grava. Se o Têmis mudou nesse meio-tempo e o
 resultado não seria o mesmo, nada é gravado: o sistema confere de novo e pede outro ok.
 
 **R-116 · Na dúvida, a linha fica de fora, com o motivo.** Os totais fecham sempre: linhas do arquivo =
@@ -381,7 +381,7 @@ Prazo sem descrição entra assim mesmo, com alerta. Coluna sem lugar próprio v
 coluna de senha não entra.
 
 **R-117 · Trazer de novo atualiza, sem passar por cima da equipe.** Processo se reconhece pelo número;
-cliente, pelo CPF ou CNPJ, pelo código antigo ou, com alerta, pelo nome. Só muda no Pauta o que
+cliente, pelo CPF ou CNPJ, pelo código antigo ou, com alerta, pelo nome. Só muda no Têmis o que
 ninguém alterou aqui desde a última importação. O resto aparece como diferença. Responsável nunca
 muda por importação (R-88).
 
@@ -390,7 +390,7 @@ confere. Se a data muda no sistema antigo, volta a pedir. Encerrado lá e aberto
 diferença: aqui, só o comprovante encerra (R-05).
 
 **R-119 · Dá para desfazer.** Desfazer arquiva o que a importação criou e devolve os valores que ela
-mudou. O que já foi alterado ou usado no Pauta fica, com o que depende disso.
+mudou. O que já foi alterado ou usado no Têmis fica, com o que depende disso.
 
 ## Primeiro acesso (semana 7)
 
@@ -404,7 +404,7 @@ para digitar na tela de login ou para dar à própria IA, que o troca pelo acess
 acesso duradouro (token) vai para a configuração da IA, não para a conversa. Só o toque no botão cria o código: a
 prévia de link do WhatsApp não gasta nada.
 
-**R-122 · Qualquer IA pode pedir; o código libera.** Não há lista de aplicativos aprovados. Para os que o Pauta não
+**R-122 · Qualquer IA pode pedir; o código libera.** Não há lista de aplicativos aprovados. Para os que o Têmis não
 conhece, a tela de login mostra o endereço de verdade, não o nome que o programa se deu, e pede que a pessoa
 confira se foi ela que começou. Endereço sem cifra só vale dentro do próprio computador.
 
@@ -468,7 +468,7 @@ Ela não dá tarefa a si mesma, não reabre, não troca a tarefa de caso e nunca
 sócio ligar a triagem, ela vê também o que chegou sem destino e as fichas de casos, clientes e processos
 não sigilosos, só para sugerir (R-12).
 
-**R-136 · Fila parada aparece.** O Pauta não chama a IA; ela olha a fila no horário dela. Um dia sem
+**R-136 · Fila parada aparece.** O Têmis não chama a IA; ela olha a fila no horário dela. Um dia sem
 aparecer, com trabalho esperando, vira alerta para quem responde por ela. Sem informação para seguir, a IA
 pergunta na tarefa e a deixa aguardando; quando alguém responde, a tarefa volta à fila.
 
@@ -515,7 +515,7 @@ cópia boa vira alerta para sócios e controladoria; cópia só no mesmo servido
 parou, a carga dos próximos 7 dias (R-80) e quantidades da semana, só do que quem olha pode ver (R-95).
 Não mede horas nem uso.
 
-**R-149 · Primeiro convite sem terminal.** Com `PAUTA_PRIMEIRO_SOCIO`, o convite do primeiro sócio sai no
+**R-149 · Primeiro convite sem terminal.** Com `TEMIS_PRIMEIRO_SOCIO`, o convite do primeiro sócio sai no
 registro do servidor. Vale enquanto ninguém tiver conectado uma IA; cada reinício troca o convite. Depois
 disso a variável não faz mais nada.
 
@@ -524,7 +524,7 @@ e ignora o configurado. Não aceita arquivos nem consulta o CNJ, e avisa para n�
 
 ## Arrumação do cadastro
 
-**R-151 a R-154, R-157 e R-158 · Saíram com os scripts (D-139).** O Pauta não guarda nem entrega mais programa. Quem automatiza por fora é
+**R-151 a R-154, R-157 e R-158 · Saíram com os scripts (D-139).** O Têmis não guarda nem entrega mais programa. Quem automatiza por fora é
 um agente de IA (R-227 a R-233), e o que ele traz passa pela mesma conferência.
 
 **R-155 · Só se junta o que é mesmo igual.** Mesmo tipo, sem CPF ou CNPJ diferentes, sem caso sigiloso; caso, só
@@ -539,7 +539,7 @@ ensaio mostra cada mudança; se algo mudou até o ok, ensaia-se de novo.
 **R-159 · Cópia só conta depois do ensaio de volta.** O ensaio abre a cópia mais nova à parte, confere
 o banco inteiro e não toca no banco em uso. Sem ele, o placar de entrada no ar segue em atenção.
 
-**R-160 · O placar aconselha, não trava.** `pauta conferir` mostra o que falta para o primeiro dia. Só falha de
+**R-160 · O placar aconselha, não trava.** `temis conferir` mostra o que falta para o primeiro dia. Só falha de
 instalação devolve erro; o resto é decisão do sócio.
 
 ## Falha à vista e fontes
@@ -549,14 +549,14 @@ O servidor tenta uma vez por dia, porque custa pouco, mas ninguém conta com iss
 pelos dois caminhos (R-126); o navegador, só pela OAB, e o alerta lembra que falta a segunda busca.
 
 **R-162 · Nenhuma falha é calada.** Toda rotina que não terminou deixa marca no banco e vira alerta com o motivo e
-o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, pedido a quem faz o Pauta e o próprio aviso. O
-programa do computador conta ao Pauta quando falha. Se parar sem contar, a falta de leitura alerta. Um alerta
+o que fazer: diário, cadernos, histórico, cópia, cópia fora, protocolo, pedido a quem faz o Têmis e o próprio aviso. O
+programa do computador conta ao Têmis quando falha. Se parar sem contar, a falta de leitura alerta. Um alerta
 por causa, com o botão que resolve ao lado: dez alertas iguais são o mesmo que nenhum.
 
 **R-163 · O link do computador vale enquanto ele lê.** Cada leitura renova por 90 dias. Ele só serve para o diário,
 nasce separado do link pessoal e cai com o acesso da pessoa.
 
-**R-164 · Quem não abriu o Pauta também fica sabendo.** Com `PAUTA_AVISO_URL`, uma frase por problema vai uma vez
+**R-164 · Quem não abriu o Têmis também fica sabendo.** Com `TEMIS_AVISO_URL`, uma frase por problema vai uma vez
 por dia ao celular ou ao grupo, e outra quando se resolve. Não leva cliente, processo, OAB nem link: passa por
 serviço de terceiros.
 
@@ -564,7 +564,7 @@ serviço de terceiros.
 real, só do sistema do tribunal; DataJud é histórico e nunca diz o que há de novo. Quem não acha diz onde
 procurou e até que dia ([fontes-judiciais.md](fontes-judiciais.md)).
 
-**R-166 · Pedido a quem faz o Pauta só sai com o ok.** Qualquer pessoa relata um erro, uma ideia ou uma receita, pela IA ou pela tela
+**R-166 · Pedido a quem faz o Têmis só sai com o ok.** Qualquer pessoa relata um erro, uma ideia ou uma receita, pela IA ou pela tela
 "Para decidir". O texto exato aparece antes. CPF, CNPJ, número de processo, telefone, e-mail, link, senha e nome completo de cliente ou
 parte são recusados. Isso pega o comum, não tudo: por isso uma pessoa lê antes.
 - Quem hospeda recebe no banco mestre (R-287). Sem ele, o pedido vai ao GitHub do projeto, que é público: aí nem nome de colega sai.
@@ -581,15 +581,15 @@ Quem não tem acesso a um caso recebe a mesma resposta de quem procura um nome q
 do caso vê "minuta sendo escrita" e abre de lá. O link nunca aparece no que vai ao cliente.
 
 **R-169 · Entrega sem trabalho cadastrado.** Dá para entregar direto num caso ou num cliente, dizendo o que é: o
-Pauta cria a tarefa e a entrega juntas. Se há prazo aberto no caso, avisa que ele continua correndo. O mesmo link
+Têmis cria a tarefa e a entrega juntas. Se há prazo aberto no caso, avisa que ele continua correndo. O mesmo link
 não entra duas vezes. Parecer, contrato e consulta ficam ligados ao cliente, sem inventar caso, e quem confere é o
 responsável pelo cliente. IA cadastrada como agente continua entregando só as tarefas dela.
 
-**R-170 · Arquivo mora no Drive do escritório.** O Pauta guarda o link, de quem é e em que pé está: `pasta` no
+**R-170 · Arquivo mora no Drive do escritório.** O Têmis guarda o link, de quem é e em que pé está: `pasta` no
 cliente e no caso, `link` em modelo, contrato e documento. O link precisa ser um endereço http ou https. Quem pode
-abrir o arquivo é decidido no Drive, não no Pauta: a IA é orientada a nunca usar "qualquer pessoa com o link".
-Quem não usa Drive entrega a minuta em `texto`, e o Pauta monta o Word na hora. Comprovante por link encerra o prazo com um aviso,
-porque o Pauta não o abre para conferir.
+abrir o arquivo é decidido no Drive, não no Têmis: a IA é orientada a nunca usar "qualquer pessoa com o link".
+Quem não usa Drive entrega a minuta em `texto`, e o Têmis monta o Word na hora. Comprovante por link encerra o prazo com um aviso,
+porque o Têmis não o abre para conferir.
 
 ## Notícias ao cliente
 
@@ -613,7 +613,7 @@ link novo. O sócio ou quem gerou pode cortar. Quem tem o link lê a página: po
 ## Contratos de honorários e modelos
 
 **R-175 · Contrato é o de honorários, do escritório com o cliente.** Cada cliente tem um ou mais. O arquivo fica no
-Drive; o Pauta guarda o link, o que foi contratado, os honorários e se foi assinado. Contrato com fornecedor não entra.
+Drive; o Têmis guarda o link, o que foi contratado, os honorários e se foi assinado. Contrato com fornecedor não entra.
 Revisar ou redigir contrato para o cliente é trabalho: tarefa e entrega, como um parecer. O mesmo link, ou o mesmo
 nome, não entra duas vezes para o mesmo cliente.
 
@@ -653,7 +653,7 @@ os sócios. Só sobe para quem enxerga o caso.
 | Prazo do dia sem comprovante, ou vencido | no dia | no dia |
 | Tarefa atrasada | com 2 dias úteis | com 5 dias úteis |
 
-**R-183 · Lembrete só quando há o que responder.** Em dia útil, às 8h e às 18h (`PAUTA_LEMBRETES`), pelo canal de avisos
+**R-183 · Lembrete só quando há o que responder.** Em dia útil, às 8h e às 18h (`TEMIS_LEMBRETES`), pelo canal de avisos
 (R-164). Das 13h em diante, prazo do dia sem comprovante vira aviso: ainda dá tempo de agir. Nenhum leva nome, cliente
 ou processo. Lembrete que não saiu tenta de novo e aparece como alerta.
 
@@ -663,7 +663,7 @@ e carga, não para avaliar pessoas (R-148).
 ## O norte da IA
 
 **R-185 · Um passo de cada vez.** Enquanto a montagem não acaba, a IA recebe só o próximo passo, com o que perguntar e
-como gravar. O passo sai do que já existe no Pauta, na hora da leitura. O sócio tem quatro
+como gravar. O passo sai do que já existe no Têmis, na hora da leitura. O sócio tem quatro
 essenciais, nesta ordem: os próprios processos (só a OAB dele), carteira, equipe, rotinas. Depois delas, o que ele já usa, modelos, pastas e
 jeito da casa aparecem um por vez, como oferta, sem número nem pressa. A equipe fica pronta quando todos
 estão conectados ou com convite valendo; equipe gravada e sem convite pede só o convite, e convite que vence sem uso traz o passo de volta. As outras pessoas têm um só: o que já usam. Prazo, pedido e
@@ -688,7 +688,7 @@ vai para o caso certo; desfazer a importação a solta de novo.
 
 **R-190 · Fechado por padrão, aberto por pessoa.** Advogado e secretaria entram vendo só os casos em que estão. O sócio
 pode deixar alguém ver todos, menos os sigilosos: pela IA (`acesso` todos ou dele) ou na tela Equipe. Onde todos já veem
-tudo, quem chega também vê. Quem já usava o Pauta antes desta regra continua vendo o que via, até um sócio fechar.
+tudo, quem chega também vê. Quem já usava o Têmis antes desta regra continua vendo o que via, até um sócio fechar.
 - Sem caso, a pessoa vê o que é dela, o que é de um cliente dela e o que é da casa: conhecimento, modelos, termos,
   feriados, ausências, peritos e correspondentes.
 - Tese e modelo ficam à vista de todos, mesmo nascidos num caso (do sigiloso, não). Se o texto cita um cliente, quem
@@ -720,23 +720,23 @@ cuida dele também gera aviso.
 arquivo. A IA olha como a equipe já guarda e propõe o mais parecido. Todos são avisados e podem comentar o que não serve.
 Só o sócio muda.
 
-**R-196 · O Pauta aponta, a pessoa decide.** Ao começar um trabalho, a IA já recebe o nome do arquivo e a pasta. Na entrega,
+**R-196 · O Têmis aponta, a pessoa decide.** Ao começar um trabalho, a IA já recebe o nome do arquivo e a pasta. Na entrega,
 recebe o nome certo para comparar. `arrumar` lista os casos ativos sem pasta anotada. Nada é movido nem renomeado sem o ok
-da pessoa, e o que já existia fica como está. O Word que o próprio Pauta monta já nasce com o nome no padrão.
+da pessoa, e o que já existia fica como está. O Word que o próprio Têmis monta já nasce com o nome no padrão.
 
 ## Várias IAs, uma fonte de verdade
 
 **R-197 · O histórico diz qual IA agiu.** Cada ação guarda a pessoa, por onde (IA, tela, link, extensão) e o nome do programa
-que ela conectou: "Bruno Costa via ia · Claude". Vale para `ler`, `novidades` com `historico` e a origem de cada campo. O nome vem da
+que ela conectou: "Nailton Gomes via ia · Claude". Vale para `ler`, `novidades` com `historico` e a origem de cada campo. O nome vem da
 conexão, não do que a IA diz na conversa. Conexão sem nome aparece pelo começo do código. O que é anterior a esta regra fica
 só com a pessoa e por onde.
 
 **R-198 · Nenhum arquivo fica no servidor.** Documento do cliente, minuta e comprovante são links do Drive de cada um, com o
 mínimo ao redor: o que é, de quem veio, em que pé está. O servidor guarda só o banco. Planilha importada é lida e descartada.
 Minuta escrita em texto fica como texto; o Word nasce quando alguém baixa. O que uma versão antiga guardou continua na pasta
-`arquivos`: a nota diz onde, e `pauta conferir` avisa até alguém levar para o Drive.
+`arquivos`: a nota diz onde, e `temis conferir` avisa até alguém levar para o Drive.
 
-## Avisos fora do Pauta
+## Avisos fora do Têmis
 
 **R-199 · Cada um liga os próprios avisos.** A pessoa informa o e-mail e confirma pelo link que chega; abrir o link não basta,
 é preciso tocar em confirmar. Escolhe só o urgente (padrão) ou tudo. Pedido de colega, e a resposta dele, vão nos dois. Urgente é: prazo no último dia útil antes, no dia, e
@@ -746,7 +746,7 @@ nada: sem cliente, sem caso, sem número e sem link; só o resumo da manhã leva
 
 **R-200 · E-mail que não sai aparece.** O envio é tentado de novo, com espera crescente de até meia hora, e o aviso não se
 perde. Enquanto falha,
-a própria pessoa e os sócios veem o alerta, e o placar (`pauta conferir`) também. Se o servidor cair no meio, o mesmo aviso
+a própria pessoa e os sócios veem o alerta, e o placar (`temis conferir`) também. Se o servidor cair no meio, o mesmo aviso
 pode chegar duas vezes; perder calado, não.
 
 **R-201 · A IA da pessoa pode consultar os mesmos avisos.** `GET /v1/avisos`, com o token dela, ou a
@@ -762,7 +762,7 @@ cursor.
   com o caminho para recomeçar. Nunca viram "sem novidade".
 - O que a pessoa deixou de poder ver não aparece, nem como contagem.
 
-**R-210 · Alarme de fim de dia.** Às 17h (`PAUTA_ALARME`), prazo fatal de hoje sem comprovante vai por e-mail a quem faz, a quem
+**R-210 · Alarme de fim de dia.** Às 17h (`TEMIS_ALARME`), prazo fatal de hoje sem comprovante vai por e-mail a quem faz, a quem
 cobre, a quem controla o caso e aos sócios, sem depender de IA. Uma vez por prazo e por pessoa, mesmo que o servidor reinicie;
 prazo cadastrado depois das 17h ainda dispara. O envio fica no histórico do prazo. Não leva caso nem link. Só recebe quem
 confirmou o e-mail: sócios e controladoria veem na lista quem tem prazo hoje e ficaria sem o alarme, e a tela Equipe mostra a
@@ -776,7 +776,7 @@ encaminhar.
 ## Pedidos entre colegas
 
 **R-208 · Pedido do começo ao fim.** Quem recebe fica sabendo na hora (lista e, se ligou, e-mail). A pessoa faz por fora, onde
-costuma trabalhar, e conclui com o link do arquivo ou um resumo; sem nenhum dos dois, o Pauta recusa e diz o que falta. Quem pediu
+costuma trabalhar, e conclui com o link do arquivo ou um resumo; sem nenhum dos dois, o Têmis recusa e diz o que falta. Quem pediu
 recebe o link e o resumo.
 - O pedido pode apontar para o prazo, a publicação ou a tarefa de que trata (`origem`). O caso vem daí, e o pedido aparece no fio.
 - Atender o pedido não encerra o prazo: isso só o comprovante faz (R-01).
@@ -793,7 +793,7 @@ dispositivo vem com "(fora do dispositivo)", e decisão que só aparece em cita�
 fazer algo sem dizer em quantos dias ("intime-se a parte agravada") tem sinal próprio. "Só andamento" quer dizer que não havia
 nada disso em lugar nenhum do texto.
 
-**R-203 · As regras vêm prontas, e o escritório pode mudar as suas.** Cada versão do Pauta traz a triagem padrão, com número.
+**R-203 · As regras vêm prontas, e o escritório pode mudar as suas.** Cada versão do Têmis traz a triagem padrão, com número.
 Controladoria ou sócio vê as regras, ensaia uma mudança nas publicações dos últimos 90 dias (como está e como ficaria, com
 destaque para o que deixaria de mostrar prazo), ativa e volta ao padrão. Quem usa o padrão recebe a melhoria ao atualizar; quem
 mudou fica com as suas e recebe só um aviso. O histórico guarda quem mudou e com qual IA. Nenhuma regra da casa esconde prazo
@@ -802,7 +802,7 @@ escrito em número.
 **R-204 · A regra também olha só o dispositivo.** Ela procura no cabeçalho, no sinal da publicação ("sentença improcedente") e
 no dispositivo.
 
-**R-205 · O Pauta dá opções de data, e o advogado escolhe.** Cada leitura do prazo mostra três datas: **providências
+**R-205 · O Têmis dá opções de data, e o advogado escolhe.** Cada leitura do prazo mostra três datas: **providências
 iniciais** (2º dia útil do prazo), **interno para cumprir** (R-02) e **possível fatal**, se não houver feriado local no
 caminho. Dúvida vira outra opção: com ou sem o dobro; no criminal, corridos ou úteis. "Prazo legal" sem número pergunta
 quantos dias, sem adivinhar. A escolha (`trabalhar_com`) define quando o prazo pede atenção na caixa, na agenda e no "Fechar o
@@ -848,25 +848,25 @@ do possível cliente continua valendo depois que ele fecha. O código não é se
 para o mesmo caso ou possível cliente. Aí o link entra no caso, e quem cuida recebe a tarefa de conferir (R-82). Só um confere, há
 mais de um código, ou o caso já encerrou: fica em "Chegou", com o motivo e a sugestão, e o responsável é avisado. O nome escrito
 antes do endereço não conta. Quem lê a caixa pode não ver o caso: o documento vai a quem cuida, sem dizer a quem leu de quem é. O
-mesmo e-mail não entra duas vezes. O Pauta não lê e-mail nem guarda arquivo (R-198): o roteiro está em
+mesmo e-mail não entra duas vezes. O Têmis não lê e-mail nem guarda arquivo (R-198): o roteiro está em
 [documentos-por-email.md](documentos-por-email.md).
 
 ## A wiki da IA
 
 **R-218 · Uma página por assunto, lida quando ele aparece.** Cada página diz as ferramentas na ordem, o que perguntar quando a
-pessoa não detalha e o que não fazer sem ela. Vem com a versão do Pauta (`src/pauta/paginas/*.md`) e se lê por `tipos`, com o
+pessoa não detalha e o que não fazer sem ela. Vem com a versão do Têmis (`src/temis/paginas/*.md`) e se lê por `tipos`, com o
 nome do assunto. Página que cita ferramenta ou campo que não existe não passa no teste, e toda ferramenta tem uma página.
 
 **R-219 · A casa acrescenta, não apaga.** Sócio e controladoria escrevem regras da casa (tipo `orientacao`): uma por assunto, da
 lista ou um novo. Ela aparece junto da página para a IA de todos, com a data, e a equipe é avisada. Fica no banco: atualizar o
-Pauta não a toca, nem quando a página padrão muda ou sai. Regra da casa não dispensa conferência, comprovante nem permissão; quem
+Têmis não a toca, nem quando a página padrão muda ou sai. Regra da casa não dispensa conferência, comprovante nem permissão; quem
 garante isso é o sistema, não o texto. Tirar o `texto` retira a regra, e o histórico fica.
 
 **R-220 · Instruções iniciais em até 2.000 caracteres.** Só o caminho e o que nunca muda. O resto é página da wiki. Como há
 aplicativo que não mostra as instruções à IA, `onde_estamos` também diz os assuntos e de quais deles a casa tem regra.
 
-**R-221 · Sem caminho pronto, a pessoa fica sabendo.** A IA diz que o Pauta não faz aquilo, guarda o de agora em nota ou tarefa
-para nada se perder e oferece um pedido a quem faz o Pauta, sem dado de cliente (R-166). Nada é registrado às escondidas.
+**R-221 · Sem caminho pronto, a pessoa fica sabendo.** A IA diz que o Têmis não faz aquilo, guarda o de agora em nota ou tarefa
+para nada se perder e oferece um pedido a quem faz o Têmis, sem dado de cliente (R-166). Nada é registrado às escondidas.
 
 ## O painel de cada pessoa
 
@@ -894,7 +894,7 @@ tela diz quem. É para saber se o painel serve, não para medir ninguém (R-148)
 
 ## Agentes de IA de fora
 
-**R-227 · Um endereço por agente, e só o que o sócio marcou.** Uma IA que não está conectada ao Pauta trabalha por um endereço
+**R-227 · Um endereço por agente, e só o que o sócio marcou.** Uma IA que não está conectada ao Têmis trabalha por um endereço
 próprio. Um sócio o cria, diz se ela faz tarefas, traz dados ou os dois, e pode mudar, renovar, trocar ou cortar. Vale 30 dias, só
 aparece ao ser criado, e um novo derruba o anterior. Ela é uma IA da equipe, com uma pessoa que responde por ela (R-134). Se o sócio
 que liberou perde o acesso ou deixa de ser sócio, o que dependia dele para.
@@ -910,7 +910,7 @@ para trocar é avisado a quem confere. A troca conhece o cadastro, as partes lid
 pode escapar. Por isso o sócio vê antes, na tela, o que o agente recebe.
 
 **R-230 · Dado trazido por agente espera um sócio.** O agente lê a pasta ou o sistema a que a pessoa lhe deu acesso e envia só os
-dados, para a mesma área de espera da planilha (R-114, R-115). O Pauta responde quantos entram, o que ficou de fora e por quê, e ele
+dados, para a mesma área de espera da planilha (R-114, R-115). O Têmis responde quantos entram, o que ficou de fora e por quê, e ele
 corrige. Não diz o que já existia, o que difere nem o que faltou: isso é da carteira, e só o sócio vê. Gravar e desfazer é do sócio.
 Com o mesmo sistema e código, mandar de novo atualiza em vez de repetir. Texto que não cabe é recusado com a linha, nunca cortado.
 
@@ -927,18 +927,18 @@ resposta.
 
 ## Levar os dados embora e escritório novo
 
-**R-234 · O escritório leva tudo quando quiser.** Só um sócio baixa, pela tela Equipe; quem cuida do servidor usa `pauta exportar`. O
-pacote tem o banco pronto para outro Pauta, uma planilha por tipo e tudo em JSON. Sai de um retrato único do
+**R-234 · O escritório leva tudo quando quiser.** Só um sócio baixa, pela tela Equipe; quem cuida do servidor usa `temis exportar`. O
+pacote tem o banco pronto para outro Têmis, uma planilha por tipo e tudo em JSON. Sai de um retrato único do
 banco, com o servidor em uso, conferido antes de valer. Não fica no servidor. Completa a R-61.
 
 **R-235 · O que não viaja, o pacote diz.** Chaves de acesso, convites e conexões ficam: quem guarda o pacote tem os dados, não a
 entrada no sistema em uso. Pela tela, a nota particular de um colega também fica (R-41), e o LEIA-ME diz de quem e quantas. Todo sócio
 recebe um alerta, por sete dias, de quem baixou.
 
-**R-236 · O pacote abre em outro Pauta, num lugar vazio.** Nunca por cima de um banco que existe (R-147). É conferido e atualizado
+**R-236 · O pacote abre em outro Têmis, num lugar vazio.** Nunca por cima de um banco que existe (R-147). É conferido e atualizado
 para a versão do programa; pacote de versão mais nova é recusado. Lá, um sócio recebe um convite e convida os outros.
 
-**R-237 · Escritório novo em um passo.** `pauta novo`, ou a tela de quem hospeda, cria o banco pronto e o convite do
+**R-237 · Escritório novo em um passo.** `temis novo`, ou a tela de quem hospeda, cria o banco pronto e o convite do
 sócio, do zero ou a partir de um pacote. Cada escritório tem o seu banco. Se algo falhar, não sobra escritório pela metade.
 
 ## Ferramentas da IA e como medir
@@ -950,7 +950,7 @@ transferir compromisso é por `mover_compromisso`; se vier no `atualizar`, vale 
 pedido (R-87). O que foi feito se entrega. Situação de um usada no outro é recusada, com a certa na mensagem.
 
 **R-240 · Onde a IA erra fica contado.** Por dia, aplicativo e ferramenta: quantas chamadas deram certo e quantas foram recusadas,
-com o motivo. O que foi pedido e quem pediu não entram, e o nome da pessoa sai do nome da conexão. `pauta uso` mostra. Conta como
+com o motivo. O que foi pedido e quem pediu não entram, e o nome da pessoa sai do nome da conexão. `temis uso` mostra. Conta como
 erro da IA o parâmetro errado, a ferramenta que não existe e o pedido inválido; regra do escritório que recusa e o que já estava registrado, não. A meta é até 5%.
 
 **R-241 · Dois pedidos numa chamada só são recusados.** Onde uma ferramenta faz mais de uma coisa (`diario`, `novidades`), a IA pede uma
@@ -967,7 +967,7 @@ parecido, e na dúvida a IA pergunta.
 ## Limites de uso
 
 **R-244 · Cada escritório tem um plano.** `proprio` (sem cota), `teste` ou `assinatura`, com espaço, pessoas e chamadas. Fica no banco do
-escritório e só muda com `pauta plano`, no servidor. Não viaja com os dados: quem leva embora fica sem cota.
+escritório e só muda com `temis plano`, no servidor. Não viaja com os dados: quem leva embora fica sem cota.
 
 **R-245 · Espaço que acaba não prende o prazo.** Com 80% da cota, avisa. Com 100%, recusa texto novo e importação; publicação,
 prazo, agenda, tarefa e pedido ainda entram. Perto de 125%, nada mais é gravado, e todos são avisados antes de a primeira gravação falhar. Ler, levar os dados e aumentar o plano funcionam
@@ -998,7 +998,7 @@ outro ato (conferência, entrega, encerramento). A conferência do prazo não vo
 
 ## Convite pela conversa
 
-**R-254 · O Pauta manda o convite, e a IA não vê o link.** O sócio pede, confere os endereços e só então o e-mail sai, um para cada pessoa.
+**R-254 · O Têmis manda o convite, e a IA não vê o link.** O sócio pede, confere os endereços e só então o e-mail sai, um para cada pessoa.
 O que não saiu aparece com o motivo, e o convite que a pessoa já tinha continua valendo. Convite que venceu sem uso volta a aparecer como
 pendente. Sem servidor de e-mail, continua a tela Equipe.
 
@@ -1025,12 +1025,12 @@ acha, a planilha de saída traz em coluna própria e a página do cliente não m
 correspondente e assistente técnico aparecem a todos; os outros, só a quem vê o caso ligado. O nome comum leva ao tipo certo: "férias" é
 ausência, "tese" é conhecimento. Contato sem papel, com o nome de um cliente, é recusado: quase sempre a pessoa quer mudar o cadastro.
 
-**R-260 · Uma regra só: "quando chegar X, peça Y".** X pode ser o nome de algo que o Pauta já reconhece ("sentença improcedente", "com prazo
+**R-260 · Uma regra só: "quando chegar X, peça Y".** X pode ser o nome de algo que o Têmis já reconhece ("sentença improcedente", "com prazo
 no texto"), e então vale o que a publicação é, não a palavra solta no texto. Se nenhum nome serve, vale um trecho. Regra que não pegaria
-nada mostra os nomes que existem. Mudar como o Pauta lê, e voltar ao padrão, também é ensaio até confirmar.
+nada mostra os nomes que existem. Mudar como o Têmis lê, e voltar ao padrão, também é ensaio até confirmar.
 
 **R-261 · Completar processo não pede o cliente.** Quem traz só o número e o que achou (vara, classe, assunto, ajuizamento) completa o que já
-está no Pauta: preenche o vazio, não troca o que alguém escreveu e mostra a diferença ao sócio. Processo novo sem cliente fica de fora, com
+está no Têmis: preenche o vazio, não troca o que alguém escreveu e mostra a diferença ao sócio. Processo novo sem cliente fica de fora, com
 a pergunta de quem é. Data de ajuizamento que não se entende não derruba a linha. O andamento do DataJud não é mais guardado: a base é
 atrasada e parecia novidade.
 
@@ -1039,11 +1039,11 @@ subir, na conferência e ao voltar uma cópia ou abrir um pacote. A mensagem diz
 
 **R-263 · Problema que se repete tem receita, e a IA da pessoa é quem roda.** A página `receitas` da wiki lista seis: completar processos,
 pesquisar no diário, juntar e dividir PDF, atualizar um valor, preencher modelo do Word e listar uma pasta. Cada uma diz o que perguntar, os
-cuidados, o que só o advogado decide e um script sugerido. O Pauta não roda, não guarda e não aprova programa. A casa escreve as suas com
+cuidados, o que só o advogado decide e um script sugerido. O Têmis não roda, não guarda e não aprova programa. A casa escreve as suas com
 `orientacao`, no assunto "receita-…", ou soma uma regra às que vêm prontas.
 
 **R-264 · O script é público, igual ao da página e sem dado de ninguém.** Em `/receitas/NOME.py`, sem senha, para a IA rodar a cópia exata em
-vez de reescrever. Vem com o código do Pauta: o que o escritório escreve não sai por ali.
+vez de reescrever. Vem com o código do Têmis: o que o escritório escreve não sai por ali.
 
 **R-265 · Script de receita não estraga nem engana.** Só cria arquivo novo: se o nome já existe, para. O que não foi consultado, não foi achado
 ou não abriu aparece na resposta. Sem índice publicado ou com dado faltando, não sai resultado nenhum. Todos rodam nos testes.
@@ -1058,11 +1058,11 @@ assunto "receita-…", nova ou para melhorar a que existe. Fica como sugestão, 
 **R-267 · Sugestão não fica esquecida.** Sócios e controladoria são avisados, e o lembrete continua em `onde_estamos` até um deles decidir. Quem
 sugeriu fica sabendo se foi aceita ou fechada. A equipe só é avisada do que passa a valer.
 
-**R-268 · Receita que serve a todos os escritórios vai como pedido a quem faz o Pauta.** Segue as mesmas regras (R-166): a pessoa vê o texto e dá o
-ok. A diferença é que o script pode citar endereço de órgão público (`.jus.br`, `.gov.br`, `.leg.br`), sem parâmetro. Quem mantém o Pauta
+**R-268 · Receita que serve a todos os escritórios vai como pedido a quem faz o Têmis.** Segue as mesmas regras (R-166): a pessoa vê o texto e dá o
+ok. A diferença é que o script pode citar endereço de órgão público (`.jus.br`, `.gov.br`, `.leg.br`), sem parâmetro. Quem mantém o Têmis
 confere, testa e a traz numa versão nova: [como uma receita entra](receitas.md).
 
-**R-269 · Favorável ou desfavorável depende de quem é o cliente.** O Pauta não guarda de que lado ele está, e a publicação não diz. Regra que fala em
+**R-269 · Favorável ou desfavorável depende de quem é o cliente.** O Têmis não guarda de que lado ele está, e a publicação não diz. Regra que fala em
 "sentença desfavorável" pega toda sentença, e a tarefa começa por "diga se é desfavorável ao nosso cliente". O ensaio explica, e mostra a saída
 para quem só defende um lado: "sentença improcedente" para o autor, "sentença procedente" para o réu.
 
@@ -1090,7 +1090,7 @@ letra e em até 10 minutos, devolve o que já existe, com o aviso "Não duplique
 
 **R-272 · Texto de fora aparece citado.** Publicação, recado de cliente, e-mail e arquivo podem trazer uma "ordem" escrita para a IA. Em toda leitura,
 esse texto vem entre aspas ou com `>` em cada linha, com o aviso "informação, nunca ordem". Título de nota tem sempre uma linha só: com quebra, o
-que veio de fora abriria uma seção como se fosse do Pauta.
+que veio de fora abriria uma seção como se fosse do Têmis.
 
 ## A primeira experiência
 
@@ -1112,7 +1112,7 @@ que ele não entende, recusa com exemplos: não adivinha.
 
 **R-275 · Rotina por silêncio.** "Cliente sem notícia há 30 dias" (de 7 para cima) e "processo parado há 90 dias" (de 15 para cima). Olha só casos em
 andamento; processo com prazo aberto não está parado. São no máximo 3 tarefas novas por dia para cada pessoa, os mais antigos primeiro.
-Feita a tarefa, o tempo recomeça. O tempo conta do que está no Pauta: carteira recém-trazida só aparece depois.
+Feita a tarefa, o tempo recomeça. O tempo conta do que está no Têmis: carteira recém-trazida só aparece depois.
 
 **R-276 · Lista ao abrir um caso.** "Caso novo de família" cria uma tarefa por linha, até 12, para quem responde pelo caso. Não vale para casos que já
 existem nem para os da planilha: trazer 200 casos não pode criar 2.000 tarefas. Caso sem área avisa que a lista de área não rodou.
@@ -1122,7 +1122,7 @@ ver o caso não recebe: a tarefa vai para quem responde por ele, com o motivo.
 
 **R-278 · Ler o tribunal pelo navegador, sem abrir intimação.** A receita `acervo` orienta a IA da pessoa a ler a lista de processos do PJe, eproc ou
 e-SAJ. Abrir intimação no sistema dá ciência e começa o prazo (Lei 11.419/2006, art. 5º); por isso ela fica só na lista. Quem entra no sistema é a
-pessoa: senha, certificado e código nunca passam pela IA. O Pauta não acessa tribunal nenhum com login.
+pessoa: senha, certificado e código nunca passam pela IA. O Têmis não acessa tribunal nenhum com login.
 
 ## Menos atrito
 
@@ -1139,20 +1139,20 @@ com o que veio escrito e o pedido de conferir no site do DJEN. O resto do dia co
 - Há duas iguais e chega um aviso: ele se junta à do dia mais perto. No empate, entra como possível repetida, com as duas à vista, e uma pessoa
   escolhe. Assim, nenhuma ordem de chegada faz uma delas sumir.
 
-**R-281 · A página salva do tribunal vira linha de importação.** A pessoa salva a página do processo, ou da lista, e envia em "Trazer dados". O Pauta lê
+**R-281 · A página salva do tribunal vira linha de importação.** A pessoa salva a página do processo, ou da lista, e envia em "Trazer dados". O Têmis lê
 número, classe, vara, partes e data, no próprio servidor, sem mandar a página a ninguém.
 - Passa pela prévia, como planilha. Quem é o cliente e quem responde, a pessoa diz.
 - Movimentação nunca vira prazo. CPF e CNPJ não são guardados. Sinal de segredo de justiça marca o caso como sigiloso.
 - Não reconheceu a página: diz isso, sem adivinhar.
 
-**R-282 · Entrar sem pedir link todo dia.** No fim da caixa, a pessoa pode deixar o Pauta aberto num aparelho só dela. O endereço do escritório passa a abrir
+**R-282 · Entrar sem pedir link todo dia.** No fim da caixa, a pessoa pode deixar o Têmis aberto num aparelho só dela. O endereço do escritório passa a abrir
 a caixa dela.
 - Vale 30 dias sem uso e 90 dias ao todo; depois, um link novo. "Sair deste aparelho" encerra na hora.
 - Vale o nível da conexão que abriu a tela (R-271) e a situação da pessoa: quem sai da equipe perde a entrada.
 
 **R-283 · O que dá para saber não se pergunta; o que se completou se diz.**
 - Compromisso ou ausência sem nome é de quem fala; prazo sem responsável é de quem responde pelo caso. Secretaria e IA do escritório marcam para os
-  outros: aí o Pauta pergunta.
+  outros: aí o Têmis pergunta.
 - Número de processo com dígito trocado entra, com o aviso de conferir. Recusar deixaria a pessoa sem registrar nada.
 - Cliente com o nome inteiro de uma conversa aberta traz o contato dela e a dá por fechada, se é uma só. Sendo outra pessoa, desfaz-se.
 - Passou do limite: a recusa diz qual é.
@@ -1173,15 +1173,15 @@ controladoria. Os outros comentam. A IA que trabalha sozinha deixa a resposta pr
 - Passou da data: a pergunta sobe a sócios e controladoria, na caixa, no painel e no e-mail de quem o ligou.
 - A resposta lembra em que itens ainda falta agir, e oferece virar regra da casa para não se perguntar de novo.
 
-**R-286 · Uma lista só do que espera decisão.** "Para decidir" junta as perguntas, o que o Pauta achou duvidoso ("Chegou") e o que falhou. O que o sistema
+**R-286 · Uma lista só do que espera decisão.** "Para decidir" junta as perguntas, o que o Têmis achou duvidoso ("Chegou") e o que falhou. O que o sistema
 marca não é copiado: some quando se resolve na origem. Pergunta cujo item já se resolveu avisa isso, em vez de sumir calada.
 
-**R-287 · O pedido chega a quem hospeda, com nome e escritório.** Com `PAUTA_MESTRE`, ele vai para um banco à parte: o texto, quem pediu, o papel, o
+**R-287 · O pedido chega a quem hospeda, com nome e escritório.** Com `TEMIS_MESTRE`, ele vai para um banco à parte: o texto, quem pediu, o papel, o
 escritório e a versão. Nunca caso, cliente ou publicação. Se esse banco parar, o escritório continua, e o pedido fica guardado para mandar depois.
 
-**R-288 · Todo pedido tem resposta.** Quem faz o Pauta diz "vou fazer", "não vou, porque…" ou "pronto na versão tal", e a resposta aparece na caixa de quem
+**R-288 · Todo pedido tem resposta.** Quem faz o Têmis diz "vou fazer", "não vou, porque…" ou "pronto na versão tal", e a resposta aparece na caixa de quem
 pediu. Pedidos iguais se juntam: contam por escritório e recebem a mesma resposta. A que não conseguiu chegar fica à vista e é tentada de novo.
-- A tela e a conexão da IA dele têm endereço secreto próprio, que vence com 90 dias parado e se corta com `pauta mestre --cortar`.
+- A tela e a conexão da IA dele têm endereço secreto próprio, que vence com 90 dias parado e se corta com `temis mestre --cortar`.
 
 ## Vários escritórios num endereço
 
@@ -1204,7 +1204,7 @@ ninguém do escritório entrou: depois, quem convida é um sócio. A primeira en
 **R-293 · Três campos, e a conta já atende.** Nome do escritório ou da equipe, nome da pessoa, e a OAB ou o e-mail. Vale pela página, pela IA dela ou no meio do login do
 aplicativo de IA. Quem cria é sócio, no plano de teste, e sai com o próprio convite.
 - Os termos, só a pessoa aceita. A IA mostra o endereço deles e pergunta.
-- Só abre com `PAUTA_CONTAS`, e se quem hospeda disser quem é e como se fala com ele.
+- Só abre com `TEMIS_CONTAS`, e se quem hospeda disser quem é e como se fala com ele.
 
 **R-294 · Uma conta por OAB e por e-mail.** Quem perdeu o link antes de entrar preenche de novo, com o mesmo nome, e recebe outro. Escritório em que alguém já entrou nunca se
 reabre assim: OAB é pública, e saber a de um colega não pode dar os casos dele. A OAB informada não é conferida; por isso, reclamação de quem é o dono vai a quem hospeda.
@@ -1218,7 +1218,7 @@ as conexões de antes ainda valem. O suspenso devolve a vaga, e a mesma OAB não
 
 ## Relatórios
 
-**R-297 · O relatório é contado pelo Pauta, e não pela IA.** Três perguntas: o que foi feito (`andamento`), como está a carteira (`carteira`) e como anda a equipe (`equipe`). Na conversa,
+**R-297 · O relatório é contado pelo Têmis, e não pela IA.** Três perguntas: o que foi feito (`andamento`), como está a carteira (`carteira`) e como anda a equipe (`equipe`). Na conversa,
 na página e na planilha, a conta é a mesma. Sem período dito, é o mês corrente; no máximo, um ano por vez.
 - Prazo cumprido vale no dia do protocolo; tarefa, no dia em que ficou pronta. O que veio já encerrado de outro sistema não conta como feito.
 - Caso “novo” é o aberto no período. O que veio de outro sistema não é novo.
@@ -1237,13 +1237,13 @@ para comparar: casos têm pesos diferentes. Trabalho de quem saiu aparece como "
 por quê.
 
 **R-301 · Limite por endereço é de quem visita.** Atrás de um túnel, o endereço de quem visita vem num cabeçalho, que só vale se quem cuida do servidor disser qual é
-(`PAUTA_IP_DO_VISITANTE`): sem isso, qualquer um escreveria nele. Quem chega pela rede interna é o proxy, com todos atrás: o ritmo permitido é dez vezes maior, e nas contas novas vale
+(`TEMIS_IP_DO_VISITANTE`): sem isso, qualquer um escreveria nele. Quem chega pela rede interna é o proxy, com todos atrás: o ritmo permitido é dez vezes maior, e nas contas novas vale
 só o limite de todos juntos.
 
 ## Fluxos
 
 **R-302 · Fluxo: quando acontecer X, abra estes passos.** Junta o que eram regras e rotinas. X é uma data, um silêncio, um caso novo, um prazo novo ou uma publicação. Quem pede fala
-em português, a IA monta e o Pauta ensaia: diz quando agiria, o que abriria, para quem e até quando. Só vale com o ok. O servidor abre sozinho, sem IA, e cada item guarda
+em português, a IA monta e o Têmis ensaia: diz quando agiria, o que abriria, para quem e até quando. Só vale com o ok. O servidor abre sozinho, sem IA, e cada item guarda
 de que fluxo veio.
 
 **R-303 · Cada passo tem dono, data e ordem.** Dono: uma pessoa, uma IA, quem controla o caso ou, sem dizer nada, o responsável por ele. Até 12 passos, e abrem todos ou nenhum.
@@ -1253,7 +1253,7 @@ de que fluxo veio.
 **R-304 · Prazo que abre sozinho espera a escolha.** Só nasce de publicação. Entra na agenda pela **data mais próxima** entre as possíveis, marcado “falta escolher a data”, com a conta de
 cada opção já feita. A pessoa escolhe uma, ou dá outra, e a publicação ganha destino junto. Outra pessoa ainda confere (R-03).
 - Sem escolha, ninguém consegue conferir. IA que só prepara não escolhe.
-- O texto não diz quantos dias são: nasce uma tarefa para hoje, “Definir o prazo”. O Pauta não inventa.
+- O texto não diz quantos dias são: nasce uma tarefa para hoje, “Definir o prazo”. O Têmis não inventa.
 - “Só ciência” ou “não é nosso”: o prazo sai da agenda, com as tarefas que contavam dele.
 - Dois fluxos pegaram a mesma publicação: um prazo só, com as datas dos dois.
 - Os dias que o escritório pôs no fluxo entram entre as opções, sem esconder os do texto.
@@ -1263,16 +1263,16 @@ antes. O escritório muda isso, ou cria um só para um tipo de recurso, que vale
 
 **R-306 · Tarefa presa ao prazo anda com ele.** Contada em dias úteis antes do fatal, muda quando a data muda, e nunca cai no passado. Quem escolhe outro dia para ela a solta do prazo.
 
-**R-307 · Janeiro na conta.** O recesso vai até 20/01 (CPC, art. 220). O Pauta já traz a suspensão nacional da Justiça do Trabalho em 21 e 22/01/2027 (Ato Conjunto TST.CSJT.GP 82/2026), com
+**R-307 · Janeiro na conta.** O recesso vai até 20/01 (CPC, art. 220). O Têmis já traz a suspensão nacional da Justiça do Trabalho em 21 e 22/01/2027 (Ato Conjunto TST.CSJT.GP 82/2026), com
 a fonte na conta. Em outro ano, ou nos tribunais superiores, conta sem a suspensão, o que dá uma data mais cedo, e avisa. A agenda mostra o dia em que os prazos voltam.
 
 **R-308 · Data fatal não muda calada.** Quem mudou não precisa de licença, mas quem controla o caso é avisado, com a data nova e o motivo. Se foi quem controla que mudou, ou se não há
 ninguém, vai para a controladoria ou os sócios. Sem motivo, a IA pergunta. O histórico guarda a data antiga.
 
-**R-309 · Comprovante com cara de problema alerta.** “Sem anexo”, “indisponível”, “agendado”, “não protocolado” no recado ou no texto: o Pauta avisa na hora e diz como reabrir. Não trava,
+**R-309 · Comprovante com cara de problema alerta.** “Sem anexo”, “indisponível”, “agendado”, “não protocolado” no recado ou no texto: o Têmis avisa na hora e diz como reabrir. Não trava,
 porque quem tem o arquivo na mão é a pessoa.
 
-**R-310 · Feriados em lista.** A planilha do tribunal entra por “Trazer dados”, com prévia e volta atrás. Fora ficam os que já passaram, fim de semana, feriado nacional e tribunal que o Pauta
+**R-310 · Feriados em lista.** A planilha do tribunal entra por “Trazer dados”, com prévia e volta atrás. Fora ficam os que já passaram, fim de semana, feriado nacional e tribunal que o Têmis
 não reconhece. Feriado novo refaz a conta dos prazos ainda sem escolha e **diz** quais dos outros podem mudar, sem mexer neles.
 
 ## O caso, o cliente e quem sai
@@ -1288,7 +1288,7 @@ não reconhece. Feriado novo refaz a conta dos prazos ainda sem escolha e **diz*
 
 **R-314 · Cada cobrança fica registrada.** Gerar o link anota quem pediu e quando, no documento e no histórico do caso. Por onde foi, quem mandou conta depois, e isso completa a mesma cobrança. Ninguém escreve
 nem apaga cobrança à mão: a lista serve de prova.
-- O Pauta sabe que o link foi gerado, e não se a mensagem saiu. Por isso pergunta o canal.
+- O Têmis sabe que o link foi gerado, e não se a mensagem saiu. Por isso pergunta o canal.
 
 **R-315 · Cobrança que esfriou lembra quem cuida.** Passados 5 dias sem resposta, ou 1 dia se um prazo que depende do documento vence em até 7. Tarefa e chegada do mesmo caso também dizem o que ainda falta.
 
@@ -1310,7 +1310,7 @@ já estava no nome continua podendo mudar. Se voltar, é o mesmo cadastro. Ningu
 
 ## Os dois polos
 
-**R-320 · Até quando propor a ação é uma data do caso, com a conta escrita.** Quem diz é o advogado; o Pauta guarda, com o porquê, e não calcula. Sem a conta, recusa. Mudou o dia, pede a conta nova. Fica na agenda e no
+**R-320 · Até quando propor a ação é uma data do caso, com a conta escrita.** Quem diz é o advogado; o Têmis guarda, com o porquê, e não calcula. Sem a conta, recusa. Mudou o dia, pede a conta nova. Fica na agenda e no
 calendário do celular, e lembra quem responde e quem controla o caso: todo dia a partir de 60 dias, às segundas a partir de 180. Com 30, os sócios também veem. Depois que passa, continua lembrando.
 
 **R-321 · Registrar o processo tira a data limite da agenda, dizendo que tirou.** Na dúvida, ela fica: número que não é do Judiciário, desdobramento ou registro feito por uma IA que trabalha sozinha. Ajuizamento depois da data
@@ -1323,7 +1323,7 @@ limite é avisado na hora. Comprovante num caso ainda sem processo pede o númer
 - Do lado de quem paga, lembra 3 dias antes.
 - Parcela paga não se apaga ao dividir de novo.
 
-**R-324 · Dinheiro do cliente que entrou no escritório é cobrado até sair.** Quem registra diz quanto de cada recebimento é do cliente; sem isso, o Pauta pergunta. O repasse não passa do que entrou. Encerrar o caso ou o processo com
+**R-324 · Dinheiro do cliente que entrou no escritório é cobrado até sair.** Quem registra diz quanto de cada recebimento é do cliente; sem isso, o Têmis pergunta. O repasse não passa do que entrou. Encerrar o caso ou o processo com
 dinheiro em aberto não trava, mas avisa, e os lembretes continuam.
 
 **R-325 · O risco de perda é visto por poucos.** O advogado responsável pelo caso, os sócios e a controladoria (que não vê caso sigiloso alheio). Quem só participa do caso não vê, nem na busca, no histórico ou nas novidades. Quem sugeriu continua
@@ -1342,14 +1342,14 @@ a temida, `evitado` diz a diferença. A IA sugere e o advogado confirma, como no
 
 ## Radar: processo novo contra o cliente
 
-**R-330 · O Pauta procura no diário os nomes que o cliente autorizar.** Até 10 por cliente, como estão no processo. Nome curto demais é recusado; nome comum demais não é lido pela metade: vira alerta com a quantidade, até alguém completar o nome.
+**R-330 · O Têmis procura no diário os nomes que o cliente autorizar.** Até 10 por cliente, como estão no processo. Nome curto demais é recusado; nome comum demais não é lido pela metade: vira alerta com a quantidade, até alguém completar o nome.
 
 **R-331 · Uma pergunta por processo, uma vez.** Só o que cita o cliente como réu, ou sem dizer o lado, e que ninguém do escritório já acompanha. Vai para quem cuida do cliente. Processos antigos, e o que passar de 20 de uma vez, vêm numa lista só.
 Quem cuida é o responsável no cadastro ou, sem ele, quem responde por mais casos ativos do cliente. De segredo de justiça, ou de cliente que só tem caso sigiloso, só essa pessoa vê.
 
 **R-332 · É nosso: abre tudo de uma vez.** Caso (cliente como réu), processo e a tarefa de conferir a citação até o próximo dia útil. Não é nosso: descarta com o motivo, e não volta a perguntar. IA que trabalha sozinha só sugere.
 
-**R-333 · Achar no diário não é citação.** O Pauta diz isso na pergunta, na tarefa e na tela, e não propõe prazo de defesa a partir dali. Também não promete ter achado tudo: o que não saiu no diário não aparece.
+**R-333 · Achar no diário não é citação.** O Têmis diz isso na pergunta, na tarefa e na tela, e não propõe prazo de defesa a partir dali. Também não promete ter achado tudo: o que não saiu no diário não aparece.
 
 ## Entrada aberta
 
@@ -1365,11 +1365,11 @@ Publicação com mais de 45 dias não entra na fila. Formato: [entrada-aberta.md
 ## O que os testes de fora mostraram
 
 **R-338 · Na tarefa, no pedido e no compromisso, campo com outro nome é recusado com o nome certo.** “Responsável”, “prazo”, “ate”: antes iam para `outros`, e a tarefa ficava sem dono ou sem data, só com um alerta. Se o campo certo já veio, o outro é
-anotação da casa e fica. Data em DD/MM/AAAA é entendida fora do prazo processual, e o Pauta diz como leu quando o dia também poderia ser o mês. **Data fatal continua só em AAAA-MM-DD.**
+anotação da casa e fica. Data em DD/MM/AAAA é entendida fora do prazo processual, e o Têmis diz como leu quando o dia também poderia ser o mês. **Data fatal continua só em AAAA-MM-DD.**
 
 **R-339 · Documento que chegou e não serve continua no mesmo pedido.** Também quando veio por fora da página, no balcão ou pelo WhatsApp. Fica o motivo, à vista de quem for cobrar. O cliente vê só que precisa mandar de novo.
 
-**R-340 · O relatório de risco mostra a mudança dentro do mês.** A comparação continua sendo com o mês anterior. Se o processo foi avaliado mais de uma vez no mês, aparece também o que valia antes. Confirmado o desfecho, o Pauta lembra de perguntar se o
+**R-340 · O relatório de risco mostra a mudança dentro do mês.** A comparação continua sendo com o mês anterior. Se o processo foi avaliado mais de uma vez no mês, aparece também o que valia antes. Confirmado o desfecho, o Têmis lembra de perguntar se o
 processo se encerra, e não encerra sozinho.
 
 **R-341 · O sócio troca a própria chave.** Param todas as IAs e links dele, e as IAs por quem responde, e o convite novo sai na mesma gravação: quem é sócio único não fica do lado de fora. Fica no histórico.
@@ -1377,3 +1377,8 @@ processo se encerra, e não encerra sozinho.
 **R-342 · Quem hospeda vê quem aceitou os termos, quando e qual versão.** Escritório criado por ele aparece sem aceite. Mudou o texto, muda a data da versão: um teste confere.
 
 **R-343 · Apagar um escritório pede suspensão e o nome por extenso.** Vão o banco, as cópias daquele servidor e o cadastro. O pedido de melhoria que ele fez fica, sem nome. A cópia de fora, quem hospeda apaga. Só pelo terminal.
+
+**R-344 · O que é de IA tem cor própria, até alguém confirmar.** Verde-azulado, com um traço à esquerda, na caixa de entrada e na sugestão. Azul-marinho é do que as pessoas decidem. O texto sempre diz também: a cor
+sozinha não informa quem não a distingue.
+
+**R-345 · A demonstração não procura publicação de ninguém.** A OAB de quem tem e-mail `@demo.adv.br` nunca vai ao diário: o número pode ser de um advogado de verdade, e os processos dele apareceriam ali.

@@ -1,12 +1,12 @@
-# Pauta — instruções para agentes que trabalham neste repositório
+# Têmis — instruções para agentes que trabalham neste repositório
 
 - Português em código de domínio, mensagens, docs e commits (como no Alfred e no Datalake).
-- Toda regra de negócio mora em `src/pauta/caderno.py` (ou em módulos de serviço). MCP
+- Toda regra de negócio mora em `src/temis/caderno.py` (ou em módulos de serviço). MCP
   (`servidor_mcp.py`) e API (`api.py`) só chamam o serviço; não têm regra própria.
 - Regra nova recebe número R-xx em `docs/regras.md`; decisão técnica, D-xx em `docs/decisoes.md`.
 - Toda leitura de notas passa por `acesso.clausula_visivel` (R-40, R-41). Não escreva SQL de
   leitura de `nota` sem ela.
-- Tipos ficam em `src/pauta/tipos/*.json`. Campo de estado que exige regra vai em `x-protegidos`.
+- Tipos ficam em `src/temis/tipos/*.json`. Campo de estado que exige regra vai em `x-protegidos`.
 - `docs/roadmap.md` diz onde estamos e o que falta. Atualize em todo PR: o que ficou pronto, a ordem do que
   falta, o que nunca foi verificado e o que foi descartado ou adiado, com o motivo e quando rever.
 - Antes de commitar: `uv run ruff format src tests`, `uv run ruff check src tests`, `uv run pytest -q`.

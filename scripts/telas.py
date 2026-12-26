@@ -3,7 +3,7 @@
     uv run --group telas python scripts/telas.py              # PNGs em docs/telas
     uv run --group telas python scripts/telas.py --site site  # e o site estático em ./site
 
-Sobe um escritório fictício num banco temporário, com o dia fixo (PAUTA_HOJE), gera os links
+Sobe um escritório fictício num banco temporário, com o dia fixo (TEMIS_HOJE), gera os links
 como a IA faria e fotografa as telas num celular emulado (iPhone 13). O site leva as fotos e as
 telas em modo demonstração (arrastar funciona, nada é gravado).
 """
@@ -25,13 +25,13 @@ from datetime import date, timedelta
 from pathlib import Path
 
 DIA_FIXO = "2026-03-10"  # uma terça: as fotos só mudam quando a tela muda
-os.environ.setdefault("PAUTA_HOJE", DIA_FIXO)
+os.environ.setdefault("TEMIS_HOJE", DIA_FIXO)
 
 import uvicorn  # noqa: E402
 from playwright.sync_api import Error, sync_playwright  # noqa: E402
 from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
 
-from pauta import (  # noqa: E402
+from temis import (  # noqa: E402
     agentes,
     caderno,
     chaves,
@@ -54,10 +54,10 @@ from pauta import (  # noqa: E402
     vitrine,
     web,
 )
-from pauta.acesso import Ator  # noqa: E402
-from pauta.config import Config  # noqa: E402
-from pauta.main import criar_app  # noqa: E402
-from pauta.porta_agente import renderizar_agentes  # noqa: E402
+from temis.acesso import Ator  # noqa: E402
+from temis.config import Config  # noqa: E402
+from temis.main import criar_app  # noqa: E402
+from temis.porta_agente import renderizar_agentes  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -105,12 +105,12 @@ def servidor(cfg: Config, app=None):
 
 PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="{estatico}/pauta.css"><title>{titulo}</title>
+<link rel="stylesheet" href="{estatico}/temis.css"><title>{titulo}</title>
 <style>
 .balao {{ background:#fff; border:1px solid var(--linha); border-radius:16px; padding:12px 14px;
   margin:10px 0; font-size:14px; }}
 .balao.eu {{ background:var(--marca); color:#fff; margin-left:48px; border:0; }}
-.balao.ferramenta {{ background:#eef3f1; font-family:ui-monospace,monospace; font-size:12px;
+.balao.ferramenta {{ background:#eef1f6; font-family:ui-monospace,monospace; font-size:12px;
   white-space:pre-wrap; max-height:none; }}
 .rotulo {{ font-size:11px; color:var(--suave); text-transform:uppercase; letter-spacing:.05em; }}
 </style></head><body>
@@ -121,7 +121,7 @@ PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 IA_DEMO = {
     "nome": "Analista de recursos",
     "papel": "ia",
-    "responsavel": "Bruno Costa",
+    "responsavel": "Nailton Gomes",
     "faz": "Analisa sentenças e prepara a mensagem para o cliente",
 }
 FLUXO_DEMO = {
@@ -146,9 +146,9 @@ ANALISE = "# Análise do recurso\n\nCabe apelação.\n\n# Mensagem ao cliente\n\
 def pagina_conversa(estatico: str, pedido: str, ferramenta: str, saida: str, sub: str) -> str:
     corpo = (
         f'<div class="balao eu">{html.escape(pedido)}</div>'
-        f'<div class="rotulo">a IA chama o Pauta: {html.escape(ferramenta)}</div>'
+        f'<div class="rotulo">a IA chama o Têmis: {html.escape(ferramenta)}</div>'
         f'<div class="balao ferramenta">{html.escape(saida)}</div>'
-        '<p class="pe">Isto é o que o Pauta devolve à IA. A IA escreve a resposta final '
+        '<p class="pe">Isto é o que o Têmis devolve à IA. A IA escreve a resposta final '
         "em linguagem simples a partir daqui.</p>"
     )
     return PAGINA_TEXTO.format(estatico=estatico, titulo="Agente de IA", sub=sub, corpo=corpo)
@@ -162,31 +162,31 @@ def main() -> int:
     destino = Path(args.telas)
     destino.mkdir(parents=True, exist_ok=True)
 
-    tmp = Path(tempfile.mkdtemp(prefix="pauta-telas-"))
+    tmp = Path(tempfile.mkdtemp(prefix="temis-telas-"))
     cfg = Config(
-        banco=tmp / "pauta.db",
+        banco=tmp / "temis.db",
         email_servidor="smtp.exemplo.com",
-        escritorio="Lima & Costa Advogados",
-        url_publica="https://pauta.escritorio.example",
+        escritorio="N3W Advocacia",
+        url_publica="https://temis.escritorio.example",
         mestre=tmp / "mestre.db",
     )
-    from pauta import db
+    from temis import db
 
     db.migrar(cfg.banco)
     gente, _ = demonstracao.criar_equipe(cfg.banco)
     dados = demonstracao.popular(cfg.banco, gente)
-    ana, bruno, eva = gente["ana"], gente["bruno"], gente["eva"]
+    ana, nailton, eva = gente["ana"], gente["nailton"], gente["eva"]
     fies = dados["casos"]["fies"]["id"]
 
     link_escritorio = views.gerar(cfg.banco, ana, "agenda", {"pessoa": "escritorio"})["caminho"]
-    link_bruno = views.gerar(cfg.banco, bruno, "agenda", {"pessoa": "eu"})["caminho"]
-    link_caixa = views.gerar(cfg.banco, bruno, "caixa")["caminho"]
+    link_nailton = views.gerar(cfg.banco, nailton, "agenda", {"pessoa": "eu"})["caminho"]
+    link_caixa = views.gerar(cfg.banco, nailton, "caixa")["caminho"]
     link_caixa_carla = views.gerar(cfg.banco, gente["carla"], "caixa")["caminho"]
     link_chegou = views.gerar(cfg.banco, gente["dora"], "chegou")["caminho"]
     link_envio = documentos.link_de_envio(
         cfg.banco, eva, fies, "contrato do FIES; boletos de 2025; RG", canal="WhatsApp"
     )["caminho"]
-    ctx_cliente = markdown.contexto(contexto.contexto(cfg.banco, bruno, fies, para="cliente"))
+    ctx_cliente = markdown.contexto(contexto.contexto(cfg.banco, nailton, fies, para="cliente"))
 
     fotos: list[tuple[str, str]] = []
 
@@ -199,7 +199,7 @@ def main() -> int:
         def nova_pagina(modo: str | None = None):
             ctx = navegador.new_context(**celular, locale="pt-BR")
             if modo:
-                ctx.add_init_script(f"localStorage.setItem('pauta-modo', '{modo}')")
+                ctx.add_init_script(f"localStorage.setItem('temis-modo', '{modo}')")
             return ctx, ctx.new_page()
 
         def foto(pagina, nome: str, legenda: str, inteira: bool = False) -> None:
@@ -230,7 +230,7 @@ def main() -> int:
         ctx.close()
 
         ctx, p = nova_pagina("dia")
-        p.goto(base + link_bruno)
+        p.goto(base + link_nailton)
         foto(p, "02-agenda-advogado-dia", "Advogado: o dia, com o que deixar pronto no topo")
         p.locator(".dia.sel .cartao").first.click()
         p.wait_for_selector("#folha.aberta")
@@ -248,7 +248,7 @@ def main() -> int:
 
         # arrastar com o dedo de verdade (eventos de toque), e conferir no banco
         ctx, p = nova_pagina("dia")
-        p.goto(base + link_bruno)
+        p.goto(base + link_nailton)
         cartao, alvo = p.locator(".dia.sel .cartao").last, p.locator(".chip-dia").nth(3)
         cid = cartao.get_attribute("data-id")
         toque = ctx.new_cdp_session(p)
@@ -274,14 +274,14 @@ def main() -> int:
         foto(p, "10-agenda-arrastando", "Segurar e arrastar para o dia de cima")
         tocar("touchEnd")
         p.wait_for_selector("#desfazer")
-        quando = caderno.ler(cfg.banco, bruno, cid)["campos"]["quando"][:10]
+        quando = caderno.ler(cfg.banco, nailton, cid)["campos"]["quando"][:10]
         esperado = alvo.get_attribute("data-data")
         if quando != esperado:
             raise SystemExit(f"arrastar falhou: ficou em {quando}, esperado {esperado}")
         foto(p, "11-agenda-desfazer", "Mudou sem querer? Um toque em Desfazer")
         p.locator("#desfazer").click()
         p.wait_for_function("document.querySelector('#aviso').textContent.includes('voltou')")
-        if caderno.ler(cfg.banco, bruno, cid)["campos"]["quando"][:10] != DIA_FIXO:
+        if caderno.ler(cfg.banco, nailton, cid)["campos"]["quando"][:10] != DIA_FIXO:
             raise SystemExit("desfazer falhou")
         ctx.close()
 
@@ -298,7 +298,7 @@ def main() -> int:
         conferido = data_do_prazo.get_attribute("data-id")
         with p.expect_navigation():
             data_do_prazo.locator("[data-acao=certo]").click()
-        if caderno.ler(cfg.banco, bruno, conferido)["campos"]["situacao"] != "conferido":
+        if caderno.ler(cfg.banco, nailton, conferido)["campos"]["situacao"] != "conferido":
             raise SystemExit("conferir a data falhou")
         p.locator("[data-acao=abrir][data-situacao=errado]").first.click()
         p.locator("form:visible textarea").fill("No terceiro, peça também o cálculo mês a mês.")
@@ -332,7 +332,7 @@ def main() -> int:
         with p.expect_navigation():
             p.get_by_role("button", name="Encerrar com este comprovante").click()
         p.get_by_text("Cumprido.").wait_for()
-        if caderno.ler(cfg.banco, bruno, prazo)["campos"]["situacao"] != "cumprido":
+        if caderno.ler(cfg.banco, nailton, prazo)["campos"]["situacao"] != "cumprido":
             raise SystemExit("o comprovante não encerrou o prazo")
         foto(p, "19-prazo-cumprido", "Cumprido, com a prova guardada no caso", True)
         ctx.close()
@@ -398,14 +398,14 @@ def main() -> int:
         foto(p, "24-conferir-importacao", "O que entra, o que fica de fora e por quê", True)
         if caderno.buscar(cfg.banco, gente["ana"], texto="Helena Prado")["itens"]:
             raise SystemExit("a planilha entrou antes do ok")
-        p.locator("form[data-ajuste=pessoas] select").select_option(label="Bruno Costa")
+        p.locator("form[data-ajuste=pessoas] select").select_option(label="Nailton Gomes")
         with p.expect_navigation():
             p.locator("form[data-ajuste=pessoas] [type=submit]").click()
         p.get_by_text("6 de 6 linhas entram").wait_for()
         with p.expect_navigation():
-            p.get_by_role("button", name="Gravar no Pauta").click()
+            p.get_by_role("button", name="Gravar no Têmis").click()
         p.get_by_text("6 de 6 linhas entraram").wait_for()
-        foto(p, "25-importado", "Já está no Pauta, com os totais, e dá para desfazer", True)
+        foto(p, "25-importado", "Já está no Têmis, com os totais, e dá para desfazer", True)
         casos = caderno.buscar(cfg.banco, gente["ana"], tipo="caso", texto="Helena")["itens"]
         if len(casos) != 1:  # dois processos da mesma pasta, um caso só
             raise SystemExit("a importação não juntou a pasta em um caso")
@@ -493,7 +493,7 @@ def main() -> int:
         ensaio = markdown.ensaio_do_fluxo(fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO))
         fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO, confirmar=True)
         processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
-        sentenca = {"processo": processo, "data": os.environ["PAUTA_HOJE"], "teor": SENTENCA}
+        sentenca = {"processo": processo, "data": os.environ["TEMIS_HOJE"], "teor": SENTENCA}
         chegou.registrar_publicacao(cfg.banco, dora, sentenca)
         tarefa = caderno.buscar(
             cfg.banco, analista, tipo="tarefa", filtros={"quem": analista.pessoa_id}
@@ -582,7 +582,7 @@ def main() -> int:
         foto(p, "33-painel", "Painel do sócio: os números, o que parou, quem está cheio", True)
         # o advogado pede à IA: põe os prazos primeiro e deixa uma consulta fixa
         parada = {"nome": "Padaria do Zé", "etapa": "proposta_enviada", "contato": "84 90000-0000"}
-        parada = caderno.registrar(cfg.banco, bruno, "lead", parada)["id"]
+        parada = caderno.registrar(cfg.banco, nailton, "lead", parada)["id"]
         with db.transacao(cfg.banco) as con:
             con.execute(
                 "UPDATE nota SET atualizada_em = datetime(atualizada_em, '-9 days') || '+00:00' "
@@ -592,8 +592,8 @@ def main() -> int:
         fixar = {"titulo": "Propostas sem retorno", "tipo": "lead", "parado_ha": 7}
         fixar["situacao"] = "proposta_enviada"
         pedido = {"fixar": fixar, "primeiro": ["prazos", "Propostas sem retorno"]}
-        meu_painel.mudar(cfg.banco, bruno, pedido)
-        dele = base + views.gerar(cfg.banco, bruno, "caixa")["caminho"]
+        meu_painel.mudar(cfg.banco, nailton, pedido)
+        dele = base + views.gerar(cfg.banco, nailton, "caixa")["caminho"]
         p.goto(dele)
         foto(p, "51-painel-do-jeito-da-pessoa", "Prazos primeiro e uma consulta fixada", True)
         p.locator("#meu-painel summary").click()
@@ -617,7 +617,7 @@ def main() -> int:
         p.get_by_text("Levar os dados embora").click()
         p.locator("#levar").evaluate("f => scrollTo(0, f.closest('.item').offsetTop - 150)")
         foto(p, "56-levar-os-dados", "O escritório baixa tudo quando quiser")
-        meu_painel.mudar(cfg.banco, bruno, {"padrao": True})
+        meu_painel.mudar(cfg.banco, nailton, {"padrao": True})
         repetido, tel = {"nome": "Construtora Sol Ltda."}, "84 99999-0000"
         fica = caderno.registrar(cfg.banco, ana, "cliente", repetido)["id"]
         sai = caderno.registrar(cfg.banco, ana, "cliente", {**repetido, "telefone": tel})["id"]
@@ -648,7 +648,7 @@ def main() -> int:
         with p.expect_navigation():
             p.get_by_role("button", name="Ver a agenda no calendário do celular").click()
         p.get_by_role("link", name="iPhone ou Mac").wait_for()
-        foto(p, "36-calendario", "A agenda do Pauta dentro do calendário do celular", True)
+        foto(p, "36-calendario", "A agenda do Têmis dentro do calendário do celular", True)
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"])
         p.locator("#entrar-direto summary").click()
         p.locator("#entrar-direto").scroll_into_view_if_needed()
@@ -658,7 +658,10 @@ def main() -> int:
         # plano B do diário: o CNJ é simulado; a página é a de verdade
         with db.transacao(cfg.banco) as con:
             con.execute("UPDATE pessoa SET oab = NULL WHERE id != ?", (gente["ana"].pessoa_id,))
-            con.execute("UPDATE pessoa SET oab = 'RN 1' WHERE id = ?", (gente["ana"].pessoa_id,))
+            con.execute(
+                "UPDATE pessoa SET oab = 'RN 1', email = 'ana@n3w.exemplo' WHERE id = ?",
+                (gente["ana"].pessoa_id,),
+            )
         ctx, p = nova_pagina()
         ctx.route("https://comunicaapi.pje.jus.br/**", lambda r: r.abort())
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "diario")["caminho"])
@@ -669,7 +672,7 @@ def main() -> int:
         )
         achada = {
             "id": 1,
-            "data_disponibilizacao": os.environ["PAUTA_HOJE"],
+            "data_disponibilizacao": os.environ["TEMIS_HOJE"],
             "siglaTribunal": "TJRN",
             "texto": "Intimação de teste do plano B.",
         }
@@ -726,7 +729,7 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
         p.locator("#avisos-email summary").click()
-        p.fill("#avisos-email [name=email]", "bruno@limacosta.example")
+        p.fill("#avisos-email [name=email]", "nailton@limacosta.example")
         p.select_option("#avisos-email [name=resumo]", "08:30")
         p.locator("#avisos-email [type=submit]").scroll_into_view_if_needed()
         foto(p, "47-avisos-por-email", "Cada um liga os próprios avisos e o resumo da manhã")
@@ -760,7 +763,7 @@ def main() -> int:
             p.get_by_role("button", name="Guardar o link").first.click()
         ctx.close()
 
-        # para decidir: a pergunta que a IA não resolveu, e o que falta no Pauta
+        # para decidir: a pergunta que a IA não resolveu, e o que falta no Têmis
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
         p.get_by_role("link", name="a sua decisão").click()
@@ -774,7 +777,7 @@ def main() -> int:
         mandar = p.get_by_role("button", name="Enviar", exact=True)
         mandar.scroll_into_view_if_needed()
         p.wait_for_timeout(4200)  # o aviso some
-        foto(p, "62-pedir-ao-pauta", "Faltou algo? A pessoa lê o texto exato antes de enviar")
+        foto(p, "62-pedir-ao-temis", "Faltou algo? A pessoa lê o texto exato antes de enviar")
         with p.expect_navigation():
             mandar.click()
         ctx.close()
@@ -790,11 +793,11 @@ def main() -> int:
             url_publica=cfg.url_publica,
             contas=100,
             responsavel="Exemplo Tecnologia Ltda.",
-            contato="fale@pauta.example",
+            contato="fale@temis.example",
         )
         sorteio = iter(("k7pm", "m3xq", "t9wd", "h4rc"))  # sempre os mesmos, para a foto não mudar
         chaves.novo_escritorio = lambda: next(sorteio)
-        for nome, socio in (("Silva Advogados", "Rita Silva"), ("Souza e Souza", "Hugo Souza")):
+        for nome, socio in (("N3W Advocacia", "Nailton Gomes"), ("Souza e Souza", "Hugo Souza")):
             escritorios.criar(varios, nome, socio)
         with servidor(varios, predio.criar(varios)) as endereco:
             ctx, p = nova_pagina()
@@ -835,7 +838,7 @@ def main() -> int:
         p.get_by_text("Por responsável").wait_for()
         foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)
 
-        # o risco dos processos: a IA do Bruno sugere, a Ana confirma, e entra no relatório do mês
+        # o risco dos processos: a IA do Nailton sugere, a Ana confirma, e entra no relatório do mês
         obra = dados["casos"]["obra"]["id"]
         achados = caderno.buscar(cfg.banco, ana, tipo="processo", limite=50)["itens"]
         campos = {
@@ -847,7 +850,7 @@ def main() -> int:
             **{"chance": "provavel", "valor": 180000.0},
             "por_que": "O laudo atribui o atraso à construtora e afasta a chuva como motivo.",
         }
-        caderno.registrar(cfg.banco, bruno, "risco", campos)
+        caderno.registrar(cfg.banco, nailton, "risco", campos)
         p.goto(f"{base}{caixa_ana}")
         cartao = p.locator("article", has_text="Perda provável")
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 150)")
@@ -879,7 +882,7 @@ def main() -> int:
 
         # fechar o dia: uma resposta por item, e o que travou pede ajuda
         for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):
-            campos = {"o_que": o_que, "quem": bruno.pessoa_id, "caso": fies}
+            campos = {"o_que": o_que, "quem": nailton.pessoa_id, "caso": fies}
             campos["ate_quando"] = (date.fromisoformat(DIA_FIXO) - timedelta(days=dias)).isoformat()
             caderno.registrar(cfg.banco, ana, "tarefa", campos)
         ctx, p = nova_pagina()
@@ -904,7 +907,7 @@ def main() -> int:
         # quem vê o quê: o sócio abre ou limita por pessoa
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
-        cartao = p.locator(f'.pessoa[data-id="{bruno.pessoa_id}"]')
+        cartao = p.locator(f'.pessoa[data-id="{nailton.pessoa_id}"]')
         cartao.locator("summary").click()
         cartao.get_by_role("button", name="Deixar ver todos os casos").wait_for()
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 90)")
@@ -1019,7 +1022,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
 
     # telas vivas em modo demonstração (sem servidor)
     demo_db = Path(tempfile.mkdtemp()) / "demo.db"
-    from pauta import db
+    from temis import db
 
     db.migrar(demo_db)
     g, _ = demonstracao.criar_equipe(demo_db)
@@ -1049,11 +1052,11 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     }
     (site / "demo" / "chegou.html").write_text(
         web.renderizar_chegou(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
-    from pauta import importacao, planilha
+    from temis import importacao, planilha
 
     exportada = planilha.Planilha("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
     trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", exportada)
@@ -1111,7 +1114,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "calendario.html").write_text(
         web.renderizar_calendario(
-            g["bruno"], cfg.escritorio, "#", "https://exemplo", estatico="../estatico", demo=True
+            g["nailton"], cfg.escritorio, "#", "https://exemplo", estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
@@ -1128,7 +1131,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             g["ana"],
             cfg.escritorio,
             "#",
-            g["bruno"].pessoa_id,
+            g["nailton"].pessoa_id,
             estatico="../estatico",
             demo=True,
         ),
@@ -1153,7 +1156,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "convite.html").write_text(
         web.renderizar_convite(
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             "#",
             f"{cfg.url_publica}/mcp",
@@ -1166,7 +1169,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     (site / "demo" / "para-voce.html").write_text(
         web.renderizar_caixa(
             demo_db,
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             "#",
             abas,
@@ -1176,16 +1179,16 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    from pauta import conexao
+    from temis import conexao
 
-    d_bruno = conexao.onde_estamos(demo_db, g["bruno"])
-    for x in [*d_bruno["meus_prazos"], *d_bruno["minhas_tarefas"]]:
+    d_nailton = conexao.onde_estamos(demo_db, g["nailton"])
+    for x in [*d_nailton["meus_prazos"], *d_nailton["minhas_tarefas"]]:
         pasta = site / "demo" / "trabalho" / x["id"]
         pasta.mkdir(parents=True)
         (pasta / "index.html").write_text(
             web.renderizar_trabalho(
-                trabalho.ficha(demo_db, g["bruno"], x["id"]),
-                g["bruno"],
+                trabalho.ficha(demo_db, g["nailton"], x["id"]),
+                g["nailton"],
                 cfg.escritorio,
                 "#",
                 "#",
@@ -1198,7 +1201,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     (site / "demo" / "minha-agenda.html").write_text(
         web.renderizar_agenda(
             demo_db,
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             base="#",
             estatico="../estatico",
@@ -1210,20 +1213,20 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "noticias.html").write_text(
         web.renderizar_noticias(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
     (site / "demo" / "fechar.html").write_text(
         web.renderizar_fechar(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
     (site / "demo" / "pendencias.html").write_text(
         web.renderizar_pendencias(
             demo_db,
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             "#",
             abas,
@@ -1235,15 +1238,15 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "contratos.html").write_text(
         web.renderizar_contratos(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
-    from pauta import noticias
+    from temis import noticias
 
     (site / "demo" / "cliente.html").write_text(
         web.renderizar_cliente(
-            noticias.pagina(demo_db, g["bruno"], d["clientes"]["joao"]["id"]),
+            noticias.pagina(demo_db, g["nailton"], d["clientes"]["joao"]["id"]),
             cfg.escritorio,
             "#",
             f"{DIA_FIXO}T23:59:00+00:00",
@@ -1295,8 +1298,8 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
 
 INDEX = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Pauta — acompanhamento</title>
-<link rel="stylesheet" href="estatico/pauta.css">
+<meta name="robots" content="noindex"><title>Têmis — acompanhamento</title>
+<link rel="stylesheet" href="estatico/temis.css">
 <style>
 .pagina {{ max-width: 1100px; }}
 .grade {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; }}
@@ -1306,11 +1309,11 @@ figure img {{ width:100%; border-radius:10px; display:block; border:1px solid va
 figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 .vivas a {{ display:inline-block; margin:4px 8px 4px 0; }}
 </style></head><body>
-<header class="topo"><h1>Pauta — o que já dá para ver</h1>
+<header class="topo"><h1>Têmis — o que já dá para ver</h1>
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
-<a href="demo/para-voce.html">Meu painel (Bruno, advogado)</a>
+<a href="demo/para-voce.html">Meu painel (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>

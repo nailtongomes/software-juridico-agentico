@@ -1,6 +1,6 @@
 # Porta `executor_tribunal/v1`
 
-Para o sistema que protocola no tribunal (o Alfred ou outro). O Pauta não sabe quem está do outro lado
+Para o sistema que protocola no tribunal (o Alfred ou outro). O Têmis não sabe quem está do outro lado
 e não guarda senha nem certificado: isso fica no executor.
 
 ## Como liga
@@ -8,11 +8,11 @@ e não guarda senha nem certificado: isso fica no executor.
 Na tela **Equipe**, o sócio dá um nome ao sistema e copia a chave, que aparece uma vez. A chave abre só
 esta porta. Um executor por vez. Desligar é na mesma tela, e nada do que ele já fez se perde.
 
-O executor **vem buscar**: não precisa de endereço público, e o Pauta não chama ninguém.
+O executor **vem buscar**: não precisa de endereço público, e o Têmis não chama ninguém.
 
 ## Os pedidos
 
-Base: `https://<seu Pauta>/v1/portas/executor_tribunal` · `Authorization: Bearer porta_…`
+Base: `https://<seu Têmis>/v1/portas/executor_tribunal` · `Authorization: Bearer porta_…`
 
 | Chamada | O que faz |
 |---|---|
@@ -30,7 +30,7 @@ O que vem em `/reservar` (dados fictícios):
   "processo": {"numero": "0801234-75.2025.8.20.0001", "orgao": "3ª Vara Cível", "sistema": "PJe"},
   "descricao": "Contestação",
   "data_fatal": "2026-03-20",
-  "assina": {"nome": "Bruno Costa", "oab": "RN 1234"},
+  "assina": {"nome": "Nailton Gomes", "oab": "RN 1234"},
   "arquivos": [{"id": "doc_9z8y7x6w", "nome": "contestacao.pdf", "link": "https://drive.google.com/file/d/…", "papel": "peca"}],
   "pedido_em": "2026-03-18T14:02:11+00:00"
 }
@@ -38,7 +38,7 @@ O que vem em `/reservar` (dados fictícios):
 
 ## Os arquivos ficam no Drive
 
-O Pauta não guarda arquivos (R-198). O executor baixa cada PDF pelo `link`, com um acesso próprio que o escritório
+O Têmis não guarda arquivos (R-198). O executor baixa cada PDF pelo `link`, com um acesso próprio que o escritório
 dá a ele no Drive, de preferência só às pastas dos casos. Nunca com "qualquer pessoa com o link". Sem acesso, o Drive
 costuma devolver a página de entrada em vez do arquivo: confira que o conteúdo começa com `%PDF-` antes de enviar.
 

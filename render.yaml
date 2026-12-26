@@ -2,11 +2,11 @@
 # Não use para o escritório de verdade: no plano grátis não há disco.
 services:
   - type: web
-    name: pauta-demo
+    name: temis-demo
     runtime: docker
     plan: free
     region: virginia
     healthCheckPath: /saude
     envVars:
-      - key: PAUTA_DEMO
+      - key: TEMIS_DEMO
         value: "1"

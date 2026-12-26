@@ -4,7 +4,7 @@ import io
 
 import pytest
 
-from pauta import caderno, importacao, planilha
+from temis import caderno, importacao, planilha
 
 N = "0801234-56.2025.8.20.0001"
 PJE_CONSULTA = f"""<html><head><title>Consulta</title><script>var Classe="x";</script></head><body>
@@ -139,7 +139,7 @@ def test_a_lista_em_tabela_continua_sendo_lida_como_tabela(tmp_path):
 
 
 def test_pagina_sem_nada_diz_o_que_fazer(tmp_path):
-    from pauta.erros import Invalido
+    from temis.erros import Invalido
 
     with pytest.raises(Invalido, match="nem a capa"):
         ler(tmp_path, "<html><body><p>Entrar no sistema</p></body></html>")
