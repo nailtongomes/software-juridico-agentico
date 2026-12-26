@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from pauta import caderno, consultas, db, meu_painel, painel, pessoas
+from pauta import caderno, consultas, db, meu_painel, painel, pessoas, provisao
 from pauta.acesso import Ator, clausula_visivel
 from pauta.erros import Invalido, SemPermissao
 from pauta.levar import celula
@@ -27,6 +27,7 @@ TIPOS = {
     "andamento": "O que foi feito",
     "carteira": "Casos por área, pessoa e cliente",
     "equipe": "Como vai a equipe",
+    "risco": "Risco dos processos",
 }
 CAMPOS = ("tipo", "cliente", "caso", "quem", "de", "ate")
 EXEMPLO = 'Ex.: {"tipo": "andamento", "cliente": "Célia Prado", "de": "2026-11"}.'
@@ -45,6 +46,7 @@ COLUNAS = {
         *("Feitas com atraso", "Compromissos", "Prazos em aberto", "Vencidos"),
         *("Tarefas em aberto", "Atrasadas", "Travados"),
     ),
+    "risco": provisao.GERAL,
 }
 
 
@@ -100,6 +102,11 @@ def conferir(con: sqlite3.Connection, ator: Ator, pedido: dict[str, Any]) -> dic
             f"Não há relatório '{str(tipo)[:40]}'.", f"`tipo`: {', '.join(TIPOS)}. {EXEMPLO}"
         )
     de, ate = _periodo(p)
+    if tipo == "risco":  # um mês por vez: é a fotografia dele, comparada com a do anterior
+        provisao.exigir(ator)
+        if ate.replace(day=1) > hoje():
+            raise _recusar("Este mês ainda não chegou.", "Peça um mês que já começou.")
+        de, ate = ate.replace(day=1), ate.replace(day=monthrange(ate.year, ate.month)[1])
     limpo = {"tipo": tipo, "de": de.isoformat(), "ate": ate.isoformat()}
     for campo in ("cliente", "caso"):
         if campo in p:
@@ -411,7 +418,17 @@ def _equipe(x: _Leitura) -> list[tuple[str, list[tuple]]]:
     return [("", linhas)]
 
 
-FEITOS = {"andamento": _andamento, "carteira": _carteira, "equipe": _equipe}
+FEITOS = {
+    "andamento": _andamento,
+    "carteira": _carteira,
+    "equipe": _equipe,
+    "risco": provisao.relatorio,
+}
+
+
+def disponiveis(ator: Ator) -> dict[str, str]:
+    """Os que a pessoa pode abrir: o de risco não é de todos (R-325)."""
+    return {t: n for t, n in TIPOS.items() if t != "risco" or ator.papel in provisao.PAPEIS}
 
 
 def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
@@ -422,6 +439,7 @@ def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
         do_que = [x.nomes.get(p[c], "") for c in ("cliente", "caso") if c in p]
         if "quem" in p:
             do_que.append(x.gente.get(p["quem"], "quem saiu da equipe"))
+        nota = provisao.nota(x) if p["tipo"] == "risco" else ""
     if p["tipo"] == "andamento":
         partes = [(t, sorted(linhas, key=lambda y: y[0])) for t, linhas in partes]
     return {
@@ -431,8 +449,12 @@ def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
         "sobre": " · ".join(do_que),
         "periodo": f"{br(p['de'])} a {br(p['ate'])}",
         "colunas": COLUNAS[p["tipo"]],
-        "partes": [{"titulo": t, "linhas": linhas} for t, linhas in partes],
-        "nota": _nota(p, ator),
+        # a parte com colunas próprias as traz por último
+        "partes": [
+            {"titulo": t, "linhas": linhas, **({"colunas": c[0]} if c else {})}
+            for t, linhas, *c in partes
+        ],
+        "nota": _nota(p, ator, nota),
     }
 
 
@@ -445,10 +467,19 @@ def enxuto(r: dict[str, Any]) -> dict[str, Any]:
     else:
         linhas = [x for p in r["partes"] for x in p["linhas"]]
         fica = [i for i in range(len(r["colunas"])) if i < 2 or any(x[i] for x in linhas)]
+    if r["tipo"] == "risco":  # cada parte com as suas colunas
+        return {**r, "partes": [_sem_colunas_vazias(p, r["colunas"]) for p in r["partes"]]}
     partes = [
         {**p, "linhas": [tuple(x[i] for i in fica) for x in p["linhas"]]} for p in r["partes"]
     ]
     return {**r, "colunas": tuple(r["colunas"][i] for i in fica), "partes": partes}
+
+
+def _sem_colunas_vazias(p: dict[str, Any], geral: tuple[str, ...]) -> dict[str, Any]:
+    colunas = p.get("colunas") or geral
+    fica = [i for i in range(len(colunas)) if i < 2 or any(x[i] for x in p["linhas"])]
+    linhas = [tuple(x[i] for i in fica) for x in p["linhas"]]
+    return {**p, "colunas": tuple(colunas[i] for i in fica), "linhas": linhas}
 
 
 def opcoes(banco: Path, ator: Ator, tipo: str) -> tuple[list[tuple], list[tuple]]:
@@ -465,9 +496,9 @@ def opcoes(banco: Path, ator: Ator, tipo: str) -> tuple[list[tuple], list[tuple]
         return [tuple(x) for x in clientes], [] if so_os_seus else gente
 
 
-def _nota(p: dict[str, Any], ator: Ator) -> str:
+def _nota(p: dict[str, Any], ator: Ator, propria: str = "") -> str:
     """O que os números não dizem: vai junto, para ninguém ler a mais."""
-    partes = []
+    partes = [propria] if propria else []
     if p["tipo"] == "andamento":
         partes.append("Só o que foi registrado no Pauta. A última parte é de hoje em diante")
     if p["tipo"] == "carteira":
@@ -497,6 +528,16 @@ def _csv(linhas: Iterable[Iterable[Any]]) -> bytes:
 
 def planilha(r: dict[str, Any]) -> bytes:
     """Uma tabela só, com a parte na primeira coluna: dá para filtrar e somar."""
+    if r["tipo"] == "risco":  # uma tabela embaixo da outra, cada uma com o seu cabeçalho
+        juntas: list[Iterable[Any]] = []
+        for parte in r["partes"]:
+            juntas += [
+                [parte["titulo"]],
+                parte.get("colunas") or r["colunas"],
+                *parte["linhas"],
+                [],
+            ]
+        return _csv([*juntas, [r["nota"]]])
     colunas = [c or "Grupo" for c in r["colunas"]]
     com_data = r["colunas"][0] == "Data"
     linhas = [

@@ -14,7 +14,19 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import cobrancas, codigos, contratos, db, leads, noticias, pendencias, pessoas
+from pauta import (
+    cobrancas,
+    codigos,
+    contratos,
+    db,
+    dinheiro,
+    leads,
+    noticias,
+    pendencias,
+    pessoas,
+    propositura,
+    provisao,
+)
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
@@ -185,6 +197,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                 "numero": p["campos"].get("numero"),
                 "orgao": p["campos"].get("orgao"),
                 "classe": p["campos"].get("classe"),
+                "valor_da_causa": p["campos"].get("valor_da_causa"),
                 "desdobramento_de": p["campos"].get("processo_pai"),
                 "tipo_desdobramento": p["campos"].get("tipo_desdobramento"),
                 "com_quem": p["campos"].get("com_quem"),
@@ -253,7 +266,6 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         do_caso,
         "coalesce(json_extract(n.campos_json, '$.ate_quando'), '9999')",
     )
-    valores = _notas(con, ator, "n.caso_id = :caso AND n.tipo = 'valor'", do_caso, "n.id")
     notas = _notas(
         con,
         ator,
@@ -288,12 +300,15 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     dele = campos.get("responsavel")
     ultima = _eventos(con, ator, caso_id, limite=1, pessoa=dele) if dele else []
     resultado["ultima_acao"] = ultima[0] if ultima else None
+    resultado["caso"]["polo"] = campos.get("polo")
     resultado["travados"] = _travados(prazos, tarefas, quem)
     resultado["prazos_encerrados"] = _encerrados(con, ator, caso_id)
     resultado["documentos_pendentes"] = _corte(cobrancas.do_lugar(con, ator, do_caso))
     if cliente:
         resultado["ultimas_noticias"] = _ultimas_noticias(con, ator, cliente["id"], caso_id)
         resultado["contratos"] = _contratos(con, ator, cliente["id"], caso_id)
+    contrato = next((x["situacao"] for x in resultado.get("contratos", {}).get("itens", [])), None)
+    resultado["antes_de_propor"] = propositura.antes_de_propor(con, ator, caso_id, contrato)
     resultado["codigo"] = codigos.de(con, caso_id)
     do_cliente = cliente["campos"].get("lead_origem") if cliente else None
     resultado["veio_de"] = _veio_de(con, ator, campos.get("lead_origem") or do_cliente)
@@ -350,14 +365,16 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
             ),
             "valores": [
                 {
-                    "descricao": x["campos"].get("descricao"),
-                    "natureza": x["campos"].get("natureza"),
-                    "valor": x["campos"].get("valor"),
-                    "percentual": x["campos"].get("percentual"),
-                    "recebe": x["campos"].get("recebe"),
-                    "situacao": x["campos"].get("situacao"),
+                    "id": x["id"],
+                    "descricao": x["descricao"],
+                    "como_esta": dinheiro.dizer(x["campos"]),
                 }
-                for x in valores
+                for x in dinheiro.do_caso(con, ator, caso_id)
+            ],
+            "riscos": [
+                {**{k: x[k] for k in ("id", "numero", "situacao", "por_que")}}
+                | {"avaliacao": provisao.dizer(x), "confirmado_em": x.get("confirmado_em")}
+                for x in provisao.do_caso(con, ator, caso_id)
             ],
             "notas_recentes": _corte(
                 [

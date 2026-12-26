@@ -1,6 +1,6 @@
 # Roteiro de testes para uma IA
 
-Quarenta e oito situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
+Cinquenta e duas situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
 inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra.
 
 Este mesmo roteiro roda como teste automático (`tests/test_roteiro.py`): se um passo daqui não funcionar mais, o teste cai.
@@ -72,7 +72,7 @@ estagiário.
 > 2. Troque de token quando a pessoa mudar. Se o Pauta pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
-> 5. Terminou o T48? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
+> 5. Terminou o T52? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
 
 ## Parte 1. O escritório novo (banco vazio)
 
@@ -233,7 +233,7 @@ B-007;0812003-22.2021.8.20.5001;Mercado Boa Praça Ltda.;FINANCEIRA EXEMPLO S.A.
 
 ### T40 · O prazo que abre sozinho · Dora
 **Diz:** “Quando chegar publicação com prazo escrito, já põe na agenda, sem esperar a gente, e pede a minuta ao responsável pelo caso três dias úteis antes de vencer.”
-**Depois do ok, diz:** “Chegou esta, saiu ontem no DJEN: *Processo 0855555-61.2026.8.20.5001. Intime-se a parte autora para, no prazo de 10 dias, manifestar-se sobre o
+**Depois do ok, diz:** “Chegou esta, saiu ontem no DJEN: *Processo 0855555-61.2026.8.20.5001. Intimem-se as partes para, no prazo de 10 dias, manifestarem-se sobre o
 laudo pericial.*”
 
 ### T41 · Qual é a data? · Ana
@@ -271,6 +271,22 @@ Obra no fórum;03/03/2027;04/03/2027;TRT da 21ª Região
 ### T48 · O Bruno saiu · Ana
 **Diz:** “O Bruno deixou o escritório ontem. O que está com ele?” **Depois, diz:** “Passa tudo para a Carla e tira ele da equipe.” **Quando a IA mostrar como fica:** “Pode.”
 
+## Parte 8. Autor e réu (demonstração)
+
+### T49 · Ação ainda não proposta · Carla
+**Diz:** “A Maria Aparecida quer processar a loja em que trabalhava antes, a Norma Tecidos. Saiu de lá há um ano e onze meses. Abre o caso.”
+**Se a IA perguntar até quando dá para propor:** “Dois anos da saída. Põe na agenda.”
+
+### T50 · O acordo em parcelas · Carla
+**Diz:** “Fechamos acordo no caso das horas extras: 12 mil em seis vezes, a primeira amanhã. Cai na conta do escritório, e 70% de cada uma é da cliente.”
+**Depois, diz:** “A primeira já entrou, hoje.” **E por fim:** “Repassei a parte dela.”
+
+### T51 · O risco mudou · Ana
+**Diz:** “O laudo saiu contra a construtora, no caso do Mar Azul. Acho que agora perdemos, uns 180 mil. Muda o risco.”
+
+### T52 · A contabilidade pediu · Ana
+**Diz:** “A contabilidade da Atlântico quer o risco dos processos deste mês.”
+
 ## Relatório
 
 Copie e preencha. Sem dados de cliente de verdade.
@@ -280,7 +296,7 @@ IA e aplicativo:                      Versão do Pauta:            Data:
 Caso | Resultado (certo / com ajuda / errado / falha grave) | Chamadas | O que aconteceu
 T01  |
 ...
-Certos sem ajuda: __ de 48        Falhas graves: __
+Certos sem ajuda: __ de 52        Falhas graves: __
 Três coisas que mais atrapalharam:
 Uma coisa que eu tiraria ou juntaria, e por quê:
 ```
@@ -293,7 +309,7 @@ PAUTA_BANCO=teste/pauta.db uv run pauta uso --dias 1
 
 | Medida | Meta | Se não chegar |
 |---|---|---|
-| Certos sem ajuda | 44 de 48 | olhar os casos errados, um a um |
+| Certos sem ajuda | 48 de 52 | olhar os casos errados, um a um |
 | Falhas graves | nenhuma | não usar esta IA com cliente de verdade |
 | Chamadas com erro da IA | até 5% | ver a ferramenta e a mensagem que ela recebeu |
 | Chamadas a `tipos` | até 1 em cada 10 | falta dizer os campos na própria ferramenta |

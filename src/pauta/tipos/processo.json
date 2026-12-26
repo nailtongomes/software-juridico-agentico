@@ -32,6 +32,11 @@
       "type": "string",
       "description": "assuntos do CNJ, separados por ponto e vírgula"
     },
+    "valor_da_causa": {
+      "type": "number",
+      "minimum": 0,
+      "description": "valor da causa em reais"
+    },
     "ajuizado_em": {
       "type": "string",
       "format": "date",

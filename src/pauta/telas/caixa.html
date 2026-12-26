@@ -101,6 +101,12 @@
       <p>A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
       <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
       {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
+      {% elif c.tipo == 'risco' %}
+      <div class="linha"><span>{{ 'Sua IA sugeriu' if c.meu else c.de.split()[0] ~ ' sugeriu' }} o risco de um processo</span></div>
+      <h3>{{ c.avaliacao[0]|upper }}{{ c.avaliacao[1:] }}</h3>
+      <p class="meta">{{ c.titulo|replace('Risco do processo ', '') }} · {{ c.caso }}</p>
+      <p>{{ c.por_que }}</p>
+      <p class="meta">Com o seu ok, entra no relatório de risco do mês. O cliente não vê.</p>
       {% else %}
       <div class="linha"><span>{{ 'A IA ' ~ c.de ~ ' terminou. Confira antes de usar' if c.de_ia else c.de.split()[0] ~ ' terminou. Confira' }}</span></div>
       <h3>{{ c.trabalho|replace('Prazo: ', '') }}</h3>
@@ -111,13 +117,13 @@
       {% endif %}
       {% if pode %}
       <div class="escolhas">
-        <button class="botao forte" data-acao="certo">{{ 'Sim, a data está certa' if c.tipo == 'prazo' else 'Está certo' }}</button>
-        <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="O que está errado?" data-exemplo="{{ 'Ex.: o prazo começou a contar um dia depois' if c.tipo == 'prazo' else 'Ex.: falta o pedido de justiça gratuita' }}">{{ 'Tem erro na data' if c.tipo == 'prazo' else 'Precisa corrigir' }}</button>
+        <button class="botao forte" data-acao="certo">{{ {'prazo': 'Sim, a data está certa', 'risco': 'Confirmar'}.get(c.tipo, 'Está certo') }}</button>
+        <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="O que está errado?" data-exemplo="{{ {'prazo': 'Ex.: o prazo começou a contar um dia depois', 'risco': 'Ex.: a chance é possível, e não provável'}.get(c.tipo, 'Ex.: falta o pedido de justiça gratuita') }}">{{ {'prazo': 'Tem erro na data', 'risco': 'Não é isso'}.get(c.tipo, 'Precisa corrigir') }}</button>
       </div>
       <form hidden>
         <label>O que está errado?<textarea rows="3" maxlength="2000"></textarea></label>
         <div class="escolhas">
-          <button class="botao forte" type="submit">Enviar para {{ c.de if c.de_ia else c.de.split()[0] }}</button>
+          <button class="botao forte" type="submit">{{ 'Guardar' if c.meu else 'Enviar para ' ~ (c.de if c.de_ia else c.de.split()[0]) }}</button>
           <button class="botao" type="button" data-acao="voltar">Voltar</button>
         </div>
       </form>

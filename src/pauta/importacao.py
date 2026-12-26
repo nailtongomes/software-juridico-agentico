@@ -277,7 +277,15 @@ class _Carga:
         if outro and _igual("nome", outro, v.get("cliente", {}).get("nome")):
             del v["caso"]["parte_contraria"]  # "Réu" era o próprio cliente
             resto.append(f"- Do outro lado, na planilha: {outro}")
+            v["caso"]["polo"] = "passivo"
+        elif outro and v.get("cliente", {}).get("nome") and self._coluna_do_reu():
+            v["caso"]["polo"] = "ativo"  # o réu é outro
         return v, resto
+
+    def _coluna_do_reu(self) -> bool:
+        """A parte contrária veio de uma coluna “Réu” ou “Reclamado”: diz de que lado está."""
+        colunas_ = [c for c, d in self.mapa.items() if d == "caso.parte_contraria"]
+        return any(normalizar(c).strip() in colunas.DO_OUTRO_LADO for c in colunas_)
 
     def _data_do_prazo(self, coluna: str, bruto: str, v: dict, resto: list[str]) -> None:
         """Na linha do processo, prazo ilegível não derruba o processo, mas também não some."""
@@ -342,6 +350,8 @@ class _Carga:
                 )
             dia, hora = colunas.data_e_hora(bruto)
             return f"{dia}T{hora}" if campo == "quando" and hora else dia
+        if campo == "valor_da_causa":
+            return catalogo.valor_em_reais(bruto)
         if campo == "ajuizado_em":  # é informação, não prazo: data ruim não derruba a linha
             try:
                 do_cnj = re.sub(r"^(\d{4})(\d\d)(\d\d)\d{6}$", r"\1-\2-\3", bruto)
@@ -696,6 +706,11 @@ class _Carga:
         titulo = self._titulo(nome, do_caso, p.get("numero", ""))
         if p.get("numero") and normalizar(titulo) in self.titulos:
             titulo = f"{titulo} ({p['numero']})"
+        lados = {"A": "ativo", "P": "passivo"}
+        for parte in self.partes.get(self._numero(p.get("numero", "")), "").split("; "):
+            quem, _, letra = parte.rpartition(" (")  # o diário disse de que lado cada um está
+            if letra[:1] in lados and normalizar(quem) == normalizar(nome):
+                do_caso.setdefault("polo", lados[letra[:1]])
         responde = self._responsavel(do_caso.get("responsavel"))
         if outros := [x for x in do_caso.pop("participantes", []) if x != responde]:
             do_caso["participantes"] = outros

@@ -45,8 +45,8 @@
     </ul>
     {% else %}
     <div class="tabela" tabindex="0" role="region" aria-label="{{ p.titulo or r.titulo }}"><table>
-      <thead><tr>{% for c in r.colunas %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
-      <tbody>{% for x in p.linhas %}<tr><th scope="row">{{ x[0] }}</th>{% for v in x[1:] %}<td{% if not v %} class="zero"{% endif %}>{{ v }}</td>{% endfor %}</tr>
+      <thead><tr>{% for c in p.colunas or r.colunas %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for x in p.linhas %}<tr><th scope="row">{{ x[0] }}</th>{% for v in x[1:] %}<td{% if not v %} class="zero"{% elif v|string|length > 24 %} class="texto"{% endif %}>{{ v }}</td>{% endfor %}</tr>
       {% endfor %}</tbody>
     </table></div>
     {% endif %}

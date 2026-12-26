@@ -34,7 +34,9 @@ from pauta import (
     organizacao,
     pedidos,
     pessoas,
+    propositura,
     protocolos,
+    provisao,
     views,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
@@ -281,6 +283,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "caso": x["caso"],
             }
         )
+    itens += provisao.para_confirmar(con, ator)
     itens.sort(key=lambda x: x["tipo"] != "prazo")  # data errada custa mais que peça parada
     return itens[:limite]
 
@@ -713,6 +716,7 @@ def entregar(
             situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
             mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
             alertas += protocolos.ao_comprovar(con, ator, trabalho_id)
+            alertas += propositura.falta_numero(con, linha["caso_id"], texto)
         else:
             alertas = extras
             situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, escolhido)
@@ -918,6 +922,8 @@ def conferir(
             return _conferir_data(con, ator, linha, campos, certo, motivo)
         if linha["tipo"] == "pedido":
             return pedidos.devolver(con, ator, linha, certo, motivo)
+        if linha["tipo"] == "risco":
+            return provisao.decidir(con, ator, linha, campos, certo, motivo)
         if linha["tipo"] == "noticia":
             r = noticias.decidir(con, ator, linha, campos, certo, motivo)
         else:
@@ -928,7 +934,7 @@ def conferir(
 def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if linha["tipo"] != "documento":
         raise Invalido(
-            "Só se confere prazo, arquivo, pedido ou notícia.",
+            "Só se confere prazo, arquivo, pedido, risco ou notícia.",
             "Tarefa: confira a entrega dela, que aparece em `ler`. Ainda não há entrega: "
             "`atualizar` a tarefa ou comente com @Nome.",
         )

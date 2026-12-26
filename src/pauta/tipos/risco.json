@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "risco",
+  "description": "Quanto o cliente pode perder num processo, e a chance. A IA sugere, e o advogado do caso confirma (R-325).",
+  "x-prefixo": "rsc",
+  "x-titulo": "Risco de perda: {chance}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo avaliado"
+    },
+    "chance": {
+      "type": "string",
+      "enum": [
+        "remota",
+        "possivel",
+        "provavel"
+      ],
+      "description": "chance de o cliente perder"
+    },
+    "valor": {
+      "type": "number",
+      "minimum": 0,
+      "description": "quanto ele pode perder, em reais"
+    },
+    "por_que": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "description": "o que sustenta a avaliação: decisão, prova, jurisprudência"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "sugerido",
+        "confirmado",
+        "anterior",
+        "recusado"
+      ],
+      "description": "anterior: foi trocado por uma avaliação mais nova"
+    },
+    "confirmado_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem deu o ok"
+    },
+    "confirmado_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia do ok"
+    },
+    "motivo": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "por que não serviu"
+    }
+  },
+  "required": [
+    "processo",
+    "chance",
+    "valor",
+    "por_que"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "sugerido",
+      "ferramenta": "conferir",
+      "regra": "R-326"
+    },
+    "confirmado_por": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-326"
+    },
+    "confirmado_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-326"
+    },
+    "motivo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-326"
+    }
+  }
+}

@@ -20,6 +20,26 @@
       "type": "string",
       "description": "quem está do outro lado"
     },
+    "polo": {
+      "type": "string",
+      "enum": [
+        "ativo",
+        "passivo",
+        "terceiro"
+      ],
+      "description": "de que lado o cliente está: ativo (autor), passivo (réu) ou terceiro"
+    },
+    "propor_ate": {
+      "type": "string",
+      "format": "date",
+      "description": "último dia para propor a ação (prescrição ou decadência), dito pelo advogado; fica na agenda até o processo ser registrado (R-320)"
+    },
+    "propor_porque": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "como a data foi contada: de que dia, quanto tempo e por qual regra"
+    },
     "area": {
       "type": "string",
       "description": "área do direito"

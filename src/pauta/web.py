@@ -494,12 +494,12 @@ def renderizar_relatorio(
     def url(caminho: str, filtro: dict[str, Any]) -> str:
         return "#" if demo else f"{base}/{caminho}?{na_url(filtro)}"
 
-    nomes = {"carteira": "Casos", "equipe": "Equipe"}
+    nomes = {"carteira": "Casos", "equipe": "Equipe", "risco": "Risco"}
     return telas.get_template("relatorio.html").render(
         r=relatorios.enxuto(r),
         tipos=[
             {"nome": nomes.get(t, nome), "ativo": t == p["tipo"], "link": url("relatorio", f)}
-            for t, nome in relatorios.TIPOS.items()
+            for t, nome in relatorios.disponiveis(ator).items()
             # o relatório da equipe não tem "de quem" herdado: abre com todos
             for f in [{k: x for k, x in p.items() if k != "quem"} | {"tipo": t}]
         ],

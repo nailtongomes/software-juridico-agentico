@@ -96,12 +96,15 @@ def esc(banco: Path) -> Escritorio:
     return esc
 
 
+ANTIGA = 30  # a versão de antes dos fluxos
+
+
 def envelhecer_banco(con) -> None:
-    """Volta o banco à versão anterior, com as tabelas que ela tinha."""
-    base = "".join(sql for n, sql in db._migracoes() if n < 31)
-    for tabela in ("fluxo_item", "fluxo"):
+    """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
+    base = "".join(sql for n, sql in db._migracoes() if n <= ANTIGA)
+    for tabela in ("fotografia", "mes_fechado", "fluxo_item", "fluxo"):
         con.execute(f"DROP TABLE {tabela}")
     for tabela in ("regra", "regra_disparo", "ciclo", "ciclo_vez"):
         achado = re.search(rf"CREATE TABLE {tabela} \(.*?\n\);", base, re.S)
         con.execute(achado[0])
-    con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")
+    con.execute(f"PRAGMA user_version = {ANTIGA}")

@@ -1307,3 +1307,32 @@ já estava no nome continua podendo mudar. Se voltar, é o mesmo cadastro. Ningu
 - “Tirar acesso” é outra coisa: celular perdido. A pessoa continua na equipe.
 
 **R-319 · O que ficou no nome de quem saiu é cobrado.** Encerrar avisa o que ainda está com a pessoa, sem travar. Os sócios veem todo dia o que resta e quando vence o primeiro prazo, até alguém receber.
+
+## Os dois polos
+
+**R-320 · Até quando propor a ação é uma data do caso, com a conta escrita.** Quem diz é o advogado; o Pauta guarda, com o porquê, e não calcula. Sem a conta, recusa. Mudou o dia, pede a conta nova. Fica na agenda e no
+calendário do celular, e lembra quem responde e quem controla o caso: todo dia a partir de 60 dias, às segundas a partir de 180. Com 30, os sócios também veem. Depois que passa, continua lembrando.
+
+**R-321 · Registrar o processo tira a data limite da agenda, dizendo que tirou.** Na dúvida, ela fica: número que não é do Judiciário, desdobramento ou registro feito por uma IA que trabalha sozinha. Ajuizamento depois da data
+limite é avisado na hora. Comprovante num caso ainda sem processo pede o número, porque sem ele nenhuma publicação chega.
+
+**R-322 · Caso sem processo mostra o que falta para propor.** Contrato de honorários, procuração, documentos pendentes e a data limite, no começo do contexto. Nada disso vai no contexto para o cliente.
+
+**R-323 · Acordo em parcelas.** Iguais e mensais, a partir do total (o centavo que sobra vai na última), ou uma lista, se forem diferentes. Cada pagamento é dito por uma pessoa, com o dia. O total é sempre a soma das parcelas.
+- Vencida sem pagamento: lembra quem cuida do caso; depois de 7 dias, os sócios. É pergunta, e não conclusão: pode ter sido pago e ninguém ter dito.
+- Do lado de quem paga, lembra 3 dias antes.
+- Parcela paga não se apaga ao dividir de novo.
+
+**R-324 · Dinheiro do cliente que entrou no escritório é cobrado até sair.** Quem registra diz quanto de cada recebimento é do cliente; sem isso, o Pauta pergunta. O repasse não passa do que entrou. Encerrar o caso ou o processo com
+dinheiro em aberto não trava, mas avisa, e os lembretes continuam.
+
+**R-325 · O risco de perda é visto por poucos.** O advogado responsável pelo caso, os sócios e a controladoria (que não vê caso sigiloso alheio). Quem só participa do caso não vê, nem na busca, no histórico ou nas novidades. Quem sugeriu continua
+vendo a própria sugestão. Não vai para o contexto nem para a página do cliente.
+
+**R-326 · A IA sugere, o advogado do caso confirma.** Uma sugestão de cada vez por processo. Só o responsável ou um sócio confirma. A que valeu não muda mais: avaliação nova toma o lugar dela, e as duas ficam no histórico. A recusada
+volta com o motivo e, corrigida, espera o ok de novo.
+
+**R-327 · No fim do mês, o risco vira fotografia.** Entram os processos em curso em que o cliente é réu, e os que alguém avaliou. Recurso e incidente seguem o principal, a menos que tenham avaliação própria. O mês fechado não muda, mesmo que o processo
+se encerre ou a avaliação mude depois. Servidor que ficou desligado fecha os meses que faltaram. A primeira fotografia é a do mês da primeira avaliação confirmada.
+
+**R-328 · O relatório de risco diz o que ele não sabe.** Processos sem avaliação, casos ativos sem o lado do cliente, mês ainda aberto, o que ficou fora por sigilo. Cita a regra contábil (CPC 25), e deixa claro que quem lança é a contabilidade.

@@ -10,12 +10,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from pauta import db, views
+from pauta import agenda, db, views
 from pauta.acesso import Ator, clausula_visivel
 from pauta.agenda import ENCERRADOS_PRAZO, ROTULO_TIPO
 from pauta.relogio import FUSO, agora, hoje
 
 ATRAS, ADIANTE = 30, 400
+MARCAS = {"propor": "ÚLTIMO DIA PARA PROPOR", "receber": "A receber", "pagar": "A pagar"}
 
 
 def criar(banco: Path, ator: Ator, url_publica: str = "") -> dict[str, Any]:
@@ -148,6 +149,11 @@ def feed(banco: Path, ator: Ator) -> str:
                 linhas += _evento(
                     f"{x['id']}-i", x, f"Deixar pronto: {o_que}", _dia_inteiro(c["data_interna"])
                 )
+        for x in agenda.outras_datas(con, ator, ator.pessoa_id, p["ini"], p["fim"]):
+            o_que = "sigiloso" if x["sigiloso"] else x["o_que"]
+            resumo = f"{MARCAS[x['marca']]}: {o_que}"
+            chave = x.get("chave") or f"{x['id']}-p"
+            linhas += _evento(chave, x, resumo, _dia_inteiro(x["data"]))
     tudo = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",

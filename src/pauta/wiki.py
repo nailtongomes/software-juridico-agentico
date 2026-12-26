@@ -27,6 +27,8 @@ ASSUNTOS = (
     "trabalho",
     "colegas",
     "clientes",
+    "autor",
+    "reu",
     "email",
     "drive",
     "comecar",
@@ -45,6 +47,8 @@ DICAS = {
     "publicacoes": "e prazos",
     "trabalho": "fazer, conferir, protocolar",
     "colegas": "pedir algo, férias, passar caso",
+    "autor": "propor e receber",
+    "reu": "risco, acordo",
     "base": "trazer e arrumar dados",
     "casa": "regras e palavras daqui",
     "levar": "sair com os dados",
@@ -60,6 +64,8 @@ PALAVRAS = {
     **dict.fromkeys(("regra", "regras"), "automatizar"),
     **dict.fromkeys(("relatorio", "relatorios", "produtividade"), "painel"),
     "agenda": "rotina",
+    **dict.fromkeys(("prescricao", "decadencia", "repasse", "distribuir"), "autor"),
+    **dict.fromkeys(("defesa", "auditoria", "polo"), "reu"),
     **dict.fromkeys(("ambiguo", "confuso", "erro", "chamado"), "faltou"),
 }
 GUIA = "guia-"
@@ -81,6 +87,8 @@ DO_TIPO = {
     "cliente": "clientes",
     "caso": "clientes",
     "noticia": "clientes",
+    "valor": "autor",
+    "risco": "reu",
     "chegada": "email",
     "contrato": "drive",
     "conhecimento": "drive",
@@ -183,13 +191,14 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
         for x in sugeridas:
             x["comentarios"] = _comentarios(con, ator, x["id"])
         if nome not in paginas() and not casa and not sugeridas:
+            # a receita da casa sobre "alvará" diz mais que os campos do tipo que o guarda
+            if RECEITA + nome in paginas() or _escritas(con, ator, RECEITA + nome):
+                return ler(banco, ator, RECEITA + nome)
             tipo, _ = catalogo.qual(nome)
             if tipo in catalogo.tipos():
                 return {"tipo": tipo, "assunto": DO_TIPO.get(tipo)}
             if nome in PALAVRAS:
                 return ler(banco, ator, PALAVRAS[nome])
-            if RECEITA + nome in paginas() or _escritas(con, ator, RECEITA + nome):
-                return ler(banco, ator, RECEITA + nome)
             proprios = [x["assunto"] for x in da_casa(con, ator) if x["assunto"] not in ASSUNTOS]
             raise Invalido(
                 f"Não há tipo nem assunto chamado '{nome[:60]}'.",

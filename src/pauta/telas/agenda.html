@@ -41,7 +41,7 @@
     {% if d.marco %}<div class="ausente">{{ d.marco }}</div>{% endif %}
     {% for a in d.ausencias %}<div class="ausente {{ '' if a.coberta else 'descoberta' }}">{{ a.texto }}{{ '' if a.coberta else ' · ninguém cobre' }}</div>{% endfor %}
     {% for p in d.prazos %}
-    <div class="prazo {{ p.marca }}"><b>{{ {'fatal': 'Prazo fatal', 'inicial': 'Começar', 'interna': 'Deixar pronto'}[p.marca] }}</b>
+    <div class="prazo {{ p.marca }}"><b>{{ {'fatal': 'Prazo fatal', 'inicial': 'Começar', 'interna': 'Deixar pronto', 'propor': 'Último dia para propor a ação', 'receber': 'A receber', 'pagar': 'A pagar'}[p.marca] }}</b>
       {{ p.o_que }}{% if p.escolher %} (falta escolher a data){% endif %}{% if p.processo %} · {{ p.processo }}{% endif %}{% if not agenda.dono %} · {{ p.responsavel }}{% endif %}</div>
     {% endfor %}
     <div class="lista {{ 'vazia' if not d.compromissos }}" data-data="{{ d.data }}">

@@ -30,7 +30,7 @@ o endereço no ar e usá-lo com gente de verdade.
 | Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
 | Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
-| Roteiro de testes | 48 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
+| Roteiro de testes | 52 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
 | Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Pauta achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
@@ -39,6 +39,7 @@ o endereço no ar e usá-lo com gente de verdade.
 | Imagem pronta | `compose.yaml` de um contêiner, no ghcr.io, para ficar atrás do proxy de quem hospeda; cópia do banco antes de atualizar; visitante certo atrás do Cloudflare | 60 |
 | Fluxos e prazos confiáveis (etapa 1 de 4) | "quando acontecer X, abra estes passos", com pessoas e IAs; prazo que abre sozinho e espera a escolha; preparo; aviso de data que mudou; feriados em lista ([61](https://github.com/nailtongomes/software-juridico-agentico/issues/61), [62](https://github.com/nailtongomes/software-juridico-agentico/issues/62), [63](https://github.com/nailtongomes/software-juridico-agentico/issues/63)) | 70 |
 | O caso, o cliente e quem sai (etapa 2 de 4) | onde o caso parou numa consulta só; documentos que o cliente deve, com cada cobrança; saída de pessoa com tudo passado de uma vez ([66](https://github.com/nailtongomes/software-juridico-agentico/issues/66), [65](https://github.com/nailtongomes/software-juridico-agentico/issues/65), [64](https://github.com/nailtongomes/software-juridico-agentico/issues/64)); defeitos do segundo teste ([69](https://github.com/nailtongomes/software-juridico-agentico/issues/69)) | 71 |
+| Os dois polos (etapa 3 de 4) | autor: ação antes do processo com data limite, acordo em parcelas, repasse. Réu: risco sugerido pela IA e confirmado, relatório do mês que não muda depois ([68](https://github.com/nailtongomes/software-juridico-agentico/issues/68), menos o radar) | PRNUM |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -48,21 +49,20 @@ o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v1.6.0`). Traz também da 1.1.0 à 1.5.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
-- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 5 abaixo), de preferência antes do primeiro escritório.
+- [ ] Publicar a versão que estiver na `main` (hoje, `v1.7.0`). Traz também da 1.1.0 à 1.6.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 4 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Etapa 3: os dois polos ([68](https://github.com/nailtongomes/software-juridico-agentico/issues/68)). Autor: prescrição, caso sem número, repasse. Réu: valor da causa, risco e provisão, acordo parcelado | quem defende empresa não tem onde pôr o risco, e quem é autor não vê a prescrição na agenda | o ok do PR da etapa 2 |
-| 2 | Etapa 4: entrada aberta de processos e movimentações, e radar de processos novos por CNPJ ([67](https://github.com/nailtongomes/software-juridico-agentico/issues/67)) | cada escritório tem a sua fonte de dados | etapa 3; a fonte automática, a rota do Datalake |
-| 3 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | nada: a imagem está pública desde 26/12/2026 |
-| 4 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 5 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
-| 6 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 4 |
-| 7 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 4 e 6 |
-| 8 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 6 |
+| 1 | Etapa 4: entrada aberta de processos e movimentações ([67](https://github.com/nailtongomes/software-juridico-agentico/issues/67)), e radar de processos novos por CNPJ (o que resta da [68](https://github.com/nailtongomes/software-juridico-agentico/issues/68)) | cada escritório tem a sua fonte de dados, e quem defende empresa quer saber da ação antes da citação | o ok do PR da etapa 3; a fonte automática, a rota do Datalake |
+| 2 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | nada: a imagem está pública desde 26/12/2026 |
+| 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
+| 4 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
+| 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
+| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 3 e 5 |
+| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 5 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -91,6 +91,9 @@ tarefas automáticas alguém apagou sem fazer. Se passar de uma em cada cinco, o
 Da etapa 2: quantas consultas a IA faz até responder “onde parou este caso?” (meta: 1 ou 2; eram de 6 a 8), quantas cobranças ficam sem canal (meta: até 2 em cada 10), e
 quantos dias o trabalho de quem saiu fica sem dono (meta: 1).
 
+Da etapa 3: quantos casos sem processo têm a data limite anotada (meta: todos em que o cliente é autor), quantos dias entre o dinheiro entrar e o repasse sair (meta: até 5), quantos processos de réu têm
+risco confirmado no fim do mês (meta: 9 em cada 10), e em quantos o advogado mudou o que a IA sugeriu. Se nunca muda, ninguém está lendo.
+
 Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`pauta uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
 
@@ -106,7 +109,7 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 
 Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
-caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 5 da lista acima, e é o número que vale.
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 4 da lista acima, e é o número que vale.
 
 **Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
@@ -142,15 +145,19 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
 - o Ato Conjunto TST.CSJT.GP 82/2026 no texto original. A suspensão de 21 e 22/01/2027 foi conferida na página do TRT-4, e em São Paulo capital a volta é dia 26, por feriado local;
 - a saída de alguém num escritório de verdade, com dezenas de casos (aqui, só com o da demonstração);
 - um cliente de verdade marcando na página o que mandou, e a lista de cobranças usada como prova;
+- o relatório de risco lido por uma contabilidade ou auditoria: se é o formato que ela pede, e se três classes bastam;
+- uma IA sugerindo o risco de um processo de verdade: se o motivo convence, e se ela não confunde risco com valor da causa;
+- a fotografia do mês numa virada de verdade (aqui, só com o relógio adiantado no teste);
+- os prazos de prescrição citados na página `autor`: conferidos em artigos e notícias, e não no texto oficial, que não abriu daqui. **Um advogado precisa ler antes do piloto**;
 - as regras de preparo por tribunal: o texto da ajuda vem da lei, e guia e valor mudam em cada um.
 
 ## Decisões que são suas
 
 | Pergunta | O que muda |
 |---|---|
-| Que outra IA comercial faz o roteiro, além do Grok? | o item 6 |
+| Que outra IA comercial faz o roteiro, além do Grok? | o item 4 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
-| Quem são os escritórios do piloto? | o item 7, e se hospedam ou são hóspedes |
+| Quem são os escritórios do piloto? | o item 5, e se hospedam ou são hóspedes |
 | O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
@@ -200,5 +207,10 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Tipo próprio para “documento solicitado” | descartado, etapa 2 | é o mesmo documento em outra situação (D-185) | pedirem relatório de cobrança |
 | Dividir o que está com quem saiu entre várias pessoas numa tela só | adiado, etapa 2 | hoje se passam os casos difíceis um a um e o resto de uma vez (D-187) | alguém com mais de 30 casos sair |
 | Exigir quadro e riscos de cada caso ao passar tudo | descartado, etapa 2 | ninguém escreveria 40 passagens, e os prazos ficariam sem dono (D-187) | quem recebe não entender os casos |
-| Calcular juros e correção no servidor | adiado | já existe a receita `calculo`, que a IA da pessoa roda | a etapa 3 mostrar que o risco precisa disso todo mês |
+| Calcular juros e correção no servidor | adiado | já existe a receita `calculo`, que a IA da pessoa roda; o risco guarda o valor que o advogado confirmou | a contabilidade de um cliente pedir o valor corrigido todo mês |
+| Calcular a prescrição | descartado, etapa 3 | para, recomeça e muda com o pedido; data errada custa a ação (D-190) | não previsto |
+| Mais de uma data limite por caso | adiado, etapa 3 | um campo resolve a maioria (D-191) | um escritório precisar de duas ao mesmo tempo |
+| Mandar o relatório de risco sozinho ao cliente | descartado, etapa 3 | é avaliação interna; quem manda é uma pessoa, depois de ler (R-325) | não previsto |
+| Cobrar a parcela de quem deve, com multa e execução | descartado, etapa 3 | o Pauta pergunta se foi pago; o que fazer é do advogado (R-323) | não previsto |
+| Refazer o risco de um mês já fechado | adiado, etapa 3 | o erro aparece como diferença no mês seguinte (D-193) | uma auditoria exigir |
 | Passar um caso de um Pauta para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |

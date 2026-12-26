@@ -834,6 +834,29 @@ def main() -> int:
         p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=carteira")
         p.get_by_text("Por responsável").wait_for()
         foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)
+
+        # o risco dos processos: a IA do Bruno sugere, a Ana confirma, e entra no relatório do mês
+        obra = dados["casos"]["obra"]["id"]
+        achados = caderno.buscar(cfg.banco, ana, tipo="processo", limite=50)["itens"]
+        campos = {
+            "processo": next(
+                x["id"]
+                for x in achados
+                if caderno.ler(cfg.banco, ana, x["id"])["campos"]["caso"] == obra
+            ),
+            **{"chance": "provavel", "valor": 180000.0},
+            "por_que": "O laudo atribui o atraso à construtora e afasta a chuva como motivo.",
+        }
+        caderno.registrar(cfg.banco, bruno, "risco", campos)
+        p.goto(f"{base}{caixa_ana}")
+        cartao = p.locator("article", has_text="Perda provável")
+        cartao.evaluate("c => scrollTo(0, c.offsetTop - 150)")
+        foto(p, "72-risco-a-confirmar", "O risco que a IA sugeriu espera o ok do advogado")
+        cartao.get_by_role("button", name="Confirmar").click()
+        cartao.wait_for(state="detached")
+        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=risco")
+        p.get_by_text("Processo por processo").wait_for()
+        foto(p, "73-risco-do-mes", "O risco de cada processo, somado para a contabilidade", True)
         ctx.close()
 
         # fechar o dia: uma resposta por item, e o que travou pede ajuda

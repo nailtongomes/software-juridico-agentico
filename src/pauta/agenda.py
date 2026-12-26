@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, contagem, db, pessoas
+from pauta import caderno, contagem, db, dinheiro, pessoas, propositura
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.caderno import AGENDA_DE_OUTROS, nota_visivel
 from pauta.erros import Invalido, SemPermissao
@@ -122,6 +122,8 @@ def listar(
             {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
         ).fetchall()
 
+        datas_do_caso = outras_datas(con, ator, dono, primeiro.isoformat(), ultimo.isoformat())
+
     grade: dict[str, dict[str, Any]] = {}
     for i in range(dias):
         d = primeiro + timedelta(days=i)
@@ -197,6 +199,13 @@ def listar(
                         "escolher": bool(c.get("opcoes")),
                     }
                 )
+    for x in datas_do_caso:
+        grade[x["data"]]["prazos"].append(
+            {
+                **{k: x[k] for k in ("id", "o_que", "marca", "responsavel")},
+                **{"processo": None, "situacao": None, "escolher": False},
+            }
+        )
     return {
         "inicio": primeiro.isoformat(),
         "fim": ultimo.isoformat(),
@@ -205,6 +214,17 @@ def listar(
         "dias": list(grade.values()),
         "equipe": [p for p in equipe if p["papel"] in RECEBEM_TRANSFERENCIA],
     }
+
+
+def outras_datas(
+    con: sqlite3.Connection, ator: Ator, dono: str | None, ini: str, fim: str
+) -> list[dict[str, Any]]:
+    """O que não é prazo de processo e custa caro perder: até quando propor a ação, parcela a pagar
+    e dinheiro a receber (R-320 e R-323)."""
+    return [
+        *propositura.na_agenda(con, ator, dono, ini, fim),
+        *dinheiro.na_agenda(con, ator, dono, ini, fim),
+    ]
 
 
 def _datas(c: dict[str, Any]) -> list[tuple[str, str]]:

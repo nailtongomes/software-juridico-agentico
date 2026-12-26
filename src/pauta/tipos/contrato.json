@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "contrato",
-  "description": "Contrato de honorários do escritório com o cliente: do que trata, que casos cobre, onde está e se foi assinado (R-175). Cada cliente tem um ou mais. Revisar ou redigir contrato PARA o cliente é trabalho: tarefa ou `entregar`. Contrato com fornecedor não entra.",
+  "description": "Contrato de honorários do escritório com o cliente: do que trata, que casos cobre, onde está e se foi assinado (R-175). Revisar ou redigir contrato PARA o cliente é trabalho: tarefa ou `entregar`. Contrato com fornecedor não entra.",
   "x-prefixo": "ctr",
   "x-titulo": "{o_que}",
   "type": "object",

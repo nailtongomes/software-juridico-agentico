@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 1.7.0: autor e réu
+
+- **A ação antes do processo.** O caso nasce sem número, com a data limite para propor e a conta que o advogado fez. Fica na agenda e lembra até o processo ser registrado. O caso diz se há contrato, procuração e o que falta.
+- **Acordo em parcelas.** “12 mil em seis vezes, 70% da cliente.” O Pauta divide, lembra a parcela que venceu e, do lado de quem paga, avisa três dias antes.
+- **Repasse.** Entrou alvará, RPV ou parcela na conta do escritório: o lembrete fica até alguém dizer que repassou ao cliente.
+- **Risco de cada processo.** Remota, possível ou provável, com valor e motivo. A IA sugere; vale quando o advogado do caso confirma. Quem não é responsável, sócio ou controladoria não vê.
+- **Relatório de risco do mês**, por cliente: a soma de cada classe, o que mudou, o que saiu e o que o cliente pagou, em planilha. No fim do mês os números são guardados e não mudam mais.
+- **De que lado está o cliente** e o **valor da causa** entram também pela planilha, e o lado, pelo diário.
+- “R$ 1.234,56” escrito pela IA ou pela planilha é entendido como número.
+
 ## 1.6.0: o caso, o cliente e quem sai
 
 - **O caso numa pergunta só.** “Onde parou?” traz a última ação de quem cuida, o que travou e por quê, o que falta decidir, os documentos que o cliente deve, os últimos prazos encerrados, os

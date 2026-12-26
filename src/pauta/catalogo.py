@@ -188,6 +188,17 @@ def _simples(valor: Any) -> Any:
     return valor if isinstance(valor, str | int | float) else json.dumps(valor, ensure_ascii=False)
 
 
+def valor_em_reais(texto: str) -> float | None:
+    """'R$ 1.234,56', '1234.56' e '1.234' → número; None se não for dinheiro."""
+    t = re.sub(r"(?i)^r\$|\s", "", texto.strip())
+    if not re.fullmatch(r"\d[\d.,]*", t):
+        return None
+    inteiro, centavos = t, ""
+    if m := re.fullmatch(r"(.*)[.,](\d{1,2})", t):
+        inteiro, centavos = m.groups()
+    return float(f"{re.sub(r'[.,]', '', inteiro)}.{centavos or 0}")
+
+
 def _no_formato(prop: dict[str, Any], valor: Any) -> Any:
     if not isinstance(valor, str):
         return valor
@@ -201,6 +212,8 @@ def _no_formato(prop: dict[str, Any], valor: Any) -> Any:
             return data_hora(valor)
         except ValueError:
             return valor  # a validação explica
+    if prop.get("type") == "number":
+        return valor_em_reais(valor) or valor  # "R$ 1.234,56"
     opcoes = prop.get("enum", [])
     if valor not in opcoes:
         return next((x for x in opcoes if igual(x) == igual(valor)), valor)
@@ -295,7 +308,7 @@ GRUPOS = {
         *("tarefa", "compromisso", "prazo", "pedido", "comentario", "documento", "nota"),
         *("publicacao", "chegada", "noticia", "pendencia"),
     ),
-    "Cadastro": ("cliente", "caso", "processo", "contrato", "lead", "contato", "valor"),
+    "Cadastro": ("cliente", "caso", "processo", "contrato", "lead", "contato", "valor", "risco"),
     "Do escritório": (
         *("conhecimento", "ausencia", "passagem", "feriado", "termo", "orientacao"),
         *("organizacao", "ferramenta"),
@@ -313,6 +326,8 @@ APELIDOS: dict[str, tuple[str, dict[str, str]]] = {
     **{x: ("compromisso", {"tipo": x}) for x in ("audiencia", "reuniao", "pericia")},
     **dict.fromkeys(("ferias", "folga", "licenca"), ("ausencia", {})),
     **dict.fromkeys(("prospect", "possivel_cliente"), ("lead", {})),
+    **{x: ("valor", {"natureza": x}) for x in ("acordo", "alvara", "rpv", "precatorio", "penhora")},
+    **dict.fromkeys(("provisao", "contingencia"), ("risco", {})),
     "parceiro": ("contato", {}),
     "intimacao": ("publicacao", {}),
     "atividade": ("tarefa", {}),
