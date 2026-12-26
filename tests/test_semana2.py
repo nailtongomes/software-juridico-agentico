@@ -251,7 +251,8 @@ def test_cliente_manda_pela_pasta_do_escritorio(esc: Escritorio, app, tmp_path):
 
     e = app.post(r["caminho"], data={"nome": "João", "o_que": "RG, frente e verso"})
     assert e.status_code == 200 and "O escritório foi avisado" in e.text
-    [achado] = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
+    achados = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
+    [achado] = [x for x in achados if "verso" in x["titulo"]]  # o que se pediu continua à parte
     doc = caderno.ler(esc.banco, esc.bruno, achado["id"])
     assert doc["campos"]["situacao"] == "recebido" and doc["caso_id"] == caso["id"]
     assert doc["campos"]["cliente"] == cliente["id"] and doc["campos"]["link"] == pasta

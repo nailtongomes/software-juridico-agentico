@@ -589,6 +589,54 @@ async def feriados_do_tribunal(c: Casa):
     assert {x["campos"]["tribunal"] for x in c.notas("ana", "feriado")} == {"TRT21"}
 
 
+# ---------------------------------------------------------------- o caso, o cliente e quem sai
+
+
+@situacao("T45")
+async def onde_parou(c: Casa):
+    r = await c.ia("ana", "contexto_do_caso", id="horas extras")
+    comeco = r[: r.index("### Processos")]
+    assert "**Travado desde" in comeco and "recibos" in comeco and "carteira de trabalho" in comeco
+    assert "Réplica" in r
+
+
+@situacao("T46")
+async def cobrar_de_novo(c: Casa):
+    caso = await c.caso_de("carla", "horas extras")
+    r = await c.json("carla", "link_para_cliente", id=caso, canal="telefone")
+    assert {x["documento"] for x in r["pedidos"]} >= {"recibos de aluguel", "carteira de trabalho"}
+    r = await c.json(
+        "carla", "link_para_cliente", id=caso, pedido="contracheques de 2024", canal="telefone"
+    )
+    assert "pedido uma vez" in r["pedidos"][0]["historico"]
+    c.guardado["caso"] = caso
+
+
+@situacao("T47")
+async def chegou_uma_parte(c: Casa):
+    if "caso" not in c.guardado:
+        await SITUACOES["T46"](c)
+    faltam = {x["titulo"]: x["id"] for x in c.notas("carla", "documento", situacao="falta")}
+    await c.ia("carla", "conferir", id=faltam["carteira de trabalho"], certo=True)
+    r = await c.ia(
+        "carla", "contexto_do_caso", id=c.guardado["caso"]
+    )  # os recibos nunca saíram da lista
+    assert "recibos de aluguel" in r and "carteira de trabalho: pedido" not in r
+
+
+@situacao("T48")
+async def alguem_saiu(c: Casa):
+    r = await c.ia("ana", "passar", item="Bruno")
+    assert "Tudo o que está com Bruno" in r and "Compromissos" in r
+    assert "Nada foi gravado" in await c.ia("ana", "passar", item="Bruno", para="Carla")
+    r = await c.ia("ana", "passar", confirmar="Bruno", para="Carla")
+    assert "**Passou:**" in r and "Continua com Bruno" in r
+    fora = [{"nome": "Bruno Costa", "saiu": True}]
+    await c.ia("ana", "montar_escritorio", equipe=fora)
+    await c.ia("ana", "montar_escritorio", equipe=fora, confirmar=True)
+    assert "Bruno" not in await c.ia("ana", "equipe")
+
+
 # ---------------------------------------------------------------- um teste por situação
 
 

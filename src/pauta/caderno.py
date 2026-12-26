@@ -333,9 +333,14 @@ def _indexar(
 
 
 def _resolver_refs(
-    con: sqlite3.Connection, ator: Ator, tipo: Tipo, campos: dict[str, Any]
+    con: sqlite3.Connection,
+    ator: Ator,
+    tipo: Tipo,
+    campos: dict[str, Any],
+    antigos: dict[str, Any] | None = None,
 ) -> dict[str, sqlite3.Row]:
-    """Confere cada referência e normaliza pessoas (nome ou e-mail viram id).
+    """Confere cada referência e normaliza pessoas (nome ou e-mail viram id). Quem já estava em
+    `antigos` fica, mesmo que tenha saído da equipe: a nota continua podendo mudar (R-318).
 
     Devolve as notas referenciadas (id → linha), para o vínculo e o caso herdado.
     """
@@ -344,8 +349,12 @@ def _resolver_refs(
         if ref.campo not in campos:
             continue
         valores = campos[ref.campo] if ref.lista else [campos[ref.campo]]
+        ja = (antigos or {}).get(ref.campo) or []
         normalizados = []
         for valor in valores:
+            if ref.alvo == "pessoa" and valor in (ja if ref.lista else [ja]):
+                normalizados.append(valor)
+                continue
             if ref.alvo == "pessoa":
                 normalizados.append(pessoas.resolver(con, valor, ator.pessoa_id))
                 continue
@@ -531,6 +540,9 @@ def _regras_do_tipo(
             _ia_mexe_na_tarefa(ator, campos, antigos)
     elif tipo.nome == "pedido":
         pedidos.conferir(con, ator, campos, antigos)
+    elif tipo.nome == "documento":
+        if antigos is None and campos["situacao"] == "falta":
+            campos.setdefault("cobrancas", [])  # é da lista do que falta, mesmo sem cobrança ainda
     elif tipo.nome == "organizacao":
         organizacao.conferir(con, ator, campos, antigos)
     elif tipo.nome == "orientacao":
@@ -900,6 +912,8 @@ def registrar_em(
             )
         inicial = info.get("inicial")
         if inicial is None:
+            continue
+        if campos.get(campo) in info.get("ao_registrar", []):
             continue
         if campo in campos and campos[campo] != inicial:
             raise EstadoProtegido(
@@ -1329,7 +1343,7 @@ def aplicar_mudanca(
 
     novos = _na_ordem(t, novos)
     t.validar(novos)
-    alvos = _resolver_refs(con, ator, t, novos)  # antes da checagem: nome vira id
+    alvos = _resolver_refs(con, ator, t, novos, antigos)  # antes da checagem: nome vira id
 
     for campo, info in t.protegidos.items():
         if campo not in liberar and novos.get(campo) != antigos.get(campo):

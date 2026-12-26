@@ -22,6 +22,7 @@ from pauta import (
     catalogo,
     chamados,
     chegou,
+    cobrancas,
     contagem,
     contratos,
     convite_email,
@@ -42,6 +43,7 @@ from pauta import (
     pessoas,
     protocolos,
     remessas,
+    saida,
     trabalho,
     triagem,
     vigia,
@@ -113,6 +115,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 de=quem.get(n["dono_id"], ""),
                 detalhes=n["corpo_md"],
                 link=n["campos"].get("link"),
+                devolvido=n["campos"].get("devolvido"),
                 sobre=pedidos.sobre(con, ator, n["campos"]),
             )
             for n in notas(
@@ -215,7 +218,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         respostas = chamados.respostas(con, ator)
         para_clientes = noticias.do_ator(con, ator)
         meus_contratos = contratos.do_ator(con, ator)
-        alertas = fechamento.alertas(con, ator) + alertas
+        alertas = fechamento.alertas(con, ator) + cobrancas.alertas(con, ator) + alertas
         fechar = fechamento.para_fechar(con, ator)
         if ator.papel == "socio":
             alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
@@ -252,6 +255,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *correio.alertas(con, ator),
             *convite_email.alertas(con, ator),
             *levar.alertas(con, ator),
+            *saida.alertas(con, ator),
         ]
         alertas = [*limites.alertas(con, ator), *alertas]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None

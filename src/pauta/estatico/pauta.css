@@ -176,6 +176,8 @@ a.botao { text-decoration: none; box-sizing: border-box; }
 .item form > label { display: block; margin-top: 12px; }
 .marca { display: flex !important; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
 .marca input { width: 22px; height: 22px; }
+fieldset { border: 0; margin: 12px 0; padding: 0; }
+legend { padding: 0; font-size: 14px; font-weight: 600; }
 .conta { background: var(--marca-clara); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
 .conta .botao { text-align: center; font-size: 17px; min-height: 50px; }
 .conta p { font-size: 14px; margin: 6px 0 0; }

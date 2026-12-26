@@ -9,15 +9,13 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
-from zoneinfo import ZoneInfo
 
 from pauta import db, views
 from pauta.acesso import Ator, clausula_visivel
 from pauta.agenda import ENCERRADOS_PRAZO, ROTULO_TIPO
-from pauta.relogio import agora, hoje
+from pauta.relogio import FUSO, agora, hoje
 
 ATRAS, ADIANTE = 30, 400
-FUSO = ZoneInfo("America/Sao_Paulo")
 
 
 def criar(banco: Path, ator: Ator, url_publica: str = "") -> dict[str, Any]:

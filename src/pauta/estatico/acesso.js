@@ -94,6 +94,29 @@
     });
   }));
 
+  const saida = $("#saida");
+  if (saida) saida.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const { id, nome, ativo } = saida.dataset, para = saida.para ? saida.para.value : "";
+    if (!ativo && !para) return avisar("Escolha quem recebe.");
+    if (ativo && !window.confirm(`${nome} deixa de fazer parte da equipe agora.${saida.para && !para ? " Prazos e casos ficam sem ninguém cuidando." : ""} Continuar?`)) return;
+    com($("[type=submit]", saida), async () => {
+      const r = await enviar("/saida", { id, para, so_passar: !ativo });
+      if (r.demo) return avisar("Demonstração: nada foi salvo.");
+      avisar(r.mensagem);
+      saida.hidden = true;
+      $(".resumo").textContent = r.mensagem;
+      $$("main > details").forEach((x) => x.remove());
+      const caixa = $("#ficaram");
+      r.ficaram.forEach((x) => {
+        const li = document.createElement("li");
+        li.textContent = `${x.titulo}: ${x.motivo}.`;
+        $("ul", caixa).append(li);
+      });
+      caixa.hidden = !r.ficaram.length;
+    });
+  });
+
   $$("[data-acesso]").forEach((b) => b.addEventListener("click", () => {
     const todos = Boolean(b.dataset.acesso);
     const pergunta = todos

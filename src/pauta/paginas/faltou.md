@@ -5,7 +5,7 @@
 O tribunal manda muita coisa confusa. Não adivinhe, nem deixe a dúvida só na conversa.
 
 1. A pessoa está na conversa: pergunte a ela, com opções.
-2. Ela não sabe, ou não está: `registrar` pendencia com `o_que` (uma pergunta que se responde), `sobre` (o item), `opcoes` e a sua `sugestao`, com o porquê. O Pauta escolhe quem decide e até quando.
+2. Ela não sabe, ou não está: guarde primeiro o que chegou (`registrar` chegada ou publicacao) e só então `registrar` pendencia com `o_que` (uma pergunta que se responde), `sobre` (o item), `opcoes` e a sua `sugestao`, com o porquê. O Pauta escolhe quem decide e até quando.
 3. Muitos itens, a mesma dúvida: uma pergunta só. "Estas 12 publicações parecem não ser de vocês. Descarto?", com a lista em `sobre`. Item de caso sigiloso vai em separado.
 4. Decidiram: faça nos itens o que foi decidido e conte. Vale para as próximas vezes? Ofereça guardar como regra: página `casa`.
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "documento",
-  "description": "Arquivo do cliente ou do caso, guardado no Drive do escritório (informe `link`): contrato, procuração, recebido do cliente ou entregue como resultado de um trabalho (R-82, R-105, R-198).",
+  "description": "Arquivo do cliente ou do caso, guardado no Drive do escritório (informe `link`): contrato, procuração, recebido do cliente ou entregue como resultado de um trabalho (R-82, R-105, R-198). O que o cliente ainda tem de mandar: `situacao` falta (R-313).",
   "x-prefixo": "doc",
   "x-titulo": "{arquivo}",
   "type": "object",
@@ -31,6 +31,34 @@
       "pattern": "^https?://[^\\s<>\\\"']+$",
       "description": "endereço do arquivo (Drive, OneDrive, tribunal)",
       "x-link": true
+    },
+    "prazo": {
+      "type": "string",
+      "x-ref": "prazo",
+      "description": "prazo que depende deste documento"
+    },
+    "cobrancas": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "required": [
+          "em",
+          "por"
+        ],
+        "properties": {
+          "em": {
+            "type": "string"
+          },
+          "por": {
+            "type": "string"
+          },
+          "canal": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "cada vez que se pediu ao cliente: quando, quem e por onde"
     },
     "enviado_por": {
       "type": "string",
@@ -71,11 +99,13 @@
     "situacao": {
       "type": "string",
       "enum": [
+        "falta",
         "recebido",
         "conferido",
-        "recusado"
+        "recusado",
+        "dispensado"
       ],
-      "description": "situação da conferência (R-82, R-04)"
+      "description": "falta: o cliente ainda tem de mandar; recebido: falta conferir (R-82, R-04, R-313)"
     },
     "motivo": {
       "type": "string",
@@ -88,8 +118,17 @@
   "x-protegidos": {
     "situacao": {
       "inicial": "recebido",
+      "ao_registrar": [
+        "falta"
+      ],
       "ferramenta": "conferir",
       "regra": "R-82"
+    },
+    "cobrancas": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "link_para_cliente",
+      "regra": "R-314"
     },
     "motivo": {
       "inicial": null,

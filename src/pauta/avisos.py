@@ -61,6 +61,7 @@ FRASES = {
     "feita": "Ficou pronta a tarefa que você passou",
     "pedido_aceito": "{quem} vai fazer o que você pediu",
     "pedido_atendido": "{quem} fez o que você pediu",
+    "pedido_devolvido": "{quem} olhou o que você fez: falta corrigir",
     "pedido_recusado": "{quem} não pode fazer o que você pediu",
     "pedido_cancelado": "{quem} cancelou o pedido",
     "pendencia": "{quem} precisa que você decida",
@@ -351,6 +352,8 @@ def ler(
             trecho = f"agora {_dia(campos['data_fatal'])}. {campos.get('motivo_da_data') or ''}"
         if x["motivo"] in COM_RESPOSTA:
             trecho = campos.get("resposta") or ""
+        if x["motivo"] == "pedido_devolvido":
+            trecho = campos.get("devolvido") or ""
         itens.append(
             {
                 "aviso": x["id"],

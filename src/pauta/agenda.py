@@ -15,7 +15,7 @@ from pauta import caderno, contagem, db, pessoas
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.caderno import AGENDA_DE_OUTROS, nota_visivel
 from pauta.erros import Invalido, SemPermissao
-from pauta.relogio import DIAS, hoje
+from pauta.relogio import DIAS, data_hora, hoje
 
 DIAS_CURTOS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
 RECEBEM_TRANSFERENCIA = ("socio", "advogado")
@@ -144,14 +144,14 @@ def listar(
                 celula["ausencias"].append({"texto": texto, "coberta": bool(cobre)})
     for linha in comps:
         c = json.loads(linha["campos_json"])
-        data, _, hora = c["quando"].partition("T")
+        data, hora = c["quando"][:10], c["quando"][11:16]
         dono_id = c.get("dono")
         item = {
             "id": linha["id"],
             "versao": linha["versao"],
             "o_que": c.get("o_que"),
             "data": data,
-            "hora": hora[:5] or "00:00",
+            "hora": hora or "00:00",
             "duracao_min": c.get("duracao_min"),
             "tipo": c.get("tipo") or "outro",
             "tipo_rotulo": ROTULO_TIPO.get(c.get("tipo") or "outro", c.get("tipo")),
@@ -243,14 +243,14 @@ def _ocupados(
         {**params, "dono": dono, "ini": primeiro.isoformat(), "fim": ultimo.isoformat()},
     ):
         c = json.loads(x["campos_json"])
-        data, _, hora = c["quando"].partition("T")
+        data, hora = c["quando"][:10], c["quando"][11:16]
         nome = nomes.get(c.get("dono"), "?")
         itens.append(
             {
                 "ocupado": True,
                 "o_que": "Ocupado",
                 "data": data,
-                "hora": hora[:5] or "00:00",
+                "hora": hora or "00:00",
                 "duracao_min": c.get("duracao_min"),
                 "dono": c.get("dono"),
                 "dono_nome": nome,
@@ -283,7 +283,12 @@ def _mover_em(
     mudancas: dict[str, Any] = {}
     acao = "remarcou"
     if quando:
-        mudancas["quando"] = quando
+        try:
+            mudancas["quando"] = data_hora(quando)
+        except ValueError:
+            raise Invalido(
+                f"Não entendi a data “{quando}”.", "Use AAAA-MM-DDTHH:MM, ex.: 2027-03-09T14:30."
+            ) from None
     if dono:
         novo = pessoas.resolver(con, dono, ator.pessoa_id)
         papel = con.execute("SELECT papel, nome FROM pessoa WHERE id = ?", (novo,)).fetchone()

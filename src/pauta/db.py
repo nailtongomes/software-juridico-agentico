@@ -16,6 +16,8 @@ from pauta.erros import Invalido, SemEspaco
 
 _um_ensaio = threading.Lock()
 MB = 1_000_000
+# antes disso, a consulta de quem vê o quê não cabe no leitor de SQL dele (D-184)
+SQLITE_MINIMO = (3, 46, 0)
 RESERVA = 1.25  # da cota do plano: até aqui ainda entram publicação, prazo e agenda (R-245)
 
 
@@ -140,6 +142,13 @@ def _aplicar(con: sqlite3.Connection, numero: int, sql: str) -> None:
 
 def migrar(caminho: Path) -> int:
     """Aplica as migrações pendentes e devolve a versão do banco."""
+    if sqlite3.sqlite_version_info < SQLITE_MINIMO:
+        raise Invalido(
+            f"O Pauta precisa do SQLite 3.46 ou mais novo, e este Python traz o "
+            f"{sqlite3.sqlite_version}.",
+            "Rode com `uv run --python 3.13 pauta …`, que baixa o Python certo, ou pela imagem "
+            "do Docker. Nada foi mudado no banco.",
+        )
     con = conectar(caminho)
     try:
         atual = con.execute("PRAGMA user_version").fetchone()[0]

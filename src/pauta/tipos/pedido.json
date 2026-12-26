@@ -47,6 +47,10 @@
       "x-link": true,
       "description": "link do que foi feito"
     },
+    "devolvido": {
+      "type": "string",
+      "description": "o que falta corrigir no que foi feito"
+    },
     "situacao": {
       "type": "string",
       "enum": [
@@ -69,6 +73,12 @@
     "para"
   ],
   "x-protegidos": {
+    "devolvido": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-312"
+    },
     "situacao": {
       "inicial": "aberto",
       "ferramenta": "entregar / encerrar",

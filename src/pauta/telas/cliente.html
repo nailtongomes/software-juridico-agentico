@@ -12,10 +12,12 @@
 <header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Página de {{ d.nome }}</div></header>
 <main class="caixa-entrada">
   {% if recebido %}<p class="atencao certo" role="status"><b>✓</b> {{ recebido }}</p>{% endif %}
-  {% if d.falta %}
+  {% if d.falta or d.documentos %}
   <section class="item destaque">
     <h2>O que falta você fazer</h2>
-    <p class="corrido">{{ d.falta }}</p>
+    {% if d.falta %}<p class="corrido">{{ d.falta }}</p>{% endif %}
+    {% if d.documentos %}<p>Mandar estes documentos:</p>
+    <ul>{% for x in d.documentos %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
     <a class="botao" href="#form">Mandar por aqui</a>
   </section>
   {% endif %}

@@ -40,6 +40,7 @@ from pauta import (  # noqa: E402
     copia,
     correio,
     demonstracao,
+    documentos,
     escritorio,
     escritorios,
     fluxos,
@@ -182,12 +183,8 @@ def main() -> int:
     link_caixa = views.gerar(cfg.banco, bruno, "caixa")["caminho"]
     link_caixa_carla = views.gerar(cfg.banco, gente["carla"], "caixa")["caminho"]
     link_chegou = views.gerar(cfg.banco, gente["dora"], "chegou")["caminho"]
-    link_envio = views.gerar(
-        cfg.banco,
-        eva,
-        "envio_documentos",
-        {"caso": fies, "pedido": "Precisamos do contrato do FIES e dos boletos de 2025."},
-        validade_horas=24 * 7,
+    link_envio = documentos.link_de_envio(
+        cfg.banco, eva, fies, "contrato do FIES; boletos de 2025; RG", canal="WhatsApp"
     )["caminho"]
     ctx_cliente = markdown.contexto(contexto.contexto(cfg.banco, bruno, fies, para="cliente"))
 
@@ -380,8 +377,9 @@ def main() -> int:
         p.goto(base + link_envio)
         foto(p, "06-envio-documentos", "Cliente: abre a pasta que o escritório indicou no Drive")
         p.fill("#nome", "João Batista")
-        p.fill("#o_que", "O contrato e o boleto de janeiro.")
-        foto(p, "07-envio-preenchido", "Depois de mandar, o cliente avisa o que mandou")
+        p.get_by_label("contrato do FIES").check()
+        p.fill("#o_que", "O RG eu levo na quinta.")
+        foto(p, "07-envio-preenchido", "Depois de mandar, o cliente marca na lista o que mandou")
         p.locator("#enviar").click()
         p.wait_for_selector(".ok")
         foto(p, "08-envio-recebido", "O escritório foi avisado: vira tarefa de conferência (R-82)")
@@ -870,6 +868,9 @@ def main() -> int:
         cartao.get_by_role("button", name="Deixar ver todos os casos").wait_for()
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 90)")
         foto(p, "46-quem-ve-o-que", "Equipe: o sócio decide quem vê todos os casos")
+        cartao.get_by_role("link", name="Deixou o escritório").click()
+        p.get_by_text("Quem recebe tudo").wait_for()
+        foto(p, "71-saiu-do-escritorio", "Quem saiu: o que está com a pessoa e quem recebe", True)
         ctx.close()
 
         # a primeira conversa: o que o diário mostrou e as poucas perguntas (partes inventadas)
@@ -1080,6 +1081,18 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    (site / "demo" / "saida.html").write_text(
+        web.renderizar_saida(
+            demo_db,
+            g["ana"],
+            cfg.escritorio,
+            "#",
+            g["bruno"].pessoa_id,
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
     casos_demo = [x["id"] for x in caderno.buscar(demo_db, g["ana"], tipo="caso")["itens"]]
     aberto = next(
         c for c in casos_demo if not caderno.ler(demo_db, g["ana"], c)["campos"].get("sigiloso")
@@ -1202,7 +1215,10 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         web.renderizar_envio(
             {
                 "titulo": d["casos"]["fies"]["titulo"],
-                "pedido": "Precisamos do contrato do FIES e dos boletos de 2025.",
+                "faltam": [
+                    {"id": "1", "arquivo": "contrato do FIES", "voltou": False},
+                    {"id": "2", "arquivo": "boletos de 2025", "voltou": True},
+                ],
                 "pasta": "#",
                 "email": {
                     "para": "documentos@limaecosta.example",
@@ -1268,6 +1284,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/relatorio.html">Relatório da carteira</a>
 <a href="demo/calendario.html">Agenda no calendário do celular</a>
 <a href="demo/equipe.html">Equipe e convites</a>
+<a href="demo/saida.html">Alguém saiu do escritório</a>
 <a href="demo/agentes.html">Agentes de IA de fora</a>
 <a href="demo/convite.html">Convite: ligar a IA</a></div>
 <h2>Telas</h2>

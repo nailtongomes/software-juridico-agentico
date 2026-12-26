@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}{{ pessoa.nome }} · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>{{ pessoa.nome }} {{ 'deixou o escritório' if pessoa.ativo else 'saiu da equipe' }}</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  {% if grupos %}
+  <p class="resumo">Ainda no nome de {{ pessoa.nome }}: {{ total }} {{ 'item' if total == 1 else 'itens' }}.</p>
+  {% else %}
+  <p class="resumo">Não há nada em aberto com {{ pessoa.nome }}.</p>
+  {% endif %}
+  {% if grupos or pessoa.ativo %}
+  <form class="item caixa" id="saida" data-id="{{ pessoa.id }}" data-nome="{{ pessoa.nome }}" data-ativo="{{ '1' if pessoa.ativo else '' }}">
+    {% if grupos %}
+    <label for="para">Quem recebe tudo</label>
+    <select id="para" name="para">
+      <option value="">{{ 'Ninguém por enquanto' if pessoa.ativo else 'Escolha' }}</option>
+      {% for g in gente %}<option value="{{ g.id }}">{{ g.nome }} ({{ papeis[g.papel].nome }})</option>{% endfor %}
+    </select>
+    <p class="meta">Vai para pessoas diferentes? Passe um caso por vez pela sua IA: “passa o caso Silva para a Carla”.</p>
+    {% endif %}
+    {% if pessoa.ativo %}
+    <p>{{ pessoa.nome }} deixa de entrar e de receber trabalho. O que fez continua no nome.{% if grupos %} Se ninguém receber agora, os sócios são lembrados todo dia.{% endif %}</p>
+    <button class="botao forte" type="submit">Encerrar a entrada</button>
+    {% else %}
+    <button class="botao forte" type="submit">Passar tudo</button>
+    {% endif %}
+  </form>
+  {% endif %}
+  <section class="item" id="ficaram" hidden><h2>Não deu para passar</h2><ul></ul></section>
+  {% for grupo, itens in grupos.items() %}
+  <details class="item"{{ ' open' if loop.first }}><summary>{{ grupo }} ({{ itens|length }})</summary>
+    <ul>{% for x in itens %}<li>{% if x.data %}{{ dia_curto(x.data) }} · {% endif %}{{ x.titulo }}{% if x.caso %} · {{ x.caso }}{% endif %}{% if x.caso_de %} (caso de {{ x.caso_de }}){% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endfor %}
+  <a class="botao" href="{{ 'equipe.html' if demo else base_acoes }}">Voltar à equipe</a>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PAUTA = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/acesso.js"></script>
+{% endblock %}

@@ -73,7 +73,8 @@
       {% if p.sobre %}<p class="meta">Sobre: {{ p.sobre.titulo }}</p>{% endif %}
       {% if p.caso %}<p class="meta">{{ p.caso }}</p>{% endif %}
       {% if p.link %}<a class="botao menor" href="{{ p.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}
-      {% if p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
+      {% if p.devolvido %}<p>Voltou para corrigir: “{{ p.devolvido }}”</p>
+      {% elif p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
       {% if pode %}
       <div class="escolhas">
         <button class="botao forte" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você fez? Uma frase basta" data-exemplo="Ex.: revisei, está tudo certo">Já fiz</button>
@@ -161,6 +162,12 @@
       <li><small>{{ n.frase }}</small><b>{{ n.titulo|replace('Passagem: ', '') }}</b>
         {% if n.detalhe %}<small>{{ n.detalhe }}</small>{% endif %}
         {% if n.link %}<a class="botao menor" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">Abrir o que foi feito</a>{% endif %}
+        {% if n.motivo == 'pedido_atendido' and pode %}<div data-id="{{ n.id }}" data-de="{{ n.quem.split()[0] }}">
+          <div class="escolhas"><button class="botao menor" data-acao="abrir" data-situacao="errado" data-pergunta="O que falta corrigir?" data-exemplo="Ex.: use outro índice de correção">Falta corrigir</button></div>
+          <form hidden><label>O que falta corrigir?<textarea rows="3" maxlength="2000"></textarea></label>
+            <div class="escolhas"><button class="botao forte" type="submit">Devolver para {{ n.quem.split()[0] }}</button>
+            <button class="botao" type="button" data-acao="voltar">Voltar</button></div></form>
+        </div>{% endif %}
         {% if n.motivo == 'passagem' %}<details open><summary>Nota de passagem</summary>{{ nota(n.campos) }}</details>{% endif %}
       </li>
       {% endfor %}

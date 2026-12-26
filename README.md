@@ -107,7 +107,9 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
 | "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |
 | "Cadastra estes processos" + a lista de números | `importar`, `decidir` | aponta número errado e repetido, pergunta de quem são e só grava com o ok |
-| "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail já com o código do caso no assunto |
+| "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail; o RG entra na lista do que falta, com cada cobrança anotada |
+| "Onde parou o caso do João?" | `contexto_do_caso` | última ação, o que travou, o que o cliente deve, prazos encerrados e o que ele já soube, numa consulta só |
+| "O Bruno saiu do escritório" | `passar`, depois `montar_escritorio` | tudo o que está com ele, passado de uma vez, com a lista do que não deu e por quê |
 | "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Pauta diz de que caso é ([como funciona](docs/documentos-por-email.md)) |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |
 | "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |

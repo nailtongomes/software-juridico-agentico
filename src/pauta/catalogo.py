@@ -6,6 +6,7 @@ Metadados próprios (prefixo `x-`):
 - `x-ref` (num campo): o campo aponta para outra nota daquele tipo, para `"*"` (qualquer nota)
   ou para `"pessoa"` (alguém da equipe). Gera vínculo automático;
 - `x-protegidos`: campos de estado que só mudam por ferramenta específica (R-92);
+  `ao_registrar: [...]` são os outros valores com que a nota pode nascer;
   `so_servico: true` impede até de informar o campo ao registrar (ex.: onde o arquivo está);
 - `x-sugestao`: referência ainda não confirmada; não coloca a nota no caso;
 - `x-ferramenta`: a nota inteira só nasce e muda por essa ferramenta (ex.: `passagem`).
@@ -25,6 +26,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import ValidationError
 
 from pauta.erros import Invalido
+from pauta.relogio import data_hora
 
 _formatos = FormatChecker()
 
@@ -156,7 +158,7 @@ def acomodar(
             outros |= valor
         elif nome in conhecidos:
             certos[nome] = _no_formato(conhecidos[nome], valor)
-            if certos[nome] != valor and "format" in conhecidos[nome]:
+            if certos[nome] != valor and conhecidos[nome].get("format") == "date":
                 avisos.append(f"`{nome}` guarda só o dia: {certos[nome]}. A hora ficou de fora.")
         else:
             outros[nome] = valor
@@ -194,6 +196,11 @@ def _no_formato(prop: dict[str, Any], valor: Any) -> Any:
             return datetime.fromisoformat(valor).date().isoformat()
         except ValueError:
             return valor
+    if prop.get("format") == "date-time":
+        try:
+            return data_hora(valor)
+        except ValueError:
+            return valor  # a validação explica
     opcoes = prop.get("enum", [])
     if valor not in opcoes:
         return next((x for x in opcoes if igual(x) == igual(valor)), valor)

@@ -36,9 +36,16 @@
       {% if p.por_email %}<button class="botao {{ 'forte' if not feito }}" type="button" data-por-email="{{ p.id }}">{{ 'Convidar de novo por e-mail' if feito else 'Enviar o convite por e-mail' }}</button>{% endif %}
       <button class="botao {{ 'forte' if not feito and not p.por_email }}" type="button" data-convidar>{{ 'Convidar de novo pelo WhatsApp' if feito else 'Preparar para o WhatsApp' if p.por_email else 'Preparar convite' }}</button>
       {% if ve %}<button class="botao" type="button" data-acesso="{{ '' if p.ve_tudo else '1' }}" data-nome="{{ p.nome }}">{{ 'Limitar aos casos em que está' if p.ve_tudo else 'Deixar ver todos os casos' }}</button>{% endif %}
-      {% if not p.eu and feito %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso</button>{% endif %}
+      {% if not p.eu and feito %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso (celular perdido)</button>{% endif %}
+      {% if not p.eu and not p.ia %}<a class="botao" href="{{ link_saida or (base_acoes ~ '/saida/' ~ p.id) }}">Deixou o escritório</a>{% endif %}
     </div>
   </details>
+  {% endfor %}
+  {% for x in sairam %}
+  <section class="item"><h3>{{ x.nome }} saiu da equipe</h3>
+    <p>Ainda no nome: {{ x.resta }}.</p>
+    <a class="botao forte" href="{{ base_acoes }}/saida/{{ x.id }}">Passar para alguém</a>
+  </section>
   {% endfor %}
   <h2>Mais opções</h2>
   <details class="item"><summary>Agentes de IA de fora</summary>

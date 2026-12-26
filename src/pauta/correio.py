@@ -38,7 +38,10 @@ from pauta.relogio import DIAS, agora, dizer_dia, hoje
 
 DAS, ATE = 7, 21  # antes e depois disso, o aviso espera a manhã
 # um colega espera: vai mesmo a quem só quer o urgente, sem chamar de urgente
-DIRETOS = ("pedido", "pedido_atendido", "pedido_recusado", "pendencia", "pendencia_decidida")
+DIRETOS = (
+    *("pedido", "pedido_atendido", "pedido_devolvido", "pedido_recusado"),
+    *("pendencia", "pendencia_decidida"),
+)
 ENDERECO = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\".]+")
 VALE = timedelta(hours=48)
 ENTRE_PEDIDOS = timedelta(minutes=5)

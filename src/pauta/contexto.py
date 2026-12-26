@@ -14,13 +14,15 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from pauta import codigos, contratos, db, leads, noticias, pendencias, pessoas
+from pauta import cobrancas, codigos, contratos, db, leads, noticias, pendencias, pessoas
 from pauta.acesso import Ator, clausula_visivel
 from pauta.caderno import achar, nota_visivel
 from pauta.erros import Invalido
 from pauta.relogio import hoje, local
 
 LIMITE_ITENS = 8  # por seção: o contexto cabe em ~2 mil palavras
+MAX_TRECHO = 280  # letras de comentário e notícia: o resto está em `ler`
+CUMPRIDOS, NOTICIAS = 5, 3
 ENCERRADOS_PRAZO = ("cumprido", "dispensado", "perdido")
 TIPOS_COM_CLIENTE = ("audiencia", "pericia", "atendimento")  # compromissos que o cliente vê
 
@@ -30,8 +32,8 @@ def _notas(
 ) -> list[dict[str, Any]]:
     clausula, p = clausula_visivel(ator)
     linhas = con.execute(
-        f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.atualizada_em "
-        f"FROM nota n WHERE {clausula} AND {extra} ORDER BY {ordem}",
+        f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.atualizada_em, "
+        f"n.criada_em, n.dono_id FROM nota n WHERE {clausula} AND {extra} ORDER BY {ordem}",
         {**p, **params},
     ).fetchall()
     return [
@@ -42,6 +44,8 @@ def _notas(
             "campos": json.loads(x["campos_json"]),
             "corpo_md": x["corpo_md"],
             "atualizada_em": x["atualizada_em"],
+            "criada_em": x["criada_em"],
+            "dono_id": x["dono_id"],
         }
         for x in linhas
     ]
@@ -49,6 +53,82 @@ def _notas(
 
 def _corte(itens: list[Any]) -> dict[str, Any]:
     return {"itens": itens[:LIMITE_ITENS], "mais": max(0, len(itens) - LIMITE_ITENS)}
+
+
+def _trecho(texto: str | None) -> str:
+    t = " ".join((texto or "").split())
+    return t if len(t) <= MAX_TRECHO else t[:MAX_TRECHO].rsplit(" ", 1)[0] + "…"
+
+
+def _travados(
+    prazos: list[dict[str, Any]], tarefas: list[dict[str, Any]], quem: dict[str, str]
+) -> list[dict[str, Any]]:
+    """O que alguém disse que não anda, do mais antigo ao mais novo: é o que se lê primeiro."""
+    itens = [
+        {
+            "id": x["id"],
+            "o_que": x["campos"].get("descricao") or x["campos"].get("o_que"),
+            "quem": quem.get(x["campos"].get("responsavel") or x["campos"].get("quem"), ""),
+            "motivo": x["campos"]["travou"],
+            "desde": x["campos"].get("travou_em"),
+        }
+        for x in (*prazos, *tarefas)
+        if x["campos"].get("travou")
+    ]
+    return sorted(itens, key=lambda x: x["desde"] or "")
+
+
+def _encerrados(con: sqlite3.Connection, ator: Ator, caso_id: str) -> dict[str, Any]:
+    """Os últimos prazos encerrados e como: com o comprovante, ou por quê (R-316)."""
+    clausula, p = clausula_visivel(ator)
+    linhas = con.execute(
+        "SELECT n.id, n.campos_json, n.atualizada_em, (SELECT max(json_extract(d.campos_json, "
+        "'$.protocolado_em')) FROM nota d WHERE d.tipo = 'documento' AND d.arquivada = 0 "
+        "AND json_extract(d.campos_json, '$.trabalho') = n.id "
+        "AND json_extract(d.campos_json, '$.papel') = 'comprovante' "
+        "AND json_extract(d.campos_json, '$.situacao') != 'recusado') AS protocolo "
+        f"FROM nota n WHERE {clausula} AND n.caso_id = :caso AND n.tipo = 'prazo' "
+        f"AND json_extract(n.campos_json, '$.situacao') IN {ENCERRADOS_PRAZO}",
+        {**p, "caso": caso_id},
+    ).fetchall()
+    itens = []
+    for x in linhas:
+        c = json.loads(x["campos_json"])
+        itens.append(
+            {
+                "id": x["id"],
+                "o_que": c.get("descricao"),
+                "data_fatal": c.get("data_fatal"),
+                "situacao": c["situacao"],
+                "quando": x["protocolo"] or local(x["atualizada_em"])[:10],
+                "justificativa": _trecho(c.get("justificativa")),
+            }
+        )
+    itens.sort(key=lambda x: x["quando"], reverse=True)
+    return {"itens": itens[:CUMPRIDOS], "mais": max(0, len(itens) - CUMPRIDOS)}
+
+
+def _ultimas_noticias(
+    con: sqlite3.Connection, ator: Ator, cliente_id: str, caso_id: str
+) -> list[dict[str, Any]]:
+    """O que o cliente já soube deste caso, e se o recado saiu. Rascunho vem à parte."""
+    achadas = _notas(
+        con,
+        ator,
+        "n.tipo = 'noticia' AND json_extract(n.campos_json, '$.cliente') = :c "
+        "AND (n.caso_id IS NULL OR n.caso_id = :caso) "
+        "AND json_extract(n.campos_json, '$.situacao') = 'aprovada'",
+        {"c": cliente_id, "caso": caso_id},
+        "json_extract(n.campos_json, '$.aprovada_em') DESC, n.rowid DESC",
+    )
+    return [
+        {
+            "id": x["id"],
+            **_so(x, "aprovada_em", "enviada_em"),
+            "texto": _trecho(x["campos"]["texto"]),
+        }
+        for x in achadas[:NOTICIAS]
+    ]
 
 
 def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[str, Any]:
@@ -153,6 +233,8 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                 for p in prazos
             ]
         )
+        do_caso_faltam = cobrancas.pedidos_a_ele(con, ator, do_caso)
+        resultado["documentos_que_faltam"] = [x["arquivo"] for x in do_caso_faltam]
         return resultado
 
     tarefas = _notas(
@@ -180,7 +262,12 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         "n.atualizada_em DESC",
     )
     arquivos = _notas(
-        con, ator, "n.caso_id = :caso AND n.tipo = 'documento'", do_caso, "n.rowid DESC"
+        con,
+        ator,
+        "n.caso_id = :caso AND n.tipo = 'documento' "
+        "AND json_extract(n.campos_json, '$.situacao') NOT IN ('falta', 'dispensado')",
+        do_caso,
+        "n.rowid DESC",
     )
     passagens = _notas(
         con,
@@ -198,7 +285,14 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
             "para": quem.get(x["campos"]["para"]),
             "quando": local(x["atualizada_em"])[:10],
         }
+    dele = campos.get("responsavel")
+    ultima = _eventos(con, ator, caso_id, limite=1, pessoa=dele) if dele else []
+    resultado["ultima_acao"] = ultima[0] if ultima else None
+    resultado["travados"] = _travados(prazos, tarefas, quem)
+    resultado["prazos_encerrados"] = _encerrados(con, ator, caso_id)
+    resultado["documentos_pendentes"] = _corte(cobrancas.do_lugar(con, ator, do_caso))
     if cliente:
+        resultado["ultimas_noticias"] = _ultimas_noticias(con, ator, cliente["id"], caso_id)
         resultado["contratos"] = _contratos(con, ator, cliente["id"], caso_id)
     resultado["codigo"] = codigos.de(con, caso_id)
     do_cliente = cliente["campos"].get("lead_origem") if cliente else None
@@ -224,6 +318,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "situacao": x["campos"].get("situacao"),
                         "responsavel": quem.get(x["campos"].get("responsavel"), ""),
                         "minuta": x["campos"].get("minuta"),
+                        "escolher": bool(x["campos"].get("opcoes")),
                     }
                     for x in prazos
                 ]
@@ -265,7 +360,17 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                 for x in valores
             ],
             "notas_recentes": _corte(
-                [{"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"]} for x in notas]
+                [
+                    {
+                        "id": x["id"],
+                        "tipo": x["tipo"],
+                        "titulo": x["titulo"],
+                        "quem": quem.get(x["dono_id"], ""),
+                        "quando": local(x["criada_em"])[:10],
+                        "texto": _trecho(x["corpo_md"]),
+                    }
+                    for x in notas
+                ]
             ),
             "arquivos": _corte(
                 [
@@ -311,13 +416,16 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
     quem = pessoas.nomes(con)
     dele = "n.caso_id IS NULL AND json_extract(n.campos_json, '$.cliente') = :c AND n.tipo = "
     p = {"c": cliente["id"]}
-    arquivos = _notas(con, ator, dele + "'documento'", p, "n.rowid DESC")
+    lista = "AND json_extract(n.campos_json, '$.situacao') NOT IN ('falta', 'dispensado')"
+    arquivos = _notas(con, ator, f"{dele}'documento' {lista}", p, "n.rowid DESC")
+    faltam = cobrancas.do_lugar(con, ator, {"cliente": cliente["id"]})
     abertas = "AND json_extract(n.campos_json, '$.situacao') != 'feito'"
     tarefas = _notas(con, ator, f"{dele}'tarefa' {abertas}", p, "n.rowid DESC")
     return {
         "pasta": json.loads(cliente["campos_json"]).get("pasta"),
         "veio_de": _veio_de(con, ator, json.loads(cliente["campos_json"]).get("lead_origem")),
         "contratos": _contratos(con, ator, cliente["id"]),
+        "documentos_pendentes": _corte([x for x in faltam if not x["caso_id"]]),
         "arquivos": _corte(
             [
                 {"id": x["id"], "titulo": x["titulo"], **_so(x, "papel", "situacao", "link")}

@@ -1274,3 +1274,36 @@ porque quem tem o arquivo na mão é a pessoa.
 
 **R-310 · Feriados em lista.** A planilha do tribunal entra por “Trazer dados”, com prévia e volta atrás. Fora ficam os que já passaram, fim de semana, feriado nacional e tribunal que o Pauta
 não reconhece. Feriado novo refaz a conta dos prazos ainda sem escolha e **diz** quais dos outros podem mudar, sem mexer neles.
+
+## O caso, o cliente e quem sai
+
+**R-311 · Publicação igual de outro dia avisa que é outra.** Na hora em que entra, com a data da primeira: tem o seu próprio prazo e não se junta (R-280).
+
+**R-312 · Pedido que voltou errado volta a quem fez.** Só quem pediu, ou um sócio, devolve, e diz o que falta corrigir. É o mesmo pedido, com o mesmo histórico.
+
+**R-313 · O que o cliente ainda não mandou é uma lista.** Cada documento nasce “falta”, ligado ao caso, ao cliente ou ao prazo que depende dele. Quando chega, é a mesma nota que passa a
+“recebido” e, conferida, a “conferido”. Veio errado, volta a faltar. O arquivo fica no Drive.
+- O cliente só vê o que já se pediu a ele. O que a equipe anotou sem pedir é interno.
+- Não precisa mais: “dispensado”, e dá para reabrir.
+
+**R-314 · Cada cobrança fica registrada.** Gerar o link anota quem pediu e quando, no documento e no histórico do caso. Por onde foi, quem mandou conta depois, e isso completa a mesma cobrança. Ninguém escreve
+nem apaga cobrança à mão: a lista serve de prova.
+- O Pauta sabe que o link foi gerado, e não se a mensagem saiu. Por isso pergunta o canal.
+
+**R-315 · Cobrança que esfriou lembra quem cuida.** Passados 5 dias sem resposta, ou 1 dia se um prazo que depende do documento vence em até 7. Tarefa e chegada do mesmo caso também dizem o que ainda falta.
+
+**R-316 · O contexto do caso começa por onde parou.** Última ação do responsável, o que travou e desde quando, o que falta decidir e os documentos pendentes vêm antes do cadastro. Depois, os últimos prazos
+encerrados e como, os comentários com o começo do texto, e as notícias, com “aprovada, mas não consta que foi mandada” quando for o caso. Cada um lê só o que já podia ver (R-40), e nada disso vai no contexto para o cliente (R-97).
+
+**R-317 · Tudo o que está com uma pessoa, numa vista, e passa de uma vez.** Casos, prazos, tarefas, compromissos, pedidos, decisões, conferências, contratos, possíveis clientes, ausências, IAs e fluxos, nos casos
+dela e nos dos outros. Vê e passa um sócio, ou a própria pessoa.
+- A prévia faz a transferência de verdade e desfaz: não promete o que a gravação recusaria.
+- O que não pôde ir volta numa lista, com o motivo. Exemplos: prazo não vai para secretária; quem pediu não recebe o próprio pedido; quem fez não confere.
+- A autoria não muda: o que a pessoa fez continua no nome dela. Quem recebe ganha uma tarefa só, com a lista.
+- Nota particular não aparece nem se conta.
+
+**R-318 · Quem saiu não recebe mais nada.** Um sócio encerra a entrada: caem a IA, os links e os convites, e o nome some da equipe. Dar prazo, tarefa, pedido ou caso a ela é recusado, com o motivo. O que
+já estava no nome continua podendo mudar. Se voltar, é o mesmo cadastro. Ninguém encerra a própria entrada.
+- “Tirar acesso” é outra coisa: celular perdido. A pessoa continua na equipe.
+
+**R-319 · O que ficou no nome de quem saiu é cobrado.** Encerrar avisa o que ainda está com a pessoa, sem travar. Os sócios veem todo dia o que resta e quando vence o primeiro prazo, até alguém receber.

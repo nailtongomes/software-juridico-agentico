@@ -5,7 +5,7 @@
 <div class="pagina">
   <div class="caixa">
     <p>Olá! <b>{{ quem_pediu }}</b> pediu os documentos de <b>{{ titulo }}</b>.</p>
-    {% if pedido %}<p class="corrido">{{ pedido }}</p>{% endif %}
+    {% if faltam %}<ul class="corrido">{% for f in faltam %}<li><b>{{ f.arquivo }}</b>{% if f.voltou %}: mande de novo, o que veio não serviu{% endif %}</li>{% endfor %}</ul>{% endif %}
     <h2 class="etapa">1. Mande os documentos</h2>
     {% if pasta %}
     <p>Toque no botão e coloque as fotos ou os arquivos na pasta do escritório.</p>
@@ -21,9 +21,14 @@
     <form method="post" action="{{ acao }}" id="form">
       <label for="nome">Seu nome</label>
       <input type="text" id="nome" name="nome" autocomplete="name" required maxlength="120">
-      <label for="o_que">O que você mandou?</label>
+      {% if faltam %}<fieldset><legend>O que você mandou?</legend>
+        {% for f in faltam %}<label class="marca"><input type="checkbox" name="veio" value="{{ f.id }}"><span>{{ f.arquivo }}</span></label>{% endfor %}
+      </fieldset>
+      <label for="o_que">Mandou outra coisa ou quer deixar um recado?</label>
+      <textarea id="o_que" name="o_que" rows="2" maxlength="2000"></textarea>
+      {% else %}<label for="o_que">O que você mandou?</label>
       <textarea id="o_que" name="o_que" rows="3" required maxlength="2000" placeholder="Ex.: RG e comprovante de residência"></textarea>
-      <details><summary>Os documentos já estão em outro lugar da internet</summary>
+      {% endif %}      <details><summary>Os documentos já estão em outro lugar da internet</summary>
         <label for="link">Cole o link</label>
         <input type="url" id="link" name="link" pattern="https?://.+" maxlength="2000" placeholder="https://…">
       </details>

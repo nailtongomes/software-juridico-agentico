@@ -3,6 +3,17 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 1.6.0: o caso, o cliente e quem sai
+
+- **O caso numa pergunta só.** “Onde parou?” traz a última ação de quem cuida, o que travou e por quê, o que falta decidir, os documentos que o cliente deve, os últimos prazos encerrados, os
+  comentários e o que o cliente já soube. Antes, a IA fazia de 6 a 8 consultas.
+- **Documentos que o cliente ainda não mandou.** Uma lista por caso, ou ligada ao prazo que depende deles. Cada cobrança fica anotada: quem, quando e por onde. O cliente marca na página o que mandou, e o que veio errado volta à lista.
+- **Alguém saiu do escritório.** Tudo o que está com a pessoa numa tela, passado de uma vez a quem recebe, com a lista do que não deu para passar e por quê. Depois de sair, ela não recebe mais nada.
+- **Pedido que voltou errado** é devolvido no mesmo pedido, com o que falta corrigir.
+- **Publicação igual à de outro dia** avisa, na hora, que é outra e tem prazo próprio.
+- **Conserto:** compromisso com a hora escrita “2026-12-26 15:00” derrubava a agenda inteira.
+- **Conserto:** em Python com SQLite antigo, o Pauta subia e quebrava no meio. Agora pede a versão certa antes de abrir. Quem roda sem Docker precisa do **Python 3.13**, que o `uv` baixa sozinho.
+
 ## 1.5.0: fluxos, e prazos mais seguros
 
 - **Fluxos.** “Quando chegar publicação com prazo, já põe na agenda e pede a minuta para a IA.” Tarefas e prazos se abrem sozinhos, em ordem, cada um com dono e data. Junta as regras e as
