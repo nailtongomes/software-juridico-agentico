@@ -11,7 +11,7 @@ depois, a decisão de desligar o sistema antigo e as resistências estão em [pi
 Um comando diz o que falta. O sócio vê a mesma lista ao pedir à IA "me ajuda a montar o escritório".
 
 ```bash
-cd /opt/pauta && docker compose exec pauta pauta conferir
+docker compose exec pauta pauta conferir
 ```
 
 **Dados reais só entram** sem nenhum `FALTA`, com a cópia fora do servidor e com o ensaio de volta feito.
@@ -21,8 +21,7 @@ cd /opt/pauta && docker compose exec pauta pauta conferir
 
 | Passo | Quem | Pronto quando |
 |---|---|---|
-| Contratar uma VPS (2 GB) e apontar o domínio | servidor | o endereço leva ao IP dela |
-| Rodar o instalador: [instalacao.md](instalacao.md) | servidor | "Pronto." no fim |
+| Ligar o Pauta num servidor com Docker (2 GB) e pôr o endereço na frente: [instalacao.md](instalacao.md#1-servidor-com-docker) | servidor | a página abre com HTTPS |
 | Preparar **dois computadores do escritório** para ler o DJEN: [instalacao.md](instalacao.md#o-diário) | servidor | "Pronto." no fim, nos dois |
 | Ligar os avisos no celular: [abaixo](#avisos) | servidor | o teste chegou |
 | Configurar o e-mail dos avisos: [abaixo](#e-mail) | servidor | `ok` no placar |
@@ -148,16 +147,14 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 | O banco quebrou | [voltar a cópia](piloto.md#ensaio-de-volta) |
 
 **Voltar à versão anterior.** Os dados ficam: o banco novo só ganha colunas e tabelas, e a versão anterior
-continua abrindo. Veja as que existem:
+continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
-```bash
-bash /opt/pauta/instalar/atualizar.sh --lista
+```
+PAUTA_VERSAO=1.4.0
 ```
 
-E diga qual, trocando o número:
-
 ```bash
-bash /opt/pauta/instalar/atualizar.sh v1.0.0
+docker compose up -d
 ```
 
 Se você testou uma versão de quando os arquivos ficavam no servidor: eles continuam em `arquivos`, ao lado do banco, mas

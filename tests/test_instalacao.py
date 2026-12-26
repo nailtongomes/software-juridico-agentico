@@ -2,11 +2,8 @@
 
 import contextlib
 import gzip
-import os
 import re
-import shutil
 import sqlite3
-import subprocess
 import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -345,48 +342,31 @@ def test_o_numero_da_versao_e_um_so():
     assert f"## {__version__}" in (RAIZ / "docs/versoes.md").read_text(encoding="utf-8")
 
 
-@pytest.mark.skipif(os.name == "nt", reason="o servidor é Linux")
-def test_atualizar_usa_a_versao_publicada_e_volta(tmp_path):
-    def git(*args, em="origem"):
-        gente = (
-            "-c",
-            "user.name=x",
-            "-c",
-            "user.email=x@exemplo.com",
-            "-c",
-            "commit.gpgsign=false",
-        )
-        subprocess.run(["git", *gente, *args], cwd=tmp_path / em, check=True, capture_output=True)
+def test_atualizar_copia_antes_e_sem_copia_nao_muda_nada(tmp_path, monkeypatch):
+    """R-300: trocar a imagem é atualizar, e ninguém roda um comando antes."""
 
-    def atualizar(*args):
-        r = subprocess.run(
-            ["bash", tmp_path / "casa/instalar/atualizar.sh", *args], capture_output=True, text=True
-        )
-        return r.returncode, r.stdout + r.stderr
+    def versao() -> int:
+        with db.leitura(banco) as con:
+            return con.execute("PRAGMA user_version").fetchone()[0]
 
-    (tmp_path / "origem/instalar").mkdir(parents=True)
-    git("init", "-b", "main")
-    shutil.copy(RAIZ / "instalar/atualizar.sh", tmp_path / "origem/instalar")
+    banco, copias = tmp_path / "pauta.db", tmp_path / "copias"
 
-    def publicar(texto, etiqueta=None):
-        (tmp_path / "origem/instalar/servidor.sh").write_text(f"echo montei {texto}")
-        git("add", "-A")
-        git("commit", "-m", texto)
-        if etiqueta:
-            git("tag", etiqueta)
+    def envelhecer() -> None:
+        with db.transacao(banco) as con:
+            con.execute("ALTER TABLE casa DROP COLUMN entrou_em")
+            con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")
 
-    publicar("em obra")
-    subprocess.run(["git", "clone", "-q", "origem", "casa"], cwd=tmp_path, check=True)
-    assert "Ainda não há versão publicada" in atualizar()[1]
-    for n in ("v1.0.0", "v1.9.0", "v1.10.0", "v2.0.0-teste"):
-        publicar(n, n)
-    publicar("em obra de novo")
-    assert atualizar("--lista")[1].split() == ["v1.10.0", "v1.9.0", "v1.0.0"]
-    codigo, dito = atualizar()
-    assert codigo == 0 and "montei v1.10.0" in dito
-    assert "montei v1.0.0" in atualizar("v1.0.0")[1]
-    codigo, dito = atualizar("v9.9.9")
-    assert codigo == 1 and "Não conheço a versão v9.9.9" in dito
-    (tmp_path / "casa/instalar/servidor.sh").write_text("echo mexido")
-    codigo, dito = atualizar()
-    assert codigo == 1 and "mudado à mão" in dito
+    assert copia.atualizar(banco, copias) == db.ultima_versao()
+    envelhecer()  # ligado uma vez, e ninguém entrou: não há o que copiar
+    assert copia.atualizar(banco, copias) == db.ultima_versao() and not copias.exists()
+    pessoas.criar_pessoa(banco, "Ana Silva", "socio", None, None)
+    envelhecer()
+    (tmp_path / "arquivo").touch()
+    with pytest.raises(Invalido, match="cópia de segurança falhou"):
+        copia.atualizar(banco, tmp_path / "arquivo")
+    assert versao() == db.ultima_versao() - 1
+    criar_app(Config(banco=banco, copias=copias, _env_file=None))
+    (guardada,) = copias.glob("pauta-*.db.gz")
+    assert versao() == db.ultima_versao()
+    criar_app(Config(banco=banco, copias=copias, _env_file=None))  # já em dia: não copia outra vez
+    assert [guardada] == list(copias.glob("pauta-*.db.gz"))

@@ -5,6 +5,7 @@ pessoa: as IAs de muita gente chegam pelo mesmo endereço, o do serviço de IA.
 """
 
 import re
+from ipaddress import ip_address
 from typing import Any
 
 from fastapi import Request
@@ -24,9 +25,29 @@ GRANDE = "É grande demais para mandar de uma vez. Nada foi gravado: divida em p
 RAPIDO = "São pedidos demais deste endereço. Espere um minuto e tente de novo."
 
 
+def da_casa(endereco: str) -> bool:
+    """Endereço de rede interna: quem chega por ele é o proxy, e não uma pessoa."""
+    try:
+        return ip_address(endereco).is_private
+    except ValueError:
+        return False
+
+
+def _endereco(scope: Any, cabecalho: bytes) -> str:
+    achado = next((v for k, v in scope["headers"] if k == cabecalho), b"").decode("latin-1").strip()
+    try:
+        return str(ip_address(achado))
+    except ValueError:
+        return ""
+
+
 class Guarita:
-    def __init__(self, app: Any, corpo: int = CORPO, arquivo: str = "") -> None:
-        """`arquivo`: por que aqui não se envia arquivo. Vazio: pode."""
+    def __init__(
+        self, app: Any, corpo: int = CORPO, arquivo: str = "", visitante: str = ""
+    ) -> None:
+        """`arquivo`: por que aqui não se envia arquivo. Vazio: pode. `visitante`: o cabeçalho em
+        que o proxy de fora escreve o endereço de quem visita (R-301)."""
+        self.visitante = visitante.strip().lower().encode()
         self.app, self.corpo, self.sem_arquivo = app, corpo, arquivo
         self.freio = Freio()
 
@@ -40,6 +61,8 @@ class Guarita:
             de = request.client.host if request.client else ""
             acesso = DE_ACESSO.fullmatch(caminho)
             ritmo = ACESSO_POR_MINUTO if acesso else POR_MINUTO
+            if da_casa(de):  # é o proxy, e atrás dele estão todos
+                ritmo *= 10
             if not self.freio.cabe(f"{de} {ritmo}", ritmo):
                 return 429, RAPIDO
         if self.sem_arquivo and "multipart/" in request.headers.get("content-type", "").lower():
@@ -53,6 +76,8 @@ class Guarita:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        if self.visitante and (de := _endereco(scope, self.visitante)):
+            scope = {**scope, "client": (de, 0)}
         request = Request(scope)
         if nao := self._recusa(request):
             await dizer(request, *nao)(scope, receive, send)

@@ -90,7 +90,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "titulo": "Revisional do contrato FIES",
             "cliente": joao["id"],
-            "area": "civel",
+            "area": "cível",
             "responsavel": bruno.pessoa_id,
             "controlador": dora.pessoa_id,
             "participantes": [gente["caio"].pessoa_id],
@@ -153,7 +153,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "titulo": "Atraso na entrega — Residencial Mar Azul",
             "cliente": constr["id"],
-            "area": "civel",
+            "area": "cível",
             "responsavel": ana.pessoa_id,
             "controlador": dora.pessoa_id,
             "participantes": [bruno.pessoa_id],
@@ -170,7 +170,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "titulo": "Inventário — família Alves",
             "cliente": pedro["id"],
-            "area": "familia",
+            "area": "família",
             "responsavel": ana.pessoa_id,
             "controlador": dora.pessoa_id,
             "sigiloso": True,
@@ -421,6 +421,14 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             {"arquivo": nome, "link": link, "cliente": cliente["id"], "caso": caso["id"]},
         )
     trabalho.conferir(banco, carla, replica["id"], True)
+    # o que já se fez: sem isto, o relatório do mês nasce vazio
+    for quem, o_que, caso in (
+        (bruno, "Conferir os extratos do contrato", fies),
+        (eva, "Pedir ao banco a planilha do saldo devedor", fies),
+        (carla, "Ouvir a testemunha do turno da noite", trab),
+    ):
+        campos = {"o_que": o_que, "quem": quem.pessoa_id, "caso": caso["id"], "situacao": "feito"}
+        reg(quem, "tarefa", campos)
     quesitos = reg(
         bruno,
         "tarefa",

@@ -50,6 +50,27 @@ def fazer(banco: Path, destino: Path) -> dict[str, Any]:
     return {"arquivo": gz.name, "tamanho": gz.stat().st_size}
 
 
+def atualizar(banco: Path, destino: Path) -> int:
+    """Migra o banco, com uma cópia conferida antes (R-300). Sem a cópia, não muda nada: quem
+    trocou a imagem volta à versão anterior e encontra o banco como estava."""
+    with contextlib.closing(db.conectar(banco)) as con:
+        versao = con.execute("PRAGMA user_version").fetchone()[0]
+        velho = 0 < versao < db.ultima_versao() and not db.de_teste(versao)
+        # sem ninguém cadastrado, não há o que perder, e a conferência recusaria a cópia
+        velho = velho and bool(con.execute("SELECT 1 FROM pessoa LIMIT 1").fetchone())
+    if velho:
+        r = fazer(banco, destino)
+        if erro := r.get("erro"):
+            raise Invalido(
+                f"Não atualizei o banco: a cópia de segurança falhou ({erro}).",
+                "Nada foi mudado. Veja o espaço em disco e a pasta das cópias, ou volte à versão "
+                "anterior do Pauta.",
+                regra="R-300",
+            )
+        print(f"Banco atualizado, com a cópia de antes em {destino / r['arquivo']}", flush=True)
+    return db.migrar(banco)
+
+
 def do_mestre(mestre: Path, destino: Path) -> str:
     """O banco de quem hospeda, ao lado das cópias do escritório (R-288). Ficam 14."""
     destino.mkdir(parents=True, exist_ok=True)

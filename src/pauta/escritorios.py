@@ -196,8 +196,8 @@ def preparar(cfg: Config) -> dict[str, str]:
     falhas = {}
     for codigo in codigos(cfg):
         try:
-            db.migrar(cfg.escritorios / codigo / BANCO)
-            config_de(cfg, codigo)
+            dele = config_de(cfg, codigo)
+            copia.atualizar(Path(dele.banco), dele.pasta_copias)
         except (sqlite3.Error, OSError, ErroPauta) as erro:
             falhas[codigo] = _curto(erro)
     return falhas

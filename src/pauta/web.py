@@ -61,6 +61,7 @@ from pauta import (
     pessoas,
     planilha,
     protocolos,
+    relatorios,
     remessas,
     trabalho,
     views,
@@ -230,6 +231,7 @@ def renderizar_caixa(
         base_contratos="contratos.html" if demo else f"{base}/contratos",
         base_fechar="fechar.html" if demo else f"{base}/fechar",
         noticias=noticias.dizer(d["noticias"]),
+        base_relatorio="relatorio.html" if demo else f"{base}/relatorio",
         base_noticias="noticias.html" if demo else f"{base}/noticias",
         abas=abas,
         aba="caixa",
@@ -383,13 +385,18 @@ def na_url(filtro: dict[str, Any], **mais: Any) -> str:
     return urlencode({**partes, **mais})
 
 
-def _da_url(con: Any, q: dict[str, str]) -> tuple[dict[str, Any], int]:
+def _filtro(q: dict[str, str]) -> dict[str, Any]:
     f: dict[str, Any] = {k: v for k, v in q.items() if k in consultas.CAMPOS and v}
     f.setdefault("tipo", "prazo")
     if "," in f.get("situacao", ""):
         f["situacao"] = f["situacao"].split(",")
+    return f
+
+
+def _da_url(con: Any, ator: Ator, q: dict[str, str]) -> tuple[dict[str, Any], int]:
     pagina = q.get("pagina", "1")
-    return consultas.conferir(con, f), int(pagina) if pagina.isdecimal() else 1
+    f = consultas.conferir(con, ator, _filtro(q))
+    return f, int(pagina) if pagina.isdecimal() else 1
 
 
 def _opcoes(atual: Any, opcoes: list[tuple[Any, str]], outra: str) -> list[dict[str, Any]]:
@@ -410,9 +417,9 @@ def renderizar_lista(
     demo: bool = False,
 ) -> str:
     with db.leitura(banco) as con:
-        f, pagina = _da_url(con, q)
+        f, pagina = _da_url(con, ator, q)
         r = consultas.rodar(con, ator, f, pagina)
-        dito = consultas.dizer(con, f, ator.pessoa_id)
+        dito = consultas.dizer(con, ator, f)
         equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
         nomes = pessoas.nomes(con)
     tipo, lista = f["tipo"], consultas.LISTAS[f["tipo"]]
@@ -451,6 +458,7 @@ def renderizar_lista(
             for t, x in consultas.LISTAS.items()
         ],
         filtro=f,
+        planilha="#" if demo else f"{base}/lista.csv?{na_url(f)}",
         quem=quem,
         quando=quando,
         parado=parado,
@@ -465,6 +473,45 @@ def renderizar_lista(
         estatico=estatico,
         demo=demo,
         pode=ator.escopo == "total",
+    )
+
+
+def renderizar_relatorio(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    q: dict[str, str],
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    r = relatorios.montar(banco, ator, {k: v for k, v in q.items() if k in relatorios.CAMPOS})
+    p = r["pedido"]
+    clientes, equipe = relatorios.opcoes(banco, ator, p["tipo"])
+
+    def url(caminho: str, filtro: dict[str, Any]) -> str:
+        return "#" if demo else f"{base}/{caminho}?{na_url(filtro)}"
+
+    nomes = {"carteira": "Casos", "equipe": "Equipe"}
+    return telas.get_template("relatorio.html").render(
+        r=relatorios.enxuto(r),
+        tipos=[
+            {"nome": nomes.get(t, nome), "ativo": t == p["tipo"], "link": url("relatorio", f)}
+            for t, nome in relatorios.TIPOS.items()
+            # o relatório da equipe não tem "de quem" herdado: abre com todos
+            for f in [{k: x for k, x in p.items() if k != "quem"} | {"tipo": t}]
+        ],
+        planilha=url("relatorio.csv", p),
+        clientes=clientes,
+        equipe=equipe,
+        dia=relatorios.br,
+        base_acoes=base,
+        abas=abas,
+        aba="caixa",
+        escritorio=escritorio,
+        estatico=estatico,
+        demo=demo,
     )
 
 
@@ -1034,6 +1081,47 @@ def rotas_web(cfg: Config) -> APIRouter:
         except ErroPauta as erro:
             return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
+
+    def planilha_csv(dados: bytes, nome: str) -> Response:
+        onde = f'attachment; filename="{nome}"'
+        cabecalhos = {**SEM_CACHE, "Content-Disposition": onde}
+        return Response(dados, media_type="text/csv; charset=utf-8", headers=cabecalhos)
+
+    @r.get("/v/{token}/lista.csv")
+    def baixar_lista(request: Request, token: str) -> Response:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            f = _filtro(dict(request.query_params))
+            dados = relatorios.planilha_da_lista(banco(request), ator, f)
+        except ErroPauta as erro:
+            return erro_html(erro)
+        return planilha_csv(dados, f"{f['tipo']}.csv")
+
+    @r.get("/v/{token}/relatorio", response_class=HTMLResponse)
+    def ver_relatorio(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_relatorio(
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/v/{token}",
+                dict(request.query_params),
+                _abas(token, ator),
+            )
+        except ErroPauta as erro:
+            return erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/relatorio.csv")
+    def baixar_relatorio(request: Request, token: str) -> Response:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            q = {k: v for k, v in request.query_params.items() if k in relatorios.CAMPOS}
+            r = relatorios.montar(banco(request), ator, q)
+        except ErroPauta as erro:
+            return erro_html(erro)
+        return planilha_csv(relatorios.planilha(r), relatorios.nome_do_arquivo(r))
 
     @r.post("/v/{token}/painel")
     def mudar_painel(request: Request, token: str, corpo: MudancaDoPainel) -> dict[str, Any]:

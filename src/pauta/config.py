@@ -27,6 +27,8 @@ class Config(BaseSettings):
     copias: Path | None = None  # padrão: pasta "copias" ao lado do banco
     copia_hora: str = "02:00"  # horário de Brasília
     primeiro_socio: str = ""  # onde não há terminal: o convite sai no registro (log) do servidor
+    # atrás de mais de um proxy (cloudflared e Caddy), o cabeçalho com o endereço de quem visita
+    ip_do_visitante: str = ""  # no Cloudflare: CF-Connecting-IP
     rotinas: bool = False  # diário e cópia no mesmo processo do servidor (um contêiner só)
     demo: bool = False  # escritório inventado, num banco temporário
     aviso_url: str = ""  # para onde vai o aviso de falha: ntfy, Slack, Discord, Google Chat…

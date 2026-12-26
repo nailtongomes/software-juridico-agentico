@@ -331,10 +331,13 @@ def test_atualizar_alcanca_todos_os_bancos(cfg, dois):
     with db.transacao(b.banco) as con:
         con.execute("DELETE FROM casa")
     falhas = escritorios.preparar(cfg)
+    versoes = []
     for x in dois:
         with db.leitura(x.banco) as con:
-            assert con.execute("PRAGMA user_version").fetchone()[0] == db.ultima_versao()
+            versoes.append(con.execute("PRAGMA user_version").fetchone()[0])
+    assert versoes == [db.ultima_versao(), db.ultima_versao() - 1]
     assert a.codigo not in falhas
+    assert list(escritorios.config_de(cfg, a.codigo).pasta_copias.glob("pauta-*.db.gz"))
     assert "outro escritório" in falhas[b.codigo]  # sem a ficha, não adivinha de quem é
 
 

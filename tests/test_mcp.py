@@ -14,6 +14,7 @@ from conftest import Escritorio
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
+from pauta import predio
 from pauta.config import Config
 from pauta.main import criar_app
 from pauta.servidor_mcp import SO_DE
@@ -57,7 +58,12 @@ def servir(esc: Escritorio, cfg: Config | None = None):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         porta = s.getsockname()[1]
-    app = criar_app(cfg or Config(banco=esc.banco, escritorio="Escritório Teste"))
+    dos_varios = cfg and cfg.escritorios
+    app = (
+        predio.criar(cfg)
+        if dos_varios
+        else criar_app(cfg or Config(banco=esc.banco, escritorio="Escritório Teste"))
+    )
     srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=porta, log_level="warning"))
     thread = threading.Thread(target=srv.run, daemon=True)
     thread.start()

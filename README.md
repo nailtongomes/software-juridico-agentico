@@ -190,8 +190,8 @@ Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público 
 com MCP entra do mesmo jeito: o convite copia um recado pronto, e ela se conecta com o código da pessoa (R-121).
 
 **As publicações do DJEN são lidas por um computador do escritório**, porque o CNJ recusa servidor de hospedagem,
-mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O serviço
-`diario` do `compose.yaml` também tenta, uma vez por dia (`PAUTA_DIARIO_HORAS`). Se ninguém conseguir, o Pauta avisa.
+mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O
+servidor também tenta, uma vez por dia (`PAUTA_DIARIO_HORAS`). Se ninguém conseguir, o Pauta avisa.
 
 Programas que só aceitam token (o convite também gera um):
 
@@ -222,10 +222,9 @@ Passo a passo, custos e como escolher: **[docs/instalacao.md](docs/instalacao.md
 
 | Onde | Como |
 |---|---|
-| VPS com Ubuntu ou Debian | `sudo bash instalar/servidor.sh` |
+| Servidor com Docker | `compose.yaml` e um `.env`: a imagem está no ghcr.io |
 | Sliplane e outros contêineres | `Dockerfile`, volume em `/dados` e `PAUTA_ROTINAS=1` |
 | Windows (WSL) | dois cliques em `instalar/windows.cmd` |
-| Linux, sem Docker | `bash instalar/local.sh` |
 | Demonstração grátis | `render.yaml` no Render, com dados inventados |
 
 `pauta conferir` mostra o que falta. Levar as cópias para fora do servidor, ensaiar a volta e exportar tudo:

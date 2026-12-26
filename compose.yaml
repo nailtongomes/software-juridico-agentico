@@ -1,78 +1,29 @@
+# O Pauta num contêiner só: servidor, leitura do diário e cópia de segurança (docs/instalacao.md).
+# Atualizar: docker compose pull && docker compose up -d
 name: pauta  # fixo: os volumes seguem o nome, e a pasta pode mudar
 
 services:
   pauta:
-    build: .
-    image: pauta:local
-    env_file: .env
-    environment:
-      PAUTA_BANCO: /dados/pauta.db
-      PAUTA_COPIAS: /copias  # para `pauta copiar` e `restaurar` valerem daqui também
-      PAUTA_COMANDO: docker compose exec pauta pauta
-      PAUTA_ROTINAS: "0"  # aqui o diário e a cópia têm o próprio contêiner
-    volumes:
-      - dados:/dados
-      - copias:/copias
-    mem_limit: ${PAUTA_MEMORIA:-1g}  # um excesso reinicia só este, e não o servidor inteiro
-    pids_limit: 200
-    ports:
-      - "127.0.0.1:${PAUTA_PORTA:-8000}:8000"  # para fora, só pelo Caddy, com HTTPS
-    logging: &registro
-      options: {max-size: 10m, max-file: "3"}
-    restart: unless-stopped
-
-  caddy:  # HTTPS com certificado automático: COMPOSE_PROFILES=https e PAUTA_DOMINIO no .env
-    image: caddy:2
-    profiles: ["https"]
-    command: ["caddy", "reverse-proxy", "--from", "${PAUTA_DOMINIO:-localhost}", "--to", "pauta:8000"]
-    ports:
-      - "80:80"
-      - "${PAUTA_PORTA_HTTPS:-443}:443"
-      - "${PAUTA_PORTA_HTTPS:-443}:443/udp"
-    volumes:
-      - certificados:/data
-    depends_on: [pauta]
-    logging: *registro
-    restart: unless-stopped
-
-  diario:  # tenta ler o DJEN; o CNJ costuma recusar hospedagem, e aí um computador do escritório lê
-    image: pauta:local
-    pull_policy: never
-    command: ["pauta", "diario", "--repetir"]
-    mem_limit: 1536m  # lê cadernos grandes, num processo à parte
-    pids_limit: 200
-    env_file: .env
-    environment:
-      PAUTA_BANCO: /dados/pauta.db
-    volumes:
-      - dados:/dados
-    depends_on: &servidor_no_ar
-      pauta: {condition: service_healthy}
-    healthcheck:
-      disable: true
-    logging: *registro
-    restart: unless-stopped
-
-  copia:  # cópia conferida, todo dia (docs/piloto.md)
-    image: pauta:local
-    pull_policy: never
-    command: ["pauta", "copiar", "--repetir"]
-    mem_limit: 512m
-    pids_limit: 100
+    # PAUTA_VERSAO no .env: um número (1.4.0) fica nele; "teste" acompanha o que entra na main
+    image: ghcr.io/nailtongomes/software-juridico-agentico:${PAUTA_VERSAO:-latest}
     env_file: .env
     environment:
       PAUTA_BANCO: /dados/pauta.db
       PAUTA_COPIAS: /copias
+      PAUTA_COMANDO: docker compose exec pauta pauta
+      PAUTA_ROTINAS: "1"  # o diário e a cópia rodam aqui dentro
     volumes:
       - dados:/dados
       - copias:/copias
-    depends_on: *servidor_no_ar
-    healthcheck:
-      disable: true
-    logging: *registro
+    mem_limit: ${PAUTA_MEMORIA:-1536m}  # um excesso reinicia só este, e não o servidor inteiro
+    pids_limit: 200
+    ports:
+      - "127.0.0.1:${PAUTA_PORTA:-8000}:8000"  # para fora, só pelo seu proxy, com HTTPS
+    logging: &registro
+      options: {max-size: 10m, max-file: "3"}
     restart: unless-stopped
 
-  fora:  # leva as cópias a outro lugar, cifradas: docker compose --profile fora up -d
+  fora:  # opcional. Leva as cópias a outro lugar, cifradas: docker compose --profile fora up -d
     image: rclone/rclone:1
     profiles: ["fora"]
     # só acrescenta: o que apagarem aqui continua lá
@@ -86,9 +37,9 @@ services:
     volumes:
       - copias:/copias
       - ./rclone:/config/rclone
+    logging: *registro
     restart: unless-stopped
 
 volumes:
   dados:
   copias:
-  certificados:

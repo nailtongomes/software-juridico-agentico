@@ -1,0 +1,60 @@
+# Publica a imagem do contêiner no ghcr.io: ":teste" a cada merge na main; o número e ":latest" a cada
+# versão publicada. Antes de publicar, a imagem sobe e responde.
+name: imagem
+
+on:
+  push:
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+concurrency:
+  group: imagem-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publicar:
+    # à mão, só a partir da main ou de uma versão
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: pauta:ensaio
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Sobe e responde
+        run: |
+          docker run -d --name ensaio -p 8000:8000 -e PAUTA_ROTINAS=1 pauta:ensaio
+          for _ in $(seq 1 30); do curl -fs localhost:8000/saude && exit 0; sleep 1; done
+          docker logs ensaio; exit 1
+      - uses: docker/metadata-action@v5
+        id: nomes
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=teste,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.nomes.outputs.tags }}
+          labels: ${{ steps.nomes.outputs.labels }}
+          cache-from: type=gha

@@ -4,26 +4,20 @@ Para quem hospeda o Pauta para outros. Um endereço, um servidor, e **um banco p
 
 ## Ligar
 
-Servidor novo: baixe o Pauta ([como](instalacao.md#1-vps-com-ubuntu-ou-debian)) e instale com `--varios`. Ele pergunta o endereço, quem hospeda, o contato e quantas contas o público
-pode criar, e no fim mostra a sua página de quem hospeda.
+Na [instalação](instalacao.md#1-servidor-com-docker), o `.env` fica assim. Num servidor que já existe, acrescente só a linha que falta:
 
-```bash
-sudo bash /opt/pauta/instalar/servidor.sh --varios
 ```
-
-Servidor que já existe: no `.env`, uma linha:
-
-```bash
+PAUTA_URL_PUBLICA=https://pauta.exemplo.com.br
 PAUTA_ESCRITORIOS=/dados/escritorios
 ```
 
-Reinicie. O registro do servidor mostra dois endereços só seus: a tela de quem hospeda e a conexão da sua IA. Para ver de novo:
+`docker compose up -d`. O registro do servidor mostra dois endereços só seus: a tela de quem hospeda e a conexão da sua IA. Para ver de novo:
 
 ```bash
 docker compose exec pauta pauta mestre
 ```
 
-Num provedor sem terminal (Render, Sliplane), acrescente `PAUTA_ROTINAS=1` e copie o endereço do registro. `PAUTA_BANCO`, `PAUTA_ESCRITORIO` e
+Num provedor sem terminal (Sliplane), acrescente `PAUTA_ROTINAS=1` e copie o endereço do registro. `PAUTA_BANCO`, `PAUTA_ESCRITORIO` e
 `PAUTA_PRIMEIRO_SOCIO` deixam de valer.
 
 ## Criar um escritório
@@ -45,7 +39,7 @@ O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que algu�
 
 ## Abrir ao público
 
-Com três linhas no `.env` (o instalador com `--varios` já as escreve), qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
+Com três linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
 
 ```bash
 PAUTA_CONTAS=100

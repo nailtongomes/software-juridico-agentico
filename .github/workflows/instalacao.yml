@@ -1,4 +1,4 @@
-# Instala o Pauta do zero, como faria um escritório: servidor (Docker + HTTPS), Linux e Windows.
+# Instala o Pauta do zero, como faria um escritório: o contêiner no servidor e o Windows.
 name: instalacao
 
 # Só no PR que mexe nisto, ou à mão
@@ -24,53 +24,55 @@ permissions:
   contents: read
 
 jobs:
-  servidor:
+  # o compose que o escritório usa, com a imagem deste PR no lugar da publicada
+  conteiner:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      PAUTA_VERSAO: ensaio
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck instalar/*.sh
-      # pauta.localhost: o Caddy faz o próprio certificado, sem depender de domínio
-      # a máquina do GitHub às vezes já vem com um programa na 443
-      - run: echo "PAUTA_PORTA_HTTPS=$(sudo ss -Hltn 'sport = :443' | grep -q . && echo 8443 || echo 443)" >>"$GITHUB_ENV"
-      - run: sudo --preserve-env=PAUTA_PORTA_HTTPS bash instalar/servidor.sh --dominio pauta.localhost --escritorio "Silva & Ávila" --socio "Ana Conceição"
-      - name: Responde com HTTPS, pede login à IA e fez a cópia
+      - run: docker build -t ghcr.io/nailtongomes/software-juridico-agentico:ensaio .
+      - name: Vários escritórios, com conta aberta ao público, e troca de imagem sem perder nada
         run: |
-          sudo docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt raiz.crt
-          sudo chmod a+r raiz.crt
-          pedir() { curl -sS --cacert raiz.crt --connect-to "pauta.localhost:443:127.0.0.1:$PAUTA_PORTA_HTTPS" "$@"; }
-          pedir -f https://pauta.localhost/saude
-          [ "$(pedir -o /dev/null -w '%{http_code}' -X POST https://pauta.localhost/mcp)" = 401 ]
-          sudo docker compose exec -T pauta pauta copiar
-          sudo docker compose exec -T pauta pauta ensaiar
-      - if: failure()
-        run: sudo docker compose logs --tail 50
-
-  # quem hospeda vários escritórios: instala, alguém cria a conta, e atualizar não perde nada
-  varios:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - run: echo "PAUTA_PORTA_HTTPS=$(sudo ss -Hltn 'sport = :443' | grep -q . && echo 8443 || echo 443)" >>"$GITHUB_ENV"
-      - run: sudo --preserve-env=PAUTA_PORTA_HTTPS bash instalar/servidor.sh --varios --dominio pauta.localhost --responsavel "Silva & Ávila" --contato "fale@pauta.example" --contas 100
-      - name: Cria a conta, atualiza e confere que ela continua lá
-        run: |
+          cat >.env <<'FIM'
+          PAUTA_URL_PUBLICA=http://localhost:8000
+          PAUTA_ESCRITORIOS=/dados/escritorios
+          PAUTA_CONTAS=100
+          PAUTA_RESPONSAVEL='Silva & Ávila'
+          PAUTA_CONTATO=fale@pauta.example
+          FIM
+          docker compose up -d --wait
           curl -fsS localhost:8000/ | grep '100 de 100'
           curl -fsS localhost:8000/termos | grep 'Silva &amp; Ávila'
           curl -fsS localhost:8000/contas -H 'content-type: application/json' \
             -d '{"escritorio":"Prado Advocacia","nome":"Íris Prado","oab":"RN 1234","aceita_termos":true}' | grep criada
-          sudo bash instalar/servidor.sh </dev/null
+          docker compose up -d --wait --force-recreate
           curl -fsS localhost:8000/ | grep '99 de 100'
-          sudo docker compose exec -T pauta pauta escritorios | grep 'Prado Advocacia'
+          docker compose exec -T pauta pauta escritorios | grep 'Prado Advocacia'
+          docker compose down -v
+      - name: Um escritório só, com convite no registro, cópia e ensaio de volta
+        run: |
+          cat >.env <<'FIM'
+          PAUTA_URL_PUBLICA=http://localhost:8000
+          PAUTA_ESCRITORIO='Silva & Ávila'
+          PAUTA_PRIMEIRO_SOCIO='Ana Conceição'
+          FIM
+          docker compose up -d --wait
+          docker compose logs | grep /convite/
+          [ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST localhost:8000/mcp)" = 401 ]
+          docker compose exec -T pauta pauta copiar
+          docker compose exec -T pauta pauta ensaiar
       - if: failure()
-        run: sudo docker compose logs --tail 50
+        run: docker compose logs --tail 50
 
+  # a parte do Linux dentro do Windows, num Linux comum: instala, liga, desliga e atualiza
   local:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - run: shellcheck instalar/*.sh
       - name: Instala, liga, desliga e atualiza
         run: |
           bash instalar/local.sh --escritorio "Silva & Ávila" --socio "Ana Conceição"

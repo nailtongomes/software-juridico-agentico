@@ -25,6 +25,9 @@ PARA_A_IA = """
 - Pergunte à pessoa, se ainda não disse: o nome do escritório ou da equipe, o nome completo dela e a
   OAB (estado e número) ou o e-mail. Mais nada.
 - Mostre o endereço {url}/termos e pergunte se ela aceita. Não aceite por ela.
+- A equipe é de dentro de um escritório maior? Diga, antes de criar: os dados dos clientes são do
+  escritório, e levá-los para outro sistema depende de autorização dele. Para experimentar sem isso,
+  só com dados inventados.
 - Consegue mandar um POST? {url}/contas com JSON escritorio, nome, oab, email e aceita_termos.
   A resposta traz o convite dela e diz como você se liga com ele.
 - Não consegue? Dê à pessoa este link já preenchido, e ela só confere e toca em criar:

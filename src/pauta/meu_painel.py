@@ -118,7 +118,7 @@ def _filtro_da_agenda(ator: Ator, g: dict[str, Any]) -> dict[str, Any]:
 def _lista(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dict[str, Any]:
     """Os primeiros itens, ou o motivo de não dar mais para mostrar: nunca some calado."""
     try:
-        f = consultas.conferir(con, filtro)
+        f = consultas.conferir(con, ator, filtro)
     except ErroPauta as erro:
         return {"erro": erro.mensagem, "itens": [], "total": 0, "filtro": filtro, "dito": ""}
     r = consultas.rodar(con, ator, f, por_pagina=NO_BLOCO)
@@ -126,7 +126,7 @@ def _lista(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dict[
         "itens": r["itens"],
         "total": r["total"],
         "filtro": f,
-        "dito": consultas.dizer(con, f, ator.pessoa_id),
+        "dito": consultas.dizer(con, ator, f),
         "erro": "",
     }
 
@@ -193,7 +193,7 @@ def _varios(valor: Any) -> list[Any]:
     return valor if isinstance(valor, list) else [valor]
 
 
-def _fixar(con: sqlite3.Connection, g: dict[str, Any], pedido: Any) -> str:
+def _fixar(con: sqlite3.Connection, ator: Ator, g: dict[str, Any], pedido: Any) -> str:
     if not isinstance(pedido, dict):
         raise Invalido(
             "Para fixar, diga o que procurar.",
@@ -201,10 +201,11 @@ def _fixar(con: sqlite3.Connection, g: dict[str, Any], pedido: Any) -> str:
             '"situacao": "proposta_enviada", "parado_ha": 7}.',
             regra="R-223",
         )
-    filtro = consultas.conferir(con, {k: v for k, v in pedido.items() if k != "titulo"})
+    filtro = consultas.conferir(con, ator, {k: v for k, v in pedido.items() if k != "titulo"})
     titulo = " ".join(str(pedido.get("titulo") or "").split())[:80]
     if not titulo:
-        titulo = f"{consultas.LISTAS[filtro['tipo']].nome}: {consultas.dizer(con, filtro)}"[:80]
+        nome = consultas.LISTAS[filtro["tipo"]].nome
+        titulo = f"{nome}: {consultas.dizer(con, ator, filtro)}"[:80]
     if normalizar(titulo) in {normalizar(x) for k, b in BLOCOS.items() for x in (k, b.nome)}:
         raise Invalido(
             f"“{titulo}” já é o nome de um bloco.", "Use um título que diga o que a lista traz."
@@ -231,18 +232,18 @@ def _ajustar(con: sqlite3.Connection, ator: Ator, g: dict[str, Any], pedido: Any
         k = _achar(ator, g, nome)
         if k == "agenda":
             filtro = _filtro_da_agenda(ator, g) | filtro | {"tipo": "compromisso"}
-            novo = consultas.conferir(con, filtro)
+            novo = consultas.conferir(con, ator, filtro)
             g["filtros"]["agenda"] = {c: v for c, v in novo.items() if c != "tipo"}
         elif k in g["consultas"]:
             c = g["consultas"][k]
-            novo = c["filtro"] = consultas.conferir(con, c["filtro"] | filtro)
+            novo = c["filtro"] = consultas.conferir(con, ator, c["filtro"] | filtro)
         else:
             raise Invalido(
                 f"O bloco “{BLOCOS[k].nome}” não tem filtro.",
                 "Têm: a agenda e as consultas fixadas. Para outra lista, use `fixar`.",
                 regra="R-223",
             )
-        ditos.append(f"“{_nome(g, k)}” mostra: {consultas.dizer(con, novo, ator.pessoa_id)}")
+        ditos.append(f"“{_nome(g, k)}” mostra: {consultas.dizer(con, ator, novo)}")
     return ditos
 
 
@@ -267,7 +268,7 @@ def mudar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
             g = {"ordem": [], "tirados": [], "filtros": {}, "consultas": {}}
             ditos.append("O painel voltou ao padrão")
         for x in _varios(pedido.get("fixar") or []):
-            ditos.append(_fixar(con, g, x))
+            ditos.append(_fixar(con, ator, g, x))
         if "ajustar" in pedido:
             ditos += _ajustar(con, ator, g, pedido["ajustar"])
         for x in _varios(pedido.get("por") or []):

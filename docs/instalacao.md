@@ -4,7 +4,7 @@
 
 | | Para quê | Diário (DJEN) | Custo aproximado* |
 |---|---|---|---|
-| **VPS**, no Brasil (LuraHosting) ou na Europa (Contabo) | **o escritório de verdade: recomendado** | por um computador do escritório | de R$ 35/mês, ou US$ 5/mês com 8 GB |
+| **Servidor com Docker**, seu ou alugado (LuraHosting, Contabo) | **o escritório de verdade: recomendado** | por um computador do escritório | de R$ 35/mês, ou US$ 5/mês com 8 GB |
 | Contêiner gerenciado (Sliplane) | ninguém quer cuidar de servidor | por um computador do escritório | € 9/mês + imposto |
 | Windows, por WSL | experimentar sozinho, com IA instalada no computador | sozinho, com o computador ligado | grátis |
 | Render, plano grátis | mostrar a outras pessoas, com dados inventados | não lê | grátis |
@@ -14,9 +14,8 @@
 **O país não resolve o diário.** O CNJ recusa servidor de hospedagem, mesmo no Brasil. Escolha pelo preço, pelo
 suporte e pela LGPD, e separe **um computador do escritório para ler o DJEN**: veja [O diário](#o-diário).
 
-**Tamanho.** Medido com os quatro contêineres ligados e escritório vazio: 200 MB de memória. Um servidor
-com 1 vCPU, **2 GB** e 30 GB de disco dá folga para 10 pessoas. Com 1 GB deve rodar, sem sobra para os
-cadernos grandes.
+**Tamanho.** É um contêiner só. Um servidor com 1 vCPU, **2 GB** e 30 GB de disco dá folga para 10 pessoas. Com 1 GB deve
+rodar, sem sobra para os cadernos grandes do diário.
 
 **LGPD.** Desde janeiro de 2026 a ANPD reconhece a União Europeia como adequada (Resolução CD/ANPD 32), o que
 simplifica hospedar lá. Render e outros nos EUA: só a demonstração.
@@ -57,51 +56,99 @@ primeiro faltar, ele cobre.
 
 O servidor também tenta, uma vez por dia. Se a rede dele for aceita, melhor: vira mais um leitor.
 
-## 1. VPS com Ubuntu ou Debian
+## 1. Servidor com Docker
 
-Antes: crie no painel do seu domínio um registro **A**, por exemplo `pauta.silva.adv.br`, com o IP do
-servidor. Se o provedor tiver firewall, abra as portas 80 e 443.
-
-Entre no servidor e baixe o Pauta:
+A imagem pronta fica em `ghcr.io/nailtongomes/software-juridico-agentico`. Não precisa baixar o código: numa pasta vazia do
+servidor, busque o `compose.yaml`:
 
 ```bash
-git clone https://github.com/nailtongomes/software-juridico-agentico.git /opt/pauta
+curl -fsSLO https://raw.githubusercontent.com/nailtongomes/software-juridico-agentico/main/compose.yaml
 ```
 
-E instale:
+Crie ao lado dele um arquivo `.env`:
+
+```
+PAUTA_URL_PUBLICA=https://pauta.exemplo.com.br
+PAUTA_ESCRITORIO=Silva Advogados
+PAUTA_PRIMEIRO_SOCIO=Ana Silva
+PAUTA_VERSAO=teste
+```
+
+É para hospedar vários escritórios? As linhas são outras: [varios-escritorios.md](varios-escritorios.md#ligar). E ligue:
 
 ```bash
-sudo bash /opt/pauta/instalar/servidor.sh
+docker compose up -d
 ```
 
-O instalador pergunta o endereço, o escritório e o primeiro sócio. Ele instala o Docker, cuida do
-certificado HTTPS, faz a primeira cópia de segurança, mostra o convite do sócio e termina com uma
-conferência:
-
-```
-ok       https://pauta.silva.adv.br responde com HTTPS e pede login à IA
-atenção  O CNJ recusa este servidor, como recusa hospedagem em geral, mesmo no Brasil
-atenção  Ana Silva ainda não conectou uma IA
-```
-
-Sem domínio ainda? Deixe em branco: ele usa um endereço provisório (`sslip.io`), só para testar.
-
-**Atualizar** para a [versão publicada](versoes.md) mais nova (faz uma cópia antes; se a cópia falhar, não atualiza):
+O convite do sócio aparece no registro. Quem lê o registro vê o convite: abra-o logo.
 
 ```bash
-bash /opt/pauta/instalar/atualizar.sh
+docker compose logs pauta
 ```
 
-**Trocar o endereço**: mude `PAUTA_DOMINIO` e `PAUTA_URL_PUBLICA` no `.env` e rode o instalador de novo. Cada
-pessoa precisa conectar a IA outra vez.
+O que falta, a qualquer momento:
 
-Servidor pronto? O caminho até o primeiro dia de uso está em **[entrada-no-ar.md](entrada-no-ar.md)**. Antes de
-pôr dados de clientes, leve as cópias para fora do servidor: [piloto.md](piloto.md).
+```bash
+docker compose exec pauta pauta conferir
+```
+
+**A versão.** `teste` é o que acabou de entrar no projeto. Sem `PAUTA_VERSAO`, vale a última [versão publicada](versoes.md). Com
+um número, `1.4.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
+
+**Atualizar.** O Pauta copia o banco antes de mudá-lo. Se a cópia falhar, ele não muda nada e diz por quê.
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+### O HTTPS
+
+O contêiner só atende dentro do servidor, em `127.0.0.1:8000`. Quem põe o HTTPS na frente é o seu proxy.
+
+**Caddy instalado no servidor.** No `Caddyfile`:
+
+```
+pauta.exemplo.com.br {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+**Caddy em contêiner.** Ele não enxerga o `127.0.0.1` do servidor. Ponha os dois na mesma rede com um `compose.override.yaml` ao lado
+do `compose.yaml`, trocando `caddy` pelo nome da rede dele (`docker network ls`), e use `reverse_proxy pauta:8000`:
+
+```yaml
+services:
+  pauta:
+    networks: [default, caddy]
+networks:
+  caddy: {external: true}
+```
+
+**Cloudflare Tunnel (cloudflared), com ou sem Caddy.** No túnel, aponte o endereço para o Caddy ou direto para o Pauta. Se passar pelo
+Caddy, o bloco começa com `http://pauta.exemplo.com.br`, porque o certificado já é do Cloudflare. Mais duas coisas:
+
+1. **O endereço de quem visita.** Atrás do túnel, todos chegam com o mesmo endereço, e os limites contra abuso não sabem quem é quem. No
+   `.env`:
+
+   ```
+   PAUTA_IP_DO_VISITANTE=CF-Connecting-IP
+   ```
+
+   Só use se o túnel for a única entrada: quem chegasse direto ao servidor poderia inventar esse endereço.
+2. **A proteção contra robôs.** A IA do advogado chega de um servidor, e o Cloudflare pode tomá-la por robô: o sintoma é a IA não conseguir
+   ligar, com a página abrindo bem no navegador. Em *Security*, veja *Bot Fight Mode* e o bloqueio de *AI bots*, e desligue-os para
+   este endereço, ou para o domínio se o seu plano não separar. Confirme em *Security › Events*, onde aparece o que foi barrado.
+
+Endereço no ar, dados de clientes ainda não: o caminho até o primeiro dia está em **[entrada-no-ar.md](entrada-no-ar.md)**, e a cópia fora
+do servidor em [piloto.md](piloto.md#fora-do-servidor). Mudou o endereço? Troque `PAUTA_URL_PUBLICA`; cada pessoa conecta a IA outra vez.
+
+**Só para quem mantém o projeto.** A imagem nasce privada no GitHub. Depois do primeiro envio, abra *Packages › software-juridico-agentico ›
+Package settings › Change visibility* e torne-a pública, uma vez só. Enquanto isso, `docker compose pull` responde "denied".
 
 ## 2. Sliplane, ou outro serviço de contêiner
 
-Um contêiner só faz tudo: servidor, diário e cópia. Crie um serviço a partir do repositório (ele acha o
-`Dockerfile`) e preencha:
+Um contêiner só faz tudo: servidor, diário e cópia. Crie um serviço a partir da imagem do ghcr.io, ou
+do repositório (ele acha o `Dockerfile`), e preencha:
 
 | Campo | Valor |
 |---|---|
@@ -136,9 +183,7 @@ As cópias de segurança ficam em `Pauta-copias`, na pasta do seu usuário. Para
 Pauta, baixe o ZIP novo e repita.
 
 **Limites:** só abre naquele computador. Claude Code e programas parecidos conectam; o Claude e o ChatGPT do
-navegador e do celular, não, porque precisam de um endereço público. Para a equipe, use uma VPS.
-
-Em Linux, sem Docker: `bash instalar/local.sh`.
+navegador e do celular, não, porque precisam de um endereço público. Para a equipe, use um servidor.
 
 ## 4. Demonstração grátis
 
@@ -161,7 +206,7 @@ O modo de demonstração nunca abre o banco do escritório, nem se for ligado po
 
 ## Quando algo não funciona
 
-`pauta conferir` diz o que falta e o próximo passo. Na VPS:
+`pauta conferir` diz o que falta e o próximo passo. No servidor:
 
 ```bash
 docker compose exec pauta pauta conferir
@@ -169,7 +214,8 @@ docker compose exec pauta pauta conferir
 
 | Aparece | Quase sempre é |
 |---|---|
-| "não responde" | o domínio não aponta para o servidor, ou as portas 80 e 443 estão fechadas no provedor |
+| "não responde" | o domínio não aponta para o servidor, o proxy está parado, ou as portas 80 e 443 estão fechadas |
+| A página abre, mas a IA não liga | proteção contra robôs do Cloudflare, em [O HTTPS](#o-https) |
 | "não é o Pauta" | o domínio aponta para outro servidor, ou há um site antigo nele |
 | "O CNJ recusa este servidor" | é o esperado: prepare um computador do escritório, em [O diário](#o-diário) |
 | Perdeu o convite, no Windows | abra o Ubuntu e rode `~/pauta/pauta convite --pessoa "Seu nome"` |

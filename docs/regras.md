@@ -1218,3 +1218,27 @@ lista os pedidos em excesso do mesmo endereço (5 por dia) ou de todos juntos (3
 
 **R-296 · Suspender não apaga.** Quem hospeda suspende com um motivo, que o escritório lê ao tentar entrar. Ninguém de lá entra, as rotinas param, e a cópia diária continua. Ao voltar,
 as conexões de antes ainda valem. O suspenso devolve a vaga, e a mesma OAB não cria outra conta.
+
+## Relatórios
+
+**R-297 · O relatório é contado pelo Pauta, e não pela IA.** Três perguntas: o que foi feito (`andamento`), como está a carteira (`carteira`) e como anda a equipe (`equipe`). Na conversa,
+na página e na planilha, a conta é a mesma. Sem período dito, é o mês corrente; no máximo, um ano por vez.
+- Prazo cumprido vale no dia do protocolo; tarefa, no dia em que ficou pronta. O que veio já encerrado de outro sistema não conta como feito.
+- Caso “novo” é o aberto no período. O que veio de outro sistema não é novo.
+- Entra só o que quem pede pode ver, e o relatório diz isso. Caso alheio pedido pelo nome responde como inexistente.
+- É texto de trabalho. Ao cliente vai a notícia aprovada (R-171).
+
+**R-298 · Planilha é o que está na tela, inteiro.** Baixar traz todas as linhas, e não só a página que se vê, com o mesmo filtro e as mesmas permissões. Célula que começaria uma
+fórmula sai como texto.
+
+**R-299 · Número de colega é do sócio e da controladoria.** Os outros veem os próprios. As pessoas aparecem em ordem alfabética, sem nota nem posição, e o relatório avisa que não serve
+para comparar: casos têm pesos diferentes. Trabalho de quem saiu aparece como "Sem ninguém da equipe", para não sumir.
+
+## Servidor
+
+**R-300 · Banco só muda de versão com cópia feita na hora.** Programa novo encontra banco antigo: copia, confere a cópia e só então atualiza. Se a cópia falhar, não muda nada e diz
+por quê.
+
+**R-301 · Limite por endereço é de quem visita.** Atrás de um túnel, o endereço de quem visita vem num cabeçalho, que só vale se quem cuida do servidor disser qual é
+(`PAUTA_IP_DO_VISITANTE`): sem isso, qualquer um escreveria nele. Quem chega pela rede interna é o proxy, com todos atrás: o ritmo permitido é dez vezes maior, e nas contas novas vale
+só o limite de todos juntos.

@@ -38,6 +38,7 @@ from pauta import (
     chaves,
     contas,
     convites,
+    copia,
     db,
     escritorio,
     escritorios,
@@ -104,8 +105,6 @@ def _diario(banco: Path, args: argparse.Namespace) -> int:
 
 
 def _copia(banco: Path, args: argparse.Namespace) -> int:
-    from pauta import copia
-
     cfg = config()
     # com --banco, as pastas são as que ficam ao lado dele
     destino = cfg.copias or banco.parent / "copias"
@@ -148,8 +147,6 @@ def _repetir(passos: list[Any], cfg: Config) -> NoReturn:
 
 
 def _copiar_todos(cfg: Config) -> int:
-    from pauta import copia
-
     ruins = 0
     for codigo in escritorios.codigos(cfg):
         try:
@@ -435,7 +432,7 @@ def _rodar(args: argparse.Namespace) -> int:
             "Para ter vários, veja docs/varios-escritorios.md.",
         )
 
-    db.migrar(banco)
+    copia.atualizar(banco, config().pasta_copias)
     if args.comando in ("comecar", "convite"):
         return _convite(banco, args)
     if args.comando == "diario":

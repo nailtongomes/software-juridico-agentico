@@ -1,7 +1,17 @@
 # Versões
 
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
-[como atualizar](instalacao.md#1-vps-com-ubuntu-ou-debian).
+[como atualizar](instalacao.md#1-servidor-com-docker).
+
+## 1.4.0: relatórios, e uma imagem pronta
+
+- **Relatórios.** “O que fizemos para a Célia em novembro?”, “Quantos casos por área e responsável?”, “O que a equipe cumpriu, atrasou e tem parado?”. A IA recebe os
+  números prontos, e um link abre a mesma conta para imprimir ou baixar em planilha. Cada um vê só o que é seu; os números de colega, só sócio e controladoria.
+- **Qualquer lista em planilha**, pelo botão "Baixar planilha", e filtro por cliente.
+- **Imagem pronta** no ghcr.io e um `compose.yaml` de um contêiner só, para ficar atrás do seu proxy. Atualizar é `docker compose pull` e `up -d`, com cópia do banco antes.
+- **Atrás do Cloudflare**, o Pauta reconhece cada visitante (`PAUTA_IP_DO_VISITANTE`). Antes, todos pareciam um só, e a sexta conta do dia ia para a lista de espera.
+- Quem cria a conta de uma equipe de escritório maior é lembrado de que os dados dos clientes são do escritório.
+- **Saíram** os instaladores de VPS (`servidor.sh`, `atualizar.sh`) e o Caddy do compose. O Windows continua.
 
 ## 1.3.0: cada um cria a sua conta
 
@@ -10,7 +20,6 @@ Para quem hospeda. Em servidor de um escritório só, nada muda.
 - **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `PAUTA_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
 - **Página de lançamento** no próprio endereço, com o pedido pronto para colar na IA, e uma página de termos e privacidade.
 - Quem hospeda libera a lista de espera e suspende um escritório pela tela. [Como abrir ao público](varios-escritorios.md#abrir-ao-público).
-- **Instalar para vários escritórios:** `sudo bash instalar/servidor.sh --varios`. Antes, instalar ou atualizar nesse modo parava perguntando pelo primeiro sócio.
 - **Conserto:** um escritório parado há meses podia ser tratado como nunca usado, e quem hospeda conseguiria fazer um convite para dentro dele.
 
 ## 1.2.0: vários escritórios num endereço
