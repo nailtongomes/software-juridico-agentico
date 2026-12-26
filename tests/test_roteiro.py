@@ -735,6 +735,16 @@ def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():
     assert f"de {len(CASOS)}" in DOC
 
 
+def test_cada_verificacao_tem_passo_criterio_e_lugar_para_o_resultado():
+    itens = re.findall(r"### (V\d\d) .*?(?=\n##+ |\Z)", DOC, re.S)
+    textos = [m[0] for m in re.finditer(r"### V\d\d .*?(?=\n##+ |\Z)", DOC, re.S)]
+    assert itens == [f"V{n:02d}" for n in range(1, len(itens) + 1)]
+    assert f"V01 a {itens[-1]}" in DOC and f"V01 a {itens[-1]}" in (DOCS / "roadmap.md").read_text()
+    for codigo, texto in zip(itens, textos, strict=True):
+        for parte in ("**Faça:**", "**Certo quando:**", "**Resultado:**"):
+            assert texto.count(parte) == 1, (codigo, parte)
+
+
 @pytest.mark.parametrize("codigo", sorted(SITUACOES))
 async def test_situacao(codigo: str, request: pytest.FixtureRequest):
     qual = "novo" if codigo <= "T05" else "publico" if codigo in ("T38", "T39") else "demo"

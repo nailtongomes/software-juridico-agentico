@@ -51,18 +51,19 @@ o endereço no ar e usá-lo com gente de verdade.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
 - [ ] Publicar a versão que estiver na `main` (hoje, `v1.8.0`). Traz também da 1.1.0 à 1.7.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
-- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 3 abaixo), de preferência antes do primeiro escritório.
+- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 4 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | nada: a imagem está pública desde 26/12/2026 |
-| 2 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 3 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
-| 4 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 2 |
-| 5 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 2 e 4 |
-| 6 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 4 |
+| 2 | Uma IA com acesso faz as [verificações V01 a V17](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
+| 4 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
+| 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
+| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 3 e 5 |
+| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 5 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -112,7 +113,7 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 
 Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
-caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 3 da lista acima, e é o número que vale.
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 4 da lista acima, e é o número que vale.
 
 **Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
@@ -123,47 +124,37 @@ própria nota. Do caso T09 saiu o defeito mais sério até aqui, corrigido na 1.
 
 ## O que nunca foi verificado de verdade
 
-Passa nos testes, mas ninguém viu funcionar fora daqui:
+Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-- uma IA comercial fazendo o dia a dia de um escritório (o Grok Bot fez o roteiro, com dados inventados);
-- a página de um processo salva de um tribunal de verdade (só páginas inventadas, nos formatos do PJe, eproc e e-SAJ);
-- a entrada fixa num iPhone ou Android de verdade (aqui, só no Chromium);
-- uma IA perguntando na hora certa: nem demais, nem de menos;
-- mais de um escritório de verdade no mesmo endereço, e os pedidos deles no banco mestre (aqui, só inventados, com o servidor no ar);
-- a criação da conta por uma IA comercial, pelo pedido da página, pelo link preenchido e pelo login (aqui, só simulada);
-- a memória com bancos cheios e muita gente ao mesmo tempo (medido até 100 escritórios, com bancos novos);
-- uma IA de fora seguindo o endereço de agente;
-- uma IA lendo o acervo de um tribunal pelo navegador. A receita foi escrita sem ver as telas: **teste com alguém ao lado**, porque abrir uma
-  intimação ali começa o prazo;
-- a primeira conversa com um advogado de verdade (aqui, só simulada passo a passo), e a planilha dele, com os nomes de coluna dele;
-- uma IA lendo uma receita e rodando o script para um advogado (os scripts, sim, rodaram: cálculo e processos contra o Banco Central e o
-  DataJud reais; a pesquisa no diário, só com resposta simulada, porque o CNJ recusa este servidor);
-- o DJEN lido por semanas a fio no computador de um escritório;
-- e-mail por um provedor real, convites inclusive (aqui, só com um servidor de e-mail de teste); aviso no WhatsApp do celular; pasta real do Drive;
-- o contêiner atrás do Caddy e do cloudflared de verdade, com a proteção contra robôs do Cloudflare ligada (aqui, o compose rodou inteiro, sem os dois);
-- a imagem para ARM (é montada, mas só a comum sobe e responde antes de ser enviada);
-- um relatório lido por um sócio de verdade: se responde ao que ele pergunta no fim do mês, e se a planilha abre bem no Excel dele;
-- o Alfred ligado na porta de protocolo;
-- fluxos em uso num escritório: se as pessoas entendem que o prazo proposto ainda não é a data certa (aqui, só em teste);
-- o Ato Conjunto TST.CSJT.GP 82/2026 no texto original. A suspensão de 21 e 22/01/2027 foi conferida na página do TRT-4, e em São Paulo capital a volta é dia 26, por feriado local;
-- a saída de alguém num escritório de verdade, com dezenas de casos (aqui, só com o da demonstração);
-- um cliente de verdade marcando na página o que mandou, e a lista de cobranças usada como prova;
-- o relatório de risco lido por uma contabilidade ou auditoria: se é o formato que ela pede, e se três classes bastam;
-- uma IA sugerindo o risco de um processo de verdade: se o motivo convence, e se ela não confunde risco com valor da causa;
-- a fotografia do mês numa virada de verdade (aqui, só com o relógio adiantado no teste);
-- os prazos de prescrição citados na página `autor`: conferidos em artigos e notícias, e não no texto oficial, que não abriu daqui. **Um advogado precisa ler antes do piloto**;
-- a busca por nome (`nomeParte`) na API do CNJ: daqui ela recusa, e não achei documentação. **Confira na primeira leitura real**, com um cliente que tenha processo conhecido;
-- um coletor de verdade entregando pela porta aberta, e o envio de dentro da página de um tribunal, que pode barrar a saída;
-- “perda evitada” lida por um cliente ou por uma auditoria: se o número convence;
-- as regras de preparo por tribunal: o texto da ajuda vem da lei, e guia e valor mudam em cada um.
+**Uma IA com acesso verifica.** São 17 itens (V01 a V17), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
+decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
+
+**Só gente de verdade responde**, no piloto:
+
+- o dia a dia de um escritório com uma IA comercial, e a primeira conversa com a planilha do próprio advogado;
+- a IA perguntando na hora certa: nem demais, nem de menos;
+- fluxos em uso: se as pessoas entendem que o prazo proposto ainda não é a data certa;
+- a saída de alguém com dezenas de casos;
+- um cliente marcando na página o que mandou, e a lista de cobranças usada como prova;
+- mais de um escritório no mesmo endereço, com pedidos no banco mestre;
+- um relatório lido por um sócio: se responde ao que ele pergunta no fim do mês;
+- o relatório de risco lido por uma contabilidade ou auditoria: se o formato serve, se três classes bastam, e se a “perda evitada” convence;
+- a IA sugerindo o risco de um processo real: se o motivo convence, e se ela não confunde risco com valor da causa;
+- os prazos de prescrição da página `autor`, lidos por um advogado **antes do piloto**, mesmo com o V17 certo;
+- as regras de preparo por tribunal: o texto da ajuda vem da lei, e guia e valor mudam em cada um;
+- o Alfred ligado na porta de protocolo.
+
+Conferido depois: a suspensão de 21 e 22/01/2027, no [texto oficial](https://juslaboris.tst.jus.br/handle/20.500.12178/274300) do Ato Conjunto TST.CSJT.GP 82/2026 (26/12/2026). A contagem volta no dia 25; em São Paulo capital, no
+dia 26, por feriado local.
 
 ## Decisões que são suas
 
 | Pergunta | O que muda |
 |---|---|
-| Que outra IA comercial faz o roteiro, além do Grok? | o item 3 |
+| Que outra IA comercial faz o roteiro, além do Grok? | o item 4 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
-| Quem são os escritórios do piloto? | o item 4, e se hospedam ou são hóspedes |
+| Quem são os escritórios do piloto? | o item 5, e se hospedam ou são hóspedes |
 | O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
