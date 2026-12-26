@@ -33,11 +33,15 @@ DIZER = {
     "sem_espaco": "acabou o espaço do plano",
 }
 META = 5  # por cento
+POUCAS = 20  # abaixo disto, um erro só já passaria da meta
+WIKI = "tipos"
 
 
 def _programa(con: sqlite3.Connection, ator: Ator) -> str:
     """O nome da conexão pode ter o da pessoa ("Claude da Ana"): esse pedaço não entra."""
     nome = ator.agente or "sem nome"
+    if nome.startswith("conexão "):  # traz o começo da chave, que assusta em texto a colar por aí
+        return "sem nome"
     for pessoa in pessoas.nomes(con).values():
         for parte in {pessoa, *pessoa.split()}:
             if len(parte) > 2:
@@ -47,9 +51,12 @@ def _programa(con: sqlite3.Connection, ator: Ator) -> str:
     return " ".join(nome.split())[:40] or "sem nome"
 
 
-def contar(banco: Path, ator: Ator, ferramenta: str, resultado: str) -> None:
+def contar(banco: Path, ator: Ator, ferramenta: str, resultado: str, pagina: str = "") -> None:
+    """`pagina`: a que se leu na wiki. É nome do Pauta, nunca o que a pessoa escreveu."""
     if resultado == DESCONHECIDA:
         ferramenta = "(outra)"  # o nome veio de fora: não se guarda
+    if pagina:
+        ferramenta = f"{ferramenta} {pagina}"
     with db.transacao(banco) as con:
         con.execute(
             "INSERT INTO uso_mcp (dia, programa, ferramenta, resultado, vezes) "
@@ -67,6 +74,12 @@ def resumo(banco: Path, dias: int = 30) -> dict[str, Any]:
             "WHERE dia >= ? GROUP BY programa, ferramenta, resultado",
             (desde,),
         ).fetchall()
+        linhas = [dict(x) for x in linhas]
+        paginas: dict[str, int] = {}
+        for x in linhas:
+            x["ferramenta"], _, pagina = x["ferramenta"].partition(" ")
+            if pagina:
+                paginas[pagina] = paginas.get(pagina, 0) + x["vezes"]
         perguntas = pendencias.medir(con, desde)
     return {
         "perguntas": perguntas,
@@ -74,27 +87,32 @@ def resumo(banco: Path, dias: int = 30) -> dict[str, Any]:
         "geral": _somar("tudo", linhas),
         "ferramentas": _por(linhas, "ferramenta"),
         "programas": _por(linhas, "programa"),
+        "paginas": sorted(paginas.items(), key=lambda i: (-i[1], i[0])),
     }
 
 
-def _por(linhas: list[sqlite3.Row], coluna: str) -> list[dict[str, Any]]:
-    grupos: dict[str, list[sqlite3.Row]] = {}
+def _por(linhas: list[dict[str, Any]], coluna: str) -> list[dict[str, Any]]:
+    grupos: dict[str, list[dict[str, Any]]] = {}
     for x in linhas:
         grupos.setdefault(x[coluna], []).append(x)
     itens = [_somar(nome, g) for nome, g in grupos.items()]
     return sorted(itens, key=lambda i: (-i["erros"], -i["chamadas"], i["nome"]))
 
 
-def _somar(nome: str, linhas: list[sqlite3.Row]) -> dict[str, Any]:
+def _somar(nome: str, linhas: list[dict[str, Any]]) -> dict[str, Any]:
     por: dict[str, int] = {}
+    onde: dict[str, int] = {}
     for x in linhas:
         por[x["resultado"]] = por.get(x["resultado"], 0) + x["vezes"]
+        if x["resultado"] in ERRO_DA_IA:
+            onde[x["ferramenta"]] = onde.get(x["ferramenta"], 0) + x["vezes"]
     total, erros = sum(por.values()), sum(por.get(e, 0) for e in ERRO_DA_IA)
     return {
         "nome": nome,
         "chamadas": total,
         "erros": erros,
         "taxa": round(100 * erros / total, 1) if total else 0.0,
+        "onde": sorted(onde.items(), key=lambda i: (-i[1], i[0])),
         "motivos": {k: v for k, v in sorted(por.items(), key=lambda i: -i[1]) if k != CERTA},
     }
 
@@ -112,6 +130,10 @@ def como_texto(d: dict[str, Any]) -> str:
         for i in itens:
             motivos = ", ".join(f"{DIZER.get(m, m)}: {n}" for m, n in i["motivos"].items())
             linhas.append(f"{i['nome']:28}{i['chamadas']:>9}{_taxa(i):>8}   {motivos}".rstrip())
+    linhas += _acima_da_meta(d["programas"])
+    if d["paginas"]:
+        lidas = ", ".join(f"{p} {n}" for p, n in d["paginas"][:12])
+        linhas += ["", f"Páginas da wiki mais lidas: {lidas}."]
     linhas += _das_perguntas(d["perguntas"])
     linhas += [
         "",
@@ -119,6 +141,17 @@ def como_texto(d: dict[str, Any]) -> str:
         "item não encontrado, já registrado e conflito aparecem no porquê, mas não contam.",
     ]
     return "\n".join(linhas)
+
+
+def _acima_da_meta(programas: list[dict[str, Any]]) -> list[str]:
+    r = [
+        f"ATENÇÃO: {i['nome']} erra {_taxa(i)} das chamadas, acima da meta. Mais em: "
+        + ", ".join(f"{f} ({n})" for f, n in i["onde"][:3])
+        + "."
+        for i in programas
+        if i["chamadas"] >= POUCAS and i["taxa"] > META
+    ]
+    return ["", *r] if r else []
 
 
 def _das_perguntas(p: dict[str, Any]) -> list[str]:

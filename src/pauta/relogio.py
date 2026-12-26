@@ -4,6 +4,7 @@ PAUTA_HOJE (AAAA-MM-DD) fixa o dia, para demonstrações e capturas de tela repr
 """
 
 import os
+import re
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
@@ -23,11 +24,24 @@ def local(quando: str, fuso: str = "America/Sao_Paulo") -> str:
     return datetime.fromisoformat(quando).astimezone(ZoneInfo(fuso)).strftime("%Y-%m-%dT%H:%M")
 
 
+_BR = re.compile(r"(\d\d?)/(\d\d?)/(\d{4})(?:\D{1,5}(\d\d?)(?::|h)(\d\d)?(?::\d\d)?)?")
+
+
+def do_brasil(texto: str) -> str:
+    """'10/02/2027' e '10/02/2027 às 15h' no formato do sistema. O resto volta como veio."""
+    m = _BR.fullmatch(texto.strip())
+    if not m:
+        return texto
+    dia, mes, ano, hora, minuto = m.groups()
+    return f"{ano}-{mes:0>2}-{dia:0>2}" + (f"T{hora:0>2}:{minuto or '00'}" if hora else "")
+
+
 def data_hora(texto: str) -> str:
-    """Do jeito que vier (com espaço, segundos ou fuso) para AAAA-MM-DDTHH:MM, na hora daqui: a
-    agenda inteira lê este formato. Só o dia continua só o dia."""
-    d = datetime.fromisoformat(texto.strip())
-    if len(texto.strip()) <= 10 and not (d.hour or d.minute):
+    """Do jeito que vier (com espaço, segundos, fuso ou DD/MM/AAAA) para AAAA-MM-DDTHH:MM, na hora
+    daqui: a agenda inteira lê este formato. Só o dia continua só o dia."""
+    texto = do_brasil(texto.strip())
+    d = datetime.fromisoformat(texto)
+    if len(texto) <= 10 and not (d.hour or d.minute):
         return d.date().isoformat()
     if d.tzinfo:
         d = d.astimezone(FUSO).replace(tzinfo=None)
@@ -41,6 +55,10 @@ def hoje(fuso: str = "America/Sao_Paulo") -> date:
     return datetime.now(ZoneInfo(fuso)).date()
 
 
+MESES = (
+    *("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro"),
+    *("outubro", "novembro", "dezembro"),
+)
 DIAS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
 

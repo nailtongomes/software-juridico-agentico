@@ -102,7 +102,9 @@ def rotas_do_mestre(cfg: Config) -> APIRouter:
         except ErroPauta as erro:
             return erro_html(erro)
         html = renderizar_escritorios(
-            escritorios.listar(cfg) | {"contas": contas.listar(cfg)}, f"/mestre/{chave}"
+            escritorios.listar(cfg)
+            | {"contas": contas.listar(cfg), "aceites": contas.aceites(cfg)},
+            f"/mestre/{chave}",
         )
         return HTMLResponse(html, headers=SEM_CACHE)
 

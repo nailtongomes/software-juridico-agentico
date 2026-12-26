@@ -940,15 +940,13 @@ def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo:
         )
     if campos.get("papel") == "comprovante":
         return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
-    if campos["situacao"] == "falta" and not certo:
-        raise Conflito(
-            "Este documento ainda não chegou.", "Peça de novo ao cliente com `link_para_cliente`."
-        )
     if campos["situacao"] not in ("recebido", "falta"):
         raise Conflito(f"Este arquivo já foi {campos['situacao']}.")
     if campos.get("papel") == "entrega":
         return _conferir_entrega(con, ator, linha, campos, certo, motivo)
-    return _conferir_do_cliente(con, ator, linha, certo, motivo, "cobrancas" in campos)
+    # chegou por fora (balcão, WhatsApp) e não serve: continua faltando, no mesmo pedido (R-339)
+    da_lista = campos["situacao"] == "falta" or "cobrancas" in campos
+    return _conferir_do_cliente(con, ator, linha, certo, motivo, da_lista)
 
 
 def _marcar_documento(

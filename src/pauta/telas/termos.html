@@ -46,11 +46,12 @@
     <li>O pedido de melhoria que você mandar chega com o seu nome e o do escritório. Não escreva nele dado de cliente.</li>
   </ul>
 
-  <h2>Cópias, saída e exclusão</h2>
+  <h2>Onde ficam, cópias, saída e exclusão</h2>
   <ul>
+    <li>{% if onde %}O servidor fica em {{ onde }}. É nele que estão o banco do seu escritório e as cópias do dia a dia.{% else %}Quem mantém este endereço ainda não disse onde fica o servidor. Pergunte antes de trazer dado de cliente.{% endif %}</li>
     <li>Há cópia de segurança todos os dias.</li>
     <li>Um sócio baixa tudo num arquivo, quando quiser, na tela Equipe.</li>
-    <li>Para encerrar a conta, escreva para {{ contato or 'quem mantém este endereço' }}. O banco e as cópias são apagados em até 30 dias, salvo o que a lei mandar guardar.</li>
+    <li>Para encerrar a conta, escreva para {{ contato or 'quem mantém este endereço' }}. O banco, as cópias e o seu cadastro são apagados em até 30 dias, salvo o que a lei mandar guardar.</li>
     <li>Havendo incidente com os seus dados, você é avisado assim que ele for confirmado.</li>
   </ul>
 

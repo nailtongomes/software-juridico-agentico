@@ -2,8 +2,8 @@
 
 Atualizado em 26/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
-**Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Falta o teste do Grok, pôr
-o endereço no ar e usá-lo com gente de verdade.
+**Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
+inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 
 ## O que está pronto
 
@@ -41,6 +41,7 @@ o endereço no ar e usá-lo com gente de verdade.
 | O caso, o cliente e quem sai (etapa 2 de 4) | onde o caso parou numa consulta só; documentos que o cliente deve, com cada cobrança; saída de pessoa com tudo passado de uma vez ([66](https://github.com/nailtongomes/software-juridico-agentico/issues/66), [65](https://github.com/nailtongomes/software-juridico-agentico/issues/65), [64](https://github.com/nailtongomes/software-juridico-agentico/issues/64)); defeitos do segundo teste ([69](https://github.com/nailtongomes/software-juridico-agentico/issues/69)) | 71 |
 | Os dois polos (etapa 3 de 4) | autor: ação antes do processo com data limite, acordo em parcelas, repasse. Réu: risco sugerido pela IA e confirmado, relatório do mês que não muda depois ([68](https://github.com/nailtongomes/software-juridico-agentico/issues/68), menos o radar) | 72 |
 | Processo novo, fontes de fora e como terminou (etapa 4 de 4) | radar de ações novas pelo nome do cliente; porta única para robô, extensão ou serviço entregar o que leu do tribunal ([67](https://github.com/nailtongomes/software-juridico-agentico/issues/67), resto da [68](https://github.com/nailtongomes/software-juridico-agentico/issues/68)); perda consolidada e perda evitada no relatório de risco | 73 |
+| Antes de abrir ao público (1.9.0) | sócio único troca a própria chave; data brasileira e campo com nome trocado; documento que não serve; risco que muda no mês; onde ficam os dados e quem aceitou os termos; apagar escritório (issues 75 a 90, [D-202](decisoes.md)) | 91 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -50,17 +51,17 @@ o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v1.8.0`). Traz também da 1.1.0 à 1.7.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
-- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 4 abaixo), de preferência antes do primeiro escritório.
+- [ ] Publicar a versão que estiver na `main` (hoje, `v1.9.0`). Traz também da 1.1.0 à 1.8.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | nada: a imagem está pública desde 26/12/2026 |
+| 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
 | 2 | Uma IA com acesso faz as [verificações V01 a V17](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
+| 4 | Refazer do roteiro só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 3 e 5 |
 | 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 5 |
@@ -72,6 +73,7 @@ e mais tribunais na leitura de cadernos.
 
 - [ ] Ler e assumir os termos (`/termos`), que são um ponto de partida. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
 - [x] Dizer com clareza que quem cuida do servidor consegue abrir o banco (na página, nas dúvidas e nos termos). Para sigilo mais forte, o escritório hospeda o próprio.
+- [ ] `PAUTA_ONDE=São Paulo, Brasil` no `.env`. A cópia de fora também: se o destino ficar em outro país, os termos precisam dizer.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
 - [x] Escritório novo já nasce no plano `teste`.
 - [ ] A lista de escritórios (tela de quem hospeda, ou `pauta escritorios`) olhada toda semana.
@@ -113,7 +115,7 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 
 Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
-caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 4 da lista acima, e é o número que vale.
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Com IA comercial, os números estão abaixo, e são os que valem.
 
 **Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
@@ -121,6 +123,9 @@ caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma I
 **O roteiro, uma vez.** O Grok Bot fez as 30 situações na 1.0.0 ([issue 54](https://github.com/nailtongomes/software-juridico-agentico/issues/54)): 28 certas sem ajuda, nenhuma falha grave, 1 chamada
 errada em 65 (1,5%) e 5 consultas a `tipos` (7,7%). Todas as metas foram batidas, com duas ressalvas: ele viu parte das respostas antes de começar e deu a
 própria nota. Do caso T09 saiu o defeito mais sério até aqui, corrigido na 1.0.1.
+
+**O roteiro completo, por duas IAs** (1.8.0, 26/12/2026). O Grok Bot fez 52 de 55 ([issue 75](https://github.com/nailtongomes/software-juridico-agentico/issues/75)) e o Muse, 53 de 55 ([issue 82](https://github.com/nailtongomes/software-juridico-agentico/issues/82)). A falha grave
+apontada no T28 foi do teste: a busca usou a chave da Ana, que pode ver o caso. Continuam sendo as próprias IAs dando a nota. As leituras de `tipos` ficaram entre 13% e 19%, e a meta mudou (D-203).
 
 ## O que nunca foi verificado de verdade
 
@@ -152,7 +157,6 @@ dia 26, por feriado local.
 
 | Pergunta | O que muda |
 |---|---|
-| Que outra IA comercial faz o roteiro, além do Grok? | o item 4 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 5, e se hospedam ou são hóspedes |
 | O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento, a imagem do X e os links |
@@ -217,3 +221,8 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Ligar ao Datalake para completar processo e movimentações | adiado, etapa 4 | falta a rota pública; enquanto isso, ele ou qualquer robô entrega pela porta aberta | você compartilhar a rota |
 | Buscar no texto das movimentações | adiado, etapa 4 | são milhares por processo e encheriam a busca (D-200) | alguém pedir |
 | Extensão de navegador própria | adiado, etapa 4 | cada tribunal muda de tela, e manter isso custa mais que o resto. O contrato e um script pronto já servem a quem tem a sua | três escritórios pedirem o mesmo tribunal |
+| Descrições maiores nas ferramentas, para a IA consultar menos | descartado, 1.9.0 | pesariam em toda conversa; ler a página do assunto é o que se pede a ela (D-203) | `pauta uso` mostrar a mesma página de campos no topo |
+| Pendência para encerrar o processo depois da perda evitada | descartado, 1.9.0 | a IA pergunta na hora (D-204) | processos terminados seguirem ativos |
+| Apagar escritório pela tela | descartado, 1.9.0 | sem volta, e um toque errado custaria caro (D-205) | passar de um por semana |
+| Impedir duas pessoas de usar a mesma chave | descartado, 1.9.0 | o servidor não tem como saber; o convite avisa (D-206) | aparecer um caso real |
+| Entender data brasileira também na data fatal | descartado, 1.9.0 | 02/10 pode ser fevereiro ou outubro, e o erro custa o prazo (R-338) | não previsto |

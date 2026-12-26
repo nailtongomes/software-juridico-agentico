@@ -4,6 +4,7 @@ A pasta é o cadastro: cada escritório é uma subpasta com o nome do seu códig
 Não há lista central de que eles dependam. Nada aqui lê caso, cliente ou publicação.
 """
 
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Callable
@@ -11,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from pauta import chaves, convites, copia, db, levar, limites, pessoas, vigia
+from pauta import chaves, convites, copia, db, levar, limites, mestre, pessoas, vigia
 from pauta.config import Config
 from pauta.erros import Conflito, ErroPauta, Invalido, NaoEncontrado
 from pauta.relogio import agora, local
@@ -81,6 +82,50 @@ def config_de(cfg: Config, codigo: str) -> Config:
             "primeiro_socio": "",
         }
     )
+
+
+# ---------------------------------------------------------------- apagar
+
+
+def apagar(cfg: Config, codigo: str, nome: str = "") -> dict[str, Any]:
+    """Banco, cópias daqui e cadastro, sem volta (R-343). Pede o nome por extenso e a suspensão
+    antes: um código trocado não pode custar o escritório de outra pessoa."""
+    if not cfg.escritorios or not existe(cfg, codigo):
+        raise NaoEncontrado(f"Não há escritório '{codigo}'.", "Veja: pauta escritorios")
+    pasta = cfg.escritorios / codigo
+    banco = (pasta / BANCO).resolve()
+    copias = cfg.copias / codigo if cfg.copias else pasta / "copias"
+    try:
+        dele = config_de(cfg, codigo).escritorio
+    except (sqlite3.Error, ErroPauta):  # o banco quebrou: vale o código no lugar do nome
+        dele = codigo
+    if not suspenso(cfg, codigo):
+        raise Conflito(
+            f"{dele} está em uso.",
+            "Suspenda antes, na tela Escritórios. Se ele quiser os dados: "
+            f"pauta --em {codigo} exportar --para {codigo}.zip",
+        )
+    if nome != dele:
+        n = len([x for x in copias.iterdir() if x.is_file()]) if copias.is_dir() else 0
+        raise Invalido(
+            f"Isto apaga {dele} para sempre: o banco, {n} cópias neste servidor e o cadastro.",
+            f'Para confirmar: pauta apagar {codigo} --nome "{dele}"',
+        )
+    fora = cfg.escritorios / f".apagar-{codigo}"
+    pasta.rename(fora)  # some para o servidor de uma vez, mesmo que apagar demore
+    mestre.esquecer(cfg.mestre, codigo, banco)
+    for alvo in (fora, copias):  # as cópias podem estar dentro da pasta, e aí já se foram
+        try:
+            if alvo.is_dir():
+                shutil.rmtree(alvo)
+        except OSError as erro:
+            raise Conflito(
+                f"{dele} saiu do ar, mas sobrou uma parte em {alvo}: {erro}.", "Apague-a à mão."
+            ) from None
+    return {
+        "mensagem": f"{dele} ({codigo}) foi apagado deste servidor.",
+        "falta": f"Se há cópia fora do servidor, apague lá a pasta {codigo}.",
+    }
 
 
 # ---------------------------------------------------------------- criar

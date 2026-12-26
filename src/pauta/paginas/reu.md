@@ -15,7 +15,7 @@
 1. Leia o caso e proponha: `registrar` tipo risco com `processo`, `chance` (remota, possivel, provavel), `valor` (quanto o cliente pode perder; não é o valor da causa) e `por_que`, com a decisão ou a prova que sustenta.
 2. É sugestão. Quem confirma é o advogado do caso ou um sócio: mostre a ele e, com o ok, `conferir`. Não é isso: `conferir` com certo=false e o motivo.
 3. Mudou o processo (sentença, laudo, acórdão)? Registre outra avaliação. A anterior fica no histórico.
-4. Terminou? Registre como: `chance` consolidada (perdeu: `valor` é o que ficou a pagar) ou evitada (ganhou ou saiu do processo sem pagar: `valor` é o que se deixou de perder). Perdeu menos do que pediam? `evitado` diz a diferença.
+4. Terminou? Registre como: `chance` consolidada (perdeu: `valor` é o que ficou a pagar) ou evitada (ganhou ou saiu do processo sem pagar: `valor` é o que se deixou de perder). Perdeu menos do que pediam? `evitado` diz a diferença. Depois do ok, pergunte se encerra o processo.
 5. Só o advogado do caso, os sócios e a controladoria veem. Não vai na página nem na mensagem ao cliente, a menos que a pessoa peça e leia antes.
 
 **Relatório do mês**

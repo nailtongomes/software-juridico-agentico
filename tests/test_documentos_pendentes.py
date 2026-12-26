@@ -17,7 +17,7 @@ from pauta import (
     trabalho,
 )
 from pauta.config import Config
-from pauta.erros import Conflito, EstadoProtegido, SemPermissao
+from pauta.erros import EstadoProtegido, SemPermissao
 from pauta.main import criar_app
 from pauta.relogio import hoje
 
@@ -128,8 +128,8 @@ def test_cliente_marca_o_que_mandou(esc, web):
     web.post(r["caminho"], data={"veio": [rg]})
     trabalho.conferir(esc.banco, esc.bruno, rg, True)
     assert campos(esc, rg)["situacao"] == "conferido"
-    with pytest.raises(Conflito):
-        trabalho.conferir(esc.banco, esc.bruno, ctps, False, "nada chegou")
+    r = trabalho.conferir(esc.banco, esc.bruno, ctps, False, "trouxe a de outra pessoa")
+    assert r["situacao"] == campos(esc, ctps)["situacao"] == "falta"  # veio por fora (R-339)
 
 
 def test_o_id_de_outro_caso_nao_entra_pela_pagina(esc, web):

@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 1.9.0: ajustes antes de abrir ao público
+
+- **Perdeu o celular e é o único sócio?** Tela Equipe, no seu nome: “Trocar a minha chave”. Param todas as suas IAs e links, e abre o convite para ligar de novo. Antes, só outro sócio podia.
+- **Conserto:** tarefa com o prazo escrito num campo de outro nome (“prazo”, “até”, “responsável”) era gravada sem data ou sem dono. Agora a IA recebe o nome certo e corrige.
+- **Data como se escreve no Brasil**, 10/02/2027 às 15h, vale em tarefa, pedido e compromisso. Em prazo processual, continua o formato único.
+- **Documento que chegou e não serve** é recusado no próprio pedido, com o motivo, sem criar outro.
+- **Relatório de risco:** quando a avaliação muda duas vezes no mesmo mês, mostra o que valia antes. Ao confirmar que a perda foi evitada ou consolidada, a IA pergunta se o processo se encerra.
+- **Uma chave por pessoa:** o convite explica por quê.
+- **Para quem hospeda:** onde fica o servidor aparece nos termos (`PAUTA_ONDE`); a tela Escritórios mostra quem aceitou qual versão; `pauta apagar` encerra um escritório suspenso; e `pauta uso` destaca a IA acima da meta, diz quais páginas foram lidas e não mostra mais trecho de chave.
+
 ## 1.8.0: processo novo, fontes de fora e como terminou
 
 - **Radar.** Diga os nomes de um cliente, e o Pauta procura todo dia no diário ações novas contra ele. Achou: “É nosso?”. Um toque abre o caso, o processo e a tarefa de conferir a citação.

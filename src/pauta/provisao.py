@@ -144,11 +144,22 @@ def decidir(
         entra = "Sai da conta do risco e entra nos desfechos deste mês."
     if campos["chance"] == "consolidada":
         entra += " O que há a pagar é um `valor`, com vencimento: registre, se ainda não está lá."
+    if campos["chance"] in FIM and (aberto := _em_curso(con, campos["processo"])):
+        entra += (
+            f" O processo segue {aberto['situacao']} no Pauta. Pergunte se já pode encerrar: "
+            f"`atualizar` `{campos['processo']}`, situacao encerrado."
+        )
     return {
         "id": linha["id"],
         "situacao": "confirmado",
         "mensagem": f"Confirmado: {dizer(campos)}.{era} {entra}",
     }
+
+
+def _em_curso(con: sqlite3.Connection, processo_id: str) -> dict[str, Any] | None:
+    x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (processo_id,)).fetchone()
+    c = json.loads(x["campos_json"]) if x else {}
+    return c if c.get("situacao") in ("ativo", "suspenso") else None
 
 
 def _das_notas(
@@ -258,6 +269,25 @@ def retrato(con: sqlite3.Connection, dia: str) -> list[dict[str, Any]]:
                     **vale,
                 }
             )
+    return r
+
+
+def _antes_no_mes(con: sqlite3.Connection, mes: str) -> dict[str, dict[str, Any]]:
+    """Por avaliação confirmada no mês, a que valia logo antes dela, se também é deste mês. A
+    comparação com o mês anterior não a enxerga: diria "sem avaliação" (R-340)."""
+    ultima: dict[str, dict[str, Any]] = {}
+    r = {}
+    for x in con.execute(
+        "SELECT id, campos_json FROM nota WHERE tipo = 'risco' AND arquivada = 0 "
+        f"AND json_extract(campos_json, '$.situacao') IN {VALEU} "
+        "AND substr(json_extract(campos_json, '$.confirmado_em'), 1, 7) = ? "
+        "ORDER BY json_extract(campos_json, '$.confirmado_em'), rowid",
+        (mes,),
+    ):
+        c = json.loads(x["campos_json"])
+        if antes := ultima.get(c["processo"]):
+            r[x["id"]] = antes
+        ultima[c["processo"]] = c
     return r
 
 
@@ -372,6 +402,7 @@ def relatorio(x: Any) -> list[tuple]:
     antes = {y["processo_id"]: y for y in antes if meu(y) and y["chance"] not in FIM}
     x.compara, x.fins = bool(antes), bool(fins)
     detalhe = {n["id"]: n["campos"] for n in x.notas("risco")}
+    no_mes = _antes_no_mes(x.con, mes)
 
     def nome(y: dict[str, Any]) -> str:
         caso = x.nomes.get(y["caso_id"], "")
@@ -395,14 +426,16 @@ def relatorio(x: Any) -> list[tuple]:
         )
 
     def mudou(y: dict[str, Any]) -> str:
-        era = antes.get(y["processo_id"])
+        era, partes = antes.get(y["processo_id"]), []
         if not era:
-            return "entrou" if x.compara else ""
-        partes = []
-        if era["chance"] != y["chance"]:
-            partes.append(f"era {CHANCES.get(era['chance'], SEM)}")
-        if dif := _diferenca(y["valor"], era["valor"]):
-            partes.append(dif)
+            partes += ["entrou"] if x.compara else []
+        else:
+            if era["chance"] != y["chance"]:
+                partes.append(f"no mês anterior, {CHANCES.get(era['chance'], SEM)}")
+            if dif := _diferenca(y["valor"], era["valor"]):
+                partes.append(dif)
+        if ja := no_mes.get(y["risco_id"]):
+            partes.append(f"em {_br(ja['confirmado_em'])[:5]} era {_como(ja)}")
         return ", ".join(partes)
 
     def um(y: dict[str, Any]) -> tuple:
@@ -459,7 +492,15 @@ def relatorio(x: Any) -> list[tuple]:
         partes.append(
             (
                 "Terminaram neste mês",
-                [_terminou(nome(y), y, antes, detalhe.get(y["risco_id"], {})) for y in fins],
+                [
+                    _terminou(
+                        nome(y),
+                        y,
+                        no_mes.get(y["risco_id"]) or antes.get(y["processo_id"]),
+                        detalhe.get(y["risco_id"], {}),
+                    )
+                    for y in fins
+                ],
                 TERMINARAM,
             )
         )
@@ -527,20 +568,18 @@ def _desfechos(no_mes: list[dict[str, Any]], no_ano: list[dict[str, Any]]) -> li
     ]
 
 
-def _terminou(
-    nome: str, y: dict[str, Any], antes: dict[str, dict[str, Any]], d: dict[str, Any]
-) -> tuple:
-    era = antes.get(y["processo_id"])
-    estava = ""
-    if era:
-        estava = CHANCES.get(era["chance"], SEM)
-        estava += f", {reais(era['valor'])}" if era["valor"] else ""
+def _como(era: dict[str, Any]) -> str:
+    como = CHANCES.get(era["chance"]) or FIM.get(era["chance"], SEM)
+    return como + (f", {reais(era['valor'])}" if era["valor"] else "")
+
+
+def _terminou(nome: str, y: dict[str, Any], era: dict[str, Any] | None, d: dict[str, Any]) -> tuple:
     return (
         nome,
         FIM[y["chance"]],
         reais(y["valor"]) if y["chance"] == "consolidada" else "",
         reais(_evitou(y)) if _evitou(y) else "",
-        estava,
+        _como(era) if era else "",
         d.get("por_que", ""),
         _br(d.get("confirmado_em")),
     )

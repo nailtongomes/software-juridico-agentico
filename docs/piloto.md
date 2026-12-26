@@ -161,7 +161,19 @@ docker compose exec pauta pauta ensaiar
 ```
 
 Para voltar de verdade, pare os serviços, **mova** o banco
-quebrado para outro nome e rode `pauta restaurar` com o caminho de sempre.
+quebrado para outro nome e rode `pauta restaurar` com o caminho de sempre. As chaves voltam como estavam no dia da cópia: se alguém trocou a chave ou perdeu
+o acesso depois dela, refaça a troca.
+
+**Ensaiado em 26/12/2026** com o escritório de demonstração (85 notas, 5 casos, 2 prazos, 6 pessoas), fora do servidor de verdade:
+
+| Passo | Levou | Conferido |
+|---|---|---|
+| `pauta copiar` | 0,5 s | cópia aberta e conferida |
+| `pauta ensaiar` | 0,5 s | "volta inteira" |
+| `pauta restaurar`, em pasta vazia | 0,5 s | mesmas notas, casos, prazos, pessoas e as 6 chaves |
+| `pauta exportar` e `pauta restaurar --de`, em outra pasta | 0,5 s cada | mesmos dados e nenhuma chave, como deve ser |
+
+Repita no seu servidor, com a cópia de fora, antes do primeiro dado real: aqui não havia rede nem banco grande.
 
 ## Levar tudo embora
 

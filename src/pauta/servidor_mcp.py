@@ -251,11 +251,14 @@ class ListaEnxuta(Middleware):
                 "Essa ferramenta não existe no Pauta. Próximo passo: use uma da lista.", resultado
             ) from erro
         finally:
-            await anyio.to_thread.run_sync(self._contar, quem, context.message.name, resultado)
+            nome, lida = context.message.name, ""
+            if nome == uso.WIKI:
+                lida = wiki.para_contar((context.message.arguments or {}).get("tipo"))
+            await anyio.to_thread.run_sync(self._contar, quem, nome, resultado, lida)
 
-    def _contar(self, quem: Ator, ferramenta: str, resultado: str) -> None:
+    def _contar(self, quem: Ator, ferramenta: str, resultado: str, pagina: str = "") -> None:
         try:
-            uso.contar(self.banco, quem, ferramenta, resultado)
+            uso.contar(self.banco, quem, ferramenta, resultado, pagina)
         except (sqlite3.Error, SemEspaco):  # a medida não pode custar o trabalho da pessoa
             log.exception("a chamada de %s não entrou na contagem", ferramenta)
 

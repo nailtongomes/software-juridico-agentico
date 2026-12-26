@@ -71,6 +71,7 @@
     <p class="codigo" id="codigo" aria-live="polite">{{ codigo or '•••••-•••••' }}</p>
     <button class="botao" type="button" id="gerar">Mostrar o meu código</button>
     <p class="meta">Vale 30 minutos e uma vez só. É a sua chave: não mande para outra pessoa.</p>
+    {% if not ia %}<p class="meta"><b>Uma chave por pessoa.</b> A IA de um colega com a sua chave vê os seus casos, até os sigilosos, e grava tudo no seu nome. Cada um liga a IA pelo próprio convite.</p>{% endif %}
   </section>
 
   <section class="item">

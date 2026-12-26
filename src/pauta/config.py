@@ -46,6 +46,7 @@ class Config(BaseSettings):
     contas: int = Field(default=0, ge=0)
     responsavel: str = ""  # quem hospeda, como nos termos: nome ou razão social
     contato: str = ""  # e-mail ou telefone para onde os escritórios escrevem
+    onde: str = ""  # cidade e país do servidor, como nos termos: São Paulo, Brasil
     chamados_repo: str = "nailtongomes/software-juridico-agentico"
     chamados_token: str = ""  # do GitHub, só com permissão de issues; vazio: a pessoa abre o link
 

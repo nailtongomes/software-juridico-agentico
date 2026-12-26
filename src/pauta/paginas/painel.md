@@ -12,7 +12,7 @@
 
 **Abrir**: `link_da_tela` caixa. Vale 24 horas e é só da pessoa. Já vem pronto para o papel dela: não proponha ajustes a quem não pediu.
 **Contar aqui na conversa**: `painel`, sem nada.
-**Cancelar** (perdeu o celular, mandou a alguém): `link_da_tela` cancelar. Corta todos os links de tela dela na hora; ofereça um novo.
+**Cancelar** (perdeu o celular, mandou a alguém): `link_da_tela` cancelar. Corta todos os links de tela dela na hora; ofereça um novo. As IAs, só na tela Equipe: o sócio usa “Trocar a minha chave” no próprio nome e “Tirar acesso” no dos outros.
 
 **Mudar**: `painel` com `mudar`. Faça direto o que a pessoa pediu e conte como ficou.
 - "Tira a agenda": {"tirar": "agenda"}. "Põe de volta": {"por": "agenda"}.

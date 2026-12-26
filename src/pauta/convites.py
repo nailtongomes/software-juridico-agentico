@@ -58,17 +58,28 @@ def convidar(
     if escopo not in NIVEIS:
         raise Invalido(f"O acesso é um destes: {', '.join(NIVEIS)}.")
     with db.transacao(banco) as con:
-        token = chaves.nova(con)
-        quem = pessoas.resolver(con, pessoa)
-        p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (quem,)).fetchone()
-        dela = ias.ficha(con, quem) if p["papel"] == "agente" else None
-        if p["papel"] == "agente" and not dela:
-            raise Invalido(
-                f"Ninguém responde pela IA {p['nome']}.", "Informe o responsável.", regra="R-134"
-            )
-        guardar(con, ator, quem, token, escopo)
-        if ator:
-            caderno.evento(con, ator, "convidou", None, None, {"pessoa": quem, "acesso": escopo})
+        return _convidar_em(con, ator, pessoa, escopo, escritorio, url_publica)
+
+
+def _convidar_em(
+    con: sqlite3.Connection,
+    ator: Ator | None,
+    pessoa: str,
+    escopo: str,
+    escritorio: str,
+    url_publica: str,
+) -> dict[str, Any]:
+    token = chaves.nova(con)
+    quem = pessoas.resolver(con, pessoa)
+    p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (quem,)).fetchone()
+    dela = ias.ficha(con, quem) if p["papel"] == "agente" else None
+    if p["papel"] == "agente" and not dela:
+        raise Invalido(
+            f"Ninguém responde pela IA {p['nome']}.", "Informe o responsável.", regra="R-134"
+        )
+    guardar(con, ator, quem, token, escopo)
+    if ator:
+        caderno.evento(con, ator, "convidou", None, None, {"pessoa": quem, "acesso": escopo})
     url = url_publica.rstrip("/") + views.MODELOS["convite"].format(token=token)
     mensagem = (
         f"Oi, {p['nome'].split()[0]}! {escritorio} agora usa o Pauta. Abra este link para ligar a "
@@ -352,18 +363,37 @@ def tirar_acesso(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
     with db.transacao(banco) as con:
         quem = pessoas.resolver(con, pessoa)
         if quem == ator.pessoa_id:
-            raise Invalido("Você não tira o próprio acesso.", "Peça a outro sócio.")
+            raise Invalido(
+                "Você não tira o próprio acesso.",
+                "Perdeu o celular? Na tela Equipe, no seu nome: “Trocar a minha chave”.",
+            )
         nome = pessoas.nomes(con)[quem]
-        # as IAs por quem ela responde costumam rodar no computador dela
-        dela = [x for x in ias.listar(con) if x["responsavel_id"] == quem]
-        for alvo in (quem, *(x["id"] for x in dela)):
-            derrubar(con, alvo)
-            caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": alvo})
-    juntas = f" Também parou: {', '.join(x['nome'] for x in dela)}." if dela else ""
+        juntas = _cortar(con, ator, quem)
     return {
         "mensagem": f"{nome} não entra mais até você convidar de novo. Continua na equipe, com os "
         "casos e prazos no nome." + juntas
     }
+
+
+def trocar_a_minha(
+    banco: Path, ator: Ator, escritorio: str = "O escritório", url_publica: str = ""
+) -> dict[str, Any]:
+    """Celular perdido de quem não tem outro sócio a quem pedir: cai tudo o que é dele, e o convite
+    novo sai na mesma gravação, para não ficar do lado de fora (R-341)."""
+    exigir_socio(ator)
+    with db.transacao(banco) as con:
+        juntas = _cortar(con, ator, ator.pessoa_id)
+        c = _convidar_em(con, ator, ator.pessoa_id, "total", escritorio, url_publica)
+    return {"url": c["url"], "mensagem": f"As suas chaves antigas pararam.{juntas}"}
+
+
+def _cortar(con: sqlite3.Connection, ator: Ator, quem: str) -> str:
+    # as IAs por quem ela responde costumam rodar no computador dela
+    dela = [x for x in ias.listar(con) if x["responsavel_id"] == quem]
+    for alvo in (quem, *(x["id"] for x in dela)):
+        derrubar(con, alvo)
+        caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": alvo})
+    return f" Também parou: {', '.join(x['nome'] for x in dela)}." if dela else ""
 
 
 def derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:

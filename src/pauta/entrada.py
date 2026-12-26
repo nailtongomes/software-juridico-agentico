@@ -24,7 +24,7 @@ from pauta import (
 )
 from pauta.acesso import Ator
 from pauta.erros import ErroPauta, Invalido, JaExiste
-from pauta.relogio import agora, hoje, local
+from pauta.relogio import agora, do_brasil, hoje, local
 
 CAMPOS = {
     "publicacoes": {
@@ -169,8 +169,7 @@ def _parte(p: Any) -> str:
 
 def _dia(texto: str, campo: str, hora: bool = False) -> str:
     """AAAA-MM-DD ou DD/MM/AAAA, com a hora se houver. Outro formato ninguém adivinha."""
-    m = re.fullmatch(r"(\d\d)/(\d\d)/(\d{4})(?:\D{1,5}(\d\d:\d\d)(?::\d\d)?)?", texto)
-    iso = f"{m[3]}-{m[2]}-{m[1]}" + (f"T{m[4]}" if m[4] else "") if m else texto
+    iso = do_brasil(texto)
     try:
         quando = datetime.fromisoformat(iso)
     except ValueError:

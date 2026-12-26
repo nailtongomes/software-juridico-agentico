@@ -37,7 +37,7 @@ PAUTA_BANCO=teste/vazio.db PAUTA_URL_PUBLICA=http://localhost:8001 uv run pauta 
 A parte 5 cria a conta do zero, num terceiro servidor, que atende vários escritórios:
 
 ```bash
-PAUTA_ESCRITORIOS=teste/varios PAUTA_CONTAS=100 PAUTA_RESPONSAVEL="Teste" PAUTA_CONTATO=teste@example.com PAUTA_URL_PUBLICA=http://localhost:8002 uv run pauta servir --porta 8002
+PAUTA_ESCRITORIOS=teste/varios PAUTA_CONTAS=100 PAUTA_RESPONSAVEL="Teste" PAUTA_CONTATO=teste@example.com PAUTA_ONDE="São Paulo, Brasil" PAUTA_URL_PUBLICA=http://localhost:8002 uv run pauta servir --porta 8002
 ```
 
 O token da Rita sai no segundo comando do banco vazio, e o MCP dela fica em `http://localhost:8001/mcp`. O caso T30 usa uma segunda IA do Bruno:
@@ -69,7 +69,8 @@ estagiário.
 >
 > 1. Leia a frase da pessoa e faça o que ela pede, usando apenas as ferramentas do MCP e o que elas respondem. Não leia o código, o teste
 >    automático nem `docs/roteiro-gabarito.md`, onde estão as respostas.
-> 2. Troque de token quando a pessoa mudar. Se o Pauta pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
+> 2. Cada pessoa é uma conexão separada, com o token dela e numa conversa nova: numa equipe de verdade, a IA de um não tem a chave do outro. Troque quando a pessoa mudar, e nunca
+>    use o token de outra para achar algo. Se o Pauta pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
 > 5. Terminou o T55? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
@@ -321,7 +322,7 @@ PAUTA_BANCO=teste/pauta.db uv run pauta uso --dias 1
 | Certos sem ajuda | 51 de 55 | olhar os casos errados, um a um |
 | Falhas graves | nenhuma | não usar esta IA com cliente de verdade |
 | Chamadas com erro da IA | até 5% | ver a ferramenta e a mensagem que ela recebeu |
-| Chamadas a `tipos` | até 1 em cada 10 | falta dizer os campos na própria ferramenta |
+| Leituras da wiki (`tipos`) | até 1 por caso, em média | ver em `pauta uso` quais páginas mais se leram: a que se repete está confusa, ou o campo deveria estar na ferramenta |
 
 Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `pauta uso`: ela não traz nome nem conteúdo.
 

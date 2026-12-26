@@ -182,8 +182,8 @@ def test_mes_fechado_nao_muda_mais(esc, reu, monkeypatch):
     confirmar(esc, sugerir(esc, esc.bruno, outro, "possivel", 20000, "Falta prova"))
     dez = rel(esc, esc.ana, "2026-12")
     linhas = {x[0].split(" · ")[0]: x for x in parte(dez, "Processo por processo")}
-    assert "era provável, menos 40.000,00" in linhas["0801234-56.2025.8.20.0001"]
-    assert "era sem avaliação, mais 20.000,00" in linhas["0801235-60.2025.8.20.0001"]
+    assert "no mês anterior, provável, menos 40.000,00" in linhas["0801234-56.2025.8.20.0001"]
+    assert "no mês anterior, sem avaliação, mais 20.000,00" in linhas["0801235-60.2025.8.20.0001"]
     assert total(dez)[2:5] == ("30.000,00", "50.000,00", "menos 20.000,00")
     v = caderno.ler(esc.banco, esc.bruno, reu["processo"])["versao"]
     caderno.atualizar(esc.banco, esc.bruno, reu["processo"], v, {"situacao": "encerrado"})
@@ -254,6 +254,28 @@ def test_como_terminou_perda_consolidada_e_perda_evitada(esc, reu, monkeypatch):
     fev = parte(rel(esc, esc.ana, "2027-02"), "Como terminaram")
     assert fev[1] == ("Perda evitada pela defesa", "85.000,00", 1, "85.000,00", 1)
     assert parte(rel(esc, esc.ana, "2026-12"), "Como terminaram")[1][1] == "110.000,00"
+
+
+def test_mudou_duas_vezes_no_mesmo_mes(esc, reu, monkeypatch):
+    """Avaliado e reavaliado em novembro: o relatório não pode dizer só "sem avaliação" (R-340)."""
+    confirmar(esc, sugerir(esc, esc.bruno, reu, "possivel", 90000, "Falta o laudo"))
+    dito = confirmar(esc, sugerir(esc, esc.bruno, reu, "provavel", 180000, "Laudo contra"))
+    assert "encerrar" not in dito["mensagem"]
+    [x] = parte(rel(esc, esc.ana), "Processo por processo")
+    assert "em 10/11 era possível, 90.000,00" in x[3]
+    dito = confirmar(esc, sugerir(esc, esc.bruno, reu, "evitada", 180000, "Improcedente"))
+    assert "O processo segue ativo no Pauta. Pergunte se já pode encerrar" in dito["mensagem"]
+    assert reu["processo"] in dito["mensagem"]
+    [x] = parte(rel(esc, esc.ana), "Terminaram neste mês")
+    assert x[4] == "provável, 180.000,00"
+    monkeypatch.setenv("PAUTA_HOJE", "2026-12-05")
+    provisao.fechar_meses(esc.banco)
+    [x] = parte(rel(esc, esc.ana), "Terminaram neste mês")  # fechado, diz o mesmo
+    assert x[4] == "provável, 180.000,00"
+    v = caderno.ler(esc.banco, esc.bruno, reu["processo"])["versao"]
+    caderno.atualizar(esc.banco, esc.bruno, reu["processo"], v, {"situacao": "encerrado"})
+    dito = confirmar(esc, sugerir(esc, esc.bruno, reu, "evitada", 170000, "Correção"))
+    assert "Pergunte se já pode encerrar" not in dito["mensagem"]
 
 
 def test_escritorio_sem_reu_nao_fotografa_nada(esc, monkeypatch):

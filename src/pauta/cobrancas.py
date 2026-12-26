@@ -48,7 +48,7 @@ def _um(x: sqlite3.Row, quem: dict[str, str]) -> dict[str, Any]:
         "cliente": x["cliente"],
         "cliente_id": c.get("cliente") or c.get("lead"),
         "prazo": x["prazo"] and {"titulo": x["prazo"], "data": x["fatal"]},
-        "voltou": bool(c.get("motivo")),
+        "voltou": c.get("motivo", ""),
         "vezes": len(vezes),
         "ultima": {
             "em": local(vezes[-1]["em"])[:10],
