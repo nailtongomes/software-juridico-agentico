@@ -333,7 +333,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V19 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V20 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -470,7 +470,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
 **Resultado:** ainda não verificado.
 
-## Depois da 2.1.0
+## Depois da 2.1.0 e da 2.2.0
 
 ### V18 · Quanto a IA ainda erra
 **Precisa:** uma IA comercial fazendo o roteiro inteiro, uma conexão por pessoa.
@@ -482,4 +482,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o endereço no ar e um laboratório ([como criar](varios-escritorios.md#um-laboratório-para-as-ias-de-teste)).
 **Faça:** cadastre duas coisas como Nailton, chame `recomecar` como Ana, sem e depois com `confirmar`. Volte a usar a conexão do Nailton, sem ligar de novo.
 **Certo quando:** o cadastro sumiu, a demonstração voltou com datas de hoje em diante e as duas conexões seguem. Num escritório comum, a ferramenta não aparece na lista.
+**Resultado:** ainda não verificado.
+
+### V20 · A pergunta das horas incomoda?
+**Precisa:** uma IA comercial e um cliente com contrato registrado, com `mensal`.
+**Faça:** entregue três tarefas dele. Na primeira, responda “umas duas horas”; na segunda, “não sei”; na terceira, mude de assunto. Depois, como sócio: “esse cliente compensa o que paga?”.
+**Certo quando:** a IA pergunta uma vez por entrega, anota 2 na primeira, e não insiste nem inventa nas outras. O valor por hora vem com “até”, e ela explica por quê.
 **Resultado:** ainda não verificado.

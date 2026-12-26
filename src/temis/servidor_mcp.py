@@ -426,7 +426,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             str, Field(description="ou 'privado' (só a pessoa vê)")
         ] = "escritorio",
     ) -> dict[str, Any]:
-        """Registra uma nota nova. Busque antes."""
+        """Registra uma nota. Busque antes."""
         if pendencias.ao_temis(tipo, campos):
             d = await rodar(chamados.pedir, campos, corpo_md, **casa)
             return {"id": d["id"], "mensagem": markdown.ao_temis(d)}
@@ -780,9 +780,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def pegar_trabalho(
         id: str,
-        link: Annotated[str, Field(description="onde a minuta está sendo escrita")] = "",
+        link: Annotated[str, Field(description="onde a minuta está")] = "",
     ) -> str:
-        """Começa prazo, tarefa ou pedido: marca em andamento e traz caso, modelos e pasta."""
+        """Começa prazo, tarefa ou pedido e traz caso, modelos e pasta."""
         return markdown.trabalho(await rodar(trabalho.pegar, id, link))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
@@ -790,7 +790,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         id: Annotated[
             str, Field(description="prazo, tarefa ou pedido; sem um, caso ou cliente (nome serve)")
         ],
-        link: Annotated[str, Field(description="do arquivo no Drive; vazio: o da minuta")] = "",
+        link: Annotated[str, Field(description="no Drive; vazio: o da minuta")] = "",
         texto: Annotated[
             str,
             Field(
@@ -798,10 +798,11 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             ),
         ] = "",
         comprovante: Annotated[bool, Field(description="do protocolo: encerra o prazo")] = False,
-        nome: Annotated[str, Field(description="o que é; ex.: Petição inicial")] = "",
+        nome: Annotated[str, Field(description="ex.: Petição inicial")] = "",
         recado: str = "",
         revisor: str | None = None,
         protocolado_em: str | None = None,
+        horas: Annotated[float, Field(description="só se a pessoa disser")] = 0,
     ) -> dict[str, Any]:
         """Entrega o que ficou pronto. Repasse `abrir` à pessoa."""
         return await rodar(
@@ -814,6 +815,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             recado=recado,
             revisor=revisor,
             protocolado_em=protocolado_em,
+            horas=horas,
             modelo_peca=cfg.modelo_peca,
             url_publica=cfg.url_publica,
         )
@@ -879,7 +881,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         inicio: str | None = None,
         dias: Annotated[int, Field(ge=1, le=agenda.MAX_DIAS)] = 7,
     ) -> str:
-        """Compromissos e prazos do período, dia a dia."""
+        """Compromissos e prazos, dia a dia."""
         dados = await rodar(agenda.listar, pessoa, inicio, dias)
         return markdown.agenda(dados)
 

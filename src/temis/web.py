@@ -233,6 +233,7 @@ def renderizar_caixa(
         base_fechar="fechar.html" if demo else f"{base}/fechar",
         noticias=noticias.dizer(d["noticias"]),
         base_relatorio="relatorio.html" if demo else f"{base}/relatorio",
+        relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
         base_noticias="noticias.html" if demo else f"{base}/noticias",
         abas=abas,
         aba="caixa",
@@ -494,7 +495,7 @@ def renderizar_relatorio(
     def url(caminho: str, filtro: dict[str, Any]) -> str:
         return "#" if demo else f"{base}/{caminho}?{na_url(filtro)}"
 
-    nomes = {"carteira": "Casos", "equipe": "Equipe", "risco": "Risco"}
+    nomes = {"carteira": "Casos", "equipe": "Equipe", "clientes": "Clientes", "risco": "Risco"}
     return telas.get_template("relatorio.html").render(
         r=relatorios.enxuto(r),
         tipos=[

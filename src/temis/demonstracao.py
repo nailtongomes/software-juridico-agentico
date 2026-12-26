@@ -408,6 +408,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "cliente": constr["id"],
             "abrange": "carteira",
             "honorarios": "R$ 4.500 por mês",
+            "mensal": 4500,
             "link": drive + "honorarios-construtora",
             "situacao": "assinado",
             "reajuste_em": (h + timedelta(days=9)).isoformat(),
@@ -487,12 +488,15 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         )
     trabalho.conferir(banco, carla, replica["id"], True)
     # o que já se fez: sem isto, o relatório do mês nasce vazio
-    for quem, o_que, caso in (
-        (nailton, "Conferir os extratos do contrato", fies),
-        (eva, "Pedir ao banco a planilha do saldo devedor", fies),
-        (carla, "Ouvir a testemunha do turno da noite", trab),
+    for quem, o_que, caso, previa, levou in (
+        (nailton, "Conferir os extratos do contrato", fies, 2, 3),
+        (eva, "Pedir ao banco a planilha do saldo devedor", fies, None, 0.5),
+        (carla, "Ouvir a testemunha do turno da noite", trab, 1, 1.5),
+        (nailton, "Responder à consulta sobre o distrato", obra, 4, 6),
+        (ana, "Revisar a proposta de acordo da obra", obra, 3, 2.5),
     ):
         campos = {"o_que": o_que, "quem": quem.pessoa_id, "caso": caso["id"], "situacao": "feito"}
+        campos |= {"horas": levou} | ({"estimativa": previa} if previa else {})
         reg(quem, "tarefa", campos)
     quesitos = reg(
         nailton,

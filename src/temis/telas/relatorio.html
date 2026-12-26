@@ -33,6 +33,7 @@
       <button class="botao forte" type="submit">Mostrar</button>
     </form>
   </section></details>
+  {% if r.destaque %}<p class="atencao">{{ r.destaque }}</p>{% endif %}
   {% for p in r.partes %}
   <section class="parte">
     {% if p.titulo %}<h2>{{ p.titulo }}{% if r.tipo == 'andamento' %} <span class="conta">{{ p.linhas|length }}</span>{% endif %}</h2>{% endif %}

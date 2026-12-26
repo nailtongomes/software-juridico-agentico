@@ -833,3 +833,12 @@ conversa deixa claro. Meta: até 8% de chamadas com erro no roteiro, e 5% no pil
 
 **D-213 · Laboratório é um escritório de verdade, com uma marca.** Outra instalação só para testes não provaria o que se quer: proxy, domínio e conexão das IAs em produção. Limpar troca o banco inteiro de uma vez, e não tabela por tabela, para não sobrar nada
 quando surgir uma nova. Rever se duas IAs precisarem testar ao mesmo tempo: aí, um laboratório para cada.
+
+**D-214 · Etapas e gargalo dentro do relatório da equipe.** A issue 94 pedia um relatório `chao_de_fabrica`. Seriam dois lugares para a mesma pergunta, “como vai a equipe”. Rever se o sócio abrir um sem querer o outro.
+
+**D-215 · Estimativa sim, complexidade não.** Baixa, média e alta mudam de sentido de pessoa para pessoa, e nenhuma conta dependia delas. A estimativa em horas se compara com o que levou. Rever se um escritório pedir para dividir trabalho por dificuldade.
+
+**D-216 · Tempo de calendário não vira hora trabalhada.** Três dias com a peça aberta não são 24 horas de trabalho, e um preço calculado assim estaria errado sem ninguém notar. Por isso as horas são só as informadas, e a conta incompleta diz “até”. O preço disso é alguém ter
+de informar: a pergunta sai uma vez, na conversa, e só em cliente com contrato. Meta no piloto: metade dos trabalhos desses clientes com horas. Abaixo de um quinto em um mês, a pergunta sai.
+
+**D-217 · `mensal` no contrato, e não ler o texto dos honorários.** “R$ 4.500 por mês, mais 13º” ou “2 salários mínimos” não se convertem sem erro. A IA preenche com a pessoa vendo. Rever se os contratos por hora ou por ato forem comuns no piloto.

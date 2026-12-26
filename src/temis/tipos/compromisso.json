@@ -21,6 +21,12 @@
       "minimum": 1,
       "description": "duração em minutos"
     },
+    "horas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que tomou de fato, com a preparação; só o que a pessoa disser (R-351)"
+    },
     "tipo": {
       "type": "string",
       "enum": [

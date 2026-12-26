@@ -21,6 +21,12 @@
       "format": "date",
       "description": "até quando"
     },
+    "horas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que levou, ao todo; só o que a pessoa disser (R-351)"
+    },
     "link": {
       "type": "string",
       "pattern": "^https?://[^\\s<>\\\"']+$",

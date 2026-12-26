@@ -275,6 +275,19 @@
     </ul>
   </section>
 {% endmacro %}
+{% macro clientes(b) %}
+  {% if b['itens'] %}
+  <section>
+    <h2>Clientes que mais exigem, nos últimos 30 dias</h2>
+    <ul class="lista-simples">
+      {% for c in b['itens'] %}
+      <li><div class="numero"><span>{{ c.nome }}</span><b>{{ c.valor }}</b></div><small>{{ c.nota }}</small></li>
+      {% endfor %}
+    </ul>
+    <p><a class="botao menor" href="{{ relatorio_de(b.pedido) }}">Ver todos, com horas e honorários</a></p>
+  </section>
+  {% endif %}
+{% endmacro %}
 <header class="topo">
   <h1>Olá, {{ d.eu.nome.split()[0] }}</h1>
   <div class="sub">{{ dia }} · {{ escritorio }}</div>
@@ -305,6 +318,7 @@
   {% elif b.chave == 'parado' %}{{ parado() }}
   {% elif b.chave == 'carga' %}{{ carga() }}
   {% elif b.chave == 'semana' %}{{ semana() }}
+  {% elif b.chave == 'clientes' %}{{ clientes(b) }}
   {% elif b.chave == 'cobrindo' %}{{ cobrindo() }}
   {% elif b.chave == 'novidades' %}{{ novidades() }}
   {% elif b.chave == 'pedidos' %}{{ pedidos() }}

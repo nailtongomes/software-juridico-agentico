@@ -169,17 +169,17 @@ def test_carteira(esc, mes):
 
 def test_equipe(esc, mes):
     r = rel(esc, esc.dora, "equipe")
-    bruno = linha(r, "Bruno Costa")
+    bruno = linha(r, "Bruno Costa", "Por pessoa")
     assert (bruno["Prazos cumpridos"], bruno["No último dia"], bruno["Tarefas feitas"]) == (1, 0, 1)
     assert (bruno["Compromissos"], bruno["Prazos em aberto"], bruno["Vencidos"]) == (1, 1, 0)
     assert "não para comparar pessoas" in r["nota"]
-    nomes = [x[0] for x in parte(r, "")]
+    nomes = [x[0] for x in parte(r, "Por pessoa")]
     assert nomes == sorted(nomes)  # ordem alfabética: não é ranking
 
 
 def test_numeros_de_colega_sao_do_socio_e_da_controladoria(esc, mes):
     r = rel(esc, esc.bruno, "equipe")
-    assert [x[0] for x in parte(r, "")] == ["Bruno Costa"]
+    assert [x[0] for x in parte(r, "Por pessoa")] == ["Bruno Costa"]
     with pytest.raises(SemPermissao):
         rel(esc, esc.bruno, "equipe", quem="Carla")
     with pytest.raises(SemPermissao):
@@ -190,11 +190,15 @@ def test_atraso_e_ultimo_dia(esc, mes):
     feito(esc, esc.carla, o_que="Tarde", ate_quando=dia(-2), caso=mes["dela"]["id"])
     p = reg(esc, esc.carla, "tarefa", o_que="Vencida", quem="Carla", ate_quando=dia(-1),
             caso=mes["dela"]["id"])  # fmt: skip
-    carla = linha(rel(esc, esc.ana, "equipe"), "Carla Dias")
+    carla = linha(rel(esc, esc.ana, "equipe"), "Carla Dias", "Por pessoa")
     assert (carla["Tarefas feitas"], carla["Feitas com atraso"], carla["Atrasadas"]) == (2, 1, 1)
     with db.transacao(esc.banco) as con:  # quem saiu não some da conta
         con.execute("UPDATE pessoa SET ativo = 0 WHERE id = ?", (esc.carla.pessoa_id,))
-    assert p and linha(rel(esc, esc.ana, "equipe"), "Sem ninguém da equipe")["Atrasadas"] == 1
+    assert (
+        p
+        and linha(rel(esc, esc.ana, "equipe"), "Sem ninguém da equipe", "Por pessoa")["Atrasadas"]
+        == 1
+    )
 
 
 # ---------------------------------------------------------------- quem vê

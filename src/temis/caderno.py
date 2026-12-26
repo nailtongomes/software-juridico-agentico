@@ -20,6 +20,7 @@ from temis import (
     cuidados,
     db,
     dinheiro,
+    esforco,
     fio,
     fluxos,
     leads,
@@ -504,6 +505,7 @@ def _regras_do_tipo(
     campos: dict[str, Any],
     antigos: dict[str, Any] | None,
 ) -> None:
+    esforco.conferir(ator, campos, antigos or {})
     if tipo.nome == "compromisso":
         dono = (antigos or campos).get("dono")
         if dono != ator.pessoa_id:

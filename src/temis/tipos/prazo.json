@@ -45,6 +45,18 @@
       ],
       "description": "a data que o advogado escolheu para trabalhar; sem escolha, a interna"
     },
+    "estimativa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que deve levar, se a pessoa quiser prever"
+    },
+    "horas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que levou, ao todo; só o que a pessoa disser (R-351)"
+    },
     "publicacao": {
       "type": "string",
       "x-ref": "publicacao",

@@ -39,6 +39,11 @@
       "maxLength": 1000,
       "description": "como o cliente paga, em uma frase, ex.: R$ 3.000 de entrada e 20% do êxito"
     },
+    "mensal": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "valor fixo por mês, em reais, se houver: o sócio vê quanto rende a hora do cliente (R-355)"
+    },
     "link": {
       "type": "string",
       "pattern": "^https?://[^\\s<>\\\"']+$",
