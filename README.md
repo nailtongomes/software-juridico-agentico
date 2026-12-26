@@ -28,7 +28,7 @@ recusa e explica.
 - **Instalar**: [docs/instalacao.md](docs/instalacao.md)
 - **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
-- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 33 situações com relatório
+- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 52 situações com relatório
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 
 ## O que já faz
@@ -109,6 +109,9 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Cadastra estes processos" + a lista de números | `importar`, `decidir` | aponta número errado e repetido, pergunta de quem são e só grava com o ok |
 | "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail; o RG entra na lista do que falta, com cada cobrança anotada |
 | "Onde parou o caso do João?" | `contexto_do_caso` | última ação, o que travou, o que o cliente deve, prazos encerrados e o que ele já soube, numa consulta só |
+| "Até quando dá para propor a ação da Maria?" | `atualizar` o caso | guarda a data e a conta que o advogado fez, e lembra até o processo ser registrado |
+| "Fechamos acordo: 12 mil em seis vezes, 70% da cliente" | `registrar` tipo valor | divide, lembra a parcela que venceu e o repasse que ainda não saiu |
+| "Qual o risco dos processos da construtora?" | `registrar` tipo risco, `conferir`, `painel` | a IA sugere a chance e o valor, você confirma, e o mês sai somado para a contabilidade |
 | "O Bruno saiu do escritório" | `passar`, depois `montar_escritorio` | tudo o que está com ele, passado de uma vez, com a lista do que não deu e por quê |
 | "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Pauta diz de que caso é ([como funciona](docs/documentos-por-email.md)) |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |

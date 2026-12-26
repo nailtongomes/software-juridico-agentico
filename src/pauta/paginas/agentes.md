@@ -1,5 +1,5 @@
 # Agentes de IA de fora
-> "manda esta tarefa para outra IA", "quero que o Claude Code leia minha pasta e traga os dados", "cria um agente"
+> "manda esta tarefa para outra IA", "quero que outra IA leia minha pasta", "cria um agente"
 
 **Assistente que trabalha sozinho e aceita conector** (Claude Duet, ChatGPT Dots, Grok Bot): não precisa de agente. A pessoa liga pelo convite dela e escolhe "Ela trabalha sozinha": ele anota, escreve e sugere, e ela decide. Já usou o convite? O sócio manda outro.
 

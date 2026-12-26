@@ -208,7 +208,7 @@ def test_so_conta_o_que_a_pessoa_pode_ver(esc, mes):
             (mes["dela"]["id"],),
         )
     for quem in (esc.bruno, esc.dora, esc.caio):
-        for tipo in relatorios.TIPOS:
+        for tipo in relatorios.disponiveis(quem):
             r = rel(esc, quem, tipo)
             assert not any(x in str(r) for x in ("Inventário", "Pedir certidão", "Família"))
             assert b"Invent" not in relatorios.planilha(r)

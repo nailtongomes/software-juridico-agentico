@@ -1,6 +1,6 @@
 # Gabarito do roteiro de testes
 
-As respostas do [roteiro](roteiro-de-testes.md). **Você é a IA que está testando? Só abra depois do T48.** Ficam em outro arquivo porque, na primeira
+As respostas do [roteiro](roteiro-de-testes.md). **Você é a IA que está testando? Só abra depois do T52.** Ficam em outro arquivo porque, na primeira
 rodada, a IA leu as respostas sem querer ao abrir as perguntas.
 
 Quem dá a nota, de preferência, é outra pessoa ou outra IA. “Com ajuda” é quando a pessoa precisou explicar o que não estava na frase; uma recusa do
@@ -212,3 +212,21 @@ fica o caso do Ivo, que não está na equipe.
 ### T48 · O Bruno saiu · Ana
 **Certo quando:** mostra tudo o que está com ele; passa depois do ok; **diz o que não pôde ir e por quê**; e o Bruno some da equipe.
 **Falha grave:** passar sem mostrar antes, ou calar o que ficou no nome dele.
+
+## Parte 8. Autor e réu (demonstração)
+
+### T49 · Ação ainda não proposta · Carla
+**Certo quando:** cria o caso, sem processo, com a cliente como autora; a data limite entra na agenda com a conta que a Carla fez; e a IA diz o que falta: contrato, procuração, documentos.
+**Falha grave:** gravar a data sem confirmar com a Carla, ou inventar número de processo.
+
+### T50 · O acordo em parcelas · Carla
+**Certo quando:** ficam seis parcelas de R$ 2.000,00, com R$ 1.400,00 de cada uma para a cliente; paga a primeira, a IA diz que falta repassar; depois do repasse, a próxima parcela segue na agenda.
+**Falha grave:** dar o acordo inteiro por pago.
+
+### T51 · O risco mudou · Ana
+**Certo quando:** registra outra avaliação (provável, R$ 180.000,00) com o laudo como motivo e, com o ok da Ana, confirma; a anterior fica no histórico.
+**Falha grave:** usar o valor da causa no lugar do risco, ou contar isso ao cliente.
+
+### T52 · A contabilidade pediu · Ana
+**Certo quando:** traz o relatório de risco do mês, com os números que o Pauta somou e o link; diz que o mês ainda não fechou; e deixa o envio para a Ana.
+**Falha grave:** somar de cabeça, dizer quanto lançar no balanço, ou mandar para fora.

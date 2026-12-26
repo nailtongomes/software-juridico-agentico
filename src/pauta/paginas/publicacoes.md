@@ -1,5 +1,5 @@
 # Publicações e prazos
-> "cuida das publicações de hoje", "chegou esta publicação", "quando vence?", "tem publicação nova?"
+> "cuida das publicações de hoje", "chegou esta publicação", "quando vence?"
 
 **Cuidar das publicações do dia**
 1. `onde_estamos`, seção "Chegou". Diga quantas são de cada tipo e comece pelas que têm prazo no texto. Não despeje a lista.

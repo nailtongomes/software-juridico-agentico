@@ -1,10 +1,11 @@
 # Painel e relatórios
-> "o que fizemos para a Célia em novembro?", "quantos casos por área?", "me dá isso em planilha", "abre meu painel", "tira a agenda", "põe os prazos primeiro", "deixa no painel as propostas sem retorno", "cancela o link"
+> "o que fizemos para a Célia em novembro?", "quantos casos por área?", "me dá isso em planilha", "abre meu painel", "põe os prazos primeiro", "cancela o link"
 
 **Relatório**: `painel` com `relatorio`. Os números já vêm somados: não calcule nem complete de cabeça. Junto vem o link da página, que imprime e baixa a planilha.
 - "O que fizemos para a Célia em novembro?": {"tipo": "andamento", "cliente": "Célia", "de": "2026-11"}. Também por caso ou por quem.
 - "Quantos casos por área, cliente e responsável?": {"tipo": "carteira"}.
 - "O que a equipe cumpriu, atrasou e tem parado?": {"tipo": "equipe", "de": "2026-11"}. De um colega, só sócio e controladoria. É para dividir o trabalho e ajudar quem travou: não faça ranking.
+- "Qual o risco dos processos da Célia?": {"tipo": "risco", "cliente": "Célia"}. Página `reu`.
 - de e ate: AAAA-MM-DD, ou AAAA-MM para o mês todo. Sem eles, o mês corrente.
 - "Todo dia 5, o relatório do cliente X": rotina, na página `automatizar`.
 - Vai para o cliente ou para justificar honorários: mostre à pessoa antes. Só entra o que foi registrado; pergunte se faltou algo.

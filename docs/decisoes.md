@@ -772,3 +772,18 @@ muita cobrança sem canal.
 **D-188 · Sair sem passar tudo é permitido, com aviso.** Travar manteria aberta a entrada de quem já foi embora, que é o risco maior. O que resta é cobrado todo dia (R-319). Rever se algum prazo se perder assim.
 
 **D-189 · A saída usa `passar` e `montar_escritorio`.** Uma ferramenta nova custaria perto de 400 letras em toda conversa, para algo que acontece poucas vezes por ano. Rever com os números do piloto, se a IA não achar o caminho.
+
+**D-190 · O Pauta não calcula prescrição.** Ela para, recomeça e muda com o pedido, e uma data errada custa a ação e gera responsabilidade. Guarda a data do advogado com a conta por escrito, para outra pessoa poder conferir. A wiki traz os prazos mais comuns,
+como pergunta. Rever se o piloto mostrar casos sem data porque ninguém soube contar.
+
+**D-191 · A data limite é um campo do caso, e não um prazo.** Prazo é de processo, e aqui ainda não há processo. Criar um prazo solto abriria exceção em tudo o que lê prazo (conferência, comprovante, contagem). Rever se um caso precisar de
+mais de uma data limite ao mesmo tempo.
+
+**D-192 · O risco é uma nota própria, e não um campo do processo.** Campo guardaria só o último valor, e todos os que veem o processo veriam o risco. Como nota, tem quem sugeriu, quem confirmou, histórico e acesso próprio.
+
+**D-193 · A fotografia do mês é uma tabela.** Refazer o mês passado a partir do histórico dependeria de cada mudança de processo, caso e responsável. Uma linha por processo por mês é pouco: mil processos em dez anos dão 120 mil linhas.
+O preço é que um erro descoberto depois não corrige o mês fechado; aparece como diferença no mês seguinte, que é como a contabilidade trabalha. Rever se alguém precisar refazer um mês.
+
+**D-194 · Parcelas ficam dentro da nota do valor.** Uma nota por parcela encheria a busca e o caso com 24 linhas iguais. O limite é de 120 parcelas. Rever se pedirem relatório de recebimentos por parcela.
+
+**D-195 · Nenhuma ferramenta nova.** Risco e valor usam `registrar`, `atualizar`, `conferir` e `painel`, e cada polo tem uma página na wiki, lida só quando o assunto aparece. O custo em toda conversa ficou no mesmo teto.

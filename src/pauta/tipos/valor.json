@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "valor",
-  "description": "Valor que o processo pode render ou custar ao escritório ou ao cliente (não é o financeiro do escritório).",
+  "description": "Dinheiro do caso: acordo (em parcelas ou não), alvará, RPV, condenação, honorários (R-323).",
   "x-prefixo": "val",
   "x-titulo": "{descricao}",
   "type": "object",
@@ -30,9 +30,12 @@
         "custas",
         "deposito",
         "condenacao",
+        "acordo",
         "alvara",
         "rpv",
         "precatorio",
+        "bloqueio",
+        "penhora",
         "outro"
       ],
       "description": "natureza"
@@ -60,7 +63,7 @@
     "valor": {
       "type": "number",
       "minimum": 0,
-      "description": "valor em reais"
+      "description": "valor em reais; em parcelas, o total"
     },
     "percentual": {
       "type": "number",
@@ -76,13 +79,76 @@
         "pago",
         "perdido"
       ],
-      "description": "situação",
+      "description": "devido: já é certo; perdido: não virá mais (acordo descumprido, valor revertido)",
       "default": "previsto"
     },
     "data_prevista": {
       "type": "string",
       "format": "date",
-      "description": "data prevista"
+      "description": "quando deve entrar ou ser pago; em parcelas, a próxima (ao registrar com `vezes`, a primeira)"
+    },
+    "vezes": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 120,
+      "description": "ao registrar: em quantas parcelas mensais iguais, a partir de `data_prevista`"
+    },
+    "parcelas": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 120,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "vence",
+          "valor"
+        ],
+        "properties": {
+          "vence": {
+            "type": "string",
+            "format": "date"
+          },
+          "valor": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pago_em": {
+            "type": "string",
+            "format": "date"
+          },
+          "repassado_em": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "description": "parcelas diferentes entre si: [{vence, valor}]"
+    },
+    "pagou": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "ao atualizar: o número da parcela paga (sem parcelas, 1); o dia vai em `pago_em`"
+    },
+    "pago_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia do pagamento; vazio, hoje"
+    },
+    "repassar": {
+      "type": "number",
+      "minimum": 0,
+      "description": "de cada recebimento que cai na conta do escritório, quanto é do cliente; 0: o dinheiro vai direto a ele, ou nada é dele"
+    },
+    "repassou": {
+      "type": "string",
+      "format": "date",
+      "description": "ao atualizar: o dia em que o cliente recebeu a parte dele"
+    },
+    "repassado_em": {
+      "type": "string",
+      "format": "date",
+      "description": "dia do repasse"
     }
   },
   "required": [

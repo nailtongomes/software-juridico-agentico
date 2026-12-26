@@ -247,6 +247,8 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
 .tabela table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
 .tabela th, .tabela td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--linha); }
 .tabela thead th { font-size: 13px; font-weight: 600; color: var(--suave); vertical-align: bottom; min-width: 64px; }
+.tabela thead th:first-child { text-align: left; }
+.tabela td.texto { text-align: left; min-width: 220px; white-space: normal; }
 .tabela tbody th { position: sticky; left: 0; background: var(--cartao); text-align: left; font-weight: 600; min-width: 120px; }
 .tabela tbody tr:last-child > * { border-bottom: 0; } .tabela .zero { color: var(--suave); }
 @media print {

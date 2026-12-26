@@ -18,6 +18,7 @@ from pauta import (
     colunas,
     contagem,
     db,
+    dinheiro,
     fio,
     fluxos,
     leads,
@@ -25,6 +26,8 @@ from pauta import (
     organizacao,
     pedidos,
     pessoas,
+    propositura,
+    provisao,
     wiki,
 )
 from pauta.acesso import (
@@ -549,6 +552,12 @@ def _regras_do_tipo(
         wiki.conferir(con, ator, campos, antigos)
     elif tipo.nome == "noticia":
         _regras_da_noticia(con, ator, campos, antigos)
+    elif tipo.nome == "caso":
+        propositura.conferir(campos, antigos)
+    elif tipo.nome == "valor":
+        dinheiro.conferir(con, campos)
+    elif tipo.nome == "risco":
+        provisao.conferir(con, campos, antigos)
     elif tipo.nome == "contrato":
         _regras_do_contrato(con, ator, campos, antigos)
     elif tipo.nome == "ausencia":
@@ -887,7 +896,7 @@ def registrar_em(
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
-    da_equipe = ("noticia", "contrato", "organizacao", "orientacao")
+    da_equipe = ("noticia", "contrato", "organizacao", "orientacao", "risco")
     if t.nome in da_equipe and visibilidade == "privado":
         raise Invalido("Privado, ninguém mais acompanha.", "Registre sem `visibilidade`.")
     # em branco é o mesmo que não dizer: há IA que manda o formulário inteiro
@@ -895,7 +904,9 @@ def registrar_em(
     da_casa: list[str] = []
     if not servico:
         informados, da_casa = catalogo.acomodar(t, informados)
-    campos = _na_ordem(t, {**t.padroes, **informados})
+    if t.nome == "valor":
+        informados = dinheiro.preparar(informados, {})
+    campos = _na_ordem(t, {**t.padroes, **{k: v for k, v in informados.items() if v is not None}})
 
     da_conta: list[str] = []
     if t.nome == "prazo":
@@ -1000,6 +1011,8 @@ def registrar_em(
         nota_id,
         depois={"titulo": titulo_final, "campos": campos},  # o texto está na nota (R-252)
     )
+    if t.nome == "processo":
+        da_conta = da_conta + propositura.distribuiu(con, ator, caso_id, campos)
     if t.nome == "conhecimento" and visibilidade == "escritorio":
         da_conta = da_conta + _cita_cliente(con, ator, titulo_final, nota["corpo_md"])
     alertas = da_casa + da_conta
@@ -1177,6 +1190,8 @@ def atualizar_em(
     )
     if linha["tipo"] == "processo" and campos.get("numero"):
         da_casa = [*da_casa, *_numero_do_processo(campos)]
+    if linha["tipo"] == "valor":
+        campos = dinheiro.preparar(campos, json.loads(linha["campos_json"]))
     escolheu = False
     if linha["tipo"] == "prazo":
         campos = contagem.escolher(con, json.loads(linha["campos_json"]), campos)
@@ -1200,6 +1215,10 @@ def atualizar_em(
             f"{r['titulo']}: escolhida a data, possível fatal {contagem.dizer(fatal)}. Falta outra "
             "pessoa conferir."
         )
+    if r["mudou"] and linha["tipo"] in ("caso", "processo"):
+        nova = (campos or {}).get("situacao")
+        if "situacao" in r["mudou"] and nova in ("encerrado", "arquivado"):
+            r["alertas"] = [*r.get("alertas", []), *dinheiro.ao_encerrar(con, ator, linha)]
     if da_casa:
         r["alertas"] = [*da_casa, *r.get("alertas", [])]
     if reabrir:

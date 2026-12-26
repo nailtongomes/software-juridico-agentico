@@ -185,6 +185,9 @@ DESTINOS: dict[str, dict[str, Destino]] = {
         "processo.assunto": Destino(
             "Assunto do processo", ("assunto", "assuntos", "assunto principal")
         ),
+        "processo.valor_da_causa": Destino(
+            "Valor da causa", ("valor da causa", "valor da acao", "valor causa", "vlr causa")
+        ),
         "processo.ajuizado_em": Destino(
             "Data do ajuizamento",
             (

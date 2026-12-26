@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from conftest import Escritorio, envelhecer_banco
+from conftest import ANTIGA, Escritorio, envelhecer_banco
 from fastapi.testclient import TestClient
 from test_primeiro_acesso import conectar, renovar
 
@@ -334,7 +334,7 @@ def test_atualizar_alcanca_todos_os_bancos(cfg, dois):
     for x in dois:
         with db.leitura(x.banco) as con:
             versoes.append(con.execute("PRAGMA user_version").fetchone()[0])
-    assert versoes == [db.ultima_versao(), db.ultima_versao() - 1]
+    assert versoes == [db.ultima_versao(), ANTIGA]
     assert a.codigo not in falhas
     assert list(escritorios.config_de(cfg, a.codigo).pasta_copias.glob("pauta-*.db.gz"))
     assert "outro escritório" in falhas[b.codigo]  # sem a ficha, não adivinha de quem é

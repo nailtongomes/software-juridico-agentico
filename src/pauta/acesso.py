@@ -36,6 +36,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "compromisso",
             "tarefa",
             "processo",
+            "risco",
             "nota",
             "comentario",
             "pedido",
@@ -95,6 +96,7 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "chegada",
             "noticia",
             "contrato",
+            "risco",  # sugere; quem confirma é o advogado do caso (R-326)
         }
     ),
 }
@@ -192,6 +194,9 @@ _NA_EQUIPE = """(json_extract(c.campos_json, '$.responsavel') = :eu
     OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id AND p.pessoa_id = :eu))"""
 
 _CASO_MEU = f"EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id AND {_NA_EQUIPE})"
+
+_RESPONDO = """EXISTS (SELECT 1 FROM nota r WHERE r.id = {a}.caso_id
+    AND json_extract(r.campos_json, '$.responsavel') = :eu)"""
 
 # Controladoria: todo caso não sigiloso, porque cuida dos prazos de todos.
 _CASO_ABERTO = f"""EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id
@@ -371,6 +376,8 @@ def clausula_visivel(
         regra_caso = f"({a}.caso_id IS NULL OR {_CASO_ABERTO.format(a=a)})"
     else:
         regra_caso = _SO_OS_MEUS.format(a=a, dia=(dia or hoje()).isoformat())
+    if ator.papel not in ("socio", "controladoria"):  # risco: do responsável pelo caso (R-325)
+        regra_caso = f"({regra_caso} AND ({a}.tipo <> 'risco' OR {_RESPONDO.format(a=a)}))"
     sql = (
         f"({a}.arquivada = 0 AND ({a}.dono_id = :eu OR "
         f"({a}.visibilidade = 'escritorio' AND {regra_caso})))"

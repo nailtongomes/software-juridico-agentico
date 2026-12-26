@@ -90,6 +90,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "titulo": "Revisional do contrato FIES",
             "cliente": joao["id"],
+            "polo": "ativo",
             "area": "cível",
             "responsavel": bruno.pessoa_id,
             "controlador": dora.pessoa_id,
@@ -129,6 +130,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "pasta": "https://example.com/drive/maria-aparecida",
             "titulo": "Reclamação trabalhista — horas extras",
+            "polo": "ativo",
             "cliente": maria["id"],
             "area": "trabalhista",
             "responsavel": carla.pessoa_id,
@@ -153,16 +155,47 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "titulo": "Atraso na entrega — Residencial Mar Azul",
             "cliente": constr["id"],
+            "polo": "passivo",
             "area": "cível",
             "responsavel": ana.pessoa_id,
             "controlador": dora.pessoa_id,
             "participantes": [bruno.pessoa_id],
         },
     )
-    reg(
+    p_obra = reg(
         ana,
         "processo",
-        {"numero": "0855555-61.2026.8.20.5001", "caso": obra["id"], "orgao": "8ª Vara Cível"},
+        {
+            "numero": "0855555-61.2026.8.20.5001",
+            "caso": obra["id"],
+            "orgao": "8ª Vara Cível",
+            "valor_da_causa": 320000.0,
+        },
+    )
+    risco = reg(
+        bruno,
+        "risco",
+        {
+            "processo": p_obra["id"],
+            "chance": "possivel",
+            "valor": 90000.0,
+            "por_que": "A entrega atrasou cinco meses, dois além da tolerância. Falta o laudo.",
+        },
+    )
+    trabalho.conferir(banco, ana, risco["id"], True)
+    reg(  # ação ainda não proposta: a data limite é o que não se pode perder
+        carla,
+        "caso",
+        {
+            "titulo": "Verbas rescisórias — Maria Aparecida x Padaria Sol",
+            "cliente": maria["id"],
+            "polo": "ativo",
+            "area": "trabalhista",
+            "responsavel": carla.pessoa_id,
+            "controlador": dora.pessoa_id,
+            "propor_ate": (h + timedelta(days=45)).isoformat(),
+            "propor_porque": "2 anos do fim do contrato de trabalho (CF, art. 7º, XXIX)",
+        },
     )
     sigilo = reg(
         ana,

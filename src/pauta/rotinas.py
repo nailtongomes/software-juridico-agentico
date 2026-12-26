@@ -20,6 +20,7 @@ from pauta import (
     escritorios,
     fluxos,
     pessoas,
+    provisao,
     vigia,
 )
 from pauta.config import Config
@@ -144,7 +145,8 @@ def ligar_correio(cfg: Config) -> None:
 
 
 class DosFluxos:
-    """Os fluxos por data e por silêncio, de madrugada; ao ligar, faz o que ficou para trás."""
+    """Os fluxos por data e por silêncio e a fotografia do mês, de madrugada; ao ligar,
+    faz o que ficou para trás."""
 
     def __init__(self, banco: Path, dizer: Callable[[str], None] = print) -> None:
         self.banco, self.dizer = banco, dizer
@@ -158,6 +160,7 @@ class DosFluxos:
             return
         self.apos = momento + DE_NOVO
         try:
+            meses = provisao.fechar_meses(self.banco)
             n = fluxos.rodar(self.banco)
             diario.anotar_rotina(self.banco, "rotinas")
         except Exception as erro:
@@ -165,6 +168,8 @@ class DosFluxos:
             diario.anotar_rotina(self.banco, "rotinas", str(erro) or type(erro).__name__)
             return
         self.feito, self.apos = momento.date(), None
+        if meses:
+            self.dizer(f"risco: fotografia de {', '.join(meses)}")
         if n:
             self.dizer(f"fluxos: {n} tarefa(s) criada(s)")
 

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
-from conftest import envelhecer_banco
+from conftest import ANTIGA, envelhecer_banco
 from fastapi.testclient import TestClient
 
 from pauta import (
@@ -364,7 +364,7 @@ def test_atualizar_copia_antes_e_sem_copia_nao_muda_nada(tmp_path, monkeypatch):
     (tmp_path / "arquivo").touch()
     with pytest.raises(Invalido, match="cópia de segurança falhou"):
         copia.atualizar(banco, tmp_path / "arquivo")
-    assert versao() == db.ultima_versao() - 1
+    assert versao() == ANTIGA
     criar_app(Config(banco=banco, copias=copias, _env_file=None))
     (guardada,) = copias.glob("pauta-*.db.gz")
     assert versao() == db.ultima_versao()

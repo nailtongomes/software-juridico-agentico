@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from pauta import catalogo, chamados, cobrancas, contagem, guia, ias, mestre, wiki
+from pauta import catalogo, chamados, cobrancas, contagem, dinheiro, guia, ias, mestre, wiki
 from pauta import saida as regras_de_saida
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
@@ -30,6 +30,15 @@ def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
                 f"  {n}) {_data_br(x['data_fatal'])}, {x['leitura']}. {x['conta']}{avisos}"
             )
         return "\n".join(ditas)
+    if campo == "parcelas":
+        return "".join(
+            f"\n  {n}) {_data_br(p['vence'])}, R$ {dinheiro.reais(p['valor'])}"
+            + (f", paga em {_data_br(p['pago_em'])}" if p.get("pago_em") else "")
+            + (f", repassada em {_data_br(p['repassado_em'])}" if p.get("repassado_em") else "")
+            for n, p in enumerate(valor, 1)
+        )
+    if campo in ("valor", "repassar", "valor_da_causa") and isinstance(valor, int | float):
+        return f"R$ {dinheiro.reais(valor)}"
     if campo == "cobrancas":
         return "; ".join(
             f"{_data_br(local(x['em'])[:10])} por {nomes.get(x['por'], x['por'])}"
@@ -314,6 +323,9 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             f"({_data_br(x['data_fatal'])}), "
             f"cadastrado por {x['de']} `{x['id']}`. " + (x["memoria_calculo"] or "Sem a conta.")
             if x["tipo"] == "prazo"
+            else f"{x['titulo']}, sugerido por {x['de']}: {x['avaliacao']} ({x['caso']}). Por quê: "
+            f"{_resumir(x['por_que'])} Mostre à pessoa: é ela quem diz se está certo `{x['id']}`"
+            if x["tipo"] == "risco"
             else f"{x['titulo']}, feito por {x['de']}, para {x['trabalho']} `{x['id']}`"
             + (f" “{x['recado']}”" if x["recado"] else "")
             for x in dados["para_conferir"]
@@ -564,6 +576,9 @@ def receita_publica(nome: str, url: str) -> str:
     return f"{wiki.texto(nome)}\n\n{_de_onde_baixar(nome, url)}"
 
 
+_REGRA = re.compile(r" \(R-\d+(?:(?:, | a )R-\d+)*\)")
+
+
 def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:
     com_regra = {x["assunto"] for x in casa}
     linhas = ["# Assuntos: como conduzir", "Peça `tipos` com o nome, antes de tratar dele.", ""]
@@ -574,7 +589,8 @@ def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:
     linhas += ["", "# Tipos do caderno", "Com o nome do tipo, os campos dele."]
     for grupo, nomes in catalogo.GRUPOS.items():
         linhas += ["", f"**{grupo}**"]
-        linhas += [f"- **{n}**: {catalogo.tipo(n).descricao}" for n in nomes]
+        # o número da regra serve a quem abre o tipo, não a quem escolhe na lista
+        linhas += [f"- **{n}**: {_REGRA.sub('', catalogo.tipo(n).descricao)}" for n in nomes]
     return "\n".join(linhas)
 
 
@@ -762,10 +778,43 @@ def _documentos_que_faltam(secao: dict[str, Any]) -> list[str]:
     return linhas
 
 
+LADO = {"ativo": "autor", "passivo": "réu", "terceiro": "terceiro"}
+
+
+def _resumir(texto: str) -> str:
+    texto = " ".join(texto.split())
+    return texto if len(texto) <= 200 else texto[:200].rsplit(" ", 1)[0] + "…"
+
+
+def _antes_de_propor(x: dict[str, Any]) -> list[str]:
+    """Caso sem processo: o que já há, para ninguém distribuir sem procuração (R-322)."""
+    contrato = (x["contrato"] or "não consta").replace("a_assinar", "falta assinar")
+    procuracao = {"falta": "o cliente ainda não mandou", None: "não consta"}.get(
+        x["procuracao"], x["procuracao"]
+    )
+    linhas = [
+        f"- **Ainda sem processo.** Contrato de honorários: {contrato}. Procuração: {procuracao}. "
+        f"Documentos que faltam: {x['faltam'] or 'nenhum anotado'}."
+    ]
+    if x["propor_ate"]:
+        linhas.append(
+            f"- **Data limite para propor: {_data_br(x['propor_ate'])}**, "
+            f"{dizer_dia(x['propor_ate'])}. Conta: {x['porque']}"
+        )
+    elif x["polo"] != "passivo":
+        linhas.append(
+            "- Data limite para propor (prescrição): **não anotada**. Se há ação a propor, "
+            "pergunte ao advogado e anote em `propor_ate` do caso."
+        )
+    return linhas
+
+
 def _onde_parou(c: dict[str, Any]) -> list[str]:
     """O que muda o próximo passo de quem acaba de chegar: vem antes do cadastro (R-316)."""
     linhas = ["", "### Onde parou"]
     responsavel = c["caso"].get("responsavel")
+    if c["antes_de_propor"]:
+        linhas += _antes_de_propor(c["antes_de_propor"])
     if u := c["ultima_acao"]:
         o_que = f" ({', '.join(u['o_que'][:4])})" if u["o_que"] else ""
         linhas.append(
@@ -797,7 +846,8 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
         f"responsável: {caso.get('responsavel') or 'sem responsável (!)'}",
     ]
     if c.get("cliente"):
-        info.insert(0, f"cliente: {c['cliente']['nome']}")
+        lado = f" ({LADO[caso['polo']]})" if caso.get("polo") else ""
+        info.insert(0, f"cliente: {c['cliente']['nome']}{lado}")
     linhas.append(" · ".join(info))
     if c.get("codigo"):
         linhas.append(f"código para o assunto do e-mail: {c['codigo']}")
@@ -830,6 +880,8 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                 extra.append(f"revisar em {_data_br(p['proxima_revisao'])}")
             if p.get("tipo_desdobramento"):
                 extra.append(f"desdobramento: {p['tipo_desdobramento']}")
+            if p.get("valor_da_causa"):
+                extra.append(f"valor da causa R$ {dinheiro.reais(p['valor_da_causa'])}")
             onde = ", ".join(filter(None, (p.get("classe"), p.get("orgao"))))
             desc = f"- {p.get('numero') or p['id']} ({onde or 'órgão não informado'})"
             linhas.append(desc + (" — " + ", ".join(extra) if extra else ""))
@@ -891,12 +943,20 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                     )
                 linhas[-1] += _mais(secao)
         if c["valores"]:
-            linhas += ["", "### Valores"]
-            for v in c["valores"]:
-                quanto = v.get("valor") or (f"{v['percentual']}%" if v.get("percentual") else "—")
-                linhas.append(
-                    f"- {v.get('descricao')}: {quanto} ({v.get('natureza')}, {v.get('situacao')})"
+            linhas += ["", "### Dinheiro do caso"]
+            linhas += [f"- {v['descricao']}: {v['como_esta']} `{v['id']}`" for v in c["valores"]]
+        if c["riscos"]:
+            linhas += ["", "### Risco de perda (interno: não vai ao cliente sem o ok da pessoa)"]
+            linhas += [
+                f"- {x['numero']}: {x['avaliacao']}, "
+                + (
+                    f"confirmado em {_data_br(x['confirmado_em'])}"
+                    if x["confirmado_em"]
+                    else "**sugerido, falta o ok do advogado** (`conferir`)"
                 )
+                + f". {_resumir(x['por_que'])} `{x['id']}`"
+                for x in c["riscos"]
+            ]
         if c["conhecimento"]:
             linhas += ["", "### Conhecimento ligado"]
             linhas += [f"- {k['titulo']} `{k['id']}`" for k in c["conhecimento"]]
@@ -1021,6 +1081,14 @@ def linha_do_tempo(dados: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
+MARCAS = {
+    "fatal": "PRAZO FATAL",
+    "propor": "DATA LIMITE PARA PROPOR A AÇÃO",
+    "receber": "a receber",
+    "pagar": "a pagar",
+}
+
+
 def agenda(dados: dict[str, Any]) -> str:
     linhas = [
         f"# Agenda — {dados['dono_nome']} ({_data_br(dados['inicio'])} a {_data_br(dados['fim'])})"
@@ -1032,7 +1100,7 @@ def agenda(dados: dict[str, Any]) -> str:
         linhas += [f"- {d['marco']}"] if d["marco"] else []
         linhas += [f"- {a['texto']}" for a in d["ausencias"]]
         for p in d["prazos"]:
-            marca = "PRAZO FATAL" if p["marca"] == "fatal" else "data interna"
+            marca = MARCAS.get(p["marca"], "data interna")
             falta = " (falta escolher a data)" if p["escolher"] else ""
             linhas.append(f"- {marca}: {p['o_que']}{falta} · {p['responsavel']} `{p['id']}`")
         for c in d["compromissos"]:
@@ -1972,9 +2040,8 @@ def relatorio(r: dict[str, Any], link: str) -> str:
                 linhas.append("- " + " · ".join(v for v in x if v))
             else:
                 # zero não informa: a linha traz só o que há
-                contas = [
-                    f"{c.lower()} {v}" for c, v in zip(r["colunas"][1:], x[1:], strict=True) if v
-                ]
+                colunas = p.get("colunas") or r["colunas"]
+                contas = [f"{c.lower()} {v}" for c, v in zip(colunas[1:], x[1:], strict=True) if v]
                 linhas.append(f"- {x[0]}: {', '.join(contas) or 'nada'}")
         if (resto := len(p["linhas"]) - MAX_RELATORIO) > 0:
             linhas.append(f"- e mais {resto}: na página e na planilha")

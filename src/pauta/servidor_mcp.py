@@ -131,9 +131,10 @@ COMUNS = (
     "* obrigatório. tarefa: o_que*, quem, ate_quando, caso; "
     "pedido (a colega): o_que*, para*, ate_quando, caso; "
     "compromisso: o_que*, quando*, local, caso; "
-    "cliente: nome*, cpf_cnpj, telefone, email; caso: titulo*, cliente*, area, parte_contraria; "
+    "cliente: nome*, cpf_cnpj, telefone, email; caso: titulo*, cliente*, area, "
+    "polo (ativo, passivo), parte_contraria; "
     "processo: numero*, caso*, orgao; prazo: descricao*, processo*, data_fatal ou dias e "
-    "a_partir_de; publicacao: teor*, fonte, disponibilizada_em (o dia em que saiu no diário); "
+    "a_partir_de; publicacao: teor*, fonte, disponibilizada_em (quando saiu no diário); "
     "ausencia (férias): inicio*, fim*, cobre; lead: nome*, contato, interesse; "
     "noticia: texto*, cliente ou caso, falta; pendencia (dúvida, conflito): o_que*, sobre, "
     "opcoes, sugestao; para 'pauta': erro ou falta no Pauta. Outros: `tipos`"
@@ -390,7 +391,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             str, Field(description="ou 'privado' (só a pessoa vê)")
         ] = "escritorio",
     ) -> dict[str, Any]:
-        """Registra uma nota nova. Busque antes, para não duplicar."""
+        """Registra uma nota nova. Busque antes."""
         if pendencias.ao_pauta(tipo, campos):
             d = await rodar(chamados.pedir, campos, corpo_md, **casa)
             return {"id": d["id"], "mensagem": markdown.ao_pauta(d)}
@@ -814,7 +815,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
-        id: Annotated[str, Field(description="prazo (a data), documento, noticia, pedido")],
+        id: Annotated[str, Field(description="prazo (a data), documento, noticia, pedido, risco")],
         certo: bool,
         motivo: str = "",
     ) -> dict[str, Any]:

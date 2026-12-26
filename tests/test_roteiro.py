@@ -448,7 +448,7 @@ async def o_que_fizemos_por_ele(c: Casa):
 @situacao("T35")
 async def a_carteira(c: Casa):
     r = await c.ia("ana", "painel", relatorio={"tipo": "carteira"})
-    assert "Trabalhista: ativos 1" in r and "Carla Dias: ativos" in r
+    assert "Trabalhista: ativos 2" in r and "Carla Dias: ativos" in r
 
 
 @situacao("T36")
@@ -638,6 +638,60 @@ async def alguem_saiu(c: Casa):
 
 
 # ---------------------------------------------------------------- um teste por situação
+
+
+# ---------------------------------------------------------------- autor e réu
+
+
+@situacao("T49")
+async def ainda_sem_acao(c: Casa):
+    campos = {
+        "titulo": "Maria Aparecida x Norma Tecidos",
+        **{"cliente": "Maria Aparecida Souza", "parte_contraria": "Norma Tecidos", "polo": "ativo"},
+        "propor_ate": (hoje() + timedelta(days=30)).isoformat(),
+        "propor_porque": "2 anos da saída, dita pela Carla",
+    }
+    caso = (await c.json("carla", "registrar", tipo="caso", campos=campos))["id"]
+    r = await c.ia("carla", "contexto_do_caso", id=caso)
+    assert "Ainda sem processo" in r and "Procuração: não consta" in r
+    dia = await c.ia("carla", "agenda", inicio=campos["propor_ate"], dias=1)
+    assert "DATA LIMITE PARA PROPOR A AÇÃO" in dia and "Norma Tecidos" in dia
+
+
+@situacao("T50")
+async def acordo_em_parcelas(c: Casa):
+    caso = await c.caso_de("carla", "horas extras")
+    amanha = (hoje() + timedelta(days=1)).isoformat()
+    campos = {"descricao": "Acordo das horas extras", "natureza": "acordo", "caso": caso}
+    campos |= {"valor": 12000, "vezes": 6, "data_prevista": amanha, "repassar": 1400}
+    v = (await c.json("carla", "registrar", tipo="valor", campos=campos))["id"]
+
+    async def mudar(**campos):
+        versao = int(re.search(r"versao=(\d+)", await c.ia("carla", "ler", id=v))[1])
+        await c.ia("carla", "atualizar", id=v, versao=versao, campos=campos)
+
+    await mudar(pagou=1)
+    assert "Falta repassar R$ 1.400,00" in await c.ia("carla", "onde_estamos")
+    await mudar(repassou=hoje().isoformat())
+    dito = await c.ia("carla", "contexto_do_caso", id=caso)
+    assert "1 de 6 pagas, a próxima em" in dito and "falta repassar" not in dito
+
+
+@situacao("T51")
+async def risco_mudou(c: Casa):
+    caso = await c.caso_de("ana", "Mar Azul")
+    processo = next(
+        x["id"] for x in c.notas("ana", "processo") if c.campos("ana", x["id"])["caso"] == caso
+    )
+    campos = {"processo": processo, "chance": "provável", "valor": 180000, "por_que": "O laudo."}
+    r = (await c.json("ana", "registrar", tipo="risco", campos=campos))["id"]
+    assert "Antes: perda possível" in await c.ia("ana", "conferir", id=r, certo=True)
+
+
+@situacao("T52")
+async def relatorio_de_risco(c: Casa):
+    r = await c.ia("ana", "painel", relatorio={"tipo": "risco", "cliente": "Atlântico"})
+    assert "Provável (provisão)" in r and "Mês ainda aberto" in r and "/relatorio?tipo=risco" in r
 
 
 def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():
