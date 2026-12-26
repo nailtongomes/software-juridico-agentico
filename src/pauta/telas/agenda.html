@@ -38,10 +38,11 @@
   {% for d in agenda.dias %}
   <section class="dia {{ 'hoje' if d.hoje }} {{ 'fds' if d.fim_de_semana }}" data-data="{{ d.data }}">
     <h2><span>{{ d.rotulo }}{% if d.hoje %} · hoje{% endif %}</span><span>{{ d.compromissos|length }}</span></h2>
+    {% if d.marco %}<div class="ausente">{{ d.marco }}</div>{% endif %}
     {% for a in d.ausencias %}<div class="ausente {{ '' if a.coberta else 'descoberta' }}">{{ a.texto }}{{ '' if a.coberta else ' · ninguém cobre' }}</div>{% endfor %}
     {% for p in d.prazos %}
     <div class="prazo {{ p.marca }}"><b>{{ {'fatal': 'Prazo fatal', 'inicial': 'Começar', 'interna': 'Deixar pronto'}[p.marca] }}</b>
-      {{ p.o_que }}{% if p.processo %} · {{ p.processo }}{% endif %}{% if not agenda.dono %} · {{ p.responsavel }}{% endif %}</div>
+      {{ p.o_que }}{% if p.escolher %} (falta escolher a data){% endif %}{% if p.processo %} · {{ p.processo }}{% endif %}{% if not agenda.dono %} · {{ p.responsavel }}{% endif %}</div>
     {% endfor %}
     <div class="lista {{ 'vazia' if not d.compromissos }}" data-data="{{ d.data }}">
       {% for c in d.compromissos %}

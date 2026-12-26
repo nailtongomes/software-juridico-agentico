@@ -1,5 +1,6 @@
 """Escritório de teste: um sócio, dois advogados, controladoria, secretaria, estagiário e agente."""
 
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -93,3 +94,14 @@ def esc(banco: Path) -> Escritorio:
             (esc.robo.pessoa_id, esc.bruno.pessoa_id, "2026-01-01T00:00:00+00:00"),
         )
     return esc
+
+
+def envelhecer_banco(con) -> None:
+    """Volta o banco à versão anterior, com as tabelas que ela tinha."""
+    base = "".join(sql for n, sql in db._migracoes() if n < 31)
+    for tabela in ("fluxo_item", "fluxo"):
+        con.execute(f"DROP TABLE {tabela}")
+    for tabela in ("regra", "regra_disparo", "ciclo", "ciclo_vez"):
+        achado = re.search(rf"CREATE TABLE {tabela} \(.*?\n\);", base, re.S)
+        con.execute(achado[0])
+    con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")

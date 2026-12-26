@@ -27,13 +27,13 @@ from pauta import (
     documentos,
     escritorio,
     fechamento,
+    fluxos,
     importacao,
     markdown,
     meu_painel,
     noticias,
     pedidos,
     pessoas,
-    regras,
     trabalho,
     triagem,
     views,
@@ -206,13 +206,13 @@ def _rascunho(m: Mesa) -> str:
 
 
 def _regra(m: Mesa, a: Ator):
-    return regras.salvar(m.banco, a, "sentença", "Leia", "Bruno", "Carla", 2, True, "Sentença")
+    return fluxos.salvar(m.banco, a, "sentença", "Leia", "Bruno", "Carla", 2, True, "Sentença")
 
 
 def rastro(banco) -> list[tuple]:
     """Tudo o que uma decisão mudaria."""
     with db.leitura(banco) as con:
-        tabelas = ("nota", "vinculo", "aviso", "link", "evento", "regra", "importacao")
+        tabelas = ("nota", "vinculo", "aviso", "link", "evento", "fluxo", "importacao")
         return [tuple(x) for t in tabelas for x in con.execute(f"SELECT * FROM {t} ORDER BY rowid")]
 
 

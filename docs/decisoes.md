@@ -735,3 +735,18 @@ número no `.env`. A imagem só é enviada depois de subir e responder.
 
 **D-176 · Equipe de escritório grande: avisar, e não barrar.** O Pauta não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
 que pode trazer os dados.
+
+**D-177 · Uma tabela de fluxos no lugar de regras e rotinas.** Eram dois módulos, com tabelas, prévias e telas próprias, para a mesma ideia. Agora `gatilhos.py` lê a frase, `silencio.py` acha quem
+ficou calado e `fluxos.py` abre os passos. No MCP, a ferramenta `regras` virou `fluxos`, com um parâmetro a mais. A migração leva o que existia.
+
+**D-178 · Passos em JSON, sem linguagem própria.** Uma lista de até 12, só com o que a prévia consegue explicar em português. Condição, laço e desvio ficam de fora: quem precisa de uma decisão no meio
+põe uma tarefa para uma pessoa. O desenho do `extensibilidade.md` (estados e transições) continua sendo ideia, e não plano.
+
+**D-179 · O prazo proposto é um prazo, e não uma sugestão à parte.** Fica na agenda, no calendário do celular e nos alertas desde o primeiro minuto: se ninguém escolher, a data mais cedo já está lá. Uma
+lista separada de sugestões poderia ser esquecida. O preço é aparecer um prazo que talvez não corra.
+
+**D-180 · Só dois fluxos vêm prontos.** O do preparo, ligado, porque só age quando alguém diz que há preparo. O do prazo da publicação, desligado: cada escritório decide se quer.
+
+**D-181 · Suspensões nacionais vêm com a versão; as locais, cada escritório registra.** Um catálogo comum entre escritórios precisaria de alguém que conferisse, e feriado errado empurra a data para depois.
+
+**D-182 · Migração confere a versão com a trava na mão.** Dois processos subindo juntos podiam reaplicar uma migração já feita e baixar o número do banco. Achado por um teste ao criar a 31.

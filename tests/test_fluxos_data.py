@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 import pytest
 from conftest import Escritorio
 
-from pauta import caderno, ciclos, conexao, db, diario, markdown, regras, rotinas
+from pauta import caderno, conexao, db, diario, fluxos, gatilhos, markdown, rotinas, silencio
 from pauta.erros import Invalido, NaoEncontrado, SemPermissao
 from pauta.relogio import hoje
 
@@ -20,7 +20,7 @@ def feito(esc: Escritorio, quem, tarefa_id: str) -> None:
 
 
 def criar(esc: Escritorio, ator, quando: str, fazer: str, quem=None, **k):
-    return regras.salvar(esc.banco, ator, quando, fazer, quem, confirmar=True, **k)
+    return fluxos.salvar(esc.banco, ator, quando, fazer, quem, confirmar=True, **k)
 
 
 def voltar(esc: Escritorio, dias: int, nota: str | None = None) -> None:
@@ -33,7 +33,7 @@ def voltar(esc: Escritorio, dias: int, nota: str | None = None) -> None:
                 (f"{dia}T12:00:00+00:00", f"{dia}T12:00:00+00:00", nota),
             )
         else:
-            con.execute("UPDATE ciclo SET desde = ?", (dia,))
+            con.execute("UPDATE fluxo SET desde = ?", (dia,))
 
 
 @pytest.mark.parametrize(
@@ -73,12 +73,12 @@ def voltar(esc: Escritorio, dias: int, nota: str | None = None) -> None:
     ],
 )
 def test_entende_como_a_pessoa_fala(dito, volta):
-    assert ciclos.dizer(ciclos.entender(dito)) == volta
+    assert gatilhos.dizer(gatilhos.entender(dito)) == volta
 
 
 @pytest.mark.parametrize("dito", ["sentença improcedente", "penhora", "todos os réus citados", ""])
 def test_publicacao_continua_sendo_publicacao(dito):
-    assert ciclos.entender(dito) is None
+    assert gatilhos.entender(dito) is None
 
 
 @pytest.mark.parametrize(
@@ -88,15 +88,15 @@ def test_publicacao_continua_sendo_publicacao(dito):
 )
 def test_o_que_nao_entende_diz_em_vez_de_calar(dito):
     with pytest.raises(Invalido):
-        ciclos.entender(dito)
+        gatilhos.entender(dito)
 
 
 def test_dias_em_que_cai():
     def todas(dito, desde, ate):
-        r, d, achadas = ciclos.entender(dito), date.fromisoformat(desde), []
+        r, d, achadas = gatilhos.entender(dito), date.fromisoformat(desde), []
         x = d
         while x <= date.fromisoformat(ate):
-            if ciclos.cai(r, x, d):
+            if gatilhos.cai(r, x, d):
                 achadas.append(f"{x:%d/%m}")
             x += timedelta(days=1)
         return achadas
@@ -112,32 +112,32 @@ def test_dias_em_que_cai():
 
 
 def test_por_data_cria_uma_vez_e_nao_empilha(esc: Escritorio):
-    previa = regras.salvar(esc.banco, esc.ana, "a cada 7 dias", "Conferir depósitos", "Dora")
+    previa = fluxos.salvar(esc.banco, esc.ana, "a cada 7 dias", "Conferir depósitos", "Dora")
     assert not previa["confirmado"] and len(previa["proximas"]) == 3
-    assert regras.listar(esc.banco, esc.ana)["ciclos"] == []
+    assert all(x["do_pauta"] for x in fluxos.listar(esc.banco, esc.ana)["fluxos"])
     criar(esc, esc.ana, "a cada 7 dias", "Conferir depósitos\nNo extrato e no processo.", "Dora")
-    assert ciclos.rodar(esc.banco) == 0  # no dia em que se cria, nada
+    assert fluxos.rodar(esc.banco) == 0  # no dia em que se cria, nada
     voltar(esc, 8)
-    assert ciclos.rodar(esc.banco) == 1  # o servidor estava desligado ontem: não perde a vez
-    assert ciclos.rodar(esc.banco) == 0
+    assert fluxos.rodar(esc.banco) == 1  # o servidor estava desligado ontem: não perde a vez
+    assert fluxos.rodar(esc.banco) == 0
     (t,) = tarefas(esc, esc.dora)
     assert t["titulo"] == "Conferir depósitos" and t["campos"]["quem"] == esc.dora.pessoa_id
     assert date.fromisoformat(t["campos"]["ate_quando"]) >= hoje() - timedelta(days=1)
     # a semana virou e a de antes está aberta: outra igual só empilharia
     voltar(esc, 14)
-    assert ciclos.rodar(esc.banco) == 0 and len(tarefas(esc)) == 1
+    assert fluxos.rodar(esc.banco) == 0 and len(tarefas(esc)) == 1
     feito(esc, esc.dora, t["id"])
     voltar(esc, 21 + 5)
-    assert ciclos.rodar(esc.banco) == 1
+    assert fluxos.rodar(esc.banco) == 1
 
 
 def test_pausar_e_religar_nao_cobra_o_que_passou(esc: Escritorio):
     criar(esc, esc.ana, "a cada 7 dias", "Conferir depósitos")
     voltar(esc, 8)
-    assert "parada" in regras.ligar(esc.banco, esc.ana, "conferir depósitos", False)["mensagem"]
-    assert ciclos.rodar(esc.banco) == 0
-    regras.ligar(esc.banco, esc.ana, "Conferir depósitos", True)
-    assert ciclos.rodar(esc.banco) == 0
+    assert "parado" in fluxos.ligar(esc.banco, esc.ana, "conferir depósitos", False)["mensagem"]
+    assert fluxos.rodar(esc.banco) == 0
+    fluxos.ligar(esc.banco, esc.ana, "Conferir depósitos", True)
+    assert fluxos.rodar(esc.banco) == 0
 
 
 def test_cada_um_cria_para_si_e_a_equipe_e_da_controladoria(esc: Escritorio):
@@ -148,13 +148,13 @@ def test_cada_um_cria_para_si_e_a_equipe_e_da_controladoria(esc: Escritorio):
     with pytest.raises(SemPermissao):
         criar(esc, esc.robo, "toda segunda", "Ler tudo")
     with pytest.raises(SemPermissao):
-        regras.salvar(esc.banco, esc.bruno, "sentença", "Leia")
-    assert [x["nome"] for x in regras.listar(esc.banco, esc.bruno)["ciclos"]] == [
+        fluxos.salvar(esc.banco, esc.bruno, "sentença", "Leia")
+    assert [x["nome"] for x in fluxos.listar(esc.banco, esc.bruno)["fluxos"]] == [
         "Rever a minha pauta"
     ]
-    assert regras.listar(esc.banco, esc.carla)["ciclos"] == []
+    assert fluxos.listar(esc.banco, esc.carla)["fluxos"] == []
     with pytest.raises(NaoEncontrado):
-        regras.ligar(esc.banco, esc.carla, "Rever a minha pauta", False)
+        fluxos.ligar(esc.banco, esc.carla, "Rever a minha pauta", False)
     with pytest.raises(Invalido):  # nem por cima da de outra pessoa
         criar(esc, esc.carla, "toda terça", "Rever a minha pauta")
 
@@ -162,20 +162,20 @@ def test_cada_um_cria_para_si_e_a_equipe_e_da_controladoria(esc: Escritorio):
 def test_cliente_sem_noticia(esc: Escritorio):
     _, caso, processo = esc.caso_completo()
     criar(esc, esc.dora, "cliente sem notícia há 30 dias", "Mandar notícia, em linguagem simples")
-    assert ciclos.rodar(esc.banco) == 0  # acabou de entrar
+    assert fluxos.rodar(esc.banco) == 0  # acabou de entrar
     voltar(esc, 45, caso["id"])
-    previa = regras.salvar(esc.banco, esc.dora, "cliente sem notícia há 30 dias", "Outra coisa")
+    previa = fluxos.salvar(esc.banco, esc.dora, "cliente sem notícia há 30 dias", "Outra coisa")
     assert previa["total"] == 1
-    assert ciclos.rodar(esc.banco) == 1
+    assert fluxos.rodar(esc.banco) == 1
     (t,) = [x for x in tarefas(esc) if x["titulo"].startswith("Mandar notícia")]
     assert t["caso_id"] == caso["id"] and t["campos"]["quem"] == esc.bruno.pessoa_id
-    assert ciclos.rodar(esc.banco) == 0
+    assert fluxos.rodar(esc.banco) == 0
     # feita, o tempo recomeça: a notícia pode ter ido por telefone
     feito(esc, esc.bruno, t["id"])
     with db.leitura(esc.banco) as con:
-        r = ciclos.entender("cliente sem notícia há 30 dias")
-        ident = con.execute("SELECT id FROM ciclo").fetchone()[0]
-        assert ciclos._calados(con, r, ident) == []
+        r = gatilhos.entender("cliente sem notícia há 30 dias")
+        ident = con.execute("SELECT id FROM fluxo WHERE criado_por IS NOT NULL").fetchone()[0]
+        assert silencio.calados(con, r, ident) == []
 
 
 def test_silencio_nao_despeja_a_carteira(esc: Escritorio):
@@ -189,7 +189,7 @@ def test_silencio_nao_despeja_a_carteira(esc: Escritorio):
         )["id"]
         voltar(esc, 40 + n, caso)
     criar(esc, esc.ana, "cliente sem notícia há 30 dias", "Dar notícia")
-    assert ciclos.rodar(esc.banco) == ciclos.POR_PESSOA
+    assert fluxos.rodar(esc.banco) == fluxos.POR_PESSOA
     assert {x["titulo"] for x in tarefas(esc)} == {  # os mais antigos primeiro
         f"Dar notícia: Cliente {n}" for n in (5, 4, 3)
     }
@@ -204,10 +204,10 @@ def test_processo_parado_so_o_esquecido(esc: Escritorio):
     )
     voltar(esc, 120, processo["id"])
     voltar(esc, 120, prazo["id"])
-    assert ciclos.rodar(esc.banco) == 0  # há prazo aberto: não está esquecido
+    assert fluxos.rodar(esc.banco) == 0  # há prazo aberto: não está esquecido
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE nota SET arquivada = 1 WHERE tipo = 'prazo'")
-    assert ciclos.rodar(esc.banco) == 1
+    assert fluxos.rodar(esc.banco) == 1
 
 
 def test_caso_novo_ja_nasce_com_as_tarefas_da_casa(esc: Escritorio):
@@ -223,7 +223,7 @@ def test_caso_novo_ja_nasce_com_as_tarefas_da_casa(esc: Escritorio):
     r = caderno.registrar(
         esc.banco, esc.ana, "caso", {**dados, "titulo": "Divórcio", "area": "Família e Sucessões"}
     )
-    assert any("3 tarefa(s) para Bruno" in a for a in r["alertas"])
+    assert any("“Pedir documentos” para Bruno" in a for a in r["alertas"])
     assert {x["titulo"] for x in tarefas(esc, esc.bruno)} == {
         "Procuração assinada",
         "Pedir documentos",
@@ -241,20 +241,20 @@ def test_quem_saiu_nao_leva_os_outros_e_alguem_fica_sabendo(esc: Escritorio):
     voltar(esc, 7)
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE pessoa SET ativo = 0 WHERE id = ?", (esc.bruno.pessoa_id,))
-    assert ciclos.rodar(esc.banco) == 1
+    assert fluxos.rodar(esc.banco) == 1
     alertas = conexao.onde_estamos(esc.banco, esc.ana)["alertas"]
     assert any("“Do Bruno” não rodou" in a for a in alertas), alertas
 
 
 def test_tarefa_que_se_repete_aponta_a_rotina(esc: Escritorio):
-    with pytest.raises(Invalido, match="o que se repete é rotina: `regras`"):
+    with pytest.raises(Invalido, match="o que se repete é fluxo: `fluxos`"):
         caderno.registrar(esc.banco, esc.ana, "tarefa", {"o_que": "Cobrar", "repete": "todo mês"})
 
 
 def test_robo_uma_vez_por_dia_e_falha_aparece(esc: Escritorio, monkeypatch):
-    robo = rotinas.DosCiclos(esc.banco, lambda _: None)
+    robo = rotinas.DosFluxos(esc.banco, lambda _: None)
     vezes = []
-    monkeypatch.setattr(ciclos, "rodar", lambda b: vezes.append(b) or 0)
+    monkeypatch.setattr(fluxos, "rodar", lambda b: vezes.append(b) or 0)
     dia = datetime(2026, 3, 2, 4, 59)
     robo.passo(dia)
     assert not vezes
@@ -265,17 +265,17 @@ def test_robo_uma_vez_por_dia_e_falha_aparece(esc: Escritorio, monkeypatch):
     def quebra(_):
         raise OSError("disco cheio")
 
-    monkeypatch.setattr(ciclos, "rodar", quebra)
+    monkeypatch.setattr(fluxos, "rodar", quebra)
     robo.passo(dia + timedelta(days=1, hours=1))
     with db.leitura(esc.banco) as con:
         assert any("disco cheio" in a for a in diario.alertas(con))
 
 
 def test_a_ia_recebe_a_previa_em_portugues(esc: Escritorio):
-    d = regras.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários do mês", "Dora")
-    texto = markdown.ensaio_da_regra(d)
+    d = fluxos.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários do mês", "Dora")
+    texto = markdown.ensaio_do_fluxo(d)
     assert "no dia 5, todo mês" in texto and "Dora" in texto and "Nada foi gravado" in texto
     criar(esc, esc.ana, "todo dia 5", "Cobrar os honorários do mês", "Dora")
-    lista = markdown.regras(regras.listar(esc.banco, esc.ana))
+    lista = markdown.fluxos(fluxos.listar(esc.banco, esc.ana))
     assert "Cobrar os honorários do mês" in lista and "Próxima:" in lista
-    assert "Quando chegar" not in markdown.regras(regras.listar(esc.banco, esc.bruno))
+    assert "Quando chegar" not in markdown.fluxos(fluxos.listar(esc.banco, esc.bruno))

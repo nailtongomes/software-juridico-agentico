@@ -31,6 +31,7 @@
     {% if x.data_incerta %}<p class="atencao">Só veio pelo aviso do tribunal. A data se confirma quando sair no diário.</p>{% endif %}
     {% if x.fontes|length > 1 %}<p class="meta">O mesmo ato veio por: {{ x.fontes|join(' e ') }}.{% if pode %} <button class="botao menor" type="button" data-direto="separar">São atos diferentes</button>{% endif %}</p>{% endif %}
     {% if x.igual_a_de %}<p class="meta">Saiu igual em {{ dia_curto(x.igual_a_de) }}. São duas publicações: cada uma tem o seu prazo.</p>{% endif %}
+    {% if x.proposto %}<p class="atencao">Já está na agenda, por ora em {{ dia_curto(x.proposto.data_fatal) }}. <a href="{{ base_acoes }}/trabalho/{{ x.proposto.id }}">{{ 'Escolher a data' if x.proposto.opcoes > 1 else 'Confirmar a data' }}</a></p>{% endif %}
     {% if x.outras %}
     <div class="igual">
       <p><b>De qual destas é este aviso?</b> Saíram {{ x.outras|length }} iguais, cada uma com o seu prazo.</p>

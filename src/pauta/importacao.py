@@ -24,6 +24,7 @@ from pauta import (
     colunas,
     contagem,
     db,
+    fluxos,
     leads,
     limites,
     pessoas,
@@ -126,7 +127,7 @@ class _Carga:
         for x in self.con.execute(
             f"SELECT n.id, n.tipo, n.titulo, n.caso_id, n.campos_json FROM nota n WHERE {clausula} "
             "AND n.tipo IN ('cliente', 'caso', 'processo', 'prazo', 'tarefa', 'compromisso', "
-            "'lead', 'contrato', 'conhecimento')",
+            "'lead', 'contrato', 'conhecimento', 'feriado')",
             p,
         ):
             self._lembrar(
@@ -181,6 +182,9 @@ class _Carga:
             return (tipo, normalizar(c["o_que"]), c.get("quem"), c.get("ate_quando"), onde)
         if tipo == "conhecimento":
             return (tipo, normalizar(c["titulo"]), c.get("categoria"))
+        if tipo == "feriado":
+            onde = (c.get("tribunal"), normalizar(c.get("comarca") or ""))
+            return (tipo, c["data"], c.get("ate") or c["data"], *onde)
         return (tipo, c["quando"][:16], c["dono"], normalizar(c["o_que"]))
 
     # ---- o laço
@@ -191,7 +195,7 @@ class _Carga:
             c
             for i, c in enumerate(self.colunas)
             if self.mapa.get(c, "").endswith(
-                (".data_fatal", ".data_interna", ".ate_quando", ".quando")
+                (".data_fatal", ".data_interna", ".ate_quando", ".quando", ".data", ".ate")
             )
             and colunas.mes_antes_do_dia([v[i] for _, v in linhas])
         }
@@ -326,7 +330,11 @@ class _Carga:
             if not certo and digitos(bruto).strip("0"):
                 self._alertar("CPF ou CNPJ inválido: ficou como observação no cadastro")
             return certo if certo or digitos(bruto).strip("0") else ""
-        if campo in ("data_fatal", "data_interna", "ate_quando", "quando"):
+        if campo == "tribunal":
+            if not (sigla := colunas.tribunal(bruto)):  # vazio valeria para todos
+                raise Fora("Tribunal que não reconheci", "Use a sigla: TJRN, TRT21, TRF5.")
+            return sigla
+        if campo in ("data_fatal", "data_interna", "ate_quando", "quando", "data", "ate"):
             if coluna in self.em_mes_dia:
                 raise Fora(
                     f"As datas da coluna “{coluna}” parecem estar em mês/dia/ano",
@@ -793,6 +801,29 @@ class _Carga:
                 self._diferenca(linha["titulo"], "texto", "o que já estava", "outro texto")
         return self._gravar_principal("conhecimento", achado, c, resto)
 
+    def _feriado(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
+        """O mesmo dia, no mesmo lugar, é o mesmo feriado. O nacional já está no Pauta (R-310)."""
+        c = dict(v.get("feriado", {}))
+        if not (c.get("nome") and c.get("data")):
+            raise Fora("Linha sem o nome ou sem o dia")
+        fim = c.get("ate") or c["data"]
+        if fim < c["data"]:
+            raise Fora("O último dia vem antes do primeiro")
+        if fim == c["data"]:
+            c.pop("ate", None)
+        if fim < hoje().isoformat():
+            raise Fora("Já passou", "Não muda nenhum prazo aberto daqui em diante.")
+        dia = date.fromisoformat(c["data"])
+        if "ate" not in c and contagem.nao_util(dia, []):
+            raise Fora("Já é dia sem expediente", "Fim de semana ou feriado nacional: já conta.")
+        achado = self.por_chave.get(self._chave("feriado", c))
+        novo = achado not in self.situacao
+        nota_id = self._gravar_principal("feriado", achado, c, resto)
+        if nota_id and novo:
+            for dito in fluxos.dia_sem_expediente(self.con, self.ator, nota_id):
+                self._alertar(dito)
+        return nota_id
+
     def _ligar_ao_processo(self, c: dict[str, Any], v: dict, resto: list[str]) -> None:
         numero = v.get("processo", {}).get("numero")
         if not numero:
@@ -1036,7 +1067,7 @@ class _Carga:
 
 _ORDEM = (
     *("lead", "cliente", "caso", "contrato", "processo", "prazo", "tarefa", "compromisso"),
-    "conhecimento",
+    *("conhecimento", "feriado"),
 )
 
 
@@ -1509,6 +1540,7 @@ PLURAL = {
     "tarefa": ("tarefa nova", "tarefas novas"),
     "compromisso": ("compromisso novo", "compromissos novos"),
     "conhecimento": ("item de conhecimento novo", "itens de conhecimento novos"),
+    "feriado": ("feriado novo", "feriados novos"),
 }
 
 

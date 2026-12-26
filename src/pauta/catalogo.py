@@ -131,7 +131,7 @@ def _engano(tipo: Tipo, campo: str, valor: Any, usados: dict[str, Any]) -> str:
     if igual(campo) in ("caso", "cliente", "processo"):
         return "registre e ligue com `atualizar`, `ligar_a`"
     if tipo.nome in ("tarefa", "compromisso") and _REPETE.match(igual(campo)):
-        return "o que se repete é rotina: `regras`"
+        return "o que se repete é fluxo: `fluxos`"
     # data que a pessoa espera ver na agenda não pode sumir num campo que ninguém lê
     ate = "ate_quando"
     livre = ate in tipo.schema["properties"] and not usados.get(ate)

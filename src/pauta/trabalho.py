@@ -25,6 +25,7 @@ from pauta import (
     contexto,
     db,
     fio,
+    fluxos,
     ias,
     limites,
     minuta,
@@ -33,7 +34,6 @@ from pauta import (
     pedidos,
     pessoas,
     protocolos,
-    regras,
     views,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
@@ -181,7 +181,8 @@ def _quem_pos_a_data(con: sqlite3.Connection, prazo_id: str) -> str | None:
     linha = con.execute(
         "SELECT pessoa_id FROM evento WHERE nota_id = ? AND (json_extract(depois_json, "
         "'$.campos.data_fatal') IS NOT NULL OR json_extract(depois_json, '$.data_fatal') "
-        "IS NOT NULL) ORDER BY id DESC LIMIT 1",
+        # escolher uma opção também é pôr a data, mesmo a que já estava na agenda (R-304)
+        "IS NOT NULL OR json_type(depois_json, '$.opcoes') = 'null') ORDER BY id DESC LIMIT 1",
         (prazo_id,),
     ).fetchone()
     return linha["pessoa_id"] if linha else None
@@ -192,7 +193,12 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
     campos, tipo = nota["campos"], nota["tipo"]
     quem = pessoas.nomes(con)
     frases = []
-    if tipo == "prazo" and campos["situacao"] == "cadastrado":
+    if opcoes := campos.get("opcoes"):
+        quais = "; ".join(
+            f"{n}) {_br(x['data_fatal'])}, {x['leitura']}" for n, x in enumerate(opcoes, 1)
+        )
+        frases.append(f"abriu sozinho, a pessoa escolhe a data: {quais}")
+    elif tipo == "prazo" and campos["situacao"] == "cadastrado":
         frases.append("data ainda sem conferência")
     ultimas = entregas_de(con, ator, nota["id"], "entrega")
     esperando = False
@@ -212,6 +218,8 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
         frases.append("minuta sendo escrita")
     if campos.get("travou"):
         frases.append(f"travou: {campos['travou']}")
+    if antes := caderno.espera_por(con, campos):
+        frases.insert(0, f"depois de “{antes['titulo']}”")
     return {"passo": "; ".join(frases), "esperando": esperando}
 
 
@@ -250,6 +258,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
         )
     for x in con.execute(
         base + "n.tipo = 'prazo' AND json_extract(n.campos_json, '$.situacao') = 'cadastrado' "
+        "AND json_extract(n.campos_json, '$.opcoes') IS NULL "  # antes, alguém escolhe a data
         "ORDER BY json_extract(n.campos_json, '$.data_fatal')",
         p,
     ).fetchall():
@@ -520,13 +529,13 @@ def _escolher_revisor(
     elif ator.papel == "agente":  # peça de IA vai a quem responde pelo caso
         dela = ias.ficha(con, ator.pessoa_id)
         ordem = [
-            regras.revisor(con, linha["id"]),
+            fluxos.revisor(con, linha["id"]),
             responsavel,
             linha["dono_id"],
             dela and dela["responsavel_id"],
         ]
     else:
-        ordem = [regras.revisor(con, linha["id"]), linha["dono_id"], responsavel]
+        ordem = [fluxos.revisor(con, linha["id"]), linha["dono_id"], responsavel]
     revisor = next((x for x in ordem if serve(x)), None)
     if not revisor and ator.papel == "agente":
         raise Invalido("Falta dizer quem vai conferir.", "Informe `revisor`.", regra="R-106")
@@ -555,7 +564,30 @@ def _conferir_comprovante(
             )
         if campos["situacao"] == "cadastrado":
             alertas.append("Este prazo foi cumprido sem que outra pessoa conferisse a data.")
+        alertas += fluxos.ao_cumprir(con, linha["id"], campos)
     return alertas
+
+
+# o que se escreve quando o protocolo não saiu inteiro. "indisponível" é a palavra do tribunal fora
+_RISCO = re.compile(
+    r"\bsem (?:o |os |a )?(?:anexos?|documentos?|procuracao|guia|assinatura|recibo|protocolo)\b|"
+    r"\bindisponi\w+|\bfora do ar\b|\binstabilidade\b|\bnao (?:foi )?(?:protocol|envi|assin|"
+    r"anex|sai|consegui)\w*|\b(?:falt(?:a|ou|am|aram)|pendentes?|rascunho|agendad[oa]|"
+    r"agendamento|erro|falhou|recusad[oa])\b"
+)
+
+
+def _sinal_de_risco(*textos: str) -> list[str]:
+    """Alerta leve, sem travar: quem está com o arquivo na mão é a pessoa (R-309)."""
+    achados = []
+    for texto in textos:
+        achados += [m[0] for m in _RISCO.finditer(pessoas.normalizar(texto))]
+    if not achados:
+        return []
+    return [
+        f"O que veio com o comprovante diz “{achados[0]}”. Mostre à pessoa: o protocolo saiu "
+        "inteiro? Se não, reabra o prazo com `encerrar`, situacao reaberto."
+    ]
 
 
 def _br(d: str) -> str:
@@ -674,6 +706,7 @@ def entregar(
         )
         if comprovante:
             alertas = _conferir_comprovante(con, linha, campos, texto, protocolado)
+            alertas += _sinal_de_risco(recado, nome, texto)
             if linha["tipo"] == "prazo" and not contagem.CNJ.search(texto):
                 alertas.append("O Pauta não abre links: confira se o comprovante é deste processo.")
             situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
@@ -916,6 +949,12 @@ def _marcar_documento(con, ator: Ator, linha, certo: bool, motivo: str) -> None:
 def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if campos["situacao"] != "cadastrado":
         raise Conflito(f"A data deste prazo já foi conferida ({campos['situacao']}).")
+    if campos.get("opcoes"):
+        raise Conflito(
+            "Este prazo abriu sozinho, e a data ainda não foi escolhida.",
+            "Mostre as opções com `ler`; a pessoa escolhe com `atualizar`, `escolha`.",
+            regra="R-304",
+        )
     if ator.papel not in ("socio", "controladoria") and ator.pessoa_id != campos["responsavel"]:
         raise SemPermissao(
             "Quem confere a data é o responsável, a controladoria ou um sócio.", regra="R-03"
@@ -1170,6 +1209,13 @@ def encerrar_prazo(
 # ---------------------------------------------------------------- a página do trabalho
 
 
+def escolher_data(banco: Path, ator: Ator, nota_id: str, escolha: int) -> dict[str, Any]:
+    """O toque na tela: vale a versão que está gravada agora."""
+    with db.leitura(banco) as con:
+        versao = nota_visivel(con, ator, nota_id)["versao"]
+    return caderno.atualizar(banco, ator, nota_id, versao, {"escolha": escolha})
+
+
 def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
     """O que a tela do trabalho mostra: em que pé está, versões e arquivos do caso."""
     with db.leitura(banco) as con:
@@ -1213,7 +1259,8 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "situacao": campos["situacao"],
             "fatal": campos.get("data_fatal"),
             "ate": _ate(campos),
-            "passo": passo(con, ator, nota)["passo"],
+            "passo": "" if campos.get("opcoes") else passo(con, ator, nota)["passo"],
+            "opcoes": campos.get("opcoes") or [],
             "origem": _origem(con, ator, nota_id),
             "entregas": entregas,
             "minuta": campos.get("minuta"),

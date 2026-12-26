@@ -51,6 +51,8 @@ FRASES = {
     "aprovada": "{quem} conferiu e aprovou",
     "devolvida": "{quem} devolveu para você corrigir",
     "cumprido": "{quem} cumpriu o prazo",
+    "data_mudou": "{quem} mudou a data fatal deste prazo",
+    "liberada": "Pode começar: acabou o que vinha antes",
     "contestado": "{quem} viu erro na data do prazo",
     "data_do_diario": "O diário trouxe outra data para a publicação deste prazo: confira a conta",
     "perdido": "{quem} registrou prazo perdido",
@@ -208,6 +210,11 @@ def apos_gravar(
     if acabou and antes and antes["situacao"] != "feito" and not campos.get("origem"):
         dono = con.execute("SELECT dono_id FROM nota WHERE id = ?", (nota_id,)).fetchone()
         avisar(con, ator, dono["dono_id"], "feita", nota_id)
+    mudou = tipo == "prazo" and antes and campos["data_fatal"] != antes["data_fatal"]
+    if mudou and not antes.get("opcoes"):  # escolher a data de um prazo proposto não é mudá-la
+        alertas += _data_fatal_mudou(con, ator, nota_id, campos, antes)
+    if antes and tipo in ("tarefa", "prazo") and _acabou_agora(campos, antes):
+        _liberar(con, ator, nota_id)
     if tipo in ("caso", "lead"):
         motivo = "participa" if tipo == "caso" else "acompanha"
         for p in set(campos.get("participantes", [])) - set(antes.get("participantes", [])):
@@ -220,6 +227,60 @@ def apos_gravar(
                 alertas.append(f"{nome} foi citado, mas não pode ver esta nota e não foi avisado.")
         alertas += [f"Menção ambígua: {a}. Escreva o nome completo." for a in ambiguas]
     return alertas
+
+
+def _data_fatal_mudou(
+    con: sqlite3.Connection,
+    ator: Ator,
+    prazo_id: str,
+    campos: dict[str, Any],
+    antes: dict[str, Any],
+) -> list[str]:
+    """Mudar é livre, calado não: quem controla fica sabendo; sem ninguém, os sócios (R-308)."""
+    caso = con.execute(
+        "SELECT json_extract(c.campos_json, '$.controlador') AS controlador FROM nota n "
+        "JOIN nota c ON c.id = n.caso_id WHERE n.id = ?",
+        (prazo_id,),
+    ).fetchone()
+    equipe = [p for p in pessoas.listar(con) if p["id"] != ator.pessoa_id]
+    por_papel = [{p["id"] for p in equipe if p["papel"] == x} for x in ("controladoria", "socio")]
+    dele = {caso["controlador"]} if caso and caso["controlador"] else set()
+    # quem controla o caso foi quem mudou: avisa o grupo seguinte
+    quem = next((g for g in (dele - {ator.pessoa_id}, *por_papel) if g), set())
+    avisados = [p for p in quem if avisar(con, ator, p, "data_mudou", prazo_id)]
+    if campos["responsavel"] not in (ator.pessoa_id, *avisados):
+        avisar(con, ator, campos["responsavel"], "data_mudou", prazo_id)
+    nomes = pessoas.nomes(con)
+    dito = f"A data fatal mudou de {_dia(antes['data_fatal'])} para {_dia(campos['data_fatal'])}"
+    if avisados:
+        dito += f", e avisei {' e '.join(sorted(nomes[p] for p in avisados))}"
+    falta = (
+        ""
+        if campos.get("motivo_da_data")
+        else (" Pergunte por que mudou e guarde em `motivo_da_data`.")
+    )
+    return [f"{dito}.{falta}"]
+
+
+def _dia(d: str) -> str:
+    return f"{d[8:10]}/{d[5:7]}/{d[:4]}"
+
+
+def _acabou_agora(campos: dict[str, Any], antes: dict[str, Any]) -> bool:
+    fim = ("feito", "cumprido", "dispensado", "perdido")
+    return campos["situacao"] in fim and antes["situacao"] not in fim
+
+
+def _liberar(con: sqlite3.Connection, ator: Ator, nota_id: str) -> None:
+    """Quem esperava por isto fica sabendo que a vez é sua (R-303)."""
+    for x in con.execute(
+        "SELECT id, json_extract(campos_json, '$.quem') AS quem FROM nota WHERE tipo = 'tarefa' "
+        "AND arquivada = 0 AND json_extract(campos_json, '$.depois_de') = ? "
+        "AND json_extract(campos_json, '$.situacao') != 'feito'",
+        (nota_id,),
+    ).fetchall():
+        if x["quem"]:
+            avisar(con, ator, x["quem"], "liberada", x["id"])
 
 
 def visto(con: sqlite3.Connection, ator: Ator, nota_id: str) -> None:
@@ -286,6 +347,8 @@ def ler(
         campos = json.loads(x["campos_json"])
         # citação e resposta só fazem sentido com o que foi dito
         trecho = x["corpo_md"] if x["motivo"] in COM_TRECHO else ""
+        if x["motivo"] == "data_mudou":
+            trecho = f"agora {_dia(campos['data_fatal'])}. {campos.get('motivo_da_data') or ''}"
         if x["motivo"] in COM_RESPOSTA:
             trecho = campos.get("resposta") or ""
         itens.append(
