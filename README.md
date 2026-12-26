@@ -87,7 +87,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "Que prazo é esse?" | `contar_prazo(de=id)` | as datas para começar, para cumprir e a possível fatal; você escolhe com qual trabalhar |
-| "Isso aqui não é sentença, corrige" | `regras` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
+| "Isso aqui não é sentença, corrige" | `fluxos` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
 | "15 dias de ontem dá quando?" | `contar_prazo` | as datas possíveis e a conta |
 | "Tem publicação nova no diário?" | `diario` | busca agora pela OAB; o dia a dia roda sozinho |
 | "Acha os meus processos no diário" | `diario`, `diario(processos=true)` | lê até 5 anos, separa por área, aponta quem parece cliente e pergunta só o que falta |
@@ -101,7 +101,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `diario(vigiar=…)` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Bruno responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
-| "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `regras` | mostra o que teria pego e, com o seu ok, passa a valer |
+| "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `fluxos` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
@@ -115,8 +115,10 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
 | "Completa a vara e a classe dos processos antigos" | receita `processos`, `importar`, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
 | "Me ajuda a montar o escritório" | `montar_escritorio`, `diario`, `importar` | começa pela OAB: em poucos minutos, os próprios processos; depois carteira, equipe e rotinas |
-| "Todo dia 5, a Dora cobra os honorários" | `regras` | diz quando cai e para quem; com o ok, a tarefa aparece sozinha no dia |
-| "Cliente sem notícia há 30 dias, quero saber" | `regras` | tarefa para o responsável, até 3 por dia, dos mais antigos aos mais novos |
+| "Todo dia 5, a Dora cobra os honorários" | `fluxos` | diz quando cai e para quem; com o ok, a tarefa aparece sozinha no dia |
+| "Publicação com prazo já entra na agenda, e a IA faz a minuta três dias antes" | `fluxos` | ensaia com o que já chegou; ligado, o prazo aparece com as datas possíveis, e você escolhe |
+| "Vou apelar, e tem preparo" | `atualizar` | abre as tarefas de gerar e pagar a guia, contadas da data fatal |
+| "Cliente sem notícia há 30 dias, quero saber" | `fluxos` | tarefa para o responsável, até 3 por dia, dos mais antigos aos mais novos |
 | "Pega meus processos no PJe" | receita `acervo`, `importar` | a IA lê a lista no navegador da pessoa, sem abrir intimação, que começaria o prazo |
 | "Junta esses PDFs", "atualiza esse valor", "faz a procuração" | `tipos` receitas | os passos, os cuidados e um script que a IA roda no computador da pessoa |
 | "Guarda isso como receita para os colegas" | `registrar` orientacao | sugestão à vista de todos; sócio ou controladoria consolida ([como a wiki cresce](docs/receitas.md)) |

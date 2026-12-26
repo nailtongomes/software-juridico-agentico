@@ -7,9 +7,9 @@ from typing import Any
 from pauta import catalogo, chamados, contagem, guia, ias, mestre, wiki
 from pauta import triagem as regras_de_publicacao
 from pauta.acesso import PODEM_VER_TUDO, por_onde
-from pauta.ciclos import EXEMPLOS
 from pauta.escritorio import PAPEIS, alcance
 from pauta.escritorio import guia as guia_do_papel
+from pauta.gatilhos import EXEMPLOS
 from pauta.relogio import dizer_dia, local
 
 
@@ -21,6 +21,14 @@ def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
         return ", ".join(f"{nomes.get(v, v)} ({v})" for v in valores)
     if isinstance(valor, bool):
         return "sim" if valor else "não"
+    if (tipo, campo) == ("prazo", "opcoes"):
+        ditas = ["abriu sozinho; a pessoa escolhe a data, e você grava com `atualizar`, `escolha`"]
+        for n, x in enumerate(valor, 1):
+            avisos = "".join(f" Atenção: {a}" for a in x.get("avisos", []))
+            ditas.append(
+                f"  {n}) {_data_br(x['data_fatal'])}, {x['leitura']}. {x['conta']}{avisos}"
+            )
+        return "\n".join(ditas)
     if isinstance(valor, list):
         return ", ".join(map(str, valor))
     return str(valor)
@@ -273,6 +281,12 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
             + (f" [{x['sinal']}]" if x["sinal"] else "")
             + (" [data a confirmar no diário]" if x["data_incerta"] else "")
+            + (
+                f" [prazo na agenda por ora em {_data_br(x['proposto']['data_fatal'])}, falta "
+                f"escolher a data: `atualizar` `{x['proposto']['id']}`, `escolha`]"
+                if x.get("proposto")
+                else ""
+            )
             + _de_qual(x)
             + (f" [pergunta em aberto `{x['pergunta']['id']}`]" if x["pergunta"] else "")
             + (
@@ -932,13 +946,15 @@ def agenda(dados: dict[str, Any]) -> str:
         f"# Agenda — {dados['dono_nome']} ({_data_br(dados['inicio'])} a {_data_br(dados['fim'])})"
     ]
     for d in dados["dias"]:
-        if not d["compromissos"] and not d["prazos"] and not d["ausencias"]:
+        if not (d["compromissos"] or d["prazos"] or d["ausencias"] or d["marco"]):
             continue
         linhas += ["", f"## {d['rotulo']}" + (" (hoje)" if d["hoje"] else "")]
+        linhas += [f"- {d['marco']}"] if d["marco"] else []
         linhas += [f"- {a['texto']}" for a in d["ausencias"]]
         for p in d["prazos"]:
             marca = "PRAZO FATAL" if p["marca"] == "fatal" else "data interna"
-            linhas.append(f"- {marca}: {p['o_que']} · {p['responsavel']} `{p['id']}`")
+            falta = " (falta escolher a data)" if p["escolher"] else ""
+            linhas.append(f"- {marca}: {p['o_que']}{falta} · {p['responsavel']} `{p['id']}`")
         for c in d["compromissos"]:
             if c.get("ocupado"):  # de um caso que a pessoa não acompanha (R-193)
                 linhas.append(f"- {c['hora']} {c['dono_nome']} ocupado")
@@ -1413,123 +1429,113 @@ def equipe_montada(
     return "\n".join(linhas)
 
 
-def _ensaio_do_ciclo(d: dict[str, Any]) -> str:
-    acao = "mudou" if d["muda"] else "criada"
-    fazer = "no mesmo dia" if not d["dias"] else f"com {d['dias']} dia(s) para fazer"
-    linhas = [f"# Rotina “{d['nome']}”" + (f" {acao}" if d["confirmado"] else " (prévia)"), ""]
-    linhas += [f"Quando: {d['dito']}.", f"Para: {d['quem']}, {fazer}."]
-    if d["proximas"]:
-        linhas.append(f"Próximas: {', '.join(map(_data_br, d['proximas']))}.")
-        linhas.append("Caiu em dia sem expediente: a tarefa fica para o dia útil seguinte.")
-    if d["tipo"] == "caso":
-        linhas += ["Tarefas de cada caso novo:", *(f"- {x}" for x in d["tarefas"])]
-        linhas.append("Não vale para os casos que já existem nem para os que vierem de planilha.")
-    if d["tipo"] == "silencio":
-        linhas.append(f"Hoje pegaria {d['total']}, do mais antigo ao mais novo:")
-        linhas += [f"- {x['titulo']}, desde {_data_br(x['desde'])}" for x in d["hoje"]]
-        linhas.append(
-            "No máximo 3 tarefas novas por dia para cada pessoa. O tempo conta do dia em que o "
-            "caso entrou no Pauta: carteira recém-chegada só aparece depois."
-        )
-    linhas.append("")
-    if d["confirmado"]:
-        linhas.append("Começa amanhã." if d["tipo"] != "caso" else "Vale para o próximo caso.")
-    else:
-        linhas.append(
-            "Nada foi gravado. Leia para a pessoa quando cai e para quem vai; com o ok, repita com "
-            "confirmar=true."
-        )
-    return "\n".join(linhas)
+def _passo_do_fluxo(n: int, x: dict[str, Any]) -> str:
+    antes = "depois do anterior, " if x["depois"] else ""
+    como = f" — {' '.join(x['instrucoes'].split())[:160]}" if x["instrucoes"] else ""
+    return f"{n}. {x['o_que']} → {x['quem']}, {antes}{x['ate']}{como}"
 
 
-def ensaio_da_regra(d: dict[str, Any]) -> str:
-    if "dito" in d:
-        return _ensaio_do_ciclo(d)
-    acao = "mudou" if d["muda"] else "criada"
-    linhas = [f"# Regra “{d['nome']}”" + (f" {acao}" if d["confirmado"] else " (ensaio)"), ""]
-    linhas += [
-        f"Quando chegar, num caso: `{d['quando']}`",
-        f"Pede a: {d['quem']}, para fazer em {d['dias']} dia(s). "
-        f"Quem confere: {d['quem_confere']}.",
-        "",
-        f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['pegaria']}:",
-        *(
-            f"- {_data_br(x['data'])} {x['caso'] or 'sem caso'}: “{x['trecho']}”"
-            for x in d["exemplos"]
-        ),
-        "",
-    ]
-    if d["conhecido"] and not d["pegaria"]:
+def _ensaio(d: dict[str, Any]) -> list[str]:
+    """O que ele teria pegado, ou quando vai agir."""
+    tipo, itens = d["tipo"], d["exemplos"]
+    if tipo == "data":
+        return [
+            f"Próximas: {', '.join(_data_br(x) for x in d['proximas'])}.",
+            "Caiu em dia sem expediente: a tarefa fica para o dia útil seguinte.",
+        ]
+    if tipo == "silencio":
+        linhas = [f"Hoje pegaria {d['total']}, do mais antigo ao mais novo:"]
+        linhas += [f"- {x['titulo']}: sem novidade desde {_data_br(x['desde'])}" for x in itens]
+        linhas.append(
+            "No máximo 3 novos por dia para cada pessoa. O tempo conta do dia em que o caso entrou "
+            "no Pauta: carteira recém-chegada só aparece depois."
+        )
+        return linhas
+    if tipo == "caso":
+        return ["Não vale para os casos que já existem nem para os que vierem de planilha."]
+    if tipo == "prazo":
+        linhas = [f"Nos últimos 90 dias, {d['total']} prazo(s) assim:"]
+        linhas += [f"- {_data_br(x['desde'])} {x['titulo']}" for x in itens]
+        return linhas if d["total"] else ["Nenhum prazo assim nos últimos 90 dias."]
+    linhas = [f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['total']}:"]
+    linhas += [f"- {_data_br(x['data'])} {x['caso'] or 'sem caso'}: “{x['trecho']}”" for x in itens]
+    if d["conhecido"] and not d["total"]:
         linhas.append("O Pauta reconhece esse tipo; só não saiu nenhuma nesse período.")
     if d["reconhece"]:
         linhas.append(f"Talvez a pessoa queira um destes: {', '.join(d['reconhece'])}.")
     if d["lado"]:
         linhas.append(
             f"O Pauta não sabe de que lado o cliente está, e por isso não separa o que é "
-            f"{d['lado']}: a regra pega todas, e a tarefa manda dizer primeiro se é o caso. Se o "
+            f"{d['lado']}: pega todas, e a tarefa manda dizer primeiro se é o caso. Se o "
             "escritório só defende um lado, use o resultado: “sentença improcedente”, para quem é "
             "autor; “sentença procedente”, para quem é réu."
         )
+    return linhas
+
+
+def ensaio_do_fluxo(d: dict[str, Any]) -> str:
+    acao = ("mudou" if d["muda"] else "criado") if d["confirmado"] else "(ensaio)"
+    linhas = [f"# Fluxo “{d['nome']}” {acao}", "", f"Começa {d['dito']}. Abre:"]
+    linhas += [_passo_do_fluxo(n, x) for n, x in enumerate(d["passos"], 1)]
+    linhas += [f"Quem confere: {d['quem_confere']}.", "", *_ensaio(d), ""]
+    if any(x["prazo"] for x in d["passos"]):
+        linhas.append(
+            "O prazo entra na agenda pela data mais próxima, marcado para alguém escolher entre "
+            "as datas possíveis. Quem decide é a pessoa."
+        )
     if d["confirmado"]:
-        linhas.append("Vale para as próximas publicações. Não cria nem adia prazo.")
+        linhas.append("Está valendo, a partir de agora.")
     else:
         linhas.append(
-            "Nada foi gravado. Explique em português o que vai pegar, pergunte se faltou ou sobrou "
-            "algum caso e, com o ok, repita com confirmar=true."
+            "Nada foi gravado. Explique em português, pergunte se faltou ou sobrou algo e, com o "
+            "ok, repita com confirmar=true."
         )
     return "\n".join(linhas)
 
 
-def _ciclos(itens: list[dict[str, Any]]) -> list[str]:
-    linhas = ["# Rotinas", ""]
-    linhas += [
-        f"- {x['nome']}{'' if x['ativo'] else ' (parada)'}: {x['dito']} → "
-        f"{x['quem'] or 'responsável pelo caso'}."
-        + (f" Próxima: {_data_br(x['proxima'])}." if x["proxima"] else "")
-        + (f" Já pediu {x['vezes']} vez(es)." if x["vezes"] else "")
-        for x in itens
-    ] or ["Nenhuma ainda."]
-    return [
-        *linhas,
-        "",
-        f"Para criar: `quando` como a pessoa fala ({EXEMPLOS}), `instrucoes` com o que fazer. Na "
-        "lista de caso novo, uma tarefa por linha.",
-    ]
-
-
-def regras(d: dict[str, Any]) -> str:
-    linhas = _ciclos(d["ciclos"])
-    if not d["reconhece"]:
-        return "\n".join(linhas)
-    linhas += ["", "# Quando chegar…, o Pauta pede…", ""]
-    linhas += [
-        f"- {x['nome']}{'' if x['ativo'] else ' (parada)'}: `{x['quando']}` → "
-        f"{x['quem'] or 'responsável pelo caso'}; confere: "
-        f"{x['quem_confere'] or 'responsável pelo caso'}. Usada {x['vezes']} vez(es)."
-        for x in d["regras"]
-    ] or ["Nenhuma regra ainda."]
-    linhas += [
-        "",
-        "## O que o Pauta já reconhece",
-        f"{', '.join(d['reconhece'])}. Como lê, e como corrigir quando lê errado: "
-        "`regras` com leitura='ver'.",
-        "",
-        "## IAs do escritório",
-    ]
-    linhas += [
-        f"- {x['nome']}: {x['faz']}. Responde: {x['responsavel']}. Na fila: {x['fila']}; esperando "
-        f"uma pessoa: {x['com_pessoas']}."
-        for x in d["ias"]
-    ] or ["Nenhuma. Um sócio inclui em `montar_escritorio`, com papel ia, responsavel e faz."]
+def fluxos(d: dict[str, Any]) -> str:
+    linhas = ["# Fluxos: quando acontecer X, o Pauta abre os passos", ""]
+    for x in d["fluxos"]:
+        estado = "" if x["ativo"] else " (parado)"
+        linhas.append(
+            f"- **{x['nome']}**{estado}{', já vem com o Pauta' if x['do_pauta'] else ''}: "
+            f"{x['dito']}."
+            + (f" Próxima: {_data_br(x['proxima'])}." if x["proxima"] else "")
+            + (f" Já abriu {x['vezes']} vez(es)." if x["vezes"] else "")
+        )
+        linhas += [f"  {_passo_do_fluxo(n, p)}" for n, p in enumerate(x["passos"], 1)]
+    if not d["fluxos"]:
+        linhas.append("Nenhum ainda.")
     linhas += [
         "",
         "## Como criar",
-        "Pergunte à pessoa: o que chega, o que ela quer receber pronto, quem faz e quem confere. "
-        "Em `quando`, use um nome da lista acima; se nenhum serve, um trecho do texto (regex do "
-        "RE2, sem diferença de maiúscula ou acento), procurado no dispositivo, sem citações. Em "
-        "`instrucoes`, os títulos do que entregar. A regra só reconhece; se a decisão foi ruim ou "
-        "boa, quem julga é quem faz: escreva isso nas instruções. Sem `confirmar`, é ensaio.",
+        f"`quando` como a pessoa fala ({EXEMPLOS}) ou o que a publicação diz. Uma coisa só: "
+        "`instrucoes`, `quem`, `dias`. Várias: `passos`, uma lista de {o_que, instrucoes, quem, "
+        "dias, antes_do_fatal, prazo, depois}. `quem`: nome, IA, 'controlador' ou vazio, que é o "
+        "responsável pelo caso. `antes_do_fatal`: dias úteis antes do prazo. `prazo`: true abre "
+        "prazo (só de publicação). `depois`: true espera a tarefa anterior. Mesmo `nome` muda o "
+        "que existe; ligado=false para. Sem `confirmar`, é ensaio.",
     ]
+    if d["reconhece"]:
+        linhas += [
+            "",
+            "## O que o Pauta já reconhece numa publicação",
+            f"{', '.join(d['reconhece'])}. Se nenhum serve, um trecho do texto (regex do RE2, sem "
+            "diferença de maiúscula ou acento), procurado no dispositivo. Ele só reconhece; se a "
+            "decisão foi boa ou ruim, quem julga é quem faz: escreva isso nas instruções. Como lê, "
+            "e como corrigir: `fluxos` com leitura='ver'.",
+            "",
+            "## IAs do escritório",
+            *(
+                f"- {x['nome']}: {x['faz']}. Responde: {x['responsavel']}. Na fila: {x['fila']}; "
+                f"esperando uma pessoa: {x['com_pessoas']}."
+                for x in d["ias"]
+            ),
+        ]
+        if not d["ias"]:
+            linhas.append(
+                "Nenhuma. Um sócio inclui em `montar_escritorio`, com papel ia, responsavel e faz."
+            )
     return "\n".join(linhas)
 
 

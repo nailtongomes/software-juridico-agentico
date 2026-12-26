@@ -93,7 +93,7 @@ docker compose exec pauta pauta conferir
 ```
 
 **A versão.** `teste` é o que acabou de entrar no projeto. Sem `PAUTA_VERSAO`, vale a última [versão publicada](versoes.md). Com
-um número, `1.4.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
+um número, `1.5.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
 
 **Atualizar.** O Pauta copia o banco antes de mudá-lo. Se a cópia falhar, ele não muda nada e diz por quê.
 
@@ -141,9 +141,6 @@ Caddy, o bloco começa com `http://pauta.exemplo.com.br`, porque o certificado j
 
 Endereço no ar, dados de clientes ainda não: o caminho até o primeiro dia está em **[entrada-no-ar.md](entrada-no-ar.md)**, e a cópia fora
 do servidor em [piloto.md](piloto.md#fora-do-servidor). Mudou o endereço? Troque `PAUTA_URL_PUBLICA`; cada pessoa conecta a IA outra vez.
-
-**Só para quem mantém o projeto.** A imagem nasce privada no GitHub. Depois do primeiro envio, abra *Packages › software-juridico-agentico ›
-Package settings › Change visibility* e torne-a pública, uma vez só. Enquanto isso, `docker compose pull` responde "denied".
 
 ## 2. Sliplane, ou outro serviço de contêiner
 

@@ -18,11 +18,11 @@ from pauta import (
     contagem,
     db,
     fio,
+    fluxos,
     leads,
     mesmo_ato,
     pendencias,
     pessoas,
-    regras,
     triagem,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -106,7 +106,7 @@ def registrar_publicacao_em(
             "Não achei o processo pelo número. Confira antes de descartar: pode ser um "
             "processo ainda não cadastrado."
         )
-    pedidos = regras.disparar(con, ator, r["id"])
+    pedidos = fluxos.disparar(con, ator, r["id"])
     if visivel or not achado:  # de caso restrito, nem o nome de quem recebeu
         alertas += pedidos
     if alertas:
@@ -119,7 +119,7 @@ def _mesma(
 ) -> dict[str, Any]:
     """O mesmo ato por outra fonte: soma à que existe. O texto completo pode chamar uma regra."""
     alertas = mesmo_ato.juntar(con, ator, fica, campos)
-    pedidos = regras.disparar(con, ator, fica["id"])
+    pedidos = fluxos.disparar(con, ator, fica["id"])
     r: dict[str, Any] = {"id": fica["id"], "juntou": True}
     if avisos.enxerga(con, ator.pessoa_id, fica["id"]):
         r["titulo"], alertas = fica["titulo"], [*alertas, *pedidos]
@@ -248,7 +248,7 @@ def ligar_ao_processo(con: sqlite3.Connection, ator: Ator) -> int:
             continue
         processo = next(iter(destes.values()))
         _por_no_processo(con, ator, x["id"], processo)
-        regras.disparar(con, ator, x["id"])
+        fluxos.disparar(con, ator, x["id"])
         ligadas += 1
     return ligadas
 
@@ -378,13 +378,15 @@ def triar(
             _levar_arquivo(con, ator, atuais, do_que_chegou)
         # a que chegou sem processo só agora sabe de que caso é
         pedidos = (
-            regras.disparar(con, ator, nota_id)
+            fluxos.disparar(con, ator, nota_id)
             if linha["tipo"] == "publicacao" and not linha["caso_id"] and destino != "descartar"
             else []
         )
         avisos.visto(con, ator, nota_id)
         if linha["tipo"] == "chegada" and destino != "descartar":
             pedidos = [*pedidos, *_proximo_vai_direto(con, ator, atuais, do_que_chegou)]
+        if destino in ("ciencia", "descartar") and fluxos.desistir(con, ator, nota_id):
+            pedidos = [*pedidos, "O prazo que tinha aberto sozinho saiu da agenda."]
         if destino not in CRIA:
             return {
                 "id": nota_id,
@@ -532,9 +534,43 @@ def _criar(
 ) -> dict[str, Any]:
     liga = "publicacao" if destino == "prazo" and veio_de == "publicacao" else "origem"
     corpo = str(campos.pop("detalhes", ""))
+    if liga == "publicacao" and (proposto := fluxos.proposto(con, nota_id)):
+        return _assumir(con, ator, proposto, campos, corpo)
     return caderno.registrar_em(
         con, ator, destino, {**campos, liga: nota_id}, corpo_md=corpo, servico=False
     )
+
+
+def _assumir(
+    con: sqlite3.Connection,
+    ator: Ator,
+    proposto: sqlite3.Row,
+    campos: dict[str, Any],
+    corpo: str,
+) -> dict[str, Any]:
+    """O fluxo já abriu o prazo desta publicação: a decisão vale nele, sem criar outro (R-304)."""
+    atuais = json.loads(proposto["campos_json"])
+    if "escolha" in campos:
+        novos = contagem.escolher(con, atuais, campos)
+        contou: list[str] = []
+    else:
+        base = {k: atuais[k] for k in ("processo", "publicacao")}
+        novos, contou = contagem.preencher_prazo(con, {**base, **campos})
+        if not novos.get("data_fatal"):
+            raise Invalido("Qual data?", "Mande `escolha`, `dias` ou `data_fatal`.", regra="R-304")
+    novos = {"data_inicial": None, "memoria_calculo": None, **novos, "opcoes": None}
+    r = caderno.aplicar_mudanca(
+        con,
+        ator,
+        proposto,
+        novos,
+        acrescentar_ao_corpo=corpo or None,
+        liberar=("opcoes", "responsavel"),
+        acao="escolheu a data",
+    )
+    if alertas := [*contou, *r.get("alertas", [])]:
+        r["alertas"] = alertas
+    return r
 
 
 def _levar_arquivo(
@@ -705,6 +741,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 # a IA da triagem cuida do que ainda não tem sugestão
                 "meu": not c.get("sugestao") if ator.papel == "agente" else ator.pessoa_id in donos,
                 "igual_a_de": None,
+                "proposto": _proposto(con, ator, x["id"]) if leitura else None,
                 "pergunta": perguntas.get(x["id"]),
             }
         )
@@ -749,6 +786,15 @@ def _iguais(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]) ->
         ]
         if antes and avisos.enxerga(con, ator.pessoa_id, max(antes)[1]):
             x["igual_a_de"] = max(antes)[0]
+
+
+def _proposto(con: sqlite3.Connection, ator: Ator, pub_id: str) -> dict[str, Any] | None:
+    """O prazo que um fluxo já pôs na agenda e que espera alguém escolher a data."""
+    x = fluxos.proposto(con, pub_id)
+    if not x or not avisos.enxerga(con, ator.pessoa_id, x["id"]):
+        return None
+    c = json.loads(x["campos_json"])
+    return {"id": x["id"], "data_fatal": c["data_fatal"], "opcoes": len(c["opcoes"])}
 
 
 def _links(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[dict[str, str]]:

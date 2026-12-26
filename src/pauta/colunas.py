@@ -304,6 +304,19 @@ DESTINOS: dict[str, dict[str, Destino]] = {
         "conhecimento.link": Destino("Link do arquivo ou da pasta", ("link", "arquivo", "drive")),
         "conhecimento.codigo": Destino("Código no sistema antigo", ("id", "codigo", "cod")),
     },
+    "feriados": {
+        "feriado.data": Destino(
+            "Dia", ("data", "dia", "data inicial", "data de inicio", "inicio", "de")
+        ),
+        "feriado.ate": Destino(
+            "Último dia, se for um período", ("ate", "data final", "data de fim", "fim", "termino")
+        ),
+        "feriado.nome": Destino(
+            "Nome do feriado", ("nome", "feriado", "descricao", "motivo", "evento", "suspensao")
+        ),
+        "feriado.tribunal": Destino("Tribunal", ("tribunal", "orgao", "justica")),
+        "feriado.comarca": Destino("Comarca", ("comarca", "cidade", "municipio", "foro")),
+    },
 }
 PRINCIPAL = {
     "clientes": "cliente",
@@ -313,6 +326,7 @@ PRINCIPAL = {
     "tarefas": "tarefa",
     "compromissos": "compromisso",
     "conhecimento": "conhecimento",
+    "feriados": "feriado",
 }
 # sem estas colunas, nenhuma linha entra
 # como a pessoa lê
@@ -325,6 +339,7 @@ EXIGE = {
     "tarefas": ("tarefa.o_que",),
     "compromissos": ("compromisso.o_que", "compromisso.quando"),
     "conhecimento": ("conhecimento.titulo",),
+    "feriados": ("feriado.nome", "feriado.data"),
 }
 
 
@@ -411,6 +426,8 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
     nome = chave(arquivo)
     for assunto, pista in (
         ("conhecimento", "conhecimento"),
+        ("feriados", "feriado"),
+        ("feriados", "suspens"),
         ("leads", "lead"),
         ("leads", "possive"),
         ("leads", "prospec"),
@@ -426,6 +443,8 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
         if pista in nome:
             return assunto
     todas = " | ".join(chave(c) for c in colunas)
+    if "feriado" in todas:
+        return "feriados"
     com_prazo = re.search(r"fatal|vencimento|prazo", todas)
     do_caso = re.search(r"\b(?:vara|acao|area|juizo|orgao|classe|contrari[oa]|advers[oa])\b", todas)
     if com_prazo and not do_caso:
@@ -581,6 +600,15 @@ def tipo_de_compromisso(texto: str) -> str:
         if pista in t:
             return valor
     return "outro"
+
+
+def tribunal(texto: str) -> str | None:
+    """ "TRT da 21ª Região", "TRT-21", "tjrn": a sigla que o feriado usa. Vazio vale para todos."""
+    t = normalizar(texto).upper()
+    if m := re.search(r"\b(TRT|TRF)\D*0*(\d{1,2})(?!\d)", t):
+        return m[1] + m[2]
+    m = re.search(r"\b(TJDFT|TJ[A-Z]{2}|TRE-?[A-Z]{2}|STF|STJ|TST)\b", t)
+    return m[1].replace("-", "") if m else None
 
 
 def endereco(texto: str) -> str | None:

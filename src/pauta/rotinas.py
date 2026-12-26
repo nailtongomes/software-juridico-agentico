@@ -12,19 +12,19 @@ from zoneinfo import ZoneInfo
 
 from pauta import (
     captura,
-    ciclos,
     convites,
     copia,
     correio,
     db,
     diario,
     escritorios,
+    fluxos,
     pessoas,
     vigia,
 )
 from pauta.config import Config
 
-HORA_DOS_CICLOS = 5  # antes de alguém abrir o dia
+HORA_DOS_FLUXOS = 5  # antes de alguém abrir o dia
 DE_NOVO = timedelta(hours=1)
 
 
@@ -58,8 +58,8 @@ def carteiro(cfg: Config) -> Passo:
     return correio.Carteiro(Path(cfg.banco), cfg, dizer_de(cfg)).passo
 
 
-def dos_ciclos(cfg: Config) -> Passo:
-    return DosCiclos(Path(cfg.banco), dizer_de(cfg)).passo
+def dos_fluxos(cfg: Config) -> Passo:
+    return DosFluxos(Path(cfg.banco), dizer_de(cfg)).passo
 
 
 class EmCada:
@@ -143,8 +143,8 @@ def ligar_correio(cfg: Config) -> None:
     _em_paralelo(para_todos(cfg, carteiro), cfg)
 
 
-class DosCiclos:
-    """As rotinas da casa, uma vez por dia, de madrugada; ao ligar, faz o que ficou para trás."""
+class DosFluxos:
+    """Os fluxos por data e por silêncio, de madrugada; ao ligar, faz o que ficou para trás."""
 
     def __init__(self, banco: Path, dizer: Callable[[str], None] = print) -> None:
         self.banco, self.dizer = banco, dizer
@@ -152,26 +152,26 @@ class DosCiclos:
         self.apos: datetime | None = None
 
     def passo(self, momento: datetime) -> None:
-        if momento.hour < HORA_DOS_CICLOS or self.feito == momento.date():
+        if momento.hour < HORA_DOS_FLUXOS or self.feito == momento.date():
             return
         if self.apos and momento < self.apos:
             return
         self.apos = momento + DE_NOVO
         try:
-            n = ciclos.rodar(self.banco)
+            n = fluxos.rodar(self.banco)
             diario.anotar_rotina(self.banco, "rotinas")
         except Exception as erro:
-            self.dizer(f"rotinas: {erro}")
+            self.dizer(f"fluxos: {erro}")
             diario.anotar_rotina(self.banco, "rotinas", str(erro) or type(erro).__name__)
             return
         self.feito, self.apos = momento.date(), None
         if n:
-            self.dizer(f"rotinas: {n} tarefa(s) criada(s)")
+            self.dizer(f"fluxos: {n} tarefa(s) criada(s)")
 
 
-def ligar_ciclos(cfg: Config) -> None:
-    """As rotinas que a casa criou ("todo dia 5"): rodam onde o servidor estiver (R-274)."""
-    _em_paralelo(para_todos(cfg, dos_ciclos), cfg)
+def ligar_fluxos(cfg: Config) -> None:
+    """O que o escritório criou ("todo dia 5"): rodam onde o servidor estiver (R-274)."""
+    _em_paralelo(para_todos(cfg, dos_fluxos), cfg)
 
 
 def _em_paralelo(passo: Passo, cfg: Config) -> None:

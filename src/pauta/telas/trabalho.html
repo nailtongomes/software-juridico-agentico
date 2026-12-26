@@ -22,13 +22,27 @@
 <main class="caixa-entrada">
   {% if t.encerrado %}<p class="resumo">{{ {'cumprido': 'Cumprido.', 'feito': 'Concluído.', 'dispensado': 'Dispensado.', 'perdido': 'Prazo perdido.'}[t.situacao] }}</p>
   {% else %}
-  <p class="resumo">{% if t.fatal %}Vence {{ dia(t.fatal) }}{% elif t.ate %}Para {{ dia(t.ate) }}{% else %}Sem data marcada{% endif %}</p>
-  {% if t.fatal and t.ate %}<p class="meta">Deixar pronto: {{ dia(t.ate) }}</p>{% endif %}
+  <p class="resumo">{% if t.fatal %}{{ 'Por ora, vence' if t.opcoes else 'Vence' }} {{ dia(t.fatal) }}{% elif t.ate %}Para {{ dia(t.ate) }}{% else %}Sem data marcada{% endif %}</p>
+  {% if t.opcoes %}
+  {% if t.origem %}<details class="item teor" open><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
+  <section class="item" id="escolher">
+    <h3>{{ 'Qual destas datas vale?' if t.opcoes|length > 1 else 'Esta data está certa?' }}</h3>
+    <p class="meta">Este prazo abriu sozinho, pela publicação{{ ', na data mais próxima' if t.opcoes|length > 1 }}. Leia o texto acima antes de escolher.{% if pode and voltar %} Se não corre prazo, diga em “Chegou” que é só ciência.{% endif %}</p>
+    {% for x in t.opcoes %}
+    <div class="data-possivel">
+      <p><b>{{ dia_curto(x.data_fatal) }}</b> · {{ x.leitura }}</p>
+      <details><summary>Como contei</summary><p>{{ x.conta }}</p></details>
+      {% for a in x.avisos %}<p class="atencao">{{ a }}</p>{% endfor %}
+      {% if pode %}<button class="botao menor" data-escolha="{{ loop.index }}" data-dia="{{ dia_curto(x.data_fatal) }}">Usar esta data</button>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% elif t.fatal and t.ate %}<p class="meta">Deixar pronto: {{ dia(t.ate) }}</p>{% endif %}
   {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
   {% endif %}
   {% if t.minuta or t.pasta %}<div class="do-drive">{% if t.minuta %}{{ externo(t.minuta, 'Abrir a minuta') }}{% endif %}{% if t.pasta %}{{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</div>{% endif %}
   {% if t.detalhes %}<p>{{ t.detalhes }}</p>{% endif %}
-  {% if t.origem %}<details class="item teor"><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
+  {% if t.origem and not t.opcoes %}<details class="item teor"><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
 
   {% set u = protocolo.ultimo %}
   {% if u and (u.vivo or not t.encerrado) %}

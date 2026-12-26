@@ -42,12 +42,12 @@ from pauta import (  # noqa: E402
     demonstracao,
     escritorio,
     escritorios,
+    fluxos,
     markdown,
     mestre,
     meu_painel,
     predio,
     protocolos,
-    regras,
     trabalho,
     views,
     vitrine,
@@ -123,10 +123,17 @@ IA_DEMO = {
     "responsavel": "Bruno Costa",
     "faz": "Analisa sentenças e prepara a mensagem para o cliente",
 }
-REGRA_DEMO = {
+FLUXO_DEMO = {
     "quando": "sentença improcedente",
-    "instrucoes": "Entregue dois títulos: Análise do recurso e Mensagem ao cliente.",
-    "quem": "Analista de recursos",
+    "passos": [
+        {"o_que": "Recorrer", "prazo": True, "dias": 15},
+        {
+            "o_que": "Análise do recurso e mensagem ao cliente",
+            "instrucoes": "Entregue dois títulos: Análise do recurso e Mensagem ao cliente.",
+            "quem": "Analista de recursos",
+            "dias": 1,
+        },
+    ],
 }
 SENTENCA = (
     "SENTENÇA. Ante o exposto, julgo improcedente o pedido de revisão do contrato de "
@@ -199,6 +206,8 @@ def main() -> int:
             return ctx, ctx.new_page()
 
         def foto(pagina, nome: str, legenda: str, inteira: bool = False) -> None:
+            if pagina.locator("body").inner_text().strip() == "Not Found":
+                raise SystemExit(f"{nome}: a página não existe ({pagina.url})")
             if inteira:
                 pagina.evaluate("scrollTo(0, 0)")
             pagina.wait_for_timeout(250)
@@ -483,8 +492,8 @@ def main() -> int:
         dora = gente["dora"]
         nova_ia = escritorio.montar_equipe(cfg.banco, ana, [IA_DEMO], confirmar=True)["ias"][0]
         analista = Ator(nova_ia["id"], nova_ia["nome"], "agente")
-        ensaio = markdown.ensaio_da_regra(regras.salvar(cfg.banco, dora, **REGRA_DEMO))
-        regras.salvar(cfg.banco, dora, **REGRA_DEMO, confirmar=True)
+        ensaio = markdown.ensaio_do_fluxo(fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO))
+        fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO, confirmar=True)
         processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
         sentenca = {"processo": processo, "data": os.environ["PAUTA_HOJE"], "teor": SENTENCA}
         chegou.registrar_publicacao(cfg.banco, dora, sentenca)
@@ -503,17 +512,29 @@ def main() -> int:
         regra_html.write_text(
             pagina_conversa(
                 base + "/estatico",
-                "Quando sair sentença improcedente, quero a análise do recurso e uma mensagem "
-                "pronta para o cliente.",
-                "regras(…)",
+                "Quando sair sentença improcedente, já põe o recurso na agenda e pede à IA a "
+                "análise e uma mensagem pronta para o cliente.",
+                "fluxos(…)",
                 ensaio,
-                "Regra: primeiro o ensaio, depois o ok",
+                "Fluxo: primeiro o ensaio, depois o ok",
             ),
             encoding="utf-8",
         )
         ctx, p = nova_pagina()
         p.goto(regra_html.as_uri())
-        foto(p, "30-regra", "Regra: a IA mostra o que ela pegaria antes de valer", True)
+        foto(p, "30-regra", "Fluxo: a IA mostra o que ele abriria antes de valer", True)
+        (proposto,) = [
+            x
+            for x in caderno.buscar(cfg.banco, ana, tipo="prazo", caso=fies)["itens"]
+            if x["campos"].get("opcoes")
+        ]
+        p.goto(base + link_caixa.removesuffix("/caixa") + f"/trabalho/{proposto['id']}")
+        foto(p, "70-escolher-a-data", "O prazo abriu sozinho: a pessoa escolhe a data", True)
+        p.once("dialog", lambda d: d.accept())
+        with p.expect_navigation():
+            p.locator("[data-escolha]").first.click()
+        if caderno.ler(cfg.banco, ana, proposto["id"])["campos"].get("opcoes"):
+            raise SystemExit("a data escolhida na tela não foi gravada")
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
         cartao = p.locator(".pessoa", has_text=IA_DEMO["nome"])
         cartao.locator("summary").click()

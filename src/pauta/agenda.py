@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, db, pessoas
+from pauta import caderno, contagem, db, pessoas
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.caderno import AGENDA_DE_OUTROS, nota_visivel
 from pauta.erros import Invalido, SemPermissao
@@ -133,6 +133,7 @@ def listar(
             "compromissos": [],
             "prazos": [],
             "ausencias": [],
+            "marco": contagem.voltam_a_correr(d),
         }
     for linha in fora:
         c = json.loads(linha["campos_json"])
@@ -193,6 +194,7 @@ def listar(
                         "processo": linha["processo_numero"],
                         "responsavel": nomes.get(c.get("responsavel"), ""),
                         "situacao": c.get("situacao"),
+                        "escolher": bool(c.get("opcoes")),
                     }
                 )
     return {

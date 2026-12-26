@@ -38,7 +38,11 @@
     },
     "trabalhar_com": {
       "type": "string",
-      "enum": ["inicial", "interna", "fatal"],
+      "enum": [
+        "inicial",
+        "interna",
+        "fatal"
+      ],
       "description": "a data que o advogado escolheu para trabalhar; sem escolha, a interna"
     },
     "publicacao": {
@@ -92,6 +96,27 @@
     "adiada": {
       "type": "integer",
       "description": "quantas vezes ficou para depois no próprio dia"
+    },
+    "preparo": {
+      "type": "string",
+      "enum": [
+        "exigido",
+        "dispensado"
+      ],
+      "description": "recurso: há custas a pagar? exigido abre as tarefas da guia (R-305)"
+    },
+    "motivo_da_data": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "por que a data fatal mudou; vá junto da data nova (R-308)"
+    },
+    "opcoes": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object"
+      },
+      "description": "datas possíveis do prazo que nasceu sozinho; a pessoa escolhe com `escolha`: 1, 2… (R-304)"
     }
   },
   "required": [
@@ -128,6 +153,12 @@
       "so_servico": true,
       "ferramenta": "atualizar a data",
       "regra": "R-181"
+    },
+    "opcoes": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar com `escolha`",
+      "regra": "R-304"
     }
   }
 }

@@ -22,7 +22,6 @@ from pauta import (
     catalogo,
     chamados,
     chegou,
-    ciclos,
     contagem,
     contratos,
     convite_email,
@@ -32,6 +31,7 @@ from pauta import (
     diario,
     escritorio,
     fechamento,
+    fluxos,
     guia,
     ias,
     levar,
@@ -41,7 +41,6 @@ from pauta import (
     pendencias,
     pessoas,
     protocolos,
-    regras,
     remessas,
     trabalho,
     triagem,
@@ -240,14 +239,13 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             alertas = [
                 *do_diario,
                 *vigia.alertas(con),
-                *regras.alertas(con),
                 *triagem.alertas(con, ator),
                 *copia.alertas(con),
                 *alertas,
             ]
         alertas = [*protocolos.alertas(con, ator), *alertas]
         alertas += [
-            *ciclos.alertas(con, ator),
+            *fluxos.alertas(con, ator),
             *ias.alertas(con, ator),
             *wiki.alertas(con, ator),
             *agentes.alertas(con, ator),
