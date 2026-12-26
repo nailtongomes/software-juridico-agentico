@@ -11,6 +11,8 @@ from temis import (
     caderno,
     chegou,
     conexao,
+    contagem,
+    cuidados,
     db,
     diario,
     documentos,
@@ -40,19 +42,29 @@ QUESITOS = """# QUESITOS DO AUTOR
 
 
 def _dia_util(base: date, n: int) -> date:
-    d = base
-    passo = 1 if n >= 0 else -1
-    while n:
+    """`n` dias de fórum aberto adiante, ou atrás se negativo. Zero: a própria base, se estiver
+    aberto, ou o seguinte. A demonstração criada no recesso tem de parecer um escritório de
+    verdade, e não um cheio de alertas (R-346)."""
+    parados = contagem.suspensoes("TRT")
+    d, passo = base, 1 if n >= 0 else -1
+    while n or cuidados.sem_expediente(d, parados):
         d += timedelta(days=passo)
-        if d.weekday() < 5:
-            n -= passo
+        if not cuidados.sem_expediente(d, parados):
+            n -= passo if n else 0
     return d
 
 
-def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
+def criar_equipe(
+    banco: Path, ids: dict[str, str] | None = None
+) -> tuple[dict[str, Ator], dict[str, str]]:
+    """`ids`: os que cada um já tinha, quando a mesma equipe volta (R-350)."""
     atores, tokens = {}, {}
     for chave, nome, papel, email, oab in EQUIPE:
         p = pessoas.criar_pessoa(banco, nome, papel, email, oab)
+        if ids:
+            with db.transacao(banco) as con:
+                con.execute("UPDATE pessoa SET id = ? WHERE id = ?", (ids[chave], p["id"]))
+            p["id"] = ids[chave]
         tokens[chave] = pessoas.criar_token(banco, p["id"], nome="IA da demonstração")
         atores[chave] = Ator(p["id"], nome, papel, "total", "ia")
     with db.transacao(banco) as con:  # a secretaria marca a agenda de todos (R-190)
@@ -63,7 +75,9 @@ def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
 def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     """Clientes, casos, processos, prazos, publicações e uma semana de agenda."""
     ana, nailton, carla, dora, eva = (gente[k] for k in ("ana", "nailton", "carla", "dora", "eva"))
-    h = hoje()
+    h = _dia_util(hoje(), 0)
+    # o diário não publica no fim de semana nem no recesso
+    publicado = min(h, _dia_util(hoje() + timedelta(days=1), -1))
 
     def reg(quem: Ator, tipo: str, campos: dict[str, Any], **kw: Any) -> dict[str, Any]:
         return conexao.registrar(banco, quem, tipo, campos=campos, **kw)
@@ -286,7 +300,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         dora,
         "publicacao",
         {
-            "data": h.isoformat(),
+            "data": publicado.isoformat(),
             "teor": (
                 "Processo 0000456-23.2026.5.21.0003. Julgo parcialmente procedentes os pedidos "
                 "para condenar a reclamada ao pagamento de horas extras de 2021 a 2024, com "
@@ -451,7 +465,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         (ana, 3, "12:00", "Almoço com parceiro (indicações)", "outro", "Restaurante", None),
     ]
     for dono, desloc, hora, o_que, tipo, local, caso in agenda_semana:
-        d = _dia_util(h, desloc) if desloc else h
+        d = _dia_util(h, desloc)
         quem = eva if dono is not ana else ana
         campos = {"o_que": o_que, "quando": em(d, hora), "dono": dono.pessoa_id, "tipo": tipo}
         if local:
@@ -606,7 +620,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     # o radar achou no diário uma ação contra a construtora: é nosso?
     com = {
         "numero": "08177775720268205001",
-        "dia": (h - timedelta(days=1)).isoformat(),
+        "dia": _dia_util(publicado, -1).isoformat(),
         "orgao": "TJRN · 12ª Vara Cível de Natal",
         "classe": "Procedimento comum cível",
         "partes": "Sérgio Lima Rocha (autor); Construtora Atlântico Ltda (réu)",

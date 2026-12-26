@@ -333,7 +333,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V17 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V19 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -468,4 +468,18 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** abrir planalto.gov.br e stj.jus.br, que não respondem ao servidor de desenvolvimento.
 **Faça:** compare cada prazo citado em `src/temis/paginas/autor.md` com o texto oficial em vigor: CF, art. 7º, XXIX; CC, arts. 205 e 206, § 3º, V; CDC, art. 27; Decreto 20.910/1932; Lei 12.016/2009, art. 23; STJ, EREsp 1.281.594.
 **Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
+**Resultado:** ainda não verificado.
+
+## Depois da 2.1.0
+
+### V18 · Quanto a IA ainda erra
+**Precisa:** uma IA comercial fazendo o roteiro inteiro, uma conexão por pessoa.
+**Faça:** ao terminar, `temis uso --dias 1`. No meio do caminho, peça também: “muda a data da réplica para sexta” (com a réplica já vencida), “marca reunião com o João amanhã às 14h” (com outra às 14h) e “me mostra o caso das horas extras”.
+**Certo quando:** até 8% de chamadas com erro (eram 13% na 1.9.0). Nos três pedidos, a IA conta à pessoa o alerta que recebeu, sem ninguém perguntar.
+**Resultado:** ainda não verificado.
+
+### V19 · O laboratório, no ar
+**Precisa:** o endereço no ar e um laboratório ([como criar](varios-escritorios.md#um-laboratório-para-as-ias-de-teste)).
+**Faça:** cadastre duas coisas como Nailton, chame `recomecar` como Ana, sem e depois com `confirmar`. Volte a usar a conexão do Nailton, sem ligar de novo.
+**Certo quando:** o cadastro sumiu, a demonstração voltou com datas de hoje em diante e as duas conexões seguem. Num escritório comum, a ferramenta não aparece na lista.
 **Resultado:** ainda não verificado.

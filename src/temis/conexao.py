@@ -28,6 +28,7 @@ from temis import (
     convite_email,
     copia,
     correio,
+    cuidados,
     db,
     diario,
     dinheiro,
@@ -205,13 +206,21 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         a_decidir = pendencias.do_ator(con, ator)
         listado |= {("pendencia", x["id"]) for x in a_decidir}
         listado |= {("conferir", x["id"]) for x in conferir}
+        # a devolução já aparece no próprio prazo ou tarefa
+        meus = {x["id"] for x in (*meus_prazos, *minhas_tarefas)}
         novidades = [
             x
             for x in avisos.novos(con, ator)
-            if x["id"] not in sem_destino and (x["motivo"], x["id"]) not in listado
+            if x["id"] not in sem_destino
+            and (x["motivo"], x["id"]) not in listado
+            and not (x["motivo"] == "devolvida" and x["campos"].get("trabalho") in meus)
         ]
         # tarefa nova já está na lista de tarefas: diz ali quem deixou, sem repetir embaixo
-        deixadas = {x["id"]: x["frase"] for x in novidades if x["motivo"] == "tarefa"}
+        deixadas = {
+            x["id"]: x["frase"] + (f": {x['trecho']}" if x["trecho"] else "")
+            for x in novidades
+            if x["motivo"] == "tarefa"
+        }
         for t in minhas_tarefas:
             t["frase"] = deixadas.get(t["id"], "")
         listadas = {t["id"] for t in minhas_tarefas}
@@ -433,7 +442,8 @@ def _rascunhar(
         raise Invalido("Esta nota é privada: só quem criou a vê.", "Registre-a como do escritório.")
     if not para:
         raise Invalido("Falta dizer para quem (`para`).")
-    de = json.loads(linha["campos_json"]).get(RESPONSAVEL[linha["tipo"]]) or ator.pessoa_id
+    campos = json.loads(linha["campos_json"])
+    de = campos.get(RESPONSAVEL[linha["tipo"]]) or ator.pessoa_id
     quem = pessoas.nomes(con)
     if not _pode_passar(con, ator, linha["tipo"], de):
         raise SemPermissao(
@@ -470,11 +480,25 @@ def _rascunhar(
         con, ator, "passagem", {"item": item, "de": de, "para": destino, **nota}
     )
     junto = _vai_junto(con, ator, item, de) if linha["tipo"] == "caso" else []
+    alertas = _alerta_ausente(con, ator, destino, quem)
+    dia = hoje().isoformat()
+    vencidos = [
+        n["titulo"]
+        for n in ([{"tipo": linha["tipo"], "titulo": linha["titulo"], "campos": campos}, *junto])
+        if n["tipo"] == "prazo"
+        and n["campos"]["data_fatal"] < dia
+        and n["campos"]["situacao"] not in cuidados.ENCERRADO
+    ]
+    if vencidos:
+        alertas.append(
+            f"Já venceu e segue aberto: {'; '.join(vencidos)}. Quem recebe e quem controla serão "
+            "avisados disso."
+        )
     return {
         "id": r["id"],
         "situacao": "rascunho",
         "vai_junto": [f"{n['tipo']}: {n['titulo']}" for n in junto],
-        **_alerta_ausente(con, ator, destino, quem),
+        **({"alertas": alertas} if alertas else {}),
         "mensagem": (
             f"Rascunho pronto: {linha['titulo']}, de {quem.get(de)} para {quem.get(destino)}. "
             f"Ainda não vale. Mostre a nota à pessoa e, com o ok dela, chame "
@@ -485,7 +509,7 @@ def _rascunhar(
 
 def _alerta_ausente(
     con: sqlite3.Connection, ator: Ator, pessoa: str, quem: dict[str, str]
-) -> dict[str, list[str]]:
+) -> list[str]:
     fora = notas(
         con,
         ator,
@@ -494,9 +518,9 @@ def _alerta_ausente(
         {"p": pessoa, "dia": hoje().isoformat(), "ate": (hoje() + timedelta(days=14)).isoformat()},
     )
     if not fora:
-        return {}
+        return []
     c = fora[0]["campos"]
-    return {"alertas": [f"{quem.get(pessoa)} estará fora de {_br(c['inicio'])} a {_br(c['fim'])}."]}
+    return [f"{quem.get(pessoa)} estará fora de {_br(c['inicio'])} a {_br(c['fim'])}."]
 
 
 def _mudar_situacao(

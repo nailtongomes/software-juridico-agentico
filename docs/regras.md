@@ -17,8 +17,8 @@ cadastrado ─> conferido ─> em_elaboracao ─> minuta_em_revisao ─> cumprid
 ```
 
 **R-02 · Duas datas.** Todo prazo tem **data fatal** e **data interna**. A data interna é
-preenchida pelo sistema quando não é informada: 2 dias úteis antes da fatal, sem cair no passado.
-Pode ser ajustada, mas nunca fica depois da fatal. Feriados entram com a contagem (R-07).
+preenchida pelo sistema quando não é informada: 2 dias úteis antes da fatal, sem cair no passado, em dia sem expediente nem no
+recesso. Perto da volta do recesso pode não haver dois: fica o primeiro dia útil, ou a própria fatal. Pode ser ajustada, mas nunca fica depois da fatal. Feriados entram com a contagem (R-07).
 
 **R-03 · Dupla conferência.** Um prazo só passa de `cadastrado` para `conferido` quando uma
 **segunda pessoa**, diferente de quem cadastrou, confere a data fatal. Valem a controladoria,
@@ -1382,3 +1382,19 @@ processo se encerra, e não encerra sozinho.
 sozinha não informa quem não a distingue.
 
 **R-345 · A demonstração não procura publicação de ninguém.** A OAB de quem tem e-mail `@demo.adv.br` nunca vai ao diário: o número pode ser de um advogado de verdade, e os processos dele apareceriam ali.
+
+**R-346 · Data fatal em dia sem expediente entra, e o Têmis avisa.** Fim de semana, feriado ou recesso: a resposta diz qual é o motivo e o próximo dia útil, e o histórico guarda que a pessoa foi avisada. Não recusa nem troca a data. O mesmo vale para a
+data interna que alguém escolheu. Na importação, vira um alerta só, com as datas. A data contada pelo Têmis já cai em dia útil.
+
+**R-347 · Compromisso em cima de outro entra, e o Têmis diz qual.** Também em ausência de quem vai, em fim de semana ou feriado, e, se for audiência, no recesso. Sem duração, conta uma hora. O que a pessoa não pode ver aparece só como “outro
+compromisso”; o privado e o sigiloso, nem isso (R-193).
+
+**R-348 · Mudar é livre; mudar depois de vencer é avisado com urgência.** Vale para data fatal, descrição, processo, responsável, dispensa, comprovante e volta do que estava perdido. Quem controla o caso recebe o antes e o depois; se foi quem mudou, ou não há,
+a controladoria e os sócios. Data mudada sem `motivo_da_data` aparece como “sem motivo”. Comprovante que só veio depois mostra as duas datas, a declarada e a do registro, e não conta como prazo cumprido com folga. Quem recebe um prazo vencido lê que ele já
+venceu. O painel do sócio mostra tudo isso ao lado dos perdidos. O andamento do trabalho (minuta, conferência) não é mudança.
+
+**R-349 · A recusa evitável não acontece, e a que sobra traz o caminho.** Conferir uma versão já substituída diz o código da nova. A devolução chega em `novidades`, urgente, com o motivo. Tarefa aberta por fluxo diz qual fluxo e a partir do quê. `id` vale por
+`item`, e `aprovado` por `certo`. Ao ler, um nome que só um caso tem basta. Para gravar, continua a R-167.
+
+**R-350 · Só o escritório de laboratório se apaga por uma IA.** Ele nasce assim, pelo terminal, com a equipe inventada, e nenhum outro vira laboratório depois. Antes de apagar, o Têmis confere a ficha da pasta, o código do banco e a equipe. A ferramenta
+`recomecar` só aparece lá, só para o sócio, e na primeira chamada apenas diz o que some e quem gravou por último. As conexões da equipe continuam. Nenhum e-mail sai para os endereços inventados.

@@ -27,6 +27,7 @@ from temis import (
     contagem,
     convites,
     db,
+    diario,
     novidades,
     pessoas,
     views,
@@ -317,6 +318,8 @@ def _tentar(fazer: Callable[[], None]) -> str:
 
 def por_smtp(cfg: Config, para: str, assunto: str, texto: str) -> str:
     """Devolve o erro; vazio: o servidor de e-mail aceitou."""
+    if para.endswith(diario.DEMO):  # num laboratório em produção, iria a um estranho (R-350)
+        return "o endereço é inventado, da demonstração"
 
     def fazer() -> None:
         m = EmailMessage()

@@ -10,9 +10,9 @@ import sqlite3
 from datetime import date
 from typing import Any
 
-from temis import pessoas
+from temis import cuidados, pessoas
 from temis.acesso import Ator, clausula_visivel, por_onde
-from temis.relogio import agora
+from temis.relogio import agora, hoje
 
 # tipo → (campo com a pessoa, motivo do aviso)
 DESTINATARIO = {
@@ -53,6 +53,7 @@ FRASES = {
     "devolvida": "{quem} devolveu para você corrigir",
     "cumprido": "{quem} cumpriu o prazo",
     "data_mudou": "{quem} mudou a data fatal deste prazo",
+    "mexeu_vencido": "{quem} mexeu num prazo que já tinha vencido",
     "liberada": "Pode começar: acabou o que vinha antes",
     "contestado": "{quem} viu erro na data do prazo",
     "data_do_diario": "O diário trouxe outra data para a publicação deste prazo: confira a conta",
@@ -73,6 +74,10 @@ FRASES = {
 }
 
 
+DE_FLUXO = {
+    "tarefa": "Um fluxo do escritório abriu uma tarefa para você",
+    "prazo": "Um fluxo do escritório abriu um prazo para você",
+}
 COM_TRECHO = ("mencao", "contestado")  # o aviso só faz sentido com o que foi escrito
 COM_RESPOSTA = ("pedido_atendido", "pedido_recusado", "pedido_aceito", "pendencia_decidida")
 
@@ -213,7 +218,9 @@ def apos_gravar(
         dono = con.execute("SELECT dono_id FROM nota WHERE id = ?", (nota_id,)).fetchone()
         avisar(con, ator, dono["dono_id"], "feita", nota_id)
     mudou = tipo == "prazo" and antes and campos["data_fatal"] != antes["data_fatal"]
-    if mudou and not antes.get("opcoes"):  # escolher a data de um prazo proposto não é mudá-la
+    passou = mudou and cuidados.venceu(antes, campos)  # tem aviso próprio, mais forte
+    # escolher a data de um prazo proposto não é mudá-la
+    if mudou and not passou and not antes.get("opcoes"):
         alertas += _data_fatal_mudou(con, ator, nota_id, campos, antes)
     if antes and tipo in ("tarefa", "prazo") and _acabou_agora(campos, antes):
         _liberar(con, ator, nota_id)
@@ -231,6 +238,45 @@ def apos_gravar(
     return alertas
 
 
+def _quem_controla(con: sqlite3.Connection, ator: Ator, prazo_id: str, todos: bool) -> set[str]:
+    """Quem controla o caso; se foi quem mudou, ou não há, a controladoria, e sem ela os sócios.
+    `todos`: a controladoria e os sócios juntos."""
+    caso = con.execute(
+        "SELECT json_extract(c.campos_json, '$.controlador') AS controlador FROM nota n "
+        "JOIN nota c ON c.id = n.caso_id WHERE n.id = ?",
+        (prazo_id,),
+    ).fetchone()
+    equipe = [p for p in pessoas.listar(con) if p["id"] != ator.pessoa_id]
+    por_papel = [{p["id"] for p in equipe if p["papel"] == x} for x in ("controladoria", "socio")]
+    if todos:
+        por_papel = [por_papel[0] | por_papel[1]]
+    dele = {caso["controlador"]} if caso and caso["controlador"] else set()
+    return next((g for g in (dele - {ator.pessoa_id}, *por_papel) if g), set())
+
+
+def mexeu_vencido(
+    con: sqlite3.Connection,
+    ator: Ator,
+    prazo_id: str,
+    campos: dict[str, Any],
+    antes: dict[str, Any],
+) -> list[str]:
+    """Mudar é livre; depois de vencer, quem controla sabe na hora, com antes e depois (R-348)."""
+    quem = _quem_controla(con, ator, prazo_id, todos=True)
+    avisados = [p for p in quem if avisar(con, ator, p, "mexeu_vencido", prazo_id)]
+    data = campos["data_fatal"] != antes["data_fatal"]
+    if data and campos["responsavel"] not in (ator.pessoa_id, *avisados):
+        avisar(con, ator, campos["responsavel"], "data_mudou", prazo_id)
+    nomes = pessoas.nomes(con)
+    dito = f"Este prazo venceu em {_dia(antes['data_fatal'])}. A mudança ficou registrada"
+    if avisados:
+        dito += f", e avisei {' e '.join(sorted(nomes[p] for p in avisados))}"
+    dito += "."
+    if data and not campos.get("motivo_da_data"):
+        dito += " Ficou sem motivo: pergunte por que mudou e guarde em `motivo_da_data`."
+    return [dito]
+
+
 def _data_fatal_mudou(
     con: sqlite3.Connection,
     ator: Ator,
@@ -239,16 +285,7 @@ def _data_fatal_mudou(
     antes: dict[str, Any],
 ) -> list[str]:
     """Mudar é livre, calado não: quem controla fica sabendo; sem ninguém, os sócios (R-308)."""
-    caso = con.execute(
-        "SELECT json_extract(c.campos_json, '$.controlador') AS controlador FROM nota n "
-        "JOIN nota c ON c.id = n.caso_id WHERE n.id = ?",
-        (prazo_id,),
-    ).fetchone()
-    equipe = [p for p in pessoas.listar(con) if p["id"] != ator.pessoa_id]
-    por_papel = [{p["id"] for p in equipe if p["papel"] == x} for x in ("controladoria", "socio")]
-    dele = {caso["controlador"]} if caso and caso["controlador"] else set()
-    # quem controla o caso foi quem mudou: avisa o grupo seguinte
-    quem = next((g for g in (dele - {ator.pessoa_id}, *por_papel) if g), set())
+    quem = _quem_controla(con, ator, prazo_id, todos=False)
     avisados = [p for p in quem if avisar(con, ator, p, "data_mudou", prazo_id)]
     if campos["responsavel"] not in (ator.pessoa_id, *avisados):
         avisar(con, ator, campos["responsavel"], "data_mudou", prazo_id)
@@ -302,6 +339,28 @@ def sem_efeito(con: sqlite3.Connection, pessoa_id: str, motivo: str, nota_id: st
     )
 
 
+def _passou_vencido(con: sqlite3.Connection, item: str) -> str:
+    """Quem recebe um prazo vencido precisa saber que ele já venceu (R-348)."""
+    x = con.execute("SELECT tipo, campos_json FROM nota WHERE id = ?", (item,)).fetchone()
+    c = json.loads(x["campos_json"]) if x and x["tipo"] == "prazo" else None
+    if not c or c["data_fatal"] >= hoje().isoformat() or c["situacao"] in cuidados.ENCERRADO:
+        return ""
+    return f"Atenção: este prazo venceu em {_dia(c['data_fatal'])} e segue aberto."
+
+
+def _do_fluxo(con: sqlite3.Connection, ator: Ator, x: sqlite3.Row, campos: dict[str, Any]) -> str:
+    """Qual fluxo abriu, e a partir do quê: sem isto, a tarefa parece ter vindo de um colega."""
+    dito = f"{x['origem']}"
+    de = campos.get("origem") or campos.get("publicacao")
+    if not de or not enxerga(con, ator.pessoa_id, de):
+        return dito
+    n = con.execute(
+        "SELECT n.titulo, p.nome FROM nota n LEFT JOIN pessoa p ON p.id = n.dono_id WHERE n.id = ?",
+        (de,),
+    ).fetchone()
+    return f"{dito}, a partir de {n['titulo']}" + (f", de {n['nome']}" if n["nome"] else "")
+
+
 def _trecho(texto: str, limite: int = 240) -> str:
     texto = " ".join(texto.split())
     return texto if len(texto) <= limite else texto[:limite].rsplit(" ", 1)[0] + "…"
@@ -334,7 +393,7 @@ def ler(
     clausula, p = clausula_visivel(ator)
     linhas = con.execute(
         f"SELECT a.id, a.motivo, a.quando, a.por, a.via, a.agente, a.ordem, n.id AS nota, n.tipo, "
-        f"n.titulo, n.campos_json, n.corpo_md "
+        f"n.titulo, n.campos_json, n.corpo_md, n.origem "
         f"FROM aviso a JOIN nota n ON n.id = a.nota_id "
         f"WHERE a.pessoa_id = :eu AND {onde} AND {clausula} "
         f"ORDER BY {ordem} LIMIT :limite",
@@ -347,10 +406,19 @@ def ler(
         if not _ainda_e_meu(ator, x):
             continue
         campos = json.loads(x["campos_json"])
+        frase = FRASES[x["motivo"]].format(quem=quem.get(x["por"], "Alguém").split()[0])
         # citação e resposta só fazem sentido com o que foi dito
         trecho = x["corpo_md"] if x["motivo"] in COM_TRECHO else ""
         if x["motivo"] == "data_mudou":
             trecho = f"agora {_dia(campos['data_fatal'])}. {campos.get('motivo_da_data') or ''}"
+        if x["motivo"] == "mexeu_vencido":
+            trecho = cuidados.do_prazo(con, x["nota"])
+        if x["motivo"] in DE_FLUXO and (x["origem"] or "").startswith("fluxo "):
+            frase, trecho = DE_FLUXO[x["motivo"]], _do_fluxo(con, ator, x, campos)
+        if x["motivo"] == "passagem":
+            trecho = _passou_vencido(con, campos["item"])
+        if x["motivo"] == "devolvida":
+            trecho = campos.get("motivo") or ""
         if x["motivo"] in COM_RESPOSTA:
             trecho = campos.get("resposta") or ""
         if x["motivo"] == "pedido_devolvido":
@@ -363,12 +431,12 @@ def ler(
                 "tipo": x["tipo"],
                 "titulo": x["titulo"],
                 "motivo": x["motivo"],
-                "frase": FRASES[x["motivo"]].format(quem=quem.get(x["por"], "Alguém").split()[0]),
+                "frase": frase,
                 "quando": x["quando"],
                 "quem": quem.get(x["por"], ""),
                 "por_onde": por_onde(x["via"], x["agente"]) if x["via"] else "",
                 "campos": campos,
-                "trecho": _trecho(trecho),
+                "trecho": _trecho(trecho, 600 if x["motivo"] == "mexeu_vencido" else 240),
                 "link": campos.get("entrega") if x["motivo"] == "pedido_atendido" else None,
             }
         )

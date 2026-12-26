@@ -12,7 +12,18 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from temis import chaves, convites, copia, db, levar, limites, mestre, pessoas, vigia
+from temis import (
+    chaves,
+    convites,
+    copia,
+    db,
+    laboratorio,
+    levar,
+    limites,
+    mestre,
+    pessoas,
+    vigia,
+)
 from temis.config import Config
 from temis.erros import Conflito, ErroTemis, Invalido, NaoEncontrado
 from temis.relogio import agora, local
@@ -139,15 +150,26 @@ def criar(
     oab: str | None = None,
     plano: str = "teste",
     pacote: Path | None = None,
+    de_laboratorio: bool = False,
 ) -> dict[str, Any]:
-    """O banco pronto e o convite de um sócio. Já atende: não é preciso reiniciar nada."""
+    """O banco pronto e o convite de um sócio. Já atende: não é preciso reiniciar nada.
+
+    `de_laboratorio`: com a equipe inventada, para testar e limpar em produção (R-350)."""
     if not cfg.escritorios:
         raise Invalido(
             "Este servidor é de um escritório só.",
             "Para ter vários, preencha TEMIS_ESCRITORIOS (docs/varios-escritorios.md).",
         )
     escritorio, socio = " ".join(escritorio.split())[:80], " ".join(socio.split())
-    if not pacote and not (escritorio and socio):
+    if de_laboratorio:
+        if pacote or socio:
+            raise Invalido(
+                "O laboratório nasce com a equipe inventada: não recebe pacote nem sócio.",
+                "Use: temis novo --laboratorio",
+                regra="R-350",
+            )
+        escritorio = escritorio or laboratorio.NOME
+    if not pacote and not de_laboratorio and not (escritorio and socio):
         raise Invalido("Faltam o nome do escritório e o do primeiro sócio.")
     if plano not in limites.PLANOS:
         raise Invalido(f"Não há plano '{plano}'.", f"Planos: {', '.join(limites.PLANOS)}.")
@@ -163,6 +185,7 @@ def criar(
             quem = _um_socio(banco, socio)
         else:
             db.migrar(banco)
+        if not pacote and not de_laboratorio:
             quem = pessoas.criar_pessoa(banco, socio, "socio", email or None, oab)["id"]
         codigo = _livre(onde)
         with db.transacao(banco) as con:
@@ -170,6 +193,10 @@ def criar(
                 "INSERT OR REPLACE INTO casa (unico, codigo, nome, criada_em) VALUES (1, ?, ?, ?)",
                 (codigo, escritorio, agora()),
             )
+        conexoes = {}
+        if de_laboratorio:
+            conexoes = laboratorio.montar(banco)
+            quem = _um_socio(banco, "")
         limites.definir(banco, plano)  # o pacote veio de fora: não é ele que diz o plano
         convite = convites.convidar(
             banco, None, quem, escritorio=escritorio, url_publica=cfg.url_publica
@@ -184,6 +211,7 @@ def criar(
         "socio": convite["nome"],
         "convite": convite["url"],
         "recado": convite["mensagem"],
+        "conexoes": conexoes,
         "mensagem": f"{escritorio} está pronto, com o código {codigo}.",
     }
 
@@ -278,6 +306,7 @@ def listar(cfg: Config) -> dict[str, Any]:
             banco = cfg.escritorios / codigo / BANCO
             x["nome"] = config_de(cfg, codigo).escritorio
             x["suspenso"] = suspenso(cfg, codigo)
+            x["laboratorio"] = bool(laboratorio.equipe(banco))
             x |= limites.situacao(banco)
             with db.leitura(banco) as con:
                 x["desde"] = con.execute("SELECT criada_em FROM casa").fetchone()["criada_em"]
@@ -315,6 +344,8 @@ def como_texto(d: dict[str, Any]) -> str:
             )
         else:
             linhas.append(f"{x['codigo']:7} {x['nome'][:26]}")
+        if x.get("laboratorio"):
+            linhas.append("        laboratório: dados inventados, que as IAs de teste podem apagar")
         if x.get("suspenso"):
             linhas.append(f"        suspenso: {x['suspenso']}")
         linhas += [f"        atenção: {f}" for f in x["falhas"]]

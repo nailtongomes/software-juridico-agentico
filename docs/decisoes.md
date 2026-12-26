@@ -821,3 +821,15 @@ salva vira cadastro): quem lê o tribunal está fora, e o Têmis recebe. Rever s
 **D-208 · Azul-marinho, e uma cor só para a IA.** O dourado fica na marca e no botão principal da página de entrada. A cor separa trabalho de IA e decisão de gente, que é o que o produto promete. Rever se alguém do piloto não souber dizer o que a cor significa.
 
 **D-209 · `MALLOC_ARENA_MAX=2` no contêiner.** Com 60 IAs simultâneas em 20 escritórios, a memória chegou a 635 MB e subia; com o ajuste, parou em 383 MB, com as mesmas respostas. Rever se o servidor real passar de 1 GB.
+
+**D-210 · Avisar, não bloquear.** Audiência no sábado, plantão e prazo penal no recesso existem: recusar levaria a pessoa a anotar fora do Têmis. O alerta fica no histórico, para ninguém dizer depois que não soube (issue 92). Rever se o piloto mostrar
+alertas ignorados em mais de metade das vezes: aí há aviso demais.
+
+**D-211 · Prazo vencido pode mudar, mas não calado.** Bloquear prenderia quem está consertando um erro honesto; deixar passar fazia um prazo perdido sumir dos números (issue 93). Um aviso só, a quem controla, e o painel para os sócios. Rever se quem controla
+receber mais de um por semana sem que haja problema.
+
+**D-212 · Um nome parecido não basta para gravar.** A issue 97 pedia que valesse também na gravação. Uma tarefa ou um prazo no caso errado é pior que uma chamada a mais. Quando só um caso serve, a recusa já traz o código e dispensa perguntar à pessoa se a
+conversa deixa claro. Meta: até 8% de chamadas com erro no roteiro, e 5% no piloto. Rever com a próxima medição.
+
+**D-213 · Laboratório é um escritório de verdade, com uma marca.** Outra instalação só para testes não provaria o que se quer: proxy, domínio e conexão das IAs em produção. Limpar troca o banco inteiro de uma vez, e não tabela por tabela, para não sobrar nada
+quando surgir uma nova. Rever se duas IAs precisarem testar ao mesmo tempo: aí, um laboratório para cada.

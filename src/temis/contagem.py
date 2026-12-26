@@ -201,7 +201,8 @@ def contar(
     if talvez:
         alertas.append(
             f"Contei como dia útil: {', '.join(dict.fromkeys(talvez))}. Se foi feriado no "
-            "tribunal, registre um `feriado`; a data certa seria depois, então esta é segura."
+            "tribunal, a data certa é outra, mais adiante: esta não faz perder o prazo, mas o dia "
+            "é incerto. Confira e registre um `feriado`."
         )
     if d < hoje():
         alertas.append(f"Esta conta dá uma data que já passou ({d:%d/%m/%Y}). Confira o início.")
@@ -243,14 +244,14 @@ def do_tribunal(tribunal: str | None, conta: Conta, feriados: list[Feriado]) -> 
     if tribunal and tribunal.startswith("TRT") and any(d.day in (21, 22) for d in dias):
         return [
             "Contei 21 e 22/01 como dias úteis, e muitos TRTs suspendem os prazos neles. Confira o "
-            "calendário do tribunal e, se for o caso, registre um `feriado`; a data certa seria "
-            "depois, então esta é segura."
+            "calendário do tribunal e, se for o caso, registre um `feriado`. O dia é incerto: o "
+            "certo pode ser mais adiante, nunca antes."
         ]
     if tribunal in ("STF", "STJ", "TST") and dias:
         return [
             "Nos tribunais superiores a contagem costuma voltar só em fevereiro, e eu contei a "
-            "partir de janeiro. Confira o calendário; a data certa seria depois, então esta é "
-            "segura."
+            "partir de janeiro. Confira o calendário. O dia é incerto: o certo pode ser mais "
+            "adiante, nunca antes."
         ]
     return []
 
@@ -337,12 +338,21 @@ def voltam_a_correr(dia: date) -> str:
 
 
 def interna(fatal: date, feriados: list[Feriado], uteis: int = 2) -> date:
-    """Dois dias úteis antes da fatal, sem cair no passado (R-02)."""
+    """Dois dias úteis antes da fatal, sem cair no passado nem em dia parado (R-02).
+
+    Perto da volta do recesso pode não haver dois: fica o primeiro dia útil, ou a própria fatal."""
+
+    def parado(d: date) -> bool:  # prazo que corre no recesso se cumpre no recesso
+        return nao_util(d, feriados) or (no_recesso(d) and not no_recesso(fatal))
+
     d = fatal
     while uteis:
         d -= timedelta(days=1)
-        uteis -= not (nao_util(d, feriados) or no_recesso(d))
-    return min(fatal, max(d, hoje()))
+        uteis -= not parado(d)
+    d = max(d, hoje())
+    while d < fatal and parado(d):
+        d += timedelta(days=1)
+    return min(fatal, d)
 
 
 COM_QUAL = ("inicial", "interna", "fatal")
