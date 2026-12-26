@@ -5,7 +5,7 @@
 
 Uma IA que não está conectada ao Pauta trabalha por um endereço: lê, faz e envia pela internet. Quem cria é um sócio, na tela.
 
-**Criar:** `link_da_tela` "agentes". Lá a pessoa dá um nome, marca o que o agente pode (fazer tarefas, trazer dados), o limite por dia, e copia o recado para colar na outra IA. O endereço é uma chave: não o peça na conversa.
+**Criar:** `link_da_tela` "agentes". Lá a pessoa dá um nome, marca o que o agente pode (fazer tarefas, trazer dados, trazer do tribunal), o limite por dia, e copia o recado para colar na outra IA. O endereço é uma chave: não o peça na conversa.
 
 **Dar uma tarefa**
 1. `equipe` mostra se já há um agente. Sem nenhum, crie antes.
@@ -18,6 +18,8 @@ Uma IA que não está conectada ao Pauta trabalha por um endereço: lê, faz e e
 2. O agente manda um assunto por vez: clientes, processos, prazos, tarefas, compromissos, possíveis clientes, conhecimento. O Pauta responde o que não entra e por quê, e ele corrige.
 3. Nada entra sozinho. `importar` mostra o que chegou; com o ok do sócio, `decidir` gravar. Saiu errado: `decidir` desfazer.
 4. Mandar de novo atualiza, não repete.
+
+**Programa ou extensão que lê o tribunal** entrega publicações, movimentações e processos novos direto em “Chegou” e nos casos: `tipos` "receita-coletor".
 
 **O que protege o cliente**
 - Nas tarefas, nomes e números viram rótulos, como [Cliente 1], e voltam ao normal na entrega. Um nome solto no texto pode escapar: na tela, "Ver o que ela recebe".

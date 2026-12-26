@@ -28,7 +28,8 @@ recusa e explica.
 - **Instalar**: [docs/instalacao.md](docs/instalacao.md)
 - **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
-- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 52 situações com relatório
+- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 55 situações com relatório
+- **Ligar o seu robô, extensão ou serviço que lê o tribunal**: [docs/entrada-aberta.md](docs/entrada-aberta.md)
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 
 ## O que já faz
@@ -112,6 +113,9 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Até quando dá para propor a ação da Maria?" | `atualizar` o caso | guarda a data e a conta que o advogado fez, e lembra até o processo ser registrado |
 | "Fechamos acordo: 12 mil em seis vezes, 70% da cliente" | `registrar` tipo valor | divide, lembra a parcela que venceu e o repasse que ainda não saiu |
 | "Qual o risco dos processos da construtora?" | `registrar` tipo risco, `conferir`, `painel` | a IA sugere a chance e o valor, você confirma, e o mês sai somado para a contabilidade |
+| "Ganhamos o caso da construtora" | `registrar` tipo risco, `conferir` | perda evitada, com o valor: o relatório do mês mostra o que a defesa poupou |
+| "Me avisa se processarem a construtora" | `atualizar` o cliente | procura o nome no diário todo dia; achou, pergunta se é nosso e abre o caso com um ok. Só vê o que saiu no diário |
+| "Meu robô já lê o PJe, manda para cá" | `link_da_tela`, receita `coletor` | um endereço para o robô entregar publicações, movimentações e processos novos, sem senha ([como](docs/entrada-aberta.md)) |
 | "O Bruno saiu do escritório" | `passar`, depois `montar_escritorio` | tudo o que está com ele, passado de uma vez, com a lista do que não deu e por quê |
 | "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Pauta diz de que caso é ([como funciona](docs/documentos-por-email.md)) |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |

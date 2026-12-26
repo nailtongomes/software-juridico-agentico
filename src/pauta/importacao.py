@@ -1238,6 +1238,7 @@ def _por_na_espera(
     avisos: tuple[str, ...] = (),
     ia_id: str | None = None,
 ) -> dict[str, Any]:
+    tabela, das_senhas = _sem_senhas(tabela)
     nomes = tabela["colunas"]
     assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo)
     chave = normalizar(rotulo)
@@ -1279,7 +1280,7 @@ def _por_na_espera(
                 json.dumps(nomes, ensure_ascii=False),
                 json.dumps(mapa, ensure_ascii=False),
                 json.dumps(ajustes, ensure_ascii=False),
-                json.dumps([*avisos, *tabela["avisos"]], ensure_ascii=False),
+                json.dumps([*das_senhas, *avisos, *tabela["avisos"]], ensure_ascii=False),
                 ator.pessoa_id,
                 agora(),
                 ia_id,
@@ -1291,6 +1292,23 @@ def _por_na_espera(
         )
     _conferir(banco, ator, importacao_id)
     return ver(banco, ator, importacao_id)
+
+
+def _sem_senhas(tabela: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Senha de portal aparece em cadastro antigo: não fica nem na área de espera (R-336)."""
+    nomes = tabela["colunas"]
+    fora = [i for i, c in enumerate(nomes) if colunas.e_segredo(c)]
+    if not fora:
+        return tabela, []
+    fica = [i for i in range(len(nomes)) if i not in fora]
+    if not fica:
+        raise Invalido("Só vieram senhas, e o Pauta não guarda senha.", regra="R-336")
+    quais = ", ".join(f"“{nomes[i]}”" for i in fora)
+    return {
+        **tabela,
+        "colunas": [nomes[i] for i in fica],
+        "linhas": [[n, [v[i] for i in fica]] for n, v in tabela["linhas"]],
+    }, [f"Não guardei {quais}: senha não entra no Pauta. Use um cofre de senhas."]
 
 
 def transcrever(banco: Path, ator: Ator, sistema: str, tabela: str) -> dict[str, Any]:

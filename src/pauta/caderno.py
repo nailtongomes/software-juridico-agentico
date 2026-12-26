@@ -28,6 +28,7 @@ from pauta import (
     pessoas,
     propositura,
     provisao,
+    vigiados,
     wiki,
 )
 from pauta.acesso import (
@@ -556,6 +557,8 @@ def _regras_do_tipo(
         propositura.conferir(campos, antigos)
     elif tipo.nome == "valor":
         dinheiro.conferir(con, campos)
+    elif tipo.nome == "cliente":
+        vigiados.conferir(con, campos, antigos)
     elif tipo.nome == "risco":
         provisao.conferir(con, campos, antigos)
     elif tipo.nome == "contrato":

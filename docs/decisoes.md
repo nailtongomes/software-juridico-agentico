@@ -787,3 +787,18 @@ O preço é que um erro descoberto depois não corrige o mês fechado; aparece c
 **D-194 · Parcelas ficam dentro da nota do valor.** Uma nota por parcela encheria a busca e o caso com 24 linhas iguais. O limite é de 120 parcelas. Rever se pedirem relatório de recebimentos por parcela.
 
 **D-195 · Nenhuma ferramenta nova.** Risco e valor usam `registrar`, `atualizar`, `conferir` e `painel`, e cada polo tem uma página na wiki, lida só quando o assunto aparece. O custo em toda conversa ficou no mesmo teto.
+
+**D-196 · Como terminou é mais uma avaliação de risco.** “Perda consolidada” e “perda evitada” entram no mesmo campo das três classes: mesma confirmação, mesmo acesso, mesmo histórico. Um tipo novo repetiria tudo isso. O valor evitado é estimativa
+do advogado, não economia contábil. Rever se a contabilidade pedir o êxito de outro jeito, por exemplo por tese ou por percentual.
+
+**D-197 · O radar usa o diário, que é gratuito e já é lido.** Só acha o que saiu no DJEN, às vezes depois da citação. A alternativa, consulta por CNPJ em cada tribunal, exige login ou serviço pago, e entra pela porta aberta. O filtro `nomeParte` da API do CNJ
+não tem documentação que se achasse, e daqui o CNJ não responde: o Pauta confere o nome em cada resultado, e um total acima de 1.000 vira alerta. Rever na primeira semana de uso real.
+
+**D-198 · O radar é um campo do cliente.** Ligar para todos encheria a caixa e exporia nomes. Rever se os escritórios ligarem para quase todos.
+
+**D-199 · Entrada aberta no endereço de agente que já existe.** Já tinha chave, limite, validade e quem responde. Um segundo tipo de chave daria mais uma coisa para o sócio entender. Completa a D-150 (o servidor não entra em tribunal) e a D-153 (a página
+salva vira cadastro): quem lê o tribunal está fora, e o Pauta recebe. Rever se um coletor precisar de mais de 500 envios por dia.
+
+**D-200 · Movimentação fica numa tabela, e não em notas.** São milhares por processo, ninguém comenta nem edita uma, e encheriam a busca. Rever se pedirem para buscar no texto delas.
+
+**D-201 · CORS aberto só na entrega.** Sem isso, uma extensão ou script na página do tribunal não consegue mandar. A chave está no endereço e não há cookie, então abrir a origem não dá acesso a quem não a tem. As outras rotas continuam fechadas.

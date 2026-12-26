@@ -102,7 +102,7 @@ ANTIGA = 30  # a versão de antes dos fluxos
 def envelhecer_banco(con) -> None:
     """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
     base = "".join(sql for n, sql in db._migracoes() if n <= ANTIGA)
-    for tabela in ("fotografia", "mes_fechado", "fluxo_item", "fluxo"):
+    for tabela in ("andamento", "radar", "fotografia", "mes_fechado", "fluxo_item", "fluxo"):
         con.execute(f"DROP TABLE {tabela}")
     for tabela in ("regra", "regra_disparo", "ciclo", "ciclo_vez"):
         achado = re.search(rf"CREATE TABLE {tabela} \(.*?\n\);", base, re.S)

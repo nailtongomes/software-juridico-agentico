@@ -17,14 +17,21 @@
       "enum": [
         "remota",
         "possivel",
-        "provavel"
+        "provavel",
+        "consolidada",
+        "evitada"
       ],
-      "description": "chance de o cliente perder"
+      "description": "chance de perder. Terminou: consolidada (perdeu de vez) ou evitada (a defesa venceu)"
     },
     "valor": {
       "type": "number",
       "minimum": 0,
-      "description": "quanto ele pode perder, em reais"
+      "description": "quanto ele pode perder, em reais; em consolidada, quanto perdeu; em evitada, quanto deixou de perder"
+    },
+    "evitado": {
+      "type": "number",
+      "minimum": 0,
+      "description": "só em consolidada: quanto a defesa evitou, se perdeu menos do que se temia"
     },
     "por_que": {
       "type": "string",

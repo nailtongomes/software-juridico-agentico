@@ -5,6 +5,7 @@ página a quem abre no navegador, para a pessoa colar o que a IA dela não conse
 """
 
 import json
+import re
 from functools import partial
 from pathlib import Path
 from typing import Any, Literal
@@ -15,11 +16,43 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Res
 from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 
-from pauta import agentes, convites, db, pessoas, planilha, views
+from pauta import agentes, convites, db, entrada, pessoas, planilha, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido
 from pauta.web import DE_ACESSO, SEM_CACHE, _corpo, erro_html, telas
+
+
+class PortaAberta:
+    """O coletor roda na página do tribunal, em outro endereço: sem estes cabeçalhos o navegador
+    não o deixa entregar (R-337). A chave está no endereço, e não há cookie que alguém use de
+    carona."""
+
+    CAMINHO = re.compile(r"/agente/[^/]+/dados")
+    CABECALHOS = (
+        (b"access-control-allow-origin", b"*"),
+        (b"access-control-allow-methods", b"POST"),
+        (b"access-control-allow-headers", b"content-type"),
+        (b"access-control-max-age", b"3600"),
+    )
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or not self.CAMINHO.fullmatch(scope["path"]):
+            await self.app(scope, receive, send)
+            return
+
+        async def responder(m: Any) -> None:
+            if m["type"] == "http.response.start":
+                m = {**m, "headers": [*m.get("headers", []), *self.CABECALHOS]}
+            await send(m)
+
+        if scope["method"] == "OPTIONS":
+            await Response(status_code=204)(scope, receive, responder)
+        else:
+            await self.app(scope, receive, responder)
 
 
 class Escolhas(BaseModel):
@@ -145,7 +178,7 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
 
     @r.post("/agente/{token}/dados")
     async def enviar_dados(request: Request, token: str) -> dict[str, Any]:
-        x = await anyio.to_thread.run_sync(entrar, request, token, "dados")
+        x = await anyio.to_thread.run_sync(entrar, request, token)
         arquivo = None
         if request.headers.get("content-type", "").startswith("multipart/form-data"):
             form = await request.form(max_files=1, max_part_size=planilha.MAX_ARQUIVO)
@@ -156,6 +189,8 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             d: dict[str, Any] = {k: v for k, v in form.items() if isinstance(v, str)}
         else:
             d = await _json(request)
+        agentes.exigir_assunto(x, str(d.get("assunto") or ""))
+        entrada.recusar_segredo({k: v for k, v in d.items() if k != "linhas"})
         linhas = d.get("linhas")
         if not arquivo and not (
             isinstance(linhas, list) and all(isinstance(y, dict) for y in linhas)
@@ -171,6 +206,7 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
                 linhas,
                 arquivo,
                 str(d.get("no_lugar_de") or ""),
+                d.get("ensaio") is True,
             )
         )
 

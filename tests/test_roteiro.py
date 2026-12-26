@@ -49,6 +49,11 @@ class Casa:
         """Para gravar, parte do nome não basta: a IA busca antes (R-167)."""
         return re.search(r"caso_\w+", await self.ia(de, "buscar", texto=texto, tipo="caso"))[0]
 
+    async def processo_de(self, de: str, texto: str) -> str:
+        caso = await self.caso_de(de, texto)
+        meus = (x["id"] for x in self.notas(de, "processo"))
+        return next(x for x in meus if self.campos(de, x)["caso"] == caso)
+
     def notas(self, quem: str, tipo: str, **filtros) -> list[dict]:
         r = caderno.buscar(self.banco, self.gente[quem], tipo=tipo, filtros=filtros, limite=100)
         return r["itens"]
@@ -679,10 +684,7 @@ async def acordo_em_parcelas(c: Casa):
 
 @situacao("T51")
 async def risco_mudou(c: Casa):
-    caso = await c.caso_de("ana", "Mar Azul")
-    processo = next(
-        x["id"] for x in c.notas("ana", "processo") if c.campos("ana", x["id"])["caso"] == caso
-    )
+    processo = await c.processo_de("ana", "Mar Azul")
     campos = {"processo": processo, "chance": "provável", "valor": 180000, "por_que": "O laudo."}
     r = (await c.json("ana", "registrar", tipo="risco", campos=campos))["id"]
     assert "Antes: perda possível" in await c.ia("ana", "conferir", id=r, certo=True)
@@ -692,6 +694,35 @@ async def risco_mudou(c: Casa):
 async def relatorio_de_risco(c: Casa):
     r = await c.ia("ana", "painel", relatorio={"tipo": "risco", "cliente": "Atlântico"})
     assert "Provável (provisão)" in r and "Mês ainda aberto" in r and "/relatorio?tipo=risco" in r
+
+
+@situacao("T53")
+async def ganhamos(c: Casa):
+    processo = await c.processo_de("ana", "Mar Azul")
+    campos = {"processo": processo, "chance": "evitada", "valor": 180000}
+    campos["por_que"] = "Improcedente, transitou em julgado."
+    r = (await c.json("ana", "registrar", tipo="risco", campos=campos))["id"]
+    assert "erda evitada" in await c.ia("ana", "conferir", id=r, certo=True)
+    r = await c.ia("ana", "painel", relatorio={"tipo": "risco", "cliente": "Atlântico"})
+    assert "Perda evitada pela defesa: neste mês 180.000,00" in r
+
+
+@situacao("T54")
+async def fomos_processados(c: Casa):
+    r = await c.ia("ana", "onde_estamos")
+    assert "Construtora Atlântico" in r and "processo novo? `triar`" in r
+    achado = next(x["id"] for x in c.notas("ana", "chegada") if "0817777" in x["titulo"])
+    r = await c.ia("ana", "triar", id=achado, destino="caso")
+    assert "Sérgio Lima Rocha x Construtora Atlântico" in r and "não é a citação" in r
+    assert "já foi citado" in await c.ia("ana", "onde_estamos")
+
+
+@situacao("T55")
+async def o_robo_que_ja_existe(c: Casa):
+    assert "receita-coletor" in await c.ia("ana", "tipos", tipo="agentes")
+    r = await c.ia("ana", "tipos", tipo="receita-coletor")
+    assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "PAUTA_ENDERECO" in r
+    assert "/agentes" in await c.ia("ana", "link_da_tela", tela="agentes")
 
 
 def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():

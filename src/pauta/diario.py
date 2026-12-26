@@ -25,7 +25,7 @@ from typing import Any
 import httpx
 import re2
 
-from pauta import achados, caderno, chegou, contagem, db, diario_leitor, pessoas
+from pauta import achados, caderno, chegou, contagem, db, diario_leitor, pessoas, radar, vigiados
 from pauta.acesso import Ator, exigir_decisao
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from pauta.leitura import isolado
@@ -46,6 +46,13 @@ MAX_DIAS = 90
 
 class Falhou(Exception):
     """Uma fonte não foi lida. Vira alerta; as outras seguem."""
+
+
+class ComumDemais(Falhou):
+    """Um nome que está em toda parte: não adianta ler, é preciso um mais completo."""
+
+    def __init__(self, total: int) -> None:
+        super().__init__(radar.amplo(total))
 
 
 class Bloqueado(Falhou):
@@ -114,13 +121,20 @@ class Cnj:
 
     def por_oab(self, oab: str, de: date, ate: date) -> list[dict[str, Any]]:
         uf, numero = oab.split()
+        return self._ler({"numeroOab": numero, "ufOab": uf}, de, ate)
+
+    def por_nome(self, nome: str, de: date, ate: date) -> list[dict[str, Any]]:
+        return self._ler({"nomeParte": nome}, de, ate, vigiados.MAX_ITENS)
+
+    def _ler(
+        self, quem: dict[str, str], de: date, ate: date, teto: int | None = None
+    ) -> list[dict[str, Any]]:
         itens: list[dict[str, Any]] = []
         for pagina in range(1, MAX_PAGINAS + 1):
             r = self._pedir(
                 "api/v1/comunicacao",
                 {
-                    "numeroOab": numero,
-                    "ufOab": uf,
+                    **quem,
                     "dataDisponibilizacaoInicio": de.isoformat(),
                     "dataDisponibilizacaoFim": ate.isoformat(),
                     "itensPorPagina": POR_PAGINA,
@@ -133,6 +147,8 @@ class Cnj:
                 raise Falhou("O CNJ respondeu de um jeito que não entendi")
             itens += novos
             total = dados.get("count") or 0
+            if teto and total > teto:
+                raise ComumDemais(total)
             if not novos or (len(novos) < POR_PAGINA and len(itens) >= total):
                 if len(itens) < total:
                     raise Falhou(f"O CNJ disse ter {total} publicações e entregou {len(itens)}")
@@ -203,6 +219,7 @@ def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
         "oabs": oabs,
         "processos": sorted(processos),
         "tribunais": lista,
+        "radar": sorted(vigiados.todos(con)),
         "padroes": [
             {"nome": x["nome"], "padrao": x["padrao"]}
             for x in con.execute("SELECT nome, padrao FROM diario_padrao ORDER BY nome")
@@ -255,7 +272,7 @@ def coletar(
         "falhas": [],
         "bloqueado": False,
     }
-    if not procura["oabs"] and not procura["processos"]:
+    if not any(procura[x] for x in ("oabs", "processos", "radar")):
         raise Invalido(
             "Não sei o que procurar: ninguém da equipe tem OAB cadastrada.",
             "Informe a OAB dos advogados em `montar_escritorio`.",
@@ -314,11 +331,28 @@ def coletar(
             avisos.append(f"{estranhos} item(ns) do caderno vieram ilegíveis")
         return "; ".join(avisos)
 
+    def por_nome(nome: str) -> str:
+        chave = f"{vigiados.CHAVE}{nome}"
+        de = comeco(cobertas.get(chave))
+        while True:
+            ate = min(hoje(), de + timedelta(days=vigiados.DIAS_POR_VEZ - 1))
+            try:
+                itens = cnj.por_nome(nome, de, ate)
+            except ComumDemais as erro:
+                return str(erro)  # sem avançar a marca: fica à vista até alguém corrigir o nome
+            r["processos"] = r.get("processos", 0) + guardar_radar(banco, ator, nome, itens)
+            cobrir(banco, chave, ate)
+            if ate == hoje():
+                return ""
+            de = ate + timedelta(days=1)
+
     try:
         for oab in procura["oabs"]:
             fonte(f"OAB {oab}", lambda oab=oab: por_oab(oab))
         for sigla in procura["tribunais"] if com_cadernos else ():
             fonte(f"caderno {sigla}", lambda sigla=sigla: por_caderno(sigla))
+        for nome in procura["radar"] if com_cadernos else ():
+            fonte(f"{vigiados.CHAVE}{nome}", lambda nome=nome: por_nome(nome))
     except Bloqueado as erro:
         r["bloqueado"] = True
         # as que nem foram tentadas também não foram lidas: sem marca, ninguém saberia (R-162)
@@ -332,8 +366,11 @@ def coletar(
 
 
 def _chaves(procura: dict[str, Any], com_cadernos: bool = True) -> list[str]:
-    cadernos = procura["tribunais"] if com_cadernos else []
-    return [f"OAB {o}" for o in procura["oabs"]] + [f"caderno {t}" for t in cadernos]
+    r = [f"OAB {o}" for o in procura["oabs"]]
+    if com_cadernos:
+        r += [f"caderno {t}" for t in procura["tribunais"]]
+        r += [f"{vigiados.CHAVE}{n}" for n in procura["radar"]]
+    return r
 
 
 def _peneirar(arquivo: Path, alvos: dict[str, Any]) -> dict[str, Any]:
@@ -350,12 +387,29 @@ def _peneirar(arquivo: Path, alvos: dict[str, Any]) -> dict[str, Any]:
 
 
 def _esquecer_antigas(banco: Path, alvos: dict[str, Any], com_cadernos: bool) -> None:
-    """OAB corrigida ou tribunal que saiu da carteira não fica alertando para sempre."""
-    atuais = {f"OAB {o}" for o in alvos["oabs"]} | {f"caderno {t}" for t in alvos["tribunais"]}
+    """OAB corrigida, nome que saiu do radar ou tribunal que saiu da carteira não fica alertando
+    para sempre."""
+    atuais = set(_chaves(alvos))
     with db.transacao(banco) as con:
         for x in con.execute("SELECT chave FROM diario_fonte").fetchall():
-            if x["chave"] not in atuais and (com_cadernos or x["chave"].startswith("OAB ")):
+            if x["chave"] not in atuais and (com_cadernos or not x["chave"].startswith("caderno ")):
                 con.execute("DELETE FROM diario_fonte WHERE chave = ?", (x["chave"],))
+
+
+def guardar_radar(banco: Path, ator: Ator, nome: str, itens: list[Any]) -> int:
+    """Os processos novos contra cada cliente com este nome. Devolve quantos."""
+    with db.transacao(banco) as con:
+        equipe = {p["oab"] for p in pessoas.listar(con) if p["oab"]}
+        processos, estranhos = radar.do_diario(itens, nome, equipe)
+        if len(estranhos) > POUCAS and len(estranhos) * 2 > len(itens):
+            raise Falhou(f"{len(estranhos)} publicações num formato que não conheço")
+        n = 0
+        for cliente in vigiados.todos(con).get(nome, []):
+            r = radar.descobrir(con, ator, cliente["id"], processos, "diário (DJEN)")
+            n += r["novos"] + r["em_lista"]
+    for item in estranhos:
+        _por_para_conferir(banco, ator, item, f"{vigiados.CHAVE}{nome}", {})
+    return n
 
 
 def cobrir(banco: Path, chave: str, dia: date) -> None:
@@ -552,7 +606,8 @@ def alertas(con: sqlite3.Connection) -> list[str]:
     """Diário que não foi lido é o erro mais caro: aparece até alguém resolver (R-127, R-162)."""
     fontes = con.execute("SELECT * FROM diario_fonte ORDER BY chave").fetchall()
     oabs = [x for x in fontes if x["chave"].startswith("OAB ")]
-    cadernos = [x for x in fontes if not x["chave"].startswith("OAB ")]
+    cadernos = [x for x in fontes if x["chave"].startswith("caderno ")]
+    nomes = [x for x in fontes if x["chave"].startswith(vigiados.CHAVE)]
     r = []
     atrasadas = [x for x in oabs if _atrasada(x)]
     parados = [x for x in cadernos if _atrasada(x)]
@@ -574,6 +629,15 @@ def alertas(con: sqlite3.Connection) -> list[str]:
             f"A segunda busca, no caderno inteiro de {siglas}, está parada{porque}. Ela acha o que "
             "saiu sem a OAB certa. Só o programa no computador do escritório faz: peça à sua IA "
             "“deixa o diário buscando sozinho pelo meu computador”."
+        )
+    if comuns := [x for x in nomes if x["aviso"]]:
+        quais = ", ".join(x["chave"].removeprefix(vigiados.CHAVE) for x in comuns[:3])
+        r.append(f"O radar não consegue procurar {quais}: {comuns[0]['aviso']}.")
+    if not atrasadas and (parados := [x for x in nomes if _atrasada(x) and not x["aviso"]]):
+        porque = next((f" ({x['erro']})" for x in parados if x["erro"]), "")
+        r.append(
+            f"O radar de processos novos está parado para {len(parados)} "
+            f"{'nome' if len(parados) == 1 else 'nomes'}{porque}. {FAZER}"
         )
     return r + _rotinas_paradas(con)
 

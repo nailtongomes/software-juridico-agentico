@@ -378,7 +378,10 @@ def test_limpeza_dos_valores():
         False,
         None,
     ]
-    assert colunas.sugerir(["Senha do portal"], "clientes") == {"Senha do portal": ""}
+    segredos = ("Senha do portal", "senha_pje", "accessToken", "PASSWORD", "Cookie", "minhasenha")
+    assert all(map(colunas.e_segredo, segredos))
+    comuns = ("Segredo de justiça", "Código", "Chave do caso", "Tokio", "Pasta", "Certificado")
+    assert not any(map(colunas.e_segredo, comuns))
 
 
 # ---------------------------------------------------------------- MCP e tela

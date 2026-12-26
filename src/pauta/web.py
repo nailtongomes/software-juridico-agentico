@@ -599,6 +599,8 @@ def renderizar_diario(
     resumo = "Está tudo lido até hoje."
     if dias:
         resumo = f"Falta ler desde {_dia_curto(min(j['de'] for j in dias))}."
+    elif any(j["tipo"] == "radar" for j in faltam):
+        resumo = "As publicações estão em ordem. Falta procurar processos novos contra clientes."
     elif faltam:
         resumo = "O dia a dia está em ordem. Falta o histórico dos últimos anos."
     return telas.get_template("diario.html").render(
@@ -948,7 +950,8 @@ class Engano(BaseModel):
 
 
 class JanelaLida(BaseModel):
-    oab: str
+    oab: str = ""
+    nome: str = ""
     de: str
     ate: str
     itens: list[dict[str, Any]]

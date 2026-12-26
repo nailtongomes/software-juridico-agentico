@@ -24,7 +24,7 @@
   {% for x in d['itens'] %}
   <article class="item" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
-    <h3>{{ x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
+    <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
     {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
     {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}
@@ -53,6 +53,19 @@
     <p>{{ 'É mesmo de' if x.conferir else 'Parece ser de' }} <b>{{ x.caso_sugerido_titulo }}</b>{{ '?' if x.conferir else '.' }}</p>
     <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar {{ 'com ele' if x.caso_sugerido.startswith('lead_') else 'nesse caso' }}</button></div>
     {% endif %}
+    {% if x.processo_novo %}
+    <div class="escolhas">
+      <button class="botao forte" data-abrir="caso">É nosso: abrir o caso</button>
+      <button class="botao" data-abrir="tarefa">Alguém precisa ver antes</button>
+      <button class="botao" data-abrir="descartar">Não é nosso</button>
+    </div>
+    <form data-destino="caso" hidden>
+      <label>Nome do caso<input type="text" name="titulo" required maxlength="200" value="{{ x.novo.titulo }}"></label>
+      <label>Quem responde por ele?{{ pessoas('responsavel', x.novo.responsavel) }}</label>
+      <p class="meta">O cliente entra como réu. Abre o caso, o processo e uma tarefa: conferir se ele já foi citado.</p>
+      <div class="escolhas"><button class="botao forte" type="submit">Abrir o caso</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+    </form>
+    {% else %}
     <div class="escolhas">
       <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
       <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
@@ -61,6 +74,7 @@
       {% else %}<button class="botao" data-abrir="guardar">{{ 'Guardar em outro caso' if x.caso_sugerido else 'Guardar em um caso' }}</button>
       <button class="botao" data-abrir="descartar">Não precisa guardar</button>{% endif %}
     </div>
+    {% endif %}
 
     <form data-destino="prazo" hidden>
       <label>O que fazer?<input type="text" name="descricao" required maxlength="200" placeholder="Ex.: contestação"></label>
@@ -96,7 +110,7 @@
     </form>
     {% endif %}
     <form data-destino="descartar" hidden>
-      <label>Por quê?<textarea name="motivo" rows="2" required maxlength="500" placeholder="{{ 'Ex.: é de outra pessoa com o mesmo nome' if x.tipo == 'publicacao' else 'Ex.: propaganda' }}"></textarea></label>
+      <label>Por quê?<textarea name="motivo" rows="2" required maxlength="500" placeholder="{{ 'Ex.: outro escritório cuida, ou é outra empresa com o mesmo nome' if x.processo_novo else 'Ex.: é de outra pessoa com o mesmo nome' if x.tipo == 'publicacao' else 'Ex.: propaganda' }}"></textarea></label>
       <div class="escolhas"><button class="botao forte" type="submit">Descartar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     {% endif %}

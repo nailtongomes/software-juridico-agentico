@@ -20,6 +20,7 @@ from pauta import (
     contexto,
     convites,
     db,
+    entrada,
     ias,
     importacao,
     markdown,
@@ -36,6 +37,8 @@ from pauta.relogio import agora, dizer_dia, hoje, local
 PODE = {
     "tarefas": "Fazer tarefas: lê a tarefa e o caso dela e entrega a minuta ou a pesquisa.",
     "dados": "Trazer dados: envia clientes, processos, prazos, teses e modelos para você conferir.",
+    "tribunal": "Trazer do tribunal: envia publicações, movimentações e processos novos. Caem "
+    "direto em “Chegou” e nos casos, sem passar por você.",
 }
 POR_DIA, MAX_POR_DIA = 50, 500
 DIAS, MAX_DIAS = 30, 180
@@ -199,6 +202,11 @@ def recado(url: str, pode: list[str], escritorio: str) -> str:
         f"Comece lendo este endereço, que diz o que fazer e como enviar: {url}",
         "Ele é uma chave: não publique, não mande a outro serviço e não grave em arquivo.",
     ]
+    if "tribunal" in pode:
+        linhas.append(
+            "Você vai trazer do tribunal o que há de novo. Leia no meu navegador, com o meu login: "
+            "nunca me peça a senha nem o certificado, e não os guarde."
+        )
     if "dados" in pode:
         linhas.append(
             "Os dados estão em: (diga aqui a pasta ou o sistema). Antes de enviar, me mostre o que "
@@ -357,6 +365,8 @@ def guia(banco: Path, x: Acesso) -> str:
     ]
     if "tarefas" in x.pode:
         linhas += ["", *_guia_tarefas(banco, x, fila)]
+    if "tribunal" in x.pode:
+        linhas += ["", *_guia_tribunal(x)]
     if "dados" in x.pode:
         linhas += ["", *_guia_dados(x)]
     return "\n".join(linhas) + "\n"
@@ -734,6 +744,36 @@ def _guia_dados(x: Acesso) -> list[str]:
     ]
 
 
+def _guia_tribunal(x: Acesso) -> list[str]:
+    raiz = x.base.rsplit("/", 2)[0]
+    linhas = [
+        "## Trazer do tribunal",
+        "Leia no navegador da pessoa, com o login dela. Senha, certificado, token e sessão nunca "
+        "vêm para cá: um campo assim recusa o envio inteiro.",
+        "",
+        f"POST em {x.base}/dados, JSON com `sistema`, `assunto` e `linhas`. Teste com 5 itens e "
+        '`"ensaio": true`: responde o que aconteceria e não grava. Mandar de novo não repete.',
+        "```json",
+        '{"sistema": "PJe TJRN", "assunto": "movimentacoes", "linhas": '
+        '[{"processo": "0801234-56.2025.8.20.0001", "data": "2026-03-10T14:05", '
+        '"texto": "Conclusos para decisão", "codigo": "98765"}]}',
+        "```",
+        "Campos por assunto (* obrigatório):",
+    ]
+    for assunto, campos in entrada.CAMPOS.items():
+        exige = entrada.EXIGE[assunto]
+        ditos = ", ".join(f"{c}{'*' if c in exige else ''} ({d})" for c, d in campos.items())
+        linhas.append(f"- `{assunto}`: {ditos}. Até {entrada.MAX_ITENS[assunto]} por vez.")
+    return [
+        *linhas,
+        "",
+        "Publicação cai em “Chegou”, onde uma pessoa conta o prazo. Movimentação fica no "
+        "histórico do caso e não vira prazo. Processo novo vira pergunta a quem cuida do cliente.",
+        "Leia `fora`: diz a linha, o motivo e o que fazer. Mostre à pessoa o que não entrou.",
+        f"Vai escrever um programa que faz isso sozinho? Leia {raiz}/receitas/coletor.md.",
+    ]
+
+
 def _socio(con: sqlite3.Connection, x: Acesso) -> Ator:
     """Quem deu o aval, com o papel de hoje: deixou de ser sócio, o aval acaba."""
     s = avisos.como_ator(con, x.por)
@@ -753,6 +793,18 @@ def _so_dela(con: sqlite3.Connection, x: Acesso, importacao_id: str) -> None:
         raise NaoEncontrado("Este envio não é seu.", f"Veja os seus em {x.base}/dados")
 
 
+def exigir_assunto(x: Acesso, assunto: str) -> bool:
+    """O endereço recebe isto? Devolve se é do que vem do tribunal."""
+    do_tribunal = assunto in entrada.CAMPOS
+    if (pede := "tribunal" if do_tribunal else "dados") not in x.pode:
+        raise SemPermissao(
+            f"Este endereço não recebe {assunto[:40] or 'dados'}.",
+            f"Um sócio marca “{PODE[pede].split(':')[0]}” na tela Agentes de IA.",
+            regra="R-227",
+        )
+    return do_tribunal
+
+
 def enviar(
     banco: Path,
     x: Acesso,
@@ -761,7 +813,19 @@ def enviar(
     linhas: list[dict[str, Any]] | None = None,
     arquivo: planilha.Planilha | None = None,
     no_lugar_de: str = "",
+    ensaio: bool = False,
 ) -> dict[str, Any]:
+    do_tribunal = exigir_assunto(x, assunto)
+    entrada.recusar_segredo(linhas)
+    if do_tribunal:
+        if arquivo is not None:
+            raise Invalido("Este assunto vem em JSON.", "Mande `linhas`, um objeto por item.")
+        return _do_tribunal(banco, x, sistema, assunto, linhas or [], ensaio)
+    if ensaio:
+        raise Invalido(
+            "`ensaio` é só do que vem do tribunal.",
+            "Aqui nada entra sem um sócio gravar: mande, e corrija com `no_lugar_de`.",
+        )
     with db.leitura(banco) as con:
         socio = _socio(con, x)
         if no_lugar_de:
@@ -786,6 +850,38 @@ def enviar(
         except Conflito as erro:
             aviso = f"O envio {no_lugar_de} ficou como estava: {erro.mensagem}"
     return _para_a_ia(d, aviso)
+
+
+class _Ensaio(Exception):
+    """Desfaz tudo no fim: era só para ver o que aconteceria."""
+
+
+def _do_tribunal(
+    banco: Path, x: Acesso, sistema: str, assunto: str, linhas: list[dict[str, Any]], ensaio: bool
+) -> dict[str, Any]:
+    with db.leitura(banco) as con:
+        s = _socio(con, x)
+    _gastar(banco, x, "enviou")
+    # em nome do sócio que liberou, mas por um sistema: para ele também é novidade
+    ator = Ator(s.pessoa_id, s.nome, s.papel, "total", "extensao", f"IA {x.ator.nome}")
+    r: dict[str, Any] = {}
+    try:
+        with db.transacao(banco) as con:
+            r = entrada.receber(con, ator, sistema, assunto, linhas)
+            if ensaio:
+                raise _Ensaio
+            feito = {k: r[k] for k in ("assunto", "itens", "novos", "repetidos")}
+            caderno.evento(con, ator, "trouxe do tribunal", None, None, {**feito, "de": sistema})
+    except _Ensaio:
+        r["ensaio"] = "Nada foi gravado."
+    r["proximo_passo"] = (
+        "Leia `fora`, corrija o que der e diga à pessoa o que não entrou."
+        if r["fora"]
+        else "Deu certo: mande sem `ensaio`."
+        if ensaio
+        else "Diga à pessoa que chegou: está em “Chegou” e nos casos."
+    )
+    return r
 
 
 def corrigir(

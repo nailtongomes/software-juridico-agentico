@@ -350,6 +350,15 @@ def chave(cabecalho: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", normalizar(cabecalho)))
 
 
+_SEGREDO = {"senha", "senhas", "password", "passwd", "pwd", "token", "cookie", "cookies", "pfx"}
+
+
+def e_segredo(nome: str) -> bool:
+    """ "senha_pje", "accessToken": credencial de tribunal nunca entra (R-336)."""
+    palavras = set(chave(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", nome)).split())
+    return bool(palavras & _SEGREDO) or "senha" in chave(nome)
+
+
 def com_links(colunas: list[str], linhas: list[list[str]]) -> set[str]:
     """As colunas em que quase tudo o que está preenchido é endereço."""
     r = set()
@@ -420,8 +429,7 @@ def sugerir(colunas: list[str], assunto: str, linhas: list[list[str]] = ()) -> d
     if sem_cliente and any(f" {x} " in f" {chaves[contraria]} " for x in DO_OUTRO_LADO):
         del mapa[contraria]  # o cliente pode ser justamente o réu
     for c in colunas:
-        # senha de portal aparece em cadastro antigo: não vai parar no texto de uma nota
-        mapa.setdefault(c, IGNORAR if "senha" in chaves[c] else GUARDAR)
+        mapa.setdefault(c, GUARDAR)
     return mapa
 
 

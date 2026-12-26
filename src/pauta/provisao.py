@@ -1,9 +1,10 @@
-"""Risco de perda de cada processo, e a fotografia dele no fim do mês (R-325 a R-328).
+"""Risco de perda de cada processo, como ele terminou, e a fotografia do mês (R-325 a R-329).
 
 A IA sugere, o advogado do caso confirma, e cada avaliação nova guarda a anterior. No fim do mês, o
 servidor fotografa os processos em que o cliente é réu: o relatório de novembro lido em março é o
 mesmo que foi entregue. Classificar em remota, possível ou provável segue o CPC 25; o que lançar no
-balanço é da contabilidade do cliente.
+balanço é da contabilidade do cliente. Terminado o processo, o risco dá lugar ao desfecho: perda
+consolidada ou perda evitada pela defesa.
 """
 
 import json
@@ -20,6 +21,8 @@ from pauta.erros import Conflito, Invalido, JaExiste, SemPermissao
 from pauta.relogio import agora, hoje, local
 
 CHANCES = {"provavel": "provável", "possivel": "possível", "remota": "remota"}
+# como terminou: sai da conta do risco e entra na do mês em que foi confirmado (R-329)
+FIM = {"consolidada": "perda consolidada", "evitada": "perda evitada"}
 SEM = "sem avaliação"
 VALEU = ("confirmado", "anterior")
 PAPEIS = ("socio", "controladoria", "advogado")  # quem lê o relatório; o advogado, dos seus casos
@@ -31,7 +34,13 @@ def _br(d: str | None) -> str:
 
 
 def dizer(c: dict[str, Any]) -> str:
-    return f"perda {CHANCES[c['chance']]}, R$ {reais(c['valor'])}"
+    como = FIM.get(c["chance"]) or f"perda {CHANCES[c['chance']]}"
+    mais = f", R$ {reais(c['evitado'])} evitados pela defesa" if c.get("evitado") else ""
+    return f"{como}, R$ {reais(c['valor'])}{mais}"
+
+
+def _evitou(y: dict[str, Any]) -> float:
+    return (y["valor"] if y["chance"] == "evitada" else y.get("evitado")) or 0
 
 
 # ---------------------------------------------------------------- sugerir e confirmar
@@ -41,6 +50,12 @@ def conferir(
     con: sqlite3.Connection, campos: dict[str, Any], antigos: dict[str, Any] | None
 ) -> None:
     """Uma sugestão de cada vez por processo, e a que valeu não muda (R-326)."""
+    if campos.get("evitado") and campos["chance"] != "consolidada":
+        raise Invalido(
+            "`evitado` acompanha só a perda consolidada.",
+            "Venceu de vez: chance=evitada, com o que deixou de perder em `valor`.",
+            regra="R-329",
+        )
     if antigos is None:
         aberta = con.execute(
             "SELECT n.id, n.versao FROM nota n WHERE n.tipo = 'risco' AND n.arquivada = 0 AND "
@@ -55,7 +70,8 @@ def conferir(
                 regra="R-326",
             )
         return
-    if all(campos.get(c) == antigos.get(c) for c in ("processo", "chance", "valor", "por_que")):
+    avaliacao = ("processo", "chance", "valor", "evitado", "por_que")
+    if all(campos.get(c) == antigos.get(c) for c in avaliacao):
         return
     if antigos["situacao"] in VALEU:
         raise Conflito(
@@ -123,10 +139,15 @@ def decidir(
         acao="confirmou",
     )
     era = f" Antes: {dizer(anterior)}." if anterior else ""
+    entra = "Entra no relatório de risco deste mês."
+    if campos["chance"] in FIM:
+        entra = "Sai da conta do risco e entra nos desfechos deste mês."
+    if campos["chance"] == "consolidada":
+        entra += " O que há a pagar é um `valor`, com vencimento: registre, se ainda não está lá."
     return {
         "id": linha["id"],
         "situacao": "confirmado",
-        "mensagem": f"Confirmado: {dizer(campos)}.{era} Entra no relatório de risco deste mês.",
+        "mensagem": f"Confirmado: {dizer(campos)}.{era} {entra}",
     }
 
 
@@ -160,6 +181,7 @@ def para_confirmar(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                     "id": x["id"],
                     "tipo": "risco",
                     "titulo": f"Risco do processo {x['numero']}",
+                    "terminou": x["chance"] in FIM,
                     "avaliacao": dizer(x),
                     "por_que": x["por_que"],
                     "de": x["de"],
@@ -197,7 +219,8 @@ def _anterior(mes: str) -> str:
 
 def retrato(con: sqlite3.Connection, dia: str) -> list[dict[str, Any]]:
     """Os processos em curso em que o cliente é réu, ou que alguém avaliou, com o risco que valia no
-    `dia`. É do servidor: quem mostra filtra pelo que a pessoa vê."""
+    `dia`, e os que terminaram no mês dele, mesmo já encerrados. É do servidor: quem mostra filtra
+    pelo que a pessoa vê."""
     valia: dict[str, dict[str, Any]] = {}
     for x in con.execute(
         "SELECT id, campos_json FROM nota WHERE tipo = 'risco' AND arquivada = 0 "
@@ -207,7 +230,10 @@ def retrato(con: sqlite3.Connection, dia: str) -> list[dict[str, Any]]:
         (dia,),
     ):
         c = json.loads(x["campos_json"])
-        valia[c["processo"]] = {"risco_id": x["id"], "chance": c["chance"], "valor": c["valor"]}
+        valia[c["processo"]] = {
+            **{"risco_id": x["id"], "chance": c["chance"], "valor": c["valor"]},
+            **{"evitado": c.get("evitado"), "em": c["confirmado_em"]},
+        }
     r = []
     for x in con.execute(
         "SELECT p.id, p.caso_id, p.campos_json, c.campos_json AS caso FROM nota p "
@@ -219,15 +245,17 @@ def retrato(con: sqlite3.Connection, dia: str) -> list[dict[str, Any]]:
         em_curso = c["situacao"] in ("ativo", "suspenso") and caso["situacao"] != "encerrado"
         # recurso e incidente seguem o principal, a menos que alguém os tenha avaliado à parte
         entra = x["id"] in valia or (caso.get("polo") == "passivo" and not c.get("processo_pai"))
+        vale = valia.get(x["id"], dict.fromkeys(("risco_id", "chance", "valor", "evitado", "em")))
+        if vale["chance"] in FIM:  # conta uma vez, no mês em que se confirmou
+            em_curso = vale["em"][:7] == dia[:7]
         if em_curso and entra:
-            vazio = {"risco_id": None, "chance": None, "valor": None}
             r.append(
                 {
                     "processo_id": x["id"],
                     "caso_id": x["caso_id"],
                     "cliente_id": caso.get("cliente"),
                     "causa": c.get("valor_da_causa"),
-                    **valia.get(x["id"], vazio),
+                    **vale,
                 }
             )
     return r
@@ -253,8 +281,8 @@ def fechar_meses(banco: Path) -> list[str]:
             for x in retrato(con, _fim(mes)):
                 con.execute(
                     "INSERT INTO fotografia (mes, processo_id, caso_id, cliente_id, risco_id, "
-                    "chance, valor, causa) VALUES (:mes, :processo_id, :caso_id, :cliente_id, "
-                    ":risco_id, :chance, :valor, :causa)",
+                    "chance, valor, evitado, causa) VALUES (:mes, :processo_id, :caso_id, "
+                    ":cliente_id, :risco_id, :chance, :valor, :evitado, :causa)",
                     {**x, "mes": mes},
                 )
             con.execute("INSERT INTO mes_fechado VALUES (?, ?)", (mes, agora()))
@@ -292,6 +320,11 @@ UM_A_UM = (
     *("Por quê", "Valor da causa"),
 )
 SAIRAM = ("Processo", "Estava como", "Valor em risco", "Por que saiu")
+DESFECHOS = ("", "Neste mês", "Processos", "No ano", "Processos no ano")
+TERMINARAM = (
+    *("Processo", "Como terminou", "Quanto perdeu", "Quanto a defesa evitou", "Estava como"),
+    *("Por quê", "Confirmado em"),
+)
 IMPACTO = ("O quê", "Caso", "Valor", "Quando", "Situação")
 NO_BALANCO = {"provavel": "Provável (provisão)", "possivel": "Possível (nota explicativa)"}
 PESA = ("bloqueio", "penhora", "acordo", "condenacao", "custas", "deposito")
@@ -329,12 +362,15 @@ def relatorio(x: Any) -> list[tuple]:
     todos, x.fechado = do_mes(x.con, mes)
     linhas = [y for y in todos if meu(y)]
     x.fora = len(todos) - len(linhas)
+    fins = [y for y in linhas if y["chance"] in FIM]
+    linhas = [y for y in linhas if y["chance"] not in FIM]
     try:
         antes, _ = do_mes(x.con, _anterior(mes))
     except Invalido:
         antes = []  # é o primeiro mês
-    antes = {y["processo_id"]: y for y in antes if meu(y)}
-    x.compara = bool(antes)
+    fins_antes = [y for y in antes if meu(y) and y["chance"] in FIM]
+    antes = {y["processo_id"]: y for y in antes if meu(y) and y["chance"] not in FIM}
+    x.compara, x.fins = bool(antes), bool(fins)
     detalhe = {n["id"]: n["campos"] for n in x.notas("risco")}
 
     def nome(y: dict[str, Any]) -> str:
@@ -414,7 +450,23 @@ def relatorio(x: Any) -> list[tuple]:
             )
         )
     partes.append(("Processo por processo", [um(y) for y in linhas], UM_A_UM))
-    if sairam := [y for i, y in antes.items() if i not in ficaram]:
+    no_ano = _por_processo([*_do_ano(x, mes, fins_antes, meu), *fins])
+    if no_ano := [
+        y for i, y in no_ano.items() if i not in ficaram
+    ]:  # voltou a ser risco: não conta
+        partes.append(("Como terminaram", _desfechos(fins, no_ano), DESFECHOS))
+    if fins:
+        partes.append(
+            (
+                "Terminaram neste mês",
+                [_terminou(nome(y), y, antes, detalhe.get(y["risco_id"], {})) for y in fins],
+                TERMINARAM,
+            )
+        )
+    ficaram |= {y["processo_id"] for y in fins}
+    sairam = [y for i, y in antes.items() if i not in ficaram]
+    x.sem_fim = sum(y["chance"] is not None for y in sairam)
+    if sairam:
         partes.append(
             (
                 "Saíram da conta",
@@ -440,6 +492,58 @@ def relatorio(x: Any) -> list[tuple]:
         for i, c in x.casos.items()
     )
     return partes
+
+
+def _por_processo(linhas: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    return {y["processo_id"]: y for y in linhas}
+
+
+def _do_ano(x: Any, mes: str, do_anterior: list[dict[str, Any]], meu: Any) -> list[dict[str, Any]]:
+    """Os desfechos de janeiro até o mês anterior, em ordem: corrigido depois, vale o último."""
+    anterior = _anterior(mes)
+    fotos = x.con.execute(
+        "SELECT * FROM fotografia WHERE mes >= ? AND mes < ? "
+        f"AND chance IN {tuple(FIM)} ORDER BY mes",
+        (f"{mes[:4]}-01", anterior),
+    )
+    r = [y for y in map(dict, fotos) if meu(y)]
+    return r + (do_anterior if anterior[:4] == mes[:4] else [])
+
+
+def _desfechos(no_mes: list[dict[str, Any]], no_ano: list[dict[str, Any]]) -> list[tuple]:
+    def linha(rotulo: str, quanto: Any) -> tuple:
+        r: list[Any] = [rotulo]
+        for ys in (no_mes, no_ano):
+            valores = [v for y in ys if (v := quanto(y)) is not None]
+            r += [reais(round(sum(valores), 2)) if valores else "", len(valores) or ""]
+        return tuple(r)
+
+    return [
+        linha("Perda consolidada", lambda y: y["valor"] if y["chance"] == "consolidada" else None),
+        linha(
+            "Perda evitada pela defesa",
+            lambda y: _evitou(y) if y["chance"] == "evitada" or _evitou(y) else None,
+        ),
+    ]
+
+
+def _terminou(
+    nome: str, y: dict[str, Any], antes: dict[str, dict[str, Any]], d: dict[str, Any]
+) -> tuple:
+    era = antes.get(y["processo_id"])
+    estava = ""
+    if era:
+        estava = CHANCES.get(era["chance"], SEM)
+        estava += f", {reais(era['valor'])}" if era["valor"] else ""
+    return (
+        nome,
+        FIM[y["chance"]],
+        reais(y["valor"]) if y["chance"] == "consolidada" else "",
+        reais(_evitou(y)) if _evitou(y) else "",
+        estava,
+        d.get("por_que", ""),
+        _br(d.get("confirmado_em")),
+    )
 
 
 def _saiu(x: Any, y: dict[str, Any]) -> str:
@@ -506,6 +610,14 @@ def nota(x: Any) -> str:
         "explicativa e remota não se divulga. Quem lança é a contabilidade do cliente"
     )
     partes.append("O valor é o que o advogado confirmou, sem juros nem correção posteriores")
+    if x.fins:
+        partes.append(
+            "Perda consolidada deixa de ser risco e vira conta a pagar; na evitada, a provisão que "
+            "houver é revertida"
+        )
+    if x.sem_fim:
+        quais = "1 processo saiu" if x.sem_fim == 1 else f"{x.sem_fim} processos saíram"
+        partes.append(f"{quais} sem dizer como terminou: perda consolidada ou evitada?")
     if x.sem_polo:
         casos = "1 caso em curso" if x.sem_polo == 1 else f"{x.sem_polo} casos em curso"
         partes.append(f"Fora da conta: {casos} sem dizer se o cliente é autor ou réu")

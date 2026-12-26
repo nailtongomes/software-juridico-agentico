@@ -23,6 +23,7 @@ from pauta import (
     mesmo_ato,
     pendencias,
     pessoas,
+    radar,
     triagem,
 )
 from pauta.acesso import Ator, clausula_visivel, exigir_escrita
@@ -32,7 +33,7 @@ from pauta.relogio import hoje, local
 
 ESTADO = {"publicacao": "destino", "chegada": "situacao"}
 CRIA = ("prazo", "tarefa", "compromisso")
-DESTINOS = (*CRIA, "ciencia", "guardar", "descartar")
+DESTINOS = (*CRIA, "caso", "ciencia", "guardar", "descartar")
 REPETIDA = ("juntar", "separar")  # é o mesmo ato de outra publicação, ou não é (R-206)
 QUEM_FAZ = {"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}
 
@@ -332,14 +333,29 @@ def _entregar_a_equipe(con: sqlite3.Connection, ator: Ator, nota_id: str, caso_i
 def registrar_ilegivel(con: sqlite3.Connection, ator: Ator, resumo: str, numero: str) -> None:
     """Publicação do diário sem data ou texto que se leia: espera destino como o que chegou por
     fora, e quem dá o destino informa o dia (R-279)."""
-    campos = {"resumo": resumo, "de": "Diário (DJEN)"}
-    processo = _processo_citado(con, {"teor": resumo}, numero)
-    visivel = processo and avisos.enxerga(con, ator.pessoa_id, processo["id"])
-    if visivel and processo["caso_id"]:
-        campos["caso_sugerido"] = processo["caso_id"]
+    registrar_do_caso(
+        con, ator, resumo, "Diário (DJEN)", _processo_citado(con, {"teor": resumo}, numero)
+    )
+
+
+def registrar_do_caso(
+    con: sqlite3.Connection, ator: Ator, resumo: str, de: str, processo: sqlite3.Row | None
+) -> None:
+    """Algo que o servidor trouxe sobre um processo: chega à equipe do caso e espera destino."""
+    campos = {"resumo": resumo, "de": de}
+    caso = (
+        processo
+        and con.execute(
+            "SELECT id, sigiloso FROM nota WHERE id = ?", (processo["caso_id"],)
+        ).fetchone()
+    )
+    # quem trouxe pode ser um sócio, que vê tudo: o que conta é o caso ser de todos
+    aberto = caso and not caso["sigiloso"] and avisos.enxerga(con, ator.pessoa_id, processo["id"])
+    if aberto:
+        campos["caso_sugerido"] = caso["id"]
     r = caderno.registrar_em(con, ator, "chegada", campos, servico=True)
-    if processo and not visivel:  # de caso restrito: só a equipe dele vê
-        _entregar_a_equipe(con, ator, r["id"], processo["caso_id"])
+    if caso and not aberto:  # de caso restrito: só a equipe dele vê
+        _entregar_a_equipe(con, ator, r["id"], caso["id"])
 
 
 def _campos_de(con: sqlite3.Connection, nota_id: str | None) -> dict[str, Any]:
@@ -375,6 +391,11 @@ def triar(
                 raise Invalido("Juntar e separar são para publicação.")
             return mesmo_ato.decidir(con, ator, linha, destino == "juntar", campos.get("com"))
         atuais = json.loads(linha["campos_json"])
+        aberto: dict[str, Any] = {}
+        if destino == "caso":  # o radar achou, ou chegou uma citação: caso, processo e tarefa
+            radar.exigir_chegada(linha["tipo"])
+            aberto = radar.habilitar(con, ator, atuais, campos)
+            campos = {"caso": aberto["id"]}
         do_que_chegou = _onde_pertence(con, ator, linha, atuais, destino, campos)
         novo = _estado(linha["tipo"], destino, atuais, motivo, do_que_chegou)
         caderno.aplicar_mudanca(
@@ -414,6 +435,9 @@ def triar(
             pedidos = [*pedidos, *_proximo_vai_direto(con, ator, atuais, do_que_chegou)]
         if destino in ("ciencia", "descartar") and fluxos.desistir(con, ator, nota_id):
             pedidos = [*pedidos, "O prazo que tinha aberto sozinho saiu da agenda."]
+        if aberto:
+            alertas = [*aberto["alertas"], *pedidos]
+            return {**aberto, "origem": nota_id, "alertas": alertas}
         if destino not in CRIA:
             return {
                 "id": nota_id,
@@ -675,6 +699,7 @@ def _sugerir(
 
 ROTULO = {
     "prazo": "Prazo",
+    "caso": "Abrir o caso",
     "tarefa": "Tarefa",
     "compromisso": "Compromisso",
     "ciencia": "Só ciência",
@@ -762,6 +787,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "assunto": c.get("assunto"),
                 "conferir": c.get("conferir"),
                 "sugestao": c.get("sugestao"),
+                "processo_novo": c.get("processo_novo"),
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
                 "responsavel": do_caso.get("responsavel"),
@@ -851,6 +877,8 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
         itens = pendentes(con, ator)
         for x in itens:
             x["leituras"] = []
+            if x["processo_novo"]:
+                x["novo"] = radar.sugerir(con, x["processo_novo"])
             if x["tipo"] == "publicacao" and x["grupo"] == triagem.COM_PRAZO:
                 pub = {"teor": x["texto"], "processo": x["processo"]}
                 x["leituras"] = contagem.leituras(con, pub)

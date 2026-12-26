@@ -37,7 +37,9 @@ def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
             + (f", repassada em {_data_br(p['repassado_em'])}" if p.get("repassado_em") else "")
             for n, p in enumerate(valor, 1)
         )
-    if campo in ("valor", "repassar", "valor_da_causa") and isinstance(valor, int | float):
+    if campo in ("valor", "repassar", "valor_da_causa", "evitado") and isinstance(
+        valor, int | float
+    ):
         return f"R$ {dinheiro.reais(valor)}"
     if campo == "cobrancas":
         return "; ".join(
@@ -297,6 +299,11 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             (f"**{x['atraso']}** " if x["atraso"] else "")
             + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
             + (f" [{x['sinal']}]" if x["sinal"] else "")
+            + (
+                " [processo novo? `triar`: caso abre tudo; descartar, com o motivo]"
+                if x["processo_novo"]
+                else ""
+            )
             + (" [data a confirmar no diário]" if x["data_incerta"] else "")
             + (
                 f" [prazo na agenda por ora em {_data_br(x['proposto']['data_fatal'])}, falta "
@@ -925,11 +932,15 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
         linhas[-1] += _mais(comp)
     mov = c["movimentacoes"]
     if mov["itens"]:
-        linhas += ["", f"### Últimas movimentações ({DE_FORA})"]
+        linhas += ["", f"### Últimas publicações ({DE_FORA})"]
         linhas += [
             f"- {_data_br(x['data'])}: “{' '.join(x['teor'].split())}”" for x in mov["itens"]
         ]
         linhas[-1] += _mais(mov)
+    if (x := c["no_tribunal"])["itens"]:
+        linhas += ["", f"### No tribunal ({DE_FORA}; não conte prazo daqui)"]
+        linhas += [f"- {_data_br(y['data'][:10])}: {y['texto']} ({y['fonte']})" for y in x["itens"]]
+        linhas[-1] += _mais(x)
     if para == "equipe":
         for chave, titulo_secao in (("tarefas_abertas", "Tarefas"), ("pedidos_abertos", "Pedidos")):
             secao = c[chave]

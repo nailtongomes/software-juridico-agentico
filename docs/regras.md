@@ -1336,3 +1336,28 @@ volta com o motivo e, corrigida, espera o ok de novo.
 se encerre ou a avaliação mude depois. Servidor que ficou desligado fecha os meses que faltaram. A primeira fotografia é a do mês da primeira avaliação confirmada.
 
 **R-328 · O relatório de risco diz o que ele não sabe.** Processos sem avaliação, casos ativos sem o lado do cliente, mês ainda aberto, o que ficou fora por sigilo. Cita a regra contábil (CPC 25), e deixa claro que quem lança é a contabilidade.
+
+**R-329 · Como o processo terminou também é avaliação.** Perda consolidada: perdeu, e o valor é o que ficou a pagar. Perda evitada: ganhou ou saiu sem pagar, e o valor é o que se deixou de perder. Numa perda menor que
+a temida, `evitado` diz a diferença. A IA sugere e o advogado confirma, como no risco (R-326). Entram no relatório do mês em que foram confirmadas, separadas do risco, e somam no ano. Processo que sai sem dizer como terminou é apontado.
+
+## Radar: processo novo contra o cliente
+
+**R-330 · O Pauta procura no diário os nomes que o cliente autorizar.** Até 10 por cliente, como estão no processo. Nome curto demais é recusado; nome comum demais não é lido pela metade: vira alerta com a quantidade, até alguém completar o nome.
+
+**R-331 · Uma pergunta por processo, uma vez.** Só o que cita o cliente como réu, ou sem dizer o lado, e que ninguém do escritório já acompanha. Vai para quem cuida do cliente. Processos antigos, e o que passar de 20 de uma vez, vêm numa lista só.
+Quem cuida é o responsável no cadastro ou, sem ele, quem responde por mais casos ativos do cliente. De segredo de justiça, ou de cliente que só tem caso sigiloso, só essa pessoa vê.
+
+**R-332 · É nosso: abre tudo de uma vez.** Caso (cliente como réu), processo e a tarefa de conferir a citação até o próximo dia útil. Não é nosso: descarta com o motivo, e não volta a perguntar. IA que trabalha sozinha só sugere.
+
+**R-333 · Achar no diário não é citação.** O Pauta diz isso na pergunta, na tarefa e na tela, e não propõe prazo de defesa a partir dali. Também não promete ter achado tudo: o que não saiu no diário não aparece.
+
+## Entrada aberta
+
+**R-334 · Uma porta igual para qualquer fonte.** Publicação cai em “Chegou”, processo novo vira a pergunta do radar, movimentação vira histórico. Item torto não impede os outros, e volta com a linha e o motivo. Mandar de novo não repete.
+Publicação com mais de 45 dias não entra na fila. Formato: [entrada-aberta.md](entrada-aberta.md).
+
+**R-335 · Movimentação não vira prazo.** Fica no histórico do caso, marcada como texto de fora, e fora do contexto para o cliente. Citação ou intimação dos últimos 10 dias que não passou pelo diário vira uma pergunta por envio: veja no tribunal de quando conta.
+
+**R-336 · Senha de tribunal não entra.** Campo com nome de senha, certificado, token ou sessão recusa o envio inteiro. Em planilha antiga, a coluna é tirada antes de guardar, com aviso.
+
+**R-337 · Trazer do tribunal é permissão própria.** Um sócio marca, porque o que chega por ali não espera o ok dele. O endereço aceita envio de outra página do navegador, vale só para o que foi marcado e tem limite por dia.
