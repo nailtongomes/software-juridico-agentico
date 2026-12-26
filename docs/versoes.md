@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.5.0: levar para outro sistema
+
+- **“Leva para o Projuris.”** O mesmo jeito de trazer, ao contrário: um pedido para colar na IA. Ela descobre como o outro sistema recebe, tira os dados do Têmis no formato dele, mostra e lança com o seu ok.
+- **O sistema é de um cliente?** Escreva o nome dele, e a IA só enxerga o que é dele.
+- **Qualquer formato, sem esperar por nós.** A IA pergunta em SQL, só leitura, e monta a planilha que precisar. Quem só mexe no navegador baixa o arquivo pronto numa página.
+- **O que não vai:** caso sigiloso e nota particular. A IA diz quantos ficaram. Os outros sócios são avisados, e o endereço fecha com 7 dias sem uso.
+- **Consertos:** trocar o endereço de uma IA que acompanha um sistema fazia ela esquecer qual era. Telefone com “+55” saía com um apóstrofo nas planilhas.
+
 ## 2.4.0: a IA acompanha os outros sistemas, e o Têmis dá ideias
 
 - **Trazer virou acompanhar.** O mesmo pedido serve para trazer tudo na primeira vez e, depois, só o que mudar. Vale para o sistema do escritório, o de um cliente e o do tribunal. IA que agenda repete todo dia útil.

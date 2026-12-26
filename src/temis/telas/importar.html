@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}Trazer dados · {{ escritorio }}{% endblock %}
+{% block titulo %}Trazer ou levar dados · {{ escritorio }}{% endblock %}
 {% block corpo %}
 <header class="topo">
   {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
-  <h1>Trazer dados de outro sistema</h1>
+  <h1>Trazer ou levar dados</h1>
   <div class="sub">{{ escritorio }}</div>
 </header>
 <main class="caixa-entrada">
@@ -21,6 +21,21 @@
       <p class="meta">Cadastros e prazos esperam o seu ok aqui. Andamentos e publicações entram direto. Ela só vê os números dos processos, sem nomes, e nenhum sigiloso. É o sistema de um cliente? Combine com ele antes.</p>
     </div>
   </section>
+  <section class="item">
+    <h3>Peça para uma IA levar</h3>
+    <p>Você usa outro sistema também, ou o cliente quer os dados no dele. A IA descobre como ele recebe, tira daqui no formato certo e lança lá, com o seu ok.</p>
+    <form id="levar">
+      <label>Para qual sistema?<input type="text" name="sistema" required maxlength="300" placeholder="Ex.: Projuris ou o endereço do site"></label>
+      <label>É o sistema de um cliente? Escreva o nome dele, e só vai o que é dele<input type="text" name="cliente" maxlength="200" placeholder="Em branco, vai tudo do escritório"></label>
+      <button class="botao forte" type="submit">Criar o pedido</button>
+    </form>
+    <div id="pronto-levar" hidden>
+      <p><b>Pronto. Copie e cole numa IA que usa navegador.</b> <span class="so-de"></span></p>
+      <button class="botao primario" type="button">Copiar o pedido</button>
+      <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
+      <p class="meta">Ela lê nomes, CPF, casos, prazos e contratos, e não muda nada aqui. Caso sigiloso e nota particular não vão. O endereço fecha sozinho depois de 7 dias sem uso. Use uma conta de IA que não treine com as suas conversas.</p>
+    </div>
+  </section>
   {% if prontos > 1 %}
   <section class="item">
     <h3>{{ prontos }} envios sem nenhuma dúvida</h3>
@@ -29,17 +44,17 @@
   </section>
   {% endif %}
   {% if fontes %}
-  <h2>Sistemas que a sua IA acompanha</h2>
+  <h2>Sistemas ligados pela sua IA</h2>
   <ul class="lista-simples">
     {% for f in fontes %}
-    <li><b>{{ f.sistema }}</b>
-      {% if f.parou %}<span class="quando atrasado">Não conseguiu ler</span>{% elif f.sumiu %}<span class="quando atrasado">Sem notícia</span>{% endif %}
-      <small>{{ 'Última visita: ' ~ f.dito if f.ultima else 'Ainda não veio: cole o pedido na IA' }}{% if f.recado %} · “{{ f.recado }}”{% endif %}</small>
-      <button class="botao menor" style="margin-top: 8px" type="button" data-acao="parar" data-ia="{{ f.ia_id }}" data-certeza="A IA deixa de trazer notícias de {{ f.sistema }}. O que já trouxe continua. Parar?">Parar de acompanhar</button></li>
+    <li><b>{{ f.sistema }}</b> <span class="meta">{{ 'leva para lá' if f.leva else 'traz de lá' }}</span>
+      {% if f.parou %}<span class="quando atrasado">Não conseguiu</span>{% elif f.sumiu and not f.leva %}<span class="quando atrasado">Sem notícia</span>{% endif %}
+      <small>{{ 'Última visita: ' ~ f.dito if f.ultima else 'Ainda não foi: cole o pedido na IA' }}{% if f.recado %} · “{{ f.recado }}”{% endif %}</small>
+      <button class="botao menor" style="margin-top: 8px" type="button" data-acao="parar" data-ia="{{ f.ia_id }}" data-certeza="{{ 'A IA deixa de ler os dados daqui. O que já foi continua lá.' if f.leva else 'A IA deixa de trazer notícias de ' ~ f.sistema ~ '. O que já trouxe continua.' }} Parar?">{{ 'Parar de levar' if f.leva else 'Parar de acompanhar' }}</button></li>
     {% endfor %}
   </ul>
   {% endif %}
-  <h2>Ou envie você mesmo</h2>
+  <h2>Ou traga você mesmo</h2>
   <section class="item">
     <h3>1. Exporte do sistema antigo</h3>
     <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>

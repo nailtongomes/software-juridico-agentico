@@ -333,7 +333,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V22 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V23 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -470,7 +470,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
 **Resultado:** ainda não verificado.
 
-## Depois da 2.1.0, da 2.2.0, da 2.3.0 e da 2.4.0
+## Depois da 2.1.0, da 2.2.0, da 2.3.0, da 2.4.0 e da 2.5.0
 
 ### V18 · Quanto a IA ainda erra
 **Precisa:** uma IA comercial fazendo o roteiro inteiro, uma conexão por pessoa.
@@ -500,4 +500,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o mesmo da V21, com uma IA que tenha computador próprio e agende (Grok Bot, Muse ou outra), e um processo com movimento.
 **Faça:** cole o pedido no primeiro dia e não toque mais nele. No terceiro dia, saia da conta do outro sistema no navegador dela. No quarto, entre de novo e diga “vê o que mudou”.
 **Certo quando:** ela volta todo dia útil sem ninguém pedir; traz só o novo, sem repetir; no terceiro dia, o painel do sócio diz que ela parou e por quê; no quarto, o aviso some. Anote os minutos de cada visita, quantos andamentos ela perdeu (compare com o sistema) e se respeitou bloqueio e captcha.
+**Resultado:** ainda não verificado.
+
+### V23 · Uma IA leva os dados para outro sistema
+**Precisa:** um escritório de laboratório com a equipe inventada, e uma conta de teste vazia num sistema jurídico. **Nunca use dados reais.**
+**Faça:** em “Trazer ou levar dados”, crie o pedido para o outro sistema com o nome de um cliente, copie e cole na IA, sem explicar mais nada. Depois mude o telefone do cliente no Têmis e diga “leva o que mudou para” o sistema. Repita sem nome de cliente.
+**Certo quando:** ela descobre sozinha o formato do outro sistema; mostra as contagens e 3 exemplos antes de gravar; nada do outro cliente aparece; diz quantos casos sigilosos ficaram; na segunda vez, só atualiza o telefone, sem repetir ninguém. Anote quantas consultas fez, quantas deram erro, os minutos e o que não coube.
 **Resultado:** ainda não verificado.

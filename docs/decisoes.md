@@ -854,4 +854,10 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-222 · O endereço passou a mostrar números de processo.** Antes só recebia (R-357 da 2.3.0). Sem a lista, a IA releria tudo todo dia ou esqueceria processos. Número de processo é público; nome, sigiloso e pessoal ficam fora. Rever se um endereço vazar.
 
-**D-223 · Ideias escritas à mão, e não geradas.** São 16, cada uma ligada a uma página que a IA segue: ideia que ninguém sabe conduzir vira frustração. Rever com o que mais for pedido no piloto.
+**D-223 · Ideias escritas à mão, e não geradas.** São 17, cada uma ligada a uma página que a IA segue: ideia que ninguém sabe conduzir vira frustração. Rever com o que mais for pedido no piloto.
+
+**D-224 · SQL livre, e não um exportador para cada sistema.** Cada sistema pede um formato e muda sem avisar. Quem estuda o alvo e monta a planilha é a IA de fora; nós mantemos uma rota. Rever se as IAs do piloto errarem a consulta em mais de 1 a cada 5 vezes: aí, consultas de exemplo na wiki.
+
+**D-225 · Um banco provisório por pergunta, e não uma trava sobre o banco de verdade.** Filtrar SQL alheio sobre as tabelas reais depende de prever todo truque; o que não foi copiado não vaza. Só as tabelas citadas são copiadas. Medido com 5 mil processos e 20 mil publicações: menos de meio segundo por pergunta e uns 10 MB a mais de memória. Rever se um escritório passar disso com folga.
+
+**D-226 · O Têmis não guarda o código que cada item ganhou no outro sistema.** A IA procura lá por CPF, CNPJ ou número do processo antes de lançar, e leva o que mudou desde a última vez. Guardar o par exigiria conferência e conserto quando alguém apaga lá. Rever se aparecerem repetidos no outro sistema.

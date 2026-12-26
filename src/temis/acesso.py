@@ -337,6 +337,11 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
             AND s.tipo IN ('publicacao', 'chegada'))))))"""
 
 
+def sem_sigilo(a: str = "n") -> str:
+    """Cláusula SQL: a nota não é de caso sigiloso, para quem quer que leia."""
+    return _SEM_SIGILO.format(a=a)
+
+
 def clausula_visivel(
     ator: Ator, a: str = "n", dia: date | None = None
 ) -> tuple[str, dict[str, str]]:

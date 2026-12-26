@@ -113,6 +113,39 @@
       });
     });
   }
+  const consulta = $("#consulta"), MOSTRA = 200;
+  if (consulta) consulta.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const formato = ev.submitter ? ev.submitter.value : "json", conta = $("#conta"), caixa = $("#linhas");
+    com(ev.submitter || $("button", consulta), async () => {
+      if (P.demo) return avisar("Demonstração: nada foi consultado.");
+      const r = await fetch(`${P.base}/sql`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sql: consulta.sql.value, formato }),
+      }).catch(() => { throw new Error("Sem internet. Tente de novo."); });
+      conta.hidden = false; caixa.hidden = true;
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        conta.textContent = `${typeof d.mensagem === "string" ? d.mensagem : "Não consegui consultar."} ${d.proximo_passo || ""}`;
+        return;
+      }
+      if (formato === "csv") {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(await r.blob()); a.download = "temis.csv"; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        conta.textContent = "Planilha baixada: temis.csv.";
+        return;
+      }
+      const d = await r.json(), fila = (celulas, qual) => {
+        const tr = document.createElement("tr");
+        celulas.forEach((c) => { const x = document.createElement(qual); x.textContent = c ?? ""; tr.append(x); });
+        return tr;
+      };
+      $("table", caixa).replaceChildren(fila(d.colunas, "th"), ...d.linhas.slice(0, MOSTRA).map((l) => fila(l, "td")));
+      conta.textContent = `Linhas: ${d.linhas.length}.` + (d.linhas.length > MOSTRA ? ` Aqui, as ${MOSTRA} primeiras. A planilha traz todas.` : "");
+      caixa.hidden = false;
+    });
+  });
   const visita = $("#visita");
   if (visita) visita.addEventListener("submit", (ev) => {
     ev.preventDefault();

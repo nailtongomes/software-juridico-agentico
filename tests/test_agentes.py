@@ -563,7 +563,7 @@ def test_a_visita_que_parou_aparece_e_a_seguinte_resolve(esc: Escritorio, site: 
     (dito,) = alertas_de(esc, "Astrea")
     assert "“pediu o código do celular”" in dito and "vê o que mudou em Astrea" in dito
     tela = views.gerar(esc.banco, esc.ana, "importacao")["caminho"]
-    assert "Não conseguiu ler" in site.get(tela).text
+    assert "Não conseguiu<" in site.get(tela).text
     site.post(f"{base}/visita", json={"situacao": "feita", "recado": "nada novo"})
     assert alertas_de(esc, "Astrea") == []
     # parar de acompanhar fecha o endereço
@@ -627,4 +627,6 @@ async def test_o_pedido_pela_conversa(esc: Escritorio):
             assert "só com `sistema`" in " ".join(texto(await ana.call_tool("importar")).split())
             dito = texto(await ana.call_tool("importar", {"sistema": "Astrea"}))
             assert "/agente/" in dito and "inteiro, sem mudar nada" in " ".join(dito.split())
-            assert "Astrea: o pedido ainda não foi usado" in texto(await ana.call_tool("importar"))
+            assert "Astrea (traz): o pedido ainda não foi usado" in texto(
+                await ana.call_tool("importar")
+            )

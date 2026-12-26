@@ -9,6 +9,7 @@ import contextlib
 import csv
 import io
 import json
+import re
 import secrets
 import shutil
 import sqlite3
@@ -41,6 +42,8 @@ DO_SERVIDOR = ("copia", "rotina", "aviso_fora", "uso_mcp", "plano", "casa")
 # o que já sai de outro jeito, ou só serve ao programa
 FORA_DO_JSON = (*CHAVES, "nota", "pessoa", "extensao", "canal")
 _um_por_vez = threading.Lock()
+# "+55 84 9…" e "-12,50" não são fórmula: com o apóstrofo, outro sistema leria o telefone errado
+_FORMULA = re.compile(r"[=@\t\r]|[+-](?![\d\s().,/-]*$)")
 
 
 # ---------------------------------------------------------------- fazer o pacote
@@ -235,7 +238,7 @@ def celula(valor: Any) -> Any:
     """Planilha executa texto que começa com sinal: o apóstrofo o mantém como texto."""
     if isinstance(valor, list | dict):
         valor = json.dumps(valor, ensure_ascii=False)
-    if isinstance(valor, str) and valor[:1] in ("=", "+", "-", "@", "\t", "\r"):
+    if isinstance(valor, str) and _FORMULA.match(valor):
         return "'" + valor
     return valor
 
@@ -301,6 +304,14 @@ e os dados se separam.
 # ---------------------------------------------------------------- quem levou (R-235)
 
 
+def abriu(con: sqlite3.Connection, ator: Ator, para: str) -> None:
+    """Uma IA de fora passou a poder ler tudo: os outros sócios ficam sabendo (R-369)."""
+    con.execute(
+        "INSERT INTO evento (quando, pessoa_id, via, acao, depois_json) VALUES (?, ?, ?, ?, ?)",
+        (agora(), ator.pessoa_id, ator.via, LEVOU, json.dumps({"para": para})),
+    )
+
+
 def _registrar(banco: Path, ator: Ator | None, tamanho: int) -> None:
     with db.transacao(banco, sem_teto=True) as con:
         con.execute(
@@ -321,14 +332,20 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         return []
     desde = (hoje() - timedelta(days=AVISAR_DIAS)).isoformat()
     x = con.execute(
-        "SELECT e.quando, p.nome FROM evento e LEFT JOIN pessoa p ON p.id = e.pessoa_id "
+        "SELECT e.quando, p.nome, json_extract(e.depois_json, '$.para') AS para "
+        "FROM evento e LEFT JOIN pessoa p ON p.id = e.pessoa_id "
         "WHERE e.nota_id IS NULL AND e.acao = ? AND e.quando >= ? ORDER BY e.id DESC LIMIT 1",
         (LEVOU, desde),
     ).fetchone()
     if not x:
         return []
+    fez = (
+        f"liberou os dados do escritório para uma IA levar a {x['para']}"
+        if x["para"]
+        else "baixou todos os dados do escritório"
+    )
     return [
-        f"{x['nome'] or 'Quem cuida do servidor'} baixou todos os dados do escritório "
+        f"{x['nome'] or 'Quem cuida do servidor'} {fez} "
         f"({dizer_passado(local(x['quando']))}). Não foi combinado? Veja na tela Equipe quem tem "
         "acesso."
     ]

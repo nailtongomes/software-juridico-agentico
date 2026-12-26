@@ -722,19 +722,24 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def importar(
-        tabela: Annotated[str, Field(description="CSV ou nº de processos")] = "",
+        tabela: Annotated[str, Field(description="CSV ou processos")] = "",
         sistema: str = "",
-        id: Annotated[str, Field(description="mostra e corrige esta")] = "",
+        levar: Annotated[str, Field(description="cliente, ou tudo")] = "",
+        id: str = "",
         mapa: dict[str, str] | None = None,
         ajustes: dict[str, Any] | None = None,
     ) -> str:
-        """Traz dados de outro sistema. Sem nada: a lista e o link de envio."""
+        """Traz de outro sistema, ou leva. Sem nada: lista."""
         if id and (mapa or ajustes):
             return markdown.importacao(await rodar(importacao.ajustar, id, mapa, ajustes))
         if id:
             return markdown.importacao(await rodar(importacao.ver, id))
         if tabela:
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
+        if levar:
+            so = "" if levar.strip().lower() in ("tudo", "true", "sim") else levar
+            para = (sistema, so, cfg.escritorio, cfg.url_publica)
+            return markdown.pedido_de_levar(await rodar(agentes.levar_para, *para))
         if sistema:
             de = (sistema, cfg.escritorio, cfg.url_publica)
             return markdown.pedido_de_trazer(await rodar(agentes.trazer_de, *de))

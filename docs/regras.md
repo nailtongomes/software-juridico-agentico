@@ -1440,3 +1440,13 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-364 · Na conversa, uma vez, às segundas e quintas.** No fim, sem insistir. Enquanto o escritório é montado, nenhuma: um passo por vez.
 
 **R-365 · A pessoa não recebe o que não sabe resolver.** Em Têmis hospedado por outro, falha de servidor aparece para quem hospeda; o escritório lê só o que lhe diz respeito. Passo técnico (exportar, configurar, instalar) é da IA. À pessoa cabe decidir, conferir e digitar a própria senha.
+
+## Levar para outro sistema com uma IA (2.5.0)
+
+**R-366 · A IA de fora pergunta em SQL, e só lê.** Cada consulta roda num banco provisório, com nomes simples, feito na hora com o que aquele endereço pode ver e apagado em seguida. O banco do escritório nunca recebe SQL de fora. Um SELECT por vez, até 5 segundos, 20 mil linhas e 10 MB. Passou disso, é recusado com o motivo: resposta cortada calada pareceria completa.
+
+**R-367 · No sistema de um cliente, só o que é dele.** O sócio escreve o nome, e o endereço só enxerga aquele cliente, os casos dele e o que está neles. Trocar a chave não abre o resto.
+
+**R-368 · Caso sigiloso, nota particular e parte de caso sigiloso não vão.** O endereço diz à IA quantos casos ficaram, para a pessoa levar à mão. Chaves, links, histórico e conversas da equipe também não estão lá.
+
+**R-369 · Quem liberou, para onde e o que foi perguntado fica escrito.** Só sócio libera, e os outros sócios veem o aviso por 7 dias. São 200 consultas por dia. O endereço fecha com 7 dias sem uso. Gravar no outro sistema, só com o ok da pessoa; a IA leva 3 e confere antes do resto.

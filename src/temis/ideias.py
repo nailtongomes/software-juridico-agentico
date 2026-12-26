@@ -76,6 +76,17 @@ IDEIAS = (
         "AND json_extract(parametros, '$.sistema') IS NOT NULL)",
     ),
     Ideia(
+        "levar",
+        "Parar de digitar",
+        "Leva os casos deste cliente para o sistema dele",
+        "A IA descobre o formato e lança lá, com o seu ok. Você não digita duas vezes.",
+        "levar",
+        ("socio",),
+        _ha("caso")
+        + " AND NOT EXISTS (SELECT 1 FROM link WHERE modelo = 'agente' AND revogado_em IS NULL "
+        "AND json_extract(parametros, '$.pode') LIKE '%\"levar\"%')",
+    ),
+    Ideia(
         "print",
         "Parar de digitar",
         "Lê este print e cadastra o que ainda não está no Têmis",

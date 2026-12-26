@@ -1929,7 +1929,7 @@ def importacoes(
     linhas = [
         "Está em outro sistema, do escritório, do cliente ou do tribunal: `importar` só com "
         "`sistema` (nome ou endereço do site) faz o pedido pronto para uma IA com navegador entrar "
-        "lá, trazer tudo e acompanhar o que mudar.",
+        "lá, trazer tudo e acompanhar o que mudar. O contrário, do Têmis para lá: com `levar`.",
         f"Para trazer um arquivo, a pessoa abre este link (só dela) e envia a planilha ou a página "
         f"salva (.html): {link}",
         "Print, foto ou código de página que veio na conversa: transcreva em CSV e chame "
@@ -1943,9 +1943,9 @@ def importacoes(
     if fontes:
         linhas += ["", "## Sistemas acompanhados"]
         linhas += [
-            f"- {x['sistema']}: "
+            f"- {x['sistema']} ({'leva' if x['leva'] else 'traz'}): "
             + (f"última visita {x['dito']}" if x["ultima"] else "o pedido ainda não foi usado")
-            + (", não conseguiu ler" if x["parou"] else ", sem notícia" if x["sumiu"] else "")
+            + (", não conseguiu" if x["parou"] else ", sem notícia" if x["sumiu"] else "")
             + (f": “{x['recado']}”" if x["recado"] else "")
             for x in fontes
         ]
@@ -1968,6 +1968,23 @@ def pedido_de_trazer(d: dict[str, Any]) -> str:
             "nada, para ela colar numa IA que usa, como o Claude no Chrome. Conte só isto: a senha "
             "quem digita é ela, lá; cadastro e prazo esperam o ok dela; andamentos e publicações "
             f"entram direto. Pedir de novo para {d['sistema']} troca o endereço.",
+            "",
+            "```text",
+            d["recado"],
+            "```",
+        ]
+    )
+
+
+def pedido_de_levar(d: dict[str, Any]) -> str:
+    vai = f"só o que é de {d['cliente']}" if d["cliente"] else "tudo do escritório"
+    return "\n".join(
+        [
+            f"Vai {vai}, com nome e CPF, menos caso sigiloso e nota particular. Confirme isso com "
+            "a pessoa; se o sistema é de um cliente, é só o que é dele: `levar` com o nome.",
+            "Você usa um navegador? Siga você mesma o pedido abaixo. Não usa? Entregue o texto "
+            "inteiro, sem mudar nada, para ela colar numa IA que usa. Nada é gravado lá sem o ok "
+            "dela, e nada muda aqui.",
             "",
             "```text",
             d["recado"],
