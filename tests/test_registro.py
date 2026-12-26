@@ -6,8 +6,9 @@ import re
 from html import unescape
 from pathlib import Path
 
+from conftest import Escritorio
+
 from temis import agentes, caderno, db, registro, views
-from tests.conftest import Escritorio
 
 RAIZ = Path(__file__).parent.parent / "src" / "temis"
 
