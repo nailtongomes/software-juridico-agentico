@@ -346,7 +346,8 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
 
 
 def tirar_acesso(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
-    """Celular perdido ou saída: caem IA, links e convites. Casos e prazos ficam com a pessoa."""
+    """Celular perdido: caem IA, links e convites, e a pessoa continua na equipe. Quem deixou o
+    escritório sai por `saida` (R-318)."""
     exigir_socio(ator)
     with db.transacao(banco) as con:
         quem = pessoas.resolver(con, pessoa)
@@ -356,16 +357,17 @@ def tirar_acesso(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
         # as IAs por quem ela responde costumam rodar no computador dela
         dela = [x for x in ias.listar(con) if x["responsavel_id"] == quem]
         for alvo in (quem, *(x["id"] for x in dela)):
-            _derrubar(con, alvo)
+            derrubar(con, alvo)
             caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": alvo})
     juntas = f" Também parou: {', '.join(x['nome'] for x in dela)}." if dela else ""
     return {
-        "mensagem": f"{nome} não entra mais. Os casos e prazos continuam no nome de {nome}: "
-        "passe para outra pessoa se for o caso." + juntas
+        "mensagem": f"{nome} não entra mais até você convidar de novo. Continua na equipe, com os "
+        "casos e prazos no nome." + juntas
     }
 
 
-def _derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:
+def derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:
+    """IA, links e convites param agora."""
     _fechar_convites(con, pessoa_id)
     con.execute("DELETE FROM renovacao WHERE pessoa_id = ?", (pessoa_id,))
     con.execute("DELETE FROM autorizacao WHERE pessoa_id = ?", (pessoa_id,))

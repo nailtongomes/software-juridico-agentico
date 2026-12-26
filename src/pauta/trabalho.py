@@ -21,6 +21,7 @@ from typing import Any
 from pauta import (
     avisos,
     caderno,
+    cobrancas,
     contagem,
     contexto,
     db,
@@ -316,7 +317,7 @@ def _pegar_pedido(
         "de_fora": "(enviado por" in linha["origem"],
         "ate": campos.get("ate_quando"),
         "fatal": None,
-        "passo": "",
+        "passo": f"voltou para corrigir: {campos['devolvido']}" if campos.get("devolvido") else "",
         "de": pessoas.nomes(con).get(linha["dono_id"], ""),
         "avisado": campos["situacao"] == "aceito",
         "link": campos.get("link"),
@@ -900,8 +901,8 @@ def _data(texto: str) -> date:
 def conferir(
     banco: Path, ator: Ator, nota_id: str, certo: bool, motivo: str = "", url_publica: str = ""
 ) -> dict[str, Any]:
-    """Confere a data de um prazo, uma entrega, um comprovante, um documento do cliente ou uma
-    notícia para ele (que volta com o recado pronto para mandar)."""
+    """Confere a data de um prazo, uma entrega, um comprovante, o que um colega fez a pedido, um
+    documento do cliente ou uma notícia para ele (que volta com o recado pronto para mandar)."""
     motivo = motivo.strip()
     if ator.papel == "agente":
         raise SemPermissao("Quem confere é uma pessoa.", regra="R-106")
@@ -915,6 +916,8 @@ def conferir(
         campos = json.loads(linha["campos_json"])
         if linha["tipo"] == "prazo":
             return _conferir_data(con, ator, linha, campos, certo, motivo)
+        if linha["tipo"] == "pedido":
+            return pedidos.devolver(con, ator, linha, certo, motivo)
         if linha["tipo"] == "noticia":
             r = noticias.decidir(con, ator, linha, campos, certo, motivo)
         else:
@@ -924,22 +927,32 @@ def conferir(
 
 def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if linha["tipo"] != "documento":
-        raise Invalido("Só se confere prazo, arquivo ou notícia.")
+        raise Invalido(
+            "Só se confere prazo, arquivo, pedido ou notícia.",
+            "Tarefa: confira a entrega dela, que aparece em `ler`. Ainda não há entrega: "
+            "`atualizar` a tarefa ou comente com @Nome.",
+        )
     if campos.get("papel") == "comprovante":
         return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
-    if campos["situacao"] != "recebido":
+    if campos["situacao"] == "falta" and not certo:
+        raise Conflito(
+            "Este documento ainda não chegou.", "Peça de novo ao cliente com `link_para_cliente`."
+        )
+    if campos["situacao"] not in ("recebido", "falta"):
         raise Conflito(f"Este arquivo já foi {campos['situacao']}.")
     if campos.get("papel") == "entrega":
         return _conferir_entrega(con, ator, linha, campos, certo, motivo)
-    return _conferir_do_cliente(con, ator, linha, certo, motivo)
+    return _conferir_do_cliente(con, ator, linha, certo, motivo, "cobrancas" in campos)
 
 
-def _marcar_documento(con, ator: Ator, linha, certo: bool, motivo: str) -> None:
+def _marcar_documento(
+    con, ator: Ator, linha, certo: bool, motivo: str, errado: str = "recusado"
+) -> None:
     caderno.aplicar_mudanca(
         con,
         ator,
         linha,
-        {"situacao": "conferido" if certo else "recusado", "motivo": motivo or None},
+        {"situacao": "conferido" if certo else errado, "motivo": motivo or None},
         liberar=("situacao", "motivo"),
         acao="conferiu" if certo else "devolveu",
         conferir_papel=False,
@@ -1097,9 +1110,11 @@ def _situacao_ao_reabrir(con: sqlite3.Connection, trabalho: sqlite3.Row) -> str:
     return "cadastrado" if not linha or linha["s"] == "cadastrado" else "em_elaboracao"
 
 
-def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str) -> dict:
+def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str, da_lista: bool) -> dict:
+    """`da_lista`: foi pedido ao cliente. Veio errado, volta a faltar: senão, some da cobrança."""
     exigir_escrita(ator, "documento")
-    _marcar_documento(con, ator, doc, certo, motivo)
+    errado = "falta" if da_lista else "recusado"
+    _marcar_documento(con, ator, doc, certo, motivo, errado)
     # a tarefa "Conferir N documentos" se encerra com o último
     for t in con.execute(
         "SELECT v.origem_id AS id FROM vinculo v JOIN nota n ON n.id = v.origem_id "
@@ -1123,9 +1138,12 @@ def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str) -> dict
             )
     return {
         "id": doc["id"],
-        "situacao": "conferido" if certo else "recusado",
+        "situacao": "conferido" if certo else errado,
         "mensagem": "Documento conferido."
+        + ("" if json.loads(doc["campos_json"]).get("link") else " Anote em `link` onde ele está.")
         if certo
+        else "Voltou para a lista do que falta. Peça outro ao cliente com `link_para_cliente`."
+        if da_lista
         else "Documento recusado. Peça outro ao cliente.",
     }
 
@@ -1136,18 +1154,28 @@ def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str) -> dict
 def encerrar(
     banco: Path, ator: Ator, item_id: str, situacao: str, motivo: str = ""
 ) -> dict[str, Any]:
-    """O que não vai ser feito: prazo ou pedido, cada um com as suas saídas (R-239)."""
+    """O que não vai ser feito: prazo, pedido ou documento que o cliente não precisa mais mandar,
+    cada um com as suas saídas (R-239)."""
     exigir_decisao(ator)
-    with db.leitura(banco) as con:
-        tipo = nota_visivel(con, ator, item_id)["tipo"]
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, item_id)
+        tipo = linha["tipo"]
+        if tipo == "documento":
+            return cobrancas.dispensar(con, ator, linha, situacao, motivo.strip())
     if tipo == "pedido":
         if situacao not in ("recusado", "cancelado"):
             raise Invalido(
                 f"Pedido não fica '{situacao}'.",
-                "Não pode fazer: recusado. Quem pediu desistiu: cancelado. Já fez: `entregar`.",
+                "Não pode fazer: recusado. Quem pediu desistiu: cancelado. Já fez: `entregar`. "
+                "Falta corrigir o que voltou: `conferir` com certo=false e o motivo.",
                 regra="R-87",
             )
         return pedidos.responder(banco, ator, item_id, situacao, motivo)
+    if tipo == "tarefa":
+        raise Invalido(
+            "Tarefa se muda com `atualizar`: `situacao` feito, ou a fazer para reabrir.",
+            "Falta corrigir o que entregaram: `conferir` a entrega com certo=false e o motivo.",
+        )
     if situacao in ("recusado", "cancelado"):
         raise Invalido(
             f"Só pedido fica '{situacao}'.", "Prazo: dispensado, perdido ou reaberto.", regra="R-05"
@@ -1237,6 +1265,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             f"WHERE n.tipo = 'documento' "
             f"AND n.caso_id = :caso AND {clausula} "
             f"AND coalesce(json_extract(n.campos_json, '$.trabalho'), '') != :t "
+            f"AND json_extract(n.campos_json, '$.situacao') NOT IN ('falta', 'dispensado') "
             f"ORDER BY n.rowid DESC LIMIT 30",
             {**p, "caso": linha["caso_id"], "t": nota_id},
         ).fetchall()

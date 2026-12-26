@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from pauta import avisos, caderno, codigos, db, ias, leads, organizacao
+from pauta import avisos, caderno, cobrancas, codigos, db, ias, leads, organizacao
 from pauta.acesso import Ator, exigir_decisao, exigir_escrita
 from pauta.erros import Conflito, Invalido, SemPermissao
 from pauta.relogio import agora, hoje
@@ -292,7 +292,11 @@ def _no_lugar(
             "ate_quando": hoje().isoformat(),
             "origem": chegada["id"],
         },
-        corpo_md=f"De: {campos['de']}\n\n{campos['resumo']}",
+        corpo_md="\n\n".join(
+            x
+            for x in (f"De: {campos['de']}", campos["resumo"], cobrancas.lembrete(con, lugar))
+            if x
+        ),
     )
     da_tarefa = {k: v for k, v in lugar.items() if k in ("caso", "cliente")}
     if tipo == "caso":

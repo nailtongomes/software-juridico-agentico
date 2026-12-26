@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, chegou, conexao, db, pessoas, remessas, trabalho
+from pauta import caderno, chegou, conexao, db, documentos, pessoas, remessas, trabalho
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -462,6 +462,9 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "caso": trab["id"],
             "travou": "O cliente ainda não mandou os recibos",
         },
+    )
+    documentos.link_de_envio(
+        banco, carla, trab["id"], "recibos de aluguel; carteira de trabalho", canal="WhatsApp"
     )
     reg(
         carla,

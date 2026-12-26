@@ -63,6 +63,7 @@ from pauta import (
     protocolos,
     relatorios,
     remessas,
+    saida,
     trabalho,
     views,
     vitrine,
@@ -546,6 +547,7 @@ def renderizar_equipe(
     with db.leitura(banco) as con:
         com_email = correio.recebem(con)
         email_documentos = organizacao.email_documentos(con)
+        sairam = saida.sairam(con, ator)
     for p in gente:
         p["recebe_email"] = p["id"] in com_email
         p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
@@ -570,6 +572,8 @@ def renderizar_equipe(
         email_documentos=email_documentos,
         executor=protocolos.equipe_ve(banco),
         link_agentes="agentes.html" if demo else f"{base}/agentes",
+        link_saida="saida.html" if demo else "",
+        sairam=sairam,
         dia_curto=_dia_curto,
         resumo=resumo,
         escritorio=escritorio_nome,
@@ -773,6 +777,41 @@ def renderizar_envio_ok(escritorio: str, mensagem: str) -> str:
     )
 
 
+def renderizar_saida(
+    banco: Path,
+    ator: Ator,
+    escritorio_nome: str,
+    base: str,
+    pessoa: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    """Quem deixou o escritório: o que está com a pessoa e quem recebe (R-318)."""
+    d = saida.ver(banco, ator, pessoa)
+    with db.leitura(banco) as con:
+        gente = [
+            p
+            for p in pessoas.listar(con)
+            if p["papel"] != "agente" and p["id"] != d["pessoa"]["id"]
+        ]
+    grupos: dict[str, list[dict[str, Any]]] = {}
+    for x in d["itens"]:
+        grupos.setdefault(x["grupo"][0].upper() + x["grupo"][1:], []).append(x)
+    return telas.get_template("saida.html").render(
+        pessoa=d["pessoa"],
+        eu=d["pessoa"]["id"] == ator.pessoa_id,
+        total=len(d["itens"]),
+        grupos=grupos,
+        gente=gente,
+        dia_curto=lambda x: _dia_curto(x[:10]),
+        papeis=escritorio.PAPEIS,
+        escritorio=escritorio_nome,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def erro_html(erro: ErroPauta) -> HTMLResponse:
     html = telas.get_template("erro.html").render(
         mensagem=erro.mensagem, proximo_passo=erro.proximo_passo or "", estatico="/estatico"
@@ -941,6 +980,12 @@ class Liberacao(BaseModel):
 
 class Pessoa(BaseModel):
     id: str
+
+
+class Saida(BaseModel):
+    id: str
+    para: str = ""
+    so_passar: bool = False
 
 
 class Talvez(BaseModel):
@@ -1643,10 +1688,11 @@ def rotas_web(cfg: Config) -> APIRouter:
         nome: Annotated[str, Form()] = "",
         o_que: Annotated[str, Form()] = "",
         link: Annotated[str, Form()] = "",
+        veio: Annotated[list[str] | None, Form()] = None,
     ) -> HTMLResponse:
         try:
             ator, params = views.abrir(banco(request), token, "envio_documentos")
-            resultado = documentos.receber(banco(request), ator, params, nome, o_que, link)
+            resultado = documentos.receber(banco(request), ator, params, nome, o_que, link, veio)
             views.contar_uso(banco(request), token)
         except ErroPauta as erro:
             return erro_html(erro)
@@ -1878,6 +1924,26 @@ def rotas_web(cfg: Config) -> APIRouter:
     def tirar_acesso(request: Request, token: str, corpo: Pessoa) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return convites.tirar_acesso(banco(request), ator, corpo.id)
+
+    @r.get("/equipe/{token}/saida/{pessoa}", response_class=HTMLResponse)
+    def ver_saida(request: Request, token: str, pessoa: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "equipe")
+            html = renderizar_saida(
+                banco(request), ator, cfg.escritorio, f"/equipe/{token}", pessoa
+            )
+        except ErroPauta as erro:
+            return erro_html(erro)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.post("/equipe/{token}/saida")
+    def encerrar_saida(request: Request, token: str, corpo: Saida) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        if corpo.so_passar:
+            r = saida.passar_tudo(banco(request), ator, corpo.id, corpo.para, confirmar=True)
+            return {"ficaram": r["ficaram"], "mensagem": saida.dizer(r)}
+        r = saida.encerrar(banco(request), ator, corpo.id, corpo.para or None)
+        return {"ficaram": r["ficaram"], "mensagem": r["mensagem"]}
 
     @r.post("/equipe/{token}/acesso")
     def mudar_acesso(request: Request, token: str, corpo: Liberacao) -> dict[str, Any]:

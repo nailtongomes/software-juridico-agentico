@@ -459,8 +459,13 @@ def test_pedido_ao_cliente_com_mailto(esc: Escritorio, web: TestClient):
     assert r["email"]["codigo"] == "LEAD-1"
     assert "Rita Alves" in web.get(r["caminho"]).text
     web.post(r["caminho"], data={"nome": "Rita", "o_que": "RG"})
-    (d,) = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
-    assert campos(esc, d["id"])["lead"] == i
+    achados = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
+    do_lead = [campos(esc, d["id"]) for d in achados if campos(esc, d["id"]).get("lead") == i]
+    # o que ela escreveu chegou; a procuração, que se pediu, continua faltando
+    assert {(d["arquivo"], d["situacao"]) for d in do_lead} == {
+        ("RG", "recebido"),
+        ("procuração", "falta"),
+    }
     # a página de notícias é só de quem já é cliente
     with pytest.raises(NaoEncontrado):
         views.gerar(esc.banco, esc.eva, "cliente", {"cliente": "Rita Alves"})

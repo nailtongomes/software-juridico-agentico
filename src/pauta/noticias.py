@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from pauta import caderno, db, documentos, pessoas, views
+from pauta import caderno, cobrancas, db, documentos, pessoas, views
 from pauta.acesso import Ator, clausula_visivel, exigir_decisao
 from pauta.avisos import avisar
 from pauta.caderno import achar, nota_visivel
@@ -367,11 +367,13 @@ def pagina(banco: Path, ator: Ator, cliente_id: str) -> dict[str, Any]:
         cliente = nota_visivel(con, ator, cliente_id)
         itens = anteriores(con, ator, cliente_id, NA_PAGINA)
         pasta = documentos.onde_mandar(con, ator, {"cliente": cliente_id})
+        faltam = cobrancas.pedidos_a_ele(con, ator, {"cliente": cliente_id})
     # o que falta é o que diz a notícia mais nova: pedido antigo pode já ter sido atendido
     return {
         "nome": cliente["titulo"],
         "noticias": itens,
         "falta": itens[0]["falta"] if itens else "",
+        "documentos": [x["arquivo"] for x in faltam],
         "pasta_envio": pasta,
     }
 

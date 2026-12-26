@@ -166,6 +166,14 @@ def resolver(con: sqlite3.Connection, referencia: str, eu: str = "") -> str:
     if len(achados) > 1:
         nomes = ", ".join(f"{p['nome']} ({p['id']})" for p in achados)
         raise Invalido(f"'{referencia}' pode ser mais de uma pessoa: {nomes}.", "Use o id.")
+    for x in con.execute("SELECT id, nome FROM pessoa WHERE ativo = 0"):
+        if ref == x["id"] or (alvo and alvo in normalizar(x["nome"])):
+            raise NaoEncontrado(
+                f"{x['nome']} não está mais na equipe: não recebe trabalho.",
+                "Escolha outra pessoa. Voltou ao escritório: um sócio usa `montar_escritorio` com "
+                "`saiu` false.",
+                regra="R-318",
+            )
     raise NaoEncontrado(
         f"Não encontrei ninguém da equipe como '{referencia}'.",
         "Use a ferramenta `equipe` para ver os nomes e ids.",

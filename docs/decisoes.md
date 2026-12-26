@@ -757,3 +757,18 @@ o de sugestão: o feriado de um só chega aos outros depois de revisto, com a po
 
 **D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** Quem mexe pode saber de algo que o Pauta não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
 encerrado por outro caminho. Rever se um prazo se perder depois de um aviso ignorado.
+
+**D-184 · SQLite 3.46 e Python 3.13, no mínimo.** A consulta que decide quem vê o quê tem umas 26 mil letras, e o leitor de SQL das versões 3.45 estoura ao lê-la. Reduzir a consulta mexeria na regra mais sensível do Pauta para atender a uma versão
+antiga. O servidor recusa antes de tocar no banco e diz como resolver. A imagem do Docker e o Windows já usam a versão certa. Rever se alguém só puder usar Python 3.12.
+
+**D-185 · Documento que falta é o próprio documento, em “falta”.** Um tipo novo, “solicitação”, duplicaria nome, caso e cliente, e alguém teria de ligar um ao outro quando o arquivo chegasse. As cobranças ficam na nota,
+porque é ali que se procura a prova. Rever se um documento passar de umas dezenas de cobranças, ou se pedirem relatório de cobrança por período.
+
+**D-186 · Gerar o link já conta como pedido.** Esperar a pessoa confirmar que mandou deixaria a maior parte sem registro. O risco é contar um link que ninguém mandou: por isso “sem dizer por onde” aparece por extenso. Rever se o piloto mostrar
+muita cobrança sem canal.
+
+**D-187 · Passar tudo não pede quadro e riscos de cada caso.** Com 40 casos, ninguém escreveria 40 passagens, e o escritório ficaria sem dono para os prazos. A wiki manda passar os difíceis um a um, antes. Rever se quem recebe disser que não entendeu os casos.
+
+**D-188 · Sair sem passar tudo é permitido, com aviso.** Travar manteria aberta a entrada de quem já foi embora, que é o risco maior. O que resta é cobrado todo dia (R-319). Rever se algum prazo se perder assim.
+
+**D-189 · A saída usa `passar` e `montar_escritorio`.** Uma ferramenta nova custaria perto de 400 letras em toda conversa, para algo que acontece poucas vezes por ano. Rever com os números do piloto, se a IA não achar o caminho.

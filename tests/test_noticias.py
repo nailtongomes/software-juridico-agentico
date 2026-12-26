@@ -235,7 +235,8 @@ def test_o_contexto_mostra_a_que_ja_esta_em_rascunho(esc):
     with pytest.raises(JaExiste, match=rf"{i} \(versão 1\)"):
         rascunho(esc, esc.bruno, caso=caso["id"])
     trabalho.conferir(esc.banco, esc.bruno, i, True)
-    assert i not in markdown.contexto(contexto.contexto(esc.banco, esc.bruno, caso["id"]))
+    dito = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, caso["id"]))
+    assert "rascunho)" not in dito and "não consta que foi mandada" in dito  # agora é notícia dada
 
 
 def test_duvida_e_documento_do_cliente_viram_tarefa(esc, web):

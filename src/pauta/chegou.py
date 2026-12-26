@@ -98,6 +98,8 @@ def registrar_publicacao_em(
     if visivel:
         campos["processo"] = achado["id"]
     r = caderno.registrar_em(con, ator, "publicacao", campos, servico=True, **dados)
+    if not parecida:
+        alertas += _igual_de_outro_dia(con, ator, r["id"], campos, processo)
     if achado and not visivel:
         _encaminhar(con, ator, r["id"], achado)
         alertas.append("É de um caso restrito: a equipe dele foi avisada e dá o destino.")
@@ -146,6 +148,31 @@ def _publicada_em(con: sqlite3.Connection, campos: dict[str, Any], processo: str
 @lru_cache(maxsize=1024)  # no primeiro dia chegam centenas de uma vez, comparadas entre si
 def _so_letras(texto: str) -> str:
     return re.sub(r"\W+", "", pessoas.normalizar(texto))
+
+
+def _igual_de_outro_dia(
+    con: sqlite3.Connection, ator: Ator, nova: str, campos: dict[str, Any], processo: str | None
+) -> list[str]:
+    """Sem isto, a IA vê o mesmo texto, acha que é repetida e junta: some um prazo (R-311)."""
+    texto = _so_letras(campos["teor"])
+    if not processo and len(texto) < mesmo_ato.LONGO:
+        return []
+    clausula, p = clausula_visivel(ator)
+    dias = {
+        c.get("disponibilizada_em") or c["data"]
+        for x in con.execute(
+            f"SELECT n.campos_json FROM nota n WHERE n.tipo = 'publicacao' AND n.id != :nova "
+            f"AND json_extract(n.campos_json, '$.processo') IS :processo AND {clausula}",
+            {**p, "nova": nova, "processo": processo},
+        )
+        if _so_letras((c := json.loads(x["campos_json"]))["teor"]) == texto
+    } - {campos.get("disponibilizada_em") or campos["data"]}
+    if not dias:
+        return []
+    return [
+        f"O texto é igual ao da publicação de {contagem.dizer(max(dias))}, mas esta é de outro "
+        "dia: é outra, com o seu próprio prazo. Conte o prazo desta e não junte as duas."
+    ]
 
 
 def _escolha(iguais: list[sqlite3.Row]) -> str:

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, contratos, convites, db, glossario, ias, limites, pessoas
+from pauta import caderno, contratos, convites, db, glossario, ias, limites, pessoas, saida
 from pauta.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from pauta.erros import Invalido
 from pauta.ids import novo_id
@@ -196,13 +196,19 @@ def montar_equipe(
     with db.transacao(banco) as con:
         vistos: set[str] = set()
         for bruto in equipe:
-            sobra = set(bruto) - {"id", "nome", "papel", "email", "oab", "acesso"}
+            sobra = set(bruto) - {"id", "nome", "papel", "email", "oab", "acesso", "saiu"}
             if sobra:
                 raise Invalido(
                     f"Não conheço: {', '.join(sorted(sobra))}.",
-                    "Campos: nome, papel, email, oab, acesso.",
+                    "Campos: nome, papel, email, oab, acesso, saiu.",
                 )
             atual = _achar(con, bruto)
+            if bruto.get("saiu"):
+                itens.append(_de_saida(con, ator, bruto, atual))
+                vistos.add(itens[-1]["id"])
+                continue
+            volta = None if atual else _que_saiu(con, bruto)
+            atual = atual or volta
             nome = " ".join(str(bruto.get("nome") or (atual["nome"] if atual else "")).split())
             if not nome:
                 raise Invalido("Falta o nome de uma pessoa.")
@@ -234,12 +240,21 @@ def montar_equipe(
                 {
                     **novo,
                     "id": atual["id"] if atual else None,
-                    "situacao": "muda" if mudou else "igual" if atual else "nova",
+                    "situacao": "volta"
+                    if volta
+                    else "muda"
+                    if mudou
+                    else "igual"
+                    if atual
+                    else "nova",
                     "antes": {k: atual[k] for k in mudou} if atual else {},
                 }
             )
         depois = {x["id"]: x["papel"] for x in pessoas.listar(con) if x["papel"] != "agente"}
         depois |= {x["id"] or f"nova {i}": x["papel"] for i, x in enumerate(itens)}
+        for x in itens:
+            if x["situacao"] == "sai":
+                del depois[x["id"]]
         if "socio" not in depois.values():
             raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
         if confirmar:
@@ -256,9 +271,44 @@ def montar_equipe(
     }
 
 
+def _de_saida(
+    con: sqlite3.Connection, ator: Ator, bruto: dict[str, Any], atual: sqlite3.Row | None
+) -> dict[str, Any]:
+    """Deixou o escritório: some da equipe e não recebe mais nada. O nome fica no que fez."""
+    if not atual:
+        raise Invalido(f"Não há {bruto.get('nome') or 'essa pessoa'} na equipe.", "Veja `equipe`.")
+    if atual["id"] == ator.pessoa_id:
+        raise Invalido("Você não encerra a própria entrada.", "Peça a outro sócio.")
+    resta = saida.dizer_o_que_tem(con, ator, atual["id"], atual["nome"])
+    return {**dict(atual), "situacao": "sai", "antes": {}, "resta": resta}
+
+
+def _que_saiu(con: sqlite3.Connection, item: dict[str, Any]) -> sqlite3.Row | None:
+    """Voltou ao escritório: o mesmo cadastro, com o histórico. O e-mail basta; pelo nome, só se
+    disserem `saiu` false, porque xará é outra pessoa."""
+    email = str(item.get("email") or "").strip().lower()
+    nome = normalizar(str(item.get("nome") or "")) if item.get("saiu") is False else ""
+    for x in con.execute(
+        "SELECT id, nome, email, oab, papel, ve_tudo FROM pessoa "
+        "WHERE ativo = 0 AND papel != 'agente'"
+    ):
+        if x["id"] == item.get("id") or (email and x["email"] == email):
+            return x
+        if nome and normalizar(x["nome"]) == nome:
+            return x
+    return None
+
+
 def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
     if x["situacao"] == "igual":
         return
+    if x["situacao"] == "sai":
+        saida.desativar_em(con, ator, x["id"])
+        return
+    if x["situacao"] == "volta":
+        limites.exigir_vaga(con)
+        con.execute("UPDATE pessoa SET ativo = 1 WHERE id = ?", (x["id"],))
+        caderno.evento(con, ator, "voltou à equipe", None, None, {"pessoa": x["id"]})
     dono = con.execute(
         "SELECT ativo FROM pessoa WHERE email = ? AND id IS NOT ?", (x["email"], x["id"])
     ).fetchone()
@@ -285,7 +335,8 @@ def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
 
 
 def _alertas(itens: list[dict[str, Any]], papeis: list[str]) -> list[str]:
-    r = []
+    r = [x["resta"] for x in itens if x.get("resta")]
+    itens = [x for x in itens if x["situacao"] != "sai"]
     socios = [
         x["nome"]
         for x in itens

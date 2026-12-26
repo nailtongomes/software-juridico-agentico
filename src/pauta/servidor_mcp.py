@@ -52,6 +52,7 @@ from pauta import (
     precedentes,
     protocolos,
     relatorios,
+    saida,
     trabalho,
     triagem,
     uso,
@@ -128,11 +129,12 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
 # os tipos de todo dia, para não gastar uma chamada só para descobrir os campos (R-283)
 COMUNS = (
     "* obrigatório. tarefa: o_que*, quem, ate_quando, caso; "
-    "pedido: o_que*, para*, ate_quando, caso; compromisso: o_que*, quando*, local, caso; "
+    "pedido (a colega): o_que*, para*, ate_quando, caso; "
+    "compromisso: o_que*, quando*, local, caso; "
     "cliente: nome*, cpf_cnpj, telefone, email; caso: titulo*, cliente*, area, parte_contraria; "
     "processo: numero*, caso*, orgao; prazo: descricao*, processo*, data_fatal ou dias e "
     "a_partir_de; publicacao: teor*, fonte, disponibilizada_em (o dia em que saiu no diário); "
-    "ausencia: inicio*, fim*, cobre; lead: nome*, contato, interesse; "
+    "ausencia (férias): inicio*, fim*, cobre; lead: nome*, contato, interesse; "
     "noticia: texto*, cliente ou caso, falta; pendencia (dúvida, conflito): o_que*, sobre, "
     "opcoes, sugestao; para 'pauta': erro ou falta no Pauta. Outros: `tipos`"
 )
@@ -355,7 +357,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         limite: int = 20,
         pagina: int = 1,
     ) -> str:
-        """Busca no que a pessoa pode ver: por texto, tipo, caso e campos."""
+        """Busca no que a pessoa pode ver: por texto, tipo ou campos."""
         if parecida_com:
             return markdown.parecidas(await rodar(precedentes.parecidas, parecida_com))
         resultado = await rodar(
@@ -379,10 +381,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def registrar(
         tipo: Annotated[
             str,
-            Field(
-                description="pedido (a um colega), ausencia (férias), tarefa, compromisso, "
-                "cliente, conhecimento (tese, modelo)…"
-            ),
+            Field(description="os de `campos`, conhecimento (tese, modelo)…"),
         ],
         campos: Annotated[dict[str, Any] | None, Field(description=COMUNS)] = None,
         titulo: str | None = None,
@@ -445,7 +444,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             Field(description="ou 'cliente' (só o que pode ir a ele)"),
         ] = "equipe",
     ) -> str:
-        """Tudo do caso: processos, prazos, pasta, arquivos, tarefas."""
+        """Tudo do caso: onde parou, prazos, arquivos, notícias."""
         dados = await rodar(contexto.contexto, id, para)
         return markdown.contexto(dados)
 
@@ -484,10 +483,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             str | None, Field(description="id do rascunho, com o ok da pessoa")
         ] = None,
         cancelar: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | str:
         """Passa caso (com o que está aberto nele), prazo ou tarefa a um colega. Vira
-        rascunho; só vale com `confirmar`."""
+        rascunho; só vale com `confirmar`. `item` pode ser uma pessoa: tudo o que é dela."""
         entendi = ""
+        if (dito := confirmar or item) and (pessoa := await rodar(saida.de_quem, dito)):
+            return markdown.saida(await rodar(saida.passar_tudo, pessoa, para, bool(confirmar)))
         if item:
             item, entendi = await rodar(caderno.qual_nota, item, tuple(conexao.RESPONSAVEL))
         r = await rodar(
@@ -519,13 +520,14 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         campos: Annotated[
             dict[str, Any] | None,
             Field(
-                description="prazo: descricao, dias, em_dobro, corridos, trabalhar_com; "
+                description="prazo: descricao, dias, em_dobro, corridos, "
+                "trabalhar_com (inicial, interna ou fatal); "
                 "tarefa: "
                 "o_que, quem, ate_quando; guardar: caso ou cliente. Processo e responsável vêm "
                 "do caso"
             ),
         ] = None,
-        motivo: Annotated[str, Field(description="obrigatório em ciencia e descartar")] = "",
+        motivo: str = "",
     ) -> dict[str, Any]:
         """Dá destino a publicação ou chegada, com o ok da pessoa. Pode criar mais de um item."""
         return await rodar(chegou.triar, id, destino, campos, motivo)
@@ -557,7 +559,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def montar_escritorio(
         equipe: Annotated[
             list[dict[str, Any]] | None,
-            Field(description="nome, papel, email, oab, acesso; ia: responsavel, faz"),
+            Field(description="nome, papel, email, oab, acesso, saiu; ia: responsavel, faz"),
         ] = None,
         confirmar: bool = False,
         pular: str | None = None,
@@ -584,17 +586,15 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def ver_diario(
         ler: Annotated[
             Literal["agora", "cinco_anos", "pelo_computador"] | None,
-            Field(description="cinco_anos: só para achar processos antigos"),
+            Field(description="cinco_anos: acha processos antigos"),
         ] = None,
         desde: str | None = None,
-        processos: Annotated[
-            bool, Field(description="sozinho: os achados que não estão na carteira")
-        ] = False,
+        processos: Annotated[bool, Field(description="os achados fora da carteira")] = False,
         trazer: Annotated[
             dict[str, Any] | None,
             Field(description="importa os achados: clientes, contrarias, provaveis"),
         ] = None,
-        vigiar: Annotated[str, Field(description="nome da busca diária; pede os dois abaixo")] = "",
+        vigiar: Annotated[str, Field(description="busca diária: nome, padrao e exemplo")] = "",
         padrao: Annotated[str, Field(description="regex")] = "",
         exemplo: Annotated[str, Field(description="trecho que ele acha")] = "",
         parar: Annotated[str, Field(description="nome da busca")] = "",
@@ -651,7 +651,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         nome: str = "",
         ligado: Annotated[bool | None, Field(description="só para ou religa")] = None,
         leitura: Annotated[
-            dict[str, Any] | str,
+            Any,  # "ver" ou um dict: `Any` poupa a lista que toda conversa lê
             Field(description="'ver' como o Pauta lê, ou o que mudar"),
         ] = "",
         confirmar: bool = False,
@@ -814,7 +814,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
-        id: Annotated[str, Field(description="prazo (a data), documento, noticia")],
+        id: Annotated[str, Field(description="prazo (a data), documento, noticia, pedido")],
         certo: bool,
         motivo: str = "",
     ) -> dict[str, Any]:
@@ -823,7 +823,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def encerrar(
-        id: Annotated[str, Field(description="prazo ou pedido")],
+        id: Annotated[str, Field(description="prazo, pedido ou documento que falta")],
         situacao: Annotated[
             Literal["dispensado", "perdido", "reaberto", "recusado", "cancelado"],
             Field(description="pedido: os dois últimos"),
@@ -894,17 +894,18 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_para_cliente(
-        id: Annotated[str, Field(description="cliente, caso ou lead")],
+        id: Annotated[str, Field(description="cliente, caso, lead ou prazo")],
         para: Annotated[
             Literal["documentos", "noticias"], Field(description="noticias: a página dele")
         ] = "documentos",
-        pedido: Annotated[str, Field(description="que documentos")] = "",
+        pedido: Annotated[str, Field(description="documentos, separados por ;")] = "",
+        canal: Annotated[str, Field(description="por onde foi")] = "",
     ) -> dict[str, Any]:
         """Link para o cliente."""
         if para == "noticias":
             return await rodar(noticias.link_do_cliente, id, cfg.url_publica)
         horas = cfg.validade_envio_dias * 24
-        return await rodar(documentos.link_de_envio, id, pedido, horas, cfg.url_publica)
+        return await rodar(documentos.link_de_envio, id, pedido, horas, cfg.url_publica, canal)
 
     @mcp.tool(name="avisos", annotations=ESCRITA, output_schema=None)
     async def ligar_avisos(

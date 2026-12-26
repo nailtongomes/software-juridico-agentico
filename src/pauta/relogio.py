@@ -7,6 +7,8 @@ import os
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
+FUSO = ZoneInfo("America/Sao_Paulo")
+
 
 def agora() -> str:
     momento = datetime.now(UTC)
@@ -19,6 +21,17 @@ def agora() -> str:
 def local(quando: str, fuso: str = "America/Sao_Paulo") -> str:
     """Registro em UTC → 'AAAA-MM-DDTHH:MM' no fuso do escritório, para mostrar a pessoas."""
     return datetime.fromisoformat(quando).astimezone(ZoneInfo(fuso)).strftime("%Y-%m-%dT%H:%M")
+
+
+def data_hora(texto: str) -> str:
+    """Do jeito que vier (com espaço, segundos ou fuso) para AAAA-MM-DDTHH:MM, na hora daqui: a
+    agenda inteira lê este formato. Só o dia continua só o dia."""
+    d = datetime.fromisoformat(texto.strip())
+    if len(texto.strip()) <= 10 and not (d.hour or d.minute):
+        return d.date().isoformat()
+    if d.tzinfo:
+        d = d.astimezone(FUSO).replace(tzinfo=None)
+    return d.isoformat(timespec="minutes")
 
 
 def hoje(fuso: str = "America/Sao_Paulo") -> date:

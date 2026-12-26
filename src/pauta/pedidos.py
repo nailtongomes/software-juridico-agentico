@@ -96,7 +96,7 @@ def responder(
                 "Pergunte à pessoa, em uma frase.",
                 regra="R-87",
             )
-        mudancas: dict[str, Any] = {"situacao": situacao}
+        mudancas: dict[str, Any] = {"situacao": situacao, "devolvido": None}
         if resposta:
             mudancas["resposta"] = resposta
         if link and situacao in ("aceito", "atendido"):
@@ -132,8 +132,48 @@ def _gravar(
     con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, mudancas: dict[str, Any], acao: str
 ) -> dict[str, Any]:
     return caderno.aplicar_mudanca(
-        con, ator, linha, mudancas, liberar=("situacao", "resposta", "entrega"), acao=acao
+        con,
+        ator,
+        linha,
+        mudancas,
+        liberar=("situacao", "resposta", "entrega", "devolvido"),
+        acao=acao,
     )
+
+
+def devolver(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, certo: bool, motivo: str
+) -> dict[str, Any]:
+    """Quem pediu olhou o que voltou. Falta corrigir: o mesmo pedido volta a quem fez (R-312)."""
+    campos, quem = json.loads(linha["campos_json"]), pessoas.nomes(con)
+    if ator.pessoa_id != linha["dono_id"] and ator.papel != "socio":
+        raise SemPermissao(f"Quem confere este pedido é {quem.get(linha['dono_id'])}, que o fez.")
+    if campos["situacao"] != "atendido":
+        raise Conflito(
+            f"Não há o que conferir: o pedido está {campos['situacao']}.",
+            "Desistiu dele: `encerrar` como cancelado."
+            if campos["situacao"] in VIVOS
+            else "Se ainda precisa, faça outro pedido.",
+        )
+    avisos.visto(con, ator, linha["id"])
+    if certo:
+        return {
+            "id": linha["id"],
+            "situacao": "atendido",
+            "mensagem": "Este pedido já está concluído: não falta mais nada nele.",
+        }
+    if not avisos.como_ator(con, campos["para"]):
+        raise Conflito(
+            f"{quem.get(campos['para'])} não está mais na equipe.", "Faça o pedido a outra pessoa."
+        )
+    r = _gravar(con, ator, linha, {"situacao": "aceito", "devolvido": motivo}, "devolveu")
+    avisos.avisar(con, ator, campos["para"], "pedido_devolvido", linha["id"])
+    return {
+        **r,
+        "situacao": "aceito",
+        "mensagem": f"Devolvido: {quem.get(campos['para'])} recebe o que falta corrigir, no mesmo "
+        "pedido.",
+    }
 
 
 def pegar(
