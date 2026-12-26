@@ -2039,6 +2039,9 @@ def painel(d: dict[str, Any]) -> str:
     for b in d["blocos"]:
         if "numeros" in b:
             linhas += ["", "## Números", *(f"- {n['nome']}: {n['valor']}" for n in b["numeros"])]
+        if b["chave"] == "clientes" and b["itens"]:
+            linhas += ["", f"## {b['nome']}, nos últimos 30 dias"]
+            linhas += [f"- {c['nome']}: {c['valor']} ({c['nota']})" for c in b["itens"]]
         if "lista" not in b:
             continue
         r = b["lista"]
@@ -2064,6 +2067,8 @@ MAX_RELATORIO = 25  # linhas de cada parte na conversa; a página e a planilha t
 
 def relatorio(r: dict[str, Any], link: str) -> str:
     linhas = [f"# {r['titulo']}", " · ".join(x for x in (r["sobre"], r["periodo"]) if x)]
+    if r["destaque"]:
+        linhas += ["", r["destaque"]]
     for p in r["partes"]:
         linhas += ["", f"## {p['titulo'] or r['titulo']} ({len(p['linhas'])})"]
         if not p["linhas"]:

@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.2.0: onde o trabalho espera e quanto cada cliente exige
+
+- **Relatório da equipe** diz em que etapa cada coisa está agora, há quanto tempo, e onde mais se espera. Mostra também quanto leva cada etapa e quantas vezes o trabalho voltou.
+- **Relatório novo, “Quanto cada cliente exige”**, para sócios e controladoria: tarefas, prazos, pedidos, documentos cobrados, o que chegou e compromissos. No painel do sócio, os que mais exigem no último mês.
+- **Horas, se quiser:** ao concluir trabalho de cliente com contrato, a IA pergunta uma vez quanto levou. Com a mensalidade no contrato (`mensal`), o sócio vê quanto rende a hora de cada cliente.
+- **Entregue conta como feito**, marcado “a conferir”. Conferência que demora não muda o mês nem vira atraso de quem entregou no dia.
+- **Minuta pronta e ainda sem protocolo** aparece no que foi feito para o cliente.
+
 ## 2.1.0: nada passa calado
 
 - **Data em dia sem expediente** (fim de semana, feriado, recesso) entra, e o Têmis avisa na hora, com o próximo dia útil.

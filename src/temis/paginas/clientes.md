@@ -8,7 +8,7 @@
 
 **Fechou**
 1. `registrar` cliente com `lead_origem`; depois o caso, também com `lead_origem`. O histórico vem junto.
-2. Contrato de honorários assinado: no Drive, e aqui `registrar` tipo contrato com `link` e `casos` ou `abrange`.
+2. Contrato de honorários assinado: no Drive, e aqui `registrar` tipo contrato com `link` e `casos` ou `abrange`. Valor fixo por mês: também em `mensal`.
 3. Diga o que falta: procuração, documentos, quem controla os prazos.
 
 **Falta documento**

@@ -1223,6 +1223,7 @@ na página e na planilha, a conta é a mesma. Sem período dito, é o mês corre
 - Prazo cumprido vale no dia do protocolo; tarefa, no dia em que ficou pronta. O que veio já encerrado de outro sistema não conta como feito.
 - Caso “novo” é o aberto no período. O que veio de outro sistema não é novo.
 - Entra só o que quem pede pode ver, e o relatório diz isso. Caso alheio pedido pelo nome responde como inexistente.
+- Tarefa entregue vale no dia da entrega, mesmo que a conferência venha depois, e até lá aparece como “a conferir” (R-354).
 - É texto de trabalho. Ao cliente vai a notícia aprovada (R-171).
 
 **R-298 · Planilha é o que está na tela, inteiro.** Baixar traz todas as linhas, e não só a página que se vê, com o mesmo filtro e as mesmas permissões. Célula que começaria uma
@@ -1398,3 +1399,19 @@ venceu. O painel do sócio mostra tudo isso ao lado dos perdidos. O andamento do
 
 **R-350 · Só o escritório de laboratório se apaga por uma IA.** Ele nasce assim, pelo terminal, com a equipe inventada, e nenhum outro vira laboratório depois. Antes de apagar, o Têmis confere a ficha da pasta, o código do banco e a equipe. A ferramenta
 `recomecar` só aparece lá, só para o sócio, e na primeira chamada apenas diz o que some e quem gravou por último. As conexões da equipe continuam. Nenhum e-mail sai para os endereços inventados.
+
+## Tempo e esforço
+
+**R-351 · Hora trabalhada é a que a pessoa disse.** `horas` é o total, em tarefa, prazo, pedido e compromisso, e nunca sai da conta de datas. Quem informa é quem fez, a controladoria ou um sócio. IA que trabalha sozinha não informa.
+`estimativa` é opcional e também é da pessoa.
+
+**R-352 · A pergunta vem uma vez, e só onde serve.** Ao concluir trabalho de cliente com contrato de honorários vivo que cubra o caso, a IA pergunta quanto levou. A resposta entra com `entregar`, só `id` e `horas`. Sem resposta, nada trava e ninguém cobra.
+
+**R-353 · O relatório da equipe diz onde o trabalho espera.** Seis etapas: data por conferir, ninguém começou, fazendo, esperando conferência, aprovado e falta protocolar, travado. O tempo é de calendário e sai do histórico; o típico é a mediana.
+“Onde mais se espera” soma os dias de cada etapa, menos os de quem está fazendo e os do que pode esperar mais de 7 dias. Trabalho que se repete três vezes no período ganha linha própria. As linhas de tempo não trazem nomes: para ver uma pessoa, filtra-se por ela (R-299).
+
+**R-354 · O que um cliente exige se conta pelo que ficou registrado.** Tarefas, prazos, minutas prontas, pedidos, cobranças de documento, chegadas e compromissos do período. Entregue e à espera de conferência conta como feito, marcado. A ordem é por horas quando a maioria
+dos trabalhos as tem; antes disso, por quantidade, e o relatório diz qual valeu. O que não tem cliente aparece por último, para não sumir.
+
+**R-355 · Valor por hora é só do sócio, e só com horas informadas.** O relatório por cliente é de sócios e controladoria; honorário e valor por hora, só do sócio. Conta a mensalidade do contrato (`mensal`), pelos dias do período em que ele vigorou. Sem ela, as parcelas de
+honorário contratual que vencem no período. Êxito e sucumbência ficam fora. Falta a hora de algum trabalho: o valor aparece como “até”, porque o certo é menos. Contrato sem valor registrado não vira número: o texto dele aparece ao lado.

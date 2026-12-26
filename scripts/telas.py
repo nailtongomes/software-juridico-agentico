@@ -837,6 +837,9 @@ def main() -> int:
         p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=carteira")
         p.get_by_text("Por responsável").wait_for()
         foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)
+        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=clientes")
+        p.get_by_text("Em ordem de").wait_for()
+        foto(p, "75-clientes", "Quanto cada cliente exige, e quanto rende a hora dele", True)
 
         # o risco dos processos: a IA do Nailton sugere, a Ana confirma, e entra no relatório do mês
         obra = dados["casos"]["obra"]["id"]

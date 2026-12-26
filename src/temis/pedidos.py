@@ -50,6 +50,7 @@ def responder(
     situacao: str,
     resposta: str | None = None,
     link: str = "",
+    horas: float = 0,
 ) -> dict[str, Any]:
     exigir_decisao(ator)  # responde a um colega em nome da pessoa
     if situacao not in ("aceito", "atendido", "recusado", "cancelado"):
@@ -101,6 +102,8 @@ def responder(
             mudancas["resposta"] = resposta
         if link and situacao in ("aceito", "atendido"):
             mudancas["entrega"] = link
+        if horas:
+            mudancas["horas"] = horas
         r = _gravar(con, ator, linha, mudancas, "respondeu")
         outro = campos["para"] if situacao == "cancelado" else linha["dono_id"]
         avisos.visto(con, ator, pedido_id)
@@ -196,7 +199,13 @@ def pegar(
 
 
 def entregar(
-    banco: Path, ator: Ator, linha: sqlite3.Row, link: str, texto: str, comprovante: bool
+    banco: Path,
+    ator: Ator,
+    linha: sqlite3.Row,
+    link: str,
+    texto: str,
+    comprovante: bool,
+    horas: float = 0,
 ) -> dict[str, Any]:
     if comprovante:
         alvo = json.loads(linha["campos_json"]).get("origem") or ""
@@ -206,7 +215,7 @@ def entregar(
             f"Entregue o comprovante no prazo{qual}. Depois, conclua o pedido.",
             regra="R-05",
         )
-    r = responder(banco, ator, linha["id"], "atendido", texto, link)
+    r = responder(banco, ator, linha["id"], "atendido", texto, link, horas)
     return {**r, **({"abrir": link} if link else {})}
 
 

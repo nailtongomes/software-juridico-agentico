@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from temis import consultas, db, painel
+from temis import consultas, db, painel, relatorios
 from temis.acesso import Ator, exigir_decisao
 from temis.consultas import EU, TODOS, VENCIDOS
 from temis.erros import ErroTemis, Invalido, NaoEncontrado, SemPermissao
@@ -37,6 +37,7 @@ BLOCOS = {
     "agenda": Bloco("Agenda"),
     "carga": Bloco("Quem está com o quê", papeis=painel.PAPEIS),
     "semana": Bloco("Últimos 7 dias", papeis=painel.PAPEIS),
+    "clientes": Bloco("Clientes que mais exigem", papeis=("socio",)),
     "cobrindo": Bloco("Quem você cobre", "são prazos de quem está fora"),
     "novidades": Bloco("Novidades"),
     "pedidos": Bloco("Você espera resposta"),
@@ -44,7 +45,17 @@ BLOCOS = {
 }
 _FIM = ("cobrindo", "novidades", "pedidos", "tarefas")
 PADRAO = {
-    "socio": ("numeros", "esperando", "parado", "prazos", "agenda", "carga", "semana", *_FIM),
+    "socio": (
+        "numeros",
+        "esperando",
+        "parado",
+        "prazos",
+        "agenda",
+        "carga",
+        "semana",
+        *_FIM,
+        "clientes",
+    ),
     "controladoria": (
         *("numeros", "parado", "esperando", "prazos", "agenda", "carga", *_FIM, "semana"),
     ),
@@ -148,6 +159,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
             b = {"chave": k, "nome": BLOCOS[k].nome, "fixada": False}
             if k == "agenda":
                 b["lista"] = _lista(con, ator, _filtro_da_agenda(ator, g))
+            if k == "clientes":
+                b |= relatorios.clientes_que_mais_exigem(con, ator, NO_BLOCO)
             if k == "numeros":
                 b["numeros"] = [
                     {"nome": nome, "filtro": f, "valor": consultas.contar(con, ator, f)}
