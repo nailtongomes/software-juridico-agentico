@@ -37,7 +37,7 @@ o endereço no ar e usá-lo com gente de verdade.
 | Vários escritórios num endereço | um banco para cada, no mesmo processo; quem hospeda cria, acompanha e não vê casos: [varios-escritorios.md](varios-escritorios.md) | 57 |
 | Relatórios | o que foi feito, a carteira e a equipe: na conversa, para imprimir e em planilha; qualquer lista também baixa | 60 |
 | Imagem pronta | `compose.yaml` de um contêiner, no ghcr.io, para ficar atrás do proxy de quem hospeda; cópia do banco antes de atualizar; visitante certo atrás do Cloudflare | 60 |
-| Fluxos e prazos confiáveis (etapa 1 de 4) | "quando acontecer X, abra estes passos", com pessoas e IAs; prazo que abre sozinho e espera a escolha; preparo; aviso de data que mudou; feriados em lista ([61](https://github.com/nailtongomes/software-juridico-agentico/issues/61), [62](https://github.com/nailtongomes/software-juridico-agentico/issues/62), [63](https://github.com/nailtongomes/software-juridico-agentico/issues/63)) | 69 |
+| Fluxos e prazos confiáveis (etapa 1 de 4) | "quando acontecer X, abra estes passos", com pessoas e IAs; prazo que abre sozinho e espera a escolha; preparo; aviso de data que mudou; feriados em lista ([61](https://github.com/nailtongomes/software-juridico-agentico/issues/61), [62](https://github.com/nailtongomes/software-juridico-agentico/issues/62), [63](https://github.com/nailtongomes/software-juridico-agentico/issues/63)) | 70 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
