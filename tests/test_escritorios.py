@@ -8,7 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from conftest import Escritorio
+from conftest import Escritorio, envelhecer_banco
 from fastapi.testclient import TestClient
 from test_primeiro_acesso import conectar, renovar
 
@@ -326,8 +326,7 @@ def test_atualizar_alcanca_todos_os_bancos(cfg, dois):
     a, b = dois
     for x in dois:
         with db.transacao(x.banco) as con:
-            con.execute("ALTER TABLE casa DROP COLUMN entrou_em")
-            con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")
+            envelhecer_banco(con)
     with db.transacao(b.banco) as con:
         con.execute("DELETE FROM casa")
     falhas = escritorios.preparar(cfg)
@@ -403,7 +402,7 @@ def test_copias_separadas_e_a_marca_de_fora_vale_para_todos(cfg, dois, tmp_path)
 
 def test_todas_as_rotinas_aceitam_varios(cfg, dois, monkeypatch):
     monkeypatch.setattr(diario.Cnj, "responde", lambda _: None)
-    for criar in (rotinas.carteiro, rotinas.dos_ciclos, rotinas.copiador, rotinas.leitor):
+    for criar in (rotinas.carteiro, rotinas.dos_fluxos, rotinas.copiador, rotinas.leitor):
         passo = rotinas.para_todos(cfg, criar)
         if criar is not rotinas.leitor:  # este iria à rede
             passo(datetime(2027, 3, 1, 6))

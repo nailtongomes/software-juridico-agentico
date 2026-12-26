@@ -72,6 +72,17 @@
     "adiada": {
       "type": "integer",
       "description": "quantas vezes ficou para depois no próprio dia"
+    },
+    "depois_de": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "a tarefa ou o prazo que vem antes desta (R-303)"
+    },
+    "antes_do_fatal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "dias úteis antes da data fatal do prazo em `origem`: a data desta anda com ele (R-306)"
     }
   },
   "required": [

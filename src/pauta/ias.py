@@ -27,9 +27,15 @@ GUIA = {
 }
 
 
+# Espera outra acabar (R-303): ainda não é a vez dela.
+ESPERA_OUTRA = """EXISTS (SELECT 1 FROM nota a WHERE a.arquivada = 0
+    AND a.id = json_extract(n.campos_json, '$.depois_de')
+    AND json_extract(a.campos_json, '$.situacao') NOT IN
+        ('feito', 'cumprido', 'dispensado', 'perdido'))"""
+
 # O que a IA `n.quem` ainda tem a fazer. A tarefa que ela deixou aguardando por falta de informação
 # volta à fila quando alguém responde nela; a que espera conferência, não.
-NA_FILA = """n.tipo = 'tarefa' AND n.arquivada = 0 AND (
+NA_FILA = f"""n.tipo = 'tarefa' AND n.arquivada = 0 AND NOT {ESPERA_OUTRA} AND (
     json_extract(n.campos_json, '$.situacao') IN ('a_fazer', 'fazendo')
     OR (json_extract(n.campos_json, '$.situacao') = 'aguardando'
         AND NOT EXISTS (SELECT 1 FROM nota e WHERE e.tipo = 'documento' AND e.arquivada = 0

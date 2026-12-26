@@ -39,6 +39,7 @@ from pauta import (
     diario,
     documentos,
     escritorio,
+    fluxos,
     guia,
     importacao,
     limites,
@@ -50,7 +51,6 @@ from pauta import (
     pessoas,
     precedentes,
     protocolos,
-    regras,
     relatorios,
     trabalho,
     triagem,
@@ -144,7 +144,7 @@ SO_DE = {
     "avisos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "link_para_cliente": ("socio", "advogado", "secretaria"),
     "diario": diario.PAPEIS,
-    "regras": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
+    "fluxos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "painel": tuple(meu_painel.PADRAO),
     "protocolar": protocolos.PAPEIS,
 }
@@ -153,7 +153,7 @@ SO_DE = {
 # o que cada nível não usa (R-271): não aparece na lista, e o serviço recusa se vier
 _DECIDEM = {
     *("conferir", "encerrar", "protocolar", "decidir", "mover_compromisso", "montar_escritorio"),
-    *("importar", "arrumar", "regras", "diario", "avisos", "link_para_cliente"),
+    *("importar", "arrumar", "fluxos", "diario", "avisos", "link_para_cliente"),
 }
 _ESCREVEM = {
     *("registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar", "pendencias"),
@@ -637,26 +637,27 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         r = await rodar(a_decidir.responder, id, resposta, token=cfg.chamados_token, **casa)
         return markdown.pedido_enviado(r["pedido"]) if "pedido" in r else r["mensagem"]
 
-    @mcp.tool(name="regras", annotations=ESCRITA, output_schema=None)
-    async def das_regras(
+    @mcp.tool(name="fluxos", annotations=ESCRITA, output_schema=None)
+    async def dos_fluxos(
         quando: Annotated[
             str,
-            Field(description="'todo dia 5', 'cliente sem notícia há 30 dias', 'sentença…'"),
+            Field(description="'todo dia 5', 'caso novo', 'prazo novo de recurso', 'sentença…'"),
         ] = "",
         instrucoes: str = "",
         quem: Annotated[str, Field(description="pessoa ou IA")] = "",
         quem_confere: str = "",
         dias: int | None = None,
+        passos: list[dict[str, Any]] | None = None,
         nome: str = "",
-        ligado: Annotated[bool | None, Field(description="só pausa ou religa")] = None,
+        ligado: Annotated[bool | None, Field(description="só para ou religa")] = None,
         leitura: Annotated[
             dict[str, Any] | str,
             Field(description="'ver' como o Pauta lê, ou o que mudar"),
         ] = "",
         confirmar: bool = False,
     ) -> str:
-        """Rotina: por data, por silêncio, ao abrir caso ou ao chegar publicação, pedir algo.
-        Sem nada, mostra; sem `confirmar`, ensaia."""
+        """Quando acontecer X, abrir tarefas e prazos sozinho. Sem nada, mostra e ensina; sem
+        `confirmar`, ensaia."""
         if leitura == "ver":
             return markdown.triagem(await rodar(triagem.ver))
         if leitura:
@@ -664,12 +665,20 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
                 await rodar(triagem.mudar_leitura, leitura, confirmar)
             )
         if ligado is not None:
-            return (await rodar(regras.ligar, nome or quando, ligado))["mensagem"]
-        if not quando and not instrucoes:
-            return markdown.regras(await rodar(regras.listar))
-        return markdown.ensaio_da_regra(
+            return (await rodar(fluxos.ligar, nome or quando, ligado))["mensagem"]
+        if not (quando or instrucoes or passos):
+            return markdown.fluxos(await rodar(fluxos.listar))
+        return markdown.ensaio_do_fluxo(
             await rodar(
-                regras.salvar, quando, instrucoes, quem, quem_confere, dias, confirmar, nome
+                fluxos.salvar,
+                quando,
+                instrucoes,
+                quem,
+                quem_confere,
+                dias,
+                confirmar,
+                nome,
+                passos,
             )
         )
 

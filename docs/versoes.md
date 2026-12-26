@@ -3,6 +3,18 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 1.5.0: fluxos, e prazos mais seguros
+
+- **Fluxos.** “Quando chegar publicação com prazo, já põe na agenda e pede a minuta para a IA.” Tarefas e prazos se abrem sozinhos, em ordem, cada um com dono e data. Junta as regras e as
+  rotinas, que passam sozinhas para o formato novo. A ferramenta `regras` agora se chama `fluxos`; alguns aplicativos só veem a troca numa conversa nova.
+- **Prazo que abre sozinho espera você.** Entra na agenda pela data mais próxima, com as opções contadas, e só fica definitivo quando alguém escolhe.
+- **Preparo do recurso:** o Pauta pergunta e abre as tarefas de gerar e pagar a guia, que andam junto com o prazo.
+- **Data fatal que muda avisa** quem controla o caso, com o motivo.
+- **Comprovante com “sem anexo” ou “indisponível”** no recado alerta na hora.
+- **Feriados em lista**, pela mesma tela das planilhas, e a suspensão da Justiça do Trabalho em 21 e 22/01/2027 já na conta.
+- **Conserto:** regra escrita com acento (“réplica”) nunca achava nada, sem avisar. Agora acha.
+- **Conserto:** dois processos atualizando o mesmo banco ao mesmo tempo podiam repetir uma mudança já feita.
+
 ## 1.4.0: relatórios, e uma imagem pronta
 
 - **Relatórios.** “O que fizemos para a Célia em novembro?”, “Quantos casos por área e responsável?”, “O que a equipe cumpriu, atrasou e tem parado?”. A IA recebe os

@@ -860,6 +860,10 @@ class Entrega(BaseModel):
     protocolado_em: str | None = None
 
 
+class Escolha(BaseModel):
+    escolha: int
+
+
 class AvisosPorEmail(BaseModel):
     email: str = Field("", max_length=200)
     quando: Literal["urgente", "tudo", "nunca"] = "urgente"
@@ -1560,6 +1564,16 @@ def rotas_web(cfg: Config) -> APIRouter:
     ) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return engano(request, ator, nota_id, corpo.id)
+
+    @r.post("/v/{token}/trabalho/{nota_id}/data")
+    def data_da_caixa(request: Request, token: str, nota_id: str, corpo: Escolha) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return trabalho.escolher_data(banco(request), ator, nota_id, corpo.escolha)
+
+    @r.post("/trabalho/{token}/data")
+    def data_do_link(request: Request, token: str, corpo: Escolha) -> dict[str, Any]:
+        ator, p = views.abrir(banco(request), token, "trabalho")
+        return trabalho.escolher_data(banco(request), ator, p["trabalho"], corpo.escolha)
 
     @r.get("/v/{token}/arquivo/{doc_id}")
     def baixar_da_caixa(request: Request, token: str, doc_id: str) -> Response:

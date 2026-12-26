@@ -7,7 +7,7 @@ from test_diario import item, oab
 from test_ias import publicar, regra
 from test_mcp import servir, texto
 
-from pauta import chegou, conexao, db, diario, markdown, painel, regras, triagem
+from pauta import chegou, conexao, db, diario, fluxos, markdown, painel, triagem
 from pauta.erros import Conflito, Invalido, SemPermissao
 
 HOJE = "2026-03-12"
@@ -213,14 +213,14 @@ async def test_pela_ia(esc):
     esc.caso_completo()
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["dora"]) as dora:
-            assert "Como o Pauta lê" in texto(await dora.call_tool("regras", {"leitura": "ver"}))
-            r = texto(await dora.call_tool("regras", {"leitura": NOSSA}))
+            assert "Como o Pauta lê" in texto(await dora.call_tool("fluxos", {"leitura": "ver"}))
+            r = texto(await dora.call_tool("fluxos", {"leitura": NOSSA}))
             assert "Ensaio: nada mudou" in r
-            r = await dora.call_tool("regras", {"leitura": NOSSA, "confirmar": True})
+            r = await dora.call_tool("fluxos", {"leitura": NOSSA, "confirmar": True})
             assert "Valendo" in texto(r)
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
             with pytest.raises(ToolError):
-                await bruno.call_tool("regras", {"leitura": "ver"})
+                await bruno.call_tool("fluxos", {"leitura": "ver"})
 
 
 # ---------------------------------------------------------------- regras e diário
@@ -233,10 +233,10 @@ def test_regra_olha_so_o_dispositivo(esc):
     citado = numero + "O acórdão diz: 'HOMOLOGO O ACORDO firmado entre as partes'. Réplica."
     publicar(esc, citado)
     assert not conexao.onde_estamos(esc.banco, esc.robo)["minhas_tarefas"]
-    assert not any("deixou de pedir" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
+    assert not any("não rodou" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
 
-    assert regra(esc, quando="homologo o acordo")["pegaria"] == 0
-    assert regras.listar(esc.banco, esc.dora)["regras"][0]["vezes"] == 0
+    assert regra(esc, quando="homologo o acordo")["total"] == 0
+    assert fluxos.listar(esc.banco, esc.dora)["fluxos"][0]["vezes"] == 0
 
 
 def test_regra_pelo_nome_do_que_o_pauta_reconhece(esc):
@@ -245,16 +245,16 @@ def test_regra_pelo_nome_do_que_o_pauta_reconhece(esc):
     regra(esc, quando="Sentença Improcedente", nome="")
     # a palavra aparece, mas a publicação não é uma sentença
     publicar(esc, numero + "Manifeste-se sobre a sentença improcedente juntada, em 5 dias.")
-    assert regras.listar(esc.banco, esc.dora)["regras"][0]["vezes"] == 0
+    assert fluxos.listar(esc.banco, esc.dora)["fluxos"][0]["vezes"] == 0
     publicar(esc, numero + "SENTENÇA. Ante o exposto, julgo improcedente o pedido.")
-    (x,) = regras.listar(esc.banco, esc.dora)["regras"]
+    x = fluxos.listar(esc.banco, esc.dora)["fluxos"][0]
     assert (x["nome"], x["vezes"]) == ("Sentença Improcedente", 1)
     # grupo e prazo também têm nome; e o que não pega nada mostra o que existe
-    assert regra(esc, quando="sentença", confirmar=False)["pegaria"] == 1
-    assert regra(esc, quando="com prazo no texto", confirmar=False)["pegaria"] == 1
-    ensaio = markdown.ensaio_da_regra(regra(esc, quando="sentença ruim", confirmar=False))
+    assert regra(esc, quando="sentença", confirmar=False)["total"] == 1
+    assert regra(esc, quando="com prazo no texto", confirmar=False)["total"] == 1
+    ensaio = markdown.ensaio_do_fluxo(regra(esc, quando="sentença ruim", confirmar=False))
     assert "pegaria 0" in ensaio and "sentença improcedente" in ensaio
-    ensaio = markdown.ensaio_da_regra(regra(esc, quando="liminar negada", confirmar=False))
+    ensaio = markdown.ensaio_do_fluxo(regra(esc, quando="liminar negada", confirmar=False))
     assert "só não saiu nenhuma" in ensaio and "Talvez" not in ensaio
 
 

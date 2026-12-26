@@ -14,12 +14,12 @@ from typing import Any
 from pauta import (
     avisos,
     catalogo,
-    ciclos,
     codigos,
     colunas,
     contagem,
     db,
     fio,
+    fluxos,
     leads,
     limites,
     organizacao,
@@ -561,6 +561,51 @@ def _regras_do_tipo(
             )
 
 
+_ACABOU = ("feito", "cumprido", "dispensado", "perdido")
+
+
+def espera_por(con: sqlite3.Connection, campos: dict[str, Any]) -> sqlite3.Row | None:
+    """O que ainda precisa acabar antes desta tarefa (R-303)."""
+    if not campos.get("depois_de"):
+        return None
+    x = con.execute(
+        "SELECT id, titulo, json_extract(campos_json, '$.situacao') AS situacao FROM nota "
+        "WHERE id = ? AND arquivada = 0",
+        (campos["depois_de"],),
+    ).fetchone()
+    return x if x and x["situacao"] not in _ACABOU else None
+
+
+def _ligada_a_outra(
+    con: sqlite3.Connection, campos: dict[str, Any], antigos: dict[str, Any], nota_id: str = ""
+) -> None:
+    """`antes_do_fatal` conta do prazo que está em `origem`; `depois_de` não fecha em círculo."""
+    seguinte, vistos = campos.get("depois_de"), {nota_id}
+    if seguinte != antigos.get("depois_de"):
+        while seguinte:
+            if seguinte in vistos:
+                raise Invalido("Uma tarefa não pode esperar por ela mesma.", regra="R-303")
+            vistos.add(seguinte)
+            x = con.execute(
+                "SELECT tipo, json_extract(campos_json, '$.depois_de') AS d FROM nota WHERE id = ?",
+                (seguinte,),
+            ).fetchone()
+            if x["tipo"] not in ("tarefa", "prazo"):
+                raise Invalido("`depois_de` aponta para uma tarefa ou um prazo.", regra="R-303")
+            seguinte = x["d"]
+    if "antes_do_fatal" not in campos:
+        return
+    if antigos and campos.get("ate_quando") != antigos.get("ate_quando"):
+        campos.pop("antes_do_fatal")  # a pessoa escolheu o dia: não anda mais com o prazo
+        return
+    if campos["antes_do_fatal"] == antigos.get("antes_do_fatal"):
+        return
+    de = con.execute("SELECT tipo FROM nota WHERE id = ?", (campos.get("origem"),)).fetchone()
+    if not de or de["tipo"] != "prazo":
+        raise Invalido("Antes de qual prazo?", "Mande o id do prazo em `origem`.", regra="R-306")
+    campos["ate_quando"] = contagem.antes_do_fatal(con, campos["origem"], campos["antes_do_fatal"])
+
+
 def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
     """Desde quando travou e quantas vezes foi adiado: quem preenche é o sistema (R-181, R-182)."""
     dia = hoje().isoformat()
@@ -730,7 +775,7 @@ def registrar(
     with db.transacao(banco) as con:
         r = registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
         novo_caso = r["tipo"] == "caso" and not r.get("repetida")
-        if novo_caso and (dito := ciclos.ao_abrir(con, r["id"])):
+        if novo_caso and (dito := fluxos.ao_abrir(con, r["id"])):
             r["alertas"] = [*r.get("alertas", []), *dito]
         return r
 
@@ -871,6 +916,8 @@ def registrar_em(
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
+    if t.nome == "tarefa":
+        _ligada_a_outra(con, campos, {})
     if t.nome in ("prazo", "tarefa"):
         _andamento(campos, {})
     if t.nome in ("cliente", "caso"):
@@ -942,6 +989,10 @@ def registrar_em(
     if t.nome == "conhecimento" and visibilidade == "escritorio":
         da_conta = da_conta + _cita_cliente(con, ator, titulo_final, nota["corpo_md"])
     alertas = da_casa + da_conta
+    if t.nome == "prazo" and avisar:  # na carga em massa, cada prazo abriria tarefas
+        alertas = alertas + fluxos.ao_registrar_prazo(con, nota_id)
+    if t.nome == "feriado" and avisar:
+        alertas = alertas + fluxos.dia_sem_expediente(con, ator, nota_id)
     if avisar:
         alertas = alertas + avisos.apos_gravar(
             con, ator, t.nome, nota_id, campos, None, nota["corpo_md"], ""
@@ -1112,6 +1163,11 @@ def atualizar_em(
     )
     if linha["tipo"] == "processo" and campos.get("numero"):
         da_casa = [*da_casa, *_numero_do_processo(campos)]
+    escolheu = False
+    if linha["tipo"] == "prazo":
+        campos = contagem.escolher(con, json.loads(linha["campos_json"]), campos)
+        if escolheu := "opcoes" in campos:
+            exigir_decisao(ator)
     reabrir = _data_mudou_depois_de_conferida(linha, campos)
     r = aplicar_mudanca(
         con,
@@ -1121,8 +1177,15 @@ def atualizar_em(
         titulo,
         corpo_md,
         acrescentar_ao_corpo,
-        liberar=("situacao",) if reabrir else (),
+        liberar=("situacao",) if reabrir else ("opcoes",) if escolheu else (),
     )
+    if escolheu:
+        fluxos.escolhida(con, ator, nota_id)
+        fatal = json.loads(nota_visivel(con, ator, nota_id)["campos_json"])["data_fatal"]
+        r["mensagem"] = (
+            f"{r['titulo']}: escolhida a data, possível fatal {contagem.dizer(fatal)}. Falta outra "
+            "pessoa conferir."
+        )
     if da_casa:
         r["alertas"] = [*da_casa, *r.get("alertas", [])]
     if reabrir:
@@ -1276,6 +1339,14 @@ def aplicar_mudanca(
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
     _regras_do_tipo(con, ator, t, novos, antigos)
+    if t.nome == "tarefa":
+        _ligada_a_outra(con, novos, antigos, nota_id)
+    if (
+        t.nome == "prazo"
+        and novos["data_fatal"] != antigos["data_fatal"]
+        and novos.get("motivo_da_data") == antigos.get("motivo_da_data")
+    ):
+        novos.pop("motivo_da_data", None)  # o motivo era da mudança de antes
     if t.nome in ("prazo", "tarefa"):
         _andamento(novos, antigos)
     caso_id = _caso_de(t, nota_id, alvos)
@@ -1354,6 +1425,10 @@ def aplicar_mudanca(
         alertas = _abrir_o_caso(con, ator, quem, nota_id, caso_id)
     if t.nome == "conhecimento" and linha["visibilidade"] == "escritorio":
         alertas = _cita_cliente(con, ator, titulo_novo, corpo_novo)
+    if t.nome == "feriado" and avisar:
+        alertas += fluxos.dia_sem_expediente(con, ator, nota_id)
+    if t.nome == "prazo":
+        alertas += fluxos.prazo_mudou(con, ator, nota_id, antigos, novos)
     if avisar:
         alertas += avisos.apos_gravar(
             con, ator, t.nome, nota_id, novos, antigos, corpo_novo, linha["corpo_md"]
@@ -1364,6 +1439,15 @@ def aplicar_mudanca(
         "mensagem": f"Atualizado: {titulo_novo}.",
         **({"alertas": alertas} if alertas else {}),
     }
+
+
+def arquivar_em(con: sqlite3.Connection, ator: Ator, nota_id: str, acao: str) -> None:
+    """Sai das listas e continua no histórico. Quem chama já autorizou."""
+    con.execute(
+        "UPDATE nota SET arquivada = 1, versao = versao + 1, atualizada_em = ? WHERE id = ?",
+        (agora(), nota_id),
+    )
+    evento(con, ator, acao, nota_id)
 
 
 def regravar(

@@ -117,6 +117,27 @@ def de_teste(versao: int) -> bool:
     return 0 < versao < _migracoes()[0][0]
 
 
+def _aplicar(con: sqlite3.Connection, numero: int, sql: str) -> None:
+    """Uma migração inteira, ou nada. Com a trava na mão, confere se outro processo que subiu junto
+    já a aplicou: repetir desfaria o que ele fez."""
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        if con.execute("PRAGMA user_version").fetchone()[0] < numero:
+            comando = ""
+            for linha in sql.splitlines(keepends=True):
+                comando += linha
+                if sqlite3.complete_statement(comando):
+                    con.execute(comando)
+                    comando = ""
+            con.execute(comando)  # o que sobrou sem `;`: comentário, ou um comando de verdade
+            con.execute(f"PRAGMA user_version = {numero}")
+        con.execute("COMMIT")
+    except BaseException:
+        if con.in_transaction:
+            con.execute("ROLLBACK")
+        raise
+
+
 def migrar(caminho: Path) -> int:
     """Aplica as migrações pendentes e devolve a versão do banco."""
     con = conectar(caminho)
@@ -132,16 +153,7 @@ def migrar(caminho: Path) -> int:
             )
         for numero, sql in _migracoes():
             if numero > atual:
-                try:
-                    con.executescript(
-                        f"BEGIN IMMEDIATE; {sql}; PRAGMA user_version = {numero}; COMMIT;"
-                    )
-                except sqlite3.OperationalError:
-                    if con.in_transaction:
-                        con.execute("ROLLBACK")
-                    # outro processo pode ter aplicado a mesma, ao subir junto
-                    if con.execute("PRAGMA user_version").fetchone()[0] < numero:
-                        raise
+                _aplicar(con, numero, sql)
                 atual = numero
         return atual
     finally:

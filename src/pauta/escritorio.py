@@ -382,8 +382,8 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     if esperando:
         equipe += f"; convite enviado, falta conectar: {', '.join(esperando)}"
     rotinas = con.execute(
-        "SELECT (SELECT count(*) FROM ciclo WHERE ativo = 1) + "
-        "(SELECT count(*) FROM regra WHERE ativo = 1) AS n"
+        # os que já vêm com o Pauta não contam: a pergunta é o que a casa montou
+        "SELECT count(*) AS n FROM fluxo WHERE ativo = 1 AND criado_por IS NOT NULL"
     ).fetchone()["n"]
     pronto = {
         "rotinas": (rotinas > 0, f"{rotinas} valendo"),

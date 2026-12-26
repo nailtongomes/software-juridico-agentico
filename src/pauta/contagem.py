@@ -52,6 +52,16 @@ TALVEZ_MOVEIS = {
 }
 UFS = "AC AL AP AM BA CE DFT ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SE SP TO"
 UF_DO_TJ = re.findall(r"[A-Z]+", UFS)  # na ordem dos códigos do CNJ
+# Suspensão nacional que o recesso da lei não cobre, com a fonte. Cada versão traz as do ano; a do
+# tribunal ou da comarca o escritório registra como `feriado` (R-307)
+SUSPENSOES = (
+    (
+        date(2027, 1, 21),
+        date(2027, 1, 22),
+        "suspensão na Justiça do Trabalho, Ato Conjunto TST.CSJT.GP 82/2026",
+        ("TRT", "TST"),
+    ),
+)
 CONTADO_DE = ("disponibilizacao", "publicacao", "intimacao")
 MAX_DIAS = 730
 CNJ = re.compile(r"\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}")
@@ -216,19 +226,46 @@ def tribunal_do(numero: str) -> str | None:
     return {"3": "STJ", "1": "STF", "5": "TST"}.get(ramo)
 
 
+def suspensoes(tribunal: str | None) -> list[Feriado]:
+    return [
+        Feriado(ini, fim, nome)
+        for ini, fim, nome, onde in SUSPENSOES
+        if tribunal and tribunal.startswith(onde)
+    ]
+
+
+def do_tribunal(tribunal: str | None, conta: Conta, feriados: list[Feriado]) -> list[str]:
+    """Janeiro varia por tribunal, e a lei só garante até o dia 20. Na dúvida, avisa (R-307)."""
+    dias = [
+        conta.primeiro + timedelta(days=i) for i in range((conta.fatal - conta.primeiro).days + 1)
+    ]
+    dias = [d for d in dias if d.month == 1 and d.day > 20 and not nao_util(d, feriados)]
+    if tribunal and tribunal.startswith("TRT") and any(d.day in (21, 22) for d in dias):
+        return [
+            "Contei 21 e 22/01 como dias úteis, e muitos TRTs suspendem os prazos neles. Confira o "
+            "calendário do tribunal e, se for o caso, registre um `feriado`; a data certa seria "
+            "depois, então esta é segura."
+        ]
+    if tribunal in ("STF", "STJ", "TST") and dias:
+        return [
+            "Nos tribunais superiores a contagem costuma voltar só em fevereiro, e eu contei a "
+            "partir de janeiro. Confira o calendário; a data certa seria depois, então esta é "
+            "segura."
+        ]
+    return []
+
+
 def feriados_de(con: sqlite3.Connection, processo: dict[str, Any] | None) -> list[Feriado]:
     """Os que valem para o processo. Nota privada não conta: a data é a mesma para todos."""
     processo = processo or {}
     tribunal, orgao = tribunal_do(processo.get("numero", "")), normalizar(processo.get("orgao", ""))
-    achados = []
+    achados = suspensoes(tribunal)
     for x in con.execute(
         "SELECT campos_json FROM nota WHERE tipo = 'feriado' AND arquivada = 0 "
         "AND visibilidade = 'escritorio'"
     ):
         c = json.loads(x["campos_json"])
-        if c.get("tribunal") and c["tribunal"] != tribunal:
-            continue
-        if c.get("comarca") and normalizar(c["comarca"]) not in orgao:
+        if not _vale_para(c, tribunal, orgao):
             continue
         ini = date.fromisoformat(c["data"])
         achados.append(Feriado(ini, date.fromisoformat(c.get("ate") or c["data"]), c["nome"]))
@@ -252,6 +289,51 @@ def _data(texto: Any, campo: str) -> date:
         return date.fromisoformat(str(texto))
     except ValueError:
         raise Invalido(f"`{campo}` deve ser uma data AAAA-MM-DD.") from None
+
+
+def _vale_para(c: dict[str, Any], tribunal: str | None, orgao: str) -> bool:
+    if c.get("tribunal") and c["tribunal"] != tribunal:
+        return False
+    return not c.get("comarca") or normalizar(c["comarca"]) in orgao
+
+
+def afetados(con: sqlite3.Connection, feriado_id: str) -> list[sqlite3.Row]:
+    """Prazos abertos que têm este dia no meio da conta."""
+    f = _campos(con, feriado_id)
+    ini, fim = date.fromisoformat(f["data"]), date.fromisoformat(f.get("ate") or f["data"])
+    dias = [ini + timedelta(days=i) for i in range(min((fim - ini).days, 90) + 1)]
+    if all(nao_util(d, []) for d in dias):
+        return []
+    r = []
+    for x in con.execute(
+        "SELECT n.id, n.titulo, n.campos_json, p.campos_json AS processo, "
+        "coalesce(json_extract(b.campos_json, '$.data'), substr(n.criada_em, 1, 10)) AS desde "
+        "FROM nota n LEFT JOIN nota p ON p.id = json_extract(n.campos_json, '$.processo') "
+        "LEFT JOIN nota b ON b.id = json_extract(n.campos_json, '$.publicacao') "
+        "WHERE n.tipo = 'prazo' AND n.arquivada = 0 AND json_extract(n.campos_json, '$.situacao') "
+        "NOT IN ('cumprido', 'dispensado', 'perdido') "
+        "AND json_extract(n.campos_json, '$.data_fatal') >= ? "
+        "ORDER BY json_extract(n.campos_json, '$.data_fatal')",
+        (ini.isoformat(),),
+    ):
+        processo = json.loads(x["processo"] or "{}")
+        onde = tribunal_do(processo.get("numero", "")), normalizar(processo.get("orgao", ""))
+        if x["desde"] <= fim.isoformat() and _vale_para(f, *onde):
+            r.append(x)
+    return r
+
+
+def voltam_a_correr(dia: date) -> str:
+    """O primeiro dia útil depois do recesso: é quando a fila anda de novo (R-307)."""
+    pausas = [(date(dia.year, 1, 20), "Voltam a correr os prazos do recesso")]
+    pausas += [(x[1], "Justiça do Trabalho: voltam a correr os prazos") for x in SUSPENSOES]
+    for fim, dito in pausas:
+        volta = fim + timedelta(days=1)
+        while nao_util(volta, []):
+            volta += timedelta(days=1)
+        if dia == volta:
+            return dito
+    return ""
 
 
 def interna(fatal: date, feriados: list[Feriado], uteis: int = 2) -> date:
@@ -302,7 +384,8 @@ def preencher_prazo(
     """`dias` no lugar de `data_fatal`: o servidor conta e guarda a conta na nota."""
     campos = dict(campos)
     opcoes = {k: campos.pop(k) for k in OPCOES if k in campos}
-    feriados = feriados_de(con, _campos(con, campos.get("processo")))
+    processo = _campos(con, campos.get("processo"))
+    feriados = feriados_de(con, processo)
     alertas: list[str] = []
     primeiro = None
     if opcoes:
@@ -325,7 +408,8 @@ def preencher_prazo(
         primeiro = conta.primeiro
         campos["data_fatal"] = conta.fatal.isoformat()
         campos["memoria_calculo"] = conta.memoria
-        alertas = conta.alertas
+        do_tj = do_tribunal(tribunal_do(processo.get("numero", "")), conta, feriados)
+        alertas = [*conta.alertas, *do_tj]
         if pub.get("data_incerta"):
             campos["memoria_calculo"] = f"{INCERTA} {conta.memoria}"
             alertas = [INCERTA, *alertas]
@@ -372,13 +456,99 @@ def opcoes(
         feriados=feriados,
     )
     para_cumprir = interna(conta.fatal, feriados)
+    tribunal = tribunal_do((processo or {}).get("numero", ""))
     return {
         "data_inicial": inicial(conta.primeiro, para_cumprir, feriados).isoformat(),
         "data_interna": para_cumprir.isoformat(),
         "data_fatal": conta.fatal.isoformat(),
         "conta": conta.memoria,
-        "alertas": conta.alertas,
+        "alertas": [*conta.alertas, *do_tribunal(tribunal, conta, feriados)],
     }
+
+
+# ---------------------------------------------------------------- o prazo que espera a escolha
+
+
+def para_escolher(
+    con: sqlite3.Connection,
+    pub: dict[str, Any],
+    dias: int | None = None,
+    corridos: bool | None = None,
+    em_dobro: bool | None = None,
+) -> list[dict[str, Any]]:
+    """As datas possíveis de um prazo que nasceu sozinho, da mais próxima à mais distante (R-304).
+
+    `dias`: o que o escritório disse que este ato tem. O que o texto traz de diferente continua
+    entre as opções: quem decide é a pessoa."""
+    processo = _campos(con, pub.get("processo"))
+    leituras = []
+    if dias:
+        dele = {"dias": dias, "corridos": bool(corridos), "em_dobro": bool(em_dobro)}
+        leituras.append({**dele, "rotulo": f"{_rotulo(dele)}, pelo fluxo do escritório"})
+    chaves = {(x["dias"], x["corridos"], x["em_dobro"]) for x in leituras}
+    leituras += [
+        x
+        for x in _leituras(con, pub, processo)
+        if x["dias"] and (x["dias"], x["corridos"], x["em_dobro"]) not in chaves
+    ]
+    r = []
+    for x in leituras:
+        quais = {k: x[k] for k in ("dias", "corridos", "em_dobro")}
+        feita = opcoes(con, processo, _data(pub["data"], "data"), **quais)
+        avisos = [*x.get("avisos", []), *feita.pop("alertas")]
+        if pub.get("data_incerta"):
+            avisos.insert(0, INCERTA)
+        r.append({"leitura": x["rotulo"], **quais, **feita, "avisos": avisos})
+    return sorted(r, key=lambda x: x["data_fatal"])
+
+
+def juntar(*listas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """As opções de mais de um fluxo para o mesmo prazo, cada contagem uma vez."""
+    por = {(x["dias"], x["corridos"], x["em_dobro"]): x for lista in listas for x in lista}
+    return sorted(por.values(), key=lambda x: x["data_fatal"])
+
+
+def da_opcao(x: dict[str, Any]) -> dict[str, Any]:
+    """Os campos do prazo, pela opção escolhida."""
+    incerta = f"{INCERTA} " if INCERTA in x["avisos"] else ""
+    datas = {k: x[k] for k in ("data_inicial", "data_interna", "data_fatal")}
+    return {**datas, "memoria_calculo": f"{incerta}{x['conta']}"}
+
+
+def escolher(
+    con: sqlite3.Connection, antigos: dict[str, Any], campos: dict[str, Any]
+) -> dict[str, Any]:
+    """A pessoa disse qual das opções vale (`escolha`), ou deu outra data. Aí ele vira um prazo
+    como os outros, à espera da conferência."""
+    campos, lista = dict(campos), antigos.get("opcoes") or []
+    n = campos.pop("escolha", None)
+    if n is not None:
+        if not lista:
+            raise Invalido("Este prazo não está esperando escolha.", "A data já foi escolhida.")
+        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(lista):
+            raise Invalido(f"`escolha` vai de 1 a {len(lista)}.", "Veja as opções com `ler`.")
+        return {**da_opcao(lista[n - 1]), **campos, "opcoes": None}
+    if not lista or not campos.get("data_fatal"):
+        return campos
+    fatal = _data(campos["data_fatal"], "data_fatal")
+    feriados = feriados_de(con, _campos(con, antigos["processo"]))
+    outra = {
+        "data_interna": interna(fatal, feriados).isoformat(),
+        "data_inicial": None,
+        "memoria_calculo": None,
+    }
+    return {**outra, **campos, "opcoes": None}
+
+
+def antes_do_fatal(con: sqlite3.Connection, prazo_id: str, uteis: int) -> str:
+    """Tantos dias úteis antes da data fatal, sem cair no passado (R-306)."""
+    c = _campos(con, prazo_id)
+    feriados = feriados_de(con, _campos(con, c["processo"]))
+    return interna(date.fromisoformat(c["data_fatal"]), feriados, uteis).isoformat()
+
+
+def dizer_leitura(dias: int, corridos: bool | None = None, em_dobro: bool | None = None) -> str:
+    return _rotulo({"dias": dias, "corridos": corridos, "em_dobro": em_dobro})
 
 
 def simular(

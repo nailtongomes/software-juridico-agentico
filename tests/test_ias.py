@@ -15,9 +15,9 @@ from pauta import (
     convites,
     db,
     escritorio,
+    fluxos,
     markdown,
     precedentes,
-    regras,
     trabalho,
 )
 from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -39,7 +39,7 @@ def ia(esc: Escritorio, **campos) -> dict:
 
 
 def regra(esc: Escritorio, quem: str | None = "Agente do Escritório", **mais) -> dict:
-    return regras.salvar(
+    return fluxos.salvar(
         esc.banco,
         esc.dora,
         mais.pop("quando", PADRAO),
@@ -80,15 +80,15 @@ async def test_cenario_b_do_comeco_ao_fim(esc: Escritorio):
                 "instrucoes": INSTRUCOES,
                 "quem": "Agente do Escritório",
             }
-            ensaio = (await dora.call_tool("regras", pedido)).content[0].text
+            ensaio = (await dora.call_tool("fluxos", pedido)).content[0].text
             assert "Nada foi gravado" in ensaio
-            await dora.call_tool("regras", {**pedido, "confirmar": True})
+            await dora.call_tool("fluxos", {**pedido, "confirmar": True})
             r = await dora.call_tool(
                 "registrar",
                 {"tipo": "publicacao", "campos": {"teor": SENTENCA, "data": hoje().isoformat()}},
             )
-            assert "pedido a Agente do Escritório" in r.content[0].text
-            assert "Usada 1 vez" in (await dora.call_tool("regras", {})).content[0].text
+            assert "para Agente do Escritório" in r.content[0].text
+            assert "Já abriu 1 vez" in (await dora.call_tool("fluxos", {})).content[0].text
 
         # o prazo do recurso continua por fora: a publicação ainda espera uma pessoa
         assert len(conexao.onde_estamos(esc.banco, esc.dora)["chegou"]) == 1
@@ -274,17 +274,17 @@ def test_regra_ensaia_antes_e_recusa_o_que_nao_serve(esc: Escritorio):
     publicar(esc)
     publicar(esc, f"Processo {NUMERO}. Intime-se para réplica.")
     ensaio = regra(esc, confirmar=False)
-    assert (ensaio["olhadas"], ensaio["pegaria"]) == (2, 1)
-    assert regras.listar(esc.banco, esc.dora)["regras"] == []
+    assert (ensaio["olhadas"], ensaio["total"]) == (2, 1)
+    assert all(x["do_pauta"] for x in fluxos.listar(esc.banco, esc.dora)["fluxos"])
     for ruim in ("(", ".*", ""):
         with pytest.raises(Invalido):
             regra(esc, quando=ruim)
     with pytest.raises(Invalido, match="pessoa"):
         regra(esc, quem_confere=esc.robo.pessoa_id)
     with pytest.raises(SemPermissao):
-        regras.salvar(esc.banco, esc.bruno, "x", "y")
+        fluxos.salvar(esc.banco, esc.bruno, "x", "y")
     with pytest.raises(SemPermissao):
-        regras.listar(esc.banco, esc.robo)
+        fluxos.listar(esc.banco, esc.robo)
     # criar depois não pede nada sobre o que já tinha chegado
     regra(esc)
     assert tarefas(esc) == []
@@ -299,10 +299,10 @@ def test_regra_dispara_uma_vez_e_para_quando_pausado(esc: Escritorio):
     assert len(tarefas(esc)) == 1
     publicar(esc, SENTENCA + " Custas pelo autor.", dias=40)  # carga antiga não vira trabalho
     assert len(tarefas(esc)) == 1
-    regras.ligar(esc.banco, esc.dora, "Sentença desfavorável", False)
+    fluxos.ligar(esc.banco, esc.dora, "Sentença desfavorável", False)
     publicar(esc, SENTENCA + " Publique-se.")
     assert len(tarefas(esc)) == 1
-    regras.ligar(esc.banco, esc.dora, "Sentença desfavorável", True)
+    fluxos.ligar(esc.banco, esc.dora, "Sentença desfavorável", True)
     publicar(esc, SENTENCA + " Registre-se.")
     assert len(tarefas(esc)) == 2
 
@@ -330,15 +330,15 @@ def test_regra_com_defeito_nao_impede_a_publicacao(esc: Escritorio, monkeypatch)
     def quebra(*_):
         raise RuntimeError("defeito")
 
-    monkeypatch.setattr(regras, "_pedir", quebra)
+    monkeypatch.setattr(fluxos, "_abrir", quebra)
     r = publicar(esc)
     assert any("não rodou" in a for a in r["alertas"])
     assert caderno.ler(esc.banco, esc.dora, r["id"])
-    assert any("deixou de pedir" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
+    assert any("não rodou em" in a for a in conexao.onde_estamos(esc.banco, esc.dora)["alertas"])
 
 
 def test_regra_amplo_demais_para_e_avisa(esc: Escritorio, monkeypatch):
-    monkeypatch.setattr(regras, "MAX_POR_DIA", 2)
+    monkeypatch.setattr(fluxos, "MAX_POR_DIA", 2)
     esc.caso_completo()
     regra(esc)
     for i in range(3):
@@ -397,21 +397,21 @@ async def test_ferramentas_novas_respeitam_o_papel(esc: Escritorio):
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
             # rotina própria, sim; mandar na equipe, não (R-274)
             meu = {"quando": "toda segunda", "instrucoes": "Rever a pauta", "confirmar": True}
-            assert "criada" in str((await bruno.call_tool("regras", meu)).content)
+            assert "criado" in str((await bruno.call_tool("fluxos", meu)).content)
             for args in (
                 {**meu, "quem": "Dora"},
                 {**meu, "quando": "sentença"},
                 {"leitura": "ver"},
             ):
                 with pytest.raises(ToolError, match="controladoria"):
-                    await bruno.call_tool("regras", args)
+                    await bruno.call_tool("fluxos", args)
 
 
 def test_desfavoravel_depende_do_lado_e_a_pessoa_fica_sabendo(esc: Escritorio):
     """Para quem defende o réu, ruim é a procedente: a regra pega toda sentença."""
     esc.caso_completo()
     ensaio = regra(esc, quando="Sentença desfavorável", confirmar=False)
-    dito = markdown.ensaio_da_regra(ensaio)
+    dito = markdown.ensaio_do_fluxo(ensaio)
     assert ensaio["quando"] == "Sentença" and "de que lado o cliente está" in dito
     regra(esc, quando="sentença desfavorável")
     publicar(esc, SENTENCA)
@@ -419,7 +419,7 @@ def test_desfavoravel_depende_do_lado_e_a_pessoa_fica_sabendo(esc: Escritorio):
     assert tarefa["titulo"].startswith("Sentença desfavorável")
     assert "Primeiro diga se é desfavorável ao nosso cliente" in tarefa["corpo_md"]
     assert INSTRUCOES in tarefa["corpo_md"]
-    assert "de que lado" not in markdown.ensaio_da_regra(regra(esc, confirmar=False))
+    assert "de que lado" not in markdown.ensaio_do_fluxo(regra(esc, confirmar=False))
     with pytest.raises(Invalido, match="Falta o `quando`"):
         regra(esc, quando="desfavorável")
 

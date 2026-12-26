@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
+from conftest import envelhecer_banco
 from fastapi.testclient import TestClient
 
 from pauta import (
@@ -353,8 +354,7 @@ def test_atualizar_copia_antes_e_sem_copia_nao_muda_nada(tmp_path, monkeypatch):
 
     def envelhecer() -> None:
         with db.transacao(banco) as con:
-            con.execute("ALTER TABLE casa DROP COLUMN entrou_em")
-            con.execute(f"PRAGMA user_version = {db.ultima_versao() - 1}")
+            envelhecer_banco(con)
 
     assert copia.atualizar(banco, copias) == db.ultima_versao()
     envelhecer()  # ligado uma vez, e ninguém entrou: não há o que copiar

@@ -15,6 +15,12 @@
     botao.disabled = false; botao.textContent = texto;
   }));
 
+  $$("[data-escolha]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("Usar " + b.dataset.dia + " como data fatal? Outra pessoa ainda vai conferir.")) return;
+    try { const r = await enviar("/data", { escolha: Number(b.dataset.escolha) }); recarregar(r.mensagem || "Demonstração: nada foi salvo."); }
+    catch (e) { avisar(e.message, { erro: true }); }
+  }));
+
   $$("[data-engano]").forEach((b) => b.addEventListener("click", async () => {
     if (!confirm("Este comprovante foi colado por engano? O trabalho volta a ficar em aberto.")) return;
     try { const r = await enviar("/engano", { id: b.dataset.engano }); recarregar(r.mensagem || "Demonstração: nada foi salvo."); }

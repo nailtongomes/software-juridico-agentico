@@ -4,7 +4,7 @@ name: pauta  # fixo: os volumes seguem o nome, e a pasta pode mudar
 
 services:
   pauta:
-    # PAUTA_VERSAO no .env: um número (1.4.0) fica nele; "teste" acompanha o que entra na main
+    # PAUTA_VERSAO no .env: um número (1.5.0) fica nele; "teste" acompanha o que entra na main
     image: ghcr.io/nailtongomes/software-juridico-agentico:${PAUTA_VERSAO:-latest}
     env_file: .env
     environment:

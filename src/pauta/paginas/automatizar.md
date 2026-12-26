@@ -1,14 +1,17 @@
 # O que o Pauta pode fazer sozinho
-> "toda segunda, me lembra de…", "quando sair sentença, quero…", "cliente sem notícia", "completa a vara dos processos"
+> "toda segunda, me lembra de…", "quando sair sentença, quero…", "cliente sem notícia", "já abre o prazo e pede a minuta para a IA"
 
 Do mais simples ao mais técnico. Proponha o primeiro que resolve:
-1. **Rotina.** `regras`, com `quando` do jeito que a pessoa falou e `instrucoes` com o que fazer. Sem confirmar, é prévia: leia quando cai e para quem vai.
-   - **Por data:** "toda segunda", "todo dia 5", "a cada 15 dias", "último dia útil do mês". Qualquer pessoa cria para si; para um colega, sócio ou controladoria. A tarefa nasce de manhã. Com hora marcada, use a agenda dela.
-   - **Por silêncio:** "cliente sem notícia há 30 dias", "processo parado há 90 dias". Até 3 por dia para cada um, os mais antigos primeiro.
-   - **Ao abrir um caso:** "caso novo de família", uma tarefa por linha em `instrucoes`.
-   - **Ao chegar publicação:** em `quando`, o nome do que o Pauta já reconhece, como "sentença improcedente". A prévia mostra em quais publicações passadas teria agido.
-   Parar: `regras` com `nome` e ligado=false.
-2. **O Pauta leu errado do que a publicação trata:** `regras` com leitura='ver' explica, e uma mudança se ensaia antes de valer.
+1. **Fluxo: quando acontecer X, abrir Y.** `fluxos`, com `quando` do jeito que a pessoa falou. Sem confirmar, é ensaio: leia o que abre, para quem e até quando.
+   - **Por data:** "toda segunda", "todo dia 5", "último dia útil do mês". Qualquer pessoa cria para si; para um colega, sócio ou controladoria. Com hora marcada, use a agenda dela.
+   - **Por silêncio:** "cliente sem notícia há 30 dias", "processo parado há 90 dias". Até 3 por dia para cada um.
+   - **Caso novo:** "caso novo de família", uma tarefa por linha em `instrucoes`.
+   - **Prazo novo:** "prazo novo de recurso", "prazo com preparo". Tarefas contadas para trás do fatal.
+   - **Publicação:** o nome do que o Pauta já reconhece, como "sentença improcedente" ou "com prazo no texto".
+   Mais de um passo: `passos`. Cada um diz o que é, quem faz (pessoa, IA ou o controlador do caso), até quando, e se espera o anterior. `fluxos` sem nada mostra os que existem e os campos.
+   Parar: `fluxos` com `nome` e ligado=false.
+   **Prazo que abre sozinho:** só de publicação. Entra na agenda pela data mais próxima e espera a pessoa escolher; nunca escolha por ela.
+2. **O Pauta leu errado do que a publicação trata:** `fluxos` com leitura='ver' explica, e uma mudança se ensaia antes de valer.
 3. **Acompanhar um nome ou assunto no diário:** `diario` com `vigiar`, `padrao` e `exemplo`; para de vez com `parar`.
 4. **Conversa agendada no seu aplicativo:** abrir e fechar o dia, trazer o e-mail. Mande `id_externo` no que registrar.
 5. **Um agente de IA de fora**, que trabalha por um endereço: faz tarefas, lê uma pasta, traz dados. Um sócio cria; veja a página `agentes`.

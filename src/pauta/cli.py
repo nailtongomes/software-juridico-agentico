@@ -224,7 +224,7 @@ def _servir(args: argparse.Namespace) -> None:
             rotinas.ligar(cfg)
         rotinas.ligar_vigia(cfg)
         rotinas.ligar_correio(cfg)
-        rotinas.ligar_ciclos(cfg)
+        rotinas.ligar_fluxos(cfg)
     uvicorn.run(
         "pauta.main:app",
         factory=True,

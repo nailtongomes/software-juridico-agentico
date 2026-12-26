@@ -651,5 +651,5 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         return []
     return [
         f"A triagem padrão do Pauta mudou: {PADRAO.dados['novidade']} As regras do escritório "
-        "continuam valendo. Compare em `regras`, leitura 'ver', e decida: 'padrao' ou 'manter'."
+        "continuam valendo. Compare em `fluxos`, leitura 'ver', e decida: 'padrao' ou 'manter'."
     ]

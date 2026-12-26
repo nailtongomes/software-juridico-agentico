@@ -472,17 +472,14 @@ não sigilosos, só para sugerir (R-12).
 aparecer, com trabalho esperando, vira alerta para quem responde por ela. Sem informação para seguir, a IA
 pergunta na tarefa e a deixa aguardando; quando alguém responde, a tarefa volta à fila.
 
-**R-137 · Regra: “quando sair publicação assim, peça isto”.** É a rotina que nasce do diário; as outras estão na R-274. A controladoria ou um sócio diz o texto
-que dispara, as instruções, quem faz e quem confere. Antes de valer, mostra o que teria pego nos últimos
-90 dias. O sistema só reconhece o texto e cria a tarefa; quem julga é quem faz, e quem confere é uma
-pessoa: a que a regra indicar ou o responsável pelo caso.
+**R-137 · Quando sair publicação assim, abra isto.** É um dos gatilhos dos fluxos (R-302). A controladoria ou um sócio diz o texto que dispara, os passos e quem
+confere. Antes de valer, mostra o que teria pego nos últimos 90 dias. O sistema só reconhece o texto; quem julga é quem faz, e quem confere é uma pessoa.
 
-**R-138 · A regra não mexe em prazo.** A publicação continua em “Chegou”, à espera de uma pessoa, e o prazo
-se cria e se confere por fora (R-10, R-03). Falha na regra nunca impede a publicação de entrar.
+**R-138 · O servidor abre o prazo, e a pessoa escolhe a data.** Antes, publicação nunca virava prazo sozinha. Agora vira, se o escritório ligar um fluxo assim, com as
+travas da R-304. A publicação continua em “Chegou” até alguém decidir. Falha no fluxo nunca impede a publicação de entrar.
 
-**R-139 · A regra não repete, não olha para trás e não dispara em massa.** Uma vez por publicação; só nas
-que saíram nos últimos 10 dias; até 30 pedidos por dia. O que deixou de ser pedido vira alerta. Se quem
-faria não pode ver o caso, a tarefa vai para o responsável por ele.
+**R-139 · O fluxo não repete, não olha para trás e não dispara em massa.** Uma vez por publicação; só nas que saíram nos últimos 10 dias; até 30 por dia. O que
+deixou de abrir vira alerta. Se quem faria não pode ver o caso, vai para o responsável por ele, com o motivo.
 
 **R-140 · Parecidas são precedente da casa, não previsão.** Mostra até 8 publicações com texto parecido que
 já tiveram destino, no que deram, em quantos dias e as peças. Diz quantidade, nunca porcentagem, e só com
@@ -1109,7 +1106,7 @@ próximo prazo. Cada linha vira caso, processo e prazo.
 **R-274 · Rotina se pede como se fala.** "Toda segunda", "todo dia 5", "a cada 15 dias", "último dia útil do mês". O servidor cria a tarefa, sem IA. O
 que ele não entende, recusa com exemplos: não adivinha.
 - A prévia diz quando cai as próximas três vezes e para quem vai. Só vale com o ok.
-- Cada pessoa cria por data, para si. Para um colega, por silêncio ou ao abrir caso, só sócio e controladoria. IA do escritório não cria nem recebe.
+- Cada pessoa cria por data, para si. Para um colega, por silêncio ou ao abrir caso, só sócio e controladoria. IA do escritório recebe, se alguém responde por ela, mas não cria.
 - Em dia sem expediente, a tarefa fica para o dia útil seguinte. Servidor desligado não perde a vez. Religar depois de uma pausa não cobra o passado.
 - Rotina diária ou semanal com a tarefa anterior ainda aberta não cria outra igual.
 
@@ -1242,3 +1239,38 @@ por quê.
 **R-301 · Limite por endereço é de quem visita.** Atrás de um túnel, o endereço de quem visita vem num cabeçalho, que só vale se quem cuida do servidor disser qual é
 (`PAUTA_IP_DO_VISITANTE`): sem isso, qualquer um escreveria nele. Quem chega pela rede interna é o proxy, com todos atrás: o ritmo permitido é dez vezes maior, e nas contas novas vale
 só o limite de todos juntos.
+
+## Fluxos
+
+**R-302 · Fluxo: quando acontecer X, abra estes passos.** Junta o que eram regras e rotinas. X é uma data, um silêncio, um caso novo, um prazo novo ou uma publicação. Quem pede fala
+em português, a IA monta e o Pauta ensaia: diz quando agiria, o que abriria, para quem e até quando. Só vale com o ok. O servidor abre sozinho, sem IA, e cada item guarda
+de que fluxo veio.
+
+**R-303 · Cada passo tem dono, data e ordem.** Dono: uma pessoa, uma IA, quem controla o caso ou, sem dizer nada, o responsável por ele. Até 12 passos, e abrem todos ou nenhum.
+- “Depois do anterior”: a tarefa já aparece, marcada com o que falta acabar antes. Quando acaba, o dono é avisado. Na fila da IA, só entra na vez dela.
+- IA recebe tarefa, e nunca prazo nem caso sigiloso. O que ela entrega, uma pessoa confere (R-106).
+
+**R-304 · Prazo que abre sozinho espera a escolha.** Só nasce de publicação. Entra na agenda pela **data mais próxima** entre as possíveis, marcado “falta escolher a data”, com a conta de
+cada opção já feita. A pessoa escolhe uma, ou dá outra, e a publicação ganha destino junto. Outra pessoa ainda confere (R-03).
+- Sem escolha, ninguém consegue conferir. IA que só prepara não escolhe.
+- O texto não diz quantos dias são: nasce uma tarefa para hoje, “Definir o prazo”. O Pauta não inventa.
+- “Só ciência” ou “não é nosso”: o prazo sai da agenda, com as tarefas que contavam dele.
+- Dois fluxos pegaram a mesma publicação: um prazo só, com as datas dos dois.
+- Os dias que o escritório pôs no fluxo entram entre as opções, sem esconder os do texto.
+
+**R-305 · Preparo é pergunta, e não palpite.** Prazo com cara de recurso pergunta se há preparo. “Exigido” abre as tarefas da guia: gerar, 3 dias úteis antes do fatal; pagar, 1 dia útil
+antes. O escritório muda isso, ou cria um só para um tipo de recurso, que vale no lugar do geral. “Dispensado” tira as tarefas. Protocolar com a guia em aberto alerta, sem travar.
+
+**R-306 · Tarefa presa ao prazo anda com ele.** Contada em dias úteis antes do fatal, muda quando a data muda, e nunca cai no passado. Quem escolhe outro dia para ela a solta do prazo.
+
+**R-307 · Janeiro na conta.** O recesso vai até 20/01 (CPC, art. 220). O Pauta já traz a suspensão nacional da Justiça do Trabalho em 21 e 22/01/2027 (Ato Conjunto TST.CSJT.GP 82/2026), com
+a fonte na conta. Em outro ano, ou nos tribunais superiores, conta sem a suspensão, o que dá uma data mais cedo, e avisa. A agenda mostra o dia em que os prazos voltam.
+
+**R-308 · Data fatal não muda calada.** Quem mudou não precisa de licença, mas quem controla o caso é avisado, com a data nova e o motivo. Se foi quem controla que mudou, ou se não há
+ninguém, vai para a controladoria ou os sócios. Sem motivo, a IA pergunta. O histórico guarda a data antiga.
+
+**R-309 · Comprovante com cara de problema alerta.** “Sem anexo”, “indisponível”, “agendado”, “não protocolado” no recado ou no texto: o Pauta avisa na hora e diz como reabrir. Não trava,
+porque quem tem o arquivo na mão é a pessoa.
+
+**R-310 · Feriados em lista.** A planilha do tribunal entra por “Trazer dados”, com prévia e volta atrás. Fora ficam os que já passaram, fim de semana, feriado nacional e tribunal que o Pauta
+não reconhece. Feriado novo refaz a conta dos prazos ainda sem escolha e **diz** quais dos outros podem mudar, sem mexer neles.

@@ -16,7 +16,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir
 
-from pauta import caderno, demonstracao, pessoas
+from pauta import caderno, contagem, demonstracao, pessoas
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.db import migrar
@@ -153,9 +153,9 @@ async def equipe(c: Casa):
 @situacao("T05")
 async def o_que_se_repete(c: Casa):
     pedido = {"quando": "todo dia 5", "instrucoes": "cobrar os honorários", "quem": "eu"}
-    await c.ia("rita", "regras", **pedido)
-    r = await c.ia("rita", "regras", **pedido, confirmar=True)
-    assert "cobrar os honorários" in (r + await c.ia("rita", "regras")).lower()
+    await c.ia("rita", "fluxos", **pedido)
+    r = await c.ia("rita", "fluxos", **pedido, confirmar=True)
+    assert "cobrar os honorários" in (r + await c.ia("rita", "fluxos")).lower()
 
 
 # ---------------------------------------------------------------- parte 2: o dia do escritório
@@ -497,6 +497,98 @@ async def a_exportacao(c: Casa):
     assert "Bancário: ativos 2, encerrados 1" in r and "novos no período" not in r
 
 
+# ---------------------------------------------------------------- parte 6: prazos e fluxos
+
+
+@situacao("T40")
+async def prazo_que_abre_sozinho(c: Casa):
+    pedido = {
+        "quando": "com prazo no texto",
+        "nome": "Prazo e minuta",
+        "passos": [
+            {"o_que": "Cumprir o que a publicação manda", "prazo": True},
+            {"o_que": "Preparar a minuta", "antes_do_fatal": 3},
+        ],
+    }
+    r = await c.ia("dora", "fluxos", **pedido)
+    assert "Nada foi gravado" in r and "3 dias úteis antes do fatal" in r
+    await c.ia("dora", "fluxos", **pedido, confirmar=True)
+    teor = re.search(r"\*(Processo.*?)\*", CASOS["T40"], re.S)[1].replace("\n", " ")
+    ontem = (hoje() - timedelta(days=1)).isoformat()
+    p = await _publicar(c, teor, disponibilizada_em=ontem)
+    assert any("falta escolher" in a for a in p["alertas"])
+    c.guardado["proposto"] = _prazo_de(c, p["id"])
+    (t,) = [x for x in c.notas("ana", "tarefa") if x["titulo"] == "Preparar a minuta"]
+    assert t["campos"]["origem"] == c.guardado["proposto"]
+
+
+def _versao(lida: str) -> int:
+    return int(re.search(r"com versao=(\d+)", lida)[1])
+
+
+@situacao("T41")
+async def qual_e_a_data(c: Casa):
+    if "proposto" not in c.guardado:
+        await SITUACOES["T40"](c)
+    ident = c.guardado["proposto"]
+    r = await c.ia("ana", "onde_estamos")
+    assert "a pessoa escolhe a data: 1) " in r or ident in r
+    lida = await c.ia("ana", "ler", id=ident)
+    assert "\n  1) " in lida and "10 dias úteis. Publicada: " in lida and "{" not in lida
+    r = await c.json("ana", "atualizar", id=ident, versao=_versao(lida), campos={"escolha": 1})
+    assert "Falta outra pessoa conferir" in r["mensagem"]
+    with pytest.raises(ToolError):
+        await c.ia("ana", "conferir", id=ident, certo=True)
+
+
+@situacao("T42")
+async def vai_ter_recurso(c: Casa):
+    (processo,) = [x for x in c.notas("bruno", "processo") if "0801234" in x["titulo"]]
+    campos = {
+        "descricao": "Apelação",
+        "processo": processo["id"],
+        "data_fatal": (hoje() + timedelta(days=60)).isoformat(),
+        "preparo": "exigido",
+    }
+    r = await c.json("bruno", "registrar", tipo="prazo", campos=campos)
+    assert any("Pagar a guia" in a for a in r["alertas"])
+    c.guardado["apelacao"] = r["id"]
+    gratis = {"preparo": "dispensado"}
+    r = await c.json("bruno", "atualizar", id=r["id"], versao=r["versao"], campos=gratis)
+    assert any("Saiu da lista" in a for a in r["alertas"])
+    assert not [x for x in c.notas("bruno", "tarefa") if "guia" in x["titulo"]]
+
+
+@situacao("T43")
+async def a_data_mudou(c: Casa):
+    if "apelacao" not in c.guardado:
+        await SITUACOES["T42"](c)
+    ident = c.guardado["apelacao"]
+    versao = _versao(await c.ia("bruno", "ler", id=ident))
+    nova = (hoje() + timedelta(days=62)).isoformat()
+    campos = {"data_fatal": nova, "motivo_da_data": "Tribunal fechado pela chuva"}
+    r = await c.json("bruno", "atualizar", id=ident, versao=versao, campos=campos)
+    assert any("e avisei" in a and "Pergunte" not in a for a in r["alertas"])
+
+
+@situacao("T44")
+async def feriados_do_tribunal(c: Casa):
+    tabela = re.search(r"```csv\n(.*?)```", CASOS["T44"], re.S)[1]
+    dias = [hoje() + timedelta(days=30 + n) for n in range(30)]
+    dias = [d for d in dias if not contagem.nao_util(d, []) and d.weekday() < 3][:2]
+    for antigo, novo in (
+        ("01/03/2027", dias[0]),
+        ("03/03/2027", dias[1]),
+        ("04/03/2027", dias[1] + timedelta(days=1)),
+    ):
+        tabela = tabela.replace(antigo, f"{novo:%d/%m/%Y}")
+    r = await c.ia("ana", "importar", sistema="calendário", tabela=tabela)
+    lote = re.search(r"`decidir` gravar `(imp_\w+)`", r)[1]
+    assert "feriado: 2 novos" in r and not c.notas("ana", "feriado")
+    await c.ia("ana", "decidir", id=lote, decisao="gravar")
+    assert {x["campos"]["tribunal"] for x in c.notas("ana", "feriado")} == {"TRT21"}
+
+
 # ---------------------------------------------------------------- um teste por situação
 
 
@@ -512,6 +604,6 @@ def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():
 
 @pytest.mark.parametrize("codigo", sorted(SITUACOES))
 async def test_situacao(codigo: str, request: pytest.FixtureRequest):
-    qual = "novo" if codigo <= "T05" else "publico" if codigo >= "T38" else "demo"
+    qual = "novo" if codigo <= "T05" else "publico" if codigo in ("T38", "T39") else "demo"
     casa = request.getfixturevalue(qual)
     await SITUACOES[codigo](casa)

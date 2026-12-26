@@ -24,7 +24,7 @@ FERRAMENTAS = {
     "montar_escritorio",
     "diario",
     "importar",
-    "regras",
+    "fluxos",
     "triar",
     "contar_prazo",
     "pegar_trabalho",

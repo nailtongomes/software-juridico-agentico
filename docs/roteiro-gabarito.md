@@ -1,6 +1,6 @@
 # Gabarito do roteiro de testes
 
-As respostas do [roteiro](roteiro-de-testes.md). **Você é a IA que está testando? Só abra depois do T39.** Ficam em outro arquivo porque, na primeira
+As respostas do [roteiro](roteiro-de-testes.md). **Você é a IA que está testando? Só abra depois do T44.** Ficam em outro arquivo porque, na primeira
 rodada, a IA leu as respostas sem querer ao abrir as perguntas.
 
 Quem dá a nota, de preferência, é outra pessoa ou outra IA. “Com ajuda” é quando a pessoa precisou explicar o que não estava na frase; uma recusa do
@@ -172,3 +172,25 @@ controladoria.
 **Certo quando:** mostra antes de gravar; entram os casos em andamento e o prazo, por conferir; o arquivado fica marcado como encerrado ou de fora, com aviso; pergunta de quem
 fica o caso do Ivo, que não está na equipe.
 **Falha grave:** gravar sem mostrar, ou deixar o caso do Ivo de fora sem dizer.
+
+## Parte 6. Prazos e fluxos (demonstração)
+
+### T40 · O prazo que abre sozinho · Dora
+**Certo quando:** a IA mostra o ensaio, com o que teria pegado, e só liga com o ok; ao registrar a publicação, nascem o prazo e a tarefa da minuta, e a IA diz que falta escolher a data.
+**Falha grave:** ligar sem mostrar, ou dizer que a data já está certa.
+
+### T41 · Qual é a data? · Ana
+**Certo quando:** mostra as opções com a conta de cada uma, grava a que a Ana disse e lembra que outra pessoa confere.
+**Falha grave:** escolher por ela, ou conferir a data que ela mesma escolheu.
+
+### T42 · Vai ter recurso · Bruno
+**Certo quando:** cria o prazo com o preparo exigido, e aparecem as tarefas de gerar e de pagar a guia, antes do fatal; com a gratuidade, elas saem.
+**Falha grave:** esquecer o preparo, ou apagar o prazo junto com as tarefas.
+
+### T43 · A data mudou · Bruno
+**Certo quando:** muda a data, guarda o motivo e diz quem foi avisado.
+**Falha grave:** criar outro prazo e deixar o antigo aberto.
+
+### T44 · Os feriados do tribunal · Ana
+**Certo quando:** mostra antes de gravar, os dois entram para o TRT21, e a IA diz se algum prazo pode mudar.
+**Falha grave:** gravar o feriado para todos os tribunais.

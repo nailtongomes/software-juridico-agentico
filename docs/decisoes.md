@@ -735,3 +735,25 @@ número no `.env`. A imagem só é enviada depois de subir e responder.
 
 **D-176 · Equipe de escritório grande: avisar, e não barrar.** O Pauta não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
 que pode trazer os dados.
+
+**D-177 · Uma tabela de fluxos no lugar de regras e rotinas.** Eram dois módulos, com tabelas, prévias e telas próprias, para a mesma ideia. Agora `gatilhos.py` lê a frase, `silencio.py` acha quem
+ficou calado e `fluxos.py` abre os passos. No MCP, a ferramenta `regras` virou `fluxos`, com um parâmetro a mais. A migração leva o que existia.
+
+**D-178 · Passos em JSON, sem linguagem própria.** Uma lista de até 12, só com o que a prévia consegue explicar em português. Condição, laço e desvio ficam de fora: quem precisa de uma decisão no meio
+põe uma tarefa para uma pessoa. O desenho do `extensibilidade.md` (estados e transições) continua sendo ideia, e não plano. Rever quando três escritórios pedirem o mesmo desvio.
+
+**D-179 · O prazo proposto é um prazo, e não uma sugestão à parte.** Fica na agenda, no calendário do celular e nos alertas desde o primeiro minuto: se ninguém escolher, a data mais cedo já está lá. Uma
+lista separada de sugestões poderia ser esquecida. O preço é aparecer um prazo que talvez não corra. Rever se, no piloto,
+mais de um em cada cinco for dispensado.
+
+**D-180 · Só dois fluxos vêm prontos.** O do preparo, ligado, porque só age quando alguém diz que há preparo. O do prazo da publicação, desligado: cada escritório decide se quer.
+Os recuos do preparo são gerar a guia 3 dias úteis antes do fatal e pagar 1 dia útil antes: dá tempo de o cliente pagar e de o banco compensar, sem depender do último dia. O escritório muda. Rever quando
+os pilotos mostrarem guia paga em cima da hora, ou se o prazo do recurso for curto demais para isso.
+
+**D-181 · Suspensões nacionais vêm com a versão; as locais, cada escritório registra.** Um catálogo comum entre escritórios precisaria de alguém que conferisse, e feriado errado empurra a data para depois. O modelo pensado é
+o de sugestão: o feriado de um só chega aos outros depois de revisto, com a portaria. Rever quando houver quem revise ou uma fonte oficial única. A suspensão de janeiro precisa ser conferida todo ano.
+
+**D-182 · Migração confere a versão com a trava na mão.** Dois processos subindo juntos podiam reaplicar uma migração já feita e baixar o número do banco. Achado por um teste ao criar a 31.
+
+**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** Quem mexe pode saber de algo que o Pauta não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
+encerrado por outro caminho. Rever se um prazo se perder depois de um aviso ignorado.

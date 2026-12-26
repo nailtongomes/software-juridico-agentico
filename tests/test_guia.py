@@ -16,11 +16,11 @@ from pauta import (
     db,
     diario,
     escritorio,
+    fluxos,
     guia,
     importacao,
     markdown,
     pessoas,
-    regras,
     triagem,
 )
 from pauta.acesso import Ator
@@ -64,7 +64,7 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc):
     assert passo(esc) == "carteira" and "cinco_anos" in abertura(esc, esc.ana)
     esc.caso_completo()
     assert passo(esc) == "rotinas"  # a equipe já está conectada
-    regras.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários", confirmar=True)
+    fluxos.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários", confirmar=True)
     # o essencial acabou: daqui em diante é oferta, sem número nem pressa
     a = abertura(esc, esc.ana)
     assert "## Quando houver tempo: O que você já usa" in a and "Passo de agora" not in a
