@@ -325,6 +325,17 @@
   {% elif b.chave == 'tarefas' %}{{ para_depois() }}
   {% endif %}
   {% endfor %}
+  {% if d.ideia %}
+  <section class="item">
+    <p class="meta">Você pode pedir à sua IA</p>
+    <h3>“{{ d.ideia.frase }}”</h3>
+    <p>{{ d.ideia.ganho }}</p>
+    <div class="escolhas">
+      <button class="botao" type="button" data-acao="copiar" data-texto="{{ d.ideia.frase }}">Copiar</button>
+      <a class="botao" href="{{ base_ideias }}">Ver outras ideias</a>
+    </div>
+  </section>
+  {% endif %}
   <p><a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, tarefas, casos e clientes</a></p>
 
   {% if pode %}
@@ -371,6 +382,7 @@
   </details>
   {% if casa and not demo %}<p><a href="{{ base_noticias }}">Notícias para clientes</a> · <a href="{{ base_contratos }}">Contratos e modelos</a>{% if arrumar %} · <a href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}</p>{% endif %}
   {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer dados de outro sistema</a>{% endif %}
+  {% if pode and not d.ideia %}<p><a href="{{ base_ideias }}">O que dá para pedir à sua IA</a></p>{% endif %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

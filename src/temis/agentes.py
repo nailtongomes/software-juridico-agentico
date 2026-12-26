@@ -14,6 +14,7 @@ from typing import Any, NamedTuple
 
 from temis import (
     achados,
+    acompanhar,
     avisos,
     caderno,
     chaves,
@@ -43,11 +44,17 @@ PODE = {
 }
 POR_DIA, MAX_POR_DIA = 50, 500
 DIAS, MAX_DIAS = 30, 180
-PARA_TRAZER = {"por_dia": 200, "dias": 7}  # o pedido de trazer de outro sistema (R-356)
 MAX_TEOR = 12_000
 MAX_CONHECIMENTO = 6_000  # letras de cada texto da casa que vai junto da tarefa
 DA_CASA = ("tese", "estrategia", "modelo")
-FEITO = {"entregou": "entregou", "enviou": "enviou dados", "perguntou": "perguntou", "leu": "leu"}
+FEITO = {
+    "entregou": "entregou",
+    "enviou": "enviou dados",
+    "perguntou": "perguntou",
+    "leu": "leu",
+    "visitou": "terminou a visita",
+    "parou": "não conseguiu ler",
+}
 
 
 class Acesso(NamedTuple):
@@ -151,79 +158,36 @@ def trazer_de(
     banco: Path,
     ator: Ator,
     sistema: str,
-    onde: str = "",
     escritorio: str = "o escritório",
     url_publica: str = "",
 ) -> dict[str, Any]:
-    """O pedido pronto para uma IA entrar no sistema antigo, ler e mandar para cá (R-356).
+    """O pedido pronto para uma IA entrar em outro sistema, trazer os dados e acompanhar (R-356).
 
-    O endereço só põe dados na área de espera. Pedir de novo troca o endereço do mesmo sistema."""
+    Pedir de novo troca o endereço do mesmo sistema. O endereço vale enquanto for usado (R-357)."""
     importacao.exigir_socio(ator)
-    sistema = " ".join((sistema or "").split())[:40]
-    if not sistema:
-        raise Invalido("De qual sistema?", "Ex.: Astrea, Projuris, o sistema do cliente.")
-    onde = (onde or "").strip()
-    if onde and not _SITE.fullmatch(onde):
-        raise Invalido(
-            "Não entendi o endereço do site.", "Copie da barra do navegador, ou deixe vazio."
-        )
-    nome = f"Importação: {sistema}"
+    nome, onde = acompanhar.qual(sistema)
+    dela = f"Leitura: {nome}"
     with db.leitura(banco) as con:
         ja = next(
             (
                 x
                 for x in ias.listar(con)
-                if pessoas.normalizar(x["nome"]) == pessoas.normalizar(nome)
+                if pessoas.normalizar(x["nome"]) == pessoas.normalizar(dela)
             ),
             None,
         )
     acesso = {
-        "pode": ["dados"],
         "escritorio": escritorio,
         "url_publica": url_publica,
-        "sistema": sistema,
-        **PARA_TRAZER,
+        "sistema": nome,
+        **acompanhar.ACESSO,
     }
     r = (
         ligar(banco, ator, ja["id"], **acesso)
         if ja
-        else criar(banco, ator, {"nome": nome, "faz": f"Traz os dados do {sistema}."}, **acesso)
+        else criar(banco, ator, {"nome": dela, "faz": f"Traz o que há em {nome}."}, **acesso)
     )
-    return {**r, "sistema": sistema, "recado": pedido(r["url"], sistema, onde, escritorio)}
-
-
-_SITE = re.compile(r"(https?://)?[\w-]+(\.[\w-]+)+(:\d+)?(/[^\s<>\"']*)?")
-
-
-def pedido(url: str, sistema: str, onde: str, escritorio: str) -> str:
-    """O que a pessoa cola na IA. Serve sozinho: quem só mexe no navegador também consegue."""
-    ate = _dia(convites.daqui_a(timedelta(days=PARA_TRAZER["dias"])))
-    return "\n".join(
-        [
-            f"Traga os dados do meu escritório ({escritorio}) do sistema {sistema} para o Têmis.",
-            "",
-            f"1. Abra o {sistema} no navegador{f': {onde}' if onde else ''}. Pediu login? Entre "
-            "com a senha que o navegador já tem salva. Se não houver, pare e me peça para entrar: "
-            "não me peça a senha aqui, nem a guarde.",
-            "2. Lá, só leia. Não mude, não apague e não envie nada. Não abra intimação nem citação "
-            "pendente: abrir pode começar o prazo.",
-            "3. Procure primeiro “Exportar” ou “Relatórios” e baixe em Excel ou CSV: é mais rápido "
-            "e mais certo. Não tem? Leia as listas, página por página, até o fim.",
-            "4. Traga nesta ordem: clientes, processos, prazos em aberto, tarefas e compromissos. "
-            "De cada item, o que estiver escrito, com o código que ele tem lá. O que falta fica em "
-            "branco: não invente. Senha nunca vai.",
-            f"5. Mande para este endereço, um assunto por vez: {url}",
-            "   Abra-o antes: ele diz os campos e como enviar. Você só mexe no navegador, sem "
-            "enviar arquivo nem rodar comando? Abra-o numa aba e cole a tabela em “Mandar dados”.",
-            "6. Mande 5 itens de teste, leia a resposta e corrija. Só então mande "
-            "todos, no lugar do teste.",
-            "7. No fim, me diga de cada assunto: quantos o sistema mostra, quantos entram e o que "
-            "ficou de fora, com o motivo.",
-            "",
-            "Nada é gravado sem eu conferir em “Trazer dados”, no Têmis. O endereço é uma chave e "
-            f"vale até {ate}: use só para isto e não o passe adiante.",
-        ]
-    )
+    return {**r, "sistema": nome, "recado": acompanhar.pedido(r["url"], nome, onde, escritorio)}
 
 
 def mudar(
@@ -266,6 +230,22 @@ def revogar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
         if n:
             caderno.evento(con, ator, "cortou_agente", None, None, {"pessoa": ia_id})
     return {"mensagem": f"Pronto: o endereço de {nome} não abre mais. O que entregou continua."}
+
+
+def acompanhados(banco: Path, ator: Ator) -> list[dict[str, Any]]:
+    convites.exigir_socio(ator)
+    with db.leitura(banco) as con:
+        return acompanhar.fontes(con)
+
+
+def parar_de_acompanhar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
+    convites.exigir_socio(ator)
+    with db.leitura(banco) as con:
+        x = next((x for x in acompanhar.fontes(con) if x["ia_id"] == ia_id), None)
+    if not x:
+        raise NaoEncontrado("Este sistema já não é acompanhado.")
+    revogar(banco, ator, ia_id)
+    return {"mensagem": f"Pronto: ninguém mais traz notícias de {x['sistema']}. O resto continua."}
 
 
 def _cortar(con: sqlite3.Connection, ia_id: str) -> int:
@@ -357,7 +337,8 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     """O que ficaria parado sem ninguém saber (R-233)."""
     if ator.papel != "socio":
         return []
-    r = [
+    r = acompanhar.alertas(con)
+    r += [
         f"A IA {x['nome']} trouxe dados que ninguém conferiu ({x['n']}). Nada entrou ainda: abra "
         "“Trazer dados”."
         for x in con.execute(
@@ -407,7 +388,9 @@ def _usou_hoje(con: sqlite3.Connection, ia_id: str) -> int:
     ).fetchone()["n"]
 
 
-def _gastar(banco: Path, x: Acesso, acao: str, nota_id: str | None = None) -> int:
+def _gastar(
+    banco: Path, x: Acesso, acao: str, nota_id: str | None = None, recado: str | None = None
+) -> int:
     """Conta antes de fazer: tentativa que dá errado também gasta, e um laço para sozinho."""
     with db.transacao(banco) as con:
         if _usou_hoje(con, x.ator.pessoa_id) >= x.por_dia:
@@ -416,9 +399,16 @@ def _gastar(banco: Path, x: Acesso, acao: str, nota_id: str | None = None) -> in
                 "Pare e avise a pessoa. Um sócio pode aumentar na tela Agentes de IA.",
                 regra="R-231",
             )
+        if x.sistema:  # quem volta sempre não pode perder a chave no meio (R-357)
+            con.execute(
+                "UPDATE link SET expira_em = max(expira_em, ?) WHERE pessoa_id = ? "
+                "AND modelo = 'agente' AND revogado_em IS NULL",
+                (convites.daqui_a(timedelta(days=acompanhar.DIAS)), x.ator.pessoa_id),
+            )
         return con.execute(
-            "INSERT INTO ia_uso (pessoa_id, quando, dia, acao, nota_id) VALUES (?, ?, ?, ?, ?)",
-            (x.ator.pessoa_id, agora(), hoje().isoformat(), acao, nota_id),
+            "INSERT INTO ia_uso (pessoa_id, quando, dia, acao, nota_id, recado) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (x.ator.pessoa_id, agora(), hoje().isoformat(), acao, nota_id, recado),
         ).lastrowid
 
 
@@ -438,6 +428,7 @@ def guia(banco: Path, x: Acesso) -> str:
         ficha = _da_equipe(con, x.ator.pessoa_id)
         fila = _fila(con, x.ator.pessoa_id, x.ator) if "tarefas" in x.pode else []
         usou = _usou_hoje(con, x.ator.pessoa_id)
+        ultima = _ultima_visita(con, x) if x.sistema else ""
     linhas = [
         f"# {x.ator.nome}: IA de um escritório de advocacia",
         "",
@@ -453,11 +444,64 @@ def guia(banco: Path, x: Acesso) -> str:
     ]
     if "tarefas" in x.pode:
         linhas += ["", *_guia_tarefas(banco, x, fila)]
+    if x.sistema:
+        linhas += ["", *acompanhar.guia(x.sistema, x.base, ultima)]
     if "tribunal" in x.pode:
         linhas += ["", *_guia_tribunal(x)]
     if "dados" in x.pode:
         linhas += ["", *_guia_dados(x)]
     return "\n".join(linhas) + "\n"
+
+
+# ---------------------------------------------------------------- acompanhar outro sistema
+
+
+def _ultima_visita(con: sqlite3.Connection, x: Acesso) -> str:
+    """O último dia em que ela leu de verdade: a visita que parou não conta."""
+    return (
+        con.execute(
+            "SELECT max(dia) AS dia FROM ia_uso WHERE pessoa_id = ? "
+            "AND acao IN ('enviou', 'visitou') AND dia < ?",
+            (x.ator.pessoa_id, hoje().isoformat()),
+        ).fetchone()["dia"]
+        or ""
+    )
+
+
+def _exigir_sistema(x: Acesso) -> None:
+    if not x.sistema:
+        raise SemPermissao(
+            "Este endereço não acompanha um sistema.",
+            "O sócio cria o pedido em “Trazer dados”.",
+            regra="R-359",
+        )
+
+
+def a_acompanhar(banco: Path, x: Acesso) -> dict[str, Any]:
+    """De que processos o escritório quer notícia, e desde quando."""
+    _exigir_sistema(x)
+    _gastar(banco, x, "leu")
+    with db.leitura(banco) as con:
+        itens = acompanhar.processos(con, _socio(con, x))
+        ultima = _ultima_visita(con, x)
+    return {
+        "sistema": x.sistema,
+        "ultima_visita": ultima or None,
+        "processos": itens,
+        "proximo_passo": "Traga o que há de novo nestes processos desde o último andamento. Os que "
+        "não estão nesse sistema, ignore. Processo que está lá e não está aqui: mande em "
+        "`processos`, para um sócio conferir.",
+    }
+
+
+def visitou(banco: Path, x: Acesso, situacao: str, recado: str = "") -> dict[str, Any]:
+    """Como foi a visita, mesmo sem novidade: silêncio não quer dizer que está tudo bem (R-361)."""
+    _exigir_sistema(x)
+    acao, recado = acompanhar.ler_visita(situacao, recado)
+    _gastar(banco, x, acao, recado=recado)
+    if acao == "parou":
+        return {"mensagem": "Avisei o escritório. Diga também à pessoa o que falta, e pare aqui."}
+    return {"mensagem": "Anotado. Conte à pessoa o que mudou, em poucas linhas."}
 
 
 # ---------------------------------------------------------------- tarefas
@@ -849,6 +893,7 @@ def _guia_tribunal(x: Acesso) -> list[str]:
         '[{"processo": "0801234-56.2025.8.20.0001", "data": "2026-03-10T14:05", '
         '"texto": "Conclusos para decisão", "codigo": "98765"}]}',
         "```",
+        "Também aceita planilha ou CSV, com estes nomes nas colunas. "
         "Campos por assunto (* obrigatório):",
     ]
     for assunto, campos in entrada.CAMPOS.items():
@@ -911,7 +956,8 @@ def enviar(
     sistema = sistema or x.sistema
     if do_tribunal:
         if arquivo is not None:
-            raise Invalido("Este assunto vem em JSON.", "Mande `linhas`, um objeto por item.")
+            linhas = entrada.da_tabela(assunto, planilha.abrir(arquivo))
+            entrada.recusar_segredo(linhas)
         return _do_tribunal(banco, x, sistema, assunto, linhas or [], ensaio)
     if ensaio:
         raise Invalido(

@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.4.0: a IA acompanha os outros sistemas, e o Têmis dá ideias
+
+- **Trazer virou acompanhar.** O mesmo pedido serve para trazer tudo na primeira vez e, depois, só o que mudar. Vale para o sistema do escritório, o de um cliente e o do tribunal. IA que agenda repete todo dia útil.
+- **Um campo só:** o nome do sistema ou o endereço do site.
+- **Parou, você fica sabendo.** A IA conta como foi cada visita. Não conseguiu entrar, ou sumiu: o sócio vê o motivo e a frase para resolver.
+- **Andamentos e publicações entram direto.** Cadastro e prazo continuam esperando o seu ok. Vários envios sem dúvida nenhuma: um botão grava todos.
+- **O que dá para pedir.** Uma ideia por semana no painel, com a frase pronta para copiar, e uma página com todas. Some o que o escritório já faz. A IA também oferece, às segundas e quintas.
+- **Menos assunto de servidor.** Quem usa um Têmis hospedado por outra pessoa não é mais mandado conferir configuração: quem hospeda vê a falha.
+
 ## 2.3.0: uma IA traz os dados do sistema antigo
 
 - **Um campo e um texto para copiar.** Em “Trazer dados”, diga qual sistema você usa. O Têmis escreve o pedido, e você cola numa IA que usa o navegador. Ela entra lá, lê e manda para cá.

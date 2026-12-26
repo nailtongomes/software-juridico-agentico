@@ -18,6 +18,7 @@ from temis import (
     escritorio,
     fluxos,
     guia,
+    ideias,
     importacao,
     markdown,
     pessoas,
@@ -50,7 +51,8 @@ def passo(esc, quem=None):
 # ---------------------------------------------------------------- um passo de cada vez
 
 
-def test_um_passo_por_vez_do_comeco_ao_fim(esc):
+def test_um_passo_por_vez_do_comeco_ao_fim(esc, monkeypatch):
+    monkeypatch.setattr(ideias, "NA_CONVERSA", ())  # em dia de ideia, a oferta sem pressa espera
     for q in (esc.ana, esc.bruno, esc.carla, esc.dora, esc.eva, esc.caio):
         with db.transacao(esc.banco) as con:
             con.execute("UPDATE token SET ultimo_uso = ? WHERE pessoa_id = ?", (HOJE, q.pessoa_id))

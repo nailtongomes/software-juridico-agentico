@@ -37,6 +37,7 @@ from temis import (
     fluxos,
     guia,
     ias,
+    ideias,
     levar,
     limites,
     noticias,
@@ -255,7 +256,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 *do_diario,
                 *vigia.alertas(con),
                 *triagem.alertas(con, ator),
-                *copia.alertas(con),
+                *copia.alertas_da_casa(con),
                 *alertas,
             ]
         alertas = [*protocolos.alertas(con, ator), *alertas]
@@ -281,6 +282,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         termos = escritorio.termos(con)
         da_casa = wiki.assuntos_da_casa(con, ator)
         ve_tudo = pessoas.ve_tudo(con, eu)
+        # um passo por vez: enquanto o escritório se monta, a ideia espera
+        ideia = None if passo and passo["n"] else ideias.da_semana(con, ator)
     return {
         "eu": {
             "id": eu,
@@ -292,6 +295,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "ia": ficha,
         "montagem": montagem,
         "passo": passo,
+        "ideia": ideia,
         "usa": usa,
         "primeira_vez": primeira_vez,
         "termos": termos,

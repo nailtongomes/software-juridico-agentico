@@ -31,6 +31,7 @@ from starlette.datastructures import UploadFile
 
 from temis import (
     a_decidir,
+    acompanhar,
     agenda,
     agentes,
     arrumacao,
@@ -52,6 +53,7 @@ from temis import (
     escritorio,
     fechamento,
     ias,
+    ideias,
     importacao,
     levar,
     meu_painel,
@@ -242,6 +244,26 @@ def renderizar_caixa(
         demo=demo,
         pode=ator.escopo == "total",
         importa=ator.escopo == "total" and ator.papel == "socio",
+        base_ideias="ideias.html" if demo else f"{base}/ideias",
+    )
+
+
+def renderizar_ideias(
+    ator: Ator,
+    escritorio: str,
+    voltar: str,
+    importar: str = "",
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    """O que dá para pedir, por dor, com a frase pronta para copiar (R-363)."""
+    return telas.get_template("ideias.html").render(
+        grupos=ideias.por_dor(ator.papel),
+        escritorio=escritorio,
+        voltar=voltar,
+        importar=importar if ator.papel == "socio" else "",
+        estatico=estatico,
+        demo=demo,
     )
 
 
@@ -311,9 +333,14 @@ def renderizar_importacao(
 ) -> str:
     """Lista e envio de arquivos ou, com `importacao_id`, a conferência de um deles."""
     d = importacao.ver(banco, ator, importacao_id) if importacao_id else None
+    itens = None if d else importacao.listar(banco, ator)
+    with db.leitura(banco) as con:
+        fontes = [] if d else acompanhar.fontes(con)
     return telas.get_template("conferir_importacao.html" if d else "importar.html").render(
         d=d,
-        itens=None if d else importacao.listar(banco, ator),
+        itens=itens,
+        fontes=fontes,
+        prontos=sum(x["pronto"] for x in itens or ()),
         escritorio=escritorio,
         base_acoes=base,
         voltar=voltar,
@@ -904,8 +931,11 @@ class Entrega(BaseModel):
 
 
 class DeOutroSistema(BaseModel):
-    sistema: str = Field(max_length=200)
-    onde: str = Field("", max_length=300)
+    sistema: str = Field(max_length=300)
+
+
+class Fonte(BaseModel):
+    ia: str
 
 
 class Escolha(BaseModel):
@@ -1307,6 +1337,16 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chegou.contar(banco(request), ator, corpo.id, corpo.campos)
 
+    @r.get("/v/{token}/ideias", response_class=HTMLResponse)
+    def ver_ideias(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        except ErroTemis as erro:
+            return erro_html(erro)
+        v = f"/v/{token}"
+        html = renderizar_ideias(ator, cfg.escritorio, f"{v}/caixa", f"{v}/importar")
+        return HTMLResponse(html, headers=SEM_CACHE)
+
     # ---- importação de outro sistema (só sócio; quem confere é o serviço)
 
     @r.get("/v/{token}/importar", response_class=HTMLResponse)
@@ -1351,10 +1391,18 @@ def rotas_web(cfg: Config) -> APIRouter:
     @r.post("/v/{token}/importar/pedido")
     def pedir_a_uma_ia(request: Request, token: str, corpo: DeOutroSistema) -> JSONResponse:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        d = agentes.trazer_de(
-            banco(request), ator, corpo.sistema, corpo.onde, cfg.escritorio, cfg.url_publica
-        )
+        d = agentes.trazer_de(banco(request), ator, corpo.sistema, cfg.escritorio, cfg.url_publica)
         return JSONResponse({"recado": d["recado"]}, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/importar/parar")
+    def parar_de_acompanhar(request: Request, token: str, corpo: Fonte) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return agentes.parar_de_acompanhar(banco(request), ator, corpo.ia)
+
+    @r.post("/v/{token}/importar/gravar-prontos")
+    def gravar_prontos(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return importacao.gravar_prontos(banco(request), ator)
 
     @r.post("/v/{token}/importar/lista")
     def colar_lista(request: Request, token: str, corpo: Lista) -> dict[str, Any]:

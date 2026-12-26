@@ -50,10 +50,27 @@ CAMPOS = {
         "sigiloso": "true, se corre em segredo de justiça",
     },
 }
+NOMES = {
+    "movimentacoes": "andamentos",
+    "publicacoes": "publicações já abertas",
+}  # na página de quem acompanha
 EXIGE = {
     "publicacoes": ("processo", "disponibilizada_em", "teor"),
     "movimentacoes": ("processo", "data", "texto"),
     "processos_novos": ("numero", "cliente"),
+}
+# como os sistemas costumam chamar a coluna; o que não está aqui é recusado com o nome certo
+COLUNAS = {
+    "processo": ("numero", "numero do processo", "n do processo", "cnj"),
+    "data": ("data hora", "data da movimentacao", "data do andamento", "dia"),
+    "texto": ("andamento", "movimentacao", "movimento", "descricao", "evento"),
+    "disponibilizada_em": ("data", "disponibilizacao", "data da disponibilizacao"),
+    "teor": ("texto", "publicacao", "conteudo", "inteiro teor"),
+    "numero": ("processo", "numero do processo", "n do processo", "cnj"),
+    "cliente": ("reu",),
+    "orgao": ("vara",),
+    "ajuizado_em": ("ajuizamento", "distribuicao", "data da distribuicao"),
+    "codigo": ("id",),
 }
 MAX_ITENS = {"publicacoes": 500, "movimentacoes": 5_000, "processos_novos": 500}
 MAX_TEOR = 100_000
@@ -82,6 +99,20 @@ def recusar_segredo(dados: Any) -> None:
     elif isinstance(dados, list):
         for v in dados:
             recusar_segredo(v)
+
+
+def da_tabela(assunto: str, tabela: dict[str, Any]) -> list[dict[str, Any]]:
+    """Planilha ou tabela colada, para a IA que só mexe no navegador (R-360)."""
+    destino = {}
+    for campo in CAMPOS[assunto]:
+        for nome in (campo, *COLUNAS.get(campo, ())):
+            destino.setdefault(_nome(nome), campo)
+    nomes = [destino.get(_nome(c), c) for c in tabela["colunas"]]
+    return [dict(zip(nomes, valores, strict=True)) for _, valores in tabela["linhas"]]
+
+
+def _nome(coluna: str) -> str:
+    return " ".join(re.sub(r"[\W_]+", " ", pessoas.normalizar(coluna)).split())
 
 
 def receber(

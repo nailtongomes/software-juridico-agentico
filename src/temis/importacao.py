@@ -1581,6 +1581,34 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
     return {**ver(banco, ator, importacao_id), "mensagem": mensagem}
 
 
+def _sem_duvida(situacao: str, r: dict[str, Any]) -> bool:
+    """Nada falta, nada fica de fora e nada contraria o que alguém escreveu aqui."""
+    return bool(
+        situacao == "espera"
+        and r.get("entram")
+        and not r.get("faltam")
+        and not r.get("fora")
+        and not r.get("total_diferencas")
+        and not r.get("alertas")
+    )
+
+
+def gravar_prontos(banco: Path, ator: Ator) -> dict[str, Any]:
+    """De uma vez, só o que não tem dúvida nenhuma. O resto continua esperando (R-362)."""
+    prontos = [x["id"] for x in reversed(listar(banco, ator)) if x["pronto"]]
+    feitos, ficaram = 0, 0
+    for i in prontos:  # do mais antigo ao mais novo: o cliente entra antes do processo dele
+        try:
+            gravar(banco, ator, i)
+            feitos += 1
+        except (Conflito, Invalido):  # mudou com o que acabou de entrar: a pessoa olha
+            ficaram += 1
+    mensagem = f"Pronto: {feitos} {'envio gravado' if feitos == 1 else 'envios gravados'}."
+    if ficaram:
+        mensagem += f" {ficaram} mudaram com isso e continuam esperando você conferir."
+    return {"mensagem": mensagem, "gravados": feitos, "ficaram": ficaram}
+
+
 class _Mudou(Exception):
     pass
 
@@ -1739,6 +1767,7 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                 "entram": r.get("entram"),
                 "fora": r.get("fora"),
                 "da_ia": quem.get(x["ia_id"], ""),
+                "pronto": _sem_duvida(x["situacao"], r),
             }
         )
     return itens

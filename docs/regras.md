@@ -1416,11 +1416,27 @@ dos trabalhos as tem; antes disso, por quantidade, e o relatório diz qual valeu
 **R-355 · Valor por hora é só do sócio, e só com horas informadas.** O relatório por cliente é de sócios e controladoria; honorário e valor por hora, só do sócio. Conta a mensalidade do contrato (`mensal`), pelos dias do período em que ele vigorou. Sem ela, as parcelas de
 honorário contratual que vencem no período. Êxito e sucumbência ficam fora. Falta a hora de algum trabalho: o valor aparece como “até”, porque o certo é menos. Contrato sem valor registrado não vira número: o texto dele aparece ao lado.
 
-## Trazer de outro sistema com uma IA (2.3.0)
+## Acompanhar outro sistema com uma IA (2.3.0 e 2.4.0)
 
-**R-356 · O pedido sai pronto.** O sócio diz o nome do sistema, na tela ou na conversa, e recebe um texto só: entrar, ler, mandar e prestar contas. Serve a qualquer sistema. A senha é a que o navegador já tem, ou a pessoa digita lá: a IA não a pede na conversa nem a guarda.
-A IA só lê, não abre intimação pendente e compara o total que mandou com o que o sistema mostra.
+**R-356 · O pedido sai pronto, e é um só.** O sócio diz o nome do sistema ou o endereço do site, na tela ou na conversa, e recebe um texto: entrar, trazer tudo, voltar para o que mudou e prestar contas. A senha é a que o navegador já tem, ou a pessoa digita lá: a IA não a pede na conversa.
+A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o total que mandou com o que o sistema mostra.
 
-**R-357 · O endereço do pedido só enche a área de espera.** Vale 7 dias e 200 usos por dia, e não lê caso nem carteira. O que chega segue como toda importação: conferência, ok do sócio e desfazer (R-114 a R-119, R-230). Pedir de novo para o mesmo sistema troca o endereço, e a IA na equipe continua uma só.
+**R-357 · Cadastro e prazo esperam o ok de um sócio; andamento e publicação entram direto**, como os das outras fontes (R-334, R-335). São 200 usos por dia. O endereço vale 30 dias a contar do último uso: em uso não vence, esquecido se fecha. Pedir de novo para o mesmo sistema troca o endereço, e a IA na equipe continua uma só.
 
-**R-358 · Quem só mexe no navegador também entrega.** O mesmo endereço, aberto numa aba, tem “Mandar dados”: cola-se a tabela, e a resposta diz ali o que entra, o que fica de fora e por quê.
+**R-358 · Quem só mexe no navegador também entrega.** O mesmo endereço, aberto numa aba, tem “Mandar dados” e “Terminar a visita”: cola-se a tabela, e a resposta diz ali o que entra, o que fica de fora e por quê.
+
+**R-359 · Ela sabe de quais processos trazer notícia, e só isso.** Número e dia do último andamento dos processos ativos. Sem nome de cliente, e nenhum de caso sigiloso ou pessoal. Só o endereço ligado a um sistema mostra a lista.
+
+**R-360 · Andamento e publicação também vêm em tabela.** Vale o nome de coluna que os sistemas usam (“Movimentação”, “Número do processo”). Coluna desconhecida volta com o nome certo; coluna de senha recusa tudo (R-336).
+
+**R-361 · Silêncio não passa por “sem novidade”.** Toda visita termina com um recado, mesmo sem nada novo. Parou: o sócio vê o motivo até a próxima visita boa. Sumiu: ele é avisado, no ritmo de quem vinha (mais de 4 dias e mais que o dobro do intervalo anterior). Quem trouxe os dados uma vez só não deve nada.
+
+**R-362 · Gravar todos os certos de uma vez.** Só envio em que toda linha entra, nada falta e nada contraria o que alguém escreveu aqui. Os outros continuam, um a um. Cada envio se desfaz sozinho.
+
+## Ideias, e não tarefas (2.4.0)
+
+**R-363 · Uma ideia por semana, com a frase pronta.** Do papel da pessoa, e só do que o escritório ainda não faz. A lista inteira fica na tela “O que dá para pedir” e na página `ideias`, com o mesmo texto.
+
+**R-364 · Na conversa, uma vez, às segundas e quintas.** No fim, sem insistir. Enquanto o escritório é montado, nenhuma: um passo por vez.
+
+**R-365 · A pessoa não recebe o que não sabe resolver.** Em Têmis hospedado por outro, falha de servidor aparece para quem hospeda; o escritório lê só o que lhe diz respeito. Passo técnico (exportar, configurar, instalar) é da IA. À pessoa cabe decidir, conferir e digitar a própria senha.

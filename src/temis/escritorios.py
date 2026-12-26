@@ -313,6 +313,7 @@ def listar(cfg: Config) -> dict[str, Any]:
                 x["comecou"] = convites.ja_entraram(con)
                 x["falhas"] = [
                     *copia.alertas(con),
+                    *(vigia.erro_do_aviso(e) for e in vigia.erros(con)),
                     *(["O espaço do plano está no fim."] if limites.no_limite(con) else []),
                 ]
                 so_aqui = so_aqui or bool(copia.alerta_fora(con))

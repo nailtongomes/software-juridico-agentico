@@ -17,7 +17,7 @@
       ev.preventDefault();
       const b = $("[type=submit]", pedido); b.disabled = true;
       try {
-        const r = await enviar("/pedido", { sistema: pedido.sistema.value, onde: pedido.onde.value });
+        const r = await enviar("/pedido", { sistema: pedido.sistema.value });
         $(".recado", pronto).textContent = r.demo ? "Demonstração: aqui viria o pedido, com o endereço." : r.recado;
         b.hidden = true; pronto.hidden = false; pronto.scrollIntoView({ block: "center" });
       } catch (e) { avisar(e.message, { erro: true }); }
@@ -68,7 +68,7 @@
 
   $$("[data-acao]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.certeza && !window.confirm(b.dataset.certeza)) return;
-    fazer(b, "/" + b.dataset.acao, {});
+    fazer(b, "/" + b.dataset.acao, b.dataset.ia ? { ia: b.dataset.ia } : {});
   }));
   retomar();
 })();

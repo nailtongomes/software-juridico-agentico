@@ -97,19 +97,30 @@
           .catch(() => { throw new Error("Sem internet. Nada foi enviado; tente de novo."); });
         const d = await r.json().catch(() => ({}));
         const linhas = r.ok
-          ? [`Chegou: ${d.itens ?? 0} linhas, ${d.entram ?? 0} entram.`,
+          ? [d.entram === undefined
+               ? `Chegou. Linhas: ${d.itens}. Novas: ${d.novos}. Já estavam aqui: ${d.repetidos}.`
+               : `Chegou. Linhas: ${d.itens ?? 0}. Entram: ${d.entram ?? 0}.`,
              ...d.fora.map((x) => `Fora, ${x.quantos}: ${x.motivo.replace(/\.$/, "")}. ${x.como || ""} Linhas: ${x.linhas.join(", ")}.`),
-             ...d.falta, ...d.avisos,
-             `Colunas: ${Object.entries(d.colunas).map(([c, v]) => `${c} → ${v}`).join("; ")}.`,
+             ...(d.falta || []), ...(d.avisos || []),
+             d.colunas && `Colunas: ${Object.entries(d.colunas).map(([c, v]) => `${c} → ${v}`).join("; ")}.`,
              d.proximo_passo]
           : ["Não entrou.", typeof d.mensagem === "string" ? d.mensagem : "Não consegui ler.", d.proximo_passo || ""];
         const caixa = $("#resposta");
         caixa.className = r.ok ? "atencao certo" : "atencao";
         caixa.replaceChildren(...linhas.filter(Boolean).map((x) => { const p = document.createElement("p"); p.textContent = x; return p; }));
         caixa.hidden = false; caixa.scrollIntoView({ block: "center" });
-        if (r.ok) { ultimo = d.id; $("#no-lugar").hidden = false; dados.trocar.checked = false; dados.tabela.value = ""; dados.planilha.value = ""; $(".soltar span", dados).textContent = "Ou escolha a planilha"; }
+        if (r.ok) { ultimo = d.id || ""; $("#no-lugar").hidden = !ultimo; dados.trocar.checked = false; dados.tabela.value = ""; dados.planilha.value = ""; $(".soltar span", dados).textContent = "Ou escolha a planilha"; }
       });
     });
   }
+  const visita = $("#visita");
+  if (visita) visita.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com(ev.submitter, async () => {
+      const r = await enviar("/visita", { situacao: ev.submitter.value, recado: visita.recado.value });
+      if (r.demo) return avisar("Demonstração: nada foi enviado.");
+      visita.recado.value = ""; avisar(r.mensagem);
+    });
+  });
   retomar();
 })();
