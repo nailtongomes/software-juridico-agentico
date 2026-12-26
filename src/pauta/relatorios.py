@@ -1,0 +1,538 @@
+"""Relatórios por período: o que foi feito, a carteira e a equipe (R-297 a R-299).
+
+Sai do que ficou registrado no trabalho de todo dia: ninguém preenche nada a mais. O mesmo
+resultado serve à conversa, à página de imprimir e à planilha, para nenhum número divergir. Toda
+leitura passa por `clausula_visivel`: cada um só conta o que pode ver.
+"""
+
+import csv
+import io
+import json
+import re
+import sqlite3
+from calendar import monthrange
+from collections.abc import Iterable
+from datetime import date, datetime, time, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from pauta import caderno, consultas, db, meu_painel, painel, pessoas
+from pauta.acesso import Ator, clausula_visivel
+from pauta.erros import Invalido, SemPermissao
+from pauta.levar import celula
+from pauta.relogio import agora, hoje, local
+
+TIPOS = {
+    "andamento": "O que foi feito",
+    "carteira": "Casos por área, pessoa e cliente",
+    "equipe": "Como vai a equipe",
+}
+CAMPOS = ("tipo", "cliente", "caso", "quem", "de", "ate")
+EXEMPLO = 'Ex.: {"tipo": "andamento", "cliente": "Célia Prado", "de": "2026-11"}.'
+MAX_DIAS = 366
+PARADO = 30  # dias sem ninguém mexer num caso ativo
+CORTE = 200  # do teor da publicação e da notícia, na linha
+
+COLUNAS = {
+    "andamento": ("Data", "O quê", "Cliente", "Caso", "Processo", "Quem", "Detalhe"),
+    "carteira": (
+        *("", "Ativos", "Suspensos", "Encerrados", "Novos no período"),
+        *("Processos", "Prazos em aberto", f"Ativos parados há {PARADO} dias"),
+    ),
+    "equipe": (
+        *("Pessoa", "Prazos cumpridos", "No último dia", "Prazos perdidos", "Tarefas feitas"),
+        *("Feitas com atraso", "Compromissos", "Prazos em aberto", "Vencidos"),
+        *("Tarefas em aberto", "Atrasadas", "Travados"),
+    ),
+}
+
+
+# ---------------------------------------------------------------- o pedido
+
+
+def _recusar(o_que: str, dica: str = EXEMPLO) -> Invalido:
+    return Invalido(o_que, dica, regra="R-297")
+
+
+def _dia(valor: Any, campo: str) -> date:
+    """AAAA-MM-DD, ou só AAAA-MM: em `de` é o primeiro dia do mês, em `ate`, o último."""
+    texto = str(valor).strip()
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}", texto):
+            ano, mes = int(texto[:4]), int(texto[5:])
+            return date(ano, mes, 1 if campo == "de" else monthrange(ano, mes)[1])
+        return date.fromisoformat(texto)
+    except ValueError:
+        raise _recusar(
+            f"Não entendi `{campo}`: {texto[:20]}.", "Use AAAA-MM-DD, ou AAAA-MM para o mês todo."
+        ) from None
+
+
+def _periodo(p: dict[str, Any]) -> tuple[date, date]:
+    """Sem nada, o mês corrente. Só `de` com um mês, aquele mês; com um dia, dali até hoje."""
+    if not p.get("de"):
+        ate = _dia(p["ate"], "ate") if p.get("ate") else hoje()
+        de = ate.replace(day=1)
+    else:
+        de = _dia(p["de"], "de")
+        so_mes = len(str(p["de"]).strip()) == 7
+        ate = _dia(p.get("ate") or (p["de"] if so_mes else hoje().isoformat()), "ate")
+    if de > ate:
+        raise _recusar("O período termina antes de começar.", "Confira `de` e `ate`.")
+    if (ate - de).days >= MAX_DIAS:
+        raise _recusar("O período passa de um ano.", "Peça um ano de cada vez.")
+    return de, ate
+
+
+def conferir(con: sqlite3.Connection, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
+    """O pedido limpo: nomes viram ids, e o período, datas. É o que vai no endereço da página."""
+    if ator.papel not in meu_painel.PADRAO:
+        raise SemPermissao("Relatório é de pessoa.", "O seu trabalho está em `onde_estamos`.")
+    p = {k: v for k, v in (pedido or {}).items() if v not in (None, "", [])}
+    if estranhos := sorted(set(p) - set(CAMPOS)):
+        raise _recusar(
+            f"Não conheço: {', '.join(estranhos)[:80]}.", f"Campos: {', '.join(CAMPOS)}. {EXEMPLO}"
+        )
+    tipo = p.get("tipo") or "andamento"
+    if tipo not in TIPOS:
+        raise _recusar(
+            f"Não há relatório '{str(tipo)[:40]}'.", f"`tipo`: {', '.join(TIPOS)}. {EXEMPLO}"
+        )
+    de, ate = _periodo(p)
+    limpo = {"tipo": tipo, "de": de.isoformat(), "ate": ate.isoformat()}
+    for campo in ("cliente", "caso"):
+        if campo in p:
+            limpo[campo] = caderno.achar(con, ator, str(p[campo]), (campo,), parecido=True)["id"]
+    if quem := p.get("quem"):
+        limpo["quem"] = ator.pessoa_id if quem == consultas.EU else pessoas.resolver(con, str(quem))
+    so_os_seus = tipo == "equipe" and ator.papel not in painel.PAPEIS
+    if so_os_seus and limpo.setdefault("quem", ator.pessoa_id) != ator.pessoa_id:
+        raise SemPermissao(
+            "Os números de um colega são dos sócios e da controladoria.",
+            "Os seus, sim: peça sem dizer de quem.",
+            regra="R-299",
+        )
+    return limpo
+
+
+# ---------------------------------------------------------------- a leitura
+
+
+class _Leitura:
+    """As notas do pedido, já com caso, cliente, processo e pessoa ditos pelo nome."""
+
+    def __init__(self, con: sqlite3.Connection, ator: Ator, p: dict[str, Any]) -> None:
+        self.con, self.ator, self.p = con, ator, p
+        self.gente = pessoas.nomes(con)
+        self.nomes: dict[str, str] = {}
+        self.casos: dict[str, dict[str, Any]] = {}
+        clausula, q = clausula_visivel(ator)
+        for x in con.execute(
+            "SELECT n.id, n.tipo, n.titulo, n.campos_json, n.criada_em, n.atualizada_em "
+            f"FROM nota n WHERE n.tipo IN ('caso', 'cliente', 'processo') AND {clausula}",
+            q,
+        ):
+            self.nomes[x["id"]] = x["titulo"]
+            campos = json.loads(x["campos_json"])
+            if x["tipo"] == "caso":
+                self.casos[x["id"]] = {**dict(x), "campos": campos}
+            elif x["tipo"] == "processo":
+                self.nomes[x["id"]] = campos["numero"]
+
+    def notas(self, tipo: str, onde: str = "1", **valores: Any) -> list[dict[str, Any]]:
+        """As visíveis de um tipo, no recorte de cliente e caso do pedido."""
+        clausula, q = clausula_visivel(self.ator)
+        r = []
+        for x in self.con.execute(
+            "SELECT n.id, n.titulo, n.campos_json, n.caso_id, n.criada_em, n.atualizada_em, "
+            # quando chegou à situação de agora; o que a planilha importada já trouxe pronto, não
+            "coalesce((SELECT max(e.quando) FROM evento e WHERE e.nota_id = n.id AND "
+            " json_extract(e.antes_json, '$.situacao') != json_extract(e.depois_json, '$.situacao')"
+            " AND json_extract(e.depois_json, '$.situacao') = "
+            " json_extract(n.campos_json, '$.situacao')), CASE WHEN NOT EXISTS (SELECT 1 "
+            " FROM importacao_item i WHERE i.nota_id = n.id AND i.criou) THEN n.criada_em END"
+            f") AS desde FROM nota n WHERE n.tipo = :tipo AND {clausula} AND ({onde}) "
+            "ORDER BY n.rowid",
+            {**q, "tipo": tipo, **valores},
+        ):
+            n = {**dict(x), "campos": json.loads(x["campos_json"])}
+            if self._cabe(n):
+                r.append(n)
+        return r
+
+    def _cabe(self, n: dict[str, Any]) -> bool:
+        caso = self.casos.get(n["caso_id"] or n["campos"].get("caso") or "")
+        if (c := self.p.get("caso")) and (not caso or caso["id"] != c):
+            return False
+        do_caso = caso["campos"].get("cliente") if caso else None
+        cliente = self.p.get("cliente")
+        return not cliente or cliente in (do_caso, n["campos"].get("cliente"))
+
+    def de(self, *quem: str | None) -> bool:
+        return self.p.get("quem") in (None, *quem)
+
+    def do_caso(self, n: dict[str, Any], campo: str) -> str | None:
+        caso = self.casos.get(n["caso_id"] or "")
+        return caso["campos"].get(campo) if caso else None
+
+    def linha(self, dia: str, o_que: str, n: dict[str, Any], quem: str | None, detalhe: str = ""):
+        c = n["campos"]
+        cliente = self.do_caso(n, "cliente") or c.get("cliente")
+        return (
+            dia,
+            o_que,
+            self.nomes.get(cliente or "", ""),
+            self.nomes.get(n["caso_id"] or c.get("caso") or "", ""),
+            self.nomes.get(c.get("processo") or "", ""),
+            self.gente.get(quem or "", ""),
+            detalhe,
+        )
+
+
+def _utc(dia: date) -> str:
+    """O começo do dia do escritório, como os registros guardam."""
+    aqui = datetime.combine(dia, time(), ZoneInfo("America/Sao_Paulo"))
+    return aqui.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds")
+
+
+def _curto(texto: str) -> str:
+    texto = " ".join(texto.split())
+    return texto if len(texto) <= CORTE else texto[:CORTE].rsplit(" ", 1)[0] + "…"
+
+
+def br(data: str | None) -> str:
+    return f"{data[8:10]}/{data[5:7]}/{data[:4]}" if data else ""
+
+
+def _encerrados(x: _Leitura, tipo: str, situacao: str) -> list[dict[str, Any]]:
+    """Prazo ou tarefa que chegou a esta situação no período, com o dia em que foi de fato."""
+    de, ate = x.p["de"], x.p["ate"]
+    protocolos: dict[str, str] = {}
+    clausula, q = clausula_visivel(x.ator)
+    for d in x.con.execute(
+        "SELECT json_extract(n.campos_json, '$.trabalho') AS trabalho, "
+        "max(json_extract(n.campos_json, '$.protocolado_em')) AS dia FROM nota n "
+        "WHERE n.tipo = 'documento' AND json_extract(n.campos_json, '$.papel') = 'comprovante' "
+        "AND json_extract(n.campos_json, '$.situacao') != 'recusado' "
+        f"AND {clausula} GROUP BY 1",
+        q,
+    ):
+        protocolos[d["trabalho"]] = d["dia"]
+    r = []
+    onde = "json_extract(n.campos_json, '$.situacao') = :situacao AND n.atualizada_em >= :de"
+    inicio = _utc(date.fromisoformat(de))
+    for n in x.notas(tipo, onde, situacao=situacao, de=inicio):
+        protocolado = protocolos.get(n["id"])
+        n["dia"] = protocolado or (local(n["desde"])[:10] if n["desde"] else "")
+        n["protocolado"] = protocolado
+        if de <= n["dia"] <= ate:
+            r.append(n)
+    return r
+
+
+# ---------------------------------------------------------------- os três
+
+
+def _andamento(x: _Leitura) -> list[tuple[str, list[tuple]]]:
+    de, ate, dia = x.p["de"], x.p["ate"], hoje().isoformat()
+    prazos = [
+        x.linha(
+            n["dia"],
+            n["campos"]["descricao"],
+            n,
+            n["campos"].get("responsavel"),
+            ("protocolado; " if n["protocolado"] else "")
+            + f"vencia em {br(n['campos'].get('data_fatal'))}",
+        )
+        for n in _encerrados(x, "prazo", "cumprido")
+        if x.de(n["campos"].get("responsavel"))
+    ]
+    tarefas = [
+        x.linha(
+            n["dia"],
+            n["campos"]["o_que"],
+            n,
+            n["campos"].get("quem"),
+            "protocolado" if n["protocolado"] else "",
+        )
+        for n in _encerrados(x, "tarefa", "feito")
+        if x.de(n["campos"].get("quem"))
+    ]
+    saiu = (
+        "coalesce(json_extract(n.campos_json, '$.data'), "
+        "json_extract(n.campos_json, '$.disponibilizada_em'), substr(n.criada_em, 1, 10))"
+    )
+    publicacoes = []
+    for n in x.notas("publicacao", f"{saiu} BETWEEN :de AND :ate", de=de, ate=ate):
+        c, quem = n["campos"], x.do_caso(n, "responsavel")
+        if c["destino"] != "descartada" and x.de(quem, x.do_caso(n, "controlador")):
+            data = c.get("data") or c.get("disponibilizada_em") or n["criada_em"][:10]
+            publicacoes.append(
+                x.linha(data, _curto(c["teor"]), n, quem, consultas.rotulo(c["destino"]))
+            )
+    marcado = "substr(json_extract(n.campos_json, '$.quando'), 1, 10)"
+    agenda = [
+        x.linha(n["campos"]["quando"][:10], n["campos"]["o_que"], n, n["campos"].get("dono"), d)
+        for n in x.notas("compromisso", f"{marcado} BETWEEN :de AND :ate", de=de, ate=min(ate, dia))
+        if x.de(n["campos"].get("dono"))
+        for d in [_hora_e_local(n["campos"])]
+    ]
+    noticias = [
+        x.linha(quando, _curto(n["campos"]["texto"]), n, quem)
+        for n in x.notas("noticia", "json_extract(n.campos_json, '$.situacao') = 'aprovada'")
+        if (quando := n["campos"].get("enviada_em") or n["campos"].get("aprovada_em") or "")
+        and de <= quando <= ate
+        and x.de(quem := n["campos"].get("aprovada_por"))
+    ]
+    return [
+        ("Prazos cumpridos", prazos),
+        ("Tarefas feitas", tarefas),
+        ("Audiências, reuniões e atendimentos", agenda),
+        ("Publicações", publicacoes),
+        ("Notícias ao cliente", noticias),
+        ("Daqui para a frente", _pela_frente(x, dia, marcado)),
+    ]
+
+
+def _hora_e_local(c: dict[str, Any]) -> str:
+    hora = c["quando"][11:16]
+    return ", ".join(p for p in (f"às {hora}" if hora else "", c.get("local")) if p)
+
+
+def _pela_frente(x: _Leitura, dia: str, marcado: str) -> list[tuple]:
+    abertos = json.dumps(consultas.LISTAS["prazo"].abertas)
+    situacao = "json_extract(n.campos_json, '$.situacao') IN (SELECT value FROM json_each(:a))"
+    r = [
+        x.linha(c.get("data_fatal") or "", c["descricao"], n, c.get("responsavel"), "prazo")
+        for n in x.notas("prazo", situacao, a=abertos)
+        if x.de((c := n["campos"]).get("responsavel"))
+    ]
+    r += [
+        x.linha(c["quando"][:10], c["o_que"], n, c.get("dono"), _hora_e_local(c))
+        for n in x.notas("compromisso", f"{marcado} > :dia", dia=dia)
+        if x.de((c := n["campos"]).get("dono"))
+    ]
+    return r
+
+
+def _carteira(x: _Leitura) -> list[tuple[str, list[tuple]]]:
+    limite = (datetime.fromisoformat(agora()) - timedelta(days=PARADO)).isoformat()
+    clausula, q = clausula_visivel(x.ator)
+    mexeu, processos, prazos = {}, {}, {}
+    for n in x.con.execute(
+        "SELECT n.caso_id, max(n.atualizada_em) AS mexeu, sum(n.tipo = 'processo') AS processos, "
+        "sum(n.tipo = 'prazo' AND json_extract(n.campos_json, '$.situacao') IN "
+        f"(SELECT value FROM json_each(:abertos))) AS prazos FROM nota n WHERE {clausula} "
+        "AND n.caso_id IS NOT NULL GROUP BY n.caso_id",
+        {**q, "abertos": json.dumps(consultas.LISTAS["prazo"].abertas)},
+    ):
+        mexeu[n["caso_id"]] = n["mexeu"]
+        processos[n["caso_id"]], prazos[n["caso_id"]] = n["processos"], n["prazos"]
+    de, ate = x.p["de"], x.p["ate"]
+    trazidos = {
+        n["nota_id"] for n in x.con.execute("SELECT nota_id FROM importacao_item WHERE criou")
+    }
+    linhas = []
+    for i, caso in x.casos.items():
+        c = caso["campos"]
+        if x.p.get("caso") not in (None, i) or x.p.get("cliente") not in (None, c.get("cliente")):
+            continue
+        if not x.de(c.get("responsavel")):
+            continue
+        ativo = c["situacao"] == "ativo"
+        conta = [int(c["situacao"] == s) for s in ("ativo", "suspenso", "encerrado")]
+        conta += [int(i not in trazidos and de <= local(caso["criada_em"])[:10] <= ate)]
+        conta += [processos.get(i, 0), prazos.get(i, 0)]
+        conta += [int(ativo and max(mexeu.get(i, ""), caso["atualizada_em"]) < limite)]
+        linhas.append((c, conta))
+
+    def por(nome: Any) -> list[tuple]:
+        grupos: dict[str, list[int]] = {}
+        for c, conta in linhas:
+            soma = grupos.setdefault(nome(c), [0] * len(conta))
+            grupos[nome(c)] = [a + b for a, b in zip(soma, conta, strict=True)]
+        # sem área ou sem responsável, por último: é o que falta arrumar
+        return [
+            (g, *n) for g, n in sorted(grupos.items(), key=lambda y: (y[0][:4] == "Sem ", -y[1][0]))
+        ]
+
+    return [
+        ("Total", por(lambda c: "Todos os casos")),
+        ("Por área", por(_area)),
+        ("Por responsável", por(lambda c: x.gente.get(c.get("responsavel"), "Sem responsável"))),
+        ("Por cliente", por(lambda c: x.nomes.get(c.get("cliente") or "", "Sem cliente"))),
+    ]
+
+
+def _area(c: dict[str, Any]) -> str:
+    """ "cível" e "Cível" são a mesma área."""
+    area = " ".join((c.get("area") or "").split())
+    return area[:1].upper() + area[1:].lower() if area else "Sem área"
+
+
+def _equipe(x: _Leitura) -> list[tuple[str, list[tuple]]]:
+    dia = hoje().isoformat()
+    n_colunas = len(COLUNAS["equipe"]) - 1
+    conta: dict[str, list[int]] = {}
+
+    def soma(quem: str | None, *colunas: int) -> None:
+        linha = conta.setdefault(quem or "", [0] * n_colunas)
+        for c in colunas:
+            linha[c] += 1
+
+    for n in _encerrados(x, "prazo", "cumprido"):
+        no_dia = n["dia"] >= n["campos"].get("data_fatal", "9999")
+        soma(n["campos"].get("responsavel"), 0, *([1] if no_dia else []))
+    for n in _encerrados(x, "prazo", "perdido"):
+        soma(n["campos"].get("responsavel"), 2)
+    for n in _encerrados(x, "tarefa", "feito"):
+        tarde = n["dia"] > (n["campos"].get("ate_quando") or "9999")
+        soma(n["campos"].get("quem"), 3, *([4] if tarde else []))
+    marcado = "substr(json_extract(n.campos_json, '$.quando'), 1, 10)"
+    ate = min(x.p["ate"], dia)
+    for n in x.notas("compromisso", f"{marcado} BETWEEN :de AND :ate", de=x.p["de"], ate=ate):
+        soma(n["campos"].get("dono"), 5)
+    for tipo, campo, base in (("prazo", "responsavel", 6), ("tarefa", "quem", 8)):
+        lista = consultas.LISTAS[tipo]
+        onde = "json_extract(n.campos_json, '$.situacao') IN (SELECT value FROM json_each(:a))"
+        for n in x.notas(tipo, onde, a=json.dumps(lista.abertas)):
+            c = n["campos"]
+            atrasado = (c.get(lista.data) or "9999") < dia
+            travou = [10] if c.get("travou") else []
+            soma(c.get(campo), base, *([base + 1] if atrasado else []), *travou)
+    equipe = [p for p in pessoas.listar(x.con) if p["papel"] != "agente" or p["id"] in conta]
+    vazia = [0] * n_colunas
+    linhas = [(p["nome"], *conta.pop(p["id"], vazia)) for p in equipe if x.de(p["id"])]
+    # o que ficou com quem saiu, ou com ninguém: some da equipe, não do relatório
+    resto = [v for k, v in conta.items() if x.de(k)]
+    if resto and not x.p.get("quem"):
+        linhas.append(("Sem ninguém da equipe", *map(sum, zip(*resto, strict=True))))
+    return [("", linhas)]
+
+
+FEITOS = {"andamento": _andamento, "carteira": _carteira, "equipe": _equipe}
+
+
+def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
+    with db.leitura(banco) as con:
+        p = conferir(con, ator, pedido)
+        x = _Leitura(con, ator, p)
+        partes = FEITOS[p["tipo"]](x)
+        do_que = [x.nomes.get(p[c], "") for c in ("cliente", "caso") if c in p]
+        if "quem" in p:
+            do_que.append(x.gente.get(p["quem"], "quem saiu da equipe"))
+    if p["tipo"] == "andamento":
+        partes = [(t, sorted(linhas, key=lambda y: y[0])) for t, linhas in partes]
+    return {
+        "pedido": p,
+        "tipo": p["tipo"],
+        "titulo": TIPOS[p["tipo"]],
+        "sobre": " · ".join(do_que),
+        "periodo": f"{br(p['de'])} a {br(p['ate'])}",
+        "colunas": COLUNAS[p["tipo"]],
+        "partes": [{"titulo": t, "linhas": linhas} for t, linhas in partes],
+        "nota": _nota(p, ator),
+    }
+
+
+def enxuto(r: dict[str, Any]) -> dict[str, Any]:
+    """Para caber no celular: sem a coluna só de zeros e sem repetir o que já está no título. A
+    planilha segue inteira."""
+    if r["tipo"] == "andamento":
+        fora = {2 if r["pedido"].get("cliente") else None, 3 if r["pedido"].get("caso") else None}
+        fica = [i for i in range(len(r["colunas"])) if i not in fora]
+    else:
+        linhas = [x for p in r["partes"] for x in p["linhas"]]
+        fica = [i for i in range(len(r["colunas"])) if i < 2 or any(x[i] for x in linhas)]
+    partes = [
+        {**p, "linhas": [tuple(x[i] for i in fica) for x in p["linhas"]]} for p in r["partes"]
+    ]
+    return {**r, "colunas": tuple(r["colunas"][i] for i in fica), "partes": partes}
+
+
+def opcoes(banco: Path, ator: Ator, tipo: str) -> tuple[list[tuple], list[tuple]]:
+    """Os clientes e os colegas que a pessoa pode escolher na página."""
+    clausula, q = clausula_visivel(ator)
+    with db.leitura(banco) as con:
+        clientes = con.execute(
+            f"SELECT n.id, n.titulo FROM nota n WHERE n.tipo = 'cliente' AND {clausula} "
+            "ORDER BY n.titulo COLLATE NOCASE",
+            q,
+        )
+        gente = [(p["id"], p["nome"]) for p in pessoas.listar(con) if p["papel"] != "agente"]
+        so_os_seus = tipo == "equipe" and ator.papel not in painel.PAPEIS
+        return [tuple(x) for x in clientes], [] if so_os_seus else gente
+
+
+def _nota(p: dict[str, Any], ator: Ator) -> str:
+    """O que os números não dizem: vai junto, para ninguém ler a mais."""
+    partes = []
+    if p["tipo"] == "andamento":
+        partes.append("Só o que foi registrado no Pauta. A última parte é de hoje em diante")
+    if p["tipo"] == "carteira":
+        partes.append(
+            "Situação de hoje; só “novos” segue o período, sem os trazidos de outro sistema"
+        )
+    if p["tipo"] == "equipe":
+        partes.append(
+            "Até “compromissos”, o que aconteceu no período; dali em diante, a situação de hoje. "
+            "Serve para dividir o trabalho e ajudar quem travou, não para comparar pessoas"
+        )
+    if ator.papel != "socio":
+        partes.append("Entra só o que você pode ver")
+    return ". ".join(partes) + "."
+
+
+# ---------------------------------------------------------------- planilha
+
+
+def _csv(linhas: Iterable[Iterable[Any]]) -> bytes:
+    """O Excel em português abre com dois cliques."""
+    saida = io.StringIO(newline="")
+    w = csv.writer(saida, delimiter=";")
+    w.writerows([celula(v) for v in linha] for linha in linhas)
+    return saida.getvalue().encode("utf-8-sig")
+
+
+def planilha(r: dict[str, Any]) -> bytes:
+    """Uma tabela só, com a parte na primeira coluna: dá para filtrar e somar."""
+    colunas = [c or "Grupo" for c in r["colunas"]]
+    com_data = r["colunas"][0] == "Data"
+    linhas = [
+        (parte["titulo"], br(x[0]) if com_data else x[0], *x[1:])
+        for parte in r["partes"]
+        for x in parte["linhas"]
+    ]
+    return _csv([("Parte", *colunas), *linhas])
+
+
+def planilha_da_lista(banco: Path, ator: Ator, filtro: dict[str, Any]) -> bytes:
+    """A lista inteira, sem páginas, com cliente e processo de cada item (R-298)."""
+    with db.leitura(banco) as con:
+        f = consultas.conferir(con, ator, filtro)
+        x = _Leitura(con, ator, {})
+        r = consultas.rodar(con, ator, f, por_pagina=1_000_000)
+    colunas = ("Título", "Cliente", "Caso", "Processo", "Quem", "Data", "Situação", "Detalhe", "id")
+    linhas = []
+    for i in r["itens"]:
+        caso = x.casos.get(i["caso_id"] or "", {"campos": {}})
+        linhas.append(
+            (
+                i["titulo"],
+                x.nomes.get(i["cliente"] or caso["campos"].get("cliente") or "", ""),
+                x.nomes.get(i["caso_id"] or "", ""),
+                x.nomes.get(i["processo"] or "", ""),
+                i["quem"],
+                br(i["data"]),
+                i["situacao"],
+                i["detalhe"],
+                i["id"],
+            )
+        )
+    return _csv([colunas, *linhas])
+
+
+def nome_do_arquivo(r: dict[str, Any]) -> str:
+    """Só o tipo e o período: nome de cliente em Downloads aparece para quem passa."""
+    return f"{r['tipo']}-{r['pedido']['de']}-a-{r['pedido']['ate']}.csv"

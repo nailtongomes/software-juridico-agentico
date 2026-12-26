@@ -2,8 +2,8 @@
 
 Atualizado em 25/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
-**Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Falta pôr o endereço no ar, e usá-lo com
-gente e IA de verdade.
+**Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Falta o teste do Grok, pôr
+o endereço no ar e usá-lo com gente de verdade.
 
 ## O que está pronto
 
@@ -18,7 +18,7 @@ gente e IA de verdade.
 | Começar | guia passo a passo, carteira tirada do diário, planilha, convites, demonstração | 5, 17, 38 |
 | Rotina | fechar o dia, painel por papel, avisos por e-mail, alarme das 17h | 16, 20, 36, 40 |
 | IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
-| Servidor | instalação em VPS, contêiner e Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
+| Servidor | contêiner no servidor e programa no Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
 | Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | 45 |
 | Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
@@ -30,12 +30,13 @@ gente e IA de verdade.
 | Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
 | Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
-| Roteiro de testes | 30 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
+| Roteiro de testes | 39 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
 | Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Pauta achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
 | Vários escritórios num endereço | um banco para cada, no mesmo processo; quem hospeda cria, acompanha e não vê casos: [varios-escritorios.md](varios-escritorios.md) | 57 |
-| Instalador para vários escritórios | `servidor.sh --varios`; atualizar não para mais no meio; o CI instala, cria uma conta e atualiza | 59 |
+| Relatórios | o que foi feito, a carteira e a equipe: na conversa, para imprimir e em planilha; qualquer lista também baixa | 60 |
+| Imagem pronta | `compose.yaml` de um contêiner, no ghcr.io, para ficar atrás do proxy de quem hospeda; cópia do banco antes de atualizar; visitante certo atrás do Cloudflare | 60 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -45,18 +46,19 @@ gente e IA de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a `v1.3.0`, que traz também a 1.1.0, a 1.2.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
-- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 2 abaixo), de preferência antes do primeiro escritório.
+- [ ] Publicar a `v1.4.0`, depois do teste do Grok. Traz também da 1.1.0 à 1.3.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] A primeira conversa e um dia de trabalho com uma IA comercial (item 3 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 2 | Repetir o [roteiro](roteiro-de-testes.md) na versão estável, com o Grok e com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura, e um servidor no ar |
-| 3 | Piloto com 1 a 3 escritórios conhecidos, 2 a 4 semanas | é o que diz o que cortar | item 2 |
-| 4 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 1 e 3 |
-| 5 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 3 |
+| 1 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | tornar a imagem pública, uma vez ([como](instalacao.md#o-https)) |
+| 2 | Publicar a 1.4.0, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
+| 3 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
+| 4 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 2 |
+| 5 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 2 e 4 |
+| 6 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 4 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -94,7 +96,7 @@ Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qw
 
 Melhorou pouco: três frases a mais, diferença que pode ser só variação de uma rodada para outra. Longe da meta de 90%, e quase 4 em cada 10
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
-caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 2 da lista acima, e é o número que vale.
+caiu no meio, e não inclui os níveis nem o "não dupliquei". Refazer com uma IA comercial é o item 3 da lista acima, e é o número que vale.
 
 **Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
@@ -122,16 +124,18 @@ Passa nos testes, mas ninguém viu funcionar fora daqui:
   DataJud reais; a pesquisa no diário, só com resposta simulada, porque o CNJ recusa este servidor);
 - o DJEN lido por semanas a fio no computador de um escritório;
 - e-mail por um provedor real, convites inclusive (aqui, só com um servidor de e-mail de teste); aviso no WhatsApp do celular; pasta real do Drive;
-- instalação num VPS alugado com domínio próprio (no GitHub, a instalação roda inteira a cada mudança);
+- o contêiner atrás do Caddy e do cloudflared de verdade, com a proteção contra robôs do Cloudflare ligada (aqui, o compose rodou inteiro, sem os dois);
+- a imagem para ARM (é montada, mas só a comum sobe e responde antes de ser enviada);
+- um relatório lido por um sócio de verdade: se responde ao que ele pergunta no fim do mês, e se a planilha abre bem no Excel dele;
 - o Alfred ligado na porta de protocolo.
 
 ## Decisões que são suas
 
 | Pergunta | O que muda |
 |---|---|
-| Que outra IA comercial faz o roteiro, além do Grok? | o item 2 |
+| Que outra IA comercial faz o roteiro, além do Grok? | o item 3 |
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
-| Quem são os escritórios do piloto? | o item 3, e se hospedam ou são hóspedes |
+| Quem são os escritórios do piloto? | o item 4, e se hospedam ou são hóspedes |
 | O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
@@ -148,6 +152,11 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Rodar scripts dentro do servidor | descartado, PR 47 | pesava guardar, examinar e aprovar código, e só servia a quem tem prática. Virou receita que a IA da pessoa roda (D-139, D-141) | não previsto |
 | Robô no servidor entrando no tribunal | descartado, PR 51 | exigiria guardar certificado de advogado e quebraria a cada mudança de tela (D-150) | não previsto |
 | Juntar publicações iguais de dias diferentes | descartado, PR 53 | cada publicação tem o seu prazo; a nova não invalida a anterior (R-280) | não previsto |
+| Instaladores de VPS e o Caddy do compose | cortados, PR 60 | quem hospeda já tem proxy e prefere a imagem pronta; eram dois scripts e dois ensaios para manter | alguém sem proxy próprio quiser hospedar |
+| Linux sem Docker, como opção de instalação | cortado, PR 60 | sobrou só como parte interna do Windows | alguém pedir |
+| Construtor de relatórios, gráficos e envio automático todo mês | adiado, PR 60 | três relatórios fixos respondem ao que se pergunta primeiro (D-171) | um escritório pedir um que falte |
+| Comparar ou pontuar a equipe | descartado, PR 60 | casos têm pesos diferentes, e o painel viraria vigilância (R-299) | não previsto |
+| Exigir prova de autorização da equipe de escritório grande | descartado, PR 60 | o Pauta não tem como conferir; avisa e pede a declaração (D-176) | houver uma reclamação |
 | Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
 | Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |

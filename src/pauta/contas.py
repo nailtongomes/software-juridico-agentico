@@ -19,6 +19,7 @@ from pauta.config import Config
 from pauta.convite_email import so_nome
 from pauta.erros import Conflito, Invalido, NaoEncontrado
 from pauta.escritorio import ler_oab
+from pauta.guarita import da_casa
 from pauta.ids import novo_id
 from pauta.pessoas import normalizar
 from pauta.relogio import agora, hoje
@@ -47,6 +48,8 @@ class Porteiro:
         self._trava, self._dia, self._contas = threading.Lock(), hoje(), Counter[str]()
 
     def cabe(self, de: str) -> bool:
+        if da_casa(de):  # todos parecem um só: fica o limite por hora, que vale para todos juntos
+            return True
         with self._trava:
             if self._dia != hoje():
                 self._dia, self._contas = hoje(), Counter()

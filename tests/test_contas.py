@@ -252,6 +252,15 @@ def test_robo_vai_para_a_lista(site, cfg, monkeypatch):
     assert contas.criar(cfg, pedido(OUTRO))["situacao"] == "espera"
 
 
+def test_atras_do_proxy_ninguem_vai_para_a_lista_por_engano(cfg):
+    """R-301: todos chegam com o endereço do proxy; vale só o limite de todos juntos."""
+    porteiro = contas.Porteiro()
+    for de in ("172.18.0.2", "189.6.1.1"):
+        for _ in range(contas.POR_ENDERECO):
+            porteiro.contar(de)
+    assert porteiro.cabe("172.18.0.2") and not porteiro.cabe("189.6.1.1")
+
+
 def test_falhou_no_meio_devolve_a_vaga_e_o_lugar(cfg, monkeypatch):
     mestre.migrar(cfg.mestre)
 

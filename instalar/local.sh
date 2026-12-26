@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o Pauta neste computador, sem Docker: Linux ou Windows (WSL, por instalar/windows.cmd).
+# A parte de instalar/windows.cmd que roda no Linux do Windows (WSL). Quem instala abre o windows.cmd.
 # Fica tudo em ~/pauta. Rodar de novo atualiza: copia os dados antes e não mexe nas configurações.
 #
 #   bash instalar/local.sh [--copias PASTA] [--escritorio "Silva Advogados"] [--socio "Ana Silva"]

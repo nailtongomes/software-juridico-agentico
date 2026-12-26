@@ -31,7 +31,7 @@ def _comando(resto: str) -> str:
 def _dados(cfg: Config) -> list[Item]:
     banco = Path(cfg.banco)
     try:
-        db.migrar(banco)
+        copia.atualizar(banco, cfg.pasta_copias)
         with db.transacao(banco) as con:
             con.execute("CREATE TABLE _conferir (x)")
             con.execute("DROP TABLE _conferir")

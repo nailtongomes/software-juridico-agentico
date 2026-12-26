@@ -12,7 +12,7 @@ from typing import Any
 
 from pauta import catalogo, contagem, pessoas
 from pauta.acesso import Ator, clausula_visivel
-from pauta.caderno import consulta_fts
+from pauta.caderno import achar, consulta_fts
 from pauta.erros import Invalido
 from pauta.relogio import agora, dizer_dia, hoje, local
 
@@ -60,7 +60,7 @@ LISTAS = {
         abertas=("nova",),
     ),
 }
-CAMPOS = ("tipo", "quem", "quando", "situacao", "parado_ha", "texto")
+CAMPOS = ("tipo", "quem", "cliente", "quando", "situacao", "parado_ha", "texto")
 ROTULOS = {
     "a_fazer": "a fazer",
     "cadastrado": "data sem conferência",
@@ -105,7 +105,7 @@ def _dias(valor: Any, campo: str, minimo: int) -> int:
     return n
 
 
-def conferir(con: sqlite3.Connection, filtro: dict[str, Any]) -> dict[str, Any]:
+def conferir(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dict[str, Any]:
     """O filtro limpo, ou a recusa que diz o que cabe. Vazio e nulo é não filtrar."""
     if not isinstance(filtro, dict):
         raise _recusar("O filtro é um conjunto de campos.", f"Campos: {', '.join(CAMPOS)}.")
@@ -123,6 +123,8 @@ def conferir(con: sqlite3.Connection, filtro: dict[str, Any]) -> dict[str, Any]:
     lista, limpo = LISTAS[tipo], {"tipo": tipo}
     if quem := str(f.get("quem", "")).strip():
         limpo["quem"] = quem if quem in (EU, TODOS) else pessoas.resolver(con, quem)
+    if "cliente" in f:
+        limpo["cliente"] = achar(con, ator, str(f["cliente"]), ("cliente",), parecido=True)["id"]
     if "quando" in f:
         if not lista.data:
             raise _recusar(
@@ -173,6 +175,12 @@ def _onde(ator: Ator, f: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
             else:
                 ou.append(f"json_extract({nota}.campos_json, '$.{nome}') = :quem")
         onde.append(f"({' OR '.join(ou)})")
+    if cliente := f.get("cliente"):
+        p["cliente"] = cliente
+        onde.append(
+            "(json_extract(c.campos_json, '$.cliente') = :cliente "
+            "OR json_extract(n.campos_json, '$.cliente') = :cliente)"
+        )
     situacao = f.get("situacao", ABERTAS)
     if lista.situacao and situacao != TODAS:
         valores = lista.abertas if situacao == ABERTAS else situacao
@@ -282,6 +290,11 @@ def _item(x: dict[str, Any], lista: Lista, quem: dict[str, str]) -> dict[str, An
         "caso": x["caso"] if x["caso_id"] != x["id"] else None,
         "quem": quem.get(pessoa, ""),
         "quando": quando if lista.data else "",
+        # para a planilha, que quer a data e os ids como são
+        "data": data,
+        "caso_id": x["caso_id"],
+        "cliente": c.get("cliente"),
+        "processo": c.get("processo"),
         "atrasado": bool(data and aberto and data[:10] < dia),
         "para_hoje": bool(data and aberto and data[:10] == dia),
         "situacao": rotulo(situacao) if situacao else "",
@@ -294,14 +307,20 @@ def _dia(data: str | None) -> str:
     return f"{data[8:10]}/{data[5:7]}/{data[:4]}" if data else "sem data"
 
 
-def dizer(con: sqlite3.Connection, f: dict[str, Any], eu: str = "") -> str:
+def dizer(con: sqlite3.Connection, ator: Ator, f: dict[str, Any]) -> str:
     """O filtro em português: "de Bruno Costa, até 7 dias, parado há 3"."""
     partes = []
     quem = f.get("quem", TODOS)
-    if quem in (EU, eu):
+    if quem in (EU, ator.pessoa_id):
         partes.append("só o que é seu")
     elif quem != TODOS:
         partes.append(f"de {pessoas.nomes(con).get(quem, 'quem saiu da equipe')}")
+    if cliente := f.get("cliente"):
+        clausula, p = clausula_visivel(ator)
+        x = con.execute(
+            f"SELECT n.titulo FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": cliente}
+        ).fetchone()
+        partes.append(f"do cliente {x['titulo']}" if x else "de um cliente que você não vê")
     quando = f.get("quando")
     if quando == VENCIDOS:
         partes.append("vencidos")

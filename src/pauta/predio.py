@@ -197,4 +197,4 @@ def criar(cfg: Config) -> ASGIApp:
                 await portaria.fechar()
 
     entrada.router.lifespan_context = com_os_escritorios
-    return Guarita(portaria)
+    return Guarita(portaria, visitante=cfg.ip_do_visitante)

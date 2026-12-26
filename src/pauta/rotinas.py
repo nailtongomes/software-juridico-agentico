@@ -1,7 +1,6 @@
 """Tudo num processo só: servidor, leitura do diário e cópia de segurança (D-62).
 
-Para onde só cabe um contêiner (Sliplane e parecidos) e para o computador de alguém. No servidor
-próprio, o compose separa os três.
+É assim no contêiner (`PAUTA_ROTINAS=1`, que o compose já liga) e no computador de alguém.
 """
 
 import threading

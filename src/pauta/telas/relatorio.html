@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}{{ r.titulo }} · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>{{ r.titulo }}</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<nav class="pessoas" aria-label="Qual relatório">
+  {% for t in tipos %}<a href="{{ t.link }}" class="{{ 'ativo' if t.ativo }}">{{ t.nome }}</a>{% endfor %}
+</nav>
+<main class="caixa-entrada relatorio">
+  <p class="resumo">{% if r.sobre %}{{ r.sobre }}<br>{% endif %}{{ r.periodo }}</p>
+  <p class="acoes so-tela">
+    <button class="botao forte" type="button" data-imprimir>Imprimir ou salvar em PDF</button>
+    <a class="botao" href="{{ planilha }}">Baixar planilha</a>
+  </p>
+  <details class="depois so-tela"><summary>Mudar o período, o cliente ou a pessoa</summary>
+  <section class="item">
+    <form method="get" action="{{ '#' if demo else base_acoes ~ '/relatorio' }}">
+      <input type="hidden" name="tipo" value="{{ r.tipo }}">
+      <label>De<input type="date" name="de" value="{{ r.pedido.de }}"></label>
+      <label>Até<input type="date" name="ate" value="{{ r.pedido.ate }}"></label>
+      {% if r.pedido.caso %}<input type="hidden" name="caso" value="{{ r.pedido.caso }}">{% endif %}
+      {% if clientes %}<label>De qual cliente?<select name="cliente">
+        <option value="">Todos</option>
+        {% for i, n in clientes %}<option value="{{ i }}"{{ ' selected' if i == r.pedido.cliente }}>{{ n }}</option>
+        {% endfor %}</select></label>{% endif %}
+      {% if equipe %}<label>De quem?<select name="quem">
+        <option value="">Todos</option>
+        {% for i, n in equipe %}<option value="{{ i }}"{{ ' selected' if i == r.pedido.quem }}>{{ n }}</option>
+        {% endfor %}</select></label>{% endif %}
+      <button class="botao forte" type="submit">Mostrar</button>
+    </form>
+  </section></details>
+  {% for p in r.partes %}
+  <section class="parte">
+    {% if p.titulo %}<h2>{{ p.titulo }}{% if r.tipo == 'andamento' %} <span class="conta">{{ p.linhas|length }}</span>{% endif %}</h2>{% endif %}
+    {% if not p.linhas %}<p class="meta">Nada registrado.</p>
+    {% elif r.tipo == 'andamento' %}
+    <ul class="lista-simples">
+      {% for x in p.linhas %}<li><span class="quando">{{ dia(x[0]) or 'sem data' }}</span> <b>{{ x[1] }}</b>
+        <small>{{ x[2:]|select|join(' · ') }}</small></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="tabela" tabindex="0" role="region" aria-label="{{ p.titulo or r.titulo }}"><table>
+      <thead><tr>{% for c in r.colunas %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for x in p.linhas %}<tr><th scope="row">{{ x[0] }}</th>{% for v in x[1:] %}<td{% if not v %} class="zero"{% endif %}>{{ v }}</td>{% endfor %}</tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </section>
+  {% endfor %}
+  <p class="meta">{{ r.nota }}</p>
+  {% if r.tipo == 'andamento' %}<p class="meta so-tela">É um texto de trabalho. Para contar ao cliente, peça à sua IA uma notícia em linguagem simples.</p>{% endif %}
+</main>
+<script src="{{ estatico }}/relatorio.js"></script>
+{% endblock %}

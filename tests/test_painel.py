@@ -10,7 +10,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from pauta import caderno, consultas, db, meu_painel, painel, views
+from pauta import caderno, consultas, db, meu_painel, painel, relatorios, views
 from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import ErroPauta, Invalido, NaoEncontrado, SemPermissao
@@ -84,7 +84,7 @@ def bloco(esc, quem, nome: str) -> dict:
 
 def lista(esc, ator, /, **filtro) -> list[str]:
     with db.leitura(esc.banco) as con:
-        f = consultas.conferir(con, filtro)
+        f = consultas.conferir(con, ator, filtro)
         return [i["id"] for i in consultas.rodar(con, ator, f)["itens"]]
 
 
@@ -132,7 +132,7 @@ def test_todo_numero_abre_a_lista_com_a_mesma_conta(esc: Escritorio, web):
         for b in meu_painel.ver(esc.banco, quem)["blocos"]:
             for n in b.get("numeros", []):
                 with db.leitura(esc.banco) as con:
-                    f = consultas.conferir(con, n["filtro"])
+                    f = consultas.conferir(con, quem, n["filtro"])
                     assert f == n["filtro"]
                     assert consultas.rodar(con, quem, f)["total"] == n["valor"], n["nome"]
     numeros = {n["nome"]: n["valor"] for n in bloco(esc, esc.ana, "Números")["numeros"]}
@@ -354,6 +354,7 @@ def test_nenhuma_lista_mostra_o_que_a_pessoa_nao_le(fechado: Escritorio, tipo):
         with db.leitura(esc.banco) as con:
             todos = consultas.conferir(
                 con,
+                quem,
                 {"tipo": tipo, "situacao": "todas"} if tipo != "compromisso" else {"tipo": tipo},
             )
             r = consultas.rodar(con, quem, todos)
@@ -507,5 +508,9 @@ def test_exemplos_da_pagina_funcionam(esc: Escritorio):
 
     exemplos = re.findall(r"(\{\"\w+\": .*?\})(?=[.,]? |[.]?$)", wiki.texto("painel"), re.M)
     assert len(exemplos) >= 7
-    for e in exemplos:
-        meu_painel.mudar(esc.banco, esc.ana, json.loads(e))
+    caderno.registrar(esc.banco, esc.ana, "cliente", {"nome": "Célia Prado"})
+    for e in map(json.loads, exemplos):
+        if "tipo" in e:
+            relatorios.montar(esc.banco, esc.ana, e)
+        else:
+            meu_painel.mudar(esc.banco, esc.ana, e)

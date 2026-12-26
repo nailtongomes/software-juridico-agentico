@@ -134,7 +134,7 @@ dia a dia num escritório inventado e diz quantos acertou. Funciona com um model
 
 ## Cópia de segurança
 
-O serviço `copia` roda todo dia às 2h (`PAUTA_COPIA_HORA`): copia o banco, abre a
+A cópia roda todo dia às 2h (`PAUTA_COPIA_HORA`): copia o banco, abre a
 cópia e confere. Ficam 14 diárias, 8 semanais e 12 mensais. Se passar de um dia e meio sem cópia boa, os
 sócios e a controladoria veem o alerta.
 

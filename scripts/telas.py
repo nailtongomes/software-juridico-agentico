@@ -802,6 +802,21 @@ def main() -> int:
             foto(p, "67-conta-pronta", "A conta criada já mostra como ligar a IA")
             ctx.close()
 
+        # relatórios: o que se fez para um cliente, e a carteira
+        ctx = navegador.new_context(**celular, locale="pt-BR")
+        p = ctx.new_page()
+        caixa_ana = views.gerar(cfg.banco, ana, "caixa")["caminho"]
+        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio")
+        p.get_by_text("Mudar o período").click()
+        p.locator("select[name=cliente]").select_option(label="João Batista Silva")
+        p.get_by_role("button", name="Mostrar").click()
+        p.get_by_text("Tarefas feitas").wait_for()
+        foto(p, "68-relatorio", "O que se fez para um cliente no mês, pronto para imprimir", True)
+        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=carteira")
+        p.get_by_text("Por responsável").wait_for()
+        foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)
+        ctx.close()
+
         # fechar o dia: uma resposta por item, e o que travou pede ajuda
         for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):
             campos = {"o_que": o_que, "quem": bruno.pessoa_id, "caso": fies}
@@ -1018,6 +1033,19 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    (site / "demo" / "relatorio.html").write_text(
+        web.renderizar_relatorio(
+            demo_db,
+            g["ana"],
+            cfg.escritorio,
+            "#",
+            {"tipo": "carteira"},
+            abas | {"caixa": "painel.html"},
+            estatico="../estatico",
+            demo=True,
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "calendario.html").write_text(
         web.renderizar_calendario(
             g["bruno"], cfg.escritorio, "#", "https://exemplo", estatico="../estatico", demo=True
@@ -1216,6 +1244,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
 <a href="demo/painel.html">Meu painel (Ana, sócia)</a>
 <a href="demo/lista.html">Lista com filtros</a>
+<a href="demo/relatorio.html">Relatório da carteira</a>
 <a href="demo/calendario.html">Agenda no calendário do celular</a>
 <a href="demo/equipe.html">Equipe e convites</a>
 <a href="demo/agentes.html">Agentes de IA de fora</a>

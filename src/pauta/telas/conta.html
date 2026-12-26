@@ -21,6 +21,8 @@
     <label>Seu nome completo<input type="text" name="nome" value="{{ campos.nome }}" maxlength="120" autocomplete="name" required></label>
     <label>Sua OAB{% if vagas %} (ou só o e-mail, abaixo){% endif %}<input type="text" name="oab" value="{{ campos.oab }}" maxlength="40" placeholder="RN 1234" autocapitalize="characters"></label>
     <label>Seu e-mail{% if vagas %}, se quiser{% endif %}<input type="email" name="email" value="{{ campos.email }}" maxlength="120" autocomplete="email"{% if not vagas %} required{% endif %}></label>
+    <details class="meta"><summary>A sua equipe é de dentro de um escritório maior?</summary>
+      <p>Os dados dos clientes são do escritório. Antes de trazê-los, tenha a autorização de quem responde por eles. Sem ela, experimente com dados inventados.</p></details>
     <p class="meta">Com a OAB, dá para buscar as suas publicações já no primeiro dia.</p>
     {% if pedido and vagas %}
     <input type="hidden" name="pedido" value="{{ pedido }}">

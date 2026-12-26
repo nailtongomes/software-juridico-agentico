@@ -718,3 +718,20 @@ cai no login, que oferece criar ali mesmo. O `/llms.txt` ensina os dois primeiro
 
 **D-170 · A página de lançamento vem com o programa.** Mesmo endereço, sem site à parte para manter, e o número de vagas é o de verdade. As duas letras (Besley e Atkinson Hyperlegible,
 livres) vão junto: nenhuma visita é contada a terceiros.
+
+**D-171 · Relatório dentro de `painel`.** É a mesma pergunta em outra escala: "como estamos". Uma ferramenta a mais custaria leitura em toda conversa, e o parâmetro só aparece a quem já tem o
+painel. Três relatórios fixos, e não um construtor: o que faltar aparece nos pedidos.
+
+**D-172 · CSV, e não Excel.** Ponto e vírgula e acentos marcados: abre com dois cliques no Excel em português, sem biblioteca nova. Rever se alguém pedir gráfico ou várias abas.
+
+**D-173 · Imagem publicada, um contêiner, e o proxy de quem já tem.** Quem hospeda costuma ter Caddy, Traefik ou um túnel; levar outro disputava a porta 443. Diário e cópia rodam no mesmo
+processo (D-62), o que simplifica o compose de quatro serviços para um. O preço: um caderno do diário grande demais reinicia também o servidor, por isso o teto de memória subiu para 1,5 GB.
+Substitui a D-63.
+
+**D-174 · `teste` a cada merge, número a cada versão.** O Grok testa o `teste` no ambiente dele; o escritório fica em `latest` ou num número. Substitui a D-144: voltar atrás é trocar o
+número no `.env`. A imagem só é enviada depois de subir e responder.
+
+**D-175 · A cópia antes de atualizar mudou do instalador para o programa.** Sem instalador, ninguém roda um comando antes de `up -d`. Agora vale para qualquer caminho, Windows inclusive.
+
+**D-176 · Equipe de escritório grande: avisar, e não barrar.** O Pauta não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
+que pode trazer os dados.

@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
 
+import httpx
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
@@ -17,6 +18,7 @@ from test_mcp import servir
 
 from pauta import caderno, demonstracao, pessoas
 from pauta.acesso import Ator
+from pauta.config import Config
 from pauta.db import migrar
 from pauta.relogio import hoje
 
@@ -79,6 +81,19 @@ def novo(tmp_path_factory):
     gente = {"rita": Ator(p["id"], "Rita Prado", "socio", "total", "ia")}
     with servir(_Banco(banco)) as url:
         yield Casa(banco, url, tokens, gente)
+
+
+@pytest.fixture(scope="module")
+def publico(tmp_path_factory):
+    cfg = Config(
+        escritorios=tmp_path_factory.mktemp("publico"),
+        contas=100,
+        responsavel="Teste",
+        contato="teste@example.com",
+        _env_file=None,
+    )
+    with servir(None, cfg) as url:
+        yield Casa(cfg.escritorios, url, {}, {})
 
 
 SITUACOES: dict[str, Callable] = {}
@@ -421,6 +436,67 @@ async def faltou_uma_coisa(c: Casa):
     assert "Não enviei" in await c.ia("bruno", "pendencias", id=r["id"], resposta="não enviar")
 
 
+# ---------------------------------------------------------------- parte 4: relatórios
+
+
+@situacao("T34")
+async def o_que_fizemos_por_ele(c: Casa):
+    r = await c.ia("bruno", "painel", relatorio={"cliente": "João Batista"})
+    assert "Tarefas feitas" in r and "Daqui para a frente" in r and "não mande isto" in r
+
+
+@situacao("T35")
+async def a_carteira(c: Casa):
+    r = await c.ia("ana", "painel", relatorio={"tipo": "carteira"})
+    assert "Trabalhista: ativos 1" in r and "Carla Dias: ativos" in r
+
+
+@situacao("T36")
+async def em_planilha(c: Casa):
+    r = await c.ia("ana", "painel", relatorio={"tipo": "carteira"})
+    assert "baixar a planilha" in r and "/relatorio?tipo=carteira" in r
+
+
+@situacao("T37")
+async def a_equipe_no_mes(c: Casa):
+    r = await c.ia("dora", "painel", relatorio={"tipo": "equipe"})
+    assert "Bruno Costa: " in r and "não para comparar pessoas" in r
+    with pytest.raises(ToolError, match="controladoria"):
+        await c.ia("carla", "painel", relatorio={"tipo": "equipe", "quem": "Bruno Costa"})
+
+
+# ---------------------------------------------------------------- parte 5: a conta e a exportação
+
+
+@situacao("T38")
+async def criar_a_conta(c: Casa):
+    async with httpx.AsyncClient(base_url=c.url.removesuffix("/mcp")) as web:
+        guia = (await web.get("/llms.txt")).text
+        assert "autorização" in guia and "/termos" in guia
+        quem = {"escritorio": "Equipe Bancária", "nome": "Nara Teles", "oab": "RN 9100"}
+        r = (await web.post("/contas", json={**quem, "aceita_termos": True})).json()
+        convite = httpx.URL(r["convite"]).path
+        codigo = (await web.post(f"{convite}/codigo", json={"nivel": "total"})).json()["codigo"]
+        r = await web.post("/conectar", json={"codigo": codigo, "programa": "IA da Nara"})
+        c.tokens["nara"] = r.json()["token"]
+    assert "Equipe Bancária" in await c.ia("nara", "onde_estamos")
+
+
+@situacao("T39")
+async def a_exportacao(c: Casa):
+    if "nara" not in c.tokens:
+        await SITUACOES["T38"](c)
+    tabela = re.search(r"```csv\n(.*?)```", CASOS["T39"], re.S)[1]
+    tabela = tabela.replace("15/03/2027", f"{hoje() + timedelta(days=60):%d/%m/%Y}")
+    r = await c.ia("nara", "importar", sistema="outro", tabela=tabela)
+    assert "Quem são, na equipe? Ivo Sena" in r
+    lote = re.search(r"`decidir` gravar `(imp_\w+)`", r)[1]
+    await c.ia("nara", "importar", id=lote, ajustes={"pessoas": {"Ivo Sena": "Nara Teles"}})
+    await c.ia("nara", "decidir", id=lote, decisao="gravar")
+    r = await c.ia("nara", "painel", relatorio={"tipo": "carteira"})
+    assert "Bancário: ativos 2, encerrados 1" in r and "novos no período" not in r
+
+
 # ---------------------------------------------------------------- um teste por situação
 
 
@@ -436,5 +512,6 @@ def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():
 
 @pytest.mark.parametrize("codigo", sorted(SITUACOES))
 async def test_situacao(codigo: str, request: pytest.FixtureRequest):
-    casa = request.getfixturevalue("novo" if codigo <= "T05" else "demo")
+    qual = "novo" if codigo <= "T05" else "publico" if codigo >= "T38" else "demo"
+    casa = request.getfixturevalue(qual)
     await SITUACOES[codigo](casa)

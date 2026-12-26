@@ -308,6 +308,25 @@ def test_chutar_codigo_tem_limite_por_endereco(web, monkeypatch):
     assert web.get("/saude").status_code == 200
 
 
+def test_atras_do_tunel_cada_visitante_e_um(esc, monkeypatch):
+    """R-301: com o cabeçalho combinado, o limite é de quem visita, e não do proxy."""
+    monkeypatch.setattr(guarita, "ACESSO_POR_MINUTO", 2)
+    cfg = Config(banco=esc.banco, ip_do_visitante="CF-Connecting-IP", _env_file=None)
+    com, sem = TestClient(criar_app(cfg)), TestClient(criar_app(Config(banco=esc.banco)))
+
+    def bater(site, de):
+        H = {"CF-Connecting-IP": de}
+        return site.post("/conectar", json={"codigo": "A", "programa": "x"}, headers=H).status_code
+
+    assert [bater(com, "189.6.1.1") for _ in range(3)][-1] == 429
+    assert bater(com, "189.6.1.2") != 429
+    # sem a configuração, o cabeçalho não vale: qualquer um escreveria nele
+    assert [bater(sem, f"189.6.1.{i}") for i in range(3)][-1] == 429
+    # sem cabeçalho e vindo da rede interna, é o proxy com todos atrás: teto maior
+    interno = TestClient(criar_app(Config(banco=esc.banco)), client=("172.18.0.2", 1))
+    assert 429 not in [bater(interno, "") for _ in range(15)]
+
+
 # ---------------------------------------------------------------- ensaio e faxina (R-251)
 
 

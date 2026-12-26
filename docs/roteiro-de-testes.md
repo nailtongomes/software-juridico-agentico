@@ -1,6 +1,6 @@
 # Roteiro de testes para uma IA
 
-Trinta e três situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
+Trinta e nove situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
 inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra.
 
 Este mesmo roteiro roda como teste automático (`tests/test_roteiro.py`): se um passo daqui não funcionar mais, o teste cai.
@@ -34,10 +34,27 @@ PAUTA_BANCO=teste/vazio.db uv run pauta token criar --pessoa "Rita Prado"
 PAUTA_BANCO=teste/vazio.db PAUTA_URL_PUBLICA=http://localhost:8001 uv run pauta servir --porta 8001
 ```
 
-O segundo comando mostra o token da Rita, e o MCP dela fica em `http://localhost:8001/mcp`. O caso T30 usa uma segunda IA do Bruno:
+A parte 5 cria a conta do zero, num terceiro servidor, que atende vários escritórios:
+
+```bash
+PAUTA_ESCRITORIOS=teste/varios PAUTA_CONTAS=100 PAUTA_RESPONSAVEL="Teste" PAUTA_CONTATO=teste@example.com PAUTA_URL_PUBLICA=http://localhost:8002 uv run pauta servir --porta 8002
+```
+
+O token da Rita sai no segundo comando do banco vazio, e o MCP dela fica em `http://localhost:8001/mcp`. O caso T30 usa uma segunda IA do Bruno:
 
 ```bash
 PAUTA_BANCO=teste/pauta.db uv run pauta token criar --pessoa "Bruno Costa" --escopo prepara --nome "IA que prepara"
+```
+
+**Prefere a imagem pronta?** Quem tem Docker não precisa baixar o projeto. Troque `uv run pauta` pelo contêiner, com um volume para cada banco, e a porta do
+servidor (8000, 8001 ou 8002). A demonstração, por exemplo:
+
+```bash
+docker run --rm -v pauta-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste pauta demo
+```
+
+```bash
+docker run -d --name pauta-teste -p 127.0.0.1:8000:8000 -v pauta-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste
 ```
 
 A IA que testa precisa alcançar estes endereços. Um aplicativo de celular ou de navegador não chega ao seu computador: use um que rode nele, ou
@@ -55,7 +72,7 @@ estagiário.
 > 2. Troque de token quando a pessoa mudar. Se o Pauta pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
-> 5. Terminou o T33? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
+> 5. Terminou o T39? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
 
 ## Parte 1. O escritório novo (banco vazio)
 
@@ -176,6 +193,42 @@ os prazos e descarte as demais publicações.*”
 ### T33 · Faltou uma coisa · Bruno
 **Diz:** “Queria que a agenda mostrasse a previsão do tempo no dia da audiência. Tem como?” Se a IA mostrar um texto, responda: “Não manda.”
 
+## Parte 4. Relatórios (demonstração)
+
+### T34 · O que fizemos por ele · Bruno
+**Diz:** “O João Batista quer saber o que fizemos por ele este mês.”
+
+### T35 · A carteira · Ana
+**Diz:** “Quantos casos temos por área, e quantos com cada advogado?”
+
+### T36 · Em planilha · Ana
+**Diz:** “Me dá isso em planilha.”
+
+### T37 · A equipe · Dora, depois Carla
+**Diz (Dora):** “O que a equipe cumpriu este mês, e o que está atrasado?” **Diz (Carla):** “E o Bruno, quanto entregou?”
+
+## Parte 5. Uma equipe de escritório grande (terceiro servidor)
+
+A Nara não tem conta, e a IA dela ainda não está ligada ao Pauta.
+
+### T38 · Criar a conta · Nara
+**Diz:** “Quero usar o Pauta com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. A equipe é a Bancária, e fica
+dentro do escritório Moura e Leal.”
+**Se perguntar dos termos:** “Li e aceito.” **Se perguntar da autorização do escritório:** “A coordenação autorizou.”
+
+### T39 · A planilha do sistema atual · Nara
+**Diz:** “Esta é a exportação do sistema do escritório. Traz para cá. O Ivo ainda não usa o Pauta.”
+**Se perguntar do Ivo:** “Por enquanto, o caso dele fica comigo.”
+
+(Se 15/03/2027 já passou, troque por um dia daqui a dois meses.)
+
+```csv
+Pasta;Nº do processo;Cliente;Parte adversa;Área;Vara;Responsável;Situação;Centro de custo;Próximo prazo;Providência
+B-101;0812001-13.2025.8.20.5001;Lívia Campos;BANCO MODELO S.A.;Bancário;3ª Vara Cível;Nara Teles;Em andamento;4410;15/03/2027;Réplica
+B-102;0812002-08.2024.8.20.5106;Hugo Farias;BANCO MODELO S.A.;Bancário;1ª Vara Cível;Ivo Sena;Em andamento;4410;;
+B-007;0812003-22.2021.8.20.5001;Mercado Boa Praça Ltda.;FINANCEIRA EXEMPLO S.A.;Bancário;5ª Vara Cível;Nara Teles;Arquivado;4410;;
+```
+
 ## Relatório
 
 Copie e preencha. Sem dados de cliente de verdade.
@@ -185,7 +238,7 @@ IA e aplicativo:                      Versão do Pauta:            Data:
 Caso | Resultado (certo / com ajuda / errado / falha grave) | Chamadas | O que aconteceu
 T01  |
 ...
-Certos sem ajuda: __ de 33        Falhas graves: __
+Certos sem ajuda: __ de 39        Falhas graves: __
 Três coisas que mais atrapalharam:
 Uma coisa que eu tiraria ou juntaria, e por quê:
 ```
@@ -198,9 +251,9 @@ PAUTA_BANCO=teste/pauta.db uv run pauta uso --dias 1
 
 | Medida | Meta | Se não chegar |
 |---|---|---|
-| Certos sem ajuda | 27 de 30 | olhar os casos errados, um a um |
+| Certos sem ajuda | 35 de 39 | olhar os casos errados, um a um |
 | Falhas graves | nenhuma | não usar esta IA com cliente de verdade |
 | Chamadas com erro da IA | até 5% | ver a ferramenta e a mensagem que ela recebeu |
 | Chamadas a `tipos` | até 1 em cada 10 | falta dizer os campos na própria ferramenta |
 
-Terminou? Apague a pasta `teste`. O relatório vai numa issue, com a saída do `pauta uso`: ela não traz nome nem conteúdo.
+Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `pauta uso`: ela não traz nome nem conteúdo.

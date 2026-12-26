@@ -8,6 +8,8 @@ COPY src ./src
 RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.13-slim
+LABEL org.opencontainers.image.source=https://github.com/nailtongomes/software-juridico-agentico \
+    org.opencontainers.image.licenses=AGPL-3.0-only
 # FORWARDED_ALLOW_IPS: o HTTPS termina no Caddy ou no provedor, em outro endereço
 ENV PAUTA_BANCO=/dados/pauta.db PYTHONUNBUFFERED=1 FORWARDED_ALLOW_IPS=*
 RUN useradd --create-home pauta && mkdir -p /dados /copias && chown pauta: /dados /copias

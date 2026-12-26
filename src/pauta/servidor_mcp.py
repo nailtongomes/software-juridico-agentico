@@ -10,6 +10,7 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypeVar
+from urllib.parse import urlencode
 
 import anyio
 from fastmcp import FastMCP
@@ -50,6 +51,7 @@ from pauta import (
     precedentes,
     protocolos,
     regras,
+    relatorios,
     trabalho,
     triagem,
     uso,
@@ -786,11 +788,17 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(name="painel", annotations=ESCRITA, output_schema=None)
     async def ver_painel(
-        mudar: Annotated[
-            dict[str, Any] | None, Field(description="exemplos: `tipos` painel")
-        ] = None,
+        relatorio: dict[str, Any] | None = None,
+        mudar: dict[str, Any] | None = None,
     ) -> str:
-        """O painel da pessoa e, de sócio e controladoria, como vai o escritório."""
+        """Painel da pessoa e do escritório, e relatórios. Exemplos: `tipos` painel"""
+        if relatorio is not None:
+            r = await rodar(relatorios.montar, relatorio)
+            link = await rodar(
+                views.gerar, "caixa", None, cfg.validade_view_horas, None, cfg.url_publica
+            )
+            base = link["url"].removesuffix("/caixa")
+            return markdown.relatorio(r, f"{base}/relatorio?{urlencode(r['pedido'])}")
         if mudar is not None:
             return markdown.painel_mudado(await rodar(meu_painel.mudar, mudar))
         return markdown.painel(await rodar(meu_painel.ver))

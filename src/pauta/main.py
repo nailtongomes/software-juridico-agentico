@@ -12,7 +12,7 @@ from starlette.types import ASGIApp
 
 from pauta import (
     __version__,
-    db,
+    copia,
     limites,
     markdown,
     mestre,
@@ -63,7 +63,7 @@ def criar_app(
     if cfg.demo:
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
-    db.migrar(banco)
+    copia.atualizar(banco, cfg.pasta_copias)
     freio = limites.Freio()
     mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
 
@@ -120,7 +120,7 @@ def criar_app(
         app.include_router(vitrine.rotas(cfg))
         app.add_middleware(Guarita, corpo=vitrine.CORPO, arquivo=vitrine.SEM_ARQUIVO)
     elif guarita:
-        app.add_middleware(Guarita)
+        app.add_middleware(Guarita, visitante=cfg.ip_do_visitante)
     montar_estatico(app)
     app.mount("/", mcp_app)
     return app

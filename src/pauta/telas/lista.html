@@ -38,6 +38,7 @@
     {% if seguinte %}<a class="botao" href="{{ seguinte }}">Próxima ›</a>{% else %}<span></span>{% endif %}
   </nav>
   {% endif %}
+  {% if r.total %}<a class="botao menor" href="{{ planilha }}">Baixar planilha</a>{% endif %}
   {% if pode %}<button class="botao menor" data-painel="fixar">Deixar esta lista no meu painel</button>{% endif %}
 </main>
 <div class="aviso" id="aviso" role="status"></div>

@@ -1798,6 +1798,34 @@ def painel(d: dict[str, Any]) -> str:
     return "\n".join(linhas) + "\n"
 
 
+MAX_RELATORIO = 25  # linhas de cada parte na conversa; a página e a planilha trazem todas
+
+
+def relatorio(r: dict[str, Any], link: str) -> str:
+    linhas = [f"# {r['titulo']}", " · ".join(x for x in (r["sobre"], r["periodo"]) if x)]
+    for p in r["partes"]:
+        linhas += ["", f"## {p['titulo'] or r['titulo']} ({len(p['linhas'])})"]
+        if not p["linhas"]:
+            linhas.append("Nada registrado.")
+        for x in p["linhas"][:MAX_RELATORIO]:
+            if r["tipo"] == "andamento":
+                linhas.append("- " + " · ".join(v for v in x if v))
+            else:
+                # zero não informa: a linha traz só o que há
+                contas = [
+                    f"{c.lower()} {v}" for c, v in zip(r["colunas"][1:], x[1:], strict=True) if v
+                ]
+                linhas.append(f"- {x[0]}: {', '.join(contas) or 'nada'}")
+        if (resto := len(p["linhas"]) - MAX_RELATORIO) > 0:
+            linhas.append(f"- e mais {resto}: na página e na planilha")
+    linhas += ["", r["nota"], f"Página para imprimir e baixar a planilha, só da pessoa: {link}"]
+    if r["tipo"] == "andamento":
+        linhas.append(
+            "Para o cliente: não mande isto. Escreva em linguagem simples e registre como noticia."
+        )
+    return "\n".join(linhas) + "\n"
+
+
 def painel_mudado(r: dict[str, Any]) -> str:
     return (
         f"{r['mensagem']}\n\nA página agora, na ordem: {', '.join(r['ordem'])}.\n"

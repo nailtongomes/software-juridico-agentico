@@ -229,7 +229,7 @@ def _json(z: zipfile.ZipFile, nome: str, linhas: Iterable[dict[str, Any]]) -> in
     return quantos
 
 
-def _celula(valor: Any) -> Any:
+def celula(valor: Any) -> Any:
     """Planilha executa texto que começa com sinal: o apóstrofo o mantém como texto."""
     if isinstance(valor, list | dict):
         valor = json.dumps(valor, ensure_ascii=False)
@@ -257,7 +257,7 @@ def _planilha(
             valores = [campos.get(c) for c in colunas]
             valores = [legivel.get(v, v) if isinstance(v, str) else v for v in valores]
             linha = [n["id"], n["titulo"], n["arquivada"], n["criada_em"], *valores, n["corpo_md"]]
-            w.writerow([_celula(v) for v in linha])
+            w.writerow([celula(v) for v in linha])
 
 
 def _leia_me(ficha: dict[str, Any]) -> str:
