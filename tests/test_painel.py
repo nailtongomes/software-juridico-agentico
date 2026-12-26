@@ -172,6 +172,29 @@ def test_tirar_por_mover_e_voltar_ao_padrao(esc: Escritorio, web):
     assert not meu_painel.ver(esc.banco, esc.bruno)["mudado"]
 
 
+def test_o_que_so_informa_vem_dobrado_ate_a_pessoa_pedir(esc: Escritorio, web):
+    """O painel da sócia passava de cinco telas de celular (R-373)."""
+    esc.caso_completo()
+
+    def dobrados(quem) -> set[str]:
+        blocos = meu_painel.ver(esc.banco, quem)["blocos"]
+        return {b["chave"] for b in blocos if b.get("fechado")}
+
+    def pagina() -> str:
+        return web.get(views.gerar(esc.banco, esc.ana, "caixa")["caminho"]).text
+
+    assert dobrados(esc.ana) == set(meu_painel.FECHADOS["socio"])
+    assert dobrados(esc.bruno) == set()
+    antes = pagina()
+    assert antes.index("Seus prazos") < antes.index(meu_painel.BLOCOS["carga"].nome)
+    # quem pede para ver primeiro quer ver aberto, e volta ao padrão quando quiser
+    meu_painel.mudar(esc.banco, esc.ana, {"primeiro": ["carga"]})
+    assert "carga" not in dobrados(esc.ana)
+    assert pagina().count("<details") == antes.count("<details") - 1
+    meu_painel.mudar(esc.banco, esc.ana, {"padrao": True})
+    assert "carga" in dobrados(esc.ana)
+
+
 def test_bloco_fora_do_padrao_do_papel(esc: Escritorio):
     mudar(esc, esc.caio, por="numeros")
     assert chaves(esc, esc.caio)[-1] == "numeros"

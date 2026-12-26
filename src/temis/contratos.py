@@ -60,6 +60,7 @@ def _passos(c: dict[str, Any], criado: str) -> list[dict[str, Any]]:
     return r
 
 
+@db.uma_vez
 def situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     """Contratos em vigor, o que pedem e os casos ativos que nenhum cobre.
 
@@ -203,11 +204,11 @@ def modelos(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
 
 def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        s, m = situacao(con, ator), modelos(con, ator)
+        s, m = dict(situacao(con, ator)), modelos(con, ator)
     ve_todos = ator.papel in ("socio", "controladoria", "secretaria")
     for k in ("pendentes", "sem_contrato"):
         visiveis = [x for x in s[k] if x["meu"] or ve_todos]
-        s[k] = sorted(visiveis, key=lambda x: not x["meu"])
+        s[k] = sorted(map(dict, visiveis), key=lambda x: not x["meu"])
     for x in s["pendentes"]:
         if x["passo"] == "assinar":
             x["lembrete"] = (

@@ -153,12 +153,24 @@ def listar(con: sqlite3.Connection) -> list[dict[str, Any]]:
             f"(SELECT min(n.criada_em) FROM nota n WHERE {sua} AND {NA_FILA}) AS desde, "
             f"(SELECT count(*) FROM nota n WHERE {sua} AND n.tipo = 'tarefa' AND n.arquivada = 0 "
             f"AND json_extract(n.campos_json, '$.situacao') != 'feito' AND NOT ({NA_FILA})"
-            ") AS com_pessoas "
+            ") AS com_pessoas, "
+            # a que lia ou alimentava outro sistema e já não pode entrar (R-372)
+            "coalesce((SELECT json_extract(l.parametros, '$.sistema') IS NOT NULL AND "
+            "(l.revogado_em IS NOT NULL OR l.expira_em < :agora) FROM link l "
+            "WHERE l.pessoa_id = p.id AND l.modelo = 'agente' "
+            "ORDER BY l.criado_em DESC, l.rowid DESC LIMIT 1), 0) AS fechada "
             "FROM pessoa p JOIN ia i ON i.pessoa_id = p.id "
             "JOIN pessoa r ON r.id = i.responsavel_id "
-            "WHERE p.ativo = 1 ORDER BY p.nome"
+            "WHERE p.ativo = 1 ORDER BY p.nome",
+            {"agora": agora()},
         )
     ]
+
+
+def em_servico(con: sqlite3.Connection) -> list[dict[str, Any]]:
+    """As que a equipe vê. A de um sistema já fechado só ocuparia lugar: o cartão dela está em
+    “Trazer ou levar dados”. Com trabalho no nome, continua à vista."""
+    return [x for x in listar(con) if not x["fechada"] or x["fila"] or x["com_pessoas"]]
 
 
 def na_fila(con: sqlite3.Connection, pessoa_id: str) -> set[str]:

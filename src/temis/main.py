@@ -19,6 +19,7 @@ from temis import (
     porta_contas,
     porta_mestre,
     predio,
+    registro,
     vitrine,
     wiki,
 )
@@ -59,6 +60,7 @@ def criar_app(
     cfg: Config | None = None, guarita: bool = True, com_mestre: bool | None = None
 ) -> FastAPI:
     """Um escritório, um banco. Atrás da portaria, a guarita e o mestre ficam na entrada."""
+    registro.proteger()
     cfg = cfg or config()
     if cfg.demo:
         cfg = vitrine.preparar(cfg)

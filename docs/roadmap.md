@@ -48,6 +48,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Trazer do sistema antigo (2.3.0) | pedido pronto para uma IA com navegador entrar no outro sistema, ler e mandar; página para colar, se ela não consegue enviar | 101 |
 | Acompanhar e dar ideias (2.4.0) | a mesma IA volta ao outro sistema e traz só o que mudou; aviso quando para; ideia da semana e página do que dá para pedir; falha de servidor só para quem hospeda | 102 |
 | Levar para outro sistema (2.5.0) | pedido pronto para uma IA estudar o outro sistema, tirar os dados daqui com SQL só de leitura e lançar lá; só de um cliente, quando o sistema é dele | 103 |
+| Arrumar antes de abrir (2.6.0) | painel do sócio mais curto e na metade do tempo; registro sem chaves; o que ninguém gravou sai em 30 dias; endereço vencido se reabre; `temis conferir` responde “posso abrir?”; roteiro de 15 minutos; fotos só no site; um documento de princípios no lugar de três | 104 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -57,7 +58,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.5.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.4.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.6.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.5.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -67,7 +68,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
 | 2 | Uma IA com acesso faz as [verificações V01 a V23](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Refazer do roteiro só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | Uma IA faz o [roteiro curto](roteiro-curto.md) (15 minutos) e refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
 | 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`temis uso`) | item 5 |
@@ -76,6 +77,8 @@ Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (
 e mais tribunais na leitura de cadernos.
 
 ## Antes de hospedar o escritório de outra pessoa
+
+`temis conferir`, no servidor, diz quais destes pontos técnicos faltam e termina com a resposta. Depois, faça o [roteiro curto](roteiro-curto.md) no endereço de verdade.
 
 - [ ] Ler e assumir os termos (`/termos`), que são um ponto de partida. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
 - [x] Dizer com clareza que quem cuida do servidor consegue abrir o banco (na página, nas dúvidas e nos termos). Para sigilo mais forte, o escritório hospeda o próprio.
@@ -111,6 +114,8 @@ De trazer do sistema antigo: minutos do pedido à conferência (meta: 15), quant
 De acompanhar: em quantos dias úteis a IA voltou sozinha (meta: 4 em cada 5), quantas vezes parou e em quanto tempo alguém resolveu (meta: no mesmo dia), e quantos andamentos o advogado soube antes por fora.
 
 De levar: quantas consultas a IA fez até a planilha certa (meta: até 5), quantos itens o outro sistema recusou (meta: 1 em cada 20) e quantos ficaram repetidos lá (meta: nenhum).
+
+Do painel do sócio: quantas vezes ele abre os blocos dobrados. Se é todo dia, o bloco deveria vir aberto; se nunca, pode sair.
 
 Das ideias: quantas pessoas fizeram algo novo na semana em que a ideia apareceu (meta: 1 em cada 4). Abaixo disso em um mês, o problema é a ideia ou o lugar dela.
 
@@ -257,6 +262,11 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Exportador pronto para cada sistema | descartado, 2.5.0 | um para manter por sistema, e cada um muda sozinho; a IA de fora monta com SQL (D-224) | as IAs errarem a consulta com frequência |
 | Guardar o código que o item ganhou no outro sistema | descartado, 2.5.0 | a IA procura lá por CPF e número antes de lançar (D-226) | aparecerem repetidos lá |
 | SQL livre para a IA de cada advogado, pela conversa | descartado, 2.5.0 | as ferramentas já respondem com as regras de quem vê o quê, e gastaria o espaço delas | relatório que ninguém consegue tirar de outro jeito |
+| Juntar `link_da_tela` e `link_para_cliente` | descartado, 2.6.0 | estava na lista aprovada, mas um parâmetro trocado mandaria ao cliente o painel do advogado; o ganho era pequeno (D-229) | o piloto mostrar as duas confundidas |
+| Um comando `temis pronto` | descartado, 2.6.0 | `temis conferir` já existia e passou a responder isso (D-230) | não previsto |
+| Reescrever o histórico para tirar as fotos antigas | descartado, 2.6.0 | quebraria os links e as cópias de quem já baixou; daqui em diante não cresce mais (D-231) | baixar o projeto passar de um minuto |
+| Guardar o painel pronto entre um pedido e outro | descartado, 2.6.0 | mostraria prazo velho; contar uma vez só já resolveu (D-228) | um escritório esperar mais de 1 segundo |
+| Kanban, fluxo com estados e teste de mudança só para uma pessoa | adiado, 2.6.0 | eram do planejamento e ninguém pediu; estão em [principios.md](principios.md#ideias-guardadas) | a condição de cada uma, lá |
 | Robô nosso para entrar nos sistemas | descartado, 2.4.0 | guardaria senha, custaria servidor e quebraria a cada tela nova; a IA da pessoa já faz (D-221) | a maioria não ter IA que agende |
 | Capacitação e uma leve divulgação sua no serviço | adiado, 2.4.0 | você disse “talvez depois”. O lugar natural é o fim da página “O que dá para pedir”, longe de prazo e de alerta | haver escritórios usando toda semana |
 | Ideias geradas por IA para cada escritório | descartado, 2.4.0 | prometeriam o que ninguém sabe conduzir (D-223) | o piloto pedir coisas fora da lista |

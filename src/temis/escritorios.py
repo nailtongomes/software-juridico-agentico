@@ -299,7 +299,7 @@ def _curto(erro: Exception) -> str:
 
 def listar(cfg: Config) -> dict[str, Any]:
     """Nome, plano, uso e falhas de cada um, lidos na hora. Com defeito vem antes."""
-    itens, so_aqui = [], False
+    itens, so_aqui, ensaiada, fora = [], False, False, True
     for codigo in codigos(cfg):
         x: dict[str, Any] = {"codigo": codigo, "nome": codigo, "falhas": []}
         try:
@@ -317,6 +317,9 @@ def listar(cfg: Config) -> dict[str, Any]:
                     *(["O espaço do plano está no fim."] if limites.no_limite(con) else []),
                 ]
                 so_aqui = so_aqui or bool(copia.alerta_fora(con))
+                guardada = copia.situacao(con)
+                ensaiada = ensaiada or bool(guardada["ensaiada_em"])
+                fora = fora and bool(guardada["fora_em"])
         except (sqlite3.Error, OSError, ErroTemis) as erro:
             x["falhas"] = [_curto(erro)]
         itens.append(x)
@@ -325,6 +328,8 @@ def listar(cfg: Config) -> dict[str, Any]:
         "itens": itens,
         "com_falha": sum(bool(x["falhas"]) for x in itens),
         "copias_so_aqui": so_aqui,
+        "ensaiada": ensaiada,
+        "copias_fora": fora and not so_aqui,  # medido; sem cópia nenhuma, não se sabe
     }
 
 

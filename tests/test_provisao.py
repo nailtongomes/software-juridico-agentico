@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import re
 from datetime import datetime
 
 import pytest
@@ -127,7 +128,12 @@ def test_ninguem_mais_ve_o_risco_em_lugar_nenhum(esc, reu):
     a = sugerir(esc, esc.bruno, reu)
     confirmar(esc, a)
     sugerir(esc, esc.bruno, reu, "possivel", 777000, SEGREDO + " e do perito")
-    pistas = ("perícia", "50.000", "50000", "777", "Risco de perda", a)
+    pistas = ("perícia", "50.000", "50000", "777", "Risco de perda")
+
+    def achadas(dito: str) -> list[str]:
+        # o código é sorteado e às vezes traz “777” por acaso: só o do risco conta
+        sem_codigos = re.sub(r"\b[a-z]+_[0-9a-f]{8}\b", "", dito)
+        return [x for x in pistas if x in sem_codigos] + [a] * (a in dito)
 
     def lidos(quem) -> str:
         dados = [
@@ -142,14 +148,13 @@ def test_ninguem_mais_ve_o_risco_em_lugar_nenhum(esc, reu):
         return json.dumps(dados, ensure_ascii=False, default=str)
 
     for quem in (esc.carla, esc.eva, esc.caio):
-        achadas = [x for x in pistas if x in lidos(quem)]
-        assert not achadas, (quem.nome, achadas)
+        assert not achadas(lidos(quem)), quem.nome
         with pytest.raises(NaoEncontrado):
             caderno.ler(esc.banco, quem, a)
     for quem in (esc.bruno, esc.ana, esc.dora):
         assert "50.000,00" in lidos(quem)
     para_ele = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, reu["caso"], "cliente"))
-    assert not [x for x in pistas if x in para_ele]
+    assert not achadas(para_ele)
     with pytest.raises(Invalido):
         dados = {"processo": reu["processo"], "chance": "remota", "valor": 1, "por_que": "x"}
         caderno.registrar(esc.banco, esc.bruno, "risco", dados, visibilidade="privado")

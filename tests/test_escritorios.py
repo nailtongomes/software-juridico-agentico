@@ -7,17 +7,21 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import httpx
 import pytest
 from conftest import ANTIGA, Escritorio, envelhecer_banco
 from fastapi.testclient import TestClient
 from test_primeiro_acesso import conectar, renovar
 
 from temis import (
+    __version__,
     caderno,
     chamados,
     chaves,
     cli,
+    conferencia,
     copia,
+    correio,
     db,
     diario,
     escritorios,
@@ -27,6 +31,7 @@ from temis import (
     pessoas,
     predio,
     protocolos,
+    relogio,
     rotinas,
     views,
 )
@@ -605,6 +610,56 @@ def test_recusado_nao_deixa_nada(cfg, dados):
     with pytest.raises((Invalido, NaoEncontrado)):
         escritorios.criar(cfg, **{"escritorio": "Silva", "socio": "Ana", **dados})
     assert not cfg.escritorios.exists() or not list(cfg.escritorios.iterdir())
+
+
+def test_conferir_diz_se_da_para_abrir(cfg, dois, monkeypatch):
+    """Quem hospeda pergunta uma vez e lê o que falta, com o próximo passo (R-374)."""
+    cf_ray: dict[str, str] = {"cf-ray": "1"}
+
+    def porta(pedido: httpx.Request) -> httpx.Response:
+        return httpx.Response(200 if pedido.url.path == "/saude" else 401, headers=cf_ray)
+
+    def conferir(**mais) -> str:
+        itens = conferencia.dos_escritorios(
+            cfg.model_copy(update={"url_publica": "https://temis.exemplo.com"} | mais),
+            httpx.MockTransport(porta),
+        )
+        return conferencia.como_texto(itens) + "\n" + conferencia.resumo(itens)
+
+    dito = conferir()
+    for falta in (
+        "As cópias ficam só neste servidor",
+        "Ninguém ensaiou voltar uma cópia",
+        "TEMIS_AVISO_URL",
+        "TEMIS_EMAIL_",
+        "TEMIS_ONDE",
+        "TEMIS_RESPONSAVEL e TEMIS_CONTATO",
+        "TEMIS_IP_DO_VISITANTE=CF-Connecting-IP",
+        "Nada impede de usar",
+    ):
+        assert falta in dito
+    assert f"Têmis {__version__}: Faltam" in dito
+
+    monkeypatch.setattr(correio, "testar", lambda _: "")
+    for casa in dois:
+        with db.transacao(casa.banco) as con:
+            con.execute(
+                "INSERT INTO copia (quando, arquivo, tamanho, fora_em, ensaiada_em) "
+                "VALUES (:q, 'x.db', 1, :q, :q)",
+                {"q": relogio.agora()},
+            )
+    pronto = dict(
+        aviso_url="https://ntfy.sh/x",
+        email_servidor="smtp.exemplo.com",
+        onde="São Paulo, Brasil",
+        responsavel="N3W",
+        contato="oi@exemplo.com",
+        ip_do_visitante="CF-Connecting-IP",
+    )
+    dito = conferir(**pronto)
+    assert dito.endswith("tudo pronto para abrir.") and "atenção" not in dito
+    assert "São Paulo, Brasil" in dito
+    assert "impedem de usar" in conferir(**pronto, url_publica="http://temis.exemplo.com")
 
 
 def test_abrir_e_rapido_o_bastante(site, dois):

@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import Any
 
-from temis import leitura_sql
+from temis import convites, leitura_sql
 from temis.acesso import Ator, clausula_visivel
 from temis.erros import Invalido
 from temis.relogio import dizer_dia, hoje
@@ -24,6 +24,7 @@ LEVAR = {"pode": ["levar"], "por_dia": 200, "dias": 7}
 MAX_PROCESSOS = 1_000
 MAX_RECADO = 300
 FOLGA = 4  # dias: a visita de quinta e a de segunda, com o fim de semana no meio
+ESQUECIDO = 90  # dias depois de vencer: o cartão sai da tela
 VISITAS = ("enviou", "visitou", "parou")
 _SITE = re.compile(r"(https?://)?((?:[\w-]+\.)+[a-z]{2,})(:\d+)?(/[^\s<>\"']*)?", re.I)
 
@@ -70,8 +71,8 @@ def pedido(url: str, sistema: str, onde: str, escritorio: str) -> str:
             "",
             "Você consegue agendar? Repita todo dia útil, às 7h. Não consegue? Faço o pedido "
             "“vê o que mudou” quando eu precisar.",
-            "Cadastro e prazo só valem depois que eu conferir em “Trazer dados”. O endereço é uma "
-            "chave: use só para isto e não o passe adiante.",
+            "Cadastro e prazo só valem depois que eu conferir em “Trazer ou levar dados”. O "
+            "endereço é uma chave: use só para isto e não o passe adiante.",
         ]
     )
 
@@ -171,7 +172,8 @@ def guia(sistema: str, base: str, ultima: str) -> list[str]:
         f"1. De quais processos o escritório quer notícia, e o último andamento que ele já tem: "
         f"GET {base}/acompanhar. Os que não estão nesse sistema, ignore.",
         "2. Andamento novo: assunto `movimentacoes`. Publicação ou intimação **já aberta**: "
-        "`publicacoes`. Cliente, processo, prazo ou tarefa nova, ou que mudou: “Trazer dados”.",
+        "`publicacoes`. Cliente, processo, prazo ou tarefa nova, ou que mudou: veja “Trazer "
+        "dados”, abaixo.",
         f"3. Sempre termine com POST em {base}/visita, em JSON: "
         '`{"situacao": "feita", "recado": "2 andamentos novos"}`. Não conseguiu entrar ou ler: '
         '`{"situacao": "parou", "recado": "pediu o código do celular"}`. Sem isso, a pessoa pensa '
@@ -218,10 +220,12 @@ def fontes(con: sqlite3.Connection) -> list[dict[str, Any]]:
     """Cada sistema acompanhado, a última notícia e se parou."""
     r = []
     for x in con.execute(
-        "SELECT pessoa_id, json_extract(parametros, '$.sistema') AS sistema, "
+        "SELECT pessoa_id, expira_em, json_extract(parametros, '$.sistema') AS sistema, "
         "json_extract(parametros, '$.pode') LIKE '%\"levar\"%' AS leva FROM link "
         "WHERE modelo = 'agente' AND revogado_em IS NULL "
-        "AND json_extract(parametros, '$.sistema') IS NOT NULL ORDER BY criado_em DESC, rowid DESC"
+        "AND json_extract(parametros, '$.sistema') IS NOT NULL AND expira_em > ? "
+        "ORDER BY criado_em DESC, rowid DESC",
+        (convites.daqui_a(-timedelta(days=ESQUECIDO)),),
     ).fetchall():
         dias = [
             y["dia"]
@@ -241,6 +245,7 @@ def fontes(con: sqlite3.Connection) -> list[dict[str, Any]]:
                 "ia_id": x["pessoa_id"],
                 "sistema": x["sistema"],
                 "leva": bool(x["leva"]),
+                "vencida": convites.venceu(x["expira_em"]),
                 "ultima": dias[0] if dias else "",
                 "dito": dizer_dia(dias[0]) if dias else "",
                 "recado": (fim["recado"] or "") if fim else "",
@@ -271,6 +276,12 @@ def alertas(con: sqlite3.Connection) -> list[str]:
                     f"“{x['recado']}”. Se for a senha, entre em {nome} no navegador que ela usa e "
                     f"diga a ela: “continua levando para {nome}”."
                 )
+        elif x["vencida"]:
+            if x["sumiu"]:  # veio uma vez só: não deve nada a ninguém
+                r.append(
+                    f"A IA que trazia notícias de {nome} ficou {DIAS} dias sem vir, e o endereço "
+                    "dela venceu. Ainda quer? Abra “Trazer ou levar dados” e toque em “Reabrir”."
+                )
         elif x["parou"]:
             r.append(
                 f"A IA não conseguiu ler {nome} ({x['dito']}): “{x['recado']}”. Se for a senha, "
@@ -280,7 +291,7 @@ def alertas(con: sqlite3.Connection) -> list[str]:
         elif x["sumiu"]:
             r.append(
                 f"Não chega notícia de {nome} desde {dizer_dia(x['ultima'])}. Diga à IA que cuida "
-                f"disso: “vê o que mudou em {nome}”. Não precisa mais? Em “Trazer dados”, toque em "
-                "“Parar de acompanhar”."
+                f"disso: “vê o que mudou em {nome}”. Não precisa mais? Em “Trazer ou "
+                "levar dados”, toque em “Parar de acompanhar”."
             )
     return r

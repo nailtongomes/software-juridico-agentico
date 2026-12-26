@@ -12,7 +12,7 @@ Do mais simples ao mais técnico. Proponha o primeiro que resolve:
    Parar: `fluxos` com `nome` e ligado=false.
    **Prazo que abre sozinho:** só de publicação. Entra na agenda pela data mais próxima e espera a pessoa escolher; nunca escolha por ela.
 2. **O Têmis leu errado do que a publicação trata:** `fluxos` com leitura='ver' explica, e uma mudança se ensaia antes de valer.
-3. **Acompanhar um nome ou assunto no diário:** `diario` com `vigiar`, `padrao` e `exemplo`; para de vez com `parar`.
+3. **Acompanhar um nome ou assunto no diário:** `diario` com `vigiar` (nome, padrao e exemplo); para de vez com `parar`.
 4. **Conversa agendada no seu aplicativo:** abrir e fechar o dia, trazer o e-mail. Mande `id_externo` no que registrar.
 5. **Um agente de IA de fora**, que trabalha por um endereço: faz tarefas, lê uma pasta, traz dados. Um sócio cria; veja a página `agentes`.
 

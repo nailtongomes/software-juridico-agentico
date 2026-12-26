@@ -51,8 +51,8 @@ def proximo_util(d: date, feriados: list[Feriado]) -> date:
 
 def _uteis_desde(quando: str, feriados: list[Feriado]) -> int:
     """Dias úteis que passaram depois da data até hoje."""
-    d, n = date.fromisoformat(quando), 0
-    while d < hoje():
+    d, fim, n = date.fromisoformat(quando), hoje(), 0
+    while d < fim:
         d += timedelta(days=1)
         n += not contagem.nao_util(d, feriados)
     return n
@@ -205,6 +205,7 @@ def _controle(con: sqlite3.Connection, linha: Any, dele: str | None) -> list[str
     return []
 
 
+@db.uma_vez
 def parados(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     """Prazos e tarefas que travaram ou passaram do ponto, com o nível a que já subiram.
 
@@ -238,7 +239,7 @@ def parados(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         if not nivel:
             continue
         dele = c.get(FAZ[n["tipo"]])
-        sobe = _controle(con, n, dele)
+        do_socio = nivel == 2 and ator.papel == "socio"  # já é dele, sem perguntar quem controla
         r.append(
             {
                 "id": n["id"],
@@ -253,7 +254,7 @@ def parados(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "ordem": fatal or limite,
                 "nivel": nivel,
                 "para_mim": dele != ator.pessoa_id
-                and (ator.pessoa_id in sobe or (nivel == 2 and ator.papel == "socio")),
+                and (do_socio or ator.pessoa_id in _controle(con, n, dele)),
             }
         )
     return sorted(r, key=lambda x: (-x["nivel"], x["ordem"]))

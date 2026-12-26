@@ -242,20 +242,25 @@
       {% if 'Publica' in g.titulo %}<a href="{{ abas.chegou }}">Dar destino</a>{% endif %}
       <small>{{ [i.quem, i.caso, i.falta]|select|join(' · ') }}</small></li>
 {% endmacro %}
+{# o que só informa fica dobrado: um toque abre #}
+{% macro dobravel(b, titulo) %}
+  {% if b.fechado %}<details class="depois"><summary>{{ titulo }}</summary>{{ caller() }}</details>
+  {% else %}<section><h2>{{ titulo }}</h2>{{ caller() }}</section>{% endif %}
+{% endmacro %}
 {% macro parado() %}
   <section>
     <h2>O que parou no escritório</h2>
     {% for g in casa.atencao %}
     <h3>{{ g.titulo }} ({{ g['itens']|length }})</h3>
-    <ul class="lista-simples">{% for i in g['itens'][:5] %}{{ parados(i, g) }}{% endfor %}</ul>
-    {% if g['itens']|length > 5 %}<details class="depois"><summary>Ver mais {{ g['itens']|length - 5 }}</summary>
-    <ul class="lista-simples">{% for i in g['itens'][5:] %}{{ parados(i, g) }}{% endfor %}</ul></details>{% endif %}
+    <ul class="lista-simples">{% for i in g['itens'][:3] %}{{ parados(i, g) }}{% endfor %}</ul>
+    {% if g['itens']|length > 3 %}<details class="depois"><summary>Ver mais {{ g['itens']|length - 3 }}</summary>
+    <ul class="lista-simples">{% for i in g['itens'][3:] %}{{ parados(i, g) }}{% endfor %}</ul></details>{% endif %}
     {% else %}<p class="meta">Nada parado agora.</p>{% endfor %}
   </section>
 {% endmacro %}
-{% macro carga() %}
-  <section>
-    <h2>Quem está com o quê, nos próximos 7 dias</h2>
+{% macro carga(b) %}
+  {% set cheios = casa.carga|selectattr('aviso')|list|length %}
+  {% call dobravel(b, 'Quem está com o quê, nos próximos 7 dias' ~ (' (' ~ cheios ~ ' com aviso)' if cheios and b.fechado else '')) %}
     <ul class="lista-simples">
       {% for q in casa.carga %}
       <li><b>{{ q.nome }}</b><small>{{ q.prazos }} {{ 'prazo' if q.prazos == 1 else 'prazos' }} · {{ q.tarefas }} {{ 'tarefa' if q.tarefas == 1 else 'tarefas' }} · {{ q.compromissos }} {{ 'compromisso' if q.compromissos == 1 else 'compromissos' }}</small>
@@ -263,29 +268,27 @@
       {% endfor %}
     </ul>
     <p class="meta">Serve para ajudar quem está cheio. Para passar trabalho, peça à sua IA.</p>
-  </section>
+  {% endcall %}
 {% endmacro %}
-{% macro semana() %}
-  <section>
-    <h2>Últimos 7 dias</h2>
+{% macro semana(b) %}
+  {% call dobravel(b, 'Como foi a semana: últimos 7 dias') %}
     <ul class="lista-simples">
       {% for n in casa.semana %}
       <li><div class="numero"><span>{{ n.nome }}</span><b>{{ n.valor }}</b></div>{% if n.nota %}<small>{{ n.nota }}</small>{% endif %}</li>
       {% endfor %}
     </ul>
-  </section>
+  {% endcall %}
 {% endmacro %}
 {% macro clientes(b) %}
   {% if b['itens'] %}
-  <section>
-    <h2>Clientes que mais exigem, nos últimos 30 dias</h2>
+  {% call dobravel(b, 'Clientes que mais exigem, nos últimos 30 dias') %}
     <ul class="lista-simples">
       {% for c in b['itens'] %}
       <li><div class="numero"><span>{{ c.nome }}</span><b>{{ c.valor }}</b></div><small>{{ c.nota }}</small></li>
       {% endfor %}
     </ul>
     <p><a class="botao menor" href="{{ relatorio_de(b.pedido) }}">Ver todos, com horas e honorários</a></p>
-  </section>
+  {% endcall %}
   {% endif %}
 {% endmacro %}
 <header class="topo">
@@ -316,8 +319,8 @@
   {% elif b.chave == 'esperando' %}{{ esperando_voce() }}
   {% elif b.chave == 'prazos' %}{{ prazos() }}
   {% elif b.chave == 'parado' %}{{ parado() }}
-  {% elif b.chave == 'carga' %}{{ carga() }}
-  {% elif b.chave == 'semana' %}{{ semana() }}
+  {% elif b.chave == 'carga' %}{{ carga(b) }}
+  {% elif b.chave == 'semana' %}{{ semana(b) }}
   {% elif b.chave == 'clientes' %}{{ clientes(b) }}
   {% elif b.chave == 'cobrindo' %}{{ cobrindo() }}
   {% elif b.chave == 'novidades' %}{{ novidades() }}
@@ -336,8 +339,18 @@
     </div>
   </section>
   {% endif %}
-  <p><a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, tarefas, casos e clientes</a></p>
+  <h2>Ver e procurar</h2>
+  <div class="atalhos">
+    <a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, tarefas, casos e clientes</a>
+    <a class="botao menor" href="{{ base_relatorio }}">Relatórios e planilhas</a>
+    {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer ou levar dados</a>{% endif %}
+    {% if casa and not demo %}<a class="botao menor" href="{{ base_noticias }}">Notícias para clientes</a>
+    <a class="botao menor" href="{{ base_contratos }}">Contratos e modelos</a>
+    {% if arrumar %}<a class="botao menor" href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}{% endif %}
+    {% if pode and not d.ideia %}<a class="botao menor" href="{{ base_ideias }}">O que dá para pedir à sua IA</a>{% endif %}
+  </div>
 
+  <h2>Ajustes</h2>
   {% if pode %}
   <details class="depois" id="avisos-email"><summary>Avisos por e-mail{% if email.ligado %}: {{ 'falta confirmar' if not email.confirmado else 'ligados' }}{% endif %}</summary>
     <form class="item">
@@ -371,7 +384,6 @@
     </div>
   </details>
   {% endif %}
-  <p><a href="{{ base_relatorio }}">Relatórios e planilhas</a></p>
   <details class="depois" id="meu-painel"><summary>Mudar este painel ou cancelar o link</summary>
     <div class="item">
       <p>Para mudar, diga à sua IA, por exemplo: “tira a agenda do meu painel”, “põe os prazos primeiro” ou “deixa no painel as propostas sem retorno há 7 dias”.</p>
@@ -380,9 +392,6 @@
       <button class="botao" data-painel="cancelar">Cancelar os meus links</button>
     </div>
   </details>
-  {% if casa and not demo %}<p><a href="{{ base_noticias }}">Notícias para clientes</a> · <a href="{{ base_contratos }}">Contratos e modelos</a>{% if arrumar %} · <a href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}</p>{% endif %}
-  {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer ou levar dados</a>{% endif %}
-  {% if pode and not d.ideia %}<p><a href="{{ base_ideias }}">O que dá para pedir à sua IA</a></p>{% endif %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

@@ -270,9 +270,24 @@ def renovar(banco: Path, ator: Ator, ia_id: str, dias: int = DIAS) -> dict[str, 
         x = _vivo(con, ia_id)
         if not x:
             raise NaoEncontrado("Este endereço foi cortado.", "Crie um novo.")
+        p = json.loads(x["parametros"])
+        if "levar" in p["pode"] and convites.venceu(x["expira_em"]):
+            levar.abriu(con, ator, p.get("sistema") or "outro sistema")
         con.execute("UPDATE link SET expira_em = ? WHERE hash = ?", (fim, x["hash"]))
         caderno.evento(con, ator, "renovou_agente", None, None, {"pessoa": ia_id, "ate": fim})
     return {"mensagem": f"Vale até {_dia(fim)}, no mesmo endereço."}
+
+
+def reabrir(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
+    """O mesmo endereço volta a valer: a conversa que a pessoa já tem com a IA continua (R-372)."""
+    x = _do_sistema(banco, ator, ia_id)
+    r = renovar(banco, ator, ia_id, acompanhar.LEVAR["dias"] if x["leva"] else acompanhar.DIAS)
+    frase = (
+        f"leva o que mudou para {x['sistema']}"
+        if x["leva"]
+        else f"vê o que mudou em {x['sistema']}"
+    )
+    return {"mensagem": f"{r['mensagem']} Diga à mesma IA: “{frase}”."}
 
 
 def revogar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
@@ -291,12 +306,17 @@ def acompanhados(banco: Path, ator: Ator) -> list[dict[str, Any]]:
         return acompanhar.fontes(con)
 
 
-def parar_de_acompanhar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
+def _do_sistema(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
     convites.exigir_socio(ator)
     with db.leitura(banco) as con:
         x = next((x for x in acompanhar.fontes(con) if x["ia_id"] == ia_id), None)
     if not x:
-        raise NaoEncontrado("Este sistema já não é acompanhado.")
+        raise NaoEncontrado("Este sistema já não é acompanhado.", "Crie o pedido de novo.")
+    return x
+
+
+def parar_de_acompanhar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
+    x = _do_sistema(banco, ator, ia_id)
     revogar(banco, ator, ia_id)
     if x["leva"]:
         return {"mensagem": f"Pronto: nada mais vai para {x['sistema']}. O que já foi continua lá."}
@@ -346,7 +366,7 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     convites.exigir_socio(ator)
     with db.leitura(banco) as con:
         r = []
-        for x in ias.listar(con):
+        for x in ias.em_servico(con):
             link = _vivo(con, x["id"])
             p = json.loads(link["parametros"]) if link else {}
             clausula, visivel = clausula_visivel(ator)
@@ -397,9 +417,10 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     if ator.papel != "socio":
         return []
     r = acompanhar.alertas(con)
+    r += importacao.a_sumir(con)
     r += [
         f"A IA {x['nome']} trouxe dados que ninguém conferiu ({x['n']}). Nada entrou ainda: abra "
-        "“Trazer dados”."
+        "“Trazer ou levar dados”."
         for x in con.execute(
             "SELECT p.nome, count(*) AS n FROM importacao i JOIN pessoa p ON p.id = i.ia_id "
             "WHERE i.situacao = 'espera' GROUP BY p.id ORDER BY p.nome"
@@ -424,7 +445,10 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
 
 
 def abrir(banco: Path, token: str, url_publica: str = "", precisa: str = "") -> Acesso:
-    ator, p = views.abrir(banco, token, "agente")
+    try:
+        ator, p = views.abrir(banco, token, "agente")
+    except NaoEncontrado:
+        raise _fechado(banco, token) from None
     base = url_publica.rstrip("/") + views.MODELOS["agente"].format(token=token)
     if precisa and precisa not in p["pode"]:
         raise SemPermissao(
@@ -447,6 +471,31 @@ def abrir(banco: Path, token: str, url_publica: str = "", precisa: str = "") -> 
         p.get("sistema", ""),
         cliente,
         dele["titulo"] if dele else "",
+    )
+
+
+def _fechado(banco: Path, token: str) -> NaoEncontrado:
+    """A IA que volta a um endereço vencido precisa saber o que dizer à pessoa (R-372)."""
+    with db.leitura(banco) as con:
+        x = con.execute(
+            "SELECT expira_em, revogado_em, json_extract(parametros, '$.sistema') AS sistema "
+            "FROM link WHERE hash = ? AND modelo = 'agente'",
+            (convites.sha(token),),
+        ).fetchone()
+    if not x:
+        return NaoEncontrado("Este endereço não existe.", "Confira se ele veio inteiro.")
+    if x["revogado_em"]:
+        return NaoEncontrado(
+            "Este endereço foi fechado pelo escritório.", "Pare. Se for engano, peça um novo."
+        )
+    como = (
+        "abre “Trazer ou levar dados” e toca em “Reabrir”"
+        if x["sistema"]
+        else "renova na tela Agentes de IA"
+    )
+    return NaoEncontrado(
+        f"Este endereço venceu em {_dia(x['expira_em'])}.",
+        f"Diga à pessoa: um sócio {como}. Depois disso, este mesmo endereço volta a valer.",
     )
 
 
@@ -551,7 +600,7 @@ def _exigir_sistema(x: Acesso) -> None:
     if not x.sistema:
         raise SemPermissao(
             "Este endereço não acompanha um sistema.",
-            "O sócio cria o pedido em “Trazer dados”.",
+            "O sócio cria o pedido em “Trazer ou levar dados”.",
             regra="R-359",
         )
 
@@ -908,7 +957,7 @@ def _guia_dados(x: Acesso) -> list[str]:
         "4. Leia `fora` e `falta`: corrija e envie de novo do mesmo jeito. Assim não sobra envio "
         "errado.",
         "5. No fim, diga quantos entram, quantos ficaram de fora e por quê, e peça que um sócio "
-        "abra “Trazer dados” no Têmis para gravar.",
+        "abra “Trazer ou levar dados” no Têmis para gravar.",
         "",
         "Regras: `codigo` é o identificador na origem (id do sistema ou caminho do arquivo). Com "
         "ele, mandar de novo atualiza em vez de repetir. Use sempre o mesmo `sistema`. Dado que "
@@ -1168,7 +1217,9 @@ def _para_a_ia(d: dict[str, Any], aviso: str = "") -> dict[str, Any]:
     elif falta or r.get("fora"):
         passo = "Corrija o que der e mostre o resto à pessoa."
     else:
-        passo = "Diga à pessoa que está pronto: um sócio abre “Trazer dados” no Têmis e grava."
+        passo = (
+            "Diga à pessoa que está pronto: um sócio abre “Trazer ou levar dados” no Têmis e grava."
+        )
     return {
         "id": d["id"],
         "assunto": d["assunto"],

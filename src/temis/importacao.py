@@ -12,7 +12,7 @@ import re
 import sqlite3
 from collections import Counter
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -1741,6 +1741,24 @@ def descartar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         "situacao": "descartada",
         "mensagem": "Arquivo descartado. Nada entrou no Têmis.",
     }
+
+
+def a_sumir(con: sqlite3.Connection) -> list[str]:
+    """Antes de a faxina levar o que ninguém gravou, a casa fica sabendo (R-371)."""
+    agora_ = datetime.fromisoformat(agora())
+    r = []
+    for x in con.execute(
+        "SELECT rotulo, criada_em FROM importacao WHERE situacao = 'espera' AND criada_em < ? "
+        "ORDER BY criada_em",
+        ((agora_ - limites.ESPERA + limites.AVISO).isoformat(timespec="seconds"),),
+    ):
+        faltam = max(1, (datetime.fromisoformat(x["criada_em"]) + limites.ESPERA - agora_).days)
+        r.append(
+            f"O que veio de {x['rotulo']} ainda não foi gravado e sai do Têmis em "
+            f"{faltam} {'dia' if faltam == 1 else 'dias'}. Ainda quer? Abra “Trazer ou levar "
+            "dados”."
+        )
+    return r
 
 
 def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:

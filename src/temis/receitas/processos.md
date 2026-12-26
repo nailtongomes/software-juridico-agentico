@@ -6,7 +6,7 @@ Vem do DataJud, a base pública do CNJ. É atrasada: não diz o que há de novo,
 1. Junte os números: `buscar` tipo processo, ou a lista que a pessoa tem.
 2. Rode com 3 números e mostre. Cada consulta leva até 50 processos do mesmo tribunal e demora perto de um minuto: carteira grande roda em segundo plano.
 3. O CNJ às vezes responde vazio para processo que existe. O script pergunta duas vezes; ainda assim, “não achado” não é “não existe”: diga quais foram.
-4. Leve o `processos.csv` ao Têmis: `importar` (sócio), a tela Trazer dados ou o endereço de um agente. Preenche só o vazio, e o sócio vê o que ficou diferente antes de gravar.
+4. Leve o `processos.csv` ao Têmis: `importar` (sócio), a tela “Trazer ou levar dados” ou o endereço de um agente. Preenche só o vazio, e o sócio vê o que ficou diferente antes de gravar.
 
 `uv run processos.py numeros.txt`
 ```python

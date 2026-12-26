@@ -8,7 +8,7 @@ depois, a decisão de desligar o sistema antigo e as resistências estão em [pi
 
 ## O placar
 
-Um comando diz o que falta. O sócio vê a mesma lista ao pedir à IA "me ajuda a montar o escritório".
+Um comando diz o que falta e termina com a resposta: “tudo pronto para abrir”, ou quantos pontos faltam. O sócio vê a mesma lista ao pedir à IA "me ajuda a montar o escritório".
 
 ```bash
 docker compose exec temis temis conferir
@@ -150,7 +150,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-TEMIS_VERSAO=2.5.0
+TEMIS_VERSAO=2.6.0
 ```
 
 ```bash

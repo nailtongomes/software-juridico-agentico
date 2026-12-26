@@ -740,7 +740,7 @@ que pode trazer os dados.
 ficou calado e `fluxos.py` abre os passos. No MCP, a ferramenta `regras` virou `fluxos`, com um parâmetro a mais. A migração leva o que existia.
 
 **D-178 · Passos em JSON, sem linguagem própria.** Uma lista de até 12, só com o que a prévia consegue explicar em português. Condição, laço e desvio ficam de fora: quem precisa de uma decisão no meio
-põe uma tarefa para uma pessoa. O desenho do `extensibilidade.md` (estados e transições) continua sendo ideia, e não plano. Rever quando três escritórios pedirem o mesmo desvio.
+põe uma tarefa para uma pessoa. Estados e transições continuam sendo ideia, e não plano ([principios.md](principios.md)). Rever quando três escritórios pedirem o mesmo desvio.
 
 **D-179 · O prazo proposto é um prazo, e não uma sugestão à parte.** Fica na agenda, no calendário do celular e nos alertas desde o primeiro minuto: se ninguém escolher, a data mais cedo já está lá. Uma
 lista separada de sugestões poderia ser esquecida. O preço é aparecer um prazo que talvez não corra. Rever se, no piloto,
@@ -861,3 +861,15 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-225 · Um banco provisório por pergunta, e não uma trava sobre o banco de verdade.** Filtrar SQL alheio sobre as tabelas reais depende de prever todo truque; o que não foi copiado não vaza. Só as tabelas citadas são copiadas. Medido com 5 mil processos e 20 mil publicações: menos de meio segundo por pergunta e uns 10 MB a mais de memória. Rever se um escritório passar disso com folga.
 
 **D-226 · O Têmis não guarda o código que cada item ganhou no outro sistema.** A IA procura lá por CPF, CNPJ ou número do processo antes de lançar, e leva o que mudou desde a última vez. Guardar o par exigiria conferência e conserto quando alguém apaga lá. Rever se aparecerem repetidos no outro sistema.
+
+**D-227 · Esconder a chave no registro, em vez de desligar o registro.** Sem ele não se acha defeito; com a chave, quem recebe o arquivo para ajudar abre o painel de alguém. O corte é pelo tamanho do pedaço do endereço (20 letras ou mais), e não por uma lista de rotas, que ficaria velha. Um teste passa por todo tipo de link. Rever se um proxy na frente guardar os endereços: aí a configuração é dele.
+
+**D-228 · Uma leitura do banco por página, e nada contado duas vezes.** O painel abria várias conexões e contava contratos, notícias e prazos parados até três vezes. Agora quem lê dentro de uma leitura usa a mesma, e a conta cara fica guardada até ela fechar ou alguém gravar. Com 3 mil casos, metade do tempo. Não há cache entre pedidos: ele mostraria prazo velho. Rever se um escritório passar de 1 segundo.
+
+**D-229 · `link_da_tela` e `link_para_cliente` continuam separadas.** A proposta era juntar, para sobrar espaço na lista da IA. Junta, um parâmetro errado mandaria ao cliente o link que abre o painel do advogado, e o ganho era de umas 250 letras (D-126). O espaço veio de texto que não ajudava e de `vigiar`, que passou a receber nome, padrão e exemplo juntos. Rever com os números do piloto.
+
+**D-230 · `temis conferir` cresceu; não nasceu outro comando.** Já existia, já estava nos guias e respondia quase tudo. Dois comandos parecidos fariam alguém rodar o errado.
+
+**D-231 · As fotos das telas ficam só no site.** Eram 120 dos 139 MB do repositório, refeitas a cada mudança. O GitHub já as gera e publica. O histórico não foi reescrito: quebraria os links e as cópias de quem já baixou.
+
+**D-232 · Um documento de princípios no lugar de três de planejamento.** Descreviam semanas já feitas e ferramentas que nunca existiram, e quem chegava lia primeiro o que não valia. [principios.md](principios.md) guarda o porquê, o que veio de quem conhece o ofício e as ideias que podem voltar.

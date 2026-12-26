@@ -1,6 +1,7 @@
 """O uso de um escritório não derruba o servidor de todos (R-244 a R-253)."""
 
 import json
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,6 +13,7 @@ from temis import (
     caderno,
     cli,
     conexao,
+    convites,
     copia,
     db,
     guarita,
@@ -348,6 +350,38 @@ def test_faxina_tira_so_a_chave_vencida(esc):
         assert con.execute("SELECT count(*) FROM evento WHERE nota_id = ?", (n["id"],)).fetchone()[
             0
         ]
+
+
+def test_o_que_ninguem_gravou_avisa_e_sai_em_30_dias(esc):
+    """Dado de cliente trazido por engano não fica no servidor para sempre (R-371)."""
+    tabela = "Codigo;Nome\n7;Rita Alves\n;\n"
+    esquecida = importacao.transcrever(esc.banco, esc.ana, "Astrea", tabela)["id"]
+    gravada = importacao.transcrever(
+        esc.banco, esc.ana, "Projuris", tabela.replace("Rita", "Caio")
+    )["id"]
+    importacao.gravar(esc.banco, esc.ana, gravada)
+
+    def passaram(dias: int) -> list[str]:
+        quando = convites.daqui_a(timedelta(days=-dias))
+        with db.transacao(esc.banco) as con:
+            con.execute("UPDATE importacao SET criada_em = ?", (quando,))
+            con.execute(
+                "UPDATE importacao SET gravada_em = ? WHERE gravada_em IS NOT NULL", (quando,)
+            )
+        limites.faxina(esc.banco)
+        with db.leitura(esc.banco) as con:
+            sql = "SELECT DISTINCT importacao_id FROM importacao_linha"
+            assert not [x for x in con.execute(sql) if dias > 30]
+            return importacao.a_sumir(con)
+
+    assert passaram(20) == []
+    (dito,) = passaram(28)
+    assert "Astrea" in dito and "em 2 dias" in dito
+    assert passaram(31) == []
+    assert [x["id"] for x in importacao.listar(esc.banco, esc.ana)] == [gravada] != [esquecida]
+    # a gravada ainda se vê e se desfaz: só as linhas do arquivo saíram
+    assert importacao.ver(esc.banco, esc.ana, gravada)["situacao"] == "gravada"
+    assert importacao.desfazer(esc.banco, esc.ana, gravada)["voltaram"] == 1
 
 
 def test_ensaio_nao_deixa_arquivo_nem_mexe_no_banco(esc):
