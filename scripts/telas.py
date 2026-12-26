@@ -935,6 +935,18 @@ def main() -> int:
         p.get_by_role("button", name="Mandar", exact=True).click()
         p.locator("#resposta").wait_for()
         foto(p, "77-mandar-dados", "A IA que não consegue enviar cola a tabela e lê a resposta")
+        # na volta, a IA conta como foi, e a sócia vê quem parou
+        p.locator("#visita [name=recado]").fill("pediu o código do celular")
+        p.get_by_role("button", name="Não consegui ler").click()
+        p.get_by_text("Avisei o escritório").wait_for()
+        importar = views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"]
+        p.goto(base + importar)
+        p.get_by_text("Sistemas que a sua IA acompanha").evaluate(
+            "x => scrollTo(0, x.offsetTop - 300)"
+        )
+        foto(p, "78-acompanhar", "Trazer dados: os sistemas que a IA acompanha, e o que parou")
+        p.goto(base + importar.replace("/importar", "/ideias"))
+        foto(p, "79-ideias", "O que dá para pedir: a frase pronta, por problema")
         ctx.close()
 
         # a primeira conversa: o que o diário mostrou e as poucas perguntas (partes inventadas)
@@ -1090,6 +1102,12 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             voltar="../index.html",
             estatico="../estatico",
             demo=True,
+        ),
+        encoding="utf-8",
+    )
+    (site / "demo" / "ideias.html").write_text(
+        web.renderizar_ideias(
+            g["ana"], cfg.escritorio, "para-voce.html", estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
@@ -1336,6 +1354,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/para-voce.html">Meu painel (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
+<a href="demo/ideias.html">O que dá para pedir</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>
 <a href="demo/fechar.html">Fechar o dia</a>

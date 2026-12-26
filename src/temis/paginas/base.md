@@ -3,7 +3,7 @@
 
 **Trazer** (só sócio)
 1. Processos que o diário já mostrou: `diario` com `processos`, e poucas perguntas de quem é cliente.
-2. Está em outro sistema (Astrea, Projuris, o do cliente): `importar` só com `sistema` faz o pedido pronto. Uma IA com navegador entra lá, lê e manda para cá. A pessoa pode seguir usando os dois: pedir de novo atualiza, não repete.
+2. Está em outro sistema (Astrea, Projuris, o do cliente, o do tribunal): `importar` só com `sistema`. Você usa navegador? Siga o pedido você mesma. Não usa? Ele vai pronto para uma IA que usa. Ela traz tudo, depois só o que mudar, e avisa quando não conseguiu entrar. A pessoa segue usando os dois.
 3. Planilha: `importar` dá o link de envio. Uma linha com processo, parte contrária e próximo prazo vira tudo isso de uma vez. Está no sistema do tribunal: `tipos` receita-acervo. Lista de números: cole em `importar`, um por linha.
 4. Print ou foto: transcreva em CSV, só o que está escrito. Dígito ilegível fica em branco.
 5. Pasta no computador ou sistema a que outra IA tem acesso: página `agentes`.

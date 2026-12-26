@@ -94,13 +94,21 @@ def problemas(con: sqlite3.Connection, momento: datetime) -> list[str]:
 
 def alertas(con: sqlite3.Connection) -> list[str]:
     """O próprio aviso também pode falhar: aí quem conta é a tela."""
-    x = con.execute("SELECT erro FROM aviso_fora WHERE chave = ?", (CANAL,)).fetchone()
-    if not x:
+    x = erros(con)
+    if not x or limites.hospedado(con):  # aí quem hospeda é que vê, na lista dele (R-365)
         return []
-    return [
-        f"O aviso de falhas não está saindo ({x['erro']}). Peça a quem cuida do servidor para "
+    return [erro_do_aviso(e) for e in x]
+
+
+def erros(con: sqlite3.Connection) -> list[str]:
+    return [x["erro"] for x in con.execute("SELECT erro FROM aviso_fora WHERE chave = ?", (CANAL,))]
+
+
+def erro_do_aviso(erro: str) -> str:
+    return (
+        f"O aviso de falhas não está saindo ({erro}). Peça a quem cuida do servidor para "
         "conferir TEMIS_AVISO_URL e rodar “temis avisar”."
-    ]
+    )
 
 
 def conferir_url(url: str) -> str:

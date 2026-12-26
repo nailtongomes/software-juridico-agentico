@@ -847,3 +847,11 @@ de informar: a pergunta sai uma vez, na conversa, e só em cliente com contrato.
 Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as IAs com navegador forem raras entre os testadores.
 
 **D-219 · O pedido pode passar pela conversa, com o endereço dentro.** Os convites não passam (a IA não os vê), porque dão acesso ao escritório. Este só acrescenta dados à espera de conferência, e o destino dele já é uma IA. Rever se alguém usar um endereço vazado para encher a espera de lixo.
+
+**D-220 · Trazer e acompanhar são o mesmo pedido.** Dois pedidos obrigariam a pessoa a saber qual quer. A IA descobre pela última visita, que o endereço informa. Rever se houver quem queira só trazer e se incomode com a volta.
+
+**D-221 · O Têmis não agenda nem abre navegador.** Quem tem navegador, senha e agenda é a IA da pessoa. Um robô nosso custaria servidor, guardaria senha e quebraria a cada tela nova. O que fazemos é perceber quando ela parou. Rever se a maioria dos testadores não tiver IA que agende.
+
+**D-222 · O endereço passou a mostrar números de processo.** Antes só recebia (R-357 da 2.3.0). Sem a lista, a IA releria tudo todo dia ou esqueceria processos. Número de processo é público; nome, sigiloso e pessoal ficam fora. Rever se um endereço vazar.
+
+**D-223 · Ideias escritas à mão, e não geradas.** São 16, cada uma ligada a uma página que a IA segue: ideia que ninguém sabe conduzir vira frustração. Rever com o que mais for pedido no piloto.

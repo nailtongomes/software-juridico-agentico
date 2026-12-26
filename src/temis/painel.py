@@ -67,7 +67,7 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     """O que falhou ou precisa de alguém no escritório."""
     r = [
         *limites.alertas(con, ator),
-        *copia.alertas(con),
+        *copia.alertas_da_casa(con),
         *diario.alertas(con),
         *vigia.alertas(con),
     ]
@@ -80,7 +80,9 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r += agentes.alertas(con, ator)
     r += arrumacao.alertas(con, ator)
     r += noticias.alertas(con, ator, todas=True)
-    return [*r, *copia.alerta_fora(con)] if ator.papel == "socio" else r
+    if ator.papel == "socio" and not limites.hospedado(con):
+        r += copia.alerta_fora(con)
+    return r
 
 
 def _ha_7_dias() -> str:

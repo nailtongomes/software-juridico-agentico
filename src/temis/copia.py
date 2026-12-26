@@ -305,6 +305,15 @@ def alertas(con: sqlite3.Connection) -> list[str]:
     return [f"Cópia de segurança não feita {desde}{porque}. Avise quem cuida do servidor."]
 
 
+def alertas_da_casa(con: sqlite3.Connection) -> list[str]:
+    """O mesmo, para o escritório. Com servidor de outra pessoa, ele sabe, mas não tem o que
+    fazer: quem hospeda já vê a falha na lista dele (R-365)."""
+    r = alertas(con)
+    if not r or not limites.hospedado(con):
+        return r
+    return ["A cópia de segurança está atrasada. Quem hospeda o Têmis já vê este aviso."]
+
+
 def alerta_fora(con: sqlite3.Connection) -> list[str]:
     s = situacao(con)
     if s["quando"] and _passou(s["fora_em"], ATRASO_FORA):

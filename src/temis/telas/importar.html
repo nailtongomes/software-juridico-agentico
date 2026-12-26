@@ -9,19 +9,36 @@
 <main class="caixa-entrada">
   <section class="item">
     <h3>Peça para uma IA trazer</h3>
-    <p>Ela entra no sistema que você usa hoje, lê e manda para cá. Você confere antes de gravar, e pode continuar usando os dois.</p>
+    <p>Ela entra no sistema, lê, manda para cá e depois acompanha o que mudar. Serve para o sistema do escritório, o de um cliente e o do tribunal. Você pode continuar usando todos.</p>
     <form id="pedido">
-      <label>Qual sistema?<input type="text" name="sistema" required maxlength="40" placeholder="Ex.: Astrea, ou o sistema do cliente"></label>
-      <label>Endereço dele, se souber<input type="text" name="onde" maxlength="300" placeholder="Copie da barra do navegador"></label>
+      <label>Qual sistema?<input type="text" name="sistema" required maxlength="300" placeholder="Ex.: Astrea ou o endereço do site"></label>
       <button class="botao forte" type="submit">Criar o pedido</button>
     </form>
     <div id="pronto" hidden>
-      <p><b>Pronto. Copie e cole numa IA que usa o seu navegador</b>, como o Claude no Chrome. Se o sistema pedir a senha, quem digita é você, lá.</p>
+      <p><b>Pronto. Copie e cole numa IA que usa navegador</b>, como o Claude no Chrome ou uma que tenha computador próprio. O resto é com ela. Se o sistema pedir a senha, quem digita é você, lá.</p>
       <button class="botao primario" type="button">Copiar o pedido</button>
       <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
-      <p class="meta">Vale por 7 dias e só serve para mandar dados que você ainda vai conferir. Alguns sistemas não permitem leitura automática: veja o contrato. No sistema do cliente, peça o ok dele.</p>
+      <p class="meta">Cadastros e prazos esperam o seu ok aqui. Andamentos e publicações entram direto. Ela só vê os números dos processos, sem nomes, e nenhum sigiloso. É o sistema de um cliente? Combine com ele antes.</p>
     </div>
   </section>
+  {% if prontos > 1 %}
+  <section class="item">
+    <h3>{{ prontos }} envios sem nenhuma dúvida</h3>
+    <p>Todas as linhas entram e nada muda do que alguém escreveu aqui. Dá para desfazer cada um depois.</p>
+    <button class="botao forte" type="button" data-acao="gravar-prontos" data-certeza="Gravar os {{ prontos }} no Têmis?">Gravar os {{ prontos }}</button>
+  </section>
+  {% endif %}
+  {% if fontes %}
+  <h2>Sistemas que a sua IA acompanha</h2>
+  <ul class="lista-simples">
+    {% for f in fontes %}
+    <li><b>{{ f.sistema }}</b>
+      {% if f.parou %}<span class="quando atrasado">Não conseguiu ler</span>{% elif f.sumiu %}<span class="quando atrasado">Sem notícia</span>{% endif %}
+      <small>{{ 'Última visita: ' ~ f.dito if f.ultima else 'Ainda não veio: cole o pedido na IA' }}{% if f.recado %} · “{{ f.recado }}”{% endif %}</small>
+      <button class="botao menor" style="margin-top: 8px" type="button" data-acao="parar" data-ia="{{ f.ia_id }}" data-certeza="A IA deixa de trazer notícias de {{ f.sistema }}. O que já trouxe continua. Parar?">Parar de acompanhar</button></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   <h2>Ou envie você mesmo</h2>
   <section class="item">
     <h3>1. Exporte do sistema antigo</h3>

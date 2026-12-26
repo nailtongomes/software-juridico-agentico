@@ -98,24 +98,29 @@ def exigir_espaco(con: sqlite3.Connection, tipo: str = "", letras: int = 0) -> N
         )
 
 
+def hospedado(con: sqlite3.Connection) -> bool:
+    """O servidor é de outra pessoa: o escritório tem um plano, e quem hospeda vê as falhas."""
+    return bool(con.execute("SELECT 1 FROM plano").fetchone())
+
+
 def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     parte, tem, cota = _parte(con)
+    quem = "com quem cuida do servidor"
+    if hospedado(con):  # o que a pessoa consegue fazer: pedir (R-365)
+        quem = "com quem hospeda, pela sua IA: “pede mais espaço para o Têmis”"
     # uma gravação pede vários pedaços de uma vez: ela já falha pouco antes do fim
     if cota and usado(con) + MB >= cota * MB * db.RESERVA:
         return [
             f"PAROU: o espaço do Têmis acabou ({tem} de {cota} MB). Publicação e prazo podem não "
-            "ser gravados. Fale agora com quem cuida do servidor."
+            f"ser gravados. Fale agora {quem}."
         ]
     if parte >= 1:
         return [
             f"O espaço do Têmis acabou ({tem} de {cota} MB). Publicações, prazos e agenda ainda "
-            "entram, por pouco tempo. Fale hoje com quem cuida do servidor."
+            f"entram, por pouco tempo. Fale hoje {quem}."
         ]
     if parte >= AVISAR and ator.papel in ("socio", "controladoria"):
-        return [
-            f"O Têmis já usa {parte:.0%} do espaço do plano ({tem} de {cota} MB). Fale com quem "
-            "cuida do servidor para aumentar."
-        ]
+        return [f"O Têmis já usa {parte:.0%} do espaço do plano ({tem} de {cota} MB). Fale {quem}."]
     return []
 
 

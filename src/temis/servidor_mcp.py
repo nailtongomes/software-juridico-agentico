@@ -71,11 +71,11 @@ log = logging.getLogger(__name__)
 # Fica em toda conversa, e há aplicativo que corta em 2.048 caracteres: tem teto no teste (R-220).
 # O resto é página da wiki, lida só quando o assunto aparece.
 INSTRUCOES = f"""\
-Você está no Têmis, a controladoria jurídica do escritório: clientes, casos, prazos, agenda, \
-pedidos entre colegas e conhecimento.
+Você está no Têmis, a controladoria jurídica do escritório: clientes, casos, prazos, agenda \
+e equipe.
 
 O caminho:
-1. Comece com `onde_estamos`, a caixa de entrada da pessoa. Veio um "Passo de agora": conduza só \
+1. Comece com `onde_estamos`, a caixa da pessoa. Veio um "Passo de agora": conduza só \
 ele.
 2. Antes de tratar de um assunto, leia a página dele: `tipos` com o nome. Ela traz as ferramentas \
 na ordem, o que perguntar e as regras da casa. Uma página basta: leia e \
@@ -84,11 +84,11 @@ aja. Assuntos: {wiki.INDICE}.
 caso e processo: vale o nome ou o número. O que a casa anota e não tem campo vai em `outros`.
 4. O que a pessoa mandou, faça. O que você deduziu ou propôs, mostre antes e espere o ok. Para \
 `atualizar`, leia com `ler` e passe a `versao`.
-5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Ambíguo, confuso \
+5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Ambíguo \
 ou contraditório: pergunte; se a pessoa não sabe ou não está, `registrar` pendencia. Não há \
 caminho: diga à pessoa e ofereça pedir a quem faz o Têmis (página `faltou`).
 6. Quem lê é advogado, não técnico: responda curto, em português simples, sem ids nem nomes de \
-ferramenta. Repasse os `alertas`.
+ferramenta. Passo técnico é com você, não com a pessoa. Repasse os `alertas`.
 
 Sempre:
 - Data de prazo vem de `contar_prazo`, nunca de cabeça, e a pessoa escolhe. Só o comprovante do \
@@ -736,11 +736,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if tabela:
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
         if sistema:
-            de = (sistema, "", cfg.escritorio, cfg.url_publica)
+            de = (sistema, cfg.escritorio, cfg.url_publica)
             return markdown.pedido_de_trazer(await rodar(agentes.trazer_de, *de))
         itens = await rodar(importacao.listar)
+        fontes = await rodar(agentes.acompanhados)
         link = await rodar(views.gerar, "importacao", url_publica=cfg.url_publica)
-        return markdown.importacoes(itens, link["url"])
+        return markdown.importacoes(itens, link["url"], fontes)
 
     async def tela_de_arrumar() -> str:
         return (await rodar(views.gerar, "arrumar", None, 24, None, cfg.url_publica))["url"]

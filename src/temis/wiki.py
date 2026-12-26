@@ -13,7 +13,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from temis import catalogo, chamados, db
+from temis import catalogo, chamados, db, ideias
 from temis.acesso import Ator, clausula_visivel
 from temis.diario_leitor import sem_acento
 from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -41,6 +41,7 @@ ASSUNTOS = (
     "fontes",
     "limites",
     "faltou",
+    "ideias",
 )
 # o que o nome sozinho não conta: vai junto dele onde a IA escolhe a página
 DICAS = {
@@ -50,9 +51,10 @@ DICAS = {
     "autor": "propor e receber",
     "reu": "risco, acordo",
     "base": "trazer e arrumar dados",
-    "casa": "regras e palavras daqui",
+    "casa": "regras daqui",
     "levar": "sair com os dados",
     "faltou": "dúvida, erro",
+    "ideias": "o que pedir",
 }
 INDICE = ", ".join(f"{x} ({DICAS[x]})" if x in DICAS else x for x in ASSUNTOS)
 # palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
@@ -66,6 +68,7 @@ PALAVRAS = {
     "agenda": "rotina",
     **dict.fromkeys(("prescricao", "decadencia", "repasse", "distribuir"), "autor"),
     **dict.fromkeys(("defesa", "auditoria", "polo"), "reu"),
+    **dict.fromkeys(("ajuda", "exemplos"), "ideias"),
     **dict.fromkeys(("ambiguo", "confuso", "erro", "chamado"), "faltou"),
 }
 GUIA = "guia-"
@@ -221,7 +224,7 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
         muda = ator.papel in QUEM_ESCREVE and ator.escopo == "total"
         return {
             "pagina": nome,
-            "texto": paginas().get(nome, ""),
+            "texto": paginas().get(nome, "").replace("{ideias}", ideias.dizer(ator.papel)),
             "casa": casa,
             "sugestoes": sugeridas,
             "receitas": _receitas_da_equipe(con, ator) if nome == "receitas" else [],

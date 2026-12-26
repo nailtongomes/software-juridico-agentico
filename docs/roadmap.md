@@ -46,6 +46,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Nada passa calado (2.1.0) | aviso de data sem expediente e de agenda em choque; prazo mexido depois de vencer chega com urgência a quem controla e ao painel; histórico com antes e depois; laboratório para as IAs de teste em produção (issues 92, 93, 96 e 97) | 99 |
 | Tempo e esforço (2.2.0) | em que etapa o trabalho espera e há quanto tempo; quanto cada cliente exige; horas informadas e valor por hora, só para o sócio (issues 94 e 95) | 100 |
 | Trazer do sistema antigo (2.3.0) | pedido pronto para uma IA com navegador entrar no outro sistema, ler e mandar; página para colar, se ela não consegue enviar | 101 |
+| Acompanhar e dar ideias (2.4.0) | a mesma IA volta ao outro sistema e traz só o que mudou; aviso quando para; ideia da semana e página do que dá para pedir; falha de servidor só para quem hospeda | 102 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -55,16 +56,16 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.3.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.2.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.4.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.3.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 0 | Levar para outro sistema, do mesmo jeito: um pedido pronto, com o que mudou no Têmis, para a IA lançar lá | é a outra metade: quem usa os dois não quer digitar duas vezes | o PR 101 |
+| 0 | Levar para outro sistema, do mesmo jeito: um pedido pronto, com o que mudou no Têmis, para a IA lançar lá e devolver o código | é a outra metade: quem usa os dois não quer digitar duas vezes | o PR 102 |
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V21](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V22](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | Refazer do roteiro só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
@@ -106,6 +107,10 @@ Da etapa 4: quantos dias entre a ação sair no diário e alguém dizer se é no
 quantos itens das fontes de fora voltam recusados (meta: até 1 em cada 20).
 
 De trazer do sistema antigo: minutos do pedido à conferência (meta: 15), quantas vezes a pessoa precisou ajudar a IA (meta: nenhuma, fora a senha), e quantas linhas entram sem correção (meta: 9 em cada 10).
+
+De acompanhar: em quantos dias úteis a IA voltou sozinha (meta: 4 em cada 5), quantas vezes parou e em quanto tempo alguém resolveu (meta: no mesmo dia), e quantos andamentos o advogado soube antes por fora.
+
+Das ideias: quantas pessoas fizeram algo novo na semana em que a ideia apareceu (meta: 1 em cada 4). Abaixo disso em um mês, o problema é a ideia ou o lugar dela.
 
 Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`temis uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
@@ -247,4 +252,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Cronômetro | descartado, 2.2.0 | ninguém lembra de ligar nem de parar, e viraria controle de ponto | não previsto |
 | Botão nos favoritos que lê a tela do outro sistema | descartado, 2.3.0 | ficou pronto e funcionava, mas pedia arrastar, passar página e clicar de novo: o advogado não faria (D-218) | IA com navegador ser rara entre os testadores |
 | Extensão de navegador própria para trazer dados | descartado, 2.3.0 | instalar, manter na loja e pedir permissão para ler todos os sites, para o que uma IA já faz | não previsto |
+| Robô nosso para entrar nos sistemas | descartado, 2.4.0 | guardaria senha, custaria servidor e quebraria a cada tela nova; a IA da pessoa já faz (D-221) | a maioria não ter IA que agende |
+| Capacitação e uma leve divulgação sua no serviço | adiado, 2.4.0 | você disse “talvez depois”. O lugar natural é o fim da página “O que dá para pedir”, longe de prazo e de alerta | haver escritórios usando toda semana |
+| Ideias geradas por IA para cada escritório | descartado, 2.4.0 | prometeriam o que ninguém sabe conduzir (D-223) | o piloto pedir coisas fora da lista |
 | Guardar a senha do outro sistema para entrar sozinho | descartado, 2.3.0 | vazou o Têmis, vazou o outro sistema; o navegador da pessoa já a guarda (R-336) | não previsto |

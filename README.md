@@ -63,6 +63,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Para decidir**: o que ficou em dúvida vira uma pergunta com opções, dono e data; nada muda até alguém responder (R-284 a R-286) | |
 | **Pedidos a quem faz o Têmis**, sem dado de cliente, com resposta; quem hospeda vê os de todos os escritórios (R-166, R-287, R-288) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
+| **Acompanhar outros sistemas** com a sua IA: ela volta, traz o que mudou, e o Têmis avisa quando parou (R-356 a R-362) | |
+| **O que dá para pedir**: uma ideia por semana, com a frase pronta (R-363, R-364) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
 | **Regras**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
 | **Porta de protocolo**: um sistema de fora protocola, e o comprovante conferido encerra o prazo (R-141 a R-144) | |
@@ -106,7 +108,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Cadastra uma IA para analisar recursos; o Nailton responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
 | "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `fluxos` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
-| "Quero trazer meus dados do Astrea" | `importar(sistema=…)`, `decidir` | um pedido pronto para uma IA com navegador entrar lá, ler e mandar para cá; você confere antes de gravar e pode seguir usando os dois |
+| "Traz meus dados do Astrea e acompanha o que mudar" | `importar(sistema=…)`, `decidir` | um pedido pronto para uma IA com navegador entrar lá, trazer tudo e voltar para o que mudar; você confere os cadastros e é avisado se ela parar |
+| "O que você sabe fazer?" | `tipos ideias` | uma ideia para o problema de hoje, já com um caso seu |
 | "Tenho uma planilha do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
 | "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |

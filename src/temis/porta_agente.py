@@ -76,6 +76,11 @@ class Pergunta(BaseModel):
     texto: str
 
 
+class Visita(BaseModel):
+    situacao: str
+    recado: str = ""
+
+
 class Correcao(BaseModel):
     mapa: dict[str, str] | None = None
     ajustes: dict[str, Any] | None = None
@@ -148,7 +153,8 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             nome=x.ator.nome,
             guia=guia,
             tarefas=agentes.para_a_pessoa(banco(request), x),
-            assuntos=colunas.ASSUNTOS if "dados" in x.pode else {},
+            assuntos=(colunas.ASSUNTOS if "dados" in x.pode else {})
+            | (entrada.NOMES if x.sistema else {}),
             aceitos=",".join(planilha.EXTENSOES),
             sistema=x.sistema,
             escritorio=cfg.escritorio,
@@ -174,6 +180,16 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
     def perguntar(request: Request, token: str, tarefa_id: str, corpo: Pergunta) -> dict[str, Any]:
         x = entrar(request, token, "tarefas")
         return agentes.perguntar(banco(request), x, tarefa_id, corpo.texto)
+
+    @r.get("/agente/{token}/acompanhar")
+    def ver_o_que_acompanhar(request: Request, token: str) -> JSONResponse:
+        x = entrar(request, token, "tribunal")
+        return JSONResponse(agentes.a_acompanhar(banco(request), x), headers=SEM_CACHE)
+
+    @r.post("/agente/{token}/visita")
+    def terminar_visita(request: Request, token: str, corpo: Visita) -> dict[str, Any]:
+        x = entrar(request, token)
+        return agentes.visitou(banco(request), x, corpo.situacao, corpo.recado)
 
     @r.get("/agente/{token}/dados")
     def ver_envios(request: Request, token: str) -> dict[str, Any]:

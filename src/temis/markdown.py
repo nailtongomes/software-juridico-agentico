@@ -255,7 +255,8 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         linhas += ["", _para_a_ia(dados["ia"])]
     if dados["usa"] and dados["usa"] != [guia.NENHUMA]:
         linhas += ["", f"Usa: {', '.join(dados['usa'])}. O que você também acessa, aproveite."]
-    if p := dados["passo"]:
+    ideia = dados["ideia"] if dados["ideia"] and dados["ideia"]["na_conversa"] else None
+    if (p := dados["passo"]) and (p["n"] or not ideia):
         hoje_ = f" Hoje: {p['detalhe']}." if p["detalhe"] else ""
         agora = f"Passo de agora ({p['n']} de {p['de']})" if p["n"] else "Quando houver tempo"
         linhas += [
@@ -468,6 +469,14 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
     secao("Casos ativos", [f"{x['titulo']} `{x['id']}`" for x in dados["meus_casos"]])
     if len(linhas) == 1:
         linhas += ["", "Nada pendente."]
+    if ideia and not (p and p["n"]):
+        linhas += [
+            "",
+            "## Uma ideia para oferecer",
+            f"No fim da conversa, uma vez, se não houver pressa: “{ideia['frase']}”. "
+            f"{ideia['ganho']} Quis: faça já, pela página `{ideia['pagina']}`. Não quis: não "
+            "insista. Outras: página `ideias`.",
+        ]
     # há aplicativo que não mostra à IA as instruções do servidor: o caminho vai também aqui
     linhas += ["", f"Como conduzir cada assunto: `tipos` com {wiki.INDICE}."]
     if regras := dados["regras_da_casa"]:
@@ -1914,10 +1923,13 @@ def parecidas(d: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
-def importacoes(itens: list[dict[str, Any]], link: str) -> str:
+def importacoes(
+    itens: list[dict[str, Any]], link: str, fontes: list[dict[str, Any]] | tuple = ()
+) -> str:
     linhas = [
-        "Está em outro sistema: `importar` só com `sistema` (o nome dele) faz o pedido pronto para "
-        "uma IA com navegador entrar lá, ler e mandar para cá.",
+        "Está em outro sistema, do escritório, do cliente ou do tribunal: `importar` só com "
+        "`sistema` (nome ou endereço do site) faz o pedido pronto para uma IA com navegador entrar "
+        "lá, trazer tudo e acompanhar o que mudar.",
         f"Para trazer um arquivo, a pessoa abre este link (só dela) e envia a planilha ou a página "
         f"salva (.html): {link}",
         "Print, foto ou código de página que veio na conversa: transcreva em CSV e chame "
@@ -1928,6 +1940,15 @@ def importacoes(itens: list[dict[str, Any]], link: str) -> str:
         "Ordem: clientes, processos e depois prazos, tarefas e compromissos. Possíveis clientes: "
         "nome, contato, origem, responsável, quem acompanha.",
     ]
+    if fontes:
+        linhas += ["", "## Sistemas acompanhados"]
+        linhas += [
+            f"- {x['sistema']}: "
+            + (f"última visita {x['dito']}" if x["ultima"] else "o pedido ainda não foi usado")
+            + (", não conseguiu ler" if x["parou"] else ", sem notícia" if x["sumiu"] else "")
+            + (f": “{x['recado']}”" if x["recado"] else "")
+            for x in fontes
+        ]
     if itens:
         linhas += ["", "## Arquivos"]
         linhas += [
@@ -1942,11 +1963,11 @@ def importacoes(itens: list[dict[str, Any]], link: str) -> str:
 def pedido_de_trazer(d: dict[str, Any]) -> str:
     return "\n".join(
         [
-            "Você usa o navegador da pessoa? Mostre o pedido, espere o ok e siga você mesma. Não "
-            "usa? Entregue o texto abaixo inteiro, sem mudar nada, para ela colar numa IA que usa, "
-            "como o Claude no Chrome. Diga que vale por 7 dias, que nada entra sem ela conferir e "
-            f"que alguns sistemas proíbem leitura automática. Pedir de novo para {d['sistema']} "
-            "troca o endereço.",
+            "Você usa um navegador, o da pessoa ou o seu? Diga em uma frase o que vai fazer e, com "
+            "o ok, siga você mesma o pedido abaixo. Não usa? Entregue o texto inteiro, sem mudar "
+            "nada, para ela colar numa IA que usa, como o Claude no Chrome. Conte só isto: a senha "
+            "quem digita é ela, lá; cadastro e prazo esperam o ok dela; andamentos e publicações "
+            f"entram direto. Pedir de novo para {d['sistema']} troca o endereço.",
             "",
             "```text",
             d["recado"],

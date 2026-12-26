@@ -22,6 +22,19 @@
     </form>
     <div id="resposta" role="status" style="margin-top: 12px" hidden></div>
   </section>
+  {% if sistema %}
+  <section class="item">
+    <h3>Terminar a visita</h3>
+    <p class="meta">Sempre, mesmo sem novidade: assim o escritório sabe que {{ sistema }} foi lido.</p>
+    <form id="visita">
+      <label>Como foi? Obrigatório se não conseguiu ler<input type="text" name="recado" maxlength="300" placeholder="Ex.: 2 andamentos novos, ou pediu a senha"></label>
+      <div class="escolhas">
+        <button class="botao forte" type="submit" value="feita">Li tudo</button>
+        <button class="botao" type="submit" value="parou">Não consegui ler</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
   {% endif %}
   {% for t in tarefas %}
   <section class="item" data-id="{{ t.id }}">
