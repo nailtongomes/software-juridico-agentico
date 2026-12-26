@@ -4,6 +4,8 @@ O servidor recusa o que viola uma regra e explica em português. A IA não preci
 regras: ela lê o erro e segue o `proximo_passo`.
 """
 
+from typing import Any
+
 
 class ErroTemis(Exception):
     codigo = "erro"
@@ -83,3 +85,17 @@ class Invalido(ErroTemis):
 class EstadoProtegido(ErroTemis):
     codigo = "estado_protegido"
     status_http = 422
+
+
+def do_pedido(erros: list[dict[str, Any]]) -> Invalido:
+    """O que o servidor web recusou antes de chegar ao serviço, em português."""
+    e = erros[0] if erros else {}
+    if e.get("type") == "json_invalid":
+        return Invalido(
+            f"O JSON não abriu, perto do caractere {e['loc'][-1]}.",
+            'Aspas dentro de um texto levam barra: \\". Gere o JSON com um programa, e não à mão.',
+        )
+    onde = ".".join(str(x) for x in e.get("loc", ())[1:]) or "corpo do pedido"
+    if e.get("type") == "missing":
+        return Invalido(f"Faltou `{onde}`.", "Mande de novo com esse campo.")
+    return Invalido(f"`{onde}` veio em formato que não se aceita.", "Corrija e mande de novo.")

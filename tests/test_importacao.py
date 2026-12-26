@@ -434,3 +434,10 @@ def test_pela_tela(esc: Escritorio):
         dele = views.gerar(esc.banco, esc.bruno, "caixa")["url"]
         assert "Trazer dados" not in web.get(dele).text
         assert web.get(dele.replace("/caixa", "/importar")).status_code == 403
+
+
+def test_nome_ao_lado_do_cpf_e_o_cliente():
+    mapa = colunas.sugerir(["NOME", "CPF/CNPJ", "PROCESSO", "CONTRA"], "processos")
+    assert mapa["NOME"] == "cliente.nome" and mapa["CONTRA"] == "caso.parte_contraria"
+    # sem o CPF, "nome" pode ser de qualquer um: pergunta
+    assert colunas.sugerir(["NOME", "PROCESSO"], "processos")["NOME"] == colunas.GUARDAR

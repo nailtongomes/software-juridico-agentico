@@ -260,3 +260,28 @@ def contar_mexidos(con: sqlite3.Connection, ator: Ator, desde: str) -> str:
     if not conta:
         return ""
     return "já vencidos: " + ", ".join(f"{n} {dito}" for dito, n in conta.most_common())
+
+
+def ao_encerrar(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> list[str]:
+    """Fechar caso ou processo não encerra os prazos dele, e quem fecha precisa saber (R-375)."""
+    clausula, p = clausula_visivel(ator)
+    alvo = "json_extract(n.campos_json, '$.processo') = :id"
+    if linha["tipo"] == "caso":
+        alvo = "n.caso_id = :id"
+    correm = con.execute(
+        "SELECT n.id, n.titulo, json_extract(n.campos_json, '$.data_fatal') AS fatal FROM nota n "
+        f"WHERE n.tipo = 'prazo' AND n.arquivada = 0 AND {alvo} AND {clausula} AND "
+        "json_extract(n.campos_json, '$.situacao') NOT IN ('cumprido', 'dispensado', 'perdido') "
+        "ORDER BY fatal",
+        {**p, "id": linha["id"]},
+    ).fetchall()
+    if not correm:
+        return []
+    ditos = [
+        f"{x['titulo'].removeprefix('Prazo: ')}, {_br(x['fatal'])} ({x['id']})" for x in correm
+    ]
+    resto = f" e mais {len(ditos) - 4}" if len(ditos) > 4 else ""
+    return [
+        f"Encerrado com prazo correndo: {'; '.join(ditos[:4])}{resto}. Continua na agenda de quem "
+        "cuida. Conte à pessoa e pergunte: outro advogado assumiu, ou alguém daqui ainda cumpre?"
+    ]

@@ -150,7 +150,8 @@ DESTINOS: dict[str, dict[str, Destino]] = {
         "caso.parte_contraria": Destino(
             "Parte contrária",
             (
-                *("parte contraria", "parte adversa", "contrario", "adverso", "adversa"),
+                *("parte contraria", "parte adversa", "contrario", "contra", "adverso"),
+                "adversa",
                 *("ex adverso", *DO_OUTRO_LADO),
             ),
         ),
@@ -424,6 +425,12 @@ def sugerir(colunas: list[str], assunto: str, linhas: list[list[str]] = ()) -> d
                 mapa[c] = alvo
                 del livres[alvo]
                 break
+    if "cliente.cpf_cnpj" in mapa.values() and "cliente.nome" in livres:
+        # "Nome", sozinho, pode ser de qualquer um; ao lado do CPF do cliente, é o cliente
+        nome = next((c for c in colunas if chaves[c] in ("nome", "nomes") and c not in mapa), None)
+        if nome:
+            mapa[nome] = "cliente.nome"
+            del livres["cliente.nome"]
     contraria = next((c for c, d in mapa.items() if d == "caso.parte_contraria"), None)
     sem_cliente = contraria and "cliente.nome" not in mapa.values()
     if sem_cliente and any(f" {x} " in f" {chaves[contraria]} " for x in DO_OUTRO_LADO):

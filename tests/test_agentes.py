@@ -1,6 +1,7 @@
 """IA de fora, ligada por um endereço: tarefas e dados (R-227 a R-233, R-356 a R-362)."""
 
 import json
+import re
 from datetime import timedelta
 
 import pytest
@@ -681,3 +682,18 @@ async def test_o_pedido_pela_conversa(esc: Escritorio):
             assert "Astrea (traz): o pedido ainda não foi usado" in texto(
                 await ana.call_tool("importar")
             )
+
+
+def test_todo_json_de_exemplo_abre(esc: Escritorio, site: TestClient):
+    """A IA copia o exemplo do jeito que está: aspa solta ali é erro nosso."""
+    guias = [
+        agentes.trazer_de(esc.banco, esc.ana, 'Sistema "da casa"')["url"],
+        agentes.levar_para(esc.banco, esc.ana, "Projuris")["url"],
+    ]
+    achados = 0
+    for url in guias:
+        guia = site.get(url).text
+        for corpo in re.findall(r"(?:<<'FIM'|```json)\n(.*?)\n(?:FIM|```)", guia, re.S):
+            json.loads(corpo)
+            achados += 1
+    assert achados >= 2

@@ -21,7 +21,7 @@ recusa e explica.
 - Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)
 - Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)
 - Por que é assim: [docs/principios.md](docs/principios.md)
-- **Testar com uma IA:** [em 15 minutos](docs/roteiro-curto.md) ou [completo](docs/roteiro-de-testes.md)
+- **Testar com uma IA:** [às cegas](docs/teste-cego.md), [em 15 minutos](docs/roteiro-curto.md) ou [completo](docs/roteiro-de-testes.md)
 - Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 - **De onde vem cada informação** (DJEN, DJE, DataJud, PDPJ, tribunais): [docs/fontes-judiciais.md](docs/fontes-judiciais.md)

@@ -972,7 +972,7 @@ def _guia_dados(x: Acesso) -> list[str]:
         "--data-binary @clientes.json",
         "```",
         "```json",
-        f'{{"sistema": "{nome}", "assunto": "clientes", "linhas": '
+        f'{{"sistema": {json.dumps(nome, ensure_ascii=False)}, "assunto": "clientes", "linhas": '
         '[{"cliente.nome": "…", "cliente.cpf_cnpj": "…", "cliente.codigo": "…"}]}',
         "```",
         f"Já tem planilha? `curl -F 'sistema={nome}' -F assunto=clientes -F arquivo=@planilha.xlsx "

@@ -1453,3 +1453,5 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-373 · No painel, o que só informa vem dobrado.** Primeiro o que espera a pessoa, os prazos e o que parou. Carga da equipe, últimos 7 dias e clientes abrem com um toque, e o resumo diz se há alguém com aviso. Alerta nunca se dobra. Quem pede um bloco, ou o põe em primeiro, passa a vê-lo aberto.
 
 **R-374 · Um comando diz se dá para abrir.** `temis conferir` olha endereço, cópia fora do servidor, ensaio de volta, aviso de falha, e-mail, o que os termos dizem e o Cloudflare. Termina com uma frase: tudo pronto, ou quantos pontos faltam e se algum impede.
+
+**R-375 · Encerrar caso ou processo não encerra os prazos dele, e quem encerra fica sabendo.** O aviso traz cada prazo aberto, com a data, e a pergunta: outro advogado assumiu, ou alguém daqui ainda cumpre? O prazo continua na agenda de quem cuida até ter comprovante ou dispensa com motivo.
