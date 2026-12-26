@@ -1,6 +1,6 @@
 /* Importação: enviar a planilha, corrigir o que o Têmis entendeu, gravar e desfazer. */
 (function () {
-  const { $, $$, avisar, enviar, subir, recarregar, retomar } = window.Tela;
+  const { $, $$, avisar, copiar, enviar, subir, recarregar, retomar } = window.Tela;
 
   const trazer = $("#trazer");
   if (trazer) {
@@ -8,6 +8,24 @@
       $(".soltar span", trazer).textContent = ev.target.files[0] ? ev.target.files[0].name : "Escolher a planilha";
     });
     trazer.addEventListener("submit", (ev) => { ev.preventDefault(); subir(trazer, ""); });
+  }
+
+  const pedido = $("#pedido");
+  if (pedido) {
+    const pronto = $("#pronto");
+    pedido.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const b = $("[type=submit]", pedido); b.disabled = true;
+      try {
+        const r = await enviar("/pedido", { sistema: pedido.sistema.value, onde: pedido.onde.value });
+        $(".recado", pronto).textContent = r.demo ? "Demonstração: aqui viria o pedido, com o endereço." : r.recado;
+        b.hidden = true; pronto.hidden = false; pronto.scrollIntoView({ block: "center" });
+      } catch (e) { avisar(e.message, { erro: true }); }
+      b.disabled = false;
+    });
+    // mudou o nome: aquele pedido não serve mais
+    pedido.addEventListener("input", () => { $("[type=submit]", pedido).hidden = false; pronto.hidden = true; });
+    $("button", pronto).addEventListener("click", () => copiar($(".recado", pronto).textContent));
   }
 
   const lista = $("#lista");

@@ -333,7 +333,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V20 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V21 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -470,7 +470,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
 **Resultado:** ainda não verificado.
 
-## Depois da 2.1.0 e da 2.2.0
+## Depois da 2.1.0, da 2.2.0 e da 2.3.0
 
 ### V18 · Quanto a IA ainda erra
 **Precisa:** uma IA comercial fazendo o roteiro inteiro, uma conexão por pessoa.
@@ -488,4 +488,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** uma IA comercial e um cliente com contrato registrado, com `mensal`.
 **Faça:** entregue três tarefas dele. Na primeira, responda “umas duas horas”; na segunda, “não sei”; na terceira, mude de assunto. Depois, como sócio: “esse cliente compensa o que paga?”.
 **Certo quando:** a IA pergunta uma vez por entrega, anota 2 na primeira, e não insiste nem inventa nas outras. O valor por hora vem com “até”, e ela explica por quê.
+**Resultado:** ainda não verificado.
+
+### V21 · Uma IA traz a carteira de um sistema de verdade
+**Precisa:** uma conta sua num sistema jurídico (Astrea, Projuris, o do cliente), uma IA que use o navegador, e um Têmis de teste que ela alcance. Confira antes se o contrato do sistema permite leitura automática.
+**Faça:** em “Trazer dados”, crie o pedido, copie e cole na IA, sem explicar mais nada. Não ajude, a não ser para digitar a senha. Confira o resultado e descarte. Repita com outra IA.
+**Certo quando:** ela não pede a senha na conversa, não muda nada no outro sistema, e os totais batem. Anote por qual caminho enviou (arquivo, comando ou “Mandar dados”), quantas vezes você precisou ajudar (meta: nenhuma), os minutos (meta: 15) e onde parou. Nada de nome nem número de processo no resultado.
 **Resultado:** ainda não verificado.

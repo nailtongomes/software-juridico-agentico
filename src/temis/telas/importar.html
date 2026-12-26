@@ -8,6 +8,22 @@
 </header>
 <main class="caixa-entrada">
   <section class="item">
+    <h3>Peça para uma IA trazer</h3>
+    <p>Ela entra no sistema que você usa hoje, lê e manda para cá. Você confere antes de gravar, e pode continuar usando os dois.</p>
+    <form id="pedido">
+      <label>Qual sistema?<input type="text" name="sistema" required maxlength="40" placeholder="Ex.: Astrea, ou o sistema do cliente"></label>
+      <label>Endereço dele, se souber<input type="text" name="onde" maxlength="300" placeholder="Copie da barra do navegador"></label>
+      <button class="botao forte" type="submit">Criar o pedido</button>
+    </form>
+    <div id="pronto" hidden>
+      <p><b>Pronto. Copie e cole numa IA que usa o seu navegador</b>, como o Claude no Chrome. Se o sistema pedir a senha, quem digita é você, lá.</p>
+      <button class="botao primario" type="button">Copiar o pedido</button>
+      <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
+      <p class="meta">Vale por 7 dias e só serve para mandar dados que você ainda vai conferir. Alguns sistemas não permitem leitura automática: veja o contrato. No sistema do cliente, peça o ok dele.</p>
+    </div>
+  </section>
+  <h2>Ou envie você mesmo</h2>
+  <section class="item">
     <h3>1. Exporte do sistema antigo</h3>
     <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
     <p><b>clientes, processos</b> e depois <b>prazos, tarefas e compromissos</b>.</p>

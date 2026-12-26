@@ -35,7 +35,8 @@ tribunal nenhum e não guarda senha (D-150). Ele oferece uma porta só, igual pa
 - **`partes`:** texto, ou uma lista de `{"nome": "…", "polo": "A"}`.
 - **`sistema`:** sempre igual para a mesma fonte. Publicação lida do DJEN: use `DJEN` e o `id` da comunicação em `codigo`, e ela não repete a que o Têmis já leu.
 
-Cadastro de clientes, processos, prazos e outros entra pela mesma porta, com a permissão **Trazer dados**, e espera o ok de um sócio. A capa de um
+Cadastro de clientes, processos, prazos e outros entra pela mesma porta, com a permissão **Trazer dados**, e espera o ok de um sócio. Para tirar de outro sistema jurídico, a tela
+“Trazer dados” já dá o pedido pronto, com o endereço (R-356). A capa de um
 processo salva do navegador (Ctrl+S) também, com ou sem tabela na página: `POST` como formulário, com `arquivo`, `sistema` e `assunto=processos`.
 
 ## A resposta

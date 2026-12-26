@@ -842,3 +842,8 @@ quando surgir uma nova. Rever se duas IAs precisarem testar ao mesmo tempo: aí,
 de informar: a pergunta sai uma vez, na conversa, e só em cliente com contrato. Meta no piloto: metade dos trabalhos desses clientes com horas. Abaixo de um quinto em um mês, a pergunta sai.
 
 **D-217 · `mensal` no contrato, e não ler o texto dos honorários.** “R$ 4.500 por mês, mais 13º” ou “2 salários mínimos” não se convertem sem erro. A IA preenche com a pessoa vendo. Rever se os contratos por hora ou por ato forem comuns no piloto.
+
+**D-218 · Um pedido para a IA, e não um botão no navegador do advogado.** Em 26/12/2026 ficou pronto e testado um favorito que lia a tela e abria o Têmis com os dados. O dono do projeto recusou antes de entrar: arrastar botão, passar página e clicar de novo é trabalho que o advogado não vai fazer.
+Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as IAs com navegador forem raras entre os testadores.
+
+**D-219 · O pedido pode passar pela conversa, com o endereço dentro.** Os convites não passam (a IA não os vê), porque dão acesso ao escritório. Este só acrescenta dados à espera de conferência, e o destino dele já é uma IA. Rever se alguém usar um endereço vazado para encher a espera de lixo.

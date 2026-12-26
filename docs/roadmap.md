@@ -45,6 +45,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Identidade (2.0.0) | azul-marinho, cor própria para o que é de IA, página de entrada refeita, demonstração da N3W; troca de nome por comando; servidor medido com 60 IAs juntas | 98 |
 | Nada passa calado (2.1.0) | aviso de data sem expediente e de agenda em choque; prazo mexido depois de vencer chega com urgência a quem controla e ao painel; histórico com antes e depois; laboratório para as IAs de teste em produção (issues 92, 93, 96 e 97) | 99 |
 | Tempo e esforço (2.2.0) | em que etapa o trabalho espera e há quanto tempo; quanto cada cliente exige; horas informadas e valor por hora, só para o sócio (issues 94 e 95) | 100 |
+| Trazer do sistema antigo (2.3.0) | pedido pronto para uma IA com navegador entrar no outro sistema, ler e mandar; página para colar, se ela não consegue enviar | 101 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -54,16 +55,16 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.2.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.1.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.3.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.2.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 0 | Conector no navegador: trazer de outro sistema e levar para ele, com a IA escrevendo o leitor de cada tela | o advogado não larga o sistema que já tem, e usa os dos clientes; é o maior atrito para começar | seu ok para o plano |
+| 0 | Levar para outro sistema, do mesmo jeito: um pedido pronto, com o que mudou no Têmis, para a IA lançar lá | é a outra metade: quem usa os dois não quer digitar duas vezes | o PR 101 |
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V20](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V21](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | Refazer do roteiro só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
@@ -103,6 +104,8 @@ risco confirmado no fim do mês (meta: 9 em cada 10), e em quantos o advogado mu
 
 Da etapa 4: quantos dias entre a ação sair no diário e alguém dizer se é nossa (meta: 1), quantos achados do radar eram homônimos (meta: até 2 em cada 10; acima disso, o nome está curto), quantas ações o cliente soube antes do radar, e
 quantos itens das fontes de fora voltam recusados (meta: até 1 em cada 20).
+
+De trazer do sistema antigo: minutos do pedido à conferência (meta: 15), quantas vezes a pessoa precisou ajudar a IA (meta: nenhuma, fora a senha), e quantas linhas entram sem correção (meta: 9 em cada 10).
 
 Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`temis uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
@@ -242,3 +245,6 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Ler o valor no texto dos honorários | descartado, 2.2.0 | “2 salários mínimos” não se converte sem erro; há `mensal` (D-217) | contrato por hora ou por ato ser comum |
 | Campo de horas nas telas de entrega e de concluir | adiado, 2.2.0 | mais um campo para quem mal usa a tela; na conversa já se informa | o piloto mostrar que a maioria conclui pela tela |
 | Cronômetro | descartado, 2.2.0 | ninguém lembra de ligar nem de parar, e viraria controle de ponto | não previsto |
+| Botão nos favoritos que lê a tela do outro sistema | descartado, 2.3.0 | ficou pronto e funcionava, mas pedia arrastar, passar página e clicar de novo: o advogado não faria (D-218) | IA com navegador ser rara entre os testadores |
+| Extensão de navegador própria para trazer dados | descartado, 2.3.0 | instalar, manter na loja e pedir permissão para ler todos os sites, para o que uma IA já faz | não previsto |
+| Guardar a senha do outro sistema para entrar sozinho | descartado, 2.3.0 | vazou o Têmis, vazou o outro sistema; o navegador da pessoa já a guarda (R-336) | não previsto |

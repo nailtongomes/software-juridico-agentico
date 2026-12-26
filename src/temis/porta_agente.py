@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Res
 from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 
-from temis import agentes, convites, db, entrada, pessoas, planilha, views
+from temis import agentes, colunas, convites, db, entrada, pessoas, planilha, views
 from temis.acesso import Ator
 from temis.config import Config
 from temis.erros import ErroTemis, Invalido
@@ -148,6 +148,9 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             nome=x.ator.nome,
             guia=guia,
             tarefas=agentes.para_a_pessoa(banco(request), x),
+            assuntos=colunas.ASSUNTOS if "dados" in x.pode else {},
+            aceitos=",".join(planilha.EXTENSOES),
+            sistema=x.sistema,
             escritorio=cfg.escritorio,
             base_acoes=f"/agente/{token}",
             estatico="/estatico",

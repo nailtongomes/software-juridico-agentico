@@ -1916,6 +1916,8 @@ def parecidas(d: dict[str, Any]) -> str:
 
 def importacoes(itens: list[dict[str, Any]], link: str) -> str:
     linhas = [
+        "Está em outro sistema: `importar` só com `sistema` (o nome dele) faz o pedido pronto para "
+        "uma IA com navegador entrar lá, ler e mandar para cá.",
         f"Para trazer um arquivo, a pessoa abre este link (só dela) e envia a planilha ou a página "
         f"salva (.html): {link}",
         "Print, foto ou código de página que veio na conversa: transcreva em CSV e chame "
@@ -1935,6 +1937,22 @@ def importacoes(itens: list[dict[str, Any]], link: str) -> str:
             for x in itens
         ]
     return "\n".join(linhas)
+
+
+def pedido_de_trazer(d: dict[str, Any]) -> str:
+    return "\n".join(
+        [
+            "Você usa o navegador da pessoa? Mostre o pedido, espere o ok e siga você mesma. Não "
+            "usa? Entregue o texto abaixo inteiro, sem mudar nada, para ela colar numa IA que usa, "
+            "como o Claude no Chrome. Diga que vale por 7 dias, que nada entra sem ela conferir e "
+            f"que alguns sistemas proíbem leitura automática. Pedir de novo para {d['sistema']} "
+            "troca o endereço.",
+            "",
+            "```text",
+            d["recado"],
+            "```",
+        ]
+    )
 
 
 def importacao(d: dict[str, Any]) -> str:
