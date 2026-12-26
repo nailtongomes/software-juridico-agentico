@@ -776,7 +776,7 @@ def _dizer_nota(n: dict[str, Any]) -> str:
 def _documentos_que_faltam(secao: dict[str, Any]) -> list[str]:
     linhas = [
         f"- {x['arquivo']}: {cobrancas.dizer(x)}"
-        + (", veio errado" if x["voltou"] else "")
+        + (f", o que veio não serviu: {x['voltou']}" if x["voltou"] else "")
         + (f" · depende dele: {x['prazo']['titulo']}" if x["prazo"] else "")
         + f" `{x['id']}`"
         for x in secao["itens"]

@@ -179,6 +179,17 @@ def _escritas(con: sqlite3.Connection, ator: Ator, assunto: str) -> list[dict[st
     ]
 
 
+def para_contar(nome: Any) -> str:
+    """O que a IA foi ler, para `pauta uso`: só nome que é do Pauta. O resto é "(outro)"."""
+    nome = arrumar_nome(str(nome or ""))
+    if not nome:
+        return "(lista)"
+    nome = PALAVRAS.get(nome, nome)
+    if nome in catalogo.tipos():
+        return f"campos:{nome}"
+    return next((x for x in (nome, RECEITA + nome) if x in paginas()), "(outro)")
+
+
 def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
     """Sem nome, a lista. Com nome: os campos de um tipo ou a página de um assunto."""
     with db.leitura(banco) as con:

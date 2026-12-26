@@ -45,6 +45,8 @@
     <div class="linha"><span>{{ x.codigo }}{% if x.plano %} · plano {{ x.plano.nome }}{% endif %}</span>{% if x.desde %}<span class="quando">desde {{ x.desde[8:10] }}/{{ x.desde[5:7] }}/{{ x.desde[:4] }}</span>{% endif %}</div>
     <h3>{{ x.nome }}</h3>
     {% for f in x.falhas %}<p class="atencao">{{ f }}</p>{% endfor %}
+    {% set t = (d.aceites or {}).get(x.codigo) %}
+    <p class="meta">{% if t %}Termos aceitos por {{ t.nome }} em {{ t.em[8:10] }}/{{ t.em[5:7] }}/{{ t.em[:4] }}, versão de {{ t.termos[8:10] }}/{{ t.termos[5:7] }}/{{ t.termos[:4] }}{{ '' if t.atual else ' (já há outra: avise)' }}{% else %}Sem aceite dos termos pela página: foi você quem criou{% endif %}</p>
     {% if x.suspenso %}<p class="atencao"><b>Suspenso.</b> Ninguém de lá entra. Motivo: {{ x.suspenso }}</p>{% endif %}
     {% if x.plano %}
     <p class="meta">{{ x.pessoas }}{% if x.plano.pessoas %} de {{ x.plano.pessoas }}{% endif %} {{ 'pessoa' if x.pessoas == 1 and not x.plano.pessoas else 'pessoas' }} · {{ (x.usado / mb)|round|int }}{% if x.plano.banco_mb %} de {{ x.plano.banco_mb }}{% endif %} MB · {{ x.chamadas }} chamadas das IAs em 30 dias{% if x.ultimo %} · última em {{ x.ultimo[8:10] }}/{{ x.ultimo[5:7] }}{% endif %}</p>

@@ -22,9 +22,9 @@ from pauta.escritorio import ler_oab
 from pauta.guarita import da_casa
 from pauta.ids import novo_id
 from pauta.pessoas import normalizar
-from pauta.relogio import agora, hoje
+from pauta.relogio import agora, hoje, local
 
-TERMOS = "2026-12-25"  # mudou o texto de telas/termos.html? Mude a data
+TERMOS = "2026-12-26"  # mudou o texto de telas/termos.html? Mude a data
 POR_ENDERECO = 5  # contas por dia, de um mesmo endereço de internet
 POR_HORA = 30  # de todos juntos: acima disto é robô, e o resto espera na lista
 PRESA = timedelta(minutes=5)  # o servidor caiu no meio de criar
@@ -303,6 +303,29 @@ def listar(cfg: Config) -> dict[str, Any]:
             "espera": espera,
             "falta": falta(cfg),
         }
+
+
+def aceites(cfg: Config) -> dict[str, dict[str, Any]]:
+    """Por escritório: quem aceitou os termos, quando e qual versão. Criado por quem hospeda não
+    tem aceite: ninguém passou pela página (R-342)."""
+    if not cfg.mestre or not cfg.mestre.exists():
+        return {}
+    try:
+        mestre.migrar(cfg.mestre)
+        with db.leitura(cfg.mestre) as con:
+            return {
+                x["codigo"]: {
+                    **dict(x),
+                    "em": local(x["pediu_em"])[:10],
+                    "atual": x["termos"] == TERMOS,
+                }
+                for x in con.execute(
+                    "SELECT codigo, nome, termos, pediu_em, por FROM conta WHERE codigo IS NOT NULL"
+                )
+            }
+    except sqlite3.Error as erro:  # sem ele, a lista de escritórios ainda serve (R-291)
+        print(f"termos aceitos: o banco mestre não abriu: {erro}", flush=True)
+        return {}
 
 
 def frase(d: dict[str, Any]) -> str:

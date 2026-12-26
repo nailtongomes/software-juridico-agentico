@@ -15,6 +15,7 @@ pauta exportar --para escritorio.zip                 # leva tudo embora, a qualq
 pauta novo --escritorio "Silva Advogados" --socio "Ana Silva"   # com PAUTA_ESCRITORIOS: mais um
 pauta novo --de pacote.zip          # mais um, com os dados que saíram de outro Pauta
 pauta escritorios                   # todos os daqui: plano, uso e o que falhou
+pauta apagar k7pm --nome "Silva Advogados"          # banco e cópias, sem volta
 pauta --em k7pm equipe              # qualquer comando, no escritório com esse código
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso
@@ -122,6 +123,7 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
     if args.comando == "restaurar":
         r = copia.restaurar(banco, destino, args.dia)
         print(f"Voltou {r['copia']}: {r['notas']} notas.")
+        print("Chave trocada ou acesso tirado depois desta cópia voltou a valer: refaça a troca.")
         return 0
     db.migrar(banco)
     if args.comando == "exportar":
@@ -356,6 +358,9 @@ def main(argv: list[str] | None = None) -> int:
     novo.add_argument("--oab", help="RN 1234")
     novo.add_argument("--de", type=Path, help="pacote.zip: começa com os dados dele")
     novo.add_argument("--plano", default="teste", choices=limites.PLANOS)
+    fim = sub.add_parser("apagar", help="apaga um escritório suspenso: banco, cópias e cadastro")
+    fim.add_argument("codigo", metavar="CÓDIGO")
+    fim.add_argument("--nome", default="", help="o nome do escritório, por extenso, para confirmar")
     plano = sub.add_parser("plano", help="limites deste escritório")
     plano.add_argument("nome", nargs="?", choices=limites.PLANOS)
     plano.add_argument("--banco-mb", type=int, help="0: sem limite; vale para os demais")
@@ -410,6 +415,10 @@ def _rodar(args: argparse.Namespace) -> int:
         _entrar(args.em, args.comando)
     if args.comando == "novo":
         return _novo(args)
+    if args.comando == "apagar":
+        r = escritorios.apagar(config(), args.codigo, args.nome)
+        print(r["mensagem"], r["falta"], sep="\n")
+        return 0
     if args.comando == "servir" and config().demo:  # não encosta no banco configurado
         _servir(args)
         return 0

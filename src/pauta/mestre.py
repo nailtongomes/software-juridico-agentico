@@ -148,6 +148,20 @@ def receber(caminho: Path, banco: Path, escritorio: str, dados: dict[str, str]) 
         )
 
 
+def esquecer(caminho: Path, codigo: str, banco: Path) -> None:
+    """O escritório foi apagado: sai o cadastro, e o pedido que ele fez fica sem nome (R-343)."""
+    if not caminho.exists():
+        return
+    migrar(caminho)
+    with db.transacao(caminho, sem_teto=True) as con:
+        con.execute("DELETE FROM conta WHERE codigo = ?", (codigo,))
+        con.execute(
+            "UPDATE pedido SET pessoa = '', escritorio = 'Escritório encerrado', entregue = 1 "
+            "WHERE banco = ?",
+            (str(banco),),
+        )
+
+
 # ---------------------------------------------------------------- acompanhar
 
 

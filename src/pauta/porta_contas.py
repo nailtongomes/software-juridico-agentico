@@ -133,6 +133,7 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         html = telas.get_template("termos.html").render(
             responsavel=cfg.responsavel,
             contato=cfg.contato,
+            onde=cfg.onde.strip(),
             plano=limites.PLANOS["teste"],
             data=contas.TERMOS,
             estatico="/estatico",

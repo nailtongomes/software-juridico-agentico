@@ -94,6 +94,16 @@
     });
   }));
 
+  const minha = $("#minha-chave");
+  if (minha) minha.addEventListener("click", () => {
+    if (!window.confirm("Param agora todas as suas IAs e links, em todos os aparelhos, e as IAs por quem você responde. Em seguida abre o seu convite novo, para ligar a sua IA de novo. Continuar?")) return;
+    com(minha, async () => {
+      const r = await enviar("/minha-chave", {});
+      if (r.demo) return avisar("Demonstração: nada foi salvo.");
+      window.location.replace(r.url);
+    });
+  });
+
   const saida = $("#saida");
   if (saida) saida.addEventListener("submit", (ev) => {
     ev.preventDefault();

@@ -124,7 +124,9 @@ def pagina(banco: Path, ator: Ator, parametros: dict[str, Any]) -> dict[str, Any
         email = _por_email(con, alvo)
         faltam = cobrancas.pedidos_a_ele(con, ator, parametros)
     return {
-        "faltam": [{c: x[c] for c in ("id", "arquivo", "voltou")} for x in faltam],
+        "faltam": [
+            {"id": x["id"], "arquivo": x["arquivo"], "voltou": bool(x["voltou"])} for x in faltam
+        ],
         "email": email,
         "titulo": parametros.get("titulo", ""),
         "pasta": pasta,

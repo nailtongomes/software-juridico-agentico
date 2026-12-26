@@ -410,7 +410,7 @@ confira se foi ela que começou. Endereço sem cifra só vale dentro do próprio
 
 **R-123 · Tirar o acesso é na hora.** Caem a IA, os links e os convites da pessoa. Casos e prazos
 continuam no nome dela até alguém passar adiante: nada fica sem responsável por acidente. Ninguém tira
-o próprio acesso.
+o próprio acesso: quem perdeu o celular troca a própria chave (R-341).
 
 **R-124 · O escritório tem o seu vocabulário.** Palavra própria da casa vira nota do tipo `termo`, e a
 IA de todos passa a entender. Os 15 mais recentes vão na abertura da conversa.
@@ -1361,3 +1361,19 @@ Publicação com mais de 45 dias não entra na fila. Formato: [entrada-aberta.md
 **R-336 · Senha de tribunal não entra.** Campo com nome de senha, certificado, token ou sessão recusa o envio inteiro. Em planilha antiga, a coluna é tirada antes de guardar, com aviso.
 
 **R-337 · Trazer do tribunal é permissão própria.** Um sócio marca, porque o que chega por ali não espera o ok dele. O endereço aceita envio de outra página do navegador, vale só para o que foi marcado e tem limite por dia.
+
+## O que os testes de fora mostraram
+
+**R-338 · Na tarefa, no pedido e no compromisso, campo com outro nome é recusado com o nome certo.** “Responsável”, “prazo”, “ate”: antes iam para `outros`, e a tarefa ficava sem dono ou sem data, só com um alerta. Se o campo certo já veio, o outro é
+anotação da casa e fica. Data em DD/MM/AAAA é entendida fora do prazo processual, e o Pauta diz como leu quando o dia também poderia ser o mês. **Data fatal continua só em AAAA-MM-DD.**
+
+**R-339 · Documento que chegou e não serve continua no mesmo pedido.** Também quando veio por fora da página, no balcão ou pelo WhatsApp. Fica o motivo, à vista de quem for cobrar. O cliente vê só que precisa mandar de novo.
+
+**R-340 · O relatório de risco mostra a mudança dentro do mês.** A comparação continua sendo com o mês anterior. Se o processo foi avaliado mais de uma vez no mês, aparece também o que valia antes. Confirmado o desfecho, o Pauta lembra de perguntar se o
+processo se encerra, e não encerra sozinho.
+
+**R-341 · O sócio troca a própria chave.** Param todas as IAs e links dele, e as IAs por quem responde, e o convite novo sai na mesma gravação: quem é sócio único não fica do lado de fora. Fica no histórico.
+
+**R-342 · Quem hospeda vê quem aceitou os termos, quando e qual versão.** Escritório criado por ele aparece sem aceite. Mudou o texto, muda a data da versão: um teste confere.
+
+**R-343 · Apagar um escritório pede suspensão e o nome por extenso.** Vão o banco, as cópias daquele servidor e o cadastro. O pedido de melhoria que ele fez fica, sem nome. A cópia de fora, quem hospeda apaga. Só pelo terminal.

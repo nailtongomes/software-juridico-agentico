@@ -26,7 +26,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from jsonschema.exceptions import ValidationError
 
 from pauta.erros import Invalido
-from pauta.relogio import data_hora
+from pauta.relogio import MESES, data_hora, do_brasil
 
 _formatos = FormatChecker()
 
@@ -124,6 +124,18 @@ def _quis_dizer(tipo: Tipo, campo: str) -> str:
 
 
 _REPETE = re.compile(r"repet|recorr|frequen|periodic")
+_DATA = re.compile(r"\d{4}-\d\d-\d\d|\d\d?/\d\d?/\d{4}")
+_ID = re.compile(r"[a-z]+_[0-9a-f]{8}")
+# no que a pessoa espera ver na agenda, o campo com outro nome é engano: em `outros`, a tarefa
+# ficava sem dono ou sem data (R-338)
+OUTRO_NOME = {
+    "o_que": ("titulo", "descricao", "assunto", "nome"),
+    "quem": ("responsavel", "para", "para_quem", "pessoa", "dono", "de_quem"),
+    "para": ("quem", "para_quem", "responsavel", "pessoa", "dono"),
+    "dono": ("quem", "de_quem", "responsavel", "pessoa", "para"),
+    "ate_quando": ("ate", "prazo", "data", "quando", "dia", "vencimento", "vence", "data_limite"),
+    "quando": ("data", "data_hora", "dia", "inicio", "horario", "hora"),
+}
 
 
 def _engano(tipo: Tipo, campo: str, valor: Any, usados: dict[str, Any]) -> str:
@@ -134,10 +146,17 @@ def _engano(tipo: Tipo, campo: str, valor: Any, usados: dict[str, Any]) -> str:
         return "registre e ligue com `atualizar`, `ligar_a`"
     if tipo.nome in ("tarefa", "compromisso") and _REPETE.match(igual(campo)):
         return "o que se repete é fluxo: `fluxos`"
+    if tipo.nome in ("tarefa", "compromisso", "pedido"):
+        if _ID.fullmatch(str(valor)) and "origem" in tipo.schema["properties"]:
+            return "" if usados.get("origem") else "o id vai em origem"
+        for certo, ditos in OUTRO_NOME.items():
+            tem = certo in tipo.schema["properties"] and not usados.get(certo)
+            if tem and igual(campo) in ditos:
+                return f"é {certo}"
     # data que a pessoa espera ver na agenda não pode sumir num campo que ninguém lê
     ate = "ate_quando"
     livre = ate in tipo.schema["properties"] and not usados.get(ate)
-    if livre and re.match(r"\d{4}-\d\d-\d\d", str(valor)):
+    if livre and _DATA.match(str(valor)):
         return f"data vai em {ate}"
     return ""
 
@@ -158,8 +177,7 @@ def acomodar(
             outros |= valor
         elif nome in conhecidos:
             certos[nome] = _no_formato(conhecidos[nome], valor)
-            if certos[nome] != valor and conhecidos[nome].get("format") == "date":
-                avisos.append(f"`{nome}` guarda só o dia: {certos[nome]}. A hora ficou de fora.")
+            avisos += _da_data(conhecidos[nome].get("format"), valor, certos[nome], nome)
         else:
             outros[nome] = valor
     novos = {k: v for k, v in outros.items() if k not in campos.get(OUTROS, {})}
@@ -182,6 +200,18 @@ def acomodar(
     return certos, avisos
 
 
+def _da_data(formato: str | None, veio: Any, ficou: Any, nome: str) -> list[str]:
+    if veio == ficou or formato not in ("date", "date-time"):
+        return []
+    iso, ditos = do_brasil(veio), []
+    if iso != veio and int(ficou[8:10]) <= 12 and ficou[5:7] != ficou[8:10]:
+        mes = MESES[int(ficou[5:7]) - 1]  # quem escreve à americana trocaria o dia pelo mês
+        ditos = [f"Li {veio.strip()[:10]} como {int(ficou[8:10])} de {mes} de {ficou[:4]}."]
+    if formato == "date" and len(iso) > 10:
+        ditos.append(f"`{nome}` guarda só o dia: {ficou}. A hora ficou de fora.")
+    return ditos
+
+
 def _simples(valor: Any) -> Any:
     if isinstance(valor, list) and all(isinstance(x, str | int | float) for x in valor):
         return ", ".join(map(str, valor))
@@ -202,9 +232,9 @@ def valor_em_reais(texto: str) -> float | None:
 def _no_formato(prop: dict[str, Any], valor: Any) -> Any:
     if not isinstance(valor, str):
         return valor
-    if prop.get("format") == "date" and len(valor) > 10:
+    if prop.get("format") == "date" and (iso := do_brasil(valor.strip())) and len(valor) >= 8:
         try:
-            return datetime.fromisoformat(valor).date().isoformat()
+            return datetime.fromisoformat(iso).date().isoformat()
         except ValueError:
             return valor
     if prop.get("format") == "date-time":
@@ -229,7 +259,7 @@ def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
     if v == "additionalProperties":
         extras = sorted(set(erro.instance) - set(tipo.schema["properties"]))
         veio = erro.instance
-        ditos = [f"{x} ({c})" if (c := _engano(tipo, x, veio[x], veio)) else x for x in extras]
+        ditos = [f"{x} ({c})" if (c := _engano(tipo, x, veio[x], {})) else x for x in extras]
         return f"campo(s) que {tipo.nome} não tem: {', '.join(ditos)}"
     if v == "enum":
         return f"'{onde}' aceita só: {', '.join(map(str, erro.validator_value))}"

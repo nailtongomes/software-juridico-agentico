@@ -1928,6 +1928,12 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, "equipe")
         return convites.tirar_acesso(banco(request), ator, corpo.id)
 
+    @r.post("/equipe/{token}/minha-chave")
+    def trocar_a_minha(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        c = convites.trocar_a_minha(banco(request), ator, cfg.escritorio, cfg.url_publica)
+        return JSONResponse(c, headers=SEM_CACHE)
+
     @r.get("/equipe/{token}/saida/{pessoa}", response_class=HTMLResponse)
     def ver_saida(request: Request, token: str, pessoa: str) -> HTMLResponse:
         try:

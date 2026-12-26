@@ -802,3 +802,15 @@ salva vira cadastro): quem lê o tribunal está fora, e o Pauta recebe. Rever se
 **D-200 · Movimentação fica numa tabela, e não em notas.** São milhares por processo, ninguém comenta nem edita uma, e encheriam a busca. Rever se pedirem para buscar no texto delas.
 
 **D-201 · CORS aberto só na entrega.** Sem isso, uma extensão ou script na página do tribunal não consegue mandar. A chave está no endereço e não há cookie, então abrir a origem não dá acesso a quem não a tem. As outras rotas continuam fechadas.
+
+**D-202 · O que se fez com as issues 75 a 90.** Dois testes de fora (Grok, 52 de 55; Muse, 53 de 55) abriram 14 pedidos. Quatro já estavam prontos: aceite dos termos gravado (80), data frouxa corrigida na entrada (85), `pauta ensaiar` (86) e recusa da segunda gravação
+(89); ganharam teste, tela ou registro. Nove viraram as regras R-338 a R-343, textos ou o `pauta uso`. Um foi resolvido de outro jeito (D-203). A “falha grave” do T28 foi busca feita com a chave da Ana, que pode ver o caso: o roteiro agora pede uma conexão por pessoa.
+
+**D-203 · Não inflar as ferramentas para reduzir consultas a `tipos`.** Foram de 13% a 19% das chamadas, mas o próprio Pauta manda ler a página de cada assunto, e o roteiro passa por dezenas. Descrição maior pesa em toda conversa, e o teto existe por isso (D-105). O
+`pauta uso` passa a dizer quais páginas são lidas, sem guardar o que a pessoa escreveu. Rever quando o piloto mostrar as mesmas páginas de campos no topo: aí o campo vai para a descrição de `registrar`.
+
+**D-204 · Encerrar depois da perda evitada é pergunta, e não pendência.** Uma pendência a cada desfecho encheria a lista com algo que se resolve na mesma conversa. Rever se o piloto mostrar processos terminados que seguem ativos.
+
+**D-205 · Apagar escritório fica no terminal.** É raro e sem volta. Na tela, um toque errado custaria o escritório de alguém. Rever se quem hospeda passar de um por semana.
+
+**D-206 · Nenhum bloqueio para duas pessoas na mesma IA.** O servidor não tem como saber: só vê a chave. Fica o aviso no convite, no momento de ligar. Rever se aparecer um caso real, com a data e o aplicativo.

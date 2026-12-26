@@ -15,7 +15,7 @@
 1. `link_para_cliente` com o caso (ou o prazo que depende dele) e, em `pedido`, os documentos separados por ponto e vírgula. Cada um entra na lista do que falta, com quem pediu e quando.
 2. A pessoa mandou o link: repita com `canal` (WhatsApp, e-mail, telefone). É a prova de que se cobrou.
 3. Cobrar de novo: `link_para_cliente` sem `pedido`. O `contexto_do_caso` conta quantas vezes já se pediu.
-4. Chegou por fora da página: `conferir` o documento, ou certo=false se veio errado, e ele volta à lista. Não precisa mais: `encerrar` como dispensado.
+4. Chegou por fora da página: `conferir` o documento, ou certo=false com o motivo se não serve, e ele continua na lista. Não crie outro. Não precisa mais: `encerrar` como dispensado.
 
 **Chegou documento do cliente**
 O arquivo vai na `pasta` do caso; `registrar` tipo chegada com `arquivos` [{nome, link}]. Por e-mail: página `email`.

@@ -37,6 +37,7 @@
       <button class="botao {{ 'forte' if not feito and not p.por_email }}" type="button" data-convidar>{{ 'Convidar de novo pelo WhatsApp' if feito else 'Preparar para o WhatsApp' if p.por_email else 'Preparar convite' }}</button>
       {% if ve %}<button class="botao" type="button" data-acesso="{{ '' if p.ve_tudo else '1' }}" data-nome="{{ p.nome }}">{{ 'Limitar aos casos em que está' if p.ve_tudo else 'Deixar ver todos os casos' }}</button>{% endif %}
       {% if not p.eu and feito %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso (celular perdido)</button>{% endif %}
+      {% if p.eu %}<button class="botao" type="button" id="minha-chave">Trocar a minha chave (celular perdido)</button>{% endif %}
       {% if not p.eu and not p.ia %}<a class="botao" href="{{ link_saida or (base_acoes ~ '/saida/' ~ p.id) }}">Deixou o escritório</a>{% endif %}
     </div>
   </details>

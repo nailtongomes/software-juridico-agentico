@@ -39,15 +39,16 @@ O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que algu�
 
 ## Abrir ao público
 
-Com três linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
+Com quatro linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
 
 ```bash
 PAUTA_CONTAS=100
 PAUTA_RESPONSAVEL=Sua empresa Ltda.
 PAUTA_CONTATO=contato@sua-empresa.com.br
+PAUTA_ONDE=São Paulo, Brasil
 ```
 
-`PAUTA_CONTAS` é quantas contas entram sozinhas. Os outros dois aparecem nos termos: sem eles, a página não abre contas, e `pauta conferir` diz o que falta.
+`PAUTA_CONTAS` é quantas contas entram sozinhas. Os outros aparecem nos termos. Sem o responsável e o contato, a página não abre contas, e `pauta conferir` diz o que falta. Sem `PAUTA_ONDE`, os termos avisam que não se sabe onde fica o servidor.
 
 **Antes de divulgar:**
 
@@ -61,7 +62,16 @@ PAUTA_CONTATO=contato@sua-empresa.com.br
 
 **Suspender.** Também em **Escritórios**, com o motivo. Nada se apaga, a cópia diária continua, e o escritório pode pedir os dados: `pauta --em k7pm exportar`.
 
-**Encerrar e apagar.** A pedido do escritório, apague a pasta dele e a pasta das cópias dele, no servidor e fora.
+**Encerrar e apagar.** A pedido do escritório, em até 30 dias, como dizem os termos. Mande antes os dados, se ele quiser, e suspenda na tela **Escritórios**. Depois:
+
+```bash
+docker compose exec pauta pauta apagar k7pm --nome "Silva Advogados"
+```
+
+Sem o nome por extenso, só mostra o que seria apagado. Vão o banco, as cópias deste servidor e o cadastro, **sem volta**. Apague também a pasta dele na cópia de fora. O cadastro ainda
+fica nas cópias do banco mestre, que saem sozinhas em 14 dias.
+
+**Quem aceitou os termos.** A tela **Escritórios** mostra o nome, o dia e a versão, e avisa quando já há outra.
 
 ## Como se separam
 
