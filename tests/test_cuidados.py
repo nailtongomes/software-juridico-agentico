@@ -404,3 +404,26 @@ def test_tarefa_do_fluxo_diz_qual_e_de_onde(esc):
         (n,) = [n for n in avisos.novos(con, esc.carla) if n["motivo"] == "tarefa"]
     assert "fluxo" in n["frase"].lower()
     assert "Publicação nova" in n["trecho"] and "a partir de" in n["trecho"]
+
+
+def test_encerrar_caso_com_prazo_correndo_avisa(esc):
+    p = prazo(esc, "2027-03-22")
+    n = caderno.ler(esc.banco, esc.bruno, esc.caso["id"])
+    r = caderno.atualizar(
+        esc.banco, esc.bruno, esc.caso["id"], n["versao"], {"situacao": "encerrado"}
+    )
+    dito = " ".join(r["alertas"])
+    assert f"prazo correndo: Contestação, 22/03/2027 ({p['id']})" in dito
+    assert p["id"] in str(conexao.onde_estamos(esc.banco, esc.bruno))  # e não some da agenda
+
+    n = caderno.ler(esc.banco, esc.bruno, esc.processo["id"])
+    campos = {"situacao": "arquivado"}
+    r = caderno.atualizar(esc.banco, esc.bruno, esc.processo["id"], n["versao"], campos)
+    assert "prazo correndo" in " ".join(r["alertas"])
+
+
+def test_encerrar_caso_sem_prazo_nao_fala_em_prazo(esc):
+    _, caso, _ = esc.caso_completo()
+    n = caderno.ler(esc.banco, esc.bruno, caso["id"])
+    r = caderno.atualizar(esc.banco, esc.bruno, caso["id"], n["versao"], {"situacao": "encerrado"})
+    assert "prazo correndo" not in " ".join(r.get("alertas", []))

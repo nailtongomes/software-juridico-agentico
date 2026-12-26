@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.types import ASGIApp
 
@@ -25,7 +26,7 @@ from temis import (
 )
 from temis.api import rotas
 from temis.config import Config, config
-from temis.erros import ErroTemis
+from temis.erros import ErroTemis, do_pedido
 from temis.guarita import Guarita
 from temis.porta_agente import PortaAberta, rotas_do_agente
 from temis.portas import rotas_da_porta
@@ -83,6 +84,10 @@ def criar_app(
     @app.exception_handler(ErroTemis)
     async def _erro(_: Request, erro: ErroTemis) -> JSONResponse:
         return JSONResponse(erro.como_dict(), status_code=erro.status_http)
+
+    @app.exception_handler(RequestValidationError)
+    async def _pedido_torto(_: Request, erro: RequestValidationError) -> JSONResponse:
+        return JSONResponse(do_pedido(erro.errors()).como_dict(), status_code=422)
 
     @app.get("/saude")
     def saude() -> dict[str, str]:

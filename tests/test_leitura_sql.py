@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import re
 
 import pytest
 from conftest import Escritorio
@@ -243,3 +244,22 @@ def test_celula_guarda_o_telefone_e_barra_a_formula():
         assert levar.celula(bom) == bom
     for ruim in ("=1+1", "+SUM(A1)", "-cmd|' /C calc'!A0", "@x", "\tx"):
         assert levar.celula(ruim) == "'" + ruim
+
+
+def test_o_exemplo_pronto_roda_como_foi_escrito(cheio, site):
+    base = pedir(cheio)
+    guia = site.get(base).text
+    corpo = re.search(r"<<'FIM'\n(.*?)\nFIM", guia, re.S)[1]
+    r = site.post(f"{base}/sql", content=corpo, headers={"content-type": "application/json"})
+    assert r.status_code == 200, r.text
+    assert "Processo;Cliente" in r.text and "Construtora Sol" in r.text
+
+
+def test_pedido_torto_ouve_em_portugues(cheio, site):
+    base, tipo = pedir(cheio), {"content-type": "application/json"}
+    r = site.post(f"{base}/sql", content='{"sql": "SELECT 1 AS "x""}', headers=tipo)
+    assert r.status_code == 422 and "O JSON não abriu" in r.json()["mensagem"]
+    assert '\\"' in r.json()["proximo_passo"]
+    assert "Faltou `sql`" in site.post(f"{base}/sql", json={}).json()["mensagem"]
+    r = site.post(f"{base}/sql", json={"sql": ["segredo"]})
+    assert "`sql` veio em formato" in r.json()["mensagem"] and "segredo" not in r.text

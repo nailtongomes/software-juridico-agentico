@@ -1235,7 +1235,10 @@ def atualizar_em(
     if r["mudou"] and linha["tipo"] in ("caso", "processo"):
         nova = (campos or {}).get("situacao")
         if "situacao" in r["mudou"] and nova in ("encerrado", "arquivado"):
-            r["alertas"] = [*r.get("alertas", []), *dinheiro.ao_encerrar(con, ator, linha)]
+            abertos = cuidados.ao_encerrar(con, ator, linha) + dinheiro.ao_encerrar(
+                con, ator, linha
+            )
+            r["alertas"] = [*r.get("alertas", []), *abertos]
     if da_casa:
         r["alertas"] = [*da_casa, *r.get("alertas", [])]
     if reabrir:

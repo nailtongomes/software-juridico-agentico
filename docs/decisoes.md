@@ -873,3 +873,5 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-231 · As fotos das telas ficam só no site.** Eram 120 dos 139 MB do repositório, refeitas a cada mudança. O GitHub já as gera e publica. O histórico não foi reescrito: quebraria os links e as cópias de quem já baixou.
 
 **D-232 · Um documento de princípios no lugar de três de planejamento.** Descreviam semanas já feitas e ferramentas que nunca existiram, e quem chegava lia primeiro o que não valia. [principios.md](principios.md) guarda o porquê, o que veio de quem conhece o ofício e as ideias que podem voltar.
+
+**D-233 · No teste cego, o gabarito não fica no repositório.** Já aconteceu de uma IA ler as respostas ao abrir as perguntas. Quem testa conta o que fez e o que disse à pessoa; quem desenvolve dá a nota. Uma issue por IA, e não uma por problema: o que se repete entre duas IAs é o que se resolve primeiro. Rever se as issues vierem grandes demais para ler.

@@ -17,6 +17,14 @@ from temis.acesso import Ator, clausula_visivel
 from temis.erros import Invalido
 from temis.relogio import dizer_dia, hoje
 
+EXEMPLO_DE_CONSULTA = (
+    'SELECT p.numero AS "Processo", c.nome AS "Cliente" FROM processo p '
+    "JOIN caso k ON k.id = p.caso JOIN cliente c ON c.id = k.cliente"
+)
+EXEMPLO_DE_CONSULTA = (
+    'SELECT p.numero AS "Processo", c.nome AS "Cliente" FROM processo p '
+    "JOIN caso k ON k.id = p.caso JOIN cliente c ON c.id = k.cliente"
+)
 DIAS = 30  # a contar da última visita: endereço em uso não vence, esquecido se fecha sozinho
 ACESSO = {"pode": ["dados", "tribunal"], "por_dia": 200, "dias": DIAS}
 # lê tudo, com nome e CPF: esquecido, fecha mais cedo
@@ -134,8 +142,7 @@ def guia_de_levar(x: Any, ultima: str, sigilosos: int) -> list[str]:
         "quem monta: nomes de coluna com AS, datas com strftime, listas com json_each.",
         "```bash",
         f"curl -X POST {x.base}/sql -H 'Content-Type: application/json' -d @- <<'FIM'",
-        '{"formato": "csv", "sql": "SELECT p.numero AS "Processo", c.nome AS "Cliente" '
-        'FROM processo p JOIN caso k ON k.id = p.caso JOIN cliente c ON c.id = k.cliente"}',
+        json.dumps({"formato": "csv", "sql": EXEMPLO_DE_CONSULTA}, ensure_ascii=False),
         "FIM",
         "```",
         "Sem `formato`, volta em JSON: `colunas` e `linhas`. O CSV usa ponto e vírgula e abre no "

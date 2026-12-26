@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.6.1: antes da rodada de testes
+
+- **Encerrou um caso com prazo correndo? O Têmis diz qual e quando vence.** Antes avisava só do dinheiro em aberto.
+- **Conserto em “levar para outro sistema”:** o exemplo pronto de consulta tinha aspas a mais e falhava para a IA que o copiasse.
+- **Pedido mal escrito por uma IA** ouve em português o que faltou, e não uma mensagem técnica em inglês.
+- **Planilha com “Nome” ao lado do CPF** já entende que é o cliente, e “Contra”, a parte contrária.
+- **[Teste cego](teste-cego.md):** quinze pedidos para uma IA que não conhece o Têmis, e um modelo de issue para o resultado.
+
 ## 2.6.0: arrumar a casa antes de abrir
 
 - **O painel do sócio ficou mais curto e, com 3 mil casos, abre na metade do tempo.** Primeiro o que espera por ele; carga da equipe, últimos 7 dias e clientes abrem com um toque.
