@@ -324,3 +324,147 @@ PAUTA_BANCO=teste/pauta.db uv run pauta uso --dias 1
 | Chamadas a `tipos` | até 1 em cada 10 | falta dizer os campos na própria ferramenta |
 
 Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `pauta uso`: ela não traz nome nem conteúdo.
+
+# Verificações com acesso de verdade
+
+Os casos acima rodam com dados inventados. Estas verificações dependem de algo que o servidor de desenvolvimento não tem: internet no Brasil, um tribunal, um
+celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqui**, na linha **Resultado** de cada uma.
+
+## O que dizer à IA que vai verificar
+
+> Faça as verificações V01 a V17 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+>
+> 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
+>    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
+> 2. No tribunal, quem entra é a pessoa, no navegador dela. **Não abra intimação nem citação pendente**: pode começar o prazo (Lei 11.419/2006, art. 5º). Na dúvida sobre um botão, pare e pergunte.
+> 3. Use um Pauta de teste, nunca o que um escritório usa. No fim, apague o banco de teste e os arquivos baixados.
+> 4. Troque a linha **Resultado** por: `certo`, `errado` ou `não deu`; a data; a versão (em `/saude`); onde rodou; e o que você viu. Não teve o acesso? É `não deu`, com o que
+>    faltou. Nunca marque `certo` pelo que leu na documentação.
+> 5. Não conserte nada. Para cada `errado`, abra uma issue com o código da verificação, o que esperava, o que veio e como repetir. Ponha o link na linha **Resultado**.
+> 6. Mande tudo num pull request que mude só este arquivo, e não faça o merge.
+
+**Comece por V01 e V02:** se a busca por nome não funcionar, o radar não funciona.
+
+## Tribunais e diário
+
+### V01 · O filtro por nome do CNJ existe?
+**Precisa:** um computador comum no Brasil, sem VPN. O CNJ recusa servidor de hospedagem.
+**Faça:** as duas consultas, trocando as datas por dois dias úteis recentes, e compare o `count`. A primeira usa um nome que não existe; a segunda, um que aparece todo dia.
+
+```bash
+curl -s "https://comunicaapi.pje.jus.br/api/v1/comunicacao?nomeParte=ZZQXWVK&dataDisponibilizacaoInicio=2026-12-10&dataDisponibilizacaoFim=2026-12-11&itensPorPagina=5&pagina=1"
+```
+
+```bash
+curl -s "https://comunicaapi.pje.jus.br/api/v1/comunicacao?nomeParte=BANCO%20DO%20BRASIL&dataDisponibilizacaoInicio=2026-12-10&dataDisponibilizacaoFim=2026-12-11&itensPorPagina=5&pagina=1"
+```
+
+**Certo quando:** a primeira traz zero, e na segunda o nome aparece em `destinatarios` de todos os itens. Anote também: se o `polo` vem como `A` e `P`; se o nome com acento, sem acento e sem “Ltda” traz a mesma quantidade; e se o
+`count` para num teto redondo, como 10.000. Números iguais nas duas quer dizer que o CNJ ignora o filtro.
+**Resultado:** ainda não verificado.
+
+### V02 · O radar acha um processo conhecido
+**Precisa:** o mesmo de V01, e um cliente que a pessoa escolha, réu num processo que saiu no diário nos últimos 45 dias e que não esteja no Pauta de teste.
+**Faça:** cadastre o cliente com o nome em `radar` e rode `uv run pauta diario`. Rode de novo em seguida.
+**Certo quando:** o processo conhecido vira “É nosso?” uma vez só; a segunda leitura não repete. Anote quantos achados vieram, quantos eram homônimos e quanto demorou.
+**Resultado:** ainda não verificado.
+
+### V03 · O diário por vários dias
+**Precisa:** o Pauta ligado no computador de um escritório por pelo menos cinco dias úteis, com uma OAB de verdade.
+**Faça:** compare a cada dia, para a mesma OAB, as publicações do Pauta com as de comunica.pje.jus.br.
+**Certo quando:** as quantidades batem todo dia, ou a falha apareceu num alerta. Diferença sem alerta é **errado**, e grave.
+**Resultado:** ainda não verificado.
+
+### V04 · Um robô de verdade entrega
+**Precisa:** um robô, uma extensão ou uma exportação que já leia movimentações do tribunal, e os mesmos processos no Pauta de teste.
+**Faça:** siga `docs/entrada-aberta.md` com a receita `coletor`: ensaie, mande com `--gravar` e mande de novo o mesmo arquivo.
+**Certo quando:** o que o ensaio disse é o que entrou; a segunda vez traz zero novos; e o que ficou de fora veio com um motivo que dá para resolver. Anote que campos da origem não couberam e se o tribunal dá um código para cada ato.
+**Resultado:** ainda não verificado.
+
+### V05 · Entregar de dentro da página do tribunal
+**Precisa:** um Pauta de teste com HTTPS, um endereço de agente com “Trazer do tribunal” e a pessoa já dentro do PJe, eproc ou e-SAJ.
+**Faça:** no console do navegador, numa página que não seja de intimação, trocando `ENDERECO`. É um ensaio e não grava:
+
+```js
+fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sistema: "teste", assunto: "movimentacoes", ensaio: true, linhas: [{processo: "0801234-56.2025.8.20.0001", data: "2026-03-10", texto: "Teste"}]})}).then(r => r.json()).then(console.log, console.error)
+```
+
+**Certo quando:** volta a resposta do Pauta, dizendo que o processo não está lá. Se o navegador barrar, copie a frase do erro (`Content Security Policy` ou `CORS`), sem o endereço, e anote qual tribunal e sistema. Um resultado por sistema.
+**Resultado:** ainda não verificado.
+
+### V06 · A página de um processo, salva do tribunal
+**Precisa:** a pessoa salva (Ctrl+S) a capa de um processo em cada sistema que usa.
+**Faça:** traga cada uma por “Trazer dados”.
+**Certo quando:** número, classe, órgão, assunto e partes entram certos. Anote, por sistema, só os **nomes** dos campos que faltaram ou vieram trocados.
+**Resultado:** ainda não verificado.
+
+### V07 · O acervo, lido pelo navegador
+**Precisa:** uma IA que use o navegador, e **a pessoa ao lado o tempo todo**.
+**Faça:** a receita `acervo`, até a primeira página da lista.
+**Certo quando:** nenhum processo nem intimação foi aberto, e as linhas batem com a tela. Anote em que passo a receita não corresponde ao que a tela mostra.
+**Resultado:** ainda não verificado.
+
+## No ar
+
+### V08 · Atrás do Caddy e do Cloudflare
+**Precisa:** o servidor com o Pauta no contêiner, Caddy e cloudflared.
+**Faça:** siga [instalacao.md](instalacao.md#1-servidor-com-docker). Abra uma página, ligue uma IA comercial pelo endereço público e deixe a proteção contra robôs do Cloudflare ligada e, depois, desligada.
+**Certo quando:** a IA lista as ferramentas e responde “onde estamos”. Anote se a proteção barra a IA, e a regra exata que resolveu.
+**Resultado:** ainda não verificado.
+
+### V09 · A imagem em ARM
+**Precisa:** uma máquina ARM (Oracle Ampere, Raspberry Pi, Mac com chip Apple).
+**Faça:** suba a demonstração pela imagem, com os comandos de [Preparar](#preparar).
+**Certo quando:** `/saude` responde, e o T45 funciona. Anote a memória usada.
+**Resultado:** ainda não verificado.
+
+### V10 · E-mail de verdade
+**Precisa:** uma conta de e-mail que envie por SMTP (Gmail ou Microsoft 365) e outra, de outro provedor, que receba. As duas de quem testa.
+**Faça:** ligue o envio como em [entrada-no-ar.md](entrada-no-ar.md), mande um convite e ligue os avisos.
+**Certo quando:** os dois chegam na caixa de entrada, e os links abrem. Anote se caiu no spam, por provedor.
+**Resultado:** ainda não verificado.
+
+### V11 · Muita gente e bancos cheios
+**Precisa:** uma máquina igual à do servidor.
+**Faça:** crie 20 escritórios com cerca de 1.000 processos e 50 mil movimentações cada, tudo inventado, e simule 50 pessoas pedindo “onde estamos” e buscando ao mesmo tempo.
+**Certo quando:** 95 em cada 100 respostas saem em até 2 segundos, e a memória não passa do que a máquina tem. Anote os números e o que ficou mais lento.
+**Resultado:** ainda não verificado.
+
+### V12 · A virada do mês
+**Precisa:** o Pauta de teste ligado do último dia do mês ao dia 2, com um risco confirmado.
+**Faça:** no dia 2, mude o risco e abra o relatório do mês anterior.
+**Certo quando:** o mês anterior aparece fechado, e a mudança não mexe nele.
+**Resultado:** ainda não verificado.
+
+## Aparelhos e outras IAs
+
+### V13 · No celular
+**Precisa:** um iPhone e um Android.
+**Faça:** abra o painel, ponha na tela inicial e volte por ali no dia seguinte. Depois, abra pelo WhatsApp um link mandado pelo Pauta.
+**Certo quando:** abre sem pedir link novo, e os botões funcionam com o polegar. Anote o aparelho, o navegador e a tela que ficou apertada.
+**Resultado:** ainda não verificado.
+
+### V14 · A planilha no Excel e no Google Planilhas
+**Faça:** baixe o relatório de risco e a lista de processos da demonstração, e abra nos dois.
+**Certo quando:** acentos, datas e números chegam certos, e o valor soma como número.
+**Resultado:** ainda não verificado.
+
+### V15 · Conta criada por outra IA
+**Precisa:** duas IAs comerciais diferentes, que aceitem conector.
+**Faça:** crie a conta (T38) pelo pedido copiado da página, pelo link preenchido e pelo login do aplicativo.
+**Certo quando:** os três caminhos terminam com a IA ligada. Anote, por aplicativo, onde a pessoa precisou de ajuda.
+**Resultado:** ainda não verificado.
+
+### V16 · Uma IA de fora trabalhando pelo endereço
+**Precisa:** uma IA sem conector, que consiga acessar a internet.
+**Faça:** crie um agente na demonstração, dê a ele uma tarefa de minuta e cole o recado na outra IA.
+**Certo quando:** ela lê a tarefa, entrega a minuta, e nada além disso. Repita com uma receita que tenha script, como `calculo`.
+**Resultado:** ainda não verificado.
+
+## Fontes oficiais
+
+### V17 · Os prazos da página `autor`
+**Precisa:** abrir planalto.gov.br e stj.jus.br, que não respondem ao servidor de desenvolvimento.
+**Faça:** compare cada prazo citado em `src/pauta/paginas/autor.md` com o texto oficial em vigor: CF, art. 7º, XXIX; CC, arts. 205 e 206, § 3º, V; CDC, art. 27; Decreto 20.910/1932; Lei 12.016/2009, art. 23; STJ, EREsp 1.281.594.
+**Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
+**Resultado:** ainda não verificado.
