@@ -575,6 +575,10 @@ def _voltar_ligacoes(
         "UPDATE nota_externa SET nota_id = ? WHERE sistema = ? AND nota_id = ?",
         [(sai, s, fica) for s in x["sistemas"]],
     )
+    con.executemany(
+        "UPDATE andamento SET processo_id = ? WHERE id = ?",
+        [(sai, i) for i in x.get("andamentos", ())],
+    )
     caderno.evento(con, ator, "voltou do arquivo", sai)
 
 
@@ -849,6 +853,18 @@ class _Passos:
         self.con.executemany(  # o link que o cliente já recebeu continua valendo
             "UPDATE link SET parametros = replace(parametros, ?, ?) WHERE hash = ?",
             [(sai, fica, h) for h in r["links"]],
+        )
+        r["andamentos"] = [
+            x["id"]
+            for x in self.con.execute(
+                "SELECT id FROM andamento a WHERE processo_id = ? AND NOT EXISTS (SELECT 1 FROM "
+                "andamento b WHERE b.processo_id = ? AND b.chave = a.chave)",
+                (sai, fica),
+            )
+        ]
+        self.con.executemany(
+            "UPDATE andamento SET processo_id = ? WHERE id = ?",
+            [(fica, i) for i in r["andamentos"]],
         )
         r["sistemas"] = [
             x["sistema"]

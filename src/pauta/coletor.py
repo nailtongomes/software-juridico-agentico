@@ -27,6 +27,7 @@ PAUTA = "__PAUTA__"
 CNJ = "https://comunicaapi.pje.jus.br/api/v1/comunicacao"
 POR_PAGINA = 100
 MAX_POR_PADRAO = 41  # o Pauta avisa quando uma busca acha mais que isso
+MAX_POR_NOME = 1000
 LIMITE = 2 * 60 * 60  # segundos: passou disso, travou
 
 
@@ -67,16 +68,19 @@ def no_cnj(url):
     raise Parar("O site do CNJ não respondeu. Tente de novo daqui a pouco.")
 
 
-# ---------------------------------------------------------------- pela OAB
+# ---------------------------------------------------------------- pela OAB e pelo nome
 
 
 def ler(janela):
-    uf, numero = janela["oab"].split()
+    if janela.get("nome"):  # o radar: processos novos contra um cliente
+        quem = {"nomeParte": janela["nome"]}
+    else:
+        uf, numero = janela["oab"].split()
+        quem = {"numeroOab": numero, "ufOab": uf}
     itens, pagina = [], 1
     while True:
         params = {
-            "numeroOab": numero,
-            "ufOab": uf,
+            **quem,
             "dataDisponibilizacaoInicio": janela["de"],
             "dataDisponibilizacaoFim": janela["ate"],
             "itensPorPagina": POR_PAGINA,
@@ -88,9 +92,15 @@ def ler(janela):
             raise Parar("O CNJ respondeu de um jeito que não entendi.")
         itens += novos
         total = d.get("count") or 0
+        if janela.get("nome") and total > MAX_POR_NOME:
+            return [], total  # nome comum demais: o Pauta avisa quem cuida do cliente
         if not novos or (len(novos) < POR_PAGINA and len(itens) >= total) or pagina >= 100:
             return itens, total
         pagina += 1
+
+
+def de_quem(janela):
+    return f"Radar {janela['nome']}" if janela.get("nome") else f"OAB {janela['oab']}"
 
 
 def pelas_oabs():
@@ -99,19 +109,21 @@ def pelas_oabs():
         janelas = [
             j
             for j in pedir(PAUTA + "/janelas")["janelas"]
-            if (j["oab"], j["de"], j["ate"]) not in feitas
+            if (de_quem(j), j["de"], j["ate"]) not in feitas
         ]
         if not janelas:
             return novas
         for j in janelas:
-            feitas.add((j["oab"], j["de"], j["ate"]))
+            feitas.add((de_quem(j), j["de"], j["ate"]))
             itens, total = ler(j)
             r = pedir(PAUTA + "/entregar", {**j, "itens": itens, "total": total})
-            novas += contar(f"OAB {j['oab']}, de {j['de']} a {j['ate']}", r)
+            novas += contar(f"{de_quem(j)}, de {j['de']} a {j['ate']}", r)
 
 
 def contar(o_que, r):
     print(f"{o_que}: {r['novas']} novas", flush=True)
+    if r.get("processos"):
+        print(f"{r['processos']} processos novos para conferir em “Chegou”", flush=True)
     if r.get("conferir"):
         print(f"{r['conferir']} para alguém conferir em “Chegou”", flush=True)
     for falha in r["falhas"]:

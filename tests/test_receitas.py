@@ -228,6 +228,31 @@ def test_processos_resposta_pela_metade_nao_e_nao_achado(rodar, capsys):
     assert "NÃO CONSULTADO" in dito and "não achado" not in dito
 
 
+def test_coletor_ensaia_manda_em_partes_e_diz_o_que_ficou_fora(rodar, capsys, monkeypatch):
+    monkeypatch.setenv("PAUTA_ENDERECO", "https://pauta.exemplo/agente/abc")
+    pedidos = []
+
+    def abrir(pedido, timeout):
+        d = json.loads(pedido.data)
+        pedidos.append((pedido.full_url, d))
+        n = len(d["linhas"])
+        fora = [{"quantos": 1, "motivo": "Falta `data`.", "como": "", "linhas": [2]}]
+        return resposta({"itens": n, "novos": n - 1, "repetidos": 0, "fora": fora})
+
+    linhas = ["processo;data;texto", *(f'n{i};2026-03-10;"a\nb"' for i in range(501))]
+    Path("lidas.csv").write_text("\n".join(linhas))
+    rodar("coletor", "movimentacoes", "lidas.csv", "--sistema", "PJe", abrir=abrir)
+    ((url, d),) = pedidos
+    assert url.endswith("/abc/dados") and d["ensaio"] is True and len(d["linhas"]) == 5
+    assert d["linhas"][0] == {"processo": "n0", "data": "2026-03-10", "texto": "a\nb"}
+    assert "nada foi gravado" in capsys.readouterr().out
+    rodar("coletor", "movimentacoes", "lidas.csv", "--sistema", "PJe", "--gravar", abrir=abrir)
+    assert [len(d["linhas"]) for _, d in pedidos[1:]] == [500, 1]
+    assert not any("ensaio" in d for _, d in pedidos[1:])
+    dito = capsys.readouterr().out
+    assert "501 itens lidos, 2 de fora" in dito and "Itens: 502" in dito
+
+
 def test_planilha_de_processos_entra_no_pauta_sem_ajuste(rodar):
     Path("numeros.txt").write_text(NUMEROS[0])
     rodar("processos", "numeros.txt", abrir=datajud([achou(NUMEROS[0])])[0])

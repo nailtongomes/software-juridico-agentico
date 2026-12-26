@@ -28,6 +28,8 @@ from pauta import (
     importacao,
     pessoas,
     planilha,
+    radar,
+    vigiados,
 )
 from pauta.acesso import Ator
 from pauta.erros import Invalido
@@ -49,16 +51,25 @@ MAX_ESQUECIDOS = 60  # dias de caderno por tribunal, de uma vez
 
 
 def janelas(con: sqlite3.Connection) -> list[dict[str, str]]:
-    """Primeiro o dia a dia; depois o histórico, do mais novo para o mais antigo."""
+    """Primeiro o dia a dia, depois os nomes do radar; por fim o histórico, do mais novo para o
+    mais antigo."""
     fontes = {x["chave"]: x for x in con.execute("SELECT * FROM diario_fonte")}
-    r = []
-    for oab in diario.alvos(con)["oabs"]:
+    r, alvos = [], diario.alvos(con)
+    for oab in alvos["oabs"]:
         f = fontes.get(f"OAB {oab}")
         ate = f["coberta_ate"] if f else None
         if ate == hoje().isoformat() and not f["erro"]:
             continue
         de = diario.comeco(date.fromisoformat(ate) if ate else None)
         r.append({"oab": oab, "de": de.isoformat(), "ate": hoje().isoformat(), "tipo": "dia"})
+    for nome in alvos["radar"]:
+        f = fontes.get(f"{vigiados.CHAVE}{nome}")
+        lido = f["coberta_ate"] if f else None
+        if lido == hoje().isoformat() and not f["erro"]:
+            continue
+        de = diario.comeco(date.fromisoformat(lido) if lido else None)
+        ate = min(hoje(), de + timedelta(days=vigiados.DIAS_POR_VEZ - 1))
+        r.append({"nome": nome, "de": de.isoformat(), "ate": ate.isoformat(), "tipo": "radar"})
     r += [
         {"oab": x["oab"], "de": x["de"], "ate": x["ate"], "tipo": "historico"}
         for x in con.execute(
@@ -149,7 +160,14 @@ def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
 
 
 def receber(
-    banco: Path, ator: Ator, oab: str, de: str, ate: str, itens: list[Any], total: int
+    banco: Path,
+    ator: Ator,
+    oab: str = "",
+    de: str = "",
+    ate: str = "",
+    itens: list[Any] = (),
+    total: int = 0,
+    nome: str = "",
 ) -> dict[str, Any]:
     """Janela lida fora do servidor. Só vale inteira: faltando publicação, continua pendente."""
     diario.exigir_papel(ator)
@@ -161,12 +179,16 @@ def receber(
         raise Invalido("Este período não existe.")
     if len(itens) > MAX_ITENS:
         raise Invalido("São publicações demais de uma vez.", "Divida o período.")
+    if nome and total > vigiados.MAX_ITENS:  # quem lê para na primeira página
+        return _receber_radar(banco, ator, nome, fim, [], total)
     if len(itens) < total:
         raise Invalido(
             f"O CNJ informou {total} publicações e chegaram {len(itens)}.",
             "Envie também as outras páginas da lista.",
             regra="R-131",
         )
+    if nome:
+        return _receber_radar(banco, ator, nome, fim, itens)
     with db.leitura(banco) as con:
         if oab not in diario.alvos(con)["oabs"]:
             raise Invalido(f"A OAB {oab} não é de ninguém da equipe.")
@@ -194,6 +216,31 @@ def receber(
         caderno.evento(
             con, ator, "entregou o diário", None, None, {"oab": oab, "de": de, "ate": ate}
         )
+    return r
+
+
+def _receber_radar(
+    banco: Path, ator: Ator, nome: str, fim: date, itens: list[Any], demais: int = 0
+) -> dict[str, Any]:
+    """O que saiu com o nome de um cliente: vira pergunta, nunca publicação (R-331)."""
+    chave = f"{vigiados.CHAVE}{nome}"
+    with db.leitura(banco) as con:
+        if nome not in vigiados.todos(con):
+            raise Invalido(f"“{nome}” não está no radar de nenhum cliente.")
+        quem = diario.quem_registra(con)
+    r: dict[str, Any] = {"novas": 0, "repetidas": 0, "processos": 0, "falhas": []}
+    if demais:  # sem avançar a marca: o aviso fica até alguém corrigir o nome
+        diario.marcar(banco, chave, aviso=radar.amplo(demais))
+        r["falhas"].append(f"{nome}: {radar.amplo(demais)}.")
+        return r
+    try:
+        r["processos"] = diario.guardar_radar(banco, quem, nome, itens)
+    except diario.Falhou as erro:
+        diario.marcar(banco, chave, erro=str(erro))
+        r["falhas"].append(f"{nome}: {erro}.")
+        return r
+    diario.cobrir(banco, chave, fim)
+    diario.marcar(banco, chave)
     return r
 
 
@@ -252,9 +299,11 @@ def falhou(banco: Path, ator: Ator, motivo: str, tribunais: str = "") -> dict[st
     motivo = " ".join(str(motivo).split())[:200].rstrip(". ") or "sem explicação"
     motivo = f"o computador de {ator.nome.split()[0]} não conseguiu: {motivo}"
     with db.leitura(banco) as con:
-        chaves = {f"OAB {j['oab']}" for j in janelas(con) if j["tipo"] == "dia"}
+        faltam = janelas(con)
+        chaves = {f"OAB {j['oab']}" for j in faltam if j["tipo"] == "dia"}
+        chaves |= {f"{vigiados.CHAVE}{j['nome']}" for j in faltam if j["tipo"] == "radar"}
         chaves |= {f"caderno {c['tribunal']}" for c in cadernos(con, tribunais)}
-        historico = any(j["tipo"] == "historico" for j in janelas(con))
+        historico = any(j["tipo"] == "historico" for j in faltam)
     for chave in sorted(chaves):
         diario.marcar(banco, chave, erro=motivo)
     if historico:

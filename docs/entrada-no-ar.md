@@ -150,7 +150,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-PAUTA_VERSAO=1.7.0
+PAUTA_VERSAO=1.8.0
 ```
 
 ```bash

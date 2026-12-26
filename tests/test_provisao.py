@@ -45,8 +45,9 @@ def reu(esc) -> dict:
     return {"cliente": cliente["id"], "caso": caso["id"], "processo": processo["id"]}
 
 
-def sugerir(esc, quem, reu, chance="provavel", valor=50000, por_que=SEGREDO) -> str:
+def sugerir(esc, quem, reu, chance="provavel", valor=50000, por_que=SEGREDO, **mais) -> str:
     dados = {"processo": reu["processo"], "chance": chance, "valor": valor, "por_que": por_que}
+    dados |= mais
     return caderno.registrar(esc.banco, quem, "risco", dados)["id"]
 
 
@@ -204,6 +205,55 @@ def test_risco_confirmado_depois_nao_entra_no_mes_passado(esc, reu, monkeypatch)
     provisao.fechar_meses(esc.banco)
     assert total(rel(esc, esc.ana))[2] == "50.000,00"
     assert total(rel(esc, esc.ana, "2026-12"))[2] == "1,00"
+
+
+def test_como_terminou_perda_consolidada_e_perda_evitada(esc, reu, monkeypatch):
+    """O que a defesa evitou aparece no mês em que se confirmou, mesmo com o processo encerrado, e
+    soma no ano; do risco, ele sai (R-329)."""
+    outro = outro_processo(esc, reu)
+    terceiro = outro_processo(esc, reu, "0801236-45.2025.8.20.0001")
+    for p, valor in ((reu, 50000), (outro, 80000), (terceiro, 10000)):
+        confirmar(esc, sugerir(esc, esc.bruno, p, valor=valor))
+    monkeypatch.setenv("PAUTA_HOJE", "2026-12-05")
+    provisao.fechar_meses(esc.banco)
+    with pytest.raises(Invalido, match="acompanha só"):
+        sugerir(esc, esc.bruno, outro, "evitada", 80000, evitado=10)
+    dito = confirmar(
+        esc, sugerir(esc, esc.robo, reu, "consolidada", 20000, "Trânsito", evitado=30000)
+    )
+    assert "perda consolidada, R$ 20.000,00, R$ 30.000,00 evitados" in dito["mensagem"]
+    assert "a pagar é um `valor`" in dito["mensagem"]
+    dito = confirmar(esc, sugerir(esc, esc.bruno, outro, "evitada", 80000, "Improcedente"))
+    assert "Antes: perda provável" in dito["mensagem"] and "a pagar" not in dito["mensagem"]
+    for p in (outro, terceiro):
+        v = caderno.ler(esc.banco, esc.bruno, p["processo"])["versao"]
+        caderno.atualizar(esc.banco, esc.bruno, p["processo"], v, {"situacao": "encerrado"})
+
+    dez = rel(esc, esc.ana, "2026-12")
+    assert total(dez)[1:4] == (0, "", "140.000,00")
+    assert parte(dez, "Como terminaram") == [
+        ("Perda consolidada", "20.000,00", 1, "20.000,00", 1),
+        ("Perda evitada pela defesa", "110.000,00", 2, "110.000,00", 2),
+    ]
+    linhas = {x[1]: x for x in parte(dez, "Terminaram neste mês")}
+    assert linhas["perda consolidada"][2:5] == ("20.000,00", "30.000,00", "provável, 50.000,00")
+    assert linhas["perda evitada"][2:4] == ("", "80.000,00")
+    saiu = parte(dez, "Saíram da conta")  # o terceiro encerrou, e ninguém disse como
+    assert len(saiu) == 1 and "1 processo saiu sem dizer como terminou" in dez["nota"]
+    assert "vira conta a pagar" in dez["nota"]
+
+    # no ano seguinte recomeça; corrigido no mesmo ano, vale o último
+    monkeypatch.setenv("PAUTA_HOJE", "2027-01-10")
+    provisao.fechar_meses(esc.banco)
+    jan = rel(esc, esc.ana, "2027-01")
+    assert not parte(jan, "Como terminaram") and not parte(jan, "Saíram da conta")
+    confirmar(esc, sugerir(esc, esc.bruno, outro, "evitada", 90000, "Improcedente"))
+    monkeypatch.setenv("PAUTA_HOJE", "2027-02-10")
+    provisao.fechar_meses(esc.banco)
+    confirmar(esc, sugerir(esc, esc.bruno, outro, "evitada", 85000, "Improcedente"))
+    fev = parte(rel(esc, esc.ana, "2027-02"), "Como terminaram")
+    assert fev[1] == ("Perda evitada pela defesa", "85.000,00", 1, "85.000,00", 1)
+    assert parte(rel(esc, esc.ana, "2026-12"), "Como terminaram")[1][1] == "110.000,00"
 
 
 def test_escritorio_sem_reu_nao_fotografa_nada(esc, monkeypatch):

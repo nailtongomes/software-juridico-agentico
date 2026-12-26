@@ -7,7 +7,18 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from pauta import caderno, chegou, conexao, db, documentos, pessoas, remessas, trabalho
+from pauta import (
+    caderno,
+    chegou,
+    conexao,
+    db,
+    diario,
+    documentos,
+    pessoas,
+    radar,
+    remessas,
+    trabalho,
+)
 from pauta.acesso import Ator
 from pauta.relogio import hoje
 
@@ -81,7 +92,14 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "responsavel": carla.pessoa_id,
         },
     )
-    constr = reg(eva, "cliente", {"nome": "Construtora Atlântico Ltda."})
+    constr = reg(
+        eva,
+        "cliente",
+        {
+            "nome": "Construtora Atlântico Ltda.",
+            "radar": ["Construtora Atlântico Ltda"],
+        },
+    )
     pedro = reg(eva, "cliente", {"nome": "Pedro Henrique Alves"})
 
     fies = reg(
@@ -585,6 +603,17 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "caso_sugerido": fies["id"],
         },
     )
+    # o radar achou no diário uma ação contra a construtora: é nosso?
+    com = {
+        "numero": "08177775720268205001",
+        "dia": (h - timedelta(days=1)).isoformat(),
+        "orgao": "TJRN · 12ª Vara Cível de Natal",
+        "classe": "Procedimento comum cível",
+        "partes": "Sérgio Lima Rocha (autor); Construtora Atlântico Ltda (réu)",
+    }
+    with db.transacao(banco) as con:
+        robo = diario.quem_registra(con)
+        radar.descobrir(con, robo, constr["id"], [com], "diário (DJEN)")
     # quem ainda não fechou, e um documento por e-mail que alguém precisa conferir
     reg(
         eva,

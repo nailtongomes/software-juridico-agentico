@@ -71,6 +71,10 @@
       "x-ref": "lead",
       "description": "possível cliente a que pertence"
     },
+    "processo_novo": {
+      "type": "object",
+      "description": "o que o radar achou: número, órgão, partes e o cliente"
+    },
     "situacao": {
       "type": "string",
       "enum": [
@@ -133,6 +137,12 @@
       "so_servico": true,
       "ferramenta": "triar",
       "regra": "R-10"
+    },
+    "processo_novo": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-331"
     },
     "conferir": {
       "inicial": null,

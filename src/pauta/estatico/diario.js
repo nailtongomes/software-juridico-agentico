@@ -3,6 +3,7 @@
   const { $, $$, avisar, enviar } = window.Tela;
   const POR_PAGINA = 100, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
   const paraConferir = (n) => (n ? `${n} não deu para ler por inteiro: veja em “Chegou”. ` : "");
+  const processosNovos = (n) => (n ? `${n === 1 ? "1 processo novo" : `${n} processos novos`} contra clientes: veja em “Chegou”. ` : "");
   const quantas = (n) => (n === 1 ? "1 publicação nova" : `${n} publicações novas`);
   const botao = $("#buscar"), andamento = $("#andamento");
 
@@ -21,10 +22,13 @@
   });
   if (!botao) return;
 
+  const MAX_POR_NOME = 1000;
+  const deQuem = (j) => (j.nome ? `processos novos de ${j.nome}` : `OAB ${j.oab}`);
+
   function endereco(j, pagina) {
-    const [ufOab, numeroOab] = j.oab.split(" ");
+    const [ufOab, numeroOab] = (j.oab || "").split(" ");
     return window.PAUTA.cnj + "/api/v1/comunicacao?" + new URLSearchParams({
-      numeroOab, ufOab, dataDisponibilizacaoInicio: j.de, dataDisponibilizacaoFim: j.ate,
+      ...(j.nome ? { nomeParte: j.nome } : { numeroOab, ufOab }), dataDisponibilizacaoInicio: j.de, dataDisponibilizacaoFim: j.ate,
       itensPorPagina: POR_PAGINA, pagina,
     });
   }
@@ -46,6 +50,7 @@
     const itens = [];
     for (let n = 1; ; n++) {
       const d = await pagina(j, n);
+      if (j.nome && d.count > MAX_POR_NOME) return { itens: [], total: d.count }; // nome comum demais
       itens.push(...d.items);
       if (!d.items.length || (d.items.length < POR_PAGINA && itens.length >= d.count) || n >= 100) return { itens, total: d.count || 0 };
     }
@@ -61,14 +66,14 @@
     if (window.PAUTA.demo) return avisar("Demonstração: nada foi buscado.");
     botao.disabled = true;
     const feitas = new Set(), falhas = [];
-    let novas = 0, conferir = 0;
+    let novas = 0, conferir = 0, processos = 0;
     try {
       for (;;) {
-        const fila = (await faltam()).filter((j) => !feitas.has(j.oab + j.de + j.ate));
+        const fila = (await faltam()).filter((j) => !feitas.has(deQuem(j) + j.de + j.ate));
         if (!fila.length) break;
         for (const j of fila) {
-          feitas.add(j.oab + j.de + j.ate);
-          andamento.textContent = `Lendo ${j.tipo === "dia" ? "os últimos dias" : "o histórico até " + j.ate.split("-").reverse().join("/")}, OAB ${j.oab}. ${quantas(novas)}. Deixe esta página aberta.`;
+          feitas.add(deQuem(j) + j.de + j.ate);
+          andamento.textContent = `Lendo ${j.tipo === "historico" ? "o histórico até " + j.ate.split("-").reverse().join("/") : "os últimos dias"}, ${deQuem(j)}. ${quantas(novas)}. Deixe esta página aberta.`;
           let lido;
           try { lido = await ler(j); } catch {
             $("#manual").hidden = false;
@@ -77,11 +82,11 @@
             return;
           }
           const r = await enviar("/entregar", { ...j, ...lido });
-          novas += r.novas; conferir += r.conferir || 0; falhas.push(...r.falhas);
+          novas += r.novas; conferir += r.conferir || 0; processos += r.processos || 0; falhas.push(...r.falhas);
         }
       }
       $("#resumo").textContent = falhas.length ? "Uma parte não foi lida." : "Tudo lido até hoje.";
-      andamento.textContent = `${quantas(novas)}. ${paraConferir(conferir)}${falhas.join(" ")}`;
+      andamento.textContent = `${quantas(novas)}. ${processosNovos(processos)}${paraConferir(conferir)}${falhas.join(" ")}`;
       botao.hidden = !falhas.length; botao.disabled = false; botao.textContent = "Tentar de novo";
     } catch (e) {
       andamento.textContent = ""; avisar(e.message, { erro: true }); botao.disabled = false;

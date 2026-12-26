@@ -102,7 +102,7 @@
       <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
       {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
       {% elif c.tipo == 'risco' %}
-      <div class="linha"><span>{{ 'Sua IA sugeriu' if c.meu else c.de.split()[0] ~ ' sugeriu' }} o risco de um processo</span></div>
+      <div class="linha"><span>{{ 'Sua IA sugeriu' if c.meu else c.de.split()[0] ~ ' sugeriu' }} {{ 'como terminou' if c.terminou else 'o risco de' }} um processo</span></div>
       <h3>{{ c.avaliacao[0]|upper }}{{ c.avaliacao[1:] }}</h3>
       <p class="meta">{{ c.titulo|replace('Risco do processo ', '') }} · {{ c.caso }}</p>
       <p>{{ c.por_que }}</p>

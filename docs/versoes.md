@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 1.8.0: processo novo, fontes de fora e como terminou
+
+- **Radar.** Diga os nomes de um cliente, e o Pauta procura todo dia no diário ações novas contra ele. Achou: “É nosso?”. Um toque abre o caso, o processo e a tarefa de conferir a citação.
+- **Como o processo terminou.** Perda consolidada ou perda evitada pela defesa, com o valor. O relatório do mês soma o que se perdeu e o que a atuação evitou, no mês e no ano.
+- **Ligue a sua fonte.** Robô, extensão ou serviço que já lê o tribunal entrega publicações, movimentações e processos novos num endereço só: [como](entrada-aberta.md). Mandar de novo não repete, e o que não entrou volta com o motivo.
+- **Movimentações do tribunal** aparecem no caso, separadas das publicações, e não viram prazo.
+- **Senha não entra.** Coluna de senha numa planilha antiga é tirada antes de guardar. Antes, ela ficava na área de conferência.
+
 ## 1.7.0: autor e réu
 
 - **A ação antes do processo.** O caso nasce sem número, com a data limite para propor e a conta que o advogado fez. Fica na agenda e lembra até o processo ser registrado. O caso diz se há contrato, procuração e o que falta.

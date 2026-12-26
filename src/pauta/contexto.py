@@ -219,6 +219,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                 for c in compromissos
             ]
         ),
+        "no_tribunal": _corte(_andamentos(con, [p["id"] for p in processos])),
         "movimentacoes": _corte(
             [
                 {
@@ -233,6 +234,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     if para == "cliente":
         # R-97: o texto do caso é interno; da agenda, só o que envolve o cliente
         resultado["caso"]["resumo"] = ""
+        resultado["no_tribunal"] = _corte([])  # ninguém leu ainda (R-335)
         resultado["caso"].pop("controlador", None)
         for p in resultado["processos"]:
             p.pop("proxima_revisao", None)  # data de controle do escritório
@@ -470,6 +472,19 @@ def _veio_de(con: sqlite3.Connection, ator: Ator, lead_id: str | None) -> dict[s
 
 def _so(nota: dict[str, Any], *campos: str) -> dict[str, Any]:
     return {c: nota["campos"].get(c) for c in campos}
+
+
+def _andamentos(con: sqlite3.Connection, processos: list[str]) -> list[dict[str, Any]]:
+    """O que o tribunal registrou, trazido de fora (R-335). A lista já é do que a pessoa vê."""
+    marcas = ", ".join("?" * len(processos))
+    return [
+        dict(x)
+        for x in con.execute(
+            "SELECT processo_id AS processo, data, texto, fonte FROM andamento "
+            f"WHERE processo_id IN ({marcas}) ORDER BY data DESC, id DESC LIMIT 200",
+            processos,
+        )
+    ]
 
 
 def contexto(banco: Path, ator: Ator, nota_id: str, para: str = "equipe") -> dict[str, Any]:

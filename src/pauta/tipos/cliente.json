@@ -54,6 +54,17 @@
       "x-link": true,
       "description": "pasta em que o cliente deposita documentos (Drive com permissão de envio, solicitação de arquivos do OneDrive ou Dropbox)"
     },
+    "radar": {
+      "type": "array",
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 200
+      },
+      "description": "nomes a procurar todo dia no diário, para achar processo novo contra ele: razão social e fantasia (R-330)"
+    },
     "noticias": {
       "type": "string",
       "enum": [

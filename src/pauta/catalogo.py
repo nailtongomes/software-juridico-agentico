@@ -328,6 +328,8 @@ APELIDOS: dict[str, tuple[str, dict[str, str]]] = {
     **dict.fromkeys(("prospect", "possivel_cliente"), ("lead", {})),
     **{x: ("valor", {"natureza": x}) for x in ("acordo", "alvara", "rpv", "precatorio", "penhora")},
     **dict.fromkeys(("provisao", "contingencia"), ("risco", {})),
+    "perda_consolidada": ("risco", {"chance": "consolidada"}),
+    **dict.fromkeys(("perda_evitada", "exito"), ("risco", {"chance": "evitada"})),
     "parceiro": ("contato", {}),
     "intimacao": ("publicacao", {}),
     "atividade": ("tarefa", {}),

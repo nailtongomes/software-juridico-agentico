@@ -160,6 +160,8 @@ def _tirar_particulares(con: sqlite3.Connection, eu: str) -> tuple[dict[str, int
     con.execute(f"DELETE FROM nota_busca WHERE nota_id {dela}")
     con.execute(f"DELETE FROM vinculo WHERE origem_id {dela} OR destino_id {dela}")
     con.execute(f"DELETE FROM ia_nomes WHERE nota_id {dela}")
+    con.execute(f"DELETE FROM radar WHERE nota_id {dela} OR cliente_id {dela}")
+    con.execute(f"DELETE FROM andamento WHERE processo_id {dela}")
     quais = {x["id"] for x in con.execute("SELECT id FROM particular")}
     con.execute("DROP TABLE particular")
     return {x["nome"]: x["n"] for x in de_quem}, quais

@@ -512,6 +512,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             "prazo",
             "tarefa",
             "compromisso",
+            "caso",
             "ciencia",
             "guardar",
             "descartar",
@@ -524,8 +525,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
                 description="prazo: descricao, dias, em_dobro, corridos, "
                 "trabalhar_com (inicial, interna ou fatal); "
                 "tarefa: "
-                "o_que, quem, ate_quando; guardar: caso ou cliente. Processo e responsável vêm "
-                "do caso"
+                "o_que, quem, ate_quando; guardar: caso ou cliente; caso: abre um. O "
+                "resto vem do caso"
             ),
         ] = None,
         motivo: str = "",
@@ -593,7 +594,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         processos: Annotated[bool, Field(description="os achados fora da carteira")] = False,
         trazer: Annotated[
             dict[str, Any] | None,
-            Field(description="importa os achados: clientes, contrarias, provaveis"),
+            Field(description="importa: clientes, contrarias, provaveis"),
         ] = None,
         vigiar: Annotated[str, Field(description="busca diária: nome, padrao e exemplo")] = "",
         padrao: Annotated[str, Field(description="regex")] = "",

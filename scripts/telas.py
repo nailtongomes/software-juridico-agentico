@@ -854,9 +854,27 @@ def main() -> int:
         foto(p, "72-risco-a-confirmar", "O risco que a IA sugeriu espera o ok do advogado")
         cartao.get_by_role("button", name="Confirmar").click()
         cartao.wait_for(state="detached")
+        # um que terminou bem: sai do risco e entra no que a defesa evitou
+        cliente = caderno.ler(cfg.banco, ana, obra)["campos"]["cliente"]
+        campos = {"titulo": "Rescisão — Laura x Construtora", "cliente": cliente, "polo": "passivo"}
+        campos["responsavel"] = ana.pessoa_id
+        fim = caderno.registrar(cfg.banco, ana, "caso", campos)["id"]
+        campos = {"numero": "0844444-54.2025.8.20.5001", "caso": fim}
+        fim = caderno.registrar(cfg.banco, ana, "processo", campos)["id"]
+        campos = {"processo": fim, "chance": "evitada", "valor": 65000.0}
+        campos["por_que"] = "Improcedente, transitou em julgado."
+        fim = caderno.registrar(cfg.banco, ana, "risco", campos)["id"]
+        trabalho.conferir(cfg.banco, ana, fim, True)
         p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=risco")
         p.get_by_text("Processo por processo").wait_for()
         foto(p, "73-risco-do-mes", "O risco de cada processo, somado para a contabilidade", True)
+        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/chegou")
+        cartao = p.locator("article", has_text="Processo novo contra")
+        cartao.evaluate("c => scrollTo(0, c.offsetTop - 150)")
+        foto(p, "74-processo-novo", "O radar achou uma ação contra o cliente: é nosso?")
+        cartao.get_by_role("button", name="É nosso: abrir o caso").click()
+        cartao.locator("form:visible button[type=submit]").click()
+        cartao.wait_for(state="detached")
         ctx.close()
 
         # fechar o dia: uma resposta por item, e o que travou pede ajuda
