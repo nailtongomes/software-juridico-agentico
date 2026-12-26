@@ -64,6 +64,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Pedidos a quem faz o Têmis**, sem dado de cliente, com resposta; quem hospeda vê os de todos os escritórios (R-166, R-287, R-288) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | **Acompanhar outros sistemas** com a sua IA: ela volta, traz o que mudou, e o Têmis avisa quando parou (R-356 a R-362) | |
+| **Levar para outro sistema**: a IA de fora pergunta em SQL, só leitura, e monta a exportação que precisar; de um cliente só, quando o sistema é dele (R-366 a R-369) | |
 | **O que dá para pedir**: uma ideia por semana, com a frase pronta (R-363, R-364) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
 | **Regras**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
@@ -109,6 +110,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `fluxos` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Traz meus dados do Astrea e acompanha o que mudar" | `importar(sistema=…)`, `decidir` | um pedido pronto para uma IA com navegador entrar lá, trazer tudo e voltar para o que mudar; você confere os cadastros e é avisado se ela parar |
+| "Leva os casos da Construtora Sol para o sistema dela" | `importar(sistema=…, levar=…)` | um pedido pronto para uma IA estudar o outro sistema, tirar daqui no formato dele e lançar lá com o seu ok |
 | "O que você sabe fazer?" | `tipos ideias` | uma ideia para o problema de hoje, já com um caso seu |
 | "Tenho uma planilha do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |

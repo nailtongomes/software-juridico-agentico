@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Res
 from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 
-from temis import agentes, colunas, convites, db, entrada, pessoas, planilha, views
+from temis import agentes, colunas, convites, db, entrada, leitura_sql, pessoas, planilha, views
 from temis.acesso import Ator
 from temis.config import Config
 from temis.erros import ErroTemis, Invalido
@@ -79,6 +79,11 @@ class Pergunta(BaseModel):
 class Visita(BaseModel):
     situacao: str
     recado: str = ""
+
+
+class Consulta(BaseModel):
+    sql: str
+    formato: Literal["json", "csv"] = "json"
 
 
 class Correcao(BaseModel):
@@ -154,7 +159,8 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             guia=guia,
             tarefas=agentes.para_a_pessoa(banco(request), x),
             assuntos=(colunas.ASSUNTOS if "dados" in x.pode else {})
-            | (entrada.NOMES if x.sistema else {}),
+            | (entrada.NOMES if x.sistema and "tribunal" in x.pode else {}),
+            leva="levar" in x.pode,
             aceitos=",".join(planilha.EXTENSOES),
             sistema=x.sistema,
             escritorio=cfg.escritorio,
@@ -185,6 +191,15 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
     def ver_o_que_acompanhar(request: Request, token: str) -> JSONResponse:
         x = entrar(request, token, "tribunal")
         return JSONResponse(agentes.a_acompanhar(banco(request), x), headers=SEM_CACHE)
+
+    @r.post("/agente/{token}/sql")
+    def consultar(request: Request, token: str, corpo: Consulta) -> Response:
+        x = entrar(request, token, "levar")
+        d = agentes.consultar(banco(request), x, corpo.sql)
+        if corpo.formato == "json":
+            return JSONResponse(d, headers=SEM_CACHE)
+        nome = {**SEM_CACHE, "Content-Disposition": 'attachment; filename="temis.csv"'}
+        return Response(leitura_sql.em_csv(d), media_type="text/csv; charset=utf-8", headers=nome)
 
     @r.post("/agente/{token}/visita")
     def terminar_visita(request: Request, token: str, corpo: Visita) -> dict[str, Any]:

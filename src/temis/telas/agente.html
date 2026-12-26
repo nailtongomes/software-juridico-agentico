@@ -22,19 +22,34 @@
     </form>
     <div id="resposta" role="status" style="margin-top: 12px" hidden></div>
   </section>
+  {% endif %}
+  {% if leva %}
+  <section class="item">
+    <h3>Consultar em SQL</h3>
+    <p class="meta">Só leitura. As tabelas estão em “O que a IA lê”, abaixo.</p>
+    <form id="consulta">
+      <label>Consulta<textarea name="sql" rows="8" required maxlength="20000" spellcheck="false" placeholder="SELECT nome, cpf_cnpj FROM cliente"></textarea></label>
+      <div class="escolhas">
+        <button class="botao" type="submit" value="json">Ver</button>
+        <button class="botao forte" type="submit" value="csv">Baixar planilha</button>
+      </div>
+    </form>
+    <p id="conta" role="status" style="margin-top: 12px" hidden></p>
+    <div id="linhas" class="tabela" tabindex="0" role="region" aria-label="Resultado da consulta" hidden><table></table></div>
+  </section>
+  {% endif %}
   {% if sistema %}
   <section class="item">
     <h3>Terminar a visita</h3>
-    <p class="meta">Sempre, mesmo sem novidade: assim o escritório sabe que {{ sistema }} foi lido.</p>
+    <p class="meta">Sempre, mesmo sem novidade: assim o escritório sabe como foi.</p>
     <form id="visita">
-      <label>Como foi? Obrigatório se não conseguiu ler<input type="text" name="recado" maxlength="300" placeholder="Ex.: 2 andamentos novos, ou pediu a senha"></label>
+      <label>Como foi? Obrigatório se não conseguiu<input type="text" name="recado" maxlength="300" placeholder="Ex.: {{ '12 clientes e 30 processos' if leva else '2 andamentos novos' }}, ou pediu a senha"></label>
       <div class="escolhas">
-        <button class="botao forte" type="submit" value="feita">Li tudo</button>
-        <button class="botao" type="submit" value="parou">Não consegui ler</button>
+        <button class="botao forte" type="submit" value="feita">{{ 'Levei tudo' if leva else 'Li tudo' }}</button>
+        <button class="botao" type="submit" value="parou">Não consegui</button>
       </div>
     </form>
   </section>
-  {% endif %}
   {% endif %}
   {% for t in tarefas %}
   <section class="item" data-id="{{ t.id }}">

@@ -934,6 +934,10 @@ class DeOutroSistema(BaseModel):
     sistema: str = Field(max_length=300)
 
 
+class ParaOutroSistema(DeOutroSistema):
+    cliente: str = Field("", max_length=200)
+
+
 class Fonte(BaseModel):
     ia: str
 
@@ -1393,6 +1397,14 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         d = agentes.trazer_de(banco(request), ator, corpo.sistema, cfg.escritorio, cfg.url_publica)
         return JSONResponse({"recado": d["recado"]}, headers=SEM_CACHE)
+
+    @r.post("/v/{token}/importar/levar")
+    def pedir_para_levar(request: Request, token: str, corpo: ParaOutroSistema) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        d = agentes.levar_para(
+            banco(request), ator, corpo.sistema, corpo.cliente, cfg.escritorio, cfg.url_publica
+        )
+        return JSONResponse({"recado": d["recado"], "cliente": d["cliente"]}, headers=SEM_CACHE)
 
     @r.post("/v/{token}/importar/parar")
     def parar_de_acompanhar(request: Request, token: str, corpo: Fonte) -> dict[str, Any]:

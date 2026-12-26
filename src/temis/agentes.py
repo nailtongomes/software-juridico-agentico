@@ -25,6 +25,8 @@ from temis import (
     entrada,
     ias,
     importacao,
+    leitura_sql,
+    levar,
     markdown,
     pessoas,
     planilha,
@@ -41,6 +43,8 @@ PODE = {
     "dados": "Trazer dados: envia clientes, processos, prazos, teses e modelos para você conferir.",
     "tribunal": "Trazer do tribunal: envia publicações, movimentações e processos novos. Caem "
     "direto em “Chegou” e nos casos, sem passar por você.",
+    "levar": "Levar para outro sistema: lê clientes, casos, prazos e contratos, com nome e CPF. Só "
+    "não lê caso sigiloso nem nota particular, e não muda nada aqui.",
 }
 POR_DIA, MAX_POR_DIA = 50, 500
 DIAS, MAX_DIAS = 30, 180
@@ -53,7 +57,8 @@ FEITO = {
     "perguntou": "perguntou",
     "leu": "leu",
     "visitou": "terminou a visita",
-    "parou": "não conseguiu ler",
+    "parou": "não conseguiu",
+    "consultou": "consultou os dados",
 }
 
 
@@ -64,7 +69,9 @@ class Acesso(NamedTuple):
     por_dia: int
     por: str  # sócio que liberou
     base: str  # endereço, sem barra no fim
-    sistema: str = ""  # de onde ela traz, quando o endereço nasceu para isso
+    sistema: str = ""  # de onde ela traz ou para onde leva, quando o endereço nasceu para isso
+    cliente: str = ""  # só leva o que é dele
+    nome_do_cliente: str = ""
 
 
 # ---------------------------------------------------------------- o que o sócio decide
@@ -106,19 +113,25 @@ def ligar(
     dias: int = DIAS,
     escritorio: str = "o escritório",
     url_publica: str = "",
-    sistema: str = "",
+    alvo: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Endereço novo; o anterior desta IA deixa de valer. Ele só aparece agora."""
+    """Endereço novo; o anterior desta IA deixa de valer. Ele só aparece agora.
+
+    `alvo`: o sistema e, se for o caso, o cliente. Sem ele, continua o do endereço de antes: trocar
+    a chave não pode abrir mais do que a pessoa tinha escolhido (R-367)."""
     convites.exigir_socio(ator)
     pode, por_dia, dias = _conferir(pode, por_dia, dias)
     with db.transacao(banco) as con:
         token = chaves.nova(con)
         _da_equipe(con, ia_id)
         nome = pessoas.nomes(con)[ia_id]
+        if alvo is None:
+            alvo = _alvo_de_antes(con, ia_id)
         _cortar(con, ia_id)
         parametros = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
-        if sistema:
-            parametros["sistema"] = sistema
+        parametros |= alvo
+        if "levar" in pode:
+            levar.abriu(con, ator, alvo.get("sistema") or "outro sistema")
         con.execute(
             "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
             "expira_em) VALUES (?, ?, 'agente', ?, 'total', ?, ?, ?)",
@@ -134,6 +147,16 @@ def ligar(
         caderno.evento(con, ator, "ligou_agente", None, None, {"pessoa": ia_id, **parametros})
     url = url_publica.rstrip("/") + views.MODELOS["agente"].format(token=token)
     return {"id": ia_id, "nome": nome, "url": url, "recado": recado(url, pode, escritorio)}
+
+
+def _alvo_de_antes(con: sqlite3.Connection, ia_id: str) -> dict[str, str]:
+    x = con.execute(
+        "SELECT parametros FROM link WHERE pessoa_id = ? AND modelo = 'agente' "
+        "ORDER BY criado_em DESC, rowid DESC LIMIT 1",
+        (ia_id,),
+    ).fetchone()
+    p = json.loads(x["parametros"]) if x else {}
+    return {k: p[k] for k in ("sistema", "cliente") if p.get(k)}
 
 
 def criar(banco: Path, ator: Ator, dados: dict[str, Any], **acesso: Any) -> dict[str, Any]:
@@ -166,7 +189,45 @@ def trazer_de(
     Pedir de novo troca o endereço do mesmo sistema. O endereço vale enquanto for usado (R-357)."""
     importacao.exigir_socio(ator)
     nome, onde = acompanhar.qual(sistema)
-    dela = f"Leitura: {nome}"
+    acesso = {"escritorio": escritorio, "url_publica": url_publica, **acompanhar.ACESSO}
+    r = _para_o_sistema(
+        banco, ator, f"Leitura: {nome}", f"Traz o que há em {nome}.", {"sistema": nome}, acesso
+    )
+    return {**r, "sistema": nome, "recado": acompanhar.pedido(r["url"], nome, onde, escritorio)}
+
+
+def levar_para(
+    banco: Path,
+    ator: Ator,
+    sistema: str,
+    cliente: str = "",
+    escritorio: str = "o escritório",
+    url_publica: str = "",
+) -> dict[str, Any]:
+    """O pedido pronto para uma IA levar os dados do Têmis a outro sistema (R-366).
+
+    `cliente`: só o que é dele. É o que se usa quando o sistema é do próprio cliente (R-367)."""
+    convites.exigir_socio(ator)
+    nome, onde = acompanhar.qual(sistema)
+    alvo, dito = {"sistema": nome}, ""
+    if cliente := " ".join((cliente or "").split()):
+        with db.leitura(banco) as con:
+            c = caderno.achar(con, ator, cliente, ("cliente",), parecido=True)
+        if c["tipo"] != "cliente" or c["visibilidade"] != "escritorio":
+            raise Invalido(f"“{cliente}” não é um cliente do escritório.")
+        dito = c["titulo"]
+        alvo["cliente"] = c["id"]
+    acesso = {"escritorio": escritorio, "url_publica": url_publica, **acompanhar.LEVAR}
+    dela = f"Envio: {nome}" + (f", {dito}" if dito else "")
+    r = _para_o_sistema(banco, ator, dela[:60], f"Leva os dados para {nome}.", alvo, acesso)
+    texto = acompanhar.pedido_de_levar(r["url"], nome, onde, escritorio, dito)
+    return {**r, "sistema": nome, "cliente": dito, "recado": texto}
+
+
+def _para_o_sistema(
+    banco: Path, ator: Ator, dela: str, faz: str, alvo: dict[str, str], acesso: dict[str, Any]
+) -> dict[str, Any]:
+    """A IA daquele sistema, uma só na equipe, com endereço novo."""
     with db.leitura(banco) as con:
         ja = next(
             (
@@ -176,18 +237,9 @@ def trazer_de(
             ),
             None,
         )
-    acesso = {
-        "escritorio": escritorio,
-        "url_publica": url_publica,
-        "sistema": nome,
-        **acompanhar.ACESSO,
-    }
-    r = (
-        ligar(banco, ator, ja["id"], **acesso)
-        if ja
-        else criar(banco, ator, {"nome": dela, "faz": f"Traz o que há em {nome}."}, **acesso)
-    )
-    return {**r, "sistema": nome, "recado": acompanhar.pedido(r["url"], nome, onde, escritorio)}
+    if ja:
+        return ligar(banco, ator, ja["id"], alvo=alvo, **acesso)
+    return criar(banco, ator, {"nome": dela, "faz": faz}, alvo=alvo, **acesso)
 
 
 def mudar(
@@ -201,11 +253,12 @@ def mudar(
         if not x:
             raise NaoEncontrado("Esta IA não tem endereço valendo.", "Crie um novo.")
         novos = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
-        novos = {**json.loads(x["parametros"]), **novos}
+        antes = json.loads(x["parametros"])
+        novos = {**antes, **novos}
+        if "levar" in pode and "levar" not in antes["pode"]:
+            levar.abriu(con, ator, antes.get("sistema") or "outro sistema")
         con.execute("UPDATE link SET parametros = ? WHERE hash = ?", (json.dumps(novos), x["hash"]))
-        caderno.evento(
-            con, ator, "mudou_agente", None, json.loads(x["parametros"]), {"pessoa": ia_id, **novos}
-        )
+        caderno.evento(con, ator, "mudou_agente", None, antes, {"pessoa": ia_id, **novos})
     return {"mensagem": "Mudou. Vale a partir de agora, no mesmo endereço."}
 
 
@@ -245,6 +298,8 @@ def parar_de_acompanhar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
     if not x:
         raise NaoEncontrado("Este sistema já não é acompanhado.")
     revogar(banco, ator, ia_id)
+    if x["leva"]:
+        return {"mensagem": f"Pronto: nada mais vai para {x['sistema']}. O que já foi continua lá."}
     return {"mensagem": f"Pronto: ninguém mais traz notícias de {x['sistema']}. O resto continua."}
 
 
@@ -277,6 +332,10 @@ def recado(url: str, pode: list[str], escritorio: str) -> str:
         linhas.append(
             "Os dados estão em: (diga aqui a pasta ou o sistema). Antes de enviar, me mostre o que "
             "achou."
+        )
+    if "levar" in pode:
+        linhas.append(
+            "Os dados são sigilosos: use só para o que eu pedir e apague os arquivos no fim."
         )
     linhas.append("Nada vale sem uma pessoa conferir. Faltou informação? Pergunte, não invente.")
     return "\n".join(linhas)
@@ -373,11 +432,21 @@ def abrir(banco: Path, token: str, url_publica: str = "", precisa: str = "") -> 
             f"Ele serve para: {', '.join(p['pode'])}. Peça a um sócio para mudar.",
             regra="R-227",
         )
+    cliente = p.get("cliente", "")
     with db.leitura(banco) as con:
         _da_equipe(con, ator.pessoa_id)
+        dele = con.execute("SELECT titulo FROM nota WHERE id = ?", (cliente,)).fetchone()
     views.anotar_abertura(banco, token)
     return Acesso(
-        ator, tuple(p["pode"]), p["nomes"], p["por_dia"], p["por"], base, p.get("sistema", "")
+        ator,
+        tuple(p["pode"]),
+        p["nomes"],
+        p["por_dia"],
+        p["por"],
+        base,
+        p.get("sistema", ""),
+        cliente,
+        dele["titulo"] if dele else "",
     )
 
 
@@ -403,7 +472,7 @@ def _gastar(
             con.execute(
                 "UPDATE link SET expira_em = max(expira_em, ?) WHERE pessoa_id = ? "
                 "AND modelo = 'agente' AND revogado_em IS NULL",
-                (convites.daqui_a(timedelta(days=acompanhar.DIAS)), x.ator.pessoa_id),
+                (convites.daqui_a(timedelta(days=acompanhar.validade(x.pode))), x.ator.pessoa_id),
             )
         return con.execute(
             "INSERT INTO ia_uso (pessoa_id, quando, dia, acao, nota_id, recado) "
@@ -429,6 +498,7 @@ def guia(banco: Path, x: Acesso) -> str:
         fila = _fila(con, x.ator.pessoa_id, x.ator) if "tarefas" in x.pode else []
         usou = _usou_hoje(con, x.ator.pessoa_id)
         ultima = _ultima_visita(con, x) if x.sistema else ""
+        fora = leitura_sql.sigilosos(con, _socio(con, x), x.cliente) if "levar" in x.pode else 0
     linhas = [
         f"# {x.ator.nome}: IA de um escritório de advocacia",
         "",
@@ -444,7 +514,9 @@ def guia(banco: Path, x: Acesso) -> str:
     ]
     if "tarefas" in x.pode:
         linhas += ["", *_guia_tarefas(banco, x, fila)]
-    if x.sistema:
+    if "levar" in x.pode:
+        linhas += ["", *acompanhar.guia_de_levar(x, ultima, fora)]
+    if x.sistema and "tribunal" in x.pode:
         linhas += ["", *acompanhar.guia(x.sistema, x.base, ultima)]
     if "tribunal" in x.pode:
         linhas += ["", *_guia_tribunal(x)]
@@ -466,6 +538,13 @@ def _ultima_visita(con: sqlite3.Connection, x: Acesso) -> str:
         ).fetchone()["dia"]
         or ""
     )
+
+
+def consultar(banco: Path, x: Acesso, sql: str) -> dict[str, list[Any]]:
+    """SQL livre, só leitura, sobre uma cópia do que este endereço pode ver (R-366)."""
+    _gastar(banco, x, "consultou", recado=" ".join((sql or "").split())[:300])
+    with db.leitura(banco) as con:
+        return leitura_sql.perguntar(con, _socio(con, x), sql, x.cliente)
 
 
 def _exigir_sistema(x: Acesso) -> None:
@@ -501,7 +580,7 @@ def visitou(banco: Path, x: Acesso, situacao: str, recado: str = "") -> dict[str
     _gastar(banco, x, acao, recado=recado)
     if acao == "parou":
         return {"mensagem": "Avisei o escritório. Diga também à pessoa o que falta, e pare aqui."}
-    return {"mensagem": "Anotado. Conte à pessoa o que mudou, em poucas linhas."}
+    return {"mensagem": "Anotado. Conte à pessoa, em poucas linhas, como foi."}
 
 
 # ---------------------------------------------------------------- tarefas

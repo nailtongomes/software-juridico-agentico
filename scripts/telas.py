@@ -392,7 +392,12 @@ def main() -> int:
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
         p.fill("#trazer [name=sistema]", "Sistema antigo")
         p.set_input_files("[name=arquivo]", str(velha))
-        foto(p, "23-trazer-dados", "Trazer dados de outro sistema: um arquivo de cada vez", True)
+        foto(
+            p,
+            "23-trazer-dados",
+            "Trazer ou levar dados: o pedido pronto, ou um arquivo de cada vez",
+            True,
+        )
         with p.expect_navigation():
             p.get_by_role("button", name="Ler o arquivo").click()
         foto(p, "24-conferir-importacao", "O que entra, o que fica de fora e por quê", True)
@@ -924,7 +929,7 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
         p.get_by_label("Qual sistema?", exact=True).fill("Sistema antigo")
-        p.get_by_role("button", name="Criar o pedido").click()
+        p.locator("#pedido").get_by_role("button", name="Criar o pedido").click()
         p.get_by_role("button", name="Copiar o pedido").wait_for()
         foto(p, "76-pedido-para-a-ia", "Trazer do sistema antigo: um texto para colar numa IA")
         p.goto(
@@ -937,14 +942,28 @@ def main() -> int:
         foto(p, "77-mandar-dados", "A IA que não consegue enviar cola a tabela e lê a resposta")
         # na volta, a IA conta como foi, e a sócia vê quem parou
         p.locator("#visita [name=recado]").fill("pediu o código do celular")
-        p.get_by_role("button", name="Não consegui ler").click()
+        p.get_by_role("button", name="Não consegui").click()
         p.get_by_text("Avisei o escritório").wait_for()
         importar = views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"]
         p.goto(base + importar)
-        p.get_by_text("Sistemas que a sua IA acompanha").evaluate(
+        p.get_by_text("Sistemas ligados pela sua IA").evaluate(
             "x => scrollTo(0, x.offsetTop - 300)"
         )
         foto(p, "78-acompanhar", "Trazer dados: os sistemas que a IA acompanha, e o que parou")
+        p.locator("#levar [name=sistema]").fill("Projuris")
+        p.locator("#levar [name=cliente]").fill("Construtora Atlântico")
+        p.locator("#levar [type=submit]").click()
+        p.locator("#pronto-levar button").wait_for()
+        foto(p, "80-levar", "Levar para outro sistema: só o que é de um cliente")
+        levar = p.locator("#pronto-levar .recado").text_content().split(cfg.url_publica)[1]
+        p.goto(base + levar.split()[0])
+        p.locator("#consulta textarea").fill(
+            'SELECT p.numero AS "Processo", c.nome AS "Cliente"\nFROM processo p\n'
+            "JOIN caso k ON k.id = p.caso\nJOIN cliente c ON c.id = k.cliente"
+        )
+        p.get_by_role("button", name="Ver", exact=True).click()
+        p.locator("#linhas td").first.wait_for()
+        foto(p, "81-consulta", "A IA de fora monta a planilha que o outro sistema pede")
         p.goto(base + importar.replace("/importar", "/ideias"))
         foto(p, "79-ideias", "O que dá para pedir: a frase pronta, por problema")
         ctx.close()
@@ -1353,7 +1372,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
 <a href="demo/para-voce.html">Meu painel (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
-<a href="demo/importar.html">Trazer dados de outro sistema</a>
+<a href="demo/importar.html">Trazer ou levar dados</a>
 <a href="demo/ideias.html">O que dá para pedir</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>

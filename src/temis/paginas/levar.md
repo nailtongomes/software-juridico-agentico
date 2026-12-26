@@ -1,9 +1,17 @@
 # Levar os dados embora
-> "quero uma cópia de tudo", "e se eu sair do Têmis?", "vamos trocar de servidor", "abre outro escritório"
+> "leva para o Projuris", "o cliente quer no sistema dele", "quero uma cópia de tudo", "trocar de servidor"
 
-Os dados são do escritório. Um sócio baixa tudo quando quiser, sem pedir a ninguém.
+Os dados são do escritório. Um sócio leva quando quiser, sem pedir a ninguém.
 
-**Baixar:** `link_da_tela` "equipe", no fim da página, “Levar os dados embora”. Vem um .zip com:
+**Para outro sistema** (o jurídico que ela também usa, o de um cliente):
+1. É o sistema de um cliente? Então só vai o que é dele. Na dúvida, pergunte.
+2. `importar` com `sistema` e `levar`: o nome do cliente, ou "tudo".
+3. Você usa navegador? Siga o pedido você mesma: estude como o outro sistema recebe, tire daqui com SQL no formato dele, mostre e só lance com o ok. Não usa? Entregue o texto pronto.
+4. Depois, "leva o que mudou": o mesmo endereço diz desde quando.
+
+Não peça à pessoa que exporte, converta nem ajuste coluna. Caso sigiloso não vai: diga quantos ficaram.
+
+**Uma cópia de tudo:** `link_da_tela` "equipe", no fim da página, “Levar os dados embora”. Vem um .zip com:
 - planilhas que abrem no Excel, uma por assunto
 - o banco inteiro, pronto para outro Têmis
 - um LEIA-ME que explica cada parte

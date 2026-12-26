@@ -1,22 +1,26 @@
-"""Sistemas de fora que a IA da pessoa acompanha: Astrea, PJe, o do cliente (R-356 a R-362).
+"""Sistemas de fora que a IA da pessoa lê ou alimenta: Astrea, PJe, o do cliente (R-356 a R-369).
 
 Um pedido só, para trazer tudo e depois o que mudar. A IA entra com o navegador dela, lê e
 conta como foi cada visita. O Têmis não entra em lugar nenhum: guarda quando veio notícia e avisa
-quando parou.
+quando parou. Para levar é igual: a IA estuda o outro sistema e tira daqui, com SQL, o que ele pede.
 """
 
 import json
 import re
 import sqlite3
+from collections.abc import Iterable
 from datetime import date, timedelta
 from typing import Any
 
+from temis import leitura_sql
 from temis.acesso import Ator, clausula_visivel
 from temis.erros import Invalido
 from temis.relogio import dizer_dia, hoje
 
 DIAS = 30  # a contar da última visita: endereço em uso não vence, esquecido se fecha sozinho
 ACESSO = {"pode": ["dados", "tribunal"], "por_dia": 200, "dias": DIAS}
+# lê tudo, com nome e CPF: esquecido, fecha mais cedo
+LEVAR = {"pode": ["levar"], "por_dia": 200, "dias": 7}
 MAX_PROCESSOS = 1_000
 MAX_RECADO = 300
 FOLGA = 4  # dias: a visita de quinta e a de segunda, com o fim de semana no meio
@@ -70,6 +74,88 @@ def pedido(url: str, sistema: str, onde: str, escritorio: str) -> str:
             "chave: use só para isto e não o passe adiante.",
         ]
     )
+
+
+def validade(pode: Iterable[str]) -> int:
+    return LEVAR["dias"] if "levar" in pode else DIAS
+
+
+def pedido_de_levar(url: str, sistema: str, onde: str, escritorio: str, cliente: str) -> str:
+    """O caminho contrário. O difícil, que é entender o outro sistema, fica com a IA (R-366)."""
+    o_que = f"só o que é do cliente {cliente}" if cliente else "os dados do escritório"
+    return "\n".join(
+        [
+            f"Leve do Têmis para {sistema}: {o_que}. Meu escritório é {escritorio}.",
+            "",
+            f"1. Abra {sistema} no seu navegador{f': {onde}' if onde else ''}. Pediu login? Use a "
+            "senha que já está salva nele. Se não houver, peça que eu mesmo entre nessa janela: a "
+            "senha nunca passa por esta conversa nem pelo Têmis.",
+            "2. Descubra como ele recebe dados: importação por planilha (baixe o modelo, veja "
+            "colunas, formatos e o que é obrigatório) ou, se não houver, o formulário de cadastro.",
+            f"3. O endereço do Têmis: {url}",
+            "   Ele mostra as tabelas e responde a SQL, só leitura. Monte a consulta que devolve "
+            "exatamente o que o outro sistema pede, com os nomes de coluna dele. Você só mexe no "
+            "navegador? Abra-o numa aba, escreva a consulta e baixe a planilha pronta.",
+            "4. Procure lá, pelo CPF ou CNPJ e pelo número do processo, o que já existe: não "
+            "repita, não apague e não troque o que alguém escreveu. Diferente nos dois? Me mostre.",
+            "5. Antes de gravar lá, me diga quantos de cada entram, 3 exemplos e o que não tem "
+            "lugar no outro sistema. Com o meu ok, mande 3, confira na tela e só então o resto. "
+            "Aviso automático a cliente: deixe desligado.",
+            "6. Prazo vai com a data que está aqui: não recalcule. O que falta fica em branco.",
+            "7. No fim, avise o Têmis nesse mesmo endereço, também se não conseguiu, e apague os "
+            "arquivos que baixou. Me diga quantos entraram, quantos já estavam lá e o que ficou.",
+            "",
+            f"Quando eu disser “leva o que mudou para {sistema}”, leve só o que é novo ou mudou "
+            "desde a última vez: o endereço diz quando foi.",
+            "São dados sigilosos de clientes. Use só para isto. O endereço é uma chave: não o "
+            "passe adiante.",
+        ]
+    )
+
+
+def guia_de_levar(x: Any, ultima: str, sigilosos: int) -> list[str]:
+    """O que a IA precisa para escrever a consulta certa na primeira vez."""
+    linhas = [f"## Levar para {x.sistema or 'outro sistema'}"]
+    if ultima:
+        linhas.append(
+            f"Última vez: {dizer_dia(ultima)} ({ultima}). Só o que mudou desde então: "
+            f"`WHERE mudada_em >= '{ultima}'`."
+        )
+    if x.cliente:
+        linhas.append(f"Aqui só há o que é do cliente {x.nome_do_cliente}.")
+    if sigilosos:
+        linhas.append(
+            f"Casos sigilosos que não estão aqui: {sigilosos}. Diga à pessoa: esses, só ela leva."
+        )
+    linhas += [
+        "",
+        "Pergunte em SQL (SQLite, só SELECT). Nada muda aqui. O formato do outro sistema é você "
+        "quem monta: nomes de coluna com AS, datas com strftime, listas com json_each.",
+        "```bash",
+        f"curl -X POST {x.base}/sql -H 'Content-Type: application/json' -d @- <<'FIM'",
+        '{"formato": "csv", "sql": "SELECT p.numero AS "Processo", c.nome AS "Cliente" '
+        'FROM processo p JOIN caso k ON k.id = p.caso JOIN cliente c ON c.id = k.cliente"}',
+        "FIM",
+        "```",
+        "Sem `formato`, volta em JSON: `colunas` e `linhas`. O CSV usa ponto e vírgula e abre no "
+        "Excel. Só mexe no navegador? A mesma consulta se faz nesta página, aberta numa aba, com "
+        "“Baixar planilha”.",
+        "",
+        "Tabelas. Os campos com nome de tabela (`cliente`, `caso`, `processo`) guardam o `id` "
+        "dela; `responsavel`, `controlador`, `quem` e `dono`, o de `equipe`. Datas em AAAA-MM-DD.",
+        *leitura_sql.esquema(),
+        "`outros` é um JSON com o que a casa anota do jeito dela. Documento é só o link: o arquivo "
+        "fica no Drive.",
+    ]
+    if not x.sistema:
+        return linhas
+    return [
+        *linhas,
+        "",
+        f"No fim: POST em {x.base}/visita, em JSON: "
+        '`{"situacao": "feita", "recado": "12 clientes e 30 processos"}`. Não conseguiu: '
+        '`{"situacao": "parou", "recado": "pediu o código do celular"}`.',
+    ]
 
 
 def guia(sistema: str, base: str, ultima: str) -> list[str]:
@@ -132,7 +218,8 @@ def fontes(con: sqlite3.Connection) -> list[dict[str, Any]]:
     """Cada sistema acompanhado, a última notícia e se parou."""
     r = []
     for x in con.execute(
-        "SELECT pessoa_id, json_extract(parametros, '$.sistema') AS sistema FROM link "
+        "SELECT pessoa_id, json_extract(parametros, '$.sistema') AS sistema, "
+        "json_extract(parametros, '$.pode') LIKE '%\"levar\"%' AS leva FROM link "
         "WHERE modelo = 'agente' AND revogado_em IS NULL "
         "AND json_extract(parametros, '$.sistema') IS NOT NULL ORDER BY criado_em DESC, rowid DESC"
     ).fetchall():
@@ -153,6 +240,7 @@ def fontes(con: sqlite3.Connection) -> list[dict[str, Any]]:
             {
                 "ia_id": x["pessoa_id"],
                 "sistema": x["sistema"],
+                "leva": bool(x["leva"]),
                 "ultima": dias[0] if dias else "",
                 "dito": dizer_dia(dias[0]) if dias else "",
                 "recado": (fim["recado"] or "") if fim else "",
@@ -176,7 +264,14 @@ def alertas(con: sqlite3.Connection) -> list[str]:
     r = []
     for x in fontes(con):
         nome = x["sistema"]
-        if x["parou"]:
+        if x["leva"]:  # quem leva só vai quando a pessoa pede: o silêncio dela não é falha
+            if x["parou"]:
+                r.append(
+                    f"A IA não conseguiu levar os dados para {nome} ({x['dito']}): "
+                    f"“{x['recado']}”. Se for a senha, entre em {nome} no navegador que ela usa e "
+                    f"diga a ela: “continua levando para {nome}”."
+                )
+        elif x["parou"]:
             r.append(
                 f"A IA não conseguiu ler {nome} ({x['dito']}): “{x['recado']}”. Se for a senha, "
                 f"entre em {nome} no navegador que ela usa e diga a ela: “vê o que mudou em "

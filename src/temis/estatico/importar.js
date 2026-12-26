@@ -10,23 +10,27 @@
     trazer.addEventListener("submit", (ev) => { ev.preventDefault(); subir(trazer, ""); });
   }
 
-  const pedido = $("#pedido");
-  if (pedido) {
-    const pronto = $("#pronto");
-    pedido.addEventListener("submit", async (ev) => {
+  // o pedido pronto, para trazer ou para levar: um texto para colar na IA
+  function pedir(form, pronto, caminho) {
+    if (!form) return;
+    form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const b = $("[type=submit]", pedido); b.disabled = true;
+      const b = $("[type=submit]", form); b.disabled = true;
       try {
-        const r = await enviar("/pedido", { sistema: pedido.sistema.value });
+        const r = await enviar(caminho, Object.fromEntries(new FormData(form)));
         $(".recado", pronto).textContent = r.demo ? "Demonstração: aqui viria o pedido, com o endereço." : r.recado;
+        const so = $(".so-de", pronto);
+        if (so) so.textContent = r.cliente ? `Só vai o que é deste cliente: ${r.cliente}` : "Vai tudo do escritório, menos o sigiloso.";
         b.hidden = true; pronto.hidden = false; pronto.scrollIntoView({ block: "center" });
       } catch (e) { avisar(e.message, { erro: true }); }
       b.disabled = false;
     });
     // mudou o nome: aquele pedido não serve mais
-    pedido.addEventListener("input", () => { $("[type=submit]", pedido).hidden = false; pronto.hidden = true; });
+    form.addEventListener("input", () => { $("[type=submit]", form).hidden = false; pronto.hidden = true; });
     $("button", pronto).addEventListener("click", () => copiar($(".recado", pronto).textContent));
   }
+  pedir($("#pedido"), $("#pronto"), "/pedido");
+  pedir($("#levar"), $("#pronto-levar"), "/levar");
 
   const lista = $("#lista");
   if (lista) lista.addEventListener("submit", async (ev) => {
