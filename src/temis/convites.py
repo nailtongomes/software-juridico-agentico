@@ -1,0 +1,414 @@
+"""Primeiro acesso de cada pessoa: o sócio convida, a pessoa abre o link e conecta a IA dela.
+
+O convite não carrega token (R-121): quem abre recebe um código curto, que digita quando a IA
+pedir. O token vai direto do Têmis para o aplicativo, sem passar por conversa nenhuma.
+"""
+
+import hashlib
+import json
+import sqlite3
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from temis import caderno, chaves, db, ias, pessoas, views
+from temis.acesso import NIVEIS, Ator, exigir_decisao
+from temis.erros import Invalido, SemPermissao
+from temis.relogio import agora
+
+VALIDADE_CONVITE = timedelta(days=7)
+VALIDADE_CODIGO = timedelta(minutes=30)
+
+
+def sha(texto: str) -> str:
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+
+def daqui_a(prazo: timedelta) -> str:
+    return (datetime.now(UTC) + prazo).isoformat(timespec="seconds")
+
+
+def ja() -> str:
+    """O instante de verdade: validade não segue o dia fixo das demonstrações."""
+    return daqui_a(timedelta())
+
+
+def venceu(quando: str | None) -> bool:
+    return bool(quando) and datetime.fromisoformat(quando) < datetime.now(UTC)
+
+
+def exigir_socio(ator: Ator) -> None:
+    if ator.papel != "socio":
+        raise SemPermissao("Só um sócio monta a equipe.", "Peça a um sócio.", regra="R-120")
+    exigir_decisao(ator)
+
+
+def convidar(
+    banco: Path,
+    ator: Ator | None,
+    pessoa: str,
+    escopo: str = "total",
+    escritorio: str = "O escritório",
+    url_publica: str = "",
+) -> dict[str, Any]:
+    """Convite novo; os anteriores da pessoa deixam de valer. `ator` None é o operador (CLI)."""
+    if ator:
+        exigir_socio(ator)
+    if escopo not in NIVEIS:
+        raise Invalido(f"O acesso é um destes: {', '.join(NIVEIS)}.")
+    with db.transacao(banco) as con:
+        return _convidar_em(con, ator, pessoa, escopo, escritorio, url_publica)
+
+
+def _convidar_em(
+    con: sqlite3.Connection,
+    ator: Ator | None,
+    pessoa: str,
+    escopo: str,
+    escritorio: str,
+    url_publica: str,
+) -> dict[str, Any]:
+    token = chaves.nova(con)
+    quem = pessoas.resolver(con, pessoa)
+    p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (quem,)).fetchone()
+    dela = ias.ficha(con, quem) if p["papel"] == "agente" else None
+    if p["papel"] == "agente" and not dela:
+        raise Invalido(
+            f"Ninguém responde pela IA {p['nome']}.", "Informe o responsável.", regra="R-134"
+        )
+    guardar(con, ator, quem, token, escopo)
+    if ator:
+        caderno.evento(con, ator, "convidou", None, None, {"pessoa": quem, "acesso": escopo})
+    url = url_publica.rstrip("/") + views.MODELOS["convite"].format(token=token)
+    mensagem = (
+        f"Oi, {p['nome'].split()[0]}! {escritorio} agora usa o Têmis. Abra este link para ligar a "
+        f"sua IA ao escritório. É só seu e vale 7 dias: {url}"
+    )
+    if dela:
+        mensagem = (
+            f"Oi, {dela['responsavel'].split()[0]}! Este link liga a IA {p['nome']} ao Têmis. Você "
+            f"responde por ela. Abra no computador em que ela vai rodar. Vale 7 dias: {url}"
+        )
+    return {
+        "nome": p["nome"],
+        "url": url,
+        "mensagem": mensagem,
+        "whatsapp": f"https://wa.me/?text={quote(mensagem)}",
+    }
+
+
+def guardar(
+    con: sqlite3.Connection,
+    ator: Ator | None,
+    pessoa_id: str,
+    token: str,
+    escopo: str,
+    email: str = "",
+    aberto: bool = True,
+) -> None:
+    """`email`: por onde o link vai, e só por lá. Fechado, só vale depois de `abrir`."""
+    dados = {"por": ator.nome if ator else ""} | ({"email": email} if email else {})
+    con.execute(
+        "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
+        "expira_em, revogado_em) VALUES (?, ?, 'convite', ?, ?, ?, ?, ?, ?)",
+        (
+            sha(token),
+            chaves.comeco(token),
+            pessoa_id,
+            escopo,
+            json.dumps(dados, ensure_ascii=False),
+            agora(),
+            daqui_a(VALIDADE_CONVITE),
+            agora(),
+        ),
+    )
+    if aberto:
+        abrir(con, pessoa_id, token)
+
+
+def abrir(con: sqlite3.Connection, pessoa_id: str, token: str) -> None:
+    """Passa a valer, e os anteriores da pessoa se encerram."""
+    _fechar_convites(con, pessoa_id)
+    con.execute("UPDATE link SET revogado_em = NULL WHERE hash = ?", (sha(token),))
+
+
+def convidar_todos(
+    banco: Path, ator: Ator, escritorio: str = "O escritório", url_publica: str = ""
+) -> dict[str, Any]:
+    """Um convite para cada pessoa que ainda não tem. Quem já recebeu não perde o seu (R-215)."""
+    faltam = [
+        p
+        for p in equipe(banco, ator)
+        if not (p["eu"] or p["apps"] or p["convidada"] or p["papel"] == "agente")
+    ]
+    feitos = [
+        {
+            "id": p["id"],
+            **convidar(banco, ator, p["id"], escritorio=escritorio, url_publica=url_publica),
+        }
+        for p in faltam
+    ]
+    return {
+        "convites": feitos,
+        "mensagem": f"{len(feitos)} convites prontos, um para cada pessoa. Envie cada um antes de "
+        "sair desta página."
+        if feitos
+        else "Todos já receberam o convite.",
+    }
+
+
+def _fechar_convites(con: sqlite3.Connection, pessoa_id: str) -> None:
+    con.execute(
+        "UPDATE link SET revogado_em = ? WHERE pessoa_id = ? AND modelo = 'convite' "
+        "AND revogado_em IS NULL",
+        (agora(), pessoa_id),
+    )
+    con.execute("DELETE FROM codigo_acesso WHERE pessoa_id = ?", (pessoa_id,))
+
+
+def _nivel(ator: Ator, pedido: str) -> str:
+    """Quem escolhe é a pessoa, na página, antes de a IA receber o código (R-271). O convite é o
+    teto: o de só leitura não vira outra coisa."""
+    if not pedido:
+        if ator.papel == "agente" or ator.escopo != "total":
+            return ator.escopo
+        raise Invalido("Escolha como esta IA vai trabalhar.", "Está no começo da página.")
+    if pedido not in NIVEIS or NIVEIS.index(pedido) < NIVEIS.index(ator.escopo):
+        raise Invalido("Este convite não dá esse acesso.", "Peça outro a um sócio.")
+    return pedido
+
+
+def novo_codigo(banco: Path, convite: str, nivel: str = "") -> str:
+    """Código que a pessoa digita ao conectar a IA. Pedir outro invalida o anterior."""
+    ator, _ = views.abrir(banco, convite, "convite")
+    nivel = _nivel(ator, nivel)
+    with db.transacao(banco) as con:
+        codigo = chaves.novo_codigo(con)
+        con.execute("DELETE FROM codigo_acesso WHERE pessoa_id = ?", (ator.pessoa_id,))
+        con.execute(
+            "INSERT INTO codigo_acesso (hash, pessoa_id, escopo, convite, expira_em) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                sha(chaves.limpar(codigo)),
+                ator.pessoa_id,
+                nivel,
+                sha(convite),
+                daqui_a(VALIDADE_CODIGO),
+            ),
+        )
+    return codigo
+
+
+def usar_codigo(con: sqlite3.Connection, codigo: str) -> tuple[str, str]:
+    """(pessoa, escopo). Vale uma vez, e o convite se encerra junto."""
+    x = con.execute(
+        "SELECT c.*, l.revogado_em, p.ativo FROM codigo_acesso c JOIN link l ON l.hash = c.convite "
+        "JOIN pessoa p ON p.id = c.pessoa_id WHERE c.hash = ?",
+        (sha(chaves.limpar(codigo)),),
+    ).fetchone()
+    if not x or x["revogado_em"] or not x["ativo"] or venceu(x["expira_em"]):
+        raise Invalido(
+            "Este código não vale.",
+            "Confira as letras ou abra o seu convite e peça outro código.",
+        )
+    _usar(con, x["pessoa_id"], x["convite"])
+    return x["pessoa_id"], x["escopo"]
+
+
+def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
+    con.execute(
+        "UPDATE link SET parametros = json_set(parametros, '$.usado', 1) WHERE hash = ?", (convite,)
+    )
+    _fechar_convites(con, pessoa_id)
+    con.execute("UPDATE casa SET entrou_em = coalesce(entrou_em, ?)", (agora(),))
+
+
+def ja_entraram(con: sqlite3.Connection) -> bool:
+    """Alguém daqui já usou, mesmo que hoje não reste chave nenhuma valendo (R-292)."""
+    x = con.execute("SELECT entrou_em FROM casa").fetchone()
+    return bool((x and x["entrou_em"]) or conectados(con))
+
+
+def entrou_por(con: sqlite3.Connection, pessoa_id: str, email: str) -> bool:
+    """A pessoa conectou com o link que só foi a este e-mail: o endereço é dela (R-256)."""
+    return bool(
+        con.execute(
+            "SELECT 1 FROM link WHERE modelo = 'convite' AND pessoa_id = ? "
+            "AND json_extract(parametros, '$.usado') = 1 "
+            "AND json_extract(parametros, '$.email') = ?",
+            (pessoa_id, email),
+        ).fetchone()
+    )
+
+
+def trocar_codigo(banco: Path, codigo: str, programa: str = "") -> dict[str, str]:
+    """A IA da pessoa se conecta sozinha com o código: para agente sem tela de login (R-121)."""
+    programa = " ".join(programa.split())[:40] or "Programa"
+    with db.transacao(banco) as con:
+        pessoa, escopo = usar_codigo(con, codigo)
+        p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (pessoa,)).fetchone()
+        ator = Ator(pessoa, p["nome"], p["papel"], escopo, "ia")
+        caderno.evento(con, ator, "conectou a IA", None, None, {"app": programa})
+        token = pessoas.criar_token_em(con, pessoa, escopo, programa)
+    return {"token": token, "pessoa": p["nome"]}
+
+
+def recado_para_ia(url_publica: str, codigo: str) -> str:
+    """O que a pessoa cola no agente dela. Serve a qualquer um: ele escolhe o caminho."""
+    url = url_publica.rstrip("/")
+    return (
+        "Conecte-se ao Têmis, o sistema do meu escritório de advocacia, como servidor MCP.\n"
+        f"Endereço (MCP, Streamable HTTP): {url}/mcp\n"
+        f"Meu código: {codigo} (vale 30 minutos e uma vez só)\n"
+        "Se você tem login (OAuth), use o endereço e digite o código na tela que abrir.\n"
+        f'Se usa token: POST {url}/conectar com o JSON {{"codigo": "{codigo}", "programa": '
+        '"seu nome"}. Guarde o token na sua configuração, no cabeçalho Authorization: Bearer, e '
+        "não o repita na conversa.\n"
+        f"Depois leia {url}/llms.txt e me diga o que tenho para hoje."
+    )
+
+
+def token_direto(banco: Path, convite: str, nivel: str = "") -> str:
+    """Para programa que só aceita token em cabeçalho (Claude Code, integrações)."""
+    ator, _ = views.abrir(banco, convite, "convite")
+    token = pessoas.criar_token(banco, ator.pessoa_id, _nivel(ator, nivel), "convite")
+    with db.transacao(banco) as con:
+        _usar(con, ator.pessoa_id, sha(convite))
+        caderno.evento(con, ator, "conectou a IA", None, None, {"app": "token"})
+    return token
+
+
+# ---------------------------------------------------------------- quem está conectado
+
+
+def conectados(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """Por pessoa: aplicativos ligados e último uso."""
+    r: dict[str, dict[str, Any]] = {}
+    for x in con.execute(
+        "SELECT pessoa_id, nome, escopo, conexao, max(ultimo_uso) AS uso FROM token t "
+        "WHERE revogado_em IS NULL AND (expira_em IS NULL OR EXISTS (SELECT 1 FROM renovacao r "
+        "WHERE r.conexao = t.conexao AND r.trocada_em IS NULL AND r.expira_em > ?)) "
+        "GROUP BY pessoa_id, coalesce(conexao, hash)",
+        (ja(),),
+    ):
+        p = r.setdefault(x["pessoa_id"], {"apps": [], "uso": None})
+        nivel = {"prepara": " (só prepara)", "leitura": " (só lê)"}.get(x["escopo"], "")
+        p["apps"].append((x["nome"] or "token") + nivel)
+        p["uso"] = max(filter(None, (p["uso"], x["uso"])), default=None)
+    for x in con.execute(  # a IA de fora trabalha por um endereço (R-227)
+        "SELECT pessoa_id, aberto_em FROM link WHERE modelo = 'agente' AND revogado_em IS NULL "
+        "AND expira_em > ?",
+        (ja(),),
+    ):
+        p = r.setdefault(x["pessoa_id"], {"apps": [], "uso": None})
+        p["apps"].append("endereço")
+        p["uso"] = max(filter(None, (p["uso"], x["aberto_em"])), default=None)
+    return r
+
+
+def abertos(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """O convite de cada pessoa que ainda não foi usado: quando, por qual e-mail e até quando."""
+    return {
+        x["pessoa_id"]: {"quando": x["criado_em"], "ate": x["expira_em"], "email": x["email"]}
+        for x in con.execute(
+            "SELECT pessoa_id, criado_em, expira_em, json_extract(parametros, '$.email') AS email "
+            "FROM link WHERE modelo = 'convite' AND revogado_em IS NULL"
+        )
+    }
+
+
+def nao_sairam(con: sqlite3.Connection) -> dict[str, str]:
+    """Quem deveria ter recebido por e-mail e não recebeu, se foi a última tentativa."""
+    return {
+        x["pessoa_id"]: x["erro"]
+        for x in con.execute(
+            "SELECT pessoa_id, max(rowid), json_extract(parametros, '$.erro') AS erro "
+            "FROM link WHERE modelo = 'convite' GROUP BY pessoa_id"
+        )
+        if x["erro"]
+    }
+
+
+def vale(convite: dict[str, Any] | None) -> bool:
+    return bool(convite) and not venceu(convite["ate"])
+
+
+def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
+    exigir_socio(ator)
+    with db.leitura(banco) as con:
+        ligados = conectados(con)
+        das_ias = {x["id"]: x for x in ias.listar(con)}
+        chamados, erros = abertos(con), nao_sairam(con)
+        return [
+            {
+                **p,
+                "eu": p["id"] == ator.pessoa_id,
+                "apps": sorted(set(ligados.get(p["id"], {}).get("apps", []))),
+                "uso": ligados.get(p["id"], {}).get("uso"),
+                "convidada": vale(chamados.get(p["id"])),
+                "convite": chamados.get(p["id"]),
+                "erro_do_convite": erros.get(p["id"], ""),
+                "ia": das_ias.get(p["id"]),
+            }
+            for p in pessoas.listar(con)
+            if p["papel"] != "agente" or p["id"] in das_ias
+        ]
+
+
+def tirar_acesso(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
+    """Celular perdido: caem IA, links e convites, e a pessoa continua na equipe. Quem deixou o
+    escritório sai por `saida` (R-318)."""
+    exigir_socio(ator)
+    with db.transacao(banco) as con:
+        quem = pessoas.resolver(con, pessoa)
+        if quem == ator.pessoa_id:
+            raise Invalido(
+                "Você não tira o próprio acesso.",
+                "Perdeu o celular? Na tela Equipe, no seu nome: “Trocar a minha chave”.",
+            )
+        nome = pessoas.nomes(con)[quem]
+        juntas = _cortar(con, ator, quem)
+    return {
+        "mensagem": f"{nome} não entra mais até você convidar de novo. Continua na equipe, com os "
+        "casos e prazos no nome." + juntas
+    }
+
+
+def trocar_a_minha(
+    banco: Path, ator: Ator, escritorio: str = "O escritório", url_publica: str = ""
+) -> dict[str, Any]:
+    """Celular perdido de quem não tem outro sócio a quem pedir: cai tudo o que é dele, e o convite
+    novo sai na mesma gravação, para não ficar do lado de fora (R-341)."""
+    exigir_socio(ator)
+    with db.transacao(banco) as con:
+        juntas = _cortar(con, ator, ator.pessoa_id)
+        c = _convidar_em(con, ator, ator.pessoa_id, "total", escritorio, url_publica)
+    return {"url": c["url"], "mensagem": f"As suas chaves antigas pararam.{juntas}"}
+
+
+def _cortar(con: sqlite3.Connection, ator: Ator, quem: str) -> str:
+    # as IAs por quem ela responde costumam rodar no computador dela
+    dela = [x for x in ias.listar(con) if x["responsavel_id"] == quem]
+    for alvo in (quem, *(x["id"] for x in dela)):
+        derrubar(con, alvo)
+        caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": alvo})
+    return f" Também parou: {', '.join(x['nome'] for x in dela)}." if dela else ""
+
+
+def derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:
+    """IA, links e convites param agora."""
+    _fechar_convites(con, pessoa_id)
+    con.execute("DELETE FROM renovacao WHERE pessoa_id = ?", (pessoa_id,))
+    con.execute("DELETE FROM autorizacao WHERE pessoa_id = ?", (pessoa_id,))
+    # a IA que traz dados age com o aval de um sócio: saiu o sócio, o endereço cai junto (R-227)
+    con.execute(
+        "UPDATE link SET revogado_em = ? WHERE modelo = 'agente' AND revogado_em IS NULL "
+        "AND json_extract(parametros, '$.por') = ?",
+        (agora(), pessoa_id),
+    )
+    for tabela in ("token", "link"):
+        con.execute(
+            f"UPDATE {tabela} SET revogado_em = ? WHERE pessoa_id = ? AND revogado_em IS NULL",
+            (agora(), pessoa_id),
+        )

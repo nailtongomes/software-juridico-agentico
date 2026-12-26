@@ -5,9 +5,9 @@ from datetime import date, datetime, timedelta
 import pytest
 from conftest import Escritorio
 
-from pauta import caderno, conexao, db, diario, fluxos, gatilhos, markdown, rotinas, silencio
-from pauta.erros import Invalido, NaoEncontrado, SemPermissao
-from pauta.relogio import hoje
+from temis import caderno, conexao, db, diario, fluxos, gatilhos, markdown, rotinas, silencio
+from temis.erros import Invalido, NaoEncontrado, SemPermissao
+from temis.relogio import hoje
 
 
 def tarefas(esc: Escritorio, ator=None) -> list[dict]:
@@ -114,7 +114,7 @@ def test_dias_em_que_cai():
 def test_por_data_cria_uma_vez_e_nao_empilha(esc: Escritorio):
     previa = fluxos.salvar(esc.banco, esc.ana, "a cada 7 dias", "Conferir depósitos", "Dora")
     assert not previa["confirmado"] and len(previa["proximas"]) == 3
-    assert all(x["do_pauta"] for x in fluxos.listar(esc.banco, esc.ana)["fluxos"])
+    assert all(x["do_temis"] for x in fluxos.listar(esc.banco, esc.ana)["fluxos"])
     criar(esc, esc.ana, "a cada 7 dias", "Conferir depósitos\nNo extrato e no processo.", "Dora")
     assert fluxos.rodar(esc.banco) == 0  # no dia em que se cria, nada
     voltar(esc, 8)

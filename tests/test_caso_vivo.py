@@ -6,7 +6,7 @@ import pytest
 from fastmcp import Client
 from test_mcp import servir
 
-from pauta import (
+from temis import (
     agenda,
     caderno,
     conexao,
@@ -18,8 +18,8 @@ from pauta import (
     pedidos,
     trabalho,
 )
-from pauta.erros import Conflito, Invalido, SemPermissao
-from pauta.relogio import data_hora
+from temis.erros import Conflito, Invalido, SemPermissao
+from temis.relogio import data_hora
 
 
 def _reg(esc, ator, tipo_, corpo="", **campos):

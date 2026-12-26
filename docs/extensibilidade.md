@@ -94,7 +94,7 @@ O quadro é só uma **visão** de um workflow. Cada coluna é um ou mais estados
 
 ## 4. Toyota aplicada ao escritório
 
-| Conceito | No escritório | No Pauta |
+| Conceito | No escritório | No Têmis |
 |---|---|---|
 | **Kanban + WIP** | limitar o trabalho simultâneo, porque advogado com 15 peças abertas não termina nenhuma | quadros com limite por pessoa (seção 3) |
 | **Sistema puxado** | quem tem capacidade puxa a próxima tarefa | `proxima_tarefa` |
@@ -146,7 +146,7 @@ ao_falhar: andon
 
 | Nível | O que pode | Onde roda |
 |---|---|---|
-| **1. Sem código** | conectores prontos + transformação declarativa (expressões JSONata/JMESPath) + ações do Pauta | dentro do app |
+| **1. Sem código** | conectores prontos + transformação declarativa (expressões JSONata/JMESPath) + ações do Têmis | dentro do app |
 | **2. HTTP declarativo** | chamar uma API pública nova a partir de uma lista de hosts permitidos, com mapeamento declarativo da resposta | dentro do app, com cliente HTTP restrito |
 | **3. Script Python** | extração complexa (HTML, PDF), cálculo | **contêiner sandbox** separado, sem rede (ou só pela lista permitida), com limite de tempo e memória, entrada e saída validadas por JSON Schema |
 
@@ -244,7 +244,7 @@ VPS
 │                              relatórios, ensaios, agendador (APScheduler)
 ├─ sandbox (contêiner)         só os scripts de nível 3; sem rede ou com proxy de lista
 │                              permitida; tempo e memória limitados; sem acesso ao banco
-└─ volume: pauta.db (SQLite) + Litestream → S3/R2
+└─ volume: temis.db (SQLite) + Litestream → S3/R2
 ```
 
 - **Motor de automação:** lê a tabela `evento`, que já existe para a auditoria, como fila.

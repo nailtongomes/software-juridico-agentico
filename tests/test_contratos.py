@@ -5,11 +5,11 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import caderno, conexao, contagem, contexto, contratos, db, markdown, painel, views
-from pauta.config import Config
-from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis import caderno, conexao, contagem, contexto, contratos, db, markdown, painel, views
+from temis.config import Config
+from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from temis.main import criar_app
+from temis.relogio import hoje
 
 DRIVE = "https://example.com/drive/"
 

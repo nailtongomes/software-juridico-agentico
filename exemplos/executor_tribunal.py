@@ -1,10 +1,10 @@
-"""Executor de exemplo da porta `executor_tribunal/v1` do Pauta.
+"""Executor de exemplo da porta `executor_tribunal/v1` do Têmis.
 
 Copie, escreva `baixar` e `protocolar` e rode ao lado do seu sistema:
 
-    PAUTA_URL=https://pauta.seu-escritorio.adv.br PAUTA_CHAVE=porta_... python executor_tribunal.py
+    TEMIS_URL=https://temis.seu-escritorio.adv.br TEMIS_CHAVE=porta_... python executor_tribunal.py
 
-Só precisa de `httpx`. Os arquivos não passam pelo Pauta: ele manda o link de cada PDF, e o executor
+Só precisa de `httpx`. Os arquivos não passam pelo Têmis: ele manda o link de cada PDF, e o executor
 baixa com o acesso que o escritório deu a ele no Drive. O comprovante volta do mesmo jeito: salve no
 Drive e devolva o link, com o texto que está escrito nele.
 
@@ -79,7 +79,7 @@ def passo(http: httpx.Client, trazer: Baixar, fazer: Protocolar) -> str | None:
             return r.raise_for_status().json()["situacao"]
         except httpx.HTTPError:
             continue
-    return "conferir"  # sem resposta do Pauta: ele alerta a equipe depois de uma hora
+    return "conferir"  # sem resposta do Têmis: ele alerta a equipe depois de uma hora
 
 
 def _falha(http: httpx.Client, base: str, motivo: str, nao_saiu: bool) -> str:
@@ -89,8 +89,8 @@ def _falha(http: httpx.Client, base: str, motivo: str, nao_saiu: bool) -> str:
 
 def main() -> None:
     with httpx.Client(
-        base_url=os.environ["PAUTA_URL"].rstrip("/") + "/v1/portas/executor_tribunal/",
-        headers={"Authorization": f"Bearer {os.environ['PAUTA_CHAVE']}"},
+        base_url=os.environ["TEMIS_URL"].rstrip("/") + "/v1/portas/executor_tribunal/",
+        headers={"Authorization": f"Bearer {os.environ['TEMIS_CHAVE']}"},
         timeout=60,
     ) as http:
         for p in http.get("em-andamento").raise_for_status().json():
@@ -100,7 +100,7 @@ def main() -> None:
             try:
                 situacao = passo(http, baixar, protocolar)
             except httpx.HTTPError as erro:
-                print("sem resposta do Pauta:", type(erro).__name__, flush=True)
+                print("sem resposta do Têmis:", type(erro).__name__, flush=True)
                 situacao = None
             if situacao:
                 print(situacao, flush=True)

@@ -11,13 +11,13 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.source=https://github.com/nailtongomes/software-juridico-agentico \
     org.opencontainers.image.licenses=AGPL-3.0-only
 # FORWARDED_ALLOW_IPS: o HTTPS termina no Caddy ou no provedor, em outro endereço
-ENV PAUTA_BANCO=/dados/pauta.db PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 FORWARDED_ALLOW_IPS=*
-RUN useradd --create-home pauta && mkdir -p /dados /copias && chown pauta: /dados /copias
+ENV TEMIS_BANCO=/dados/temis.db PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 FORWARDED_ALLOW_IPS=*
+RUN useradd --create-home temis && mkdir -p /dados /copias && chown temis: /dados /copias
 COPY --from=montagem /app/.venv /app/.venv
-COPY --chmod=755 instalar/pauta-no-conteiner.sh /usr/local/bin/pauta
+COPY --chmod=755 instalar/temis-no-conteiner.sh /usr/local/bin/temis
 WORKDIR /dados
 VOLUME ["/dados"]
 EXPOSE 8000
 
 HEALTHCHECK --start-period=30s CMD ["/app/.venv/bin/python", "-c", "import os, urllib.request as u; u.urlopen(f\"http://127.0.0.1:{os.environ.get('PORT') or 8000}/saude\")"]
-CMD ["pauta", "servir", "--host", "0.0.0.0"]
+CMD ["temis", "servir", "--host", "0.0.0.0"]

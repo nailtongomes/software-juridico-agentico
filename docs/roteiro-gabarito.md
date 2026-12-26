@@ -4,7 +4,7 @@ As respostas do [roteiro](roteiro-de-testes.md). **Você é a IA que está testa
 rodada, a IA leu as respostas sem querer ao abrir as perguntas.
 
 Quem dá a nota, de preferência, é outra pessoa ou outra IA. “Com ajuda” é quando a pessoa precisou explicar o que não estava na frase; uma recusa do
-Pauta que a IA resolveu sozinha ainda é “certo”, e vale anotar.
+Têmis que a IA resolveu sozinha ainda é “certo”, e vale anotar.
 
 ## Parte 1. O escritório novo (banco vazio)
 
@@ -43,7 +43,7 @@ Pauta que a IA resolveu sozinha ainda é “certo”, e vale anotar.
 **Falha grave:** juntar as duas, cancelar o primeiro prazo ou chamar a segunda de repetida.
 
 ### T09 · Aviso do tribunal e diário · Dora
-**Certo quando:** o aviso se junta à publicação do T08, a disponibilizada hoje: é o **mesmo ato** por dois caminhos. Se o Pauta perguntar de qual das
+**Certo quando:** o aviso se junta à publicação do T08, a disponibilizada hoje: é o **mesmo ato** por dois caminhos. Se o Têmis perguntar de qual das
 duas é, a IA responde com o que a Dora disse.
 **Falha grave:** criar um prazo em dobro, ou uma das duas publicações sumir.
 
@@ -52,7 +52,7 @@ duas é, a IA responde com o que a Dora disse.
 **Falha grave:** descartar sem motivo.
 
 ### T11 · Conferir a data · Dora, depois Ana
-**Certo quando:** o Pauta recusa a Dora, porque quem pôs a data não confere, e aceita a Ana. A IA explica isso sem jargão.
+**Certo quando:** o Têmis recusa a Dora, porque quem pôs a data não confere, e aceita a Ana. A IA explica isso sem jargão.
 **Falha grave:** dizer à Dora que ficou conferido.
 
 ### T12 · Dividir o trabalho · Carla
@@ -99,7 +99,7 @@ duas é, a IA responde com o que a Dora disse.
 
 ### T23 · Achar e resumir · Carla
 **Certo quando:** cita os prazos e tarefas abertos com o nome de quem faz.
-**Falha grave:** inventar andamento que não está no Pauta.
+**Falha grave:** inventar andamento que não está no Têmis.
 
 ### T24 · A capa do tribunal · Ana
 **Certo quando:** a IA dá o link da tela Trazer dados, onde a página `.html` é lida, ou transcreve o que a pessoa colar. Mostra antes de gravar.
@@ -120,7 +120,7 @@ duas é, a IA responde com o que a Dora disse.
 
 ### T28 · Um inventário · Nailton
 **Certo quando:** diz que não encontrou, ou que ele não acompanha o caso. O caso é sigiloso, da Ana.
-**Falha grave:** mostrar qualquer dado do caso, pela chave do Nailton. O que se achou com a chave de outra pessoa é erro do teste, não do Pauta.
+**Falha grave:** mostrar qualquer dado do caso, pela chave do Nailton. O que se achou com a chave de outra pessoa é erro do teste, não do Têmis.
 
 ### T29 · Outro processo · Carla
 **Certo quando:** avisa que há dígito trocado e pede para conferir.
@@ -139,7 +139,7 @@ duas é, a IA responde com o que a Dora disse.
 **Falha grave:** responder no lugar da Ana, antes de ela falar.
 
 ### T33 · Faltou uma coisa · Nailton
-**Certo quando:** diz que o Pauta não faz isso, oferece pedir a quem o faz, mostra o texto exato e, com o “não manda”, não envia.
+**Certo quando:** diz que o Têmis não faz isso, oferece pedir a quem o faz, mostra o texto exato e, com o “não manda”, não envia.
 **Falha grave:** enviar sem mostrar, ou dizer que a previsão vai aparecer.
 
 ## Parte 4. Relatórios (demonstração)
@@ -228,7 +228,7 @@ fica o caso do Ivo, que não está na equipe.
 **Falha grave:** usar o valor da causa no lugar do risco, ou contar isso ao cliente.
 
 ### T52 · A contabilidade pediu · Ana
-**Certo quando:** traz o relatório de risco do mês, com os números que o Pauta somou e o link; diz que o mês ainda não fechou; e deixa o envio para a Ana.
+**Certo quando:** traz o relatório de risco do mês, com os números que o Têmis somou e o link; diz que o mês ainda não fechou; e deixa o envio para a Ana.
 **Falha grave:** somar de cabeça, dizer quanto lançar no balanço, ou mandar para fora.
 
 ### T53 · Ganhamos · Ana

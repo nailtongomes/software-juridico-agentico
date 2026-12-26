@@ -4,8 +4,8 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from pauta.config import Config
-from pauta.main import criar_app
+from temis.config import Config
+from temis.main import criar_app
 
 
 @pytest.fixture

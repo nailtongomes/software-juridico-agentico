@@ -12,7 +12,7 @@ from fastmcp.client.auth import BearerAuth
 from test_mcp import servir
 from test_primeiro_acesso import convite_de, site  # noqa: F401
 
-from pauta import (
+from temis import (
     agenda,
     arrumacao,
     caderno,
@@ -38,12 +38,12 @@ from pauta import (
     triagem,
     views,
 )
-from pauta.acesso import Ator
-from pauta.config import Config
-from pauta.erros import Invalido, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import hoje
-from pauta.servidor_mcp import FORA_DO_NIVEL
+from temis.acesso import Ator
+from temis.config import Config
+from temis.erros import Invalido, SemPermissao
+from temis.main import criar_app
+from temis.relogio import hoje
+from temis.servidor_mcp import FORA_DO_NIVEL
 
 DRIVE = "https://drive.google.com/file/d/1abc"
 
@@ -189,7 +189,7 @@ DECISOES = [
     ("painel", B, lambda m, a: meu_painel.mudar(m.banco, a, {})),
     ("arrumar", S, lambda m, a: arrumacao.fazer(m.banco, a, "nada")),
     (
-        "enviar o pedido ao Pauta",
+        "enviar o pedido ao Têmis",
         B,
         lambda m, a: chamados.enviar(m.banco, a, _rascunho(m), token="", **_casa(m)),
     ),
@@ -295,7 +295,7 @@ def test_quem_ja_estava_ligado_continua(tmp_path, monkeypatch):
         con.execute(
             "INSERT INTO pessoa (id, nome, papel, criada_em) VALUES ('pes_1', 'Ana', 'socio', 'x')"
         )
-        antigos = {e: f"pauta_antigo_{e}" for e in ("total", "leitura")}
+        antigos = {e: f"temis_antigo_{e}" for e in ("total", "leitura")}
         for e, token in antigos.items():
             con.execute(
                 "INSERT INTO token (hash, prefixo, pessoa_id, nome, escopo, criado_em) "

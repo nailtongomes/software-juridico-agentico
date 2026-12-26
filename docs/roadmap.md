@@ -2,7 +2,7 @@
 
 Atualizado em 26/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
-**Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
+**Em uma frase:** o Têmis está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 
 ## O que está pronto
@@ -20,7 +20,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
 | Servidor | contêiner no servidor e programa no Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
-| Convites pela conversa | o sócio pede, confere os endereços, e o Pauta manda por e-mail; a IA não vê o link | 45 |
+| Convites pela conversa | o sócio pede, confere os endereços, e o Têmis manda por e-mail; a IA não vê o link | 45 |
 | Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
 | Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | 47 |
 | Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | 47 |
@@ -32,7 +32,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
 | Roteiro de testes | 55 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
-| Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Pauta achou duvidoso e o que falhou, numa lista só | 56 |
+| Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Têmis achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
 | Vários escritórios num endereço | um banco para cada, no mesmo processo; quem hospeda cria, acompanha e não vê casos: [varios-escritorios.md](varios-escritorios.md) | 57 |
 | Relatórios | o que foi feito, a carteira e a equipe: na conversa, para imprimir e em planilha; qualquer lista também baixa | 60 |
@@ -42,6 +42,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Os dois polos (etapa 3 de 4) | autor: ação antes do processo com data limite, acordo em parcelas, repasse. Réu: risco sugerido pela IA e confirmado, relatório do mês que não muda depois ([68](https://github.com/nailtongomes/software-juridico-agentico/issues/68), menos o radar) | 72 |
 | Processo novo, fontes de fora e como terminou (etapa 4 de 4) | radar de ações novas pelo nome do cliente; porta única para robô, extensão ou serviço entregar o que leu do tribunal ([67](https://github.com/nailtongomes/software-juridico-agentico/issues/67), resto da [68](https://github.com/nailtongomes/software-juridico-agentico/issues/68)); perda consolidada e perda evitada no relatório de risco | 73 |
 | Antes de abrir ao público (1.9.0) | sócio único troca a própria chave; data brasileira e campo com nome trocado; documento que não serve; risco que muda no mês; onde ficam os dados e quem aceitou os termos; apagar escritório (issues 75 a 90, [D-202](decisoes.md)) | 91 |
+| Identidade (2.0.0) | azul-marinho, cor própria para o que é de IA, página de entrada refeita, demonstração da N3W; troca de nome por comando; servidor medido com 60 IAs juntas | 98 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -51,20 +52,21 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v1.9.0`). Traz também da 1.1.0 à 1.8.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.0.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 1.9.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
+| 0 | Issues 92 a 97, do teste do Claude: avisos de data e de choque, prazo mexido depois de vencer, tempo e esforço do trabalho | a 93 deixa um prazo perdido sumir dos números: vem antes de qualquer escritório | aprovação do plano |
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
 | 2 | Uma IA com acesso faz as [verificações V01 a V17](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | Refazer do roteiro só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
-| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `pauta plano` | itens 3 e 5 |
-| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`pauta uso`) | item 5 |
+| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
+| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`temis uso`) | item 5 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -73,18 +75,18 @@ e mais tribunais na leitura de cadernos.
 
 - [ ] Ler e assumir os termos (`/termos`), que são um ponto de partida. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
 - [x] Dizer com clareza que quem cuida do servidor consegue abrir o banco (na página, nas dúvidas e nos termos). Para sigilo mais forte, o escritório hospeda o próprio.
-- [ ] `PAUTA_ONDE=São Paulo, Brasil` no `.env`. A cópia de fora também: se o destino ficar em outro país, os termos precisam dizer.
+- [ ] `TEMIS_ONDE=São Paulo, Brasil` no `.env`. A cópia de fora também: se o destino ficar em outro país, os termos precisam dizer.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
 - [x] Escritório novo já nasce no plano `teste`.
-- [ ] A lista de escritórios (tela de quem hospeda, ou `pauta escritorios`) olhada toda semana.
-- [ ] Aviso de falha ligado (`PAUTA_AVISO_URL`).
+- [ ] A lista de escritórios (tela de quem hospeda, ou `temis escritorios`) olhada toda semana.
+- [ ] Aviso de falha ligado (`TEMIS_AVISO_URL`).
 
 ## Vale medir no piloto
 
 Receitas sugeridas por mês, quantas viraram da casa e em quantos dias. Se ninguém sugere, o problema é a IA não oferecer, ou a pessoa não saber
 que pode.
 
-Da primeira experiência: minutos até o sócio ver o primeiro processo dele (meta: 15), quantas colunas da planilha o Pauta reconhece sozinho (meta: 8
+Da primeira experiência: minutos até o sócio ver o primeiro processo dele (meta: 15), quantas colunas da planilha o Têmis reconhece sozinho (meta: 8
 em cada 10), quantos escritórios criam uma rotina na primeira semana, e quantas tarefas de rotina ficam sem fazer. Se passar de uma em cada três,
 há rotina demais.
 
@@ -100,7 +102,7 @@ risco confirmado no fim do mês (meta: 9 em cada 10), e em quantos o advogado mu
 Da etapa 4: quantos dias entre a ação sair no diário e alguém dizer se é nossa (meta: 1), quantos achados do radar eram homônimos (meta: até 2 em cada 10; acima disso, o nome está curto), quantas ações o cliente soube antes do radar, e
 quantos itens das fontes de fora voltam recusados (meta: até 1 em cada 20).
 
-Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`pauta uso`). Quase todas iguais à sugestão: a IA
+Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`temis uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
 
 ## Quanto a IA acerta hoje
@@ -117,7 +119,7 @@ Melhorou pouco: três frases a mais, diferença que pode ser só variação de u
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
 caiu no meio, e não inclui os níveis nem o "não dupliquei". Com IA comercial, os números estão abaixo, e são os que valem.
 
-**Com uma IA comercial, uma vez.** O Grok Bot usou o Pauta por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
+**Com uma IA comercial, uma vez.** O Grok Bot usou o Têmis por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
 
 **O roteiro, uma vez.** O Grok Bot fez as 30 situações na 1.0.0 ([issue 54](https://github.com/nailtongomes/software-juridico-agentico/issues/54)): 28 certas sem ajuda, nenhuma falha grave, 1 chamada
@@ -159,7 +161,7 @@ dia 26, por feriado local.
 |---|---|
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 5, e se hospedam ou são hóspedes |
-| O nome final, e o endereço (`pauta.n3wizards.com`?) | a página de lançamento, a imagem do X e os links |
+| O nome final (Maestro? outro?), e o endereço (`….n3wizards.com`). Têmis é provisório (D-207) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
 
@@ -170,8 +172,8 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
-| Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Pauta fica leve e guarda o link (D-98) | não previsto |
-| IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Pauta sugere ligar | não previsto |
+| Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Têmis fica leve e guarda o link (D-98) | não previsto |
+| IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Têmis sugere ligar | não previsto |
 | Rodar scripts dentro do servidor | descartado, PR 47 | pesava guardar, examinar e aprovar código, e só servia a quem tem prática. Virou receita que a IA da pessoa roda (D-139, D-141) | não previsto |
 | Robô no servidor entrando no tribunal | descartado, PR 51 | exigiria guardar certificado de advogado e quebraria a cada mudança de tela (D-150) | não previsto |
 | Juntar publicações iguais de dias diferentes | descartado, PR 53 | cada publicação tem o seu prazo; a nova não invalida a anterior (R-280) | não previsto |
@@ -179,7 +181,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Linux sem Docker, como opção de instalação | cortado, PR 60 | sobrou só como parte interna do Windows | alguém pedir |
 | Construtor de relatórios, gráficos e envio automático todo mês | adiado, PR 60 | três relatórios fixos respondem ao que se pergunta primeiro (D-171) | um escritório pedir um que falte |
 | Comparar ou pontuar a equipe | descartado, PR 60 | casos têm pesos diferentes, e o painel viraria vigilância (R-299) | não previsto |
-| Exigir prova de autorização da equipe de escritório grande | descartado, PR 60 | o Pauta não tem como conferir; avisa e pede a declaração (D-176) | houver uma reclamação |
+| Exigir prova de autorização da equipe de escritório grande | descartado, PR 60 | o Têmis não tem como conferir; avisa e pede a declaração (D-176) | houver uma reclamação |
 | Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
 | Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
@@ -204,7 +206,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Catálogo de feriados comum aos escritórios | adiado, etapa 1 | feriado errado empurra a data fatal para depois; precisa de alguém que confira cada um (D-181) | houver quem confira, ou uma fonte oficial única |
 | Editor visual de fluxos | adiado, etapa 1 | a IA monta pela conversa, e a prévia explica em português (D-178) | o piloto mostrar gente que não consegue mudar um fluxo |
 | Condição e desvio dentro do fluxo | adiado, etapa 1 | quem decide no meio do caminho é uma pessoa, com uma tarefa (D-178) | três escritórios pedirem o mesmo desvio |
-| Mandar a cobrança pelo WhatsApp sozinho, ou de tempos em tempos | descartado, etapa 2 | mensagem a cliente sai de uma pessoa; o Pauta lembra quem cuida (R-315) | não previsto |
+| Mandar a cobrança pelo WhatsApp sozinho, ou de tempos em tempos | descartado, etapa 2 | mensagem a cliente sai de uma pessoa; o Têmis lembra quem cuida (R-315) | não previsto |
 | Tipo próprio para “documento solicitado” | descartado, etapa 2 | é o mesmo documento em outra situação (D-185) | pedirem relatório de cobrança |
 | Dividir o que está com quem saiu entre várias pessoas numa tela só | adiado, etapa 2 | hoje se passam os casos difíceis um a um e o resto de uma vez (D-187) | alguém com mais de 30 casos sair |
 | Exigir quadro e riscos de cada caso ao passar tudo | descartado, etapa 2 | ninguém escreveria 40 passagens, e os prazos ficariam sem dono (D-187) | quem recebe não entender os casos |
@@ -212,17 +214,18 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Calcular a prescrição | descartado, etapa 3 | para, recomeça e muda com o pedido; data errada custa a ação (D-190) | não previsto |
 | Mais de uma data limite por caso | adiado, etapa 3 | um campo resolve a maioria (D-191) | um escritório precisar de duas ao mesmo tempo |
 | Mandar o relatório de risco sozinho ao cliente | descartado, etapa 3 | é avaliação interna; quem manda é uma pessoa, depois de ler (R-325) | não previsto |
-| Cobrar a parcela de quem deve, com multa e execução | descartado, etapa 3 | o Pauta pergunta se foi pago; o que fazer é do advogado (R-323) | não previsto |
+| Cobrar a parcela de quem deve, com multa e execução | descartado, etapa 3 | o Têmis pergunta se foi pago; o que fazer é do advogado (R-323) | não previsto |
 | Refazer o risco de um mês já fechado | adiado, etapa 3 | o erro aparece como diferença no mês seguinte (D-193) | uma auditoria exigir |
-| Passar um caso de um Pauta para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |
+| Passar um caso de um Têmis para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |
 | Consultar CNPJ em cada tribunal pelo servidor | descartado, etapa 4 | exigiria login ou serviço pago (D-150, D-197). Quem tem essa fonte entrega pela porta aberta | não previsto |
 | Ligar o radar sozinho para todo cliente | descartado, etapa 4 | encheria a caixa e exporia nomes a quem não precisa ver (D-198) | os escritórios ligarem para quase todos |
 | Movimentação que vira prazo | descartado, etapa 4 | o prazo conta da publicação ou da intimação, e o texto do tribunal não diz de quando (R-335) | não previsto |
 | Ligar ao Datalake para completar processo e movimentações | adiado, etapa 4 | falta a rota pública; enquanto isso, ele ou qualquer robô entrega pela porta aberta | você compartilhar a rota |
 | Buscar no texto das movimentações | adiado, etapa 4 | são milhares por processo e encheriam a busca (D-200) | alguém pedir |
 | Extensão de navegador própria | adiado, etapa 4 | cada tribunal muda de tela, e manter isso custa mais que o resto. O contrato e um script pronto já servem a quem tem a sua | três escritórios pedirem o mesmo tribunal |
-| Descrições maiores nas ferramentas, para a IA consultar menos | descartado, 1.9.0 | pesariam em toda conversa; ler a página do assunto é o que se pede a ela (D-203) | `pauta uso` mostrar a mesma página de campos no topo |
+| Descrições maiores nas ferramentas, para a IA consultar menos | descartado, 1.9.0 | pesariam em toda conversa; ler a página do assunto é o que se pede a ela (D-203) | `temis uso` mostrar a mesma página de campos no topo |
 | Pendência para encerrar o processo depois da perda evitada | descartado, 1.9.0 | a IA pergunta na hora (D-204) | processos terminados seguirem ativos |
 | Apagar escritório pela tela | descartado, 1.9.0 | sem volta, e um toque errado custaria caro (D-205) | passar de um por semana |
 | Impedir duas pessoas de usar a mesma chave | descartado, 1.9.0 | o servidor não tem como saber; o convite avisa (D-206) | aparecer um caso real |
 | Entender data brasileira também na data fatal | descartado, 1.9.0 | 02/10 pode ser fevereiro ou outubro, e o erro custa o prazo (R-338) | não previsto |
+| Publicar a versão 2.0.0 já | adiado, 2.0.0 | o nome ainda vai mudar, e a chave de cada IA guarda o endereço (D-207) | o nome estar escolhido |

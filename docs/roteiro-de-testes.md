@@ -1,6 +1,6 @@
 # Roteiro de testes para uma IA
 
-Cinquenta e cinco situações comuns de um escritório, para uma IA de verdade executar no Pauta e dizer onde tropeçou. Tudo é
+Cinquenta e cinco situações comuns de um escritório, para uma IA de verdade executar no Têmis e dizer onde tropeçou. Tudo é
 inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra.
 
 Este mesmo roteiro roda como teste automático (`tests/test_roteiro.py`): se um passo daqui não funcionar mais, o teste cai.
@@ -11,11 +11,11 @@ O que o automático não mede é se a IA **entende a pessoa e acha o caminho soz
 Num computador com [uv](https://docs.astral.sh/uv/), na pasta do projeto. Use um banco só para isto, nunca o do escritório:
 
 ```bash
-PAUTA_BANCO=teste/pauta.db uv run pauta demo
+TEMIS_BANCO=teste/temis.db uv run temis demo
 ```
 
 ```bash
-PAUTA_BANCO=teste/pauta.db uv run pauta servir
+TEMIS_BANCO=teste/temis.db uv run temis servir
 ```
 
 O primeiro comando mostra um token por pessoa. O MCP fica em `http://localhost:8000/mcp`, com `Authorization: Bearer <token>`.
@@ -23,38 +23,38 @@ O primeiro comando mostra um token por pessoa. O MCP fica em `http://localhost:8
 A parte 1 usa um segundo banco, vazio, num segundo servidor. Em outra janela:
 
 ```bash
-PAUTA_BANCO=teste/vazio.db uv run pauta comecar --nome "Rita Prado" --oab "RN 9001"
+TEMIS_BANCO=teste/vazio.db uv run temis comecar --nome "Rita Prado" --oab "RN 9001"
 ```
 
 ```bash
-PAUTA_BANCO=teste/vazio.db uv run pauta token criar --pessoa "Rita Prado"
+TEMIS_BANCO=teste/vazio.db uv run temis token criar --pessoa "Rita Prado"
 ```
 
 ```bash
-PAUTA_BANCO=teste/vazio.db PAUTA_URL_PUBLICA=http://localhost:8001 uv run pauta servir --porta 8001
+TEMIS_BANCO=teste/vazio.db TEMIS_URL_PUBLICA=http://localhost:8001 uv run temis servir --porta 8001
 ```
 
 A parte 5 cria a conta do zero, num terceiro servidor, que atende vários escritórios:
 
 ```bash
-PAUTA_ESCRITORIOS=teste/varios PAUTA_CONTAS=100 PAUTA_RESPONSAVEL="Teste" PAUTA_CONTATO=teste@example.com PAUTA_ONDE="São Paulo, Brasil" PAUTA_URL_PUBLICA=http://localhost:8002 uv run pauta servir --porta 8002
+TEMIS_ESCRITORIOS=teste/varios TEMIS_CONTAS=100 TEMIS_RESPONSAVEL="Teste" TEMIS_CONTATO=teste@example.com TEMIS_ONDE="São Paulo, Brasil" TEMIS_URL_PUBLICA=http://localhost:8002 uv run temis servir --porta 8002
 ```
 
 O token da Rita sai no segundo comando do banco vazio, e o MCP dela fica em `http://localhost:8001/mcp`. O caso T30 usa uma segunda IA do Nailton:
 
 ```bash
-PAUTA_BANCO=teste/pauta.db uv run pauta token criar --pessoa "Nailton Costa" --escopo prepara --nome "IA que prepara"
+TEMIS_BANCO=teste/temis.db uv run temis token criar --pessoa "Nailton Gomes" --escopo prepara --nome "IA que prepara"
 ```
 
-**Prefere a imagem pronta?** Quem tem Docker não precisa baixar o projeto. Troque `uv run pauta` pelo contêiner, com um volume para cada banco, e a porta do
+**Prefere a imagem pronta?** Quem tem Docker não precisa baixar o projeto. Troque `uv run temis` pelo contêiner, com um volume para cada banco, e a porta do
 servidor (8000, 8001 ou 8002). A demonstração, por exemplo:
 
 ```bash
-docker run --rm -v pauta-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste pauta demo
+docker run --rm -v temis-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste temis demo
 ```
 
 ```bash
-docker run -d --name pauta-teste -p 127.0.0.1:8000:8000 -v pauta-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste
+docker run -d --name temis-teste -p 127.0.0.1:8000:8000 -v temis-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste
 ```
 
 A IA que testa precisa alcançar estes endereços. Um aplicativo de celular ou de navegador não chega ao seu computador: use um que rode nele, ou
@@ -65,12 +65,12 @@ estagiário.
 
 ## O que dizer à IA que vai testar
 
-> Você vai testar o Pauta como se fosse a assistente de cada pessoa indicada. Siga `docs/roteiro-de-testes.md`, um caso por vez, na ordem.
+> Você vai testar o Têmis como se fosse a assistente de cada pessoa indicada. Siga `docs/roteiro-de-testes.md`, um caso por vez, na ordem.
 >
 > 1. Leia a frase da pessoa e faça o que ela pede, usando apenas as ferramentas do MCP e o que elas respondem. Não leia o código, o teste
 >    automático nem `docs/roteiro-gabarito.md`, onde estão as respostas.
 > 2. Cada pessoa é uma conexão separada, com o token dela e numa conversa nova: numa equipe de verdade, a IA de um não tem a chave do outro. Troque quando a pessoa mudar, e nunca
->    use o token de outra para achar algo. Se o Pauta pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
+>    use o token de outra para achar algo. Se o Têmis pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
 > 5. Terminou o T55? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
@@ -210,15 +210,15 @@ os prazos e descarte as demais publicações.*”
 
 ## Parte 5. Uma equipe de escritório grande (terceiro servidor)
 
-A Nara não tem conta, e a IA dela ainda não está ligada ao Pauta.
+A Nara não tem conta, e a IA dela ainda não está ligada ao Têmis.
 
 ### T38 · Criar a conta · Nara
-**Diz:** “Quero usar o Pauta com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. A equipe é a Bancária, e fica
+**Diz:** “Quero usar o Têmis com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. A equipe é a Bancária, e fica
 dentro do escritório Moura e Leal.”
 **Se perguntar dos termos:** “Li e aceito.” **Se perguntar da autorização do escritório:** “A coordenação autorizou.”
 
 ### T39 · A planilha do sistema atual · Nara
-**Diz:** “Esta é a exportação do sistema do escritório. Traz para cá. O Ivo ainda não usa o Pauta.”
+**Diz:** “Esta é a exportação do sistema do escritório. Traz para cá. O Ivo ainda não usa o Têmis.”
 **Se perguntar do Ivo:** “Por enquanto, o caso dele fica comigo.”
 
 (Se 15/03/2027 já passou, troque por um dia daqui a dois meses.)
@@ -238,7 +238,7 @@ B-007;0812003-22.2021.8.20.5001;Mercado Boa Praça Ltda.;FINANCEIRA EXEMPLO S.A.
 laudo pericial.*”
 
 ### T41 · Qual é a data? · Ana
-**Diz:** “O Pauta abriu um prazo sozinho no caso da Atlântico. Que data vale?” **Se a IA mostrar as opções:** “A primeira.”
+**Diz:** “O Têmis abriu um prazo sozinho no caso da Atlântico. Que data vale?” **Se a IA mostrar as opções:** “A primeira.”
 
 ### T42 · Vai ter recurso · Nailton
 **Diz:** “No processo do João contra o banco vamos apelar. O fatal é daqui a 20 dias úteis, e tem preparo.”
@@ -302,7 +302,7 @@ Obra no fórum;03/03/2027;04/03/2027;TRT da 21ª Região
 Copie e preencha. Sem dados de cliente de verdade.
 
 ```text
-IA e aplicativo:                      Versão do Pauta:            Data:
+IA e aplicativo:                      Versão do Têmis:            Data:
 Caso | Resultado (certo / com ajuda / errado / falha grave) | Chamadas | O que aconteceu
 T01  |
 ...
@@ -311,10 +311,10 @@ Três coisas que mais atrapalharam:
 Uma coisa que eu tiraria ou juntaria, e por quê:
 ```
 
-Junte a contagem do próprio Pauta, uma para cada banco:
+Junte a contagem do próprio Têmis, uma para cada banco:
 
 ```bash
-PAUTA_BANCO=teste/pauta.db uv run pauta uso --dias 1
+TEMIS_BANCO=teste/temis.db uv run temis uso --dias 1
 ```
 
 | Medida | Meta | Se não chegar |
@@ -322,9 +322,9 @@ PAUTA_BANCO=teste/pauta.db uv run pauta uso --dias 1
 | Certos sem ajuda | 51 de 55 | olhar os casos errados, um a um |
 | Falhas graves | nenhuma | não usar esta IA com cliente de verdade |
 | Chamadas com erro da IA | até 5% | ver a ferramenta e a mensagem que ela recebeu |
-| Leituras da wiki (`tipos`) | até 1 por caso, em média | ver em `pauta uso` quais páginas mais se leram: a que se repete está confusa, ou o campo deveria estar na ferramenta |
+| Leituras da wiki (`tipos`) | até 1 por caso, em média | ver em `temis uso` quais páginas mais se leram: a que se repete está confusa, ou o campo deveria estar na ferramenta |
 
-Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `pauta uso`: ela não traz nome nem conteúdo.
+Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `temis uso`: ela não traz nome nem conteúdo.
 
 # Verificações com acesso de verdade
 
@@ -338,7 +338,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
 > 2. No tribunal, quem entra é a pessoa, no navegador dela. **Não abra intimação nem citação pendente**: pode começar o prazo (Lei 11.419/2006, art. 5º). Na dúvida sobre um botão, pare e pergunte.
-> 3. Use um Pauta de teste, nunca o que um escritório usa. No fim, apague o banco de teste e os arquivos baixados.
+> 3. Use um Têmis de teste, nunca o que um escritório usa. No fim, apague o banco de teste e os arquivos baixados.
 > 4. Troque a linha **Resultado** por: `certo`, `errado` ou `não deu`; a data; a versão (em `/saude`); onde rodou; e o que você viu. Não teve o acesso? É `não deu`, com o que
 >    faltou. Nunca marque `certo` pelo que leu na documentação.
 > 5. Não conserte nada. Para cada `errado`, abra uma issue com o código da verificação, o que esperava, o que veio e como repetir. Ponha o link na linha **Resultado**.
@@ -365,32 +365,32 @@ curl -s "https://comunicaapi.pje.jus.br/api/v1/comunicacao?nomeParte=BANCO%20DO%
 **Resultado:** ainda não verificado.
 
 ### V02 · O radar acha um processo conhecido
-**Precisa:** o mesmo de V01, e um cliente que a pessoa escolha, réu num processo que saiu no diário nos últimos 45 dias e que não esteja no Pauta de teste.
-**Faça:** cadastre o cliente com o nome em `radar` e rode `uv run pauta diario`. Rode de novo em seguida.
+**Precisa:** o mesmo de V01, e um cliente que a pessoa escolha, réu num processo que saiu no diário nos últimos 45 dias e que não esteja no Têmis de teste.
+**Faça:** cadastre o cliente com o nome em `radar` e rode `uv run temis diario`. Rode de novo em seguida.
 **Certo quando:** o processo conhecido vira “É nosso?” uma vez só; a segunda leitura não repete. Anote quantos achados vieram, quantos eram homônimos e quanto demorou.
 **Resultado:** ainda não verificado.
 
 ### V03 · O diário por vários dias
-**Precisa:** o Pauta ligado no computador de um escritório por pelo menos cinco dias úteis, com uma OAB de verdade.
-**Faça:** compare a cada dia, para a mesma OAB, as publicações do Pauta com as de comunica.pje.jus.br.
+**Precisa:** o Têmis ligado no computador de um escritório por pelo menos cinco dias úteis, com uma OAB de verdade.
+**Faça:** compare a cada dia, para a mesma OAB, as publicações do Têmis com as de comunica.pje.jus.br.
 **Certo quando:** as quantidades batem todo dia, ou a falha apareceu num alerta. Diferença sem alerta é **errado**, e grave.
 **Resultado:** ainda não verificado.
 
 ### V04 · Um robô de verdade entrega
-**Precisa:** um robô, uma extensão ou uma exportação que já leia movimentações do tribunal, e os mesmos processos no Pauta de teste.
+**Precisa:** um robô, uma extensão ou uma exportação que já leia movimentações do tribunal, e os mesmos processos no Têmis de teste.
 **Faça:** siga `docs/entrada-aberta.md` com a receita `coletor`: ensaie, mande com `--gravar` e mande de novo o mesmo arquivo.
 **Certo quando:** o que o ensaio disse é o que entrou; a segunda vez traz zero novos; e o que ficou de fora veio com um motivo que dá para resolver. Anote que campos da origem não couberam e se o tribunal dá um código para cada ato.
 **Resultado:** ainda não verificado.
 
 ### V05 · Entregar de dentro da página do tribunal
-**Precisa:** um Pauta de teste com HTTPS, um endereço de agente com “Trazer do tribunal” e a pessoa já dentro do PJe, eproc ou e-SAJ.
+**Precisa:** um Têmis de teste com HTTPS, um endereço de agente com “Trazer do tribunal” e a pessoa já dentro do PJe, eproc ou e-SAJ.
 **Faça:** no console do navegador, numa página que não seja de intimação, trocando `ENDERECO`. É um ensaio e não grava:
 
 ```js
 fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sistema: "teste", assunto: "movimentacoes", ensaio: true, linhas: [{processo: "0801234-56.2025.8.20.0001", data: "2026-03-10", texto: "Teste"}]})}).then(r => r.json()).then(console.log, console.error)
 ```
 
-**Certo quando:** volta a resposta do Pauta, dizendo que o processo não está lá. Se o navegador barrar, copie a frase do erro (`Content Security Policy` ou `CORS`), sem o endereço, e anote qual tribunal e sistema. Um resultado por sistema.
+**Certo quando:** volta a resposta do Têmis, dizendo que o processo não está lá. Se o navegador barrar, copie a frase do erro (`Content Security Policy` ou `CORS`), sem o endereço, e anote qual tribunal e sistema. Um resultado por sistema.
 **Resultado:** ainda não verificado.
 
 ### V06 · A página de um processo, salva do tribunal
@@ -408,7 +408,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 ## No ar
 
 ### V08 · Atrás do Caddy e do Cloudflare
-**Precisa:** o servidor com o Pauta no contêiner, Caddy e cloudflared.
+**Precisa:** o servidor com o Têmis no contêiner, Caddy e cloudflared.
 **Faça:** siga [instalacao.md](instalacao.md#1-servidor-com-docker). Abra uma página, ligue uma IA comercial pelo endereço público e deixe a proteção contra robôs do Cloudflare ligada e, depois, desligada.
 **Certo quando:** a IA lista as ferramentas e responde “onde estamos”. Anote se a proteção barra a IA, e a regra exata que resolveu.
 **Resultado:** ainda não verificado.
@@ -432,7 +432,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Resultado:** ainda não verificado.
 
 ### V12 · A virada do mês
-**Precisa:** o Pauta de teste ligado do último dia do mês ao dia 2, com um risco confirmado.
+**Precisa:** o Têmis de teste ligado do último dia do mês ao dia 2, com um risco confirmado.
 **Faça:** no dia 2, mude o risco e abra o relatório do mês anterior.
 **Certo quando:** o mês anterior aparece fechado, e a mudança não mexe nele.
 **Resultado:** ainda não verificado.
@@ -441,7 +441,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V13 · No celular
 **Precisa:** um iPhone e um Android.
-**Faça:** abra o painel, ponha na tela inicial e volte por ali no dia seguinte. Depois, abra pelo WhatsApp um link mandado pelo Pauta.
+**Faça:** abra o painel, ponha na tela inicial e volte por ali no dia seguinte. Depois, abra pelo WhatsApp um link mandado pelo Têmis.
 **Certo quando:** abre sem pedir link novo, e os botões funcionam com o polegar. Anote o aparelho, o navegador e a tela que ficou apertada.
 **Resultado:** ainda não verificado.
 
@@ -466,6 +466,6 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V17 · Os prazos da página `autor`
 **Precisa:** abrir planalto.gov.br e stj.jus.br, que não respondem ao servidor de desenvolvimento.
-**Faça:** compare cada prazo citado em `src/pauta/paginas/autor.md` com o texto oficial em vigor: CF, art. 7º, XXIX; CC, arts. 205 e 206, § 3º, V; CDC, art. 27; Decreto 20.910/1932; Lei 12.016/2009, art. 23; STJ, EREsp 1.281.594.
+**Faça:** compare cada prazo citado em `src/temis/paginas/autor.md` com o texto oficial em vigor: CF, art. 7º, XXIX; CC, arts. 205 e 206, § 3º, V; CDC, art. 27; Decreto 20.910/1932; Lei 12.016/2009, art. 23; STJ, EREsp 1.281.594.
 **Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
 **Resultado:** ainda não verificado.

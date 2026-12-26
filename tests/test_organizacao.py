@@ -3,7 +3,7 @@
 import pytest
 from conftest import Escritorio
 
-from pauta import (
+from temis import (
     arrumacao,
     avisos,
     caderno,
@@ -15,8 +15,8 @@ from pauta import (
     organizacao,
     trabalho,
 )
-from pauta.erros import Conflito, Invalido, SemPermissao
-from pauta.relogio import hoje
+from temis.erros import Conflito, Invalido, SemPermissao
+from temis.relogio import hoje
 
 PADRAO = {
     "pasta": "{cliente}/{caso}",
@@ -107,7 +107,7 @@ def test_na_entrega_aponta_o_nome_certo_e_nao_renomeia(esc: Escritorio):
     dia = hoje().isoformat()
     assert f"“{dia} Petição inicial - João da Silva”" in r["no_drive"]
     assert "não renomeie" in r["no_drive"]
-    # o Word que o próprio Pauta monta já nasce com o nome certo; a correção leva a versão
+    # o Word que o próprio Têmis monta já nasce com o nome certo; a correção leva a versão
     t = caderno.registrar(
         esc.banco, esc.ana, "tarefa", {"o_que": "Réplica", "caso": caso["id"], "quem": "Bruno"}
     )
@@ -169,7 +169,7 @@ def test_o_socio_diz_quem_ve_tudo_na_conversa(banco, esc: Escritorio):
 
 
 def test_escritorio_novo_comeca_fechado(banco):
-    from pauta import pessoas
+    from temis import pessoas
 
     for nome, papel in (("Ana", "socio"), ("Bruno", "advogado"), ("Eva", "secretaria")):
         pessoas.criar_pessoa(banco, nome, papel)

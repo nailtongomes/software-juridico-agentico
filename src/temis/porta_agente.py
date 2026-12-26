@@ -1,0 +1,295 @@
+"""As portas dos agentes de IA: a tela em que o sócio os cria e o endereço em que trabalham.
+
+Regra nenhuma mora aqui: tudo é de `agentes`. O endereço responde em texto a quem é programa e em
+página a quem abre no navegador, para a pessoa colar o que a IA dela não conseguiu enviar.
+"""
+
+import json
+import re
+from functools import partial
+from pathlib import Path
+from typing import Any, Literal
+
+import anyio
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
+from pydantic import BaseModel, Field
+from starlette.datastructures import UploadFile
+
+from temis import agentes, convites, db, entrada, pessoas, planilha, views
+from temis.acesso import Ator
+from temis.config import Config
+from temis.erros import ErroTemis, Invalido
+from temis.web import DE_ACESSO, SEM_CACHE, _corpo, erro_html, telas
+
+
+class PortaAberta:
+    """O coletor roda na página do tribunal, em outro endereço: sem estes cabeçalhos o navegador
+    não o deixa entregar (R-337). A chave está no endereço, e não há cookie que alguém use de
+    carona."""
+
+    CAMINHO = re.compile(r"/agente/[^/]+/dados")
+    CABECALHOS = (
+        (b"access-control-allow-origin", b"*"),
+        (b"access-control-allow-methods", b"POST"),
+        (b"access-control-allow-headers", b"content-type"),
+        (b"access-control-max-age", b"3600"),
+    )
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http" or not self.CAMINHO.fullmatch(scope["path"]):
+            await self.app(scope, receive, send)
+            return
+
+        async def responder(m: Any) -> None:
+            if m["type"] == "http.response.start":
+                m = {**m, "headers": [*m.get("headers", []), *self.CABECALHOS]}
+            await send(m)
+
+        if scope["method"] == "OPTIONS":
+            await Response(status_code=204)(scope, receive, responder)
+        else:
+            await self.app(scope, receive, responder)
+
+
+class Escolhas(BaseModel):
+    pode: list[str]
+    nomes: bool = False
+    por_dia: int = agentes.POR_DIA
+
+
+class Novo(Escolhas):
+    nome: str = Field("", max_length=60)
+    responsavel: str = ""
+    dias: int = agentes.DIAS
+
+
+class DaTarefa(BaseModel):
+    texto: str = Field(max_length=400_000)
+    recado: str = Field("", max_length=1_500)
+
+
+class Pergunta(BaseModel):
+    texto: str
+
+
+class Correcao(BaseModel):
+    mapa: dict[str, str] | None = None
+    ajustes: dict[str, Any] | None = None
+
+
+def renderizar_agentes(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    estatico: str = "/estatico",
+    demo: bool = False,
+    voltar: str = "",
+) -> str:
+    itens = agentes.listar(banco, ator)
+    with db.leitura(banco) as con:
+        gente = [p for p in pessoas.listar(con) if p["papel"] not in ("agente", "estagiario")]
+    return telas.get_template("agentes.html").render(
+        agentes=itens,
+        gente=gente,
+        eu=ator.pessoa_id,
+        pode=agentes.PODE,
+        padrao={"por_dia": agentes.POR_DIA, "dias": agentes.DIAS, "teto": agentes.MAX_POR_DIA},
+        escritorio=escritorio,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo,
+        voltar=voltar,
+    )
+
+
+async def _json(request: Request) -> dict[str, Any]:
+    bruto = await _corpo(request, "É dado demais de uma vez.")
+    try:
+        d = json.loads(bruto)
+    except ValueError:
+        d = None
+    if not isinstance(d, dict):
+        raise Invalido("Não entendi o que chegou.", "Mande um objeto JSON, em UTF-8.")
+    return d
+
+
+def rotas_do_agente(cfg: Config) -> APIRouter:
+    r = APIRouter(include_in_schema=False)
+
+    def banco(request: Request) -> Path:
+        return request.app.state.banco
+
+    def entrar(request: Request, token: str, precisa: str = "") -> agentes.Acesso:
+        return agentes.abrir(banco(request), token, cfg.url_publica, precisa)
+
+    def texto(conteudo: str) -> PlainTextResponse:
+        return PlainTextResponse(conteudo, headers=SEM_CACHE)
+
+    # ---- a IA (ou a pessoa, no navegador)
+
+    @r.get("/agente/{token}")
+    def ver_guia(request: Request, token: str) -> Response:
+        navegador = "text/html" in request.headers.get("accept", "")
+        try:
+            x = entrar(request, token)
+            guia = agentes.guia(banco(request), x)
+        except ErroTemis as erro:
+            if navegador:
+                return erro_html(erro)
+            raise
+        if not navegador:
+            return texto(guia)
+        html = telas.get_template("agente.html").render(
+            nome=x.ator.nome,
+            guia=guia,
+            tarefas=agentes.para_a_pessoa(banco(request), x),
+            escritorio=cfg.escritorio,
+            base_acoes=f"/agente/{token}",
+            estatico="/estatico",
+            demo=False,
+        )
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/agente/{token}/tarefas/{tarefa_id}")
+    def ver_tarefa(request: Request, token: str, tarefa_id: str) -> Response:
+        x = entrar(request, token, "tarefas")
+        return texto(agentes.tarefa(banco(request), x, tarefa_id))
+
+    @r.post("/agente/{token}/tarefas/{tarefa_id}")
+    def entregar(request: Request, token: str, tarefa_id: str, corpo: DaTarefa) -> dict[str, Any]:
+        x = entrar(request, token, "tarefas")
+        return agentes.entregar(
+            banco(request), x, tarefa_id, corpo.texto, corpo.recado, cfg.modelo_peca
+        )
+
+    @r.post("/agente/{token}/tarefas/{tarefa_id}/pergunta")
+    def perguntar(request: Request, token: str, tarefa_id: str, corpo: Pergunta) -> dict[str, Any]:
+        x = entrar(request, token, "tarefas")
+        return agentes.perguntar(banco(request), x, tarefa_id, corpo.texto)
+
+    @r.get("/agente/{token}/dados")
+    def ver_envios(request: Request, token: str) -> dict[str, Any]:
+        return agentes.enviados(banco(request), entrar(request, token, "dados"))
+
+    @r.post("/agente/{token}/dados")
+    async def enviar_dados(request: Request, token: str) -> dict[str, Any]:
+        x = await anyio.to_thread.run_sync(entrar, request, token)
+        arquivo = None
+        if request.headers.get("content-type", "").startswith("multipart/form-data"):
+            form = await request.form(max_files=1, max_part_size=planilha.MAX_ARQUIVO)
+            f = form.get("arquivo")
+            if not isinstance(f, UploadFile) or not f.filename:
+                raise Invalido("Faltou o `arquivo`.", "Mande com -F arquivo=@planilha.csv.")
+            arquivo = planilha.Planilha(f.filename, f.file)
+            d: dict[str, Any] = {k: v for k, v in form.items() if isinstance(v, str)}
+        else:
+            d = await _json(request)
+        agentes.exigir_assunto(x, str(d.get("assunto") or ""))
+        entrada.recusar_segredo({k: v for k, v in d.items() if k != "linhas"})
+        linhas = d.get("linhas")
+        if not arquivo and not (
+            isinstance(linhas, list) and all(isinstance(y, dict) for y in linhas)
+        ):
+            raise Invalido("Falta `linhas`: uma lista com um objeto por item.")
+        return await anyio.to_thread.run_sync(
+            partial(
+                agentes.enviar,
+                banco(request),
+                x,
+                str(d.get("sistema") or ""),
+                str(d.get("assunto") or ""),
+                linhas,
+                arquivo,
+                str(d.get("no_lugar_de") or ""),
+                d.get("ensaio") is True,
+            )
+        )
+
+    @r.get("/agente/{token}/dados/{importacao_id}")
+    def ver_envio(request: Request, token: str, importacao_id: str) -> dict[str, Any]:
+        return agentes.ver(banco(request), entrar(request, token, "dados"), importacao_id)
+
+    @r.post("/agente/{token}/dados/{importacao_id}")
+    def corrigir(
+        request: Request, token: str, importacao_id: str, corpo: Correcao
+    ) -> dict[str, Any]:
+        x = entrar(request, token, "dados")
+        return agentes.corrigir(banco(request), x, importacao_id, corpo.mapa, corpo.ajustes)
+
+    # ---- o sócio
+
+    @r.get("/equipe/{token}/agentes", response_class=HTMLResponse)
+    def ver_agentes(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, "equipe")
+            html = renderizar_agentes(
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/equipe/{token}/agentes",
+                voltar=f"/equipe/{token}",
+            )
+        except ErroTemis as erro:
+            return erro_html(erro)
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.post("/equipe/{token}/agentes")
+    def criar(request: Request, token: str, corpo: Novo) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        convites.exigir_socio(ator)
+        d = agentes.criar(
+            banco(request),
+            ator,
+            {"nome": corpo.nome, "responsavel": corpo.responsavel},
+            pode=corpo.pode,
+            nomes=corpo.nomes,
+            por_dia=corpo.por_dia,
+            dias=corpo.dias,
+            escritorio=cfg.escritorio,
+            url_publica=cfg.url_publica,
+        )
+        return JSONResponse(d, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/agentes/{ia_id}/{acao}")
+    def decidir(
+        request: Request,
+        token: str,
+        ia_id: str,
+        acao: Literal["mudar", "renovar", "cortar", "ligar"],
+        corpo: Escolhas,
+    ) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        b = banco(request)
+        if acao == "renovar":
+            d = agentes.renovar(b, ator, ia_id)
+        elif acao == "cortar":
+            d = agentes.revogar(b, ator, ia_id)
+        elif acao == "mudar":
+            d = agentes.mudar(b, ator, ia_id, corpo.pode, corpo.nomes, corpo.por_dia)
+        else:
+            d = agentes.ligar(
+                b,
+                ator,
+                ia_id,
+                corpo.pode,
+                corpo.nomes,
+                corpo.por_dia,
+                escritorio=cfg.escritorio,
+                url_publica=cfg.url_publica,
+            )
+        return JSONResponse(d, headers=SEM_CACHE)
+
+    @r.get("/equipe/{token}/agentes/{ia_id}/ver/{tarefa_id}")
+    def previa(request: Request, token: str, ia_id: str, tarefa_id: str) -> Response:
+        try:
+            ator, _ = views.abrir(banco(request), token, "equipe")
+            return texto(agentes.previa(banco(request), ator, ia_id, tarefa_id))
+        except ErroTemis as erro:
+            return erro_html(erro)
+
+    return r

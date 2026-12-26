@@ -14,7 +14,7 @@ import pytest
 from conftest import ANTIGA, envelhecer_banco
 from fastapi.testclient import TestClient
 
-from pauta import (
+from temis import (
     __version__,
     caderno,
     cli,
@@ -26,17 +26,17 @@ from pauta import (
     pessoas,
     rotinas,
 )
-from pauta.config import Config
-from pauta.erros import Invalido
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis.config import Config
+from temis.erros import Invalido
+from temis.main import criar_app
+from temis.relogio import hoje
 
 RAIZ = Path(__file__).parent.parent
 AGORA = datetime(2026, 7, 1, 9, 0, tzinfo=ZoneInfo("America/Sao_Paulo"))
 
 
 def cfg_de(tmp_path: Path, **extra) -> Config:
-    return Config(banco=tmp_path / "pauta.db", url_publica="https://pauta.exemplo", **extra)
+    return Config(banco=tmp_path / "temis.db", url_publica="https://temis.exemplo", **extra)
 
 
 # ---------------------------------------------------------------- primeiro convite (R-149)
@@ -47,7 +47,7 @@ def test_primeiro_convite_ate_alguem_conectar(tmp_path):
     db.migrar(cfg.banco)
     um = rotinas.primeiro_convite(cfg)
     dois = rotinas.primeiro_convite(cfg)
-    assert um.startswith("https://pauta.exemplo/convite/") and um != dois
+    assert um.startswith("https://temis.exemplo/convite/") and um != dois
     with db.leitura(cfg.banco) as con:
         (ana,) = pessoas.listar(con)  # reiniciar não cria outra pessoa
     with TestClient(criar_app(cfg)) as c:
@@ -69,7 +69,7 @@ def test_sem_variavel_nao_cria_ninguem(tmp_path):
 
 
 def test_copia_espera_o_escritorio_comecar(tmp_path):
-    banco, destino = tmp_path / "pauta.db", tmp_path / "copias"
+    banco, destino = tmp_path / "temis.db", tmp_path / "copias"
     db.migrar(banco)
     ditos: list[str] = []
     robo = copia.Robo(banco, destino, "02:00", ditos.append)
@@ -78,13 +78,13 @@ def test_copia_espera_o_escritorio_comecar(tmp_path):
 
     pessoas.criar_pessoa(banco, "Ana", "socio")
     robo.passo(AGORA)  # logo em seguida, sem esperar uma hora
-    assert len(ditos) == 1 and list(destino.glob("pauta-*.db.gz"))
+    assert len(ditos) == 1 and list(destino.glob("temis-*.db.gz"))
 
 
 def test_banco_que_esvaziou_ainda_avisa(tmp_path):
-    banco, destino = tmp_path / "pauta.db", tmp_path / "copias"
+    banco, destino = tmp_path / "temis.db", tmp_path / "copias"
     destino.mkdir()
-    (destino / "pauta-2026-01-01.db.gz").write_bytes(b"")
+    (destino / "temis-2026-01-01.db.gz").write_bytes(b"")
     db.migrar(banco)
     ditos: list[str] = []
     copia.Robo(banco, destino, "02:00", ditos.append).passo(AGORA)
@@ -93,7 +93,7 @@ def test_banco_que_esvaziou_ainda_avisa(tmp_path):
 
 def test_dois_processos_subindo_juntos(tmp_path, monkeypatch):
     """Quem perdeu a corrida da migração segue; erro de verdade continua aparecendo."""
-    banco = tmp_path / "pauta.db"
+    banco = tmp_path / "temis.db"
     versao = db.migrar(banco)
     ultima = db._migracoes()[-1]
 
@@ -128,40 +128,40 @@ def test_banco_de_versao_de_teste_e_recusado_sem_ser_tocado(tmp_path, monkeypatc
     assert "sem apagar" in erro.value.como_texto() and velho.read_bytes()[100:] == antes
     itens = conferencia.conferir(Config(banco=velho))
     assert "versão de teste" in conferencia.como_texto(itens)
-    monkeypatch.setenv("PAUTA_BANCO", str(velho))
+    monkeypatch.setenv("TEMIS_BANCO", str(velho))
     config.config.cache_clear()
-    assert cli.main(["equipe"]) == 1 and "pauta exportar" in capsys.readouterr().err
+    assert cli.main(["equipe"]) == 1 and "temis exportar" in capsys.readouterr().err
 
     # voltar uma cópia antiga também para, antes de deixar um banco que não abre
-    novo = tmp_path / "pauta.db"
+    novo = tmp_path / "temis.db"
     destino.mkdir()
-    (destino / "pauta-2026-01-01.db.gz").write_bytes(gzip.compress(velho.read_bytes()))
+    (destino / "temis-2026-01-01.db.gz").write_bytes(gzip.compress(velho.read_bytes()))
     with pytest.raises(Invalido, match="versão de teste"):
         copia.restaurar(novo, destino)
     assert not novo.exists()
 
 
-# ---------------------------------------------------------------- pauta conferir
+# ---------------------------------------------------------------- temis conferir
 
 
-def conferir(cfg: Config, pauta=None, cnj=200) -> str:
+def conferir(cfg: Config, temis=None, cnj=200) -> str:
     def responder(r: httpx.Request) -> httpx.Response:
         return httpx.Response(200 if r.url.path == "/saude" else 401)
 
     itens = conferencia.conferir(
         cfg,
-        httpx.MockTransport(pauta or responder),
+        httpx.MockTransport(temis or responder),
         httpx.MockTransport(lambda r: httpx.Response(cnj, json={"items": []})),
     )
     return conferencia.como_texto(itens)
 
 
 def test_conferir_do_vazio_ao_pronto(tmp_path, monkeypatch):
-    monkeypatch.setenv("PAUTA_COMANDO", "docker compose exec pauta pauta")
+    monkeypatch.setenv("TEMIS_COMANDO", "docker compose exec temis temis")
     cfg = cfg_de(tmp_path)
     t = conferir(cfg)
     assert "FALTA    Ninguém cadastrado" in t
-    assert "docker compose exec pauta pauta comecar" in t
+    assert "docker compose exec temis temis comecar" in t
 
     ana = pessoas.criar_pessoa(cfg.banco, "Ana", "socio")
     pessoas.criar_token(cfg.banco, ana["id"])
@@ -177,9 +177,9 @@ def test_conferir_diz_o_que_fazer(tmp_path):
         raise httpx.ConnectError("x")
 
     assert "não responde" in conferir(cfg, fora_do_ar)
-    assert "não é o Pauta" in conferir(cfg, lambda _: httpx.Response(200))
+    assert "não é o Têmis" in conferir(cfg, lambda _: httpx.Response(200))
     assert "computador do escritório lendo todo dia" in conferir(cfg, cnj=403)
-    inseguro = cfg.model_copy(update={"url_publica": "http://pauta.exemplo"})
+    inseguro = cfg.model_copy(update={"url_publica": "http://temis.exemplo"})
     assert "não usa HTTPS" in conferir(inseguro)
     local = cfg.model_copy(update={"url_publica": "http://localhost:8000"})
     assert "só abre neste computador" in conferir(local)
@@ -187,7 +187,7 @@ def test_conferir_diz_o_que_fazer(tmp_path):
 
 def test_conferir_disco_sem_gravacao(tmp_path):
     (tmp_path / "x").write_text("")
-    cfg = Config(banco=tmp_path / "x" / "pauta.db", url_publica="https://pauta.exemplo")
+    cfg = Config(banco=tmp_path / "x" / "temis.db", url_publica="https://temis.exemplo")
     assert "Não consigo gravar" in conferir(cfg)
 
 
@@ -216,7 +216,7 @@ def test_demo_abre_as_telas_e_liga_a_ia(demo):
     r = demo.post("/demo/nailton/tela")
     assert r.status_code == 200 and "/caixa" in str(r.url) and "Nailton" in r.text
     r = demo.post("/demo/ana/ia")
-    assert "https://pauta.exemplo/mcp" in r.text
+    assert "https://temis.exemplo/mcp" in r.text
     codigo = demo.post(f"{r.url.path}/codigo", json={"nivel": "total"}).json()["codigo"]
     assert re.fullmatch(r"\w{5}-\w{5}", codigo)
     assert demo.post("/demo/ninguem/tela").status_code == 404
@@ -233,10 +233,10 @@ def test_demo_recusa_arquivos_e_textos_enormes(demo):
 
 
 def test_servir_demo_nao_encosta_no_banco(tmp_path, monkeypatch):
-    banco = tmp_path / "nao-existe" / "pauta.db"
-    monkeypatch.setenv("PAUTA_DEMO", "1")
-    monkeypatch.setenv("PAUTA_PRIMEIRO_SOCIO", "Ana")
-    monkeypatch.setenv("PAUTA_BANCO", str(banco))
+    banco = tmp_path / "nao-existe" / "temis.db"
+    monkeypatch.setenv("TEMIS_DEMO", "1")
+    monkeypatch.setenv("TEMIS_PRIMEIRO_SOCIO", "Ana")
+    monkeypatch.setenv("TEMIS_BANCO", str(banco))
     monkeypatch.setattr("uvicorn.run", lambda *a, **k: None)
     config.config.cache_clear()
     try:
@@ -260,11 +260,11 @@ def test_inicio_sem_demo_nao_mostra_ninguem(tmp_path):
 
 
 def test_endereco_do_render(monkeypatch):
-    monkeypatch.delenv("PAUTA_URL_PUBLICA", raising=False)
-    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://pauta-demo.onrender.com")
-    assert Config(_env_file=None).url_publica == "https://pauta-demo.onrender.com"
-    monkeypatch.setenv("PAUTA_URL_PUBLICA", "https://pauta.exemplo")
-    assert Config(_env_file=None).url_publica == "https://pauta.exemplo"
+    monkeypatch.delenv("TEMIS_URL_PUBLICA", raising=False)
+    monkeypatch.setenv("RENDER_EXTERNAL_URL", "https://temis-demo.onrender.com")
+    assert Config(_env_file=None).url_publica == "https://temis-demo.onrender.com"
+    monkeypatch.setenv("TEMIS_URL_PUBLICA", "https://temis.exemplo")
+    assert Config(_env_file=None).url_publica == "https://temis.exemplo"
 
 
 def test_scripts_do_windows_no_formato_que_ele_le():
@@ -280,7 +280,7 @@ def test_scripts_do_windows_no_formato_que_ele_le():
 
 def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
     b, copias = esc.banco, tmp_path / "copias"
-    cfg = Config(banco=b, url_publica="https://pauta.1-2-3-4.sslip.io")
+    cfg = Config(banco=b, url_publica="https://temis.1-2-3-4.sslip.io")
     falta = {x.texto for x in conferencia.primeiro_dia(cfg) if x.situacao != "ok"}
     assert len(falta) == 8 and "O endereço ainda é o provisório" in falta
     assert "Sem OAB: Ana Lima, Bruno Costa, Carla Dias" in falta
@@ -328,7 +328,7 @@ def test_primeiro_dia_do_zero_ao_pronto(esc, tmp_path, monkeypatch):
     assert {x.situacao for x in itens} == {"ok"}, conferencia.como_texto(itens)
 
     # uma cópia estragada não passa por ensaio bom
-    guardada = next(copias.glob("pauta-*.db.gz"))
+    guardada = next(copias.glob("temis-*.db.gz"))
     guardada.write_bytes(guardada.read_bytes()[:-2000])
     with pytest.raises(Invalido, match="não abre"):
         copia.ensaiar(b, copias)
@@ -350,7 +350,7 @@ def test_atualizar_copia_antes_e_sem_copia_nao_muda_nada(tmp_path, monkeypatch):
         with db.leitura(banco) as con:
             return con.execute("PRAGMA user_version").fetchone()[0]
 
-    banco, copias = tmp_path / "pauta.db", tmp_path / "copias"
+    banco, copias = tmp_path / "temis.db", tmp_path / "copias"
 
     def envelhecer() -> None:
         with db.transacao(banco) as con:
@@ -366,7 +366,7 @@ def test_atualizar_copia_antes_e_sem_copia_nao_muda_nada(tmp_path, monkeypatch):
         copia.atualizar(banco, tmp_path / "arquivo")
     assert versao() == ANTIGA
     criar_app(Config(banco=banco, copias=copias, _env_file=None))
-    (guardada,) = copias.glob("pauta-*.db.gz")
+    (guardada,) = copias.glob("temis-*.db.gz")
     assert versao() == db.ultima_versao()
     criar_app(Config(banco=banco, copias=copias, _env_file=None))  # já em dia: não copia outra vez
-    assert [guardada] == list(copias.glob("pauta-*.db.gz"))
+    assert [guardada] == list(copias.glob("temis-*.db.gz"))

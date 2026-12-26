@@ -5,16 +5,16 @@ from datetime import date
 import pytest
 from conftest import Escritorio
 
-from pauta import caderno, contagem
-from pauta.contagem import Feriado, contar
-from pauta.erros import Invalido
+from temis import caderno, contagem
+from temis.contagem import Feriado, contar
+from temis.erros import Invalido
 
 D = date
 
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("PAUTA_HOJE", "2026-03-10")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")
 
 
 @pytest.mark.parametrize(

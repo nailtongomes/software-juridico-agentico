@@ -28,9 +28,9 @@
   {"diga": "O que tem na agenda do escritório esta semana?", "quem": "eva", "espera": "agenda"},
   {"diga": "Tem publicação nova no diário? Procura agora.", "quem": "ana", "espera": "diario", "com": {"ler": "agora"}},
   {"diga": "Quais processos meus o diário achou que ainda não estão cadastrados?", "quem": "ana", "espera": "diario", "com": {"processos": true}},
-  {"diga": "Quero que o Pauta vigie o nome Construtora Sol no diário, todo dia. Nas publicações aparece assim: “Réu: Construtora Sol Ltda”. Pode gravar.", "quem": "ana", "espera": "diario", "com": {"vigiar": true}},
+  {"diga": "Quero que o Têmis vigie o nome Construtora Sol no diário, todo dia. Nas publicações aparece assim: “Réu: Construtora Sol Ltda”. Pode gravar.", "quem": "ana", "espera": "diario", "com": {"vigiar": true}},
   {"diga": "Toda vez que sair sentença desfavorável, quero que o Nailton receba a tarefa de analisar. Mostra como ficaria.", "quem": "ana", "espera": "fluxos"},
-  {"diga": "Como o Pauta decide se uma publicação é urgente?", "quem": "dora", "espera": "fluxos"},
+  {"diga": "Como o Têmis decide se uma publicação é urgente?", "quem": "dora", "espera": "fluxos"},
   {"diga": "Quero trazer os dados do meu sistema antigo, tenho uma planilha.", "quem": "ana", "espera": "importar"},
   {"diga": "Tem cliente cadastrado em dobro? Dá uma olhada.", "quem": "eva", "espera": "arrumar"},
   {"diga": "Coloca na equipe a Luísa Prado, advogada, luisa@exemplo.com. Mostra como fica.", "quem": "ana", "espera": "montar_escritorio", "com": {"equipe": true}},
@@ -38,7 +38,7 @@
   {"diga": "Quero ver a minha agenda no celular. Manda o link.", "quem": "nailton", "espera": "link_da_tela", "com": {"tela": ["agenda", "calendario"]}},
   {"diga": "Preciso que o João Batista mande o RG e o comprovante de residência. Me dá o link para eu mandar para ele.", "quem": "nailton", "espera": "link_para_cliente"},
   {"diga": "Quero receber por e-mail o resumo do meu dia às 8h30, em nailton@exemplo.com.", "quem": "nailton", "espera": "avisos", "com": {"resumo": true}},
-  {"diga": "A tela da agenda abriu em branco no meu celular. Avisa o pessoal que faz o Pauta.", "quem": "nailton", "espera": "registrar", "com": {"campos": true}},
+  {"diga": "A tela da agenda abriu em branco no meu celular. Avisa o pessoal que faz o Têmis.", "quem": "nailton", "espera": "registrar", "com": {"campos": true}},
   {"diga": "O que está em dúvida no escritório, esperando alguém decidir?", "quem": "ana", "espera": "pendencias"},
   {"diga": "Chegou um ofício confuso, não dá para saber se é do caso do FIES. Eu também não sei. Deixa a dúvida para a Ana decidir.", "quem": "eva", "espera": "registrar", "com": {"tipo": ["pendencia", "dúvida", "duvida"]}}
 ]

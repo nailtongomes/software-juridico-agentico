@@ -6,8 +6,8 @@ import sqlite3
 import pytest
 from conftest import Escritorio
 
-from pauta import caderno, conexao, db
-from pauta.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from temis import caderno, conexao, db
+from temis.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
 
 
 def ids(resultado):

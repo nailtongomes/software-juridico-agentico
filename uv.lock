@@ -1088,67 +1088,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pauta"
-version = "1.9.0"
-source = { editable = "." }
-dependencies = [
-    { name = "defusedxml" },
-    { name = "fastapi" },
-    { name = "fastmcp" },
-    { name = "google-re2" },
-    { name = "httpx" },
-    { name = "jinja2" },
-    { name = "jsonschema" },
-    { name = "openpyxl" },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "python-docx" },
-    { name = "python-multipart" },
-    { name = "tzdata" },
-    { name = "uvicorn", extra = ["standard"] },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pypdf" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "ruff" },
-]
-telas = [
-    { name = "playwright" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "defusedxml", specifier = ">=0.7" },
-    { name = "fastapi", specifier = ">=0.120" },
-    { name = "fastmcp", specifier = ">=4.2,<5" },
-    { name = "google-re2", specifier = ">=1.1" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "jinja2", specifier = ">=3.1" },
-    { name = "jsonschema", specifier = ">=4.23" },
-    { name = "openpyxl", specifier = ">=3.1" },
-    { name = "pydantic", specifier = ">=2.11" },
-    { name = "pydantic-settings", specifier = ">=2.10" },
-    { name = "python-docx", specifier = ">=1.2" },
-    { name = "python-multipart", specifier = ">=0.0.20" },
-    { name = "tzdata", specifier = ">=2025.1" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.35" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "pypdf", specifier = ">=5" },
-    { name = "pytest", specifier = ">=8.4" },
-    { name = "pytest-asyncio", specifier = ">=1.0" },
-    { name = "ruff", specifier = ">=0.15" },
-]
-telas = [{ name = "playwright", specifier = "==1.63.0" }]
-
-[[package]]
 name = "platformdirs"
 version = "4.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1687,6 +1626,67 @@ sdist = { url = "https://files.pythonhosted.org/packages/91/87/250059077b15ef889
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl", hash = "sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1", size = 81601, upload-time = "2026-12-19T14:19:31.431Z" },
 ]
+
+[[package]]
+name = "temis"
+version = "2.0.0"
+source = { editable = "." }
+dependencies = [
+    { name = "defusedxml" },
+    { name = "fastapi" },
+    { name = "fastmcp" },
+    { name = "google-re2" },
+    { name = "httpx" },
+    { name = "jinja2" },
+    { name = "jsonschema" },
+    { name = "openpyxl" },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "python-docx" },
+    { name = "python-multipart" },
+    { name = "tzdata" },
+    { name = "uvicorn", extra = ["standard"] },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx" },
+    { name = "pypdf" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff" },
+]
+telas = [
+    { name = "playwright" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "defusedxml", specifier = ">=0.7" },
+    { name = "fastapi", specifier = ">=0.120" },
+    { name = "fastmcp", specifier = ">=4.2,<5" },
+    { name = "google-re2", specifier = ">=1.1" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "jinja2", specifier = ">=3.1" },
+    { name = "jsonschema", specifier = ">=4.23" },
+    { name = "openpyxl", specifier = ">=3.1" },
+    { name = "pydantic", specifier = ">=2.11" },
+    { name = "pydantic-settings", specifier = ">=2.10" },
+    { name = "python-docx", specifier = ">=1.2" },
+    { name = "python-multipart", specifier = ">=0.0.20" },
+    { name = "tzdata", specifier = ">=2025.1" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.35" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "pypdf", specifier = ">=5" },
+    { name = "pytest", specifier = ">=8.4" },
+    { name = "pytest-asyncio", specifier = ">=1.0" },
+    { name = "ruff", specifier = ">=0.15" },
+]
+telas = [{ name = "playwright", specifier = "==1.63.0" }]
 
 [[package]]
 name = "truststore"

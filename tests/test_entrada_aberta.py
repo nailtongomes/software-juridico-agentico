@@ -6,9 +6,9 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from pauta import agentes, arrumacao, caderno, chegou, contexto, db, markdown
-from pauta.config import Config
-from pauta.main import criar_app
+from temis import agentes, arrumacao, caderno, chegou, contexto, db, markdown
+from temis.config import Config
+from temis.main import criar_app
 
 NOSSO = "0801234-56.2025.8.20.0001"
 MOV = {"processo": NOSSO, "data": "2026-03-10T14:05", "texto": "Conclusos para decisão"}
@@ -17,7 +17,7 @@ PUB = {"processo": NOSSO, "disponibilizada_em": "11/03/2026", "teor": "Fale o au
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("PAUTA_HOJE", "2026-03-12")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-03-12")
 
 
 @pytest.fixture
@@ -102,7 +102,7 @@ def test_um_item_torto_nao_leva_os_outros(esc: Escritorio, porta):
         {**MOV, "processo": "0809999-11.2025.8.20.0001", "texto": "Outra"},
     )
     assert tres(r) == (1, 0, 9)
-    x = next(x for x in r["fora"] if "não está no Pauta" in x["motivo"])
+    x = next(x for x in r["fora"] if "não está no Têmis" in x["motivo"])
     assert x["quantos"] == 2 and x["linhas"] == [2, 10] and "processos" in x["como"]
     assert "não entrou" in r["proximo_passo"]
 
@@ -167,7 +167,7 @@ def test_publicacao_antiga_nao_entra_na_fila(esc: Escritorio, porta):
 def test_o_que_o_diario_ja_leu_nao_repete(esc: Escritorio, porta):
     from test_diario import Falso, item, oab
 
-    from pauta import diario
+    from temis import diario
 
     oab(esc, esc.bruno, "RN 2002")
     diario.coletar(esc.banco, Falso({"2002": [item(4321)]}).cnj(), com_cadernos=False)
@@ -219,7 +219,7 @@ def test_senha_de_tribunal_e_recusada_em_qualquer_lugar(esc: Escritorio, porta):
 
 
 def test_planilha_com_senha_entra_sem_ela(esc: Escritorio):
-    from pauta import importacao
+    from temis import importacao
 
     tabela = "Nome,Senha INSS\nMaria Souza,abc123"
     r = importacao.transcrever(esc.banco, esc.ana, "Cadastro antigo", tabela)
@@ -325,10 +325,10 @@ def test_juntar_processos_leva_o_historico_e_desfaz(esc: Escritorio):
 
 def test_movimentacao_conta_como_novidade_do_processo(esc: Escritorio, porta, monkeypatch):
     """Processo que anda no tribunal não está parado, mesmo sem ninguém escrever nele."""
-    from pauta import gatilhos, silencio
+    from temis import gatilhos, silencio
 
     esc.caso_completo()
-    monkeypatch.setenv("PAUTA_HOJE", "2027-03-12")
+    monkeypatch.setenv("TEMIS_HOJE", "2027-03-12")
     r = gatilhos.entender("processo parado há 60 dias")
 
     def parados() -> list:

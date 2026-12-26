@@ -8,7 +8,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from pauta import (
+from temis import (
     caderno,
     cli,
     conexao,
@@ -22,10 +22,10 @@ from pauta import (
     trabalho,
     views,
 )
-from pauta.config import Config
-from pauta.erros import Devagar, Invalido, SemEspaco
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis.config import Config
+from temis.erros import Devagar, Invalido, SemEspaco
+from temis.main import criar_app
+from temis.relogio import hoje
 
 
 def tese(esc, corpo="", titulo="Tese", quem=None):

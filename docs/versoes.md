@@ -1,7 +1,17 @@
 # Versões
 
-O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
+O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
+
+## 2.0.0: identidade nova
+
+**Não publicar antes de fechar o nome.** Têmis ainda é codinome.
+
+- **O nome deixou de ser Pauta.** Mudam o comando (`temis`), as variáveis (`TEMIS_…`), o banco e o começo das chaves. Quem instalou para testar começa de novo.
+- **Azul-marinho** nas telas, e uma cor só para o que uma IA fez: dá para ver o que ainda espera uma pessoa.
+- **Página de entrada refeita:** controladoria jurídica para pessoas e IAs, com o exemplo de um dia.
+- **Demonstração** com a N3W Advocacia. A OAB de quem está nela nunca é procurada no diário.
+- **Conserto:** com muitas IAs ao mesmo tempo, a memória do servidor crescia sem parar.
 
 ## 1.9.0: ajustes antes de abrir ao público
 
@@ -11,11 +21,11 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escri
 - **Documento que chegou e não serve** é recusado no próprio pedido, com o motivo, sem criar outro.
 - **Relatório de risco:** quando a avaliação muda duas vezes no mesmo mês, mostra o que valia antes. Ao confirmar que a perda foi evitada ou consolidada, a IA pergunta se o processo se encerra.
 - **Uma chave por pessoa:** o convite explica por quê.
-- **Para quem hospeda:** onde fica o servidor aparece nos termos (`PAUTA_ONDE`); a tela Escritórios mostra quem aceitou qual versão; `pauta apagar` encerra um escritório suspenso; e `pauta uso` destaca a IA acima da meta, diz quais páginas foram lidas e não mostra mais trecho de chave.
+- **Para quem hospeda:** onde fica o servidor aparece nos termos (`TEMIS_ONDE`); a tela Escritórios mostra quem aceitou qual versão; `temis apagar` encerra um escritório suspenso; e `temis uso` destaca a IA acima da meta, diz quais páginas foram lidas e não mostra mais trecho de chave.
 
 ## 1.8.0: processo novo, fontes de fora e como terminou
 
-- **Radar.** Diga os nomes de um cliente, e o Pauta procura todo dia no diário ações novas contra ele. Achou: “É nosso?”. Um toque abre o caso, o processo e a tarefa de conferir a citação.
+- **Radar.** Diga os nomes de um cliente, e o Têmis procura todo dia no diário ações novas contra ele. Achou: “É nosso?”. Um toque abre o caso, o processo e a tarefa de conferir a citação.
 - **Como o processo terminou.** Perda consolidada ou perda evitada pela defesa, com o valor. O relatório do mês soma o que se perdeu e o que a atuação evitou, no mês e no ano.
 - **Ligue a sua fonte.** Robô, extensão ou serviço que já lê o tribunal entrega publicações, movimentações e processos novos num endereço só: [como](entrada-aberta.md). Mandar de novo não repete, e o que não entrou volta com o motivo.
 - **Movimentações do tribunal** aparecem no caso, separadas das publicações, e não viram prazo.
@@ -24,7 +34,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escri
 ## 1.7.0: autor e réu
 
 - **A ação antes do processo.** O caso nasce sem número, com a data limite para propor e a conta que o advogado fez. Fica na agenda e lembra até o processo ser registrado. O caso diz se há contrato, procuração e o que falta.
-- **Acordo em parcelas.** “12 mil em seis vezes, 70% da cliente.” O Pauta divide, lembra a parcela que venceu e, do lado de quem paga, avisa três dias antes.
+- **Acordo em parcelas.** “12 mil em seis vezes, 70% da cliente.” O Têmis divide, lembra a parcela que venceu e, do lado de quem paga, avisa três dias antes.
 - **Repasse.** Entrou alvará, RPV ou parcela na conta do escritório: o lembrete fica até alguém dizer que repassou ao cliente.
 - **Risco de cada processo.** Remota, possível ou provável, com valor e motivo. A IA sugere; vale quando o advogado do caso confirma. Quem não é responsável, sócio ou controladoria não vê.
 - **Relatório de risco do mês**, por cliente: a soma de cada classe, o que mudou, o que saiu e o que o cliente pagou, em planilha. No fim do mês os números são guardados e não mudam mais.
@@ -40,14 +50,14 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escri
 - **Pedido que voltou errado** é devolvido no mesmo pedido, com o que falta corrigir.
 - **Publicação igual à de outro dia** avisa, na hora, que é outra e tem prazo próprio.
 - **Conserto:** compromisso com a hora escrita “2026-12-26 15:00” derrubava a agenda inteira.
-- **Conserto:** em Python com SQLite antigo, o Pauta subia e quebrava no meio. Agora pede a versão certa antes de abrir. Quem roda sem Docker precisa do **Python 3.13**, que o `uv` baixa sozinho.
+- **Conserto:** em Python com SQLite antigo, o Têmis subia e quebrava no meio. Agora pede a versão certa antes de abrir. Quem roda sem Docker precisa do **Python 3.13**, que o `uv` baixa sozinho.
 
 ## 1.5.0: fluxos, e prazos mais seguros
 
 - **Fluxos.** “Quando chegar publicação com prazo, já põe na agenda e pede a minuta para a IA.” Tarefas e prazos se abrem sozinhos, em ordem, cada um com dono e data. Junta as regras e as
   rotinas, que passam sozinhas para o formato novo. A ferramenta `regras` agora se chama `fluxos`; alguns aplicativos só veem a troca numa conversa nova.
 - **Prazo que abre sozinho espera você.** Entra na agenda pela data mais próxima, com as opções contadas, e só fica definitivo quando alguém escolhe.
-- **Preparo do recurso:** o Pauta pergunta e abre as tarefas de gerar e pagar a guia, que andam junto com o prazo.
+- **Preparo do recurso:** o Têmis pergunta e abre as tarefas de gerar e pagar a guia, que andam junto com o prazo.
 - **Data fatal que muda avisa** quem controla o caso, com o motivo.
 - **Comprovante com “sem anexo” ou “indisponível”** no recado alerta na hora.
 - **Feriados em lista**, pela mesma tela das planilhas, e a suspensão da Justiça do Trabalho em 21 e 22/01/2027 já na conta.
@@ -60,7 +70,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escri
   números prontos, e um link abre a mesma conta para imprimir ou baixar em planilha. Cada um vê só o que é seu; os números de colega, só sócio e controladoria.
 - **Qualquer lista em planilha**, pelo botão "Baixar planilha", e filtro por cliente.
 - **Imagem pronta** no ghcr.io e um `compose.yaml` de um contêiner só, para ficar atrás do seu proxy. Atualizar é `docker compose pull` e `up -d`, com cópia do banco antes.
-- **Atrás do Cloudflare**, o Pauta reconhece cada visitante (`PAUTA_IP_DO_VISITANTE`). Antes, todos pareciam um só, e a sexta conta do dia ia para a lista de espera.
+- **Atrás do Cloudflare**, o Têmis reconhece cada visitante (`TEMIS_IP_DO_VISITANTE`). Antes, todos pareciam um só, e a sexta conta do dia ia para a lista de espera.
 - Quem cria a conta de uma equipe de escritório maior é lembrado de que os dados dos clientes são do escritório.
 - **Saíram** os instaladores de VPS (`servidor.sh`, `atualizar.sh`) e o Caddy do compose. O Windows continua.
 
@@ -68,7 +78,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Pauta. Um escri
 
 Para quem hospeda. Em servidor de um escritório só, nada muda.
 
-- **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `PAUTA_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
+- **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `TEMIS_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
 - **Página de lançamento** no próprio endereço, com o pedido pronto para colar na IA, e uma página de termos e privacidade.
 - Quem hospeda libera a lista de espera e suspende um escritório pela tela. [Como abrir ao público](varios-escritorios.md#abrir-ao-público).
 - **Conserto:** um escritório parado há meses podia ser tratado como nunca usado, e quem hospeda conseguiria fazer um convite para dentro dele.
@@ -77,12 +87,12 @@ Para quem hospeda. Em servidor de um escritório só, nada muda.
 
 Para quem hospeda. Em servidor de um escritório só, nada muda.
 
-- `PAUTA_ESCRITORIOS` liga: um endereço, um processo e um banco para cada escritório. [Como ligar e cuidar](varios-escritorios.md).
+- `TEMIS_ESCRITORIOS` liga: um endereço, um processo e um banco para cada escritório. [Como ligar e cuidar](varios-escritorios.md).
 - Escritório novo pela tela de quem hospeda, já com o recado e o convite do sócio, sem reiniciar.
-- Lista com plano, uso e falhas de cada um, na tela, na IA de quem hospeda e em `pauta escritorios`. Casos e clientes não aparecem.
+- Lista com plano, uso e falhas de cada um, na tela, na IA de quem hospeda e em `temis escritorios`. Casos e clientes não aparecem.
 - O banco de um pode quebrar sem levar os outros. Cada um tem as próprias cópias e volta sozinho.
-- `pauta --em CÓDIGO` substitui `--pasta`; `pauta escritorios` substitui `plano --todos`; `pauta novo` não pede mais o nome curto nem o endereço.
-- **Conserto:** quando um aplicativo de IA pedia para se desligar com a chave de acesso, o Pauta respondia que sim e a chave continuava valendo.
+- `temis --em CÓDIGO` substitui `--pasta`; `temis escritorios` substitui `plano --todos`; `temis novo` não pede mais o nome curto nem o endereço.
+- **Conserto:** quando um aplicativo de IA pedia para se desligar com a chave de acesso, o Têmis respondia que sim e a chave continuava valendo.
 
 ## 1.1.0: na dúvida, pergunta
 
@@ -90,18 +100,18 @@ Junta o conserto da 1.0.1, que não foi publicada à parte. **Atualize antes de 
 
 - **Para decidir:** o que ficou ambíguo ou em conflito vira uma pergunta, com opções, sugestão, quem decide e até quando. A pessoa responde na conversa ou na
   tela. Enquanto ninguém responde, nada muda. Sem resposta, sobe a sócios e controladoria.
-- Uma lista só: as perguntas, o que o Pauta achou duvidoso e o que falhou.
-- **Falta algo no Pauta?** O pedido é escrito com as palavras da pessoa, que lê o texto exato antes de enviar. A resposta aparece na caixa dela.
-- **Para quem hospeda outros escritórios:** um banco mestre com os pedidos de todos, uma tela e uma conexão para a sua IA. Ligue com `PAUTA_MESTRE`:
+- Uma lista só: as perguntas, o que o Têmis achou duvidoso e o que falhou.
+- **Falta algo no Têmis?** O pedido é escrito com as palavras da pessoa, que lê o texto exato antes de enviar. A resposta aparece na caixa dela.
+- **Para quem hospeda outros escritórios:** um banco mestre com os pedidos de todos, uma tela e uma conexão para a sua IA. Ligue com `TEMIS_MESTRE`:
   [como](entrada-no-ar.md#banco-mestre).
-- `pauta uso` diz quanto as perguntas demoram e quantas foram decididas como a IA sugeriu.
+- `temis uso` diz quanto as perguntas demoram e quantas foram decididas como a IA sugeriu.
 - A ferramenta `chamado` saiu: agora é `pendencias`. Quem já ligou a IA não precisa refazer nada; alguns aplicativos só veem a troca numa conversa nova.
 
 ### O conserto da 1.0.1: publicação que podia sumir
 
 - **Conserto:** com duas publicações iguais em dias seguidos, se o aviso do tribunal da segunda chegasse antes do diário, a primeira era tratada como repetida
   e não aparecia para ninguém. Agora ficam as duas, cada uma com o seu prazo.
-- Aviso que pode ser de duas publicações iguais: o Pauta mostra as duas e pergunta.
+- Aviso que pode ser de duas publicações iguais: o Têmis mostra as duas e pergunta.
 - A IA erra menos caminho: a prévia da importação já traz o código, o contexto do caso mostra a notícia em rascunho, e a IA que só prepara ouve logo que
   a decisão é da pessoa.
 - O [roteiro de testes](roteiro-de-testes.md) ganhou um [gabarito](roteiro-gabarito.md) separado.
@@ -134,7 +144,7 @@ comercial fez ainda o dia a dia de um escritório de verdade. Antes de adotar um
 ## Como sai uma versão
 
 1. Tudo verde no main, `docs/roadmap.md` em dia e o que mudou escrito aqui, em português de advogado.
-2. O número em `pyproject.toml` e em `src/pauta/__init__.py` (o teste confere se são iguais).
+2. O número em `pyproject.toml` e em `src/temis/__init__.py` (o teste confere se são iguais).
 3. Uma etiqueta `vX.Y.Z` nesse commit. É ela que os escritórios recebem.
 
 Mudou o meio (1.**1**.0): coisa nova. Mudou o fim (1.0.**1**): conserto. Mudou o começo (**2**.0.0): exige alguma ação de quem cuida do servidor, dita na

@@ -15,14 +15,14 @@ from fastapi.testclient import TestClient
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, StreamObject
 
-from pauta import caderno, chamados, colunas, conexao, markdown, wiki
-from pauta.config import Config
-from pauta.erros import Conflito, Invalido, SemPermissao
-from pauta.main import criar_app
+from temis import caderno, chamados, colunas, conexao, markdown, wiki
+from temis.config import Config
+from temis.erros import Conflito, Invalido, SemPermissao
+from temis.main import criar_app
 
 
 def ler(esc, quem, nome=None) -> str:
-    return markdown.pagina(wiki.ler(esc.banco, quem, nome), "https://pauta.exemplo/")
+    return markdown.pagina(wiki.ler(esc.banco, quem, nome), "https://temis.exemplo/")
 
 
 @pytest.fixture
@@ -75,7 +75,7 @@ def test_so_o_acervo_do_tribunal_vai_sem_script(esc: Escritorio):
     dito = ler(esc, esc.bruno, "receita-acervo")
     assert "não abra intimação" in dito and "11.419" in dito and "/receitas/" not in dito
     cabecalho = "Número do processo;Cliente;Parte contrária;Vara;Classe;Sistema;Sigiloso"
-    assert cabecalho in dito  # o que ela manda copiar é o que o Pauta entende
+    assert cabecalho in dito  # o que ela manda copiar é o que o Têmis entende
     destinos = colunas.sugerir(cabecalho.split(";"), "processos")
     assert all(destinos.values()), destinos
 
@@ -85,7 +85,7 @@ def test_receita_tem_caminho_cuidado_e_script(esc: Escritorio, nome):
     dito = ler(esc, esc.bruno, nome)
     curto = nome.removeprefix(wiki.RECEITA)
     assert dito.startswith("# ") and len(wiki.quando(nome)) > 20 and len(dito) < 6_000
-    assert f"https://pauta.exemplo/receitas/{curto}.py" in dito and f"uv run {curto}.py" in dito
+    assert f"https://temis.exemplo/receitas/{curto}.py" in dito and f"uv run {curto}.py" in dito
     script = wiki.script(nome)
     assert script in dito and script.startswith("# /// script")
     # nunca por cima do que existe, nem apaga, nem chama outro programa
@@ -103,9 +103,9 @@ def test_nome_curto_e_regra_da_casa_na_receita(esc: Escritorio):
 
 
 def test_endereco_publico_entrega_o_mesmo_script(esc: Escritorio):
-    with TestClient(criar_app(Config(banco=esc.banco, url_publica="https://pauta.exemplo"))) as c:
+    with TestClient(criar_app(Config(banco=esc.banco, url_publica="https://temis.exemplo"))) as c:
         lista = c.get("/receitas")
-        assert lista.status_code == 200 and "https://pauta.exemplo/receitas/NOME.md" in lista.text
+        assert lista.status_code == 200 and "https://temis.exemplo/receitas/NOME.md" in lista.text
         for nome in wiki.receitas():
             curto = nome.removeprefix(wiki.RECEITA)
             if nome in COM_SCRIPT:
@@ -229,7 +229,7 @@ def test_processos_resposta_pela_metade_nao_e_nao_achado(rodar, capsys):
 
 
 def test_coletor_ensaia_manda_em_partes_e_diz_o_que_ficou_fora(rodar, capsys, monkeypatch):
-    monkeypatch.setenv("PAUTA_ENDERECO", "https://pauta.exemplo/agente/abc")
+    monkeypatch.setenv("TEMIS_ENDERECO", "https://temis.exemplo/agente/abc")
     pedidos = []
 
     def abrir(pedido, timeout):
@@ -253,7 +253,7 @@ def test_coletor_ensaia_manda_em_partes_e_diz_o_que_ficou_fora(rodar, capsys, mo
     assert "501 itens lidos, 2 de fora" in dito and "Itens: 502" in dito
 
 
-def test_planilha_de_processos_entra_no_pauta_sem_ajuste(rodar):
+def test_planilha_de_processos_entra_no_temis_sem_ajuste(rodar):
     Path("numeros.txt").write_text(NUMEROS[0])
     rodar("processos", "numeros.txt", abrir=datajud([achou(NUMEROS[0])])[0])
     cabecalho = tabela("processos.csv")[0]

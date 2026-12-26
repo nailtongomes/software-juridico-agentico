@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from pauta import (
+from temis import (
     caderno,
     cli,
     cobrancas,
@@ -32,11 +32,11 @@ from pauta import (
     views,
     wiki,
 )
-from pauta.config import Config
-from pauta.erros import Conflito, Invalido, NaoAutenticado, NaoEncontrado
-from pauta.main import criar_app
-from pauta.porta_mestre import renderizar_escritorios
-from pauta.relogio import do_brasil
+from temis.config import Config
+from temis.erros import Conflito, Invalido, NaoAutenticado, NaoEncontrado
+from temis.main import criar_app
+from temis.porta_mestre import renderizar_escritorios
+from temis.relogio import do_brasil
 
 
 def campos(esc: Escritorio, nota_id: str) -> dict:
@@ -168,7 +168,7 @@ async def test_o_contexto_conta_por_que_o_documento_nao_serviu(esc: Escritorio):
 @pytest.fixture
 def site(esc: Escritorio):
     cfg = Config(
-        banco=esc.banco, escritorio="Escritório Teste", url_publica="https://pauta.example"
+        banco=esc.banco, escritorio="Escritório Teste", url_publica="https://temis.example"
     )
     return TestClient(criar_app(cfg))
 
@@ -182,7 +182,7 @@ def test_socio_sozinho_troca_a_propria_chave_e_volta(esc: Escritorio, site: Test
         pessoas.autenticar(esc.banco, esc.tokens["ana"], "ia")
     assert site.get(tela).status_code == site.get(caixa).status_code == 404
     pessoas.autenticar(esc.banco, esc.tokens["bruno"], "ia")  # a dos outros continua
-    convite = r["url"].removeprefix("https://pauta.example")
+    convite = r["url"].removeprefix("https://temis.example")
     assert "Uma chave por pessoa" in site.get(convite).text
     novo = site.post(f"{convite}/token", json={"nivel": "total"}).json()["token"]
     assert pessoas.autenticar(esc.banco, novo, "ia").pessoa_id == esc.ana.pessoa_id
@@ -201,7 +201,7 @@ def test_trocar_a_chave_so_na_tela_de_socio(esc: Escritorio):
     assert "Trocar a minha chave" in erro.value.como_texto()
 
 
-JS = sorted((Path(__file__).parents[1] / "src" / "pauta" / "estatico").glob("*.js"))
+JS = sorted((Path(__file__).parents[1] / "src" / "temis" / "estatico").glob("*.js"))
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="sem Node aqui; no GitHub há")
@@ -212,19 +212,19 @@ def test_o_javascript_abre(arquivo):
     assert r.returncode == 0, r.stderr
 
 
-# ---------------------------------------------------------------- pauta uso
+# ---------------------------------------------------------------- temis uso
 
 
 def test_uso_sem_trecho_de_chave_com_destaque_e_paginas(esc: Escritorio):
     from dataclasses import replace
 
-    sem_nome = replace(esc.ana, agente="conexão pauta_AbCdEf")
+    sem_nome = replace(esc.ana, agente="conexão temis_AbCdEf")
     for _ in range(18):
         uso.contar(esc.banco, sem_nome, "ler", uso.CERTA)
     uso.contar(esc.banco, sem_nome, uso.WIKI, uso.CERTA, "reu")
     uso.contar(esc.banco, sem_nome, uso.WIKI, uso.CERTA, "reu")
     antes = uso.como_texto(uso.resumo(esc.banco))
-    assert "pauta_" not in antes and "ATENÇÃO" not in antes
+    assert "temis_" not in antes and "ATENÇÃO" not in antes
     for _ in range(3):
         uso.contar(esc.banco, sem_nome, "registrar", "invalido")
     outra = replace(esc.ana, agente="Pouco uso")
@@ -250,7 +250,7 @@ def test_uso_sem_trecho_de_chave_com_destaque_e_paginas(esc: Escritorio):
         ("inventário da família Alves", "(outro)"),
     ],
 )
-def test_so_nome_do_pauta_entra_na_contagem(pedido, conta):
+def test_so_nome_do_temis_entra_na_contagem(pedido, conta):
     assert wiki.para_contar(pedido) == conta
 
 
@@ -304,13 +304,13 @@ async def test_duas_ias_ao_mesmo_tempo_uma_grava_e_a_outra_fica_sabendo(esc: Esc
 # ---------------------------------------------------------------- termos e aceite
 
 TEXTO_DOS_TERMOS = {
-    "2026-12-26": "e99dab58346bb2bb",
+    "2026-12-26": "6eaef6fccd594185",
 }
 
 
 def test_mudou_o_texto_dos_termos_muda_a_data():
     """O aceite guarda a data: com o texto trocado e a mesma data, ele provaria outra coisa."""
-    html = (resources.files("pauta") / "telas" / "termos.html").read_text("utf-8")
+    html = (resources.files("temis") / "telas" / "termos.html").read_text("utf-8")
     soma = hashlib.sha256(html.encode()).hexdigest()[:16]
     assert TEXTO_DOS_TERMOS.get(contas.TERMOS) == soma, f"Mude TERMOS e registre a soma: {soma}"
 
@@ -320,10 +320,10 @@ def cfg(tmp_path) -> Config:
     return Config(
         _env_file=None,
         escritorios=tmp_path / "todos",
-        url_publica="https://pauta.example",
+        url_publica="https://temis.example",
         contas=5,
         responsavel="Silva Ltda.",
-        contato="fale@pauta.example",
+        contato="fale@temis.example",
         onde="São Paulo, Brasil",
     )
 
@@ -365,7 +365,7 @@ def test_termos_dizem_onde_ficam_os_dados(cfg: Config):
 
 @pytest.mark.parametrize("fora", [True, False])
 def test_apagar_so_suspenso_e_com_o_nome_por_extenso(cfg: Config, tmp_path, fora, capsys):
-    from pauta import copia
+    from temis import copia
 
     if fora:
         cfg = cfg.model_copy(update={"copias": tmp_path / "copias"})
@@ -389,7 +389,7 @@ def test_apagar_so_suspenso_e_com_o_nome_por_extenso(cfg: Config, tmp_path, fora
     for errado in ("", "moura", "Reis Advogados"):
         with pytest.raises(Invalido, match="para sempre") as erro:
             escritorios.apagar(cfg, codigo, errado)
-    assert f'pauta apagar {codigo} --nome "Moura e Leal"' in erro.value.como_texto()
+    assert f'temis apagar {codigo} --nome "Moura e Leal"' in erro.value.como_texto()
     assert dele.banco.exists()
     r = escritorios.apagar(cfg, codigo, "Moura e Leal")
     assert "foi apagado" in r["mensagem"] and codigo in r["falta"]
@@ -405,11 +405,11 @@ def test_apagar_so_suspenso_e_com_o_nome_por_extenso(cfg: Config, tmp_path, fora
 
 
 def test_apagar_pelo_terminal(cfg: Config, monkeypatch, capsys):
-    from pauta import config
+    from temis import config
 
     codigo = conta(cfg)
     escritorios.suspender(cfg, codigo, "a pedido")
-    monkeypatch.setenv("PAUTA_ESCRITORIOS", str(cfg.escritorios))
+    monkeypatch.setenv("TEMIS_ESCRITORIOS", str(cfg.escritorios))
     config.config.cache_clear()
     try:
         assert cli.main(["apagar", codigo]) == 1
@@ -430,7 +430,7 @@ def test_ia_por_quem_o_socio_responde_para_junto(esc: Escritorio):
 
 def test_a_rotina_da_madrugada_esquece_o_escritorio_apagado(cfg: Config):
     """Ela roda noutro processo, que já conhecia o escritório: não pode recriar a pasta dele."""
-    from pauta.rotinas import para_todos
+    from temis.rotinas import para_todos
 
     codigo, vizinho = conta(cfg), conta(cfg, "Ivo Reis", "RN 9200", "Reis Advogados")
     feitos: list[str] = []

@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from pauta import (
+from temis import (
     caderno,
     conexao,
     contexto,
@@ -22,16 +22,16 @@ from pauta import (
     trabalho,
     views,
 )
-from pauta.config import Config
-from pauta.erros import Conflito, ErroPauta, Invalido, JaExiste, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
+from temis.config import Config
+from temis.erros import Conflito, ErroTemis, Invalido, JaExiste, NaoEncontrado, SemPermissao
+from temis.main import criar_app
 
 SEGREDO = "A perícia foi contra o cliente"
 
 
 @pytest.fixture(autouse=True)
 def novembro(monkeypatch):
-    monkeypatch.setenv("PAUTA_HOJE", "2026-11-10")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-11-10")
 
 
 @pytest.fixture
@@ -88,7 +88,7 @@ def test_ia_sugere_e_so_o_advogado_do_caso_confirma(esc, reu):
     ):
         with pytest.raises(erro):
             confirmar(esc, r, quem)
-    with pytest.raises(ErroPauta):  # nem por fora de `conferir`
+    with pytest.raises(ErroTemis):  # nem por fora de `conferir`
         caderno.atualizar(esc.banco, esc.bruno, r, 1, {"situacao": "confirmado"})
     dito = confirmar(esc, r)["mensagem"]
     assert "perda provável, R$ 50.000,00" in dito
@@ -167,7 +167,7 @@ def test_mes_fechado_nao_muda_mais(esc, reu, monkeypatch):
     assert "Mês ainda aberto" in aberto["nota"] and total(aberto)[1] == 2  # sem o recurso
     assert total(aberto, "Sem avaliação")[1] == 1
 
-    monkeypatch.setenv("PAUTA_HOJE", "2026-12-01")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-12-01")
     assert "ainda não foi tirada" in rel(esc, esc.ana)["nota"]
     ditas = []
     rotinas.DosFluxos(esc.banco, ditas.append).passo(datetime(2026, 12, 1, 9))
@@ -177,7 +177,7 @@ def test_mes_fechado_nao_muda_mais(esc, reu, monkeypatch):
     assert "não muda mais" in antes["nota"]
 
     # dezembro: sobe um risco, avalia o que faltava e encerra o primeiro
-    monkeypatch.setenv("PAUTA_HOJE", "2026-12-20")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-12-20")
     confirmar(esc, sugerir(esc, esc.bruno, reu, "remota", 10000, "Sentença favorável"))
     confirmar(esc, sugerir(esc, esc.bruno, outro, "possivel", 20000, "Falta prova"))
     dez = rel(esc, esc.ana, "2026-12")
@@ -191,7 +191,7 @@ def test_mes_fechado_nao_muda_mais(esc, reu, monkeypatch):
     assert rel(esc, esc.ana)["partes"][0] == antes["partes"][0]
 
     # o servidor ficou desligado dois meses: fecha os que faltaram
-    monkeypatch.setenv("PAUTA_HOJE", "2027-02-03")
+    monkeypatch.setenv("TEMIS_HOJE", "2027-02-03")
     assert provisao.fechar_meses(esc.banco) == ["2026-12", "2027-01"]
     assert total(rel(esc, esc.ana, "2027-01"))[2] == "20.000,00"
     with pytest.raises(Invalido, match="Não há fotografia de 10/2026"):
@@ -200,7 +200,7 @@ def test_mes_fechado_nao_muda_mais(esc, reu, monkeypatch):
 
 def test_risco_confirmado_depois_nao_entra_no_mes_passado(esc, reu, monkeypatch):
     confirmar(esc, sugerir(esc, esc.bruno, reu))
-    monkeypatch.setenv("PAUTA_HOJE", "2026-12-02")  # a madrugada do dia 1 não rodou
+    monkeypatch.setenv("TEMIS_HOJE", "2026-12-02")  # a madrugada do dia 1 não rodou
     confirmar(esc, sugerir(esc, esc.bruno, reu, "remota", 1, "Mudou"))
     provisao.fechar_meses(esc.banco)
     assert total(rel(esc, esc.ana))[2] == "50.000,00"
@@ -214,7 +214,7 @@ def test_como_terminou_perda_consolidada_e_perda_evitada(esc, reu, monkeypatch):
     terceiro = outro_processo(esc, reu, "0801236-45.2025.8.20.0001")
     for p, valor in ((reu, 50000), (outro, 80000), (terceiro, 10000)):
         confirmar(esc, sugerir(esc, esc.bruno, p, valor=valor))
-    monkeypatch.setenv("PAUTA_HOJE", "2026-12-05")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-12-05")
     provisao.fechar_meses(esc.banco)
     with pytest.raises(Invalido, match="acompanha só"):
         sugerir(esc, esc.bruno, outro, "evitada", 80000, evitado=10)
@@ -243,12 +243,12 @@ def test_como_terminou_perda_consolidada_e_perda_evitada(esc, reu, monkeypatch):
     assert "vira conta a pagar" in dez["nota"]
 
     # no ano seguinte recomeça; corrigido no mesmo ano, vale o último
-    monkeypatch.setenv("PAUTA_HOJE", "2027-01-10")
+    monkeypatch.setenv("TEMIS_HOJE", "2027-01-10")
     provisao.fechar_meses(esc.banco)
     jan = rel(esc, esc.ana, "2027-01")
     assert not parte(jan, "Como terminaram") and not parte(jan, "Saíram da conta")
     confirmar(esc, sugerir(esc, esc.bruno, outro, "evitada", 90000, "Improcedente"))
-    monkeypatch.setenv("PAUTA_HOJE", "2027-02-10")
+    monkeypatch.setenv("TEMIS_HOJE", "2027-02-10")
     provisao.fechar_meses(esc.banco)
     confirmar(esc, sugerir(esc, esc.bruno, outro, "evitada", 85000, "Improcedente"))
     fev = parte(rel(esc, esc.ana, "2027-02"), "Como terminaram")
@@ -264,11 +264,11 @@ def test_mudou_duas_vezes_no_mesmo_mes(esc, reu, monkeypatch):
     [x] = parte(rel(esc, esc.ana), "Processo por processo")
     assert "em 10/11 era possível, 90.000,00" in x[3]
     dito = confirmar(esc, sugerir(esc, esc.bruno, reu, "evitada", 180000, "Improcedente"))
-    assert "O processo segue ativo no Pauta. Pergunte se já pode encerrar" in dito["mensagem"]
+    assert "O processo segue ativo no Têmis. Pergunte se já pode encerrar" in dito["mensagem"]
     assert reu["processo"] in dito["mensagem"]
     [x] = parte(rel(esc, esc.ana), "Terminaram neste mês")
     assert x[4] == "provável, 180.000,00"
-    monkeypatch.setenv("PAUTA_HOJE", "2026-12-05")
+    monkeypatch.setenv("TEMIS_HOJE", "2026-12-05")
     provisao.fechar_meses(esc.banco)
     [x] = parte(rel(esc, esc.ana), "Terminaram neste mês")  # fechado, diz o mesmo
     assert x[4] == "provável, 180.000,00"
@@ -280,7 +280,7 @@ def test_mudou_duas_vezes_no_mesmo_mes(esc, reu, monkeypatch):
 
 def test_escritorio_sem_reu_nao_fotografa_nada(esc, monkeypatch):
     esc.caso_completo(polo="ativo")
-    monkeypatch.setenv("PAUTA_HOJE", "2027-01-05")
+    monkeypatch.setenv("TEMIS_HOJE", "2027-01-05")
     assert provisao.fechar_meses(esc.banco) == []
     r = rel(esc, esc.ana, "2027-01")
     assert total(r)[1] == 0 and "sem dizer se o cliente" not in r["nota"]

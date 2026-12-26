@@ -8,10 +8,10 @@ import pytest
 from conftest import Escritorio
 from test_mcp import servir
 
-from pauta import chamados
-from pauta.erros import Invalido, NaoEncontrado, SemPermissao
+from temis import chamados
+from temis.erros import Invalido, NaoEncontrado, SemPermissao
 
-CASA = {"repo": "casa/pauta", "escritorio": "Lima Advocacia"}
+CASA = {"repo": "casa/temis", "escritorio": "Lima Advocacia"}
 
 
 def abrir(esc: Escritorio, quem=None, titulo="Agenda não abre", texto="Toquei e deu erro 500."):
@@ -25,7 +25,7 @@ class GitHub:
     def __call__(self, r: httpx.Request) -> httpx.Response:
         self.pedidos.append(r)
         return httpx.Response(
-            self.status, json={"html_url": "https://github.com/casa/pauta/issues/1"}
+            self.status, json={"html_url": "https://github.com/casa/temis/issues/1"}
         )
 
 
@@ -48,8 +48,8 @@ def enviar(esc, ident, github=None, token="t", quem=None):
         ("Empresa 12.345.678/0001-90", "CNPJ"),
         ("Escrevam para maria@exemplo.com", "e-mail"),
         ("Liguem no (84) 99999-1234", "telefone"),
-        ("Abri https://pauta.exemplo/v/abc", "link"),
-        ("Meu acesso é pauta_AbCdEf123", "senha"),
+        ("Abri https://temis.exemplo/v/abc", "link"),
+        ("Meu acesso é temis_AbCdEf123", "senha"),
         ("O caso do JOAO da  Silva não abre", "João da Silva"),
         ("A Carla Dias não consegue entrar", "Carla Dias"),
         ("Aqui no Lima Advocacia não abre", "Lima Advocacia"),
@@ -112,7 +112,7 @@ async def test_pela_ia(esc: Escritorio):
                 return (await bruno.call_tool(ferramenta, p)).content[0].text
 
             c = {
-                "para": "pauta",
+                "para": "temis",
                 "o_que": "Cor na agenda",
                 "detalhes": "Por área.",
                 "tipo": "ideia",

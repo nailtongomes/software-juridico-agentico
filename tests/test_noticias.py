@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import (
+from temis import (
     acesso,
     caderno,
     conexao,
@@ -18,8 +18,8 @@ from pauta import (
     trabalho,
     views,
 )
-from pauta.config import Config
-from pauta.erros import (
+from temis.config import Config
+from temis.erros import (
     Conflito,
     EstadoProtegido,
     Invalido,
@@ -27,10 +27,10 @@ from pauta.erros import (
     NaoEncontrado,
     SemPermissao,
 )
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis.main import criar_app
+from temis.relogio import hoje
 
-URL = "https://pauta.exemplo"
+URL = "https://temis.exemplo"
 
 
 @pytest.fixture

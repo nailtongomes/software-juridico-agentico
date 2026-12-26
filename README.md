@@ -1,16 +1,18 @@
-# Pauta (codinome)
+# Têmis (codinome)
 
-O caderno compartilhado do escritório de advocacia: publicações, prazos, tarefas, casos e agenda, com as
-regras do ofício já dentro. Cada pessoa trabalha pela IA que já usa, ou pelas telas. É pequeno, roda numa VPS
-e atende até 10 pessoas.
+**Controladoria jurídica para pessoas e IAs trabalharem juntas.** As IAs adiantam, as pessoas decidem, e fica
+registrado quem fez e quem conferiu.
 
-**Não é uma "ferramenta de IA".** O Pauta não traz IA nenhuma: é um sistema comum, previsível, feito para ser
+Publicações, prazos, tarefas, casos e agenda num lugar só, com as regras do ofício já dentro. Cada pessoa
+trabalha pela IA que já usa, ou pelas telas. É pequeno, roda numa VPS e atende até 10 pessoas.
+
+**Não é uma "ferramenta de IA".** O Têmis não traz IA nenhuma: é um sistema comum, previsível, feito para ser
 usado por agentes. Serve qualquer um que fale MCP, como Claude, ChatGPT, Hermes ou OpenClaw.
 
 **Por que não deixar o agente construir tudo?** Porque ele não conhece o ofício. Aqui ele encontra pronto o que
 costuma errar: que publicação não é andamento, que [DJEN, Domicílio e DataJud](docs/fontes-judiciais.md) são coisas
 diferentes, que prazo se conta e outra pessoa confere, que só o comprovante encerra.
-E ele não pede para mudar de lugar: **os arquivos continuam no Drive ou OneDrive do escritório**, e o Pauta guarda o
+E ele não pede para mudar de lugar: **os arquivos continuam no Drive ou OneDrive do escritório**, e o Têmis guarda o
 link, de quem é e em que pé está. O que não pode, o servidor
 recusa e explica.
 
@@ -59,7 +61,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Triagem sem IA**: do que trata cada publicação, os prazos do texto em opções de data e o mesmo ato por duas fontes em um item só, com regras que o escritório ajusta (R-202 a R-207) | |
 | **Falha à vista**: alerta com o motivo e o botão que resolve, e aviso no celular ou no grupo (R-162 a R-164) | |
 | **Para decidir**: o que ficou em dúvida vira uma pergunta com opções, dono e data; nada muda até alguém responder (R-284 a R-286) | |
-| **Pedidos a quem faz o Pauta**, sem dado de cliente, com resposta; quem hospeda vê os de todos os escritórios (R-166, R-287, R-288) | |
+| **Pedidos a quem faz o Têmis**, sem dado de cliente, com resposta; quem hospeda vê os de todos os escritórios (R-166, R-287, R-288) | |
 | **Trazer dados de outro sistema**: Excel, CSV, página salva ou print lido pela IA, com conferência, totais, desfazer e comparação enquanto os dois convivem (R-114 a R-119) | |
 | **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
 | **Regras**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
@@ -71,7 +73,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Histórico com a IA que agiu**: a pessoa, por onde e qual programa (R-197) | |
 | **Agenda no calendário do celular** (iPhone, Google, Outlook) (R-145) | |
 | **Cópia de segurança conferida** e volta da cópia (R-146, R-147) | |
-| **Levar os dados embora** num .zip que abre no Excel e em outro Pauta; escritório novo em um passo (R-234 a R-237) | |
+| **Levar os dados embora** num .zip que abre no Excel e em outro Têmis; escritório novo em um passo (R-234 a R-237) | |
 | **Arrumação do cadastro**: acha repetidos, junta, padroniza em lote e desfaz (R-155, R-156) | |
 | Fotos de tela automáticas + site no GitHub Pages | |
 
@@ -98,7 +100,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O que é esse tal de DJE?" | `tipos("fontes")` | o que é cada portal da Justiça, e em qual procurar |
 | "Não sei de quem é isto, deixa para a Ana" | `registrar` tipo pendencia | a pergunta vai com opções, e o prazo continua contando |
 | "O que está esperando a minha decisão?" | `pendencias` | a lista; você responde e a IA grava |
-| "Isso não funcionou, avisa o pessoal do sistema" | `registrar` tipo pendencia, para='pauta' | mostra o texto e, com o seu ok, envia |
+| "Isso não funcionou, avisa o pessoal do sistema" | `registrar` tipo pendencia, para='temis' | mostra o texto e, com o seu ok, envia |
 | "Sincroniza meu e-mail e minha agenda" | `registrar` | a sua IA, se tiver acesso, traz só o que é do escritório, sem repetir |
 | "Vigia a Construtora Sol no diário" | `diario(vigiar=…)` | cria uma busca no texto dos cadernos, testada com um exemplo |
 | "Cadastra uma IA para analisar recursos; o Nailton responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
@@ -117,7 +119,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Me avisa se processarem a construtora" | `atualizar` o cliente | procura o nome no diário todo dia; achou, pergunta se é nosso e abre o caso com um ok. Só vê o que saiu no diário |
 | "Meu robô já lê o PJe, manda para cá" | `link_da_tela`, receita `coletor` | um endereço para o robô entregar publicações, movimentações e processos novos, sem senha ([como](docs/entrada-aberta.md)) |
 | "O Caio saiu do escritório" | `passar`, depois `montar_escritorio` | tudo o que está com ele, passado de uma vez, com a lista do que não deu e por quê |
-| "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Pauta diz de que caso é ([como funciona](docs/documentos-por-email.md)) |
+| "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Têmis diz de que caso é ([como funciona](docs/documentos-por-email.md)) |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |
 | "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |
 | "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
@@ -167,29 +169,29 @@ uv sync
 ```
 
 ```bash
-uv run pauta demo
+uv run temis demo
 ```
 
 O `demo` cria um escritório fictício (sócia, dois advogados, controladoria, secretaria e
 estagiário) e mostra um token para cada pessoa. Guarde os tokens: eles não aparecem de novo.
 
 ```bash
-uv run pauta servir
+uv run temis servir
 ```
 
 O MCP fica em `http://localhost:8000/mcp`, a API em `/v1` (documentação em `/docs`) e o guia
-da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/pauta.db` (mude com `PAUTA_BANCO`).
+da IA em `/llms.txt`. O banco é um arquivo SQLite em `dados/temis.db` (mude com `TEMIS_BANCO`).
 
 ## Ligar um programa seu
 
 Crie um agente de IA na tela e use o endereço dele: aceita JSON e planilha, responde o que ficou de fora e por quê, e um sócio confere antes
-de gravar. O próprio endereço, aberto com `curl`, explica os campos. O Pauta não roda programa de ninguém:
-as [receitas](src/pauta/paginas/receitas.md) são sugestões que a IA da pessoa roda por conta dela.
+de gravar. O próprio endereço, aberto com `curl`, explica os campos. O Têmis não roda programa de ninguém:
+as [receitas](src/temis/paginas/receitas.md) são sugestões que a IA da pessoa roda por conta dela.
 
 ## Começar um escritório de verdade
 
 ```bash
-uv run pauta comecar --nome "Ana Lima" --oab "RN 1234"
+uv run temis comecar --nome "Ana Lima" --oab "RN 1234"
 ```
 
 O comando cadastra o primeiro sócio e mostra o convite dele. O convite ensina a ligar o Claude, o
@@ -197,31 +199,31 @@ ChatGPT ou outro programa. Depois é conversa: **"me ajuda a montar o escritóri
 OAB, mostra os seus processos e, depois, a equipe: com o seu ok, manda o convite de cada um por e-mail. Pelo WhatsApp, os convites saem da tela Equipe.
 
 Para o Claude e o ChatGPT entrarem, o servidor precisa de um endereço público com HTTPS, informado em
-`PAUTA_URL_PUBLICA`. Qualquer outra IA
+`TEMIS_URL_PUBLICA`. Qualquer outra IA
 com MCP entra do mesmo jeito: o convite copia um recado pronto, e ela se conecta com o código da pessoa (R-121).
 
 **As publicações do DJEN são lidas por um computador do escritório**, porque o CNJ recusa servidor de hospedagem,
 mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O
-servidor também tenta, uma vez por dia (`PAUTA_DIARIO_HORAS`). Se ninguém conseguir, o Pauta avisa.
+servidor também tenta, uma vez por dia (`TEMIS_DIARIO_HORAS`). Se ninguém conseguir, o Têmis avisa.
 
 Programas que só aceitam token (o convite também gera um):
 
 ```bash
-claude mcp add --transport http pauta http://localhost:8000/mcp --header "Authorization: Bearer <token da pessoa>"
+claude mcp add --transport http temis http://localhost:8000/mcp --header "Authorization: Bearer <token da pessoa>"
 ```
 
 ## Equipe e tokens
 
 ```bash
-uv run pauta pessoa criar --nome "Ana Lima" --papel socio --email ana@escritorio.adv.br
+uv run temis pessoa criar --nome "Ana Lima" --papel socio --email ana@escritorio.adv.br
 ```
 
 ```bash
-uv run pauta token criar --pessoa pes_xxxxxxxx --nome "Claude da Ana"
+uv run temis token criar --pessoa pes_xxxxxxxx --nome "Claude da Ana"
 ```
 
 ```bash
-uv run pauta token revogar --prefixo pauta_AbCdEf
+uv run temis token revogar --prefixo temis_AbCdEf
 ```
 
 Papéis: `socio`, `advogado`, `controladoria`, `secretaria`, `estagiario`, `agente`. Um token
@@ -234,11 +236,11 @@ Passo a passo, custos e como escolher: **[docs/instalacao.md](docs/instalacao.md
 | Onde | Como |
 |---|---|
 | Servidor com Docker | `compose.yaml` e um `.env`: a imagem está no ghcr.io |
-| Sliplane e outros contêineres | `Dockerfile`, volume em `/dados` e `PAUTA_ROTINAS=1` |
+| Sliplane e outros contêineres | `Dockerfile`, volume em `/dados` e `TEMIS_ROTINAS=1` |
 | Windows (WSL) | dois cliques em `instalar/windows.cmd` |
 | Demonstração grátis | `render.yaml` no Render, com dados inventados |
 
-`pauta conferir` mostra o que falta. Levar as cópias para fora do servidor, ensaiar a volta e exportar tudo:
+`temis conferir` mostra o que falta. Levar as cópias para fora do servidor, ensaiar a volta e exportar tudo:
 [docs/piloto.md](docs/piloto.md).
 
 ## Testes
@@ -253,14 +255,14 @@ uv run ruff check src tests
 
 ## Licença
 
-Pauta é software livre sob a [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
+Têmis é software livre sob a [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
 
 Em termos práticos:
 - você pode usar, estudar, modificar e redistribuir, inclusive comercialmente;
-- quem oferecer o Pauta **modificado** pela rede (como serviço para escritórios) precisa
+- quem oferecer o Têmis **modificado** pela rede (como serviço para escritórios) precisa
   disponibilizar o código-fonte dessas modificações aos usuários, sob a mesma licença. As telas
   já trazem um link para o código-fonte: aponte-o para o seu repositório se modificar;
-- extensões que conversam com o Pauta só pela API ou pelo MCP (Datalake, Alfred, monitores) são
+- extensões que conversam com o Têmis só pela API ou pelo MCP (Datalake, Alfred, monitores) são
   programas separados e podem ter licença própria.
 
 Este resumo não substitui o texto da licença.

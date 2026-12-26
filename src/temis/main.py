@@ -1,0 +1,156 @@
+"""Aplicativo: API em /v1, MCP em /mcp, guia da IA em /llms.txt."""
+
+import sqlite3
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+from starlette.types import ASGIApp
+
+from temis import (
+    __version__,
+    copia,
+    limites,
+    markdown,
+    mestre,
+    porta_contas,
+    porta_mestre,
+    predio,
+    vitrine,
+    wiki,
+)
+from temis.api import rotas
+from temis.config import Config, config
+from temis.erros import ErroTemis
+from temis.guarita import Guarita
+from temis.porta_agente import PortaAberta, rotas_do_agente
+from temis.portas import rotas_da_porta
+from temis.servidor_mcp import INSTRUCOES, criar_mcp
+from temis.web import CODIGO_FONTE, montar_estatico, rotas_web
+
+LLMS_TXT = """# Têmis
+
+> Caderno compartilhado do escritório de advocacia, operado pela IA de cada pessoa.
+
+## Como conectar
+- MCP (Streamable HTTP): {url}/mcp
+- Peça à pessoa o código do convite dela (vale 30 minutos e uma vez).
+- Com OAuth: conecte no endereço acima; ela digita o código na tela que abrir.
+- Sem OAuth: POST {url}/conectar com JSON codigo e programa (o seu nome). A resposta traz o token;
+  guarde-o na sua configuração, no cabeçalho Authorization: Bearer, e não o escreva na conversa.
+- Sem código: um sócio gera outro convite.{sem_conta}
+- API HTTP: {url}/v1 (documentação em {url}/docs)
+- Roda sozinho, de tempos em tempos? GET {url}/v1/avisos traz o que pede atenção agora; `chave` não
+  muda enquanto for o mesmo assunto: aja só no que é novo e avise a pessoa.
+{conta}
+## Licença
+Software livre sob AGPL-3.0. Código-fonte: {codigo}
+
+## Como trabalhar
+{instrucoes}
+{fontes}
+"""
+
+
+def criar_app(
+    cfg: Config | None = None, guarita: bool = True, com_mestre: bool | None = None
+) -> FastAPI:
+    """Um escritório, um banco. Atrás da portaria, a guarita e o mestre ficam na entrada."""
+    cfg = cfg or config()
+    if cfg.demo:
+        cfg = vitrine.preparar(cfg)
+    banco = Path(cfg.banco)
+    copia.atualizar(banco, cfg.pasta_copias)
+    freio = limites.Freio()
+    mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
+
+    app = FastAPI(
+        title="Têmis",
+        version=__version__,
+        description="Caderno compartilhado do escritório, operado pela IA de cada pessoa.",
+        lifespan=mcp_app.lifespan,
+    )
+    app.state.banco, app.state.freio = banco, freio
+    app.state.entrada = banco  # onde nasce o pedido de conexão da IA
+    if cfg.mestre and (com_mestre or not cfg.escritorios):
+        _ligar_mestre(app, cfg)
+
+    @app.exception_handler(ErroTemis)
+    async def _erro(_: Request, erro: ErroTemis) -> JSONResponse:
+        return JSONResponse(erro.como_dict(), status_code=erro.status_http)
+
+    @app.get("/saude")
+    def saude() -> dict[str, str]:
+        return {"situacao": "ok", "versao": __version__}
+
+    @app.get("/llms.txt", response_class=PlainTextResponse)
+    def llms() -> str:
+        return LLMS_TXT.format(
+            url=cfg.url_publica.rstrip("/"),
+            instrucoes=INSTRUCOES,
+            codigo=CODIGO_FONTE,
+            conta=(conta := porta_contas.para_a_ia(cfg) if com_mestre else ""),
+            sem_conta=" A pessoa ainda não tem escritório aqui? Veja abaixo." if conta else "",
+            fontes=wiki.texto("fontes").replace("# ", "## ", 1),
+        )
+
+    # públicas de propósito: vêm com o código e não têm dado do escritório (R-264)
+    @app.get("/receitas", response_class=PlainTextResponse)
+    def receitas() -> str:
+        return markdown.receitas_publicas(cfg.url_publica)
+
+    @app.get("/receitas/{nome}.md", response_class=PlainTextResponse)
+    def receita(nome: str) -> str:
+        return markdown.receita_publica(wiki.receita(nome), cfg.url_publica)
+
+    @app.get("/receitas/{nome}.py", response_class=PlainTextResponse)
+    def script(nome: str) -> str:
+        return wiki.script(wiki.RECEITA + nome)
+
+    if com_mestre:  # a entrada de vários escritórios: a página inicial e as contas (R-293)
+        app.include_router(porta_contas.rotas_das_contas(cfg))
+    app.include_router(rotas)
+    app.include_router(rotas_da_porta(cfg))
+    app.include_router(rotas_do_agente(cfg))
+    app.include_router(rotas_web(cfg))
+    if cfg.demo:
+        app.include_router(vitrine.rotas(cfg))
+        app.add_middleware(Guarita, corpo=vitrine.CORPO, arquivo=vitrine.SEM_ARQUIVO)
+    elif guarita:
+        app.add_middleware(Guarita, visitante=cfg.ip_do_visitante)
+    app.add_middleware(PortaAberta)
+    montar_estatico(app)
+    app.mount("/", mcp_app)
+    return app
+
+
+def _ligar_mestre(app: FastAPI, cfg: Config) -> None:
+    """A porta de quem hospeda (R-288). O MCP dela tem o próprio ciclo de vida. Com o banco dela
+    quebrado, a porta não abre e os escritórios seguem."""
+    caminho = cfg.mestre
+    try:
+        mestre.migrar(caminho)
+    except (sqlite3.Error, OSError) as erro:
+        print(f"banco mestre: não abriu, e os escritórios seguem: {erro}", flush=True)
+        return
+    dele = porta_mestre.criar_mcp(cfg).http_app(path="/mcp", stateless_http=True)
+    do_escritorio = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def os_dois(quem: FastAPI) -> AsyncIterator[Any]:
+        async with do_escritorio(quem) as estado, dele.lifespan(quem):
+            yield estado
+
+    app.router.lifespan_context = os_dois
+    app.include_router(porta_mestre.rotas_do_mestre(cfg))
+    app.mount("/mestre/{chave}", porta_mestre.ComChave(dele, caminho))
+
+
+def app() -> ASGIApp:  # para `uvicorn temis.main:app --factory`
+    cfg = config()
+    if cfg.escritorios and not cfg.demo:
+        return predio.criar(cfg)
+    return criar_app(cfg)

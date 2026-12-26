@@ -7,8 +7,8 @@ from test_diario import item, oab
 from test_ias import publicar, regra
 from test_mcp import servir, texto
 
-from pauta import chegou, conexao, db, diario, fluxos, markdown, painel, triagem
-from pauta.erros import Conflito, Invalido, SemPermissao
+from temis import chegou, conexao, db, diario, fluxos, markdown, painel, triagem
+from temis.erros import Conflito, Invalido, SemPermissao
 
 HOJE = "2026-03-12"
 LONGA = "Relatório do feito e das provas. " * 200
@@ -16,7 +16,7 @@ LONGA = "Relatório do feito e das provas. " * 200
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("PAUTA_HOJE", HOJE)
+    monkeypatch.setenv("TEMIS_HOJE", HOJE)
 
 
 def rotulo(teor: str) -> str:
@@ -167,7 +167,7 @@ def test_so_controladoria_e_socio(esc):
             triagem.mudar_leitura(esc.banco, quem, NOSSA, True)
 
 
-def test_atualizar_o_pauta_avisa_e_nao_mexe_nas_da_casa(esc, monkeypatch):
+def test_atualizar_o_temis_avisa_e_nao_mexe_nas_da_casa(esc, monkeypatch):
     triagem.mudar_leitura(esc.banco, esc.dora, NOSSA, True)
     assert not any("triagem" in a for a in painel.ver(esc.banco, esc.ana)["alertas"])
     novo = triagem.montar(triagem.PADRAO_JSON.replace('"versao": 1', '"versao": 2', 1))
@@ -213,7 +213,7 @@ async def test_pela_ia(esc):
     esc.caso_completo()
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["dora"]) as dora:
-            assert "Como o Pauta lê" in texto(await dora.call_tool("fluxos", {"leitura": "ver"}))
+            assert "Como o Têmis lê" in texto(await dora.call_tool("fluxos", {"leitura": "ver"}))
             r = texto(await dora.call_tool("fluxos", {"leitura": NOSSA}))
             assert "Ensaio: nada mudou" in r
             r = await dora.call_tool("fluxos", {"leitura": NOSSA, "confirmar": True})
@@ -239,7 +239,7 @@ def test_regra_olha_so_o_dispositivo(esc):
     assert fluxos.listar(esc.banco, esc.dora)["fluxos"][0]["vezes"] == 0
 
 
-def test_regra_pelo_nome_do_que_o_pauta_reconhece(esc):
+def test_regra_pelo_nome_do_que_o_temis_reconhece(esc):
     esc.caso_completo()
     numero = "Processo 0801234-56.2025.8.20.0001. "
     regra(esc, quando="Sentença Improcedente", nome="")
@@ -272,7 +272,7 @@ def test_diario_sem_texto_nao_entra_na_fila_nem_some(esc):
 
 
 def test_advogado_nao_e_parte(esc):
-    from pauta import achados
+    from temis import achados
 
     x = item(1)
     x["destinatarios"] = [

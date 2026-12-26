@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import (
+from temis import (
     caderno,
     cobrancas,
     conexao,
@@ -16,10 +16,10 @@ from pauta import (
     noticias,
     trabalho,
 )
-from pauta.config import Config
-from pauta.erros import EstadoProtegido, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis.config import Config
+from temis.erros import EstadoProtegido, SemPermissao
+from temis.main import criar_app
+from temis.relogio import hoje
 
 
 @pytest.fixture

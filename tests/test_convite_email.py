@@ -1,4 +1,4 @@
-"""Convite que o Pauta manda por e-mail, pedido na conversa ou na tela (R-254 a R-256)."""
+"""Convite que o Têmis manda por e-mail, pedido na conversa ou na tela (R-254 a R-256)."""
 
 import json
 import re
@@ -9,12 +9,12 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir
 
-from pauta import conexao, convite_email, convites, correio, db, escritorio, views
-from pauta.config import Config
-from pauta.erros import NaoEncontrado, SemPermissao
-from pauta.main import criar_app
+from temis import conexao, convite_email, convites, correio, db, escritorio, views
+from temis.config import Config
+from temis.erros import NaoEncontrado, SemPermissao
+from temis.main import criar_app
 
-URL = "https://pauta.exemplo"
+URL = "https://temis.exemplo"
 
 
 class Caixa:

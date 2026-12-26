@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from pauta import (
+from temis import (
     caderno,
     conexao,
     db,
@@ -13,9 +13,9 @@ from pauta import (
     saida,
     views,
 )
-from pauta.config import Config
-from pauta.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
+from temis.config import Config
+from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from temis.main import criar_app
 
 
 def _reg(esc, ator, tipo_, corpo="", **campos):

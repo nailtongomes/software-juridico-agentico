@@ -4,7 +4,7 @@ about: Algo não funcionou
 title: "[Erro] "
 ---
 
-**Isto é público.** Não escreva nome de cliente, número de processo, CPF, telefone, senha ou link do Pauta.
+**Isto é público.** Não escreva nome de cliente, número de processo, CPF, telefone, senha ou link do Têmis.
 
 - O que você tentou fazer:
 - O que aconteceu (copie a mensagem):

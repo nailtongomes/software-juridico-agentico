@@ -1,4 +1,4 @@
-# Proposta de MVP — "Pauta" (codinome provisório) · v3
+# Proposta de MVP — "Têmis" (codinome provisório) · v3
 
 > Um **motor de conhecimento** do escritório que **conecta advogados**, e que a IA de cada um
 > consegue ler, escrever e evoluir dentro das permissões da pessoa. É pequeno, roda numa VPS e
@@ -11,14 +11,14 @@ Documentos relacionados: [regras de negócio](regras.md) · [extensibilidade](ex
 
 > **Onde estamos hoje: [roadmap.md](roadmap.md).** Este documento é a proposta original.
 >
-> **Plano atualizado (22/12/2026):** [Pauta como ponto de encontro de IAs e pessoas](trabalho-e-agentes.md)
+> **Plano atualizado (22/12/2026):** [Têmis como ponto de encontro de IAs e pessoas](trabalho-e-agentes.md)
 > traz o plano aprovado para as semanas 4 a 8, que substitui o da seção 10.
 
 ---
 
 ## 1. O paradigma
 
-| Sistema jurídico tradicional | Pauta |
+| Sistema jurídico tradicional | Têmis |
 |---|---|
 | O advogado vai até a tela | A IA do advogado vai até o sistema (MCP); a tela é fallback |
 | Quer ser o lugar de tudo | Núcleo pequeno de **conhecimento e conexão**; o resto se pluga como extensão |

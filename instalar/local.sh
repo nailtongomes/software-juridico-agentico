@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # A parte de instalar/windows.cmd que roda no Linux do Windows (WSL). Quem instala abre o windows.cmd.
-# Fica tudo em ~/pauta. Rodar de novo atualiza: copia os dados antes e não mexe nas configurações.
+# Fica tudo em ~/temis. Rodar de novo atualiza: copia os dados antes e não mexe nas configurações.
 #
 #   bash instalar/local.sh [--copias PASTA] [--escritorio "Silva Advogados"] [--socio "Ana Silva"]
 set -euo pipefail
 
 ORIGEM="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CASA="${PAUTA_CASA:-$HOME/pauta}"
+CASA="${TEMIS_CASA:-$HOME/temis}"
 PORTA=8000
 COPIAS="" ESCRITORIO="" SOCIO=""
 
@@ -27,7 +27,7 @@ done
 command -v curl >/dev/null || parar "Falta o curl. Rode: sudo apt install curl"
 case "$CASA" in /mnt/*) parar "O banco não pode ficar no disco do Windows. Use uma pasta do Linux." ;; esac
 if curl -fsS -m 3 "http://localhost:$PORTA/saude" >/dev/null 2>&1; then
-    parar "O Pauta está ligado. Feche a janela dele e rode de novo."
+    parar "O Têmis está ligado. Feche a janela dele e rode de novo."
 fi
 
 perguntar() { # variável, pergunta
@@ -56,15 +56,15 @@ if [ ! -f "$CASA/.env" ]; then
     perguntar SOCIO "Nome completo do primeiro sócio:"
     cat >"$CASA/.env.novo" <<FIM
 # Criado por instalar/local.sh. Mais opções: programa/.env.example
-PAUTA_ESCRITORIO=$(entre_aspas "$ESCRITORIO")
-PAUTA_URL_PUBLICA=http://localhost:$PORTA
-PAUTA_BANCO=$(entre_aspas "$CASA/dados/pauta.db")
-PAUTA_COPIAS=$(entre_aspas "${COPIAS:-$CASA/copias}")
+TEMIS_ESCRITORIO=$(entre_aspas "$ESCRITORIO")
+TEMIS_URL_PUBLICA=http://localhost:$PORTA
+TEMIS_BANCO=$(entre_aspas "$CASA/dados/temis.db")
+TEMIS_COPIAS=$(entre_aspas "${COPIAS:-$CASA/copias}")
 FIM
     mv "$CASA/.env.novo" "$CASA/.env"
-elif [ -f "$CASA/dados/pauta.db" ]; then
-    passo "O Pauta já existe aqui: cópia de segurança antes de atualizar"
-    "$CASA/pauta" copiar || parar "A cópia falhou. Não atualizei nada."
+elif [ -f "$CASA/dados/temis.db" ]; then
+    passo "O Têmis já existe aqui: cópia de segurança antes de atualizar"
+    "$CASA/temis" copiar || parar "A cópia falhou. Não atualizei nada."
 fi
 
 passo "Instalando o programa"
@@ -77,25 +77,25 @@ tar -C "$ORIGEM" -cf - pyproject.toml uv.lock README.md LICENSE .env.example src
 rm -rf "$CASA/programa"
 mv "$NOVO" "$CASA/programa"
 
-cat >"$CASA/pauta" <<'FIM'
+cat >"$CASA/temis" <<'FIM'
 #!/usr/bin/env bash
-# o comando do Pauta neste computador; exemplo: ~/pauta/pauta conferir
-export PAUTA_COMANDO=~/pauta/pauta
-cd "$(dirname "$(readlink -f "$0")")" && exec ambiente/bin/pauta "$@"
+# o comando do Têmis neste computador; exemplo: ~/temis/temis conferir
+export TEMIS_COMANDO=~/temis/temis
+cd "$(dirname "$(readlink -f "$0")")" && exec ambiente/bin/temis "$@"
 FIM
-chmod 700 "$CASA/pauta"
+chmod 700 "$CASA/temis"
 
-if ! grep -q ' socio ' <<<"$("$CASA/pauta" equipe)"; then
+if ! grep -q ' socio ' <<<"$("$CASA/temis" equipe)"; then
     perguntar SOCIO "Nome completo do primeiro sócio:"
     passo "Primeiro sócio"
-    "$CASA/pauta" comecar --nome "$SOCIO" | tee "$CASA/.convite"
+    "$CASA/temis" comecar --nome "$SOCIO" | tee "$CASA/.convite"
 fi
 
 cat <<FIM
 
-Pronto. Para ligar o Pauta (deixe a janela aberta enquanto usar):
+Pronto. Para ligar o Têmis (deixe a janela aberta enquanto usar):
 
-  $CASA/pauta servir --tudo
+  $CASA/temis servir --tudo
 
-Depois abra http://localhost:$PORTA. O que falta: $CASA/pauta conferir
+Depois abra http://localhost:$PORTA. O que falta: $CASA/temis conferir
 FIM

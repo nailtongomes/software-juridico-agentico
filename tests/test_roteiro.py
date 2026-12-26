@@ -16,11 +16,11 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir
 
-from pauta import caderno, contagem, demonstracao, pessoas
-from pauta.acesso import Ator
-from pauta.config import Config
-from pauta.db import migrar
-from pauta.relogio import hoje
+from temis import caderno, contagem, demonstracao, pessoas
+from temis.acesso import Ator
+from temis.config import Config
+from temis.db import migrar
+from temis.relogio import hoje
 
 DOCS = Path(__file__).parents[1] / "docs"
 DOC, GABARITO = ((DOCS / f"roteiro-{x}.md").read_text() for x in ("de-testes", "gabarito"))
@@ -69,7 +69,7 @@ class _Banco:
 
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory):
-    banco = tmp_path_factory.mktemp("demo") / "pauta.db"
+    banco = tmp_path_factory.mktemp("demo") / "temis.db"
     migrar(banco)
     gente, tokens = demonstracao.criar_equipe(banco)
     demonstracao.popular(banco, gente)
@@ -79,7 +79,7 @@ def demo(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def novo(tmp_path_factory):
-    banco = tmp_path_factory.mktemp("novo") / "pauta.db"
+    banco = tmp_path_factory.mktemp("novo") / "temis.db"
     migrar(banco)
     p = pessoas.criar_pessoa(banco, "Rita Prado", "socio", None, "RN 9001")
     tokens = {"rita": pessoas.criar_token(banco, p["id"], nome="IA")}
@@ -437,7 +437,7 @@ async def decidir_a_duvida(c: Casa):
 
 @situacao("T33")
 async def faltou_uma_coisa(c: Casa):
-    campos = {"para": "pauta", "o_que": "Previsão do tempo no dia da audiência", "tipo": "ideia"}
+    campos = {"para": "temis", "o_que": "Previsão do tempo no dia da audiência", "tipo": "ideia"}
     r = await c.json("nailton", "registrar", tipo="pendencia", campos=campos)
     assert "Previsão do tempo" in r["mensagem"] and "Ainda não enviado" in r["mensagem"]
     assert "Não enviei" in await c.ia("nailton", "pendencias", id=r["id"], resposta="não enviar")
@@ -467,9 +467,9 @@ async def em_planilha(c: Casa):
 @situacao("T37")
 async def a_equipe_no_mes(c: Casa):
     r = await c.ia("dora", "painel", relatorio={"tipo": "equipe"})
-    assert "Nailton Costa: " in r and "não para comparar pessoas" in r
+    assert "Nailton Gomes: " in r and "não para comparar pessoas" in r
     with pytest.raises(ToolError, match="controladoria"):
-        await c.ia("carla", "painel", relatorio={"tipo": "equipe", "quem": "Nailton Costa"})
+        await c.ia("carla", "painel", relatorio={"tipo": "equipe", "quem": "Nailton Gomes"})
 
 
 # ---------------------------------------------------------------- parte 5: a conta e a exportação
@@ -638,7 +638,7 @@ async def alguem_saiu(c: Casa):
     assert "Nada foi gravado" in await c.ia("ana", "passar", item="Nailton", para="Carla")
     r = await c.ia("ana", "passar", confirmar="Nailton", para="Carla")
     assert "**Passou:**" in r and "Continua com Nailton" in r
-    fora = [{"nome": "Nailton Costa", "saiu": True}]
+    fora = [{"nome": "Nailton Gomes", "saiu": True}]
     await c.ia("ana", "montar_escritorio", equipe=fora)
     await c.ia("ana", "montar_escritorio", equipe=fora, confirmar=True)
     assert "Nailton" not in await c.ia("ana", "equipe")
@@ -723,7 +723,7 @@ async def fomos_processados(c: Casa):
 async def o_robo_que_ja_existe(c: Casa):
     assert "receita-coletor" in await c.ia("ana", "tipos", tipo="agentes")
     r = await c.ia("ana", "tipos", tipo="receita-coletor")
-    assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "PAUTA_ENDERECO" in r
+    assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "TEMIS_ENDERECO" in r
     assert "/agentes" in await c.ia("ana", "link_da_tela", tela="agentes")
 
 

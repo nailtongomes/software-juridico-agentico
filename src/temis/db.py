@@ -1,0 +1,169 @@
+"""SQLite com WAL: um arquivo por escritório.
+
+Cada operação abre a própria conexão (barato no SQLite) e roda numa transação. As migrações são
+arquivos SQL numerados em `migracoes/`, aplicados em ordem e registrados em `user_version`. O
+primeiro é o banco inteiro (D-140).
+"""
+
+import sqlite3
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from importlib import resources
+from pathlib import Path
+
+from temis.erros import Invalido, SemEspaco
+
+_um_ensaio = threading.Lock()
+MB = 1_000_000
+# antes disso, a consulta de quem vê o quê não cabe no leitor de SQL dele (D-184)
+SQLITE_MINIMO = (3, 46, 0)
+RESERVA = 1.25  # da cota do plano: até aqui ainda entram publicação, prazo e agenda (R-245)
+
+
+def conectar(caminho: Path) -> sqlite3.Connection:
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    con = sqlite3.connect(caminho, timeout=15, isolation_level=None)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode = WAL")
+    con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA busy_timeout = 15000")
+    con.execute("PRAGMA journal_size_limit = 32000000")  # o -wal encolhe depois de um pico
+    return con
+
+
+@contextmanager
+def transacao(caminho: Path, sem_teto: bool = False) -> Iterator[sqlite3.Connection]:
+    """Transação de escrita (BEGIN IMMEDIATE evita o 'database is locked' no meio).
+
+    `sem_teto`: anotação miúda de que a leitura, a saída e o aumento do plano dependem. Com o banco
+    cheio, elas têm de funcionar."""
+    con = conectar(caminho)
+    try:
+        if not sem_teto:
+            _teto(con)
+        con.execute("BEGIN IMMEDIATE")
+        yield con
+        con.execute("COMMIT")
+    except BaseException as erro:
+        if con.in_transaction:
+            con.execute("ROLLBACK")
+        if getattr(erro, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
+            raise SemEspaco(
+                "Nada foi gravado: o espaço do Têmis acabou.",
+                "Avise a pessoa para falar agora com quem cuida do servidor.",
+                regra="R-245",
+            ) from None
+        raise
+    finally:
+        con.close()
+
+
+def _teto(con: sqlite3.Connection) -> None:
+    """O próprio SQLite recusa crescer além da reserva, venha a gravação de onde vier."""
+    try:
+        x = con.execute("SELECT banco_mb FROM plano").fetchone()
+    except sqlite3.OperationalError as erro:
+        if "no such table" in str(erro):  # banco de versão antiga, antes de `migrar`
+            return
+        raise
+    if x and x["banco_mb"]:
+        pagina = con.execute("PRAGMA page_size").fetchone()[0]
+        con.execute(f"PRAGMA max_page_count = {int(x['banco_mb'] * MB * RESERVA / pagina)}")
+
+
+@contextmanager
+def leitura(caminho: Path) -> Iterator[sqlite3.Connection]:
+    con = conectar(caminho)
+    try:
+        yield con
+    finally:
+        con.close()
+
+
+@contextmanager
+def copia_descartavel(caminho: Path) -> Iterator[sqlite3.Connection]:
+    """Cópia descartável: o ensaio grava à vontade e ninguém espera por ele. Uma por vez, e num
+    arquivo temporário sem nome, que o SQLite apaga: na memória, um banco grande a esgotaria."""
+    with _um_ensaio:
+        yield from _descartavel(caminho)
+
+
+def _descartavel(caminho: Path) -> Iterator[sqlite3.Connection]:
+    copia = sqlite3.connect("", isolation_level=None)
+    try:
+        with leitura(caminho) as con:
+            con.backup(copia)
+        copia.row_factory = sqlite3.Row
+        copia.execute("BEGIN")
+        yield copia
+    finally:
+        copia.close()
+
+
+def _migracoes() -> list[tuple[int, str]]:
+    pasta = resources.files("temis") / "migracoes"
+    itens = []
+    for arq in pasta.iterdir():
+        if arq.name.endswith(".sql"):
+            itens.append((int(arq.name.split("_", 1)[0]), arq.read_text(encoding="utf-8")))
+    return sorted(itens)
+
+
+def ultima_versao() -> int:
+    return _migracoes()[-1][0]
+
+
+def de_teste(versao: int) -> bool:
+    """O banco é de antes do piloto, e este Têmis não sabe abrir. 0 é banco vazio."""
+    return 0 < versao < _migracoes()[0][0]
+
+
+def _aplicar(con: sqlite3.Connection, numero: int, sql: str) -> None:
+    """Uma migração inteira, ou nada. Com a trava na mão, confere se outro processo que subiu junto
+    já a aplicou: repetir desfaria o que ele fez."""
+    con.execute("BEGIN IMMEDIATE")
+    try:
+        if con.execute("PRAGMA user_version").fetchone()[0] < numero:
+            comando = ""
+            for linha in sql.splitlines(keepends=True):
+                comando += linha
+                if sqlite3.complete_statement(comando):
+                    con.execute(comando)
+                    comando = ""
+            con.execute(comando)  # o que sobrou sem `;`: comentário, ou um comando de verdade
+            con.execute(f"PRAGMA user_version = {numero}")
+        con.execute("COMMIT")
+    except BaseException:
+        if con.in_transaction:
+            con.execute("ROLLBACK")
+        raise
+
+
+def migrar(caminho: Path) -> int:
+    """Aplica as migrações pendentes e devolve a versão do banco."""
+    if sqlite3.sqlite_version_info < SQLITE_MINIMO:
+        raise Invalido(
+            f"O Têmis precisa do SQLite 3.46 ou mais novo, e este Python traz o "
+            f"{sqlite3.sqlite_version}.",
+            "Rode com `uv run --python 3.13 temis …`, que baixa o Python certo, ou pela imagem "
+            "do Docker. Nada foi mudado no banco.",
+        )
+    con = conectar(caminho)
+    try:
+        atual = con.execute("PRAGMA user_version").fetchone()[0]
+        if de_teste(atual):
+            raise Invalido(
+                f"O banco em {caminho} é de uma versão de teste ({atual}), que esta não abre.",
+                "Nada foi mudado nele. Para começar de novo, mude o nome do arquivo, sem apagar. "
+                "Para aproveitar os dados, volte ao Têmis anterior, use `temis exportar` e traga "
+                "as planilhas por “Trazer dados”.",
+                regra="R-262",
+            )
+        for numero, sql in _migracoes():
+            if numero > atual:
+                _aplicar(con, numero, sql)
+                atual = numero
+        return atual
+    finally:
+        con.close()

@@ -8,7 +8,7 @@ from conftest import Escritorio
 from fastapi.testclient import TestClient
 from test_mcp import servir
 
-from pauta import (
+from temis import (
     a_decidir,
     caderno,
     catalogo,
@@ -23,13 +23,13 @@ from pauta import (
     uso,
     views,
 )
-from pauta.config import Config
-from pauta.erros import Conflito, EstadoProtegido, Invalido, JaExiste, NaoEncontrado, SemPermissao
-from pauta.main import criar_app
-from pauta.relogio import hoje
+from temis.config import Config
+from temis.erros import Conflito, EstadoProtegido, Invalido, JaExiste, NaoEncontrado, SemPermissao
+from temis.main import criar_app
+from temis.relogio import hoje
 
 NUMERO = "0801234-56.2025.8.20.0001"
-CASA = {"repo": "casa/pauta", "escritorio": "Teste"}
+CASA = {"repo": "casa/temis", "escritorio": "Teste"}
 
 
 def perguntar(esc: Escritorio, quem=None, o_que="De quem é isto?", **campos) -> dict:
@@ -53,7 +53,7 @@ def minhas(esc, quem) -> list[str]:
 
 
 def passar_dias(monkeypatch, n: int) -> None:
-    monkeypatch.setenv("PAUTA_HOJE", (hoje() + timedelta(days=n)).isoformat())
+    monkeypatch.setenv("TEMIS_HOJE", (hoje() + timedelta(days=n)).isoformat())
 
 
 # ---------------------------------------------------------------- quem decide e até quando
@@ -84,7 +84,7 @@ def test_sem_caso_fica_com_quem_conversa_e_a_ia_pergunta_a_quem_responde_por_ela
 
 
 def test_data_e_dois_dias_uteis_ou_a_do_prazo(esc: Escritorio, monkeypatch):
-    monkeypatch.setenv("PAUTA_HOJE", "2027-03-05")  # sexta
+    monkeypatch.setenv("TEMIS_HOJE", "2027-03-05")  # sexta
     assert campos(esc, perguntar(esc)["id"])["ate_quando"] == "2027-03-09"
     _, _, processo = esc.caso_completo()
     prazo = caderno.registrar(
@@ -283,7 +283,7 @@ def test_o_que_o_sistema_achou_duvidoso_aparece_e_some_sozinho(esc: Escritorio):
     pub = publicacao(esc)
     d = a_decidir.ver(esc.banco, esc.dora)
     assert [x["id"] for x in d["duvidas"]] == [pub] and "de que caso" in d["duvidas"][0]["duvida"]
-    assert "O Pauta ficou em dúvida" in markdown.a_decidir(d)
+    assert "O Têmis ficou em dúvida" in markdown.a_decidir(d)
     chegou.triar(esc.banco, esc.dora, pub, "ciencia", motivo="Só andamento")
     assert a_decidir.ver(esc.banco, esc.dora)["duvidas"] == []
 
@@ -353,7 +353,7 @@ def test_tela(esc: Escritorio, tmp_path):
         assert "data-resposta" not in leitura and 'id="pedido"' not in leitura
         corpo = {"id": r["id"], "resposta": "Sim"}
         assert "Decidido" in web.post(f"/v/{token}/pendencias", json=corpo).json()["mensagem"]
-        # pedido a quem faz o Pauta: rascunho com o texto exato, depois o ok
+        # pedido a quem faz o Têmis: rascunho com o texto exato, depois o ok
         texto = "Queria ver prazos por comarca. Hoje rolo a lista toda."
         d = web.post(f"/v/{token}/pedir", json={"tipo": "ideia", "texto": texto}).json()
         html = web.get(f"/v/{token}/pendencias").text
