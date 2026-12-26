@@ -3,6 +3,17 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.6.0: arrumar a casa antes de abrir
+
+- **O painel do sócio ficou mais curto e, com 3 mil casos, abre na metade do tempo.** Primeiro o que espera por ele; carga da equipe, últimos 7 dias e clientes abrem com um toque.
+- **Endereço de IA venceu?** O cartão mostra “Venceu” e o botão “Reabrir”. O endereço é o mesmo, e a IA que voltar antes disso explica à pessoa o que fazer.
+- **O que uma IA trouxe e ninguém gravou** é avisado e sai em 30 dias. Dado de cliente não fica esquecido no servidor.
+- **O registro do servidor não mostra mais os links pessoais.**
+- **`temis conferir` responde “posso abrir?”**: diz o que falta, com o próximo passo, também para quem hospeda vários escritórios.
+- **Os textos citam o nome certo dos botões**, e um teste não deixa isso voltar a acontecer.
+- **[Roteiro curto](roteiro-curto.md)**, de 15 minutos, para testar uma versão, um servidor ou uma IA.
+- **Mais leve para quem baixa o projeto:** as fotos das telas ficam só no site, e um documento de [princípios](principios.md) substitui três de planejamento.
+
 ## 2.5.0: levar para outro sistema
 
 - **“Leva para o Projuris.”** O mesmo jeito de trazer, ao contrário: um pedido para colar na IA. Ela descobre como o outro sistema recebe, tira os dados do Têmis no formato dele, mostra e lança com o seu ok.

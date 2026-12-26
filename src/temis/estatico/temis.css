@@ -127,6 +127,9 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .escolhas .botao, .caixa-entrada section > .botao { text-align: center; font-size: 17px; min-height: 50px; }
 .primario + .botao, a.botao[href^="mailto:"] { text-align: center; margin-top: 10px; }
 .botao.forte { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 650; }
+.atalhos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.atalhos > .botao.menor { margin: 0; display: grid; place-items: center; }
+.atalhos > :first-child { grid-column: 1 / -1; }
 .botao.menor { font-size: 15px; padding: 10px; text-align: center; margin-top: 8px; }
 .botao:disabled { opacity: .5; }
 .item textarea { margin-top: 6px; }

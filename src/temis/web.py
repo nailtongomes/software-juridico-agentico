@@ -180,8 +180,9 @@ def renderizar_caixa(
     entrada: dict[str, Any] | None = None,
     endereco: str = "",
 ) -> str:
-    d = conexao.onde_estamos(banco, ator)
-    p = meu_painel.ver(banco, ator)
+    with db.leitura(banco):  # uma só para as duas partes: contrato e notícia se contam uma vez
+        d = conexao.onde_estamos(banco, ator)
+        p = meu_painel.ver(banco, ator)
     casa = p["escritorio"]
     do_escritorio = [a for a in casa["alertas"] if a not in d["alertas"]] if casa else []
     # o que espera outra pessoa conferir não espera por mim
@@ -1410,6 +1411,11 @@ def rotas_web(cfg: Config) -> APIRouter:
     def parar_de_acompanhar(request: Request, token: str, corpo: Fonte) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return agentes.parar_de_acompanhar(banco(request), ator, corpo.ia)
+
+    @r.post("/v/{token}/importar/reabrir")
+    def reabrir(request: Request, token: str, corpo: Fonte) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return agentes.reabrir(banco(request), ator, corpo.ia)
 
     @r.post("/v/{token}/importar/gravar-prontos")
     def gravar_prontos(request: Request, token: str) -> dict[str, Any]:

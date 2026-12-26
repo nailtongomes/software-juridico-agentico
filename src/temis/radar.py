@@ -172,8 +172,8 @@ def _dizer_lista(cliente: str, lista: list[dict[str, Any]]) -> str:
     quantos = "Mais 1 processo cita" if n == 1 else f"Mais {n} processos citam"
     return (
         f"{quantos} {cliente} e não {'está' if n == 1 else 'estão'} no Têmis. São mais antigos, "
-        "ou vieram muitos de uma vez. Algum é de vocês? Traga pelo número, em “Trazer dados”.\n\n"
-        + "\n".join(linhas)
+        "ou vieram muitos de uma vez. Algum é de vocês? Traga pelo número, em “Trazer ou levar "
+        "dados”.\n\n" + "\n".join(linhas)
     )
 
 

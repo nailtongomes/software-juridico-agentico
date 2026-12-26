@@ -1,6 +1,6 @@
 """Gera as capturas de tela e o site de acompanhamento (GitHub Pages).
 
-    uv run --group telas python scripts/telas.py              # PNGs em docs/telas
+    uv run --group telas python scripts/telas.py              # PNGs em ./site-telas
     uv run --group telas python scripts/telas.py --site site  # e o site estático em ./site
 
 Sobe um escritório fictício num banco temporário, com o dia fixo (TEMIS_HOJE), gera os links
@@ -156,7 +156,7 @@ def pagina_conversa(estatico: str, pedido: str, ferramenta: str, saida: str, sub
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--telas", default=str(RAIZ / "docs" / "telas"))
+    ap.add_argument("--telas", default=str(RAIZ / "site-telas"))
     ap.add_argument("--site", default=None, help="pasta do site estático (GitHub Pages)")
     args = ap.parse_args()
     destino = Path(args.telas)

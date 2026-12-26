@@ -1241,7 +1241,7 @@ def diario(d: dict[str, Any]) -> str:
     ] or ["Ainda não rodou."]
     linhas += [
         "",
-        "Para vigiar algo no texto dos cadernos: `diario` com `vigiar` (o nome), `padrao` (RE2, "
+        "Para vigiar algo no texto dos cadernos: `diario` com `vigiar`: `nome`, `padrao` (RE2, "
         "sem diferença de maiúscula ou acento) e `exemplo` (um trecho que ele tem de achar). Use "
         "bordas \\b, aceite variações de pontuação e espaço, e explique à pessoa em português o "
         "que vai achar. Só grave com o ok dela.",

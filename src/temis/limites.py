@@ -252,12 +252,17 @@ def exigir_calma(con: sqlite3.Connection, ator: Ator) -> None:
 # ---------------------------------------------------------------- faxina (R-251)
 
 GUARDAR = timedelta(days=90)
+ESPERA = timedelta(days=30)  # dado de cliente que ninguém gravou não mora aqui (R-371)
+AVISO = timedelta(days=7)
 
 
 def faxina(banco: Path) -> int:
-    """Tira chaves vencidas há mais de 90 dias e contagem de mais de um ano. Nota e histórico,
-    nunca."""
-    velho = (datetime.fromisoformat(agora()) - GUARDAR).isoformat(timespec="seconds")
+    """Tira chaves vencidas há mais de 90 dias, contagem de mais de um ano e linha de arquivo que
+    ninguém gravou em 30 dias. Nota e histórico, nunca."""
+    velho, parada = (
+        (datetime.fromisoformat(agora()) - x).isoformat(timespec="seconds")
+        for x in (GUARDAR, ESPERA)
+    )
     with db.transacao(banco, sem_teto=True) as con:
         antes = con.total_changes
         con.execute("DELETE FROM codigo_acesso WHERE expira_em < ?", (velho,))
@@ -266,8 +271,20 @@ def faxina(banco: Path) -> int:
         con.execute("DELETE FROM token WHERE expira_em < :v OR revogado_em < :v", {"v": velho})
         con.execute(
             "DELETE FROM link WHERE (expira_em < :v OR revogado_em < :v) "
-            "AND hash NOT IN (SELECT convite FROM codigo_acesso)",
+            "AND hash NOT IN (SELECT convite FROM codigo_acesso) "
+            # a do sistema fica: é ela que diz qual era, se a pessoa pedir de novo (R-372)
+            "AND json_extract(parametros, '$.sistema') IS NULL",
             {"v": velho},
+        )
+        con.execute(
+            "DELETE FROM importacao_linha WHERE importacao_id IN "
+            "(SELECT id FROM importacao WHERE coalesce(gravada_em, criada_em) < ?)",
+            (parada,),
+        )
+        con.execute(
+            "UPDATE importacao SET situacao = 'descartada', conferencia = NULL "
+            "WHERE situacao = 'espera' AND criada_em < ?",
+            (parada,),
         )
         con.execute(
             "DELETE FROM uso_mcp WHERE dia < ?", ((hoje() - timedelta(days=400)).isoformat(),)

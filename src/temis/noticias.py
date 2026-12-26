@@ -172,6 +172,7 @@ def _quem_aprova(con: sqlite3.Connection) -> set[str]:
     }
 
 
+@db.uma_vez
 def situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     """Rascunhos à espera do ok, aprovadas por mandar e clientes com a notícia vencida.
 
@@ -299,7 +300,7 @@ def alertas(con: sqlite3.Connection, ator: Ator, todas: bool = False) -> list[st
 def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     """A tela de notícias: o que espera a pessoa primeiro; o sócio vê também o dos outros."""
     with db.leitura(banco) as con:
-        s = situacao(con, ator)
+        s = dict(situacao(con, ator))
     for k in ("rascunhos", "mandar", "escrever"):
         visiveis = [x for x in s[k] if x["meu"] or ator.papel == "socio"]
         s[k] = sorted(visiveis, key=lambda x: not x["meu"])

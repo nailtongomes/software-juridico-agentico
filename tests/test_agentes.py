@@ -10,6 +10,7 @@ from fastmcp import Client
 from test_mcp import servir, texto
 
 from temis import (
+    acompanhar,
     agentes,
     caderno,
     conexao,
@@ -17,6 +18,7 @@ from temis import (
     db,
     ias,
     importacao,
+    levar,
     relogio,
     trabalho,
     views,
@@ -606,6 +608,55 @@ def test_o_endereco_em_uso_nao_vence(esc: Escritorio, site: TestClient):
     assert vence() > antes
     vence(em_dias=-1)
     assert site.post(f"{d['url']}/visita", json={"situacao": "feita"}).status_code == 404
+
+
+def test_venceu_sai_da_equipe_e_se_reabre_no_mesmo_endereco(esc: Escritorio, site: TestClient):
+    """Quem volta ao endereço vencido ouve o que dizer à pessoa, e ela resolve num toque (R-372)."""
+    d = pedir(esc)
+    tela = views.gerar(esc.banco, esc.ana, "importacao")["caminho"]
+
+    def na_equipe() -> bool:
+        with db.leitura(esc.banco) as con:
+            return "Leitura: Astrea" in [x["nome"] for x in ias.em_servico(con)]
+
+    def vencer(dias: int) -> None:
+        with db.transacao(esc.banco) as con:
+            quando = convites.daqui_a(timedelta(days=-dias))
+            con.execute("UPDATE link SET expira_em = ? WHERE pessoa_id = ?", (quando, d["id"]))
+
+    assert na_equipe() and "Venceu" not in site.get(tela).text
+    vencer(2)
+    r = site.get(d["url"])
+    assert r.status_code == 404
+    assert "venceu em" in r.text and "Reabrir" in r.text and "este mesmo endereço" in r.text
+    assert not na_equipe()
+    assert "Venceu" in site.get(tela).text and "Reabrir" in site.get(tela).text
+    r = site.post(f"{tela}/reabrir", json={"ia": d["id"]})
+    assert "vê o que mudou em Astrea" in r.json()["mensagem"]
+    assert site.get(d["url"]).status_code == 200 and na_equipe()
+    # esquecido há meses: o cartão sai da tela
+    vencer(acompanhar.ESQUECIDO + 1)
+    assert agentes.acompanhados(esc.banco, esc.ana) == []
+    # fechado de propósito não se confunde com vencido
+    vencer(-5)
+    agentes.revogar(esc.banco, esc.ana, d["id"])
+    dito = site.get(d["url"]).text
+    assert "fechado pelo escritório" in dito and "Reabrir" not in dito
+    assert "não existe" in site.get(d["url"][:-3] + "abc").text
+
+
+def test_reabrir_o_que_leva_avisa_os_socios(esc: Escritorio, site: TestClient):
+    d = agentes.levar_para(esc.banco, esc.ana, "Projuris")
+    with db.transacao(esc.banco) as con:
+        con.execute("DELETE FROM evento")
+        con.execute("UPDATE link SET expira_em = ?", (convites.daqui_a(timedelta(days=-1)),))
+    with pytest.raises(SemPermissao):
+        agentes.reabrir(esc.banco, esc.bruno, d["id"])
+    dito = agentes.reabrir(esc.banco, esc.ana, d["id"])["mensagem"]
+    assert "leva o que mudou para Projuris" in dito
+    with db.leitura(esc.banco) as con:
+        acoes = {x["acao"] for x in con.execute("SELECT acao FROM evento")}
+    assert acoes == {"renovou_agente", levar.LEVOU}  # os outros sócios ficam sabendo
 
 
 def test_grava_de_uma_vez_so_o_que_nao_tem_duvida(esc: Escritorio, site: TestClient):

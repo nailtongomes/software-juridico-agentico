@@ -338,7 +338,7 @@ def equipe(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     exigir_socio(ator)
     with db.leitura(banco) as con:
         ligados = conectados(con)
-        das_ias = {x["id"]: x for x in ias.listar(con)}
+        das_ias = {x["id"]: x for x in ias.em_servico(con)}
         chamados, erros = abertos(con), nao_sairam(con)
         return [
             {

@@ -106,6 +106,9 @@ ESCRITA = ToolAnnotations(destructiveHint=False, openWorldHint=False)
 T = TypeVar("T")
 
 
+RUIDO = ("", "relacionado")  # padrão que não ajuda ninguém a decidir
+
+
 def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
     """Campo opcional vira só o tipo dele: não estar em `required` já diz que é opcional."""
     campos = {}
@@ -116,13 +119,14 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
             del c["anyOf"]
             c = {**opcoes[0], **c}
         # falso, vazio ou número: quem omite já recebe; só o padrão escrito em palavras informa
-        if "default" in c and not (isinstance(c["default"], str) and c["default"]):
+        if "default" in c and (c["default"] in RUIDO or not isinstance(c["default"], str)):
             del c["default"]
         c.pop("additionalProperties", None)
         if isinstance(c.get("items"), dict):
             c["items"] = {k: v for k, v in c["items"].items() if k != "additionalProperties"}
         for limite in ("minimum", "maximum"):  # quem passa do limite recebe a recusa explicada
             c.pop(limite, None)
+        c.pop("title", None)
         campos[nome] = c
     fora = ("additionalProperties", "properties")
     return {**{k: v for k, v in esquema.items() if k not in fora}, "properties": campos}
@@ -521,8 +525,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = None,
         cancelar: str | None = None,
     ) -> dict[str, Any] | str:
-        """Passa caso (com o que está aberto nele), prazo ou tarefa a um colega. Vira
-        rascunho; só vale com `confirmar`. `item` pode ser uma pessoa: tudo o que é dela."""
+        """Passa caso, prazo ou tarefa a um colega. Vira rascunho; só vale com `confirmar`.
+        `item` pode ser uma pessoa: tudo o que é dela."""
         entendi = ""
         if (dito := confirmar or item) and (pessoa := await rodar(saida.de_quem, dito)):
             return markdown.saida(await rodar(saida.passar_tudo, pessoa, para, bool(confirmar)))
@@ -632,9 +636,10 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             dict[str, Any] | None,
             Field(description="importa: clientes, contrarias, provaveis"),
         ] = None,
-        vigiar: Annotated[str, Field(description="busca diária: nome, padrao e exemplo")] = "",
-        padrao: Annotated[str, Field(description="regex")] = "",
-        exemplo: Annotated[str, Field(description="trecho que ele acha")] = "",
+        vigiar: Annotated[
+            dict[str, str] | None,
+            Field(description="todo dia: nome, padrao (regex), exemplo (trecho que ele acha)"),
+        ] = None,
         parar: Annotated[str, Field(description="nome da busca")] = "",
     ) -> str:
         """Diário oficial (DJEN). Sem nada: até que dia foi lido e o que se vigia."""
@@ -642,11 +647,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             ler=ler or desde,
             processos=processos,
             trazer=trazer is not None,
-            vigiar=vigiar or padrao or exemplo,
+            vigiar=vigiar is not None,
             parar=parar,
         )
-        if vigiar or padrao or exemplo:
-            return (await rodar(diario.vigiar, vigiar, padrao, exemplo))["mensagem"]
+        if vigiar is not None:
+            busca = (vigiar.get(x, "") for x in ("nome", "padrao", "exemplo"))
+            return (await rodar(diario.vigiar, *busca))["mensagem"]
         if parar:
             return (await rodar(diario.parar, parar))["mensagem"]
         if trazer is not None:
@@ -907,7 +913,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         quando: str | None = None,
         dono: str | None = None,
     ) -> dict[str, Any]:
-        """Remarca reunião, audiência ou ligação, ou a transfere a um colega."""
+        """Remarca reunião ou audiência, ou a transfere a um colega."""
         id, entendi = await rodar(caderno.qual_nota, id, ("compromisso",))
         return dizer(entendi, await rodar(agenda.mover, id, quando, dono))
 

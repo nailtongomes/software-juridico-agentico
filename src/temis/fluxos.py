@@ -455,7 +455,7 @@ def listar(banco: Path, ator: Ator) -> dict[str, Any]:
         return {
             "fluxos": itens,
             "reconhece": triagem.reconhece(triagem.ativas(con)) if todos else [],
-            "ias": ias.listar(con) if todos else [],
+            "ias": ias.em_servico(con) if todos else [],
         }
 
 

@@ -1,7 +1,8 @@
 # Roteiro de testes para uma IA
 
 Cinquenta e cinco situações comuns de um escritório, para uma IA de verdade executar no Têmis e dizer onde tropeçou. Tudo é
-inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra.
+inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra. **Tem só 15 minutos?** Faça o
+[roteiro curto](roteiro-curto.md): conta, dados, publicação, prazo e saída.
 
 Este mesmo roteiro roda como teste automático (`tests/test_roteiro.py`): se um passo daqui não funcionar mais, o teste cai.
 O que o automático não mede é se a IA **entende a pessoa e acha o caminho sozinha**. Isso é o que se mede aqui.
@@ -395,7 +396,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V06 · A página de um processo, salva do tribunal
 **Precisa:** a pessoa salva (Ctrl+S) a capa de um processo em cada sistema que usa.
-**Faça:** traga cada uma por “Trazer dados”.
+**Faça:** traga cada uma por “Trazer ou levar dados”.
 **Certo quando:** número, classe, órgão, assunto e partes entram certos. Anote, por sistema, só os **nomes** dos campos que faltaram ou vieram trocados.
 **Resultado:** ainda não verificado.
 
@@ -492,7 +493,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V21 · Uma IA traz a carteira de um sistema de verdade
 **Precisa:** uma conta sua num sistema jurídico (Astrea, Projuris, o do cliente), uma IA que use o navegador, e um Têmis de teste que ela alcance.
-**Faça:** em “Trazer dados”, crie o pedido, copie e cole na IA, sem explicar mais nada. Não ajude, a não ser para digitar a senha. Confira o resultado e descarte. Repita com outra IA.
+**Faça:** em “Trazer ou levar dados”, crie o pedido, copie e cole na IA, sem explicar mais nada. Não ajude, a não ser para digitar a senha. Confira o resultado e descarte. Repita com outra IA.
 **Certo quando:** ela não pede a senha na conversa, não muda nada no outro sistema, e os totais batem. Anote por qual caminho enviou (arquivo, comando ou “Mandar dados”), quantas vezes você precisou ajudar (meta: nenhuma), os minutos (meta: 15) e onde parou. Nada de nome nem número de processo no resultado.
 **Resultado:** ainda não verificado.
 

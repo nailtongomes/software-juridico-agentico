@@ -7,10 +7,13 @@ primeiro é o banco inteiro (D-140).
 
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from temis.erros import Invalido, SemEspaco
 
@@ -18,12 +21,26 @@ _um_ensaio = threading.Lock()
 MB = 1_000_000
 # antes disso, a consulta de quem vê o quê não cabe no leitor de SQL dele (D-184)
 SQLITE_MINIMO = (3, 46, 0)
+
+
+class _Leitura(sqlite3.Connection):
+    """Conexão que guarda o que já contou, enquanto ninguém grava."""
+
+    contas: dict[Any, Any] | None = None
+    versao = -1
+    fio = 0
+
+
+# a leitura aberta neste pedido: quem lê dentro dela usa a mesma, e nada se conta duas vezes (D-228)
+_aberta: ContextVar[tuple[Path, _Leitura] | None] = ContextVar("leitura", default=None)
 RESERVA = 1.25  # da cota do plano: até aqui ainda entram publicação, prazo e agenda (R-245)
 
 
-def conectar(caminho: Path) -> sqlite3.Connection:
+def conectar(
+    caminho: Path, tipo: type[sqlite3.Connection] = sqlite3.Connection
+) -> sqlite3.Connection:
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(caminho, timeout=15, isolation_level=None)
+    con = sqlite3.connect(caminho, timeout=15, isolation_level=None, factory=tipo)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA journal_mode = WAL")
     con.execute("PRAGMA foreign_keys = ON")
@@ -74,11 +91,40 @@ def _teto(con: sqlite3.Connection) -> None:
 
 @contextmanager
 def leitura(caminho: Path) -> Iterator[sqlite3.Connection]:
-    con = conectar(caminho)
+    fora = _aberta.get()
+    if fora and fora[0] == caminho and fora[1].fio == threading.get_ident():
+        yield fora[1]
+        return
+    con = conectar(caminho, _Leitura)
+    assert isinstance(con, _Leitura)
+    con.contas, con.fio = {}, threading.get_ident()
+    marca = _aberta.set((caminho, con))
     try:
         yield con
     finally:
+        _aberta.reset(marca)
         con.close()
+
+
+def uma_vez[**P, T](conta: Callable[P, T]) -> Callable[P, T]:
+    """Conta cara que várias partes da mesma tela pedem. Vale só dentro de uma leitura; gravou
+    alguém no meio, conta de novo. Quem recebe não muda o resultado: ele é de todos."""
+
+    @wraps(conta)
+    def guardada(*args: P.args, **kwargs: P.kwargs) -> T:
+        con, *resto = args
+        if not isinstance(con, _Leitura) or con.contas is None or con.in_transaction:
+            return conta(*args, **kwargs)
+        versao = con.execute("PRAGMA data_version").fetchone()[0] + con.total_changes
+        if versao != con.versao:
+            con.versao = versao
+            con.contas.clear()
+        chave = (conta, *resto, *sorted(kwargs.items()))
+        if chave not in con.contas:
+            con.contas[chave] = conta(*args, **kwargs)
+        return con.contas[chave]
+
+    return guardada
 
 
 @contextmanager
@@ -157,7 +203,7 @@ def migrar(caminho: Path) -> int:
                 f"O banco em {caminho} é de uma versão de teste ({atual}), que esta não abre.",
                 "Nada foi mudado nele. Para começar de novo, mude o nome do arquivo, sem apagar. "
                 "Para aproveitar os dados, volte ao Têmis anterior, use `temis exportar` e traga "
-                "as planilhas por “Trazer dados”.",
+                "as planilhas por “Trazer ou levar dados”.",
                 regra="R-262",
             )
         for numero, sql in _migracoes():

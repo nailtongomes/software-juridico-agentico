@@ -269,13 +269,16 @@ def _conferir(banco: Path) -> int:
     if cfg.escritorios:
         itens = conferencia.dos_escritorios(cfg)
         print(conferencia.como_texto(itens))
+        print("\n" + conferencia.resumo(itens))
         return any(x.situacao == "falha" for x in itens)
     itens = conferencia.conferir(cfg)
     print(conferencia.como_texto(itens))
     if falta := any(x.situacao == "falha" for x in itens):
         return falta
     print("\nAntes de começar com dados reais (docs/entrada-no-ar.md):")
-    print(conferencia.como_texto(conferencia.primeiro_dia(cfg)))
+    resto = conferencia.primeiro_dia(cfg)
+    print(conferencia.como_texto(resto))
+    print("\n" + conferencia.resumo([*itens, *resto]))
     return 0
 
 
@@ -391,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
     servir.add_argument("--host", default="127.0.0.1")
     servir.add_argument("--porta", type=int, default=int(os.environ.get("PORT") or 8000))
     servir.add_argument("--tudo", action="store_true", help="com o diário e a cópia de segurança")
-    sub.add_parser("conferir", help="mostra o que falta para o escritório começar")
+    sub.add_parser("conferir", help="diz se está tudo pronto para abrir, e o que falta")
 
     dele = sub.add_parser("mestre", help="o endereço dos pedidos de todos os escritórios")
     dele.add_argument("--cortar", action="store_true", help="os endereços anteriores param")

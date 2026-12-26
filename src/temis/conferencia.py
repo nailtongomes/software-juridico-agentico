@@ -8,7 +8,17 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from temis import contas, convites, copia, correio, db, diario, escritorios, pessoas
+from temis import (
+    __version__,
+    contas,
+    convites,
+    copia,
+    correio,
+    db,
+    diario,
+    escritorios,
+    pessoas,
+)
 from temis.config import Config
 from temis.erros import ErroTemis
 
@@ -90,7 +100,8 @@ def _endereco(cfg: Config, http: httpx.Client) -> list[Item]:
             )
         ]
     try:
-        vivo = http.get(f"{url}/saude").status_code == 200
+        saude = http.get(f"{url}/saude")
+        vivo = saude.status_code == 200
         porta = http.post(f"{url}/mcp", json={}).status_code
     except httpx.HTTPError as erro:
         return [
@@ -112,7 +123,18 @@ def _endereco(cfg: Config, http: httpx.Client) -> list[Item]:
                 "navegador e do celular precisam de um endereço público.",
             )
         ]
-    return [Item("ok", f"{url} responde com HTTPS e pede login à IA")]
+    itens = [Item("ok", f"{url} responde com HTTPS e pede login à IA")]
+    if "cf-ray" in saude.headers and not cfg.ip_do_visitante:
+        itens.append(
+            Item(
+                "aviso",
+                "Atrás do Cloudflare, todos os visitantes parecem um só",
+                "O limite de tentativas de um barraria os outros: TEMIS_IP_DO_VISITANTE="
+                "CF-Connecting-IP.",
+                "servidor",
+            )
+        )
+    return itens
 
 
 def _cnj(cfg: Config, transporte: httpx.BaseTransport | None) -> Item:
@@ -279,22 +301,66 @@ def primeiro_dia(cfg: Config) -> list[Item]:
     return itens
 
 
+def para_abrir(cfg: Config, d: dict[str, Any]) -> list[Item]:
+    """O que quem hospeda resolve antes de convidar gente de fora (R-374)."""
+    erro = correio.testar(cfg) if cfg.email_servidor else ""
+    das_copias = [
+        (
+            d["copias_fora"],
+            "Cópias também fora do servidor",
+            "As cópias ficam só neste servidor",
+            "docs/piloto.md, “Fora do servidor”.",
+        ),
+        (
+            d["ensaiada"],
+            "Ensaio de volta da cópia feito",
+            "Ninguém ensaiou voltar uma cópia",
+            "Leva segundos e não mexe em nada: " + _comando("--em CÓDIGO ensaiar"),
+        ),
+    ]
+    pontos = [
+        *(das_copias if d["itens"] else []),  # sem escritório ainda não há o que copiar
+        (
+            cfg.aviso_url,
+            "Falha vira aviso no celular ou no grupo",
+            "Se algo falhar, só sabe quem olhar a lista de escritórios",
+            "Preencha TEMIS_AVISO_URL (docs/entrada-no-ar.md).",
+        ),
+        (
+            cfg.email_servidor and not erro,
+            "E-mail pronto para convite e alarme de prazo",
+            f"E-mail: {erro}" if erro else "Convite e alarme de prazo não saem por e-mail",
+            "Confira TEMIS_EMAIL_* (docs/entrada-no-ar.md, “E-mail”).",
+        ),
+        (
+            cfg.onde.strip(),
+            f"Os termos dizem onde ficam os dados: {cfg.onde}",
+            "Os termos não dizem onde ficam os dados",
+            "Preencha TEMIS_ONDE. Ex.: São Paulo, Brasil.",
+        ),
+        (
+            cfg.responsavel.strip() and cfg.contato.strip(),
+            f"Os termos dizem quem hospeda: {cfg.responsavel}",
+            "Os termos não dizem quem hospeda nem como falar",
+            "Preencha TEMIS_RESPONSAVEL e TEMIS_CONTATO.",
+        ),
+    ]
+    return [
+        Item("ok", texto) if certo else Item("aviso", falta, fazer, "servidor")
+        for certo, texto, falta, fazer in pontos
+    ]
+
+
 def dos_escritorios(cfg: Config, transporte: httpx.BaseTransport | None = None) -> list[Item]:
     """O mesmo, para quem hospeda vários num endereço só."""
     d = escritorios.listar(cfg)
     n = len(d["itens"])
     itens = [Item("ok", f"{n} {'escritório' if n == 1 else 'escritórios'} em {cfg.escritorios}")]
-    if not d["itens"]:
+    if not d["itens"] and not cfg.contas:  # com contas abertas, cada um cria o seu
         novo = _comando('novo --escritorio "Nome" --socio "Nome do sócio"')
         itens = [Item("aviso", "Nenhum escritório ainda", novo)]
     for x in d["itens"]:
         itens += [Item("aviso", f"{x['nome']} ({x['codigo']}): {f}") for f in x["falhas"]]
-    if d["copias_so_aqui"]:
-        itens.append(
-            Item(
-                "aviso", "As cópias ficam só neste servidor", "docs/piloto.md, “Fora do servidor”."
-            )
-        )
     if cfg.contas:
         if sem := contas.falta(cfg):
             itens.append(
@@ -304,9 +370,7 @@ def dos_escritorios(cfg: Config, transporte: httpx.BaseTransport | None = None) 
             itens.append(
                 Item("ok", f"Contas abertas: {contas.porta(cfg).vagas} de {cfg.contas} vagas")
             )
-    if not cfg.aviso_url:
-        falta = "Se algo falhar, só sabe quem olhar a lista de escritórios"
-        itens.append(Item("aviso", falta, "Preencha TEMIS_AVISO_URL (docs/entrada-no-ar.md)."))
+    itens += para_abrir(cfg, d)
     with httpx.Client(transport=transporte, timeout=15) as http:
         return [*itens, *_endereco(cfg, http)]
 
@@ -321,6 +385,20 @@ def conferir(
         return dados
     with httpx.Client(transport=transporte, timeout=15) as http:
         return [*dados, *_endereco(cfg, http), _cnj(cfg, transporte_cnj)]
+
+
+def resumo(itens: list[Item]) -> str:
+    """A frase que responde “posso abrir?”."""
+    faltam = sum(x.situacao != "ok" for x in itens)
+    if not faltam:
+        return f"Têmis {__version__}: tudo pronto para abrir."
+    impede = any(x.situacao == "falha" for x in itens)
+    quantos = "Falta 1 ponto" if faltam == 1 else f"Faltam {faltam} pontos"
+    return f"Têmis {__version__}: {quantos}. " + (
+        "Os marcados com FALTA impedem de usar."
+        if impede
+        else "Nada impede de usar; resolva antes de pôr dados de clientes."
+    )
 
 
 def como_texto(itens: list[Item]) -> str:

@@ -43,18 +43,13 @@ BLOCOS = {
     "pedidos": Bloco("Você espera resposta"),
     "tarefas": Bloco("Tarefas para depois"),
 }
+# responde a uma curiosidade, e não pede nada: abre com um toque (R-373)
+FECHADOS = {"socio": ("carga", "semana", "clientes"), "controladoria": ("semana",)}
 _FIM = ("cobrindo", "novidades", "pedidos", "tarefas")
 PADRAO = {
     "socio": (
-        "numeros",
-        "esperando",
-        "parado",
-        "prazos",
-        "agenda",
-        "carga",
-        "semana",
-        *_FIM,
-        "clientes",
+        *("esperando", "prazos", "parado", "agenda", *_FIM, "numeros"),
+        *("carga", "semana", "clientes"),
     ),
     "controladoria": (
         *("numeros", "parado", "esperando", "prazos", "agenda", "carga", *_FIM, "semana"),
@@ -100,7 +95,7 @@ def _exigir_pessoa(ator: Ator) -> None:
 
 def _guardado(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     x = con.execute("SELECT ajuste FROM painel WHERE pessoa_id = ?", (ator.pessoa_id,)).fetchone()
-    vazio = {"ordem": [], "tirados": [], "filtros": {}, "consultas": {}}
+    vazio = {"ordem": [], "tirados": [], "abertos": [], "filtros": {}, "consultas": {}}
     return vazio | (json.loads(x["ajuste"]) if x else {})
 
 
@@ -156,7 +151,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
                     | {"lista": _lista(con, ator, c["filtro"])}
                 )
                 continue
-            b = {"chave": k, "nome": BLOCOS[k].nome, "fixada": False}
+            fechado = k in FECHADOS.get(ator.papel, ()) and k not in g["abertos"]
+            b = {"chave": k, "nome": BLOCOS[k].nome, "fixada": False, "fechado": fechado}
             if k == "agenda":
                 b["lista"] = _lista(con, ator, _filtro_da_agenda(ator, g))
             if k == "clientes":
@@ -278,7 +274,7 @@ def mudar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
     with db.transacao(banco) as con:
         g = _guardado(con, ator)
         if pedido.get("padrao"):
-            g = {"ordem": [], "tirados": [], "filtros": {}, "consultas": {}}
+            g = {"ordem": [], "tirados": [], "abertos": [], "filtros": {}, "consultas": {}}
             ditos.append("O painel voltou ao padrão")
         for x in _varios(pedido.get("fixar") or []):
             ditos.append(_fixar(con, ator, g, x))
@@ -315,6 +311,9 @@ def mudar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
             g["ordem"] = [*movidos, *resto] if onde == "primeiro" else [*resto, *movidos]
             nomes = ", ".join(f"“{_nome(g, k)}”" for k in movidos)
             ditos.append(f"{nomes} {'no começo' if onde == 'primeiro' else 'no fim'}")
+        # quem pediu o bloco, ou o pôs em cima, quer vê-lo aberto
+        pedidos = [*_varios(pedido.get("por") or []), *_varios(pedido.get("primeiro") or [])]
+        g["abertos"] = sorted({*g["abertos"], *(_achar(ator, g, x) for x in pedidos)})
         if any(g.values()):
             con.execute(
                 "INSERT INTO painel (pessoa_id, ajuste, mudado_em) VALUES (?, ?, ?) "

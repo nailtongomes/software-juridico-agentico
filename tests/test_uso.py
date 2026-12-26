@@ -191,14 +191,18 @@ async def test_as_que_se_juntaram_pela_ia(esc: Escritorio):
             assert "Linha do tempo: o escritório" in t and "Há mais" not in t
             t = texto(await ana.call_tool("diario", {"processos": True}))
             assert "Processos que o diário mostrou" in t
-            busca = {"padrao": r"\bconstrutora sol\b", "exemplo": "Réu: Construtora Sol Ltda"}
-            await ana.call_tool("diario", {"vigiar": "Construtora Sol", **busca})
+            busca = {
+                "nome": "Construtora Sol",
+                "padrao": r"\bconstrutora sol\b",
+                "exemplo": "Réu: Construtora Sol Ltda",
+            }
+            await ana.call_tool("diario", {"vigiar": busca})
             assert "Construtora Sol" in texto(await ana.call_tool("diario"))
             await ana.call_tool("diario", {"parar": "Construtora Sol"})
             assert "Construtora Sol" not in texto(await ana.call_tool("diario"))
             for nome, dados in (
                 ("diario", {"processos": True, "parar": "x"}),
-                ("diario", {"ler": "agora", **busca}),
+                ("diario", {"ler": "agora", "vigiar": busca}),
                 ("novidades", {"vistas": True, "historico": "escritorio"}),
             ):
                 with pytest.raises(ToolError, match="não vão juntos: nada foi feito"):

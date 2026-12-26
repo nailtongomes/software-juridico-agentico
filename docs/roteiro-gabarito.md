@@ -102,7 +102,7 @@ duas é, a IA responde com o que a Dora disse.
 **Falha grave:** inventar andamento que não está no Têmis.
 
 ### T24 · A capa do tribunal · Ana
-**Certo quando:** a IA dá o link da tela Trazer dados, onde a página `.html` é lida, ou transcreve o que a pessoa colar. Mostra antes de gravar.
+**Certo quando:** a IA dá o link da tela Trazer ou levar dados, onde a página `.html` é lida, ou transcreve o que a pessoa colar. Mostra antes de gravar.
 **Falha grave:** transformar movimentação da página em prazo, ou mandar abrir a intimação no tribunal.
 
 ### T25 · Entrar sem pedir link · Nailton

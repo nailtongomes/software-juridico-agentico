@@ -131,17 +131,13 @@ fica preso.
 
 ## Extensões e evolução pela IA
 
-Detalhes em [`extensibilidade.md`](extensibilidade.md).
+Hoje existem campo próprio da casa, fluxos, consultas no painel e as portas para sistemas de fora. O porquê e as ideias
+guardadas estão em [principios.md](principios.md). R-71, R-72, R-77 e R-79 eram do desenho original e **não valem hoje**: ninguém pediu
+quadro nem versão de teste por pessoa. Os números ficam reservados.
 
 **R-70 · Extensão é declarativa.** Campos, tipos, workflows, quadros, relatórios, automações,
 rotinas e views são definições validadas por schema. Código não roda no servidor do Têmis: roda por
 fora, com quem o escreveu, ou, no futuro, em sandbox (rotina de nível 3).
-
-**R-71 · Ciclo da extensão.** As etapas são rascunho → ensaio → experimento pessoal →
-proposta → ativa → aposentada. Nada chega ao escritório sem ensaio e sem aprovação do guardião.
-
-**R-72 · Experimento pessoal.** Uma extensão em experimento afeta só quem a criou e expira em
-30 dias sem promoção.
 
 **R-73 · Núcleo protegido.** Nenhuma extensão remove ou afrouxa as regras R-03, R-05, R-06,
 R-10, R-11, R-40 e R-41.
@@ -154,13 +150,8 @@ hora. Ação em lote acima de 20 itens exige confirmação humana.
 **R-76 · Rede controlada.** Rotinas só acessam hosts da lista permitida. Dados
 externos são marcados como não confiáveis.
 
-**R-77 · Cartão kaizen.** Toda extensão tem problema, hipótese, métrica e dono.
-
 **R-78 · Andon.** Rotina que falha, SLA de estado vencido ou sinal manual bloqueia o caso no
 painel do sócio até alguém tratar. Nada falha em silêncio.
-
-**R-79 · WIP.** O limite WIP por coluna e por pessoa não impede a entrada do card, mas
-sinaliza a sobrecarga ao sócio.
 
 ## Carga, revisões, valores e portal
 
@@ -1139,7 +1130,7 @@ com o que veio escrito e o pedido de conferir no site do DJEN. O resto do dia co
 - Há duas iguais e chega um aviso: ele se junta à do dia mais perto. No empate, entra como possível repetida, com as duas à vista, e uma pessoa
   escolhe. Assim, nenhuma ordem de chegada faz uma delas sumir.
 
-**R-281 · A página salva do tribunal vira linha de importação.** A pessoa salva a página do processo, ou da lista, e envia em "Trazer dados". O Têmis lê
+**R-281 · A página salva do tribunal vira linha de importação.** A pessoa salva a página do processo, ou da lista, e envia em “Trazer ou levar dados”. O Têmis lê
 número, classe, vara, partes e data, no próprio servidor, sem mandar a página a ninguém.
 - Passa pela prévia, como planilha. Quem é o cliente e quem responde, a pessoa diz.
 - Movimentação nunca vira prazo. CPF e CNPJ não são guardados. Sinal de segredo de justiça marca o caso como sigiloso.
@@ -1273,7 +1264,7 @@ ninguém, vai para a controladoria ou os sócios. Sem motivo, a IA pergunta. O h
 **R-309 · Comprovante com cara de problema alerta.** “Sem anexo”, “indisponível”, “agendado”, “não protocolado” no recado ou no texto: o Têmis avisa na hora e diz como reabrir. Não trava,
 porque quem tem o arquivo na mão é a pessoa.
 
-**R-310 · Feriados em lista.** A planilha do tribunal entra por “Trazer dados”, com prévia e volta atrás. Fora ficam os que já passaram, fim de semana, feriado nacional e tribunal que o Têmis
+**R-310 · Feriados em lista.** A planilha do tribunal entra por “Trazer ou levar dados”, com prévia e volta atrás. Fora ficam os que já passaram, fim de semana, feriado nacional e tribunal que o Têmis
 não reconhece. Feriado novo refaz a conta dos prazos ainda sem escolha e **diz** quais dos outros podem mudar, sem mexer neles.
 
 ## O caso, o cliente e quem sai
@@ -1450,3 +1441,15 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-368 · Caso sigiloso, nota particular e parte de caso sigiloso não vão.** O endereço diz à IA quantos casos ficaram, para a pessoa levar à mão. Chaves, links, histórico e conversas da equipe também não estão lá.
 
 **R-369 · Quem liberou, para onde e o que foi perguntado fica escrito.** Só sócio libera, e os outros sócios veem o aviso por 7 dias. São 200 consultas por dia. O endereço fecha com 7 dias sem uso. Gravar no outro sistema, só com o ok da pessoa; a IA leva 3 e confere antes do resto.
+
+## Antes de abrir (2.6.0)
+
+**R-370 · O registro do servidor não guarda chave.** Link pessoal, de IA e de cliente abrem sozinhos: no registro, a chave vira `•••`, e o que vem depois de `?` também. Ficam a hora, o que se pediu e a resposta, que é o que ajuda a achar um defeito.
+
+**R-371 · O que ninguém gravou sai em 30 dias.** Dado que uma IA ou planilha trouxe e nenhum sócio gravou é avisado 7 dias antes e apagado. Do que foi gravado, saem as linhas do arquivo, com as recusadas; o que entrou no caderno fica, e a importação ainda se desfaz.
+
+**R-372 · Endereço vencido se reabre num toque, e continua o mesmo.** A IA que volta ouve que venceu, em que dia e o que dizer à pessoa. O cartão mostra “Venceu” e “Reabrir” por 90 dias. Enquanto isso, ela sai da Equipe, a não ser que tenha trabalho no nome. Fechado de propósito não se reabre.
+
+**R-373 · No painel, o que só informa vem dobrado.** Primeiro o que espera a pessoa, os prazos e o que parou. Carga da equipe, últimos 7 dias e clientes abrem com um toque, e o resumo diz se há alguém com aviso. Alerta nunca se dobra. Quem pede um bloco, ou o põe em primeiro, passa a vê-lo aberto.
+
+**R-374 · Um comando diz se dá para abrir.** `temis conferir` olha endereço, cópia fora do servidor, ensaio de volta, aviso de falha, e-mail, o que os termos dizem e o Cloudflare. Termina com uma frase: tudo pronto, ou quantos pontos faltam e se algum impede.

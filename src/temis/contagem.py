@@ -16,6 +16,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +83,7 @@ class Conta:
     alertas: list[str] = field(default_factory=list)
 
 
+@cache
 def _pascoa(ano: int) -> date:
     """Algoritmo de Meeus/Butcher."""
     a, b, c = ano % 19, ano // 100, ano % 100

@@ -26,7 +26,7 @@
     <p>{{ a.faz }}</p>
     {% if a.ligada %}<p class="meta">Hoje: {{ a.hoje }} de {{ a.por_dia }} usos{% if a.ultimas %} · última vez: {{ a.ultimas[0] }}{% endif %}</p>{% endif %}
     {% if a.entregas %}<p class="meta">Entregou {{ a.entregas }} · {{ a.a_conferir }} esperando conferência</p>{% endif %}
-    {% if a.arquivos %}<p class="meta">Trouxe dados {{ a.arquivos }} {{ 'vez' if a.arquivos == 1 else 'vezes' }} · {{ a.a_gravar }} esperando você em “Trazer dados”</p>{% endif %}
+    {% if a.arquivos %}<p class="meta">Trouxe dados {{ a.arquivos }} {{ 'vez' if a.arquivos == 1 else 'vezes' }} · {{ a.a_gravar }} esperando você em “Trazer ou levar dados”</p>{% endif %}
     {% if a.tarefas %}<details><summary>Na fila: {{ a.tarefas|length }}</summary><ul class="lista-simples">
       {% for t in a.tarefas %}<li><b>{{ t.titulo }}</b>{% if a.ligada and 'tarefas' in a.pode and not demo %}<a href="{{ base_acoes }}/{{ a.id }}/ver/{{ t.id }}" target="_blank" rel="noopener">Ver o que ela recebe</a>{% endif %}</li>{% endfor %}
     </ul></details>{% endif %}

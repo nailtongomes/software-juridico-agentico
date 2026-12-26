@@ -20,9 +20,9 @@ recusa e explica.
 - O que há em cada versão: [docs/versoes.md](docs/versoes.md)
 - Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)
 - Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)
-- Proposta e plano: [docs/proposta-mvp.md](docs/proposta-mvp.md)
+- Por que é assim: [docs/principios.md](docs/principios.md)
+- **Testar com uma IA:** [em 15 minutos](docs/roteiro-curto.md) ou [completo](docs/roteiro-de-testes.md)
 - Regras de negócio (R-xx): [docs/regras.md](docs/regras.md)
-- Extensibilidade (workflows, kanban, rotinas, portas): [docs/extensibilidade.md](docs/extensibilidade.md)
 - Decisões de implementação (D-xx): [docs/decisoes.md](docs/decisoes.md)
 - **De onde vem cada informação** (DJEN, DJE, DataJud, PDPJ, tribunais): [docs/fontes-judiciais.md](docs/fontes-judiciais.md)
 - O que é livre e o que se contrata: [docs/servicos.md](docs/servicos.md)
@@ -160,7 +160,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Quem entende de FIES aqui?" | `equipe(assunto="FIES")` | colegas e o porquê |
 | "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=…)` | remarcado, com evento |
 
-Telas em [`docs/telas/`](docs/telas). Para gerar de novo:
+As telas estão no [site](https://nailtongomes.github.io/software-juridico-agentico/), refeitas a cada mudança. Para gerar no computador, em `site/`:
 
 ```bash
 uv run --group telas python scripts/telas.py --site site

@@ -90,8 +90,18 @@ def novo(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def publico(tmp_path_factory):
+    yield from _publico(tmp_path_factory.mktemp("publico"))
+
+
+@pytest.fixture
+def curto(tmp_path):
+    """Outro servidor: a conta da Nara é a primeira."""
+    yield from _publico(tmp_path)
+
+
+def _publico(pasta: Path):
     cfg = Config(
-        escritorios=tmp_path_factory.mktemp("publico"),
+        escritorios=pasta,
         contas=100,
         responsavel="Teste",
         contato="teste@example.com",
@@ -725,6 +735,55 @@ async def o_robo_que_ja_existe(c: Casa):
     r = await c.ia("ana", "tipos", tipo="receita-coletor")
     assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "TEMIS_ENDERECO" in r
     assert "/agentes" in await c.ia("ana", "link_da_tela", tela="agentes")
+
+
+# ---------------------------------------------------------------- o roteiro curto (15 minutos)
+
+
+async def test_o_roteiro_curto_do_comeco_ao_fim(curto: Casa):
+    """Os seis passos de `docs/roteiro-curto.md`, com o texto que está lá."""
+    doc, c = (DOCS / "roteiro-curto.md").read_text(), curto
+    passos = re.findall(r"### (C\d) .*?(?=\n###? |\Z)", doc, re.S)
+    assert passos == [f"C{n}" for n in range(1, 7)]
+    assert doc.count("**Diz:**") == doc.count("**Certo quando:**") == 6
+    await SITUACOES["T38"](c)  # C1
+
+    tabela = re.search(r"```csv\n(.*?)```", doc, re.S)[1]  # C2
+    vence = hoje() + timedelta(days=60)
+    r = await c.ia(
+        "nara",
+        "importar",
+        sistema="outro",
+        tabela=tabela.replace("15/03/2027", f"{vence:%d/%m/%Y}"),
+    )
+    lote = re.search(r"(imp_\w+)", r)[1]
+    await c.ia("nara", "decidir", id=lote, decisao="gravar")
+    r = await c.ia("nara", "buscar", tipo="processo")
+    assert "0803344-48.2026" in r and "0803345-33.2026" in r
+
+    teor = re.search(r"\*(Processo .*?)\*", doc, re.S)[1].replace("\n", " ")  # C3
+    ontem = (hoje() - timedelta(days=1)).isoformat()
+    campos = {"teor": teor, "fonte": "DJEN", "disponibilizada_em": ontem}
+    p = await c.json("nara", "registrar", tipo="publicacao", campos=campos)
+    r = await c.ia("nara", "contar_prazo", de=p["id"])
+    assert "Inicial" in r or "inicial" in r
+    escolha = {"descricao": "Réplica", "dias": 15, "trabalhar_com": "interna"}
+    r = await c.json("nara", "triar", id=p["id"], destino="prazo", campos=escolha)
+    prazo = r["id"]
+
+    drive = "https://example.com/drive/protocolo"  # C4
+    assert drive in doc
+    r = await c.json("nara", "entregar", id=prazo, link=drive, comprovante=True)
+    assert r["situacao"] == "cumprido"
+
+    async with httpx.AsyncClient(base_url=c.url.removesuffix("/mcp")) as web:
+        r = await c.json("nara", "link_da_tela", tela="caixa")  # C5
+        prazos = (await web.get(r["caminho"])).text.split("Seus prazos")[1].split("</section>")[0]
+        assert "Paula Ramos" in prazos and "Otávio Lins" not in prazos
+        r = await c.json("nara", "link_da_tela", tela="equipe")  # C6
+        assert "Levar os dados embora" in (await web.get(r["caminho"])).text
+        r = await web.post(f"{r['caminho']}/levar")
+        assert r.status_code == 200 and r.content[:2] == b"PK"
 
 
 def test_o_documento_e_o_teste_falam_das_mesmas_situacoes():

@@ -16,7 +16,7 @@ import re
 import sqlite3
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from temis import (
     avisos,
@@ -597,6 +597,32 @@ def _br(d: str) -> str:
     return f"{d[8:10]}/{d[5:7]}/{d[:4]}"
 
 
+class _Pedido(NamedTuple):
+    """O que a pessoa mandou entregar, já limpo."""
+
+    comprovante: bool
+    texto: str
+    link: str
+    nome: str
+    recado: str
+    revisor: str | None
+    protocolado: str
+    horas: float
+
+
+class _Peca(NamedTuple):
+    """De quem é a entrega e como ela se chama."""
+
+    avulso: dict[str, Any] | None  # a tarefa a criar, quando ninguém tinha cadastrado o trabalho
+    trabalho: str
+    pasta: str  # o cliente
+    titulo: str
+    nome: str
+    rodada: int
+    link: str
+    da_casa: dict[str, Any] | None  # o nome pelo padrão do escritório
+
+
 def entregar(
     banco: Path,
     ator: Ator,
@@ -622,154 +648,232 @@ def entregar(
     que já foi entregue, pode vir sozinha (R-352)."""
     if comprovante:
         exigir_decisao(ator)  # antes de pedir o link: quem só prepara não encerra (R-271)
-    link, texto = link.strip(), texto.strip()
+    protocolado = protocolado_em or hoje().isoformat()
+    d = _Pedido(comprovante, texto.strip(), link.strip(), nome, recado, revisor, protocolado, horas)
     with db.leitura(banco) as con:
         alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
     if alvo["tipo"] == "pedido":  # feito por fora: volta o link ou um resumo
-        return pedidos.entregar(banco, ator, alvo, link, texto or recado, comprovante, horas)
-    so_horas = horas and not (link or texto or comprovante)
+        return pedidos.entregar(banco, ator, alvo, d.link, d.texto or recado, comprovante, horas)
+    so_horas = horas and not (d.link or d.texto or comprovante)
     if so_horas and (alvo["tipo"] == "compromisso" or _ja_entregou(banco, ator, alvo)):
         return _anotar_horas(banco, ator, alvo["id"], horas)
-    if comprovante and not link:
+    _exigir_conteudo(d)
+    with db.leitura(banco) as con:
+        ja = _repetida(con, ator, alvo, d)
+    if ja:
+        return {**ja, **(_anotar_horas(banco, ator, ja["trabalho"], horas) if horas else {})}
+    with db.leitura(banco) as con:
+        peca = _resolver_peca(con, ator, alvo, d)
+    arquivo, corpo = _arquivo_da_entrega(d, peca, modelo_peca)
+    with db.transacao(banco) as con:
+        feito = _gravar_entrega(con, ator, d, peca, arquivo, corpo)
+    # a pessoa recebe o arquivo na própria conversa, sem outra chamada
+    abrir = peca.link or (url_publica and link_do_word(banco, ator, feito["id"], url_publica))
+    no_drive = peca.link and peca.da_casa and not comprovante
+    return {
+        "id": feito["id"],
+        **({"trabalho": feito["trabalho"]} if peca.avulso else {}),
+        **({"abrir": abrir} if abrir else {}),
+        "arquivo": arquivo["arquivo"],
+        "situacao": feito["situacao"],
+        "mensagem": feito["mensagem"],
+        **({"no_drive": _nome_no_drive(peca.da_casa)} if no_drive else {}),
+        **({"alertas": feito["alertas"]} if feito["alertas"] else {}),
+        **({"pergunte": feito["pergunte"]} if feito["pergunte"] else {}),
+    }
+
+
+def _exigir_conteudo(d: _Pedido) -> None:
+    if d.comprovante and not d.link:
         raise Invalido(
             "Falta o link do comprovante.",
             "Salve o arquivo na pasta do caso no Drive e mande o `link`.",
             regra="R-05",
         )
-    if texto and link and not comprovante:
+    if d.texto and d.link and not d.comprovante:
         raise Invalido("Entregue uma coisa por vez: `link` ou `texto`.")
-    if len(texto) > MAX_TEXTO:
+    if len(d.texto) > MAX_TEXTO:
         raise Invalido("Este texto é longo demais.", "Escreva no Drive e mande o `link`.")
-    protocolado = protocolado_em or hoje().isoformat()
-    ja = None
-    with db.leitura(banco) as con:
-        dele = json.loads(alvo["campos_json"])
-        aberto = dele.get("situacao") not in ENCERRADO.get(alvo["tipo"], ())
-        qual = link or (dele.get("minuta") or "" if aberto and not texto else "")
-        if qual or texto:
-            ja = _ja_entregue(con, ator, alvo, comprovante, texto, qual)
-    if ja:
-        return {**ja, **(_anotar_horas(banco, ator, ja["trabalho"], horas) if horas else {})}
-    with db.leitura(banco) as con:
-        avulso = _dados_do_avulso(con, ator, alvo, nome, link, comprovante)
-        if avulso:
-            pasta = avulso.get("cliente") or json.loads(alvo["campos_json"])["cliente"]
-            rodada, titulo = 1, avulso["o_que"]
-        else:
-            linha, campos = abrir_trabalho(con, ator, alvo["id"])
-            trabalho_id = alvo["id"]
-            _pode_entregar(con, ator, linha, campos, comprovante)
-            if not comprovante:
-                _escolher_revisor(con, ator, linha, campos, revisor)
-            elif _data(protocolado) > hoje():
-                raise Invalido("A data do protocolo está no futuro.")
-            rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
-            pasta, titulo = _cliente_de(con, linha, campos), _sem_prefixo(linha)
-            if not (texto or link):
-                link = campos.get("minuta") or ""
-        # só o nome: `alvo` é o caso ou o cliente quando a peça chegou sem trabalho cadastrado
-        peca = re.sub(r"\.(docx?|pdf|md|txt)$", "", nome.strip()) or titulo
-        da_casa = organizacao.para(
-            con,
-            ator,
-            alvo if avulso else linha,
-            peca,
-            avulso.get("cliente") if avulso else campos.get("cliente"),
-            rodada,
-        )
-    if not (texto or link):
+
+
+def _repetida(
+    con: sqlite3.Connection, ator: Ator, alvo: sqlite3.Row, d: _Pedido
+) -> dict[str, Any] | None:
+    dele = json.loads(alvo["campos_json"])
+    aberto = dele.get("situacao") not in ENCERRADO.get(alvo["tipo"], ())
+    link = d.link or (dele.get("minuta") or "" if aberto and not d.texto else "")
+    if not (link or d.texto):
+        return None
+    return _ja_entregue(con, ator, alvo, d.comprovante, d.texto, link)
+
+
+def _resolver_peca(con: sqlite3.Connection, ator: Ator, alvo: sqlite3.Row, d: _Pedido) -> _Peca:
+    """Confere se pode entregar e resolve cliente, nome e rodada. Ainda não grava."""
+    link, trabalho_id = d.link, alvo["id"]
+    avulso = _dados_do_avulso(con, ator, alvo, d.nome, link, d.comprovante)
+    if avulso:
+        pasta = avulso.get("cliente") or json.loads(alvo["campos_json"])["cliente"]
+        linha, cliente, rodada, titulo = alvo, avulso.get("cliente"), 1, avulso["o_que"]
+    else:
+        linha, campos = abrir_trabalho(con, ator, trabalho_id)
+        _pode_entregar(con, ator, linha, campos, d.comprovante)
+        if not d.comprovante:
+            _escolher_revisor(con, ator, linha, campos, d.revisor)
+        elif _data(d.protocolado) > hoje():
+            raise Invalido("A data do protocolo está no futuro.")
+        rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
+        pasta, titulo = _cliente_de(con, linha, campos), _sem_prefixo(linha)
+        cliente = campos.get("cliente")
+        if not (d.texto or link):
+            link = campos.get("minuta") or ""
+    # só o nome: `linha` é o caso ou o cliente quando a peça chegou sem trabalho cadastrado
+    nome = re.sub(r"\.(docx?|pdf|md|txt)$", "", d.nome.strip()) or titulo
+    da_casa = organizacao.para(con, ator, linha, nome, cliente, rodada)
+    return _Peca(avulso, trabalho_id, pasta, titulo, nome, rodada, link, da_casa)
+
+
+def _arquivo_da_entrega(
+    d: _Pedido, peca: _Peca, modelo_peca: Path | None
+) -> tuple[dict[str, Any], str]:
+    """O nome do arquivo e o link; sem link, o texto que vira Word."""
+    if peca.link:
+        padrao = "Comprovante do protocolo" if d.comprovante else peca.titulo
+        return {"arquivo": d.nome.strip()[:200] or padrao, "link": peca.link}, ""
+    if not d.texto:
         raise Invalido(
             "Falta o que entregar.",
             "Mande em `link` o endereço do arquivo no Drive do escritório; sem Drive, o `texto`.",
         )
-    corpo = ""
-    if link:
-        nome_dado = "Comprovante do protocolo" if comprovante else titulo
-        novo: dict[str, Any] = {"arquivo": nome.strip()[:200] or nome_dado, "link": link}
-    else:
-        minuta.montar(texto, modelo_peca)  # se o Word não sai, a recusa é agora e não ao baixar
-        titulo = re.sub(r'[\\/:*?"<>|]+', " ", peca)[:120].strip()
-        chamado = da_casa["arquivo"] if da_casa else f"{titulo} (v{rodada})"
-        novo, corpo = {"arquivo": f"{chamado}.docx"}, texto
+    minuta.montar(d.texto, modelo_peca)  # se o Word não sai, a recusa é agora e não ao baixar
+    titulo = re.sub(r'[\\/:*?"<>|]+', " ", peca.nome)[:120].strip()
+    chamado = peca.da_casa["arquivo"] if peca.da_casa else f"{titulo} (v{peca.rodada})"
+    return {"arquivo": f"{chamado}.docx"}, d.texto
 
-    with db.transacao(banco) as con:
-        extras = []
-        if avulso:
-            trabalho_id = caderno.registrar_em(con, ator, "tarefa", avulso)["id"]
-            extras = _abertos_no_caso(con, ator, avulso.get("caso"), trabalho_id)
-        linha, campos = abrir_trabalho(con, ator, trabalho_id)
-        _pode_entregar(con, ator, linha, campos, comprovante)
-        escolhido = None if comprovante else _escolher_revisor(con, ator, linha, campos, revisor)
-        novo |= {
-            "trabalho": trabalho_id,
-            "papel": "comprovante" if comprovante else "entrega",
-            "mensagem": recado.strip()[:2000] or None,
-            # o estagiário trabalha no caso sem ver o cadastro do cliente
-            "cliente": pasta if pasta and avisos.enxerga(con, ator.pessoa_id, pasta) else None,
-            "caso": linha["caso_id"],
-        }
-        if comprovante:
-            novo["protocolado_em"] = protocolado
-        else:
-            novo["rodada"] = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
-            novo["revisor"] = escolhido
-        doc = caderno.registrar_em(
-            con, ator, "documento", novo, corpo_md=corpo, visibilidade=linha["visibilidade"]
-        )
-        if comprovante:
-            alertas = _conferir_comprovante(con, linha, campos, texto, protocolado)
-            alertas += _sinal_de_risco(recado, nome, texto)
-            if linha["tipo"] == "prazo" and not contagem.CNJ.search(texto):
-                alertas.append("O Têmis não abre links: confira se o comprovante é deste processo.")
-            situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
-            mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
-            alertas += protocolos.ao_comprovar(con, ator, trabalho_id)
-            alertas += propositura.falta_numero(con, linha["caso_id"], texto)
-        else:
-            alertas = extras
-            situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, escolhido)
-        vencido = False
-        mudou = {"situacao": situacao} if situacao and situacao != campos["situacao"] else {}
-        if horas:
-            mudou["horas"] = horas
-        if mudou:
-            r = caderno.aplicar_mudanca(
-                con,
-                ator,
-                linha,
-                mudou,
-                liberar=("situacao",),
-                acao="cumpriu" if comprovante else "entregou",
-                conferir_papel=False,
-                marca={"_protocolo": protocolado} if comprovante else None,
-            )
-            if vencido := linha["tipo"] == "prazo" and cuidados.venceu(campos, {**campos, **mudou}):
-                alertas = [*r["alertas"], *alertas]
-        avisos.visto(con, ator, trabalho_id)
-        for velha in entregas_de(con, ator, trabalho_id, "entrega"):  # já corrigiu
-            avisos.sem_efeito(con, ator.pessoa_id, "devolvida", velha["id"])
-        if escolhido:
-            avisos.avisar(con, ator, escolhido, "conferir", doc["id"])
-        pergunte = ""
-        if comprovante or situacao in ("feito", "aguardando"):
-            do_cliente = _cliente_de(con, linha, campos)
-            pergunte = esforco.perguntar(con, ator, do_cliente, linha["caso_id"], campos | mudou)
-        controlador = campos_do_caso(con, linha).get("controlador")
-        if comprovante and linha["tipo"] == "prazo" and controlador and not vencido:
-            avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)
-    # a pessoa recebe o arquivo na própria conversa, sem outra chamada
-    abrir = link or (url_publica and link_do_word(banco, ator, doc["id"], url_publica))
+
+def _gravar_entrega(
+    con: sqlite3.Connection,
+    ator: Ator,
+    d: _Pedido,
+    peca: _Peca,
+    arquivo: dict[str, Any],
+    corpo: str,
+) -> dict[str, Any]:
+    """Grava o documento e move o trabalho, conferindo de novo: algo pode ter mudado."""
+    trabalho_id, alertas = peca.trabalho, []
+    if peca.avulso:
+        trabalho_id = caderno.registrar_em(con, ator, "tarefa", peca.avulso)["id"]
+        alertas = _abertos_no_caso(con, ator, peca.avulso.get("caso"), trabalho_id)
+    linha, campos = abrir_trabalho(con, ator, trabalho_id)
+    _pode_entregar(con, ator, linha, campos, d.comprovante)
+    revisor = None if d.comprovante else _escolher_revisor(con, ator, linha, campos, d.revisor)
+    doc = _registrar_documento(con, ator, d, peca.pasta, linha, revisor, arquivo, corpo)
+    if d.comprovante:
+        situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
+        mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
+        alertas = _alertas_do_comprovante(con, ator, linha, campos, d)
+    else:
+        situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, revisor)
+    mudou = {"situacao": situacao} if situacao and situacao != campos["situacao"] else {}
+    if d.horas:
+        mudou["horas"] = d.horas
+    do_vencido = _mover_trabalho(con, ator, linha, campos, mudou, d)
+    _avisar_da_entrega(con, ator, linha, doc["id"], revisor, d.comprovante and do_vencido is None)
+    pergunte = ""
+    if d.comprovante or situacao in ("feito", "aguardando"):
+        do_cliente = _cliente_de(con, linha, campos)
+        pergunte = esforco.perguntar(con, ator, do_cliente, linha["caso_id"], campos | mudou)
     return {
         "id": doc["id"],
-        **({"trabalho": trabalho_id} if avulso else {}),
-        **({"abrir": abrir} if abrir else {}),
-        "arquivo": novo["arquivo"],
+        "trabalho": trabalho_id,
         "situacao": situacao or campos["situacao"],
         "mensagem": mensagem,
-        **({"no_drive": _nome_no_drive(da_casa)} if link and da_casa and not comprovante else {}),
-        **({"alertas": alertas} if alertas else {}),
-        **({"pergunte": pergunte} if pergunte else {}),
+        "alertas": [*(do_vencido or []), *alertas],
+        "pergunte": pergunte,
     }
+
+
+def _registrar_documento(
+    con: sqlite3.Connection,
+    ator: Ator,
+    d: _Pedido,
+    cliente: str,
+    linha: sqlite3.Row,
+    revisor: str | None,
+    arquivo: dict[str, Any],
+    corpo: str,
+) -> dict[str, Any]:
+    novo = {
+        **arquivo,
+        "trabalho": linha["id"],
+        "papel": "comprovante" if d.comprovante else "entrega",
+        "mensagem": d.recado.strip()[:2000] or None,
+        # o estagiário trabalha no caso sem ver o cadastro do cliente
+        "cliente": cliente if cliente and avisos.enxerga(con, ator.pessoa_id, cliente) else None,
+        "caso": linha["caso_id"],
+    }
+    if d.comprovante:
+        novo["protocolado_em"] = d.protocolado
+    else:
+        novo["rodada"] = 1 + len(entregas_de(con, ator, linha["id"], "entrega"))
+        novo["revisor"] = revisor
+    return caderno.registrar_em(
+        con, ator, "documento", novo, corpo_md=corpo, visibilidade=linha["visibilidade"]
+    )
+
+
+def _alertas_do_comprovante(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, campos: dict, d: _Pedido
+) -> list[str]:
+    alertas = _conferir_comprovante(con, linha, campos, d.texto, d.protocolado)
+    alertas += _sinal_de_risco(d.recado, d.nome, d.texto)
+    if linha["tipo"] == "prazo" and not contagem.CNJ.search(d.texto):
+        alertas.append("O Têmis não abre links: confira se o comprovante é deste processo.")
+    alertas += protocolos.ao_comprovar(con, ator, linha["id"])
+    return alertas + propositura.falta_numero(con, linha["caso_id"], d.texto)
+
+
+def _mover_trabalho(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    campos: dict,
+    mudou: dict[str, Any],
+    d: _Pedido,
+) -> list[str] | None:
+    """Muda a situação. Volta os alertas do prazo que venceu nisto; fora desse caso, `None`."""
+    if not mudou:
+        return None
+    r = caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        mudou,
+        liberar=("situacao",),
+        acao="cumpriu" if d.comprovante else "entregou",
+        conferir_papel=False,
+        marca={"_protocolo": d.protocolado} if d.comprovante else None,
+    )
+    if linha["tipo"] == "prazo" and cuidados.venceu(campos, {**campos, **mudou}):
+        return r["alertas"]
+    return None
+
+
+def _avisar_da_entrega(
+    con: sqlite3.Connection,
+    ator: Ator,
+    linha: sqlite3.Row,
+    doc_id: str,
+    revisor: str | None,
+    cumprido: bool,
+) -> None:
+    avisos.visto(con, ator, linha["id"])
+    for velha in entregas_de(con, ator, linha["id"], "entrega"):  # já corrigiu
+        avisos.sem_efeito(con, ator.pessoa_id, "devolvida", velha["id"])
+    if revisor:
+        avisos.avisar(con, ator, revisor, "conferir", doc_id)
+    controlador = campos_do_caso(con, linha).get("controlador")
+    if cumprido and linha["tipo"] == "prazo" and controlador:
+        avisos.avisar(con, ator, controlador, "cumprido", linha["id"])
 
 
 def _ja_entregou(banco: Path, ator: Ator, alvo: sqlite3.Row) -> bool:
