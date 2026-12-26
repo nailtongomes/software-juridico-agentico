@@ -32,6 +32,7 @@ from starlette.datastructures import UploadFile
 from temis import (
     a_decidir,
     agenda,
+    agentes,
     arrumacao,
     caderno,
     calendario,
@@ -902,6 +903,11 @@ class Entrega(BaseModel):
     protocolado_em: str | None = None
 
 
+class DeOutroSistema(BaseModel):
+    sistema: str = Field(max_length=200)
+    onde: str = Field("", max_length=300)
+
+
 class Escolha(BaseModel):
     escolha: int
 
@@ -1341,6 +1347,14 @@ def rotas_web(cfg: Config) -> APIRouter:
             )
         )
         return {"id": d["id"], "ir": f"/v/{token}/importar/{d['id']}", "mensagem": "Li o arquivo."}
+
+    @r.post("/v/{token}/importar/pedido")
+    def pedir_a_uma_ia(request: Request, token: str, corpo: DeOutroSistema) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        d = agentes.trazer_de(
+            banco(request), ator, corpo.sistema, corpo.onde, cfg.escritorio, cfg.url_publica
+        )
+        return JSONResponse({"recado": d["recado"]}, headers=SEM_CACHE)
 
     @r.post("/v/{token}/importar/lista")
     def colar_lista(request: Request, token: str, corpo: Lista) -> dict[str, Any]:

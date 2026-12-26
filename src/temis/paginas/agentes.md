@@ -13,7 +13,7 @@ Uma IA que não está conectada ao Têmis trabalha por um endereço: lê, faz e 
 3. Só com o ok da pessoa: o que está na tarefa vai para a empresa daquela IA.
 4. A minuta volta em `onde_estamos`, para uma pessoa `conferir`. Lei e julgado, cheque na fonte. Devolveu com o motivo: a tarefa volta para o agente.
 
-**Trazer dados de uma pasta ou de outro sistema**
+**Trazer dados de uma pasta** (de outro sistema: `importar` só com `sistema` já dá o pedido pronto)
 1. No recado, a pessoa escreve onde estão os dados. No computador, serve um agente que abre pastas, como o Claude Code.
 2. O agente manda um assunto por vez: clientes, processos, prazos, tarefas, compromissos, possíveis clientes, conhecimento. O Têmis responde o que não entra e por quê, e ele corrige.
 3. Nada entra sozinho. `importar` mostra o que chegou; com o ok do sócio, `decidir` gravar. Saiu errado: `decidir` desfazer.

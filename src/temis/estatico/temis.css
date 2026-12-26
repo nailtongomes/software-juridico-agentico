@@ -131,7 +131,7 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .botao:disabled { opacity: .5; }
 .item textarea { margin-top: 6px; }
 /* notícias e página do cliente */
-.corrido, .recado { white-space: pre-line; } .recado { background: var(--marca-clara); border-radius: 12px; padding: 12px; overflow-wrap: anywhere; }
+.corrido, .recado { white-space: pre-line; overflow-wrap: anywhere; } .recado { background: var(--marca-clara); border-radius: 12px; padding: 12px; }
 .item > label textarea { font-weight: 400; font-size: 17px; line-height: 1.45; } .item > details summary { padding: 8px 0; color: var(--marca); }
 .chamada span { display: block; } .destaque { border-left: 5px solid var(--marca); } .destaque h2 { margin-top: 0; }
 .caixa-entrada section > .botao + .item, .caixa-entrada > .item:first-child, .caixa-entrada > .destaque { margin-top: 12px; }

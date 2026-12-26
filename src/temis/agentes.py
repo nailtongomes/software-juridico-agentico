@@ -6,6 +6,7 @@ pessoa conferir; dado enviado fica na área de espera até um sócio gravar.
 """
 
 import json
+import re
 import sqlite3
 from datetime import timedelta
 from pathlib import Path
@@ -42,6 +43,7 @@ PODE = {
 }
 POR_DIA, MAX_POR_DIA = 50, 500
 DIAS, MAX_DIAS = 30, 180
+PARA_TRAZER = {"por_dia": 200, "dias": 7}  # o pedido de trazer de outro sistema (R-356)
 MAX_TEOR = 12_000
 MAX_CONHECIMENTO = 6_000  # letras de cada texto da casa que vai junto da tarefa
 DA_CASA = ("tese", "estrategia", "modelo")
@@ -55,6 +57,7 @@ class Acesso(NamedTuple):
     por_dia: int
     por: str  # sócio que liberou
     base: str  # endereço, sem barra no fim
+    sistema: str = ""  # de onde ela traz, quando o endereço nasceu para isso
 
 
 # ---------------------------------------------------------------- o que o sócio decide
@@ -96,6 +99,7 @@ def ligar(
     dias: int = DIAS,
     escritorio: str = "o escritório",
     url_publica: str = "",
+    sistema: str = "",
 ) -> dict[str, Any]:
     """Endereço novo; o anterior desta IA deixa de valer. Ele só aparece agora."""
     convites.exigir_socio(ator)
@@ -106,6 +110,8 @@ def ligar(
         nome = pessoas.nomes(con)[ia_id]
         _cortar(con, ia_id)
         parametros = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
+        if sistema:
+            parametros["sistema"] = sistema
         con.execute(
             "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
             "expira_em) VALUES (?, ?, 'agente', ?, 'total', ?, ?, ?)",
@@ -141,6 +147,85 @@ def criar(banco: Path, ator: Ator, dados: dict[str, Any], **acesso: Any) -> dict
     return ligar(banco, ator, ia_id, **acesso)
 
 
+def trazer_de(
+    banco: Path,
+    ator: Ator,
+    sistema: str,
+    onde: str = "",
+    escritorio: str = "o escritório",
+    url_publica: str = "",
+) -> dict[str, Any]:
+    """O pedido pronto para uma IA entrar no sistema antigo, ler e mandar para cá (R-356).
+
+    O endereço só põe dados na área de espera. Pedir de novo troca o endereço do mesmo sistema."""
+    importacao.exigir_socio(ator)
+    sistema = " ".join((sistema or "").split())[:40]
+    if not sistema:
+        raise Invalido("De qual sistema?", "Ex.: Astrea, Projuris, o sistema do cliente.")
+    onde = (onde or "").strip()
+    if onde and not _SITE.fullmatch(onde):
+        raise Invalido(
+            "Não entendi o endereço do site.", "Copie da barra do navegador, ou deixe vazio."
+        )
+    nome = f"Importação: {sistema}"
+    with db.leitura(banco) as con:
+        ja = next(
+            (
+                x
+                for x in ias.listar(con)
+                if pessoas.normalizar(x["nome"]) == pessoas.normalizar(nome)
+            ),
+            None,
+        )
+    acesso = {
+        "pode": ["dados"],
+        "escritorio": escritorio,
+        "url_publica": url_publica,
+        "sistema": sistema,
+        **PARA_TRAZER,
+    }
+    r = (
+        ligar(banco, ator, ja["id"], **acesso)
+        if ja
+        else criar(banco, ator, {"nome": nome, "faz": f"Traz os dados do {sistema}."}, **acesso)
+    )
+    return {**r, "sistema": sistema, "recado": pedido(r["url"], sistema, onde, escritorio)}
+
+
+_SITE = re.compile(r"(https?://)?[\w-]+(\.[\w-]+)+(:\d+)?(/[^\s<>\"']*)?")
+
+
+def pedido(url: str, sistema: str, onde: str, escritorio: str) -> str:
+    """O que a pessoa cola na IA. Serve sozinho: quem só mexe no navegador também consegue."""
+    ate = _dia(convites.daqui_a(timedelta(days=PARA_TRAZER["dias"])))
+    return "\n".join(
+        [
+            f"Traga os dados do meu escritório ({escritorio}) do sistema {sistema} para o Têmis.",
+            "",
+            f"1. Abra o {sistema} no navegador{f': {onde}' if onde else ''}. Pediu login? Entre "
+            "com a senha que o navegador já tem salva. Se não houver, pare e me peça para entrar: "
+            "não me peça a senha aqui, nem a guarde.",
+            "2. Lá, só leia. Não mude, não apague e não envie nada. Não abra intimação nem citação "
+            "pendente: abrir pode começar o prazo.",
+            "3. Procure primeiro “Exportar” ou “Relatórios” e baixe em Excel ou CSV: é mais rápido "
+            "e mais certo. Não tem? Leia as listas, página por página, até o fim.",
+            "4. Traga nesta ordem: clientes, processos, prazos em aberto, tarefas e compromissos. "
+            "De cada item, o que estiver escrito, com o código que ele tem lá. O que falta fica em "
+            "branco: não invente. Senha nunca vai.",
+            f"5. Mande para este endereço, um assunto por vez: {url}",
+            "   Abra-o antes: ele diz os campos e como enviar. Você só mexe no navegador, sem "
+            "enviar arquivo nem rodar comando? Abra-o numa aba e cole a tabela em “Mandar dados”.",
+            "6. Mande 5 itens de teste, leia a resposta e corrija. Só então mande "
+            "todos, no lugar do teste.",
+            "7. No fim, me diga de cada assunto: quantos o sistema mostra, quantos entram e o que "
+            "ficou de fora, com o motivo.",
+            "",
+            "Nada é gravado sem eu conferir em “Trazer dados”, no Têmis. O endereço é uma chave e "
+            f"vale até {ate}: use só para isto e não o passe adiante.",
+        ]
+    )
+
+
 def mudar(
     banco: Path, ator: Ator, ia_id: str, pode: list[str], nomes: bool, por_dia: int
 ) -> dict[str, Any]:
@@ -152,6 +237,7 @@ def mudar(
         if not x:
             raise NaoEncontrado("Esta IA não tem endereço valendo.", "Crie um novo.")
         novos = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
+        novos = {**json.loads(x["parametros"]), **novos}
         con.execute("UPDATE link SET parametros = ? WHERE hash = ?", (json.dumps(novos), x["hash"]))
         caderno.evento(
             con, ator, "mudou_agente", None, json.loads(x["parametros"]), {"pessoa": ia_id, **novos}
@@ -309,7 +395,9 @@ def abrir(banco: Path, token: str, url_publica: str = "", precisa: str = "") -> 
     with db.leitura(banco) as con:
         _da_equipe(con, ator.pessoa_id)
     views.anotar_abertura(banco, token)
-    return Acesso(ator, tuple(p["pode"]), p["nomes"], p["por_dia"], p["por"], base)
+    return Acesso(
+        ator, tuple(p["pode"]), p["nomes"], p["por_dia"], p["por"], base, p.get("sistema", "")
+    )
 
 
 def _usou_hoje(con: sqlite3.Connection, ia_id: str) -> int:
@@ -683,6 +771,7 @@ def previa(banco: Path, ator: Ator, ia_id: str, tarefa_id: str) -> str:
 
 def _guia_dados(x: Acesso) -> list[str]:
     raiz = x.base.rsplit("/", 2)[0]
+    nome = re.sub(r"[\"'`\\\\]", "", x.sistema) or "Pasta de clientes"
     linhas = [
         "## Trazer dados",
         "Você lê a pasta ou o sistema a que a pessoa lhe deu acesso e envia só os dados. Nada "
@@ -711,11 +800,13 @@ def _guia_dados(x: Acesso) -> list[str]:
         "--data-binary @clientes.json",
         "```",
         "```json",
-        '{"sistema": "Pasta de clientes", "assunto": "clientes", "linhas": '
+        f'{{"sistema": "{nome}", "assunto": "clientes", "linhas": '
         '[{"cliente.nome": "…", "cliente.cpf_cnpj": "…", "cliente.codigo": "…"}]}',
         "```",
-        f"Já tem planilha? `curl -F sistema=NOME -F assunto=clientes -F arquivo=@planilha.xlsx "
+        f"Já tem planilha? `curl -F 'sistema={nome}' -F assunto=clientes -F arquivo=@planilha.xlsx "
         f"{x.base}/dados` (Excel, CSV ou página .html).",
+        "Não consegue enviar arquivo nem rodar comando? Abra este mesmo endereço numa aba do "
+        "navegador e cole a tabela em “Mandar dados”. A resposta aparece ali.",
         f"Corrigir sem reenviar: POST em {x.base}/dados/ID com `mapa` (coluna → campo; “guardar” "
         "vira observação; vazio deixa de fora) ou `ajustes` (`pessoas`: nome na origem → pessoa da "
         "equipe; `responsavel` e `controlador` do que veio sem).",
@@ -817,6 +908,7 @@ def enviar(
 ) -> dict[str, Any]:
     do_tribunal = exigir_assunto(x, assunto)
     entrada.recusar_segredo(linhas)
+    sistema = sistema or x.sistema
     if do_tribunal:
         if arquivo is not None:
             raise Invalido("Este assunto vem em JSON.", "Mande `linhas`, um objeto por item.")

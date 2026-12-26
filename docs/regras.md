@@ -1415,3 +1415,12 @@ dos trabalhos as tem; antes disso, por quantidade, e o relatório diz qual valeu
 
 **R-355 · Valor por hora é só do sócio, e só com horas informadas.** O relatório por cliente é de sócios e controladoria; honorário e valor por hora, só do sócio. Conta a mensalidade do contrato (`mensal`), pelos dias do período em que ele vigorou. Sem ela, as parcelas de
 honorário contratual que vencem no período. Êxito e sucumbência ficam fora. Falta a hora de algum trabalho: o valor aparece como “até”, porque o certo é menos. Contrato sem valor registrado não vira número: o texto dele aparece ao lado.
+
+## Trazer de outro sistema com uma IA (2.3.0)
+
+**R-356 · O pedido sai pronto.** O sócio diz o nome do sistema, na tela ou na conversa, e recebe um texto só: entrar, ler, mandar e prestar contas. Serve a qualquer sistema. A senha é a que o navegador já tem, ou a pessoa digita lá: a IA não a pede na conversa nem a guarda.
+A IA só lê, não abre intimação pendente e compara o total que mandou com o que o sistema mostra.
+
+**R-357 · O endereço do pedido só enche a área de espera.** Vale 7 dias e 200 usos por dia, e não lê caso nem carteira. O que chega segue como toda importação: conferência, ok do sócio e desfazer (R-114 a R-119, R-230). Pedir de novo para o mesmo sistema troca o endereço, e a IA na equipe continua uma só.
+
+**R-358 · Quem só mexe no navegador também entrega.** O mesmo endereço, aberto numa aba, tem “Mandar dados”: cola-se a tabela, e a resposta diz ali o que entra, o que fica de fora e por quê.

@@ -72,5 +72,44 @@
     ev.preventDefault();
     com($("[type=submit]", f), async () => salvou(await enviar(`/tarefas/${id(f)}`, { texto: f.texto.value })));
   }));
+
+  // a IA que só mexe no navegador cola aqui, e lê aqui a resposta
+  const dados = $("#dados");
+  if (dados) {
+    let ultimo = "";
+    dados.planilha.addEventListener("change", () => {
+      const f = dados.planilha.files[0];
+      $(".soltar span", dados).textContent = f ? f.name : "Ou escolha a planilha";
+    });
+    dados.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      com($("[type=submit]", dados), async () => {
+        if (P.demo) return avisar("Demonstração: nada foi enviado.");
+        const texto = dados.tabela.value.trim(), arquivo = dados.planilha.files[0];
+        if (!texto && !arquivo) throw new Error("Cole a tabela ou escolha a planilha.");
+        if (texto && arquivo) throw new Error("Mande um de cada vez: a tabela colada ou a planilha.");
+        const corpo = new FormData();
+        corpo.append("assunto", dados.assunto.value);
+        corpo.append("sistema", dados.sistema.value);
+        corpo.append("arquivo", arquivo || new File([texto], "colado.csv", { type: "text/csv" }));
+        if (ultimo && dados.trocar.checked) corpo.append("no_lugar_de", ultimo);
+        const r = await fetch(`${P.base}/dados`, { method: "POST", body: corpo })
+          .catch(() => { throw new Error("Sem internet. Nada foi enviado; tente de novo."); });
+        const d = await r.json().catch(() => ({}));
+        const linhas = r.ok
+          ? [`Chegou: ${d.itens ?? 0} linhas, ${d.entram ?? 0} entram.`,
+             ...d.fora.map((x) => `Fora, ${x.quantos}: ${x.motivo.replace(/\.$/, "")}. ${x.como || ""} Linhas: ${x.linhas.join(", ")}.`),
+             ...d.falta, ...d.avisos,
+             `Colunas: ${Object.entries(d.colunas).map(([c, v]) => `${c} → ${v}`).join("; ")}.`,
+             d.proximo_passo]
+          : ["Não entrou.", typeof d.mensagem === "string" ? d.mensagem : "Não consegui ler.", d.proximo_passo || ""];
+        const caixa = $("#resposta");
+        caixa.className = r.ok ? "atencao certo" : "atencao";
+        caixa.replaceChildren(...linhas.filter(Boolean).map((x) => { const p = document.createElement("p"); p.textContent = x; return p; }));
+        caixa.hidden = false; caixa.scrollIntoView({ block: "center" });
+        if (r.ok) { ultimo = d.id; $("#no-lugar").hidden = false; dados.trocar.checked = false; dados.tabela.value = ""; dados.planilha.value = ""; $(".soltar span", dados).textContent = "Ou escolha a planilha"; }
+      });
+    });
+  }
   retomar();
 })();

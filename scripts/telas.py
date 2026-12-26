@@ -390,7 +390,7 @@ def main() -> int:
         velha.write_bytes(demonstracao.planilha_exemplo())
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
-        p.fill("[name=sistema]", "Sistema antigo")
+        p.fill("#trazer [name=sistema]", "Sistema antigo")
         p.set_input_files("[name=arquivo]", str(velha))
         foto(p, "23-trazer-dados", "Trazer dados de outro sistema: um arquivo de cada vez", True)
         with p.expect_navigation():
@@ -918,6 +918,23 @@ def main() -> int:
         cartao.get_by_role("link", name="Deixou o escritório").click()
         p.get_by_text("Quem recebe tudo").wait_for()
         foto(p, "71-saiu-do-escritorio", "Quem saiu: o que está com a pessoa e quem recebe", True)
+        ctx.close()
+
+        # trazer do sistema antigo: a sócia cria o pedido e cola numa IA com navegador
+        ctx, p = nova_pagina()
+        p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
+        p.get_by_label("Qual sistema?", exact=True).fill("Sistema antigo")
+        p.get_by_role("button", name="Criar o pedido").click()
+        p.get_by_role("button", name="Copiar o pedido").wait_for()
+        foto(p, "76-pedido-para-a-ia", "Trazer do sistema antigo: um texto para colar numa IA")
+        p.goto(
+            base + p.locator("#pronto .recado").text_content().split(cfg.url_publica)[1].split()[0]
+        )
+        p.get_by_label("O que é").select_option("processos")
+        p.get_by_label("Cole a tabela").fill(demonstracao.planilha_exemplo().decode("cp1252"))
+        p.get_by_role("button", name="Mandar", exact=True).click()
+        p.locator("#resposta").wait_for()
+        foto(p, "77-mandar-dados", "A IA que não consegue enviar cola a tabela e lê a resposta")
         ctx.close()
 
         # a primeira conversa: o que o diário mostrou e as poucas perguntas (partes inventadas)

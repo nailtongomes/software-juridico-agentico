@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.3.0: uma IA traz os dados do sistema antigo
+
+- **Um campo e um texto para copiar.** Em “Trazer dados”, diga qual sistema você usa. O Têmis escreve o pedido, e você cola numa IA que usa o navegador. Ela entra lá, lê e manda para cá.
+- **Pela conversa também:** “quero trazer meus dados do Astrea”. Se a sua IA já usa o navegador, ela mesma faz.
+- **Nada entra sem o seu ok**, e dá para desfazer. O endereço vale 7 dias e só serve para mandar dados que você ainda vai conferir.
+- **Os dois sistemas podem conviver:** peça de novo quando quiser. Atualiza o que mudou, sem repetir.
+- **IA que não consegue enviar arquivo** cola a tabela numa página do Têmis e lê ali o que faltou.
+
 ## 2.2.0: onde o trabalho espera e quanto cada cliente exige
 
 - **Relatório da equipe** diz em que etapa cada coisa está agora, há quanto tempo, e onde mais se espera. Mostra também quanto leva cada etapa e quantas vezes o trabalho voltou.

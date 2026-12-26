@@ -8,6 +8,21 @@
 <main class="caixa-entrada">
   <p class="resumo">Este endereço é para uma IA trabalhar.</p>
   <p>Cole-o na conversa dela. Se ela não conseguir abrir ou enviar, faça a ponte aqui.</p>
+  {% if assuntos %}
+  <section class="item">
+    <h3>Mandar dados{% if sistema %} do {{ sistema }}{% endif %}</h3>
+    <p class="meta">Um assunto por vez, com o nome das colunas na primeira linha. Nada é gravado agora: um sócio confere.</p>
+    <form id="dados">
+      <label>O que é<select name="assunto">{% for a, nome in assuntos.items() %}<option value="{{ a }}">{{ nome|capitalize }}</option>{% endfor %}</select></label>
+      <label>De qual sistema<input type="text" name="sistema" required maxlength="60" value="{{ sistema }}"></label>
+      <label>Cole a tabela, em CSV<textarea name="tabela" rows="8" maxlength="4000000" placeholder="Código;Nome;CPF;Telefone"></textarea></label>
+      <label class="soltar"><span>Ou escolha a planilha</span><input type="file" name="planilha" accept="{{ aceitos }}"></label>
+      <label class="marca" id="no-lugar" hidden><input type="checkbox" name="trocar"><span>Fica no lugar do último envio, que era teste ou tinha erro. Desmarcado, soma.</span></label>
+      <button class="botao forte" type="submit">Mandar</button>
+    </form>
+    <div id="resposta" role="status" style="margin-top: 12px" hidden></div>
+  </section>
+  {% endif %}
   {% for t in tarefas %}
   <section class="item" data-id="{{ t.id }}">
     <h3>{{ t.titulo }}</h3>

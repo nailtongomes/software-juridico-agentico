@@ -106,7 +106,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Cadastra uma IA para analisar recursos; o Nailton responde por ela" | `montar_escritorio` | a IA ganha fila e convite, e só vê o que receber |
 | "Quando sair sentença improcedente, quero a análise e a mensagem ao cliente" | `fluxos` | mostra o que teria pego e, com o seu ok, passa a valer |
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
-| "Trazer os dados do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
+| "Quero trazer meus dados do Astrea" | `importar(sistema=…)`, `decidir` | um pedido pronto para uma IA com navegador entrar lá, ler e mandar para cá; você confere antes de gravar e pode seguir usando os dois |
+| "Tenho uma planilha do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
 | "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |
 | "Cadastra estes processos" + a lista de números | `importar`, `decidir` | aponta número errado e repetido, pergunta de quem são e só grava com o ok |

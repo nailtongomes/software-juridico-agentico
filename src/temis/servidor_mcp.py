@@ -25,6 +25,7 @@ from temis import (
     __version__,
     a_decidir,
     agenda,
+    agentes,
     arrumacao,
     caderno,
     captura,
@@ -734,6 +735,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             return markdown.importacao(await rodar(importacao.ver, id))
         if tabela:
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
+        if sistema:
+            de = (sistema, "", cfg.escritorio, cfg.url_publica)
+            return markdown.pedido_de_trazer(await rodar(agentes.trazer_de, *de))
         itens = await rodar(importacao.listar)
         link = await rodar(views.gerar, "importacao", url_publica=cfg.url_publica)
         return markdown.importacoes(itens, link["url"])
