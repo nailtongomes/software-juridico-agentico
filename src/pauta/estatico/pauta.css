@@ -1,9 +1,11 @@
 /* Pauta — telas leves, pensadas primeiro para o celular. */
-:root {
-  --fundo: #f6f5f1; --cartao: #ffffff; --tinta: #1c2421; --suave: #5f6b66; --linha: #e4e2db;
-  --marca: #1f4d42; --marca-clara: #e3efe9; --alerta: #b4432f; --aviso: #b7791f;
-  --audiencia: #7a3e9d; --reuniao: #1f6fb2; --pericia: #b7791f; --atendimento: #1f4d42;
-  --outro: #5f6b66; --raio: 14px;
+:root { /* marinho é de gente; o tom de IA só aparece no que uma IA fez */
+  --fundo: #f3f5f8; --cartao: #ffffff; --tinta: #17202f; --suave: #58657a; --linha: #dce2ea;
+  --marca: #1b2f55; --marca-funda: #111f3b; --marca-clara: #e8edf6; --latao: #c9a35c;
+  --ia: #176b72; --ia-clara: #e1f0f0;
+  --alerta: #ab3128; --alerta-clara: #fbecea; --aviso: #8f5f0f; --aviso-claro: #fbf3e1;
+  --audiencia: #6d3a86; --reuniao: #2a66a8; --pericia: #8f5f0f; --atendimento: #3d6b4f;
+  --outro: #58657a; --raio: 12px;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -11,7 +13,7 @@ html, body { margin: 0; background: var(--fundo); color: var(--tinta);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--marca); }
 .topo { position: sticky; top: 0; z-index: 5; background: var(--marca); color: #fff;
-  padding: 14px 16px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  padding: 14px 16px 10px; border-bottom: 3px solid var(--latao); }
 .topo h1 { margin: 0; font-size: 19px; font-weight: 650; }
 .topo .sub { opacity: .8; font-size: 13px; margin-top: 2px; }
 .navega { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
@@ -48,8 +50,8 @@ a { color: var(--marca); }
 .lista.vazia::after { content: "Livre — arraste um compromisso para cá"; color: var(--suave);
   font-size: 13px; padding: 12px; border: 1px dashed var(--linha); border-radius: var(--raio); }
 .prazo { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 7px 10px;
-  border-radius: 10px; background: #fbeee9; color: var(--alerta); margin-bottom: 6px; }
-.prazo.interna, .prazo.inicial { background: #fdf4e3; color: var(--aviso); }
+  border-radius: 10px; background: var(--alerta-clara); color: var(--alerta); margin-bottom: 6px; }
+.prazo.interna, .prazo.inicial { background: var(--aviso-claro); color: var(--aviso); }
 .prazo b { font-weight: 650; }
 .cartao { display: flex; gap: 12px; align-items: stretch; background: var(--cartao);
   border-radius: var(--raio); padding: 12px; border: 1px solid var(--linha);
@@ -119,7 +121,7 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
   padding: 14px; margin-bottom: 12px; }
 .item .linha { display: flex; justify-content: space-between; gap: 8px; color: var(--suave); font-size: 15px; }
 .quando { font-weight: 650; font-size: 15px; color: var(--suave); }
-.quando.para-hoje { color: #8a5a12; } .quando.atrasado { color: var(--alerta); }
+.quando.para-hoje { color: var(--aviso); } .quando.atrasado { color: var(--alerta); }
 .item .falhou { color: var(--alerta); }
 .escolhas { display: grid; gap: 8px; margin-top: 12px; }
 .escolhas .botao, .caixa-entrada section > .botao { text-align: center; font-size: 17px; min-height: 50px; }
@@ -138,8 +140,8 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .sinal { font-weight: 600; margin: 8px 0; }
 .conta .marca small { display: block; }
 .conta input { accent-color: var(--marca); }
-.igual { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
-.atencao { background: #fdf4e3; border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+.igual { background: var(--aviso-claro); border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.atencao { background: var(--aviso-claro); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
 .lista-simples { list-style: none; margin: 0 0 10px; padding: 0; background: var(--cartao);
   border: 1px solid var(--linha); border-radius: var(--raio); }
 .lista-simples li { padding: 12px 14px; border-bottom: 1px solid var(--linha); }
@@ -155,9 +157,13 @@ summary { padding: 10px 0; color: var(--marca); font-weight: 600; cursor: pointe
 /* agenda: o que dá para mudar diz isso */
 .cartao .mudar { flex: none; align-self: center; font: inherit; font-size: 14px; font-weight: 600; min-height: 44px;
   padding: 8px 12px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; color: var(--marca); }
-.ausente { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: #ebe9e2; margin-bottom: 6px; }
-.ausente.descoberta { background: #fbeee9; color: var(--alerta); }
+.ausente { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: #e9edf3; margin-bottom: 6px; }
+.ausente.descoberta { background: var(--alerta-clara); color: var(--alerta); }
 .folha .rotulo-hora { margin: 6px 0 0; font-weight: 500; color: var(--suave); }
+/* o que veio de uma IA: some quando uma pessoa confere */
+.da-ia { border-left: 5px solid var(--ia); }
+.da-ia > .linha span:first-child { color: var(--ia); font-weight: 650; }
+.caixa-entrada .de-ia { color: var(--ia); background: var(--ia-clara); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
 /* trabalho */
 .topo .voltar { display: inline-block; color: #fff; text-decoration: none; font-size: 16px; padding: 8px 12px 8px 0; min-height: 40px; }
 a.botao { text-decoration: none; box-sizing: border-box; }
@@ -205,7 +211,7 @@ legend { padding: 0; font-size: 14px; font-weight: 600; }
 .ligacao { font: inherit; color: var(--marca); background: none; border: 0; padding: 10px 0; min-height: 44px; text-decoration: underline; cursor: pointer; }
 
 /* primeiro acesso e equipe */
-.endereco { font-family: ui-monospace, monospace; font-size: 1rem; overflow-wrap: anywhere; background: #f1efe9; border-radius: 8px; padding: 10px 12px; user-select: all; }
+.endereco { font-family: ui-monospace, monospace; font-size: 1rem; overflow-wrap: anywhere; background: #eef1f6; border-radius: 8px; padding: 10px 12px; user-select: all; }
 .codigo { font-family: ui-monospace, monospace; font-size: 1.7rem; letter-spacing: .08em; text-align: center; margin: 12px 0; user-select: all; }
 .campo-codigo { font-family: ui-monospace, monospace; font-size: 1.3rem; letter-spacing: .08em; text-transform: uppercase; }
 .passos, .frases { padding-left: 1.3em; line-height: 1.5; }
@@ -220,7 +226,7 @@ legend { padding: 0; font-size: 14px; font-weight: 600; }
 .lista-simples .botao.menor { margin: 0 0 8px; }
 
 /* links do Drive num trabalho */
-input[type=url], input[type=email] { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 6px 0 12px; padding: 0 14px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid var(--linha, #d9d6cc); border-radius: 12px; }
+input[type=url], input[type=email] { display: block; width: 100%; box-sizing: border-box; min-height: 48px; margin: 6px 0 12px; padding: 0 14px; font: inherit; font-weight: 400; color: inherit; background: #fff; border: 1px solid var(--linha); border-radius: 12px; }
 .do-drive { display: grid; gap: 10px; margin: 12px 0 16px; }
 .do-drive .botao { text-align: center; margin: 0; }
 #recado-texto { white-space: pre-line; }
@@ -242,7 +248,7 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
 
 /* relatórios: na tela e no papel */
 .relatorio .acoes { display: grid; gap: 8px; } .relatorio .acoes .botao { text-align: center; }
-.relatorio .conta { color: var(--suave); font-weight: 400; }
+.relatorio .conta { color: var(--suave); font-weight: 400; background: none; padding: 0 0 0 4px; }
 .tabela { overflow-x: auto; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); }
 .tabela table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
 .tabela th, .tabela td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--linha); }

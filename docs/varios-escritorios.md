@@ -26,7 +26,7 @@ Na tela, em **Escritórios**, preencha o nome e o sócio. O Pauta mostra um reca
 preciso reiniciar. Pelo terminal:
 
 ```bash
-docker compose exec pauta pauta novo --escritorio "Silva Advogados" --socio "Ana Silva"
+docker compose exec pauta pauta novo --escritorio "N3W Advocacia" --socio "Ana Silva"
 ```
 
 O escritório nasce no plano `teste` ([limites.md](limites.md)). Já tinha um Pauta em outro lugar? Leve o pacote ("levar tudo embora"):
@@ -65,7 +65,7 @@ PAUTA_ONDE=São Paulo, Brasil
 **Encerrar e apagar.** A pedido do escritório, em até 30 dias, como dizem os termos. Mande antes os dados, se ele quiser, e suspenda na tela **Escritórios**. Depois:
 
 ```bash
-docker compose exec pauta pauta apagar k7pm --nome "Silva Advogados"
+docker compose exec pauta pauta apagar k7pm --nome "N3W Advocacia"
 ```
 
 Sem o nome por extenso, só mostra o que seria apagado. Vão o banco, as cópias deste servidor e o cadastro, **sem volta**. Apague também a pasta dele na cópia de fora. O cadastro ainda

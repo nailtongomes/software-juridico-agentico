@@ -1,5 +1,5 @@
 # Começar: montar o escritório, equipe e convites
-> "me ajuda a montar o escritório", "inclui a Maria na equipe", "manda o convite do Bruno", primeiro acesso
+> "me ajuda a montar o escritório", "inclui a Maria na equipe", "manda o convite do Nailton", primeiro acesso
 
 Quem monta é um sócio. `montar_escritorio` diz em que pé está e traz só o passo de agora.
 

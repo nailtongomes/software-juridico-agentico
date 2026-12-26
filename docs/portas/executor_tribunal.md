@@ -30,7 +30,7 @@ O que vem em `/reservar` (dados fictícios):
   "processo": {"numero": "0801234-75.2025.8.20.0001", "orgao": "3ª Vara Cível", "sistema": "PJe"},
   "descricao": "Contestação",
   "data_fatal": "2026-03-20",
-  "assina": {"nome": "Bruno Costa", "oab": "RN 1234"},
+  "assina": {"nome": "Nailton Costa", "oab": "RN 1234"},
   "arquivos": [{"id": "doc_9z8y7x6w", "nome": "contestacao.pdf", "link": "https://drive.google.com/file/d/…", "papel": "peca"}],
   "pedido_em": "2026-03-18T14:02:11+00:00"
 }

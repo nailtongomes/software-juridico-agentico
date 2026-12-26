@@ -19,7 +19,7 @@ O plano fica no banco do escritório. Nenhuma tela, ferramenta ou IA do escritó
 ([varios-escritorios.md](varios-escritorios.md)) ou no servidor:
 
 ```bash
-pauta novo --escritorio "Silva Advogados" --socio "Ana Silva" --plano teste
+pauta novo --escritorio "N3W Advocacia" --socio "Ana Silva" --plano teste
 ```
 
 ```bash

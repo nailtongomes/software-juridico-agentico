@@ -8,7 +8,7 @@ pessoa roda. As que vêm com o Pauta estão em [`src/pauta/receitas`](../src/pau
 | Degrau | Quem | Como | Quem lê |
 |---|---|---|---|
 | 1. Sugestão | qualquer colega | "guarda isso como receita para os outros" | a equipe, com o aviso de que ninguém conferiu |
-| 2. Da casa | sócio ou controladoria | "consolida a receita do Bruno" | a equipe e os agentes de fora |
+| 2. Da casa | sócio ou controladoria | "consolida a receita do Nailton" | a equipe e os agentes de fora |
 | 3. De todos | quem quiser oferecer | "manda essa receita para o Pauta" | todos os escritórios, na versão seguinte |
 
 Ninguém precisa saber programar nem escrever bonito: a pessoa conta à IA como resolveu, a IA escreve, a pessoa lê e dá o ok.

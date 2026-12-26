@@ -93,7 +93,7 @@
     </article>
     {% endfor %}
     {% for c in d.para_conferir %}
-    <article class="item" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}">
+    <article class="item{{ ' da-ia' if c.de_ia or (c.tipo == 'risco' and c.meu) }}" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}">
       {% if c.tipo == 'prazo' %}
       <div class="linha"><span>{{ c.de.split()[0] }} cadastrou um prazo</span></div>
       <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>

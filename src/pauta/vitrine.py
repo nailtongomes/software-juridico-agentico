@@ -15,7 +15,7 @@ from pauta.acesso import Ator
 from pauta.config import Config
 from pauta.erros import NaoEncontrado
 
-NOME = "Escritório Exemplo · demonstração"
+NOME = "N3W Advocacia · demonstração"
 CORPO = 200_000  # bytes: ninguém hospeda arquivo numa demonstração aberta
 SEM_ARQUIVO = "Na demonstração não dá para enviar arquivos."
 

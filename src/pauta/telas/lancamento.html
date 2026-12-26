@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pauta: o caderno do escritório, escrito pela sua IA</title>
-<meta name="description" content="Casos, prazos, audiências e tarefas do escritório num lugar só. Cada pessoa usa a IA que já tem. Software livre para equipes de até 10 pessoas.">
-<meta name="theme-color" content="#1f4d42">
+<title>Pauta: controladoria jurídica para pessoas e IAs</title>
+<meta name="description" content="A sua equipe e as IAs dela no mesmo lugar: prazos, publicações, casos e tarefas, com registro de quem fez e de quem conferiu. Software livre para equipes de até 10 pessoas.">
+<meta name="theme-color" content="#1b2f55">
 <link rel="canonical" href="{{ url }}/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:url" content="{{ url }}/">
-<meta property="og:title" content="Você conversa. A pauta do escritório fica em dia.">
-<meta property="og:description" content="Casos, prazos, audiências e tarefas num lugar só. Cada pessoa usa a IA que já tem.">
+<meta property="og:title" content="As IAs adiantam. As pessoas decidem.">
+<meta property="og:description" content="Controladoria jurídica para a sua equipe e as IAs dela, com registro de quem fez e de quem conferiu.">
 <meta property="og:image" content="{{ url }}/estatico/lancamento.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="{{ estatico }}/fontes/besley.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,8 +25,8 @@
   </div>
   <div class="faixa-larga abertura">
     <div class="tese">
-      <h1>Você conversa. A pauta do escritório fica em dia.</h1>
-      <p>O Pauta é o caderno que a equipe divide: casos, prazos, audiências e tarefas. Cada pessoa usa a IA que já tem, e todas leem e anotam no mesmo lugar.</p>
+      <h1>As IAs adiantam.<br>As pessoas decidem.</h1>
+      <p>O Pauta é a controladoria jurídica onde a sua equipe e as IAs dela trabalham juntas. Prazos, publicações, casos e tarefas num lugar só, com registro de quem fez e de quem conferiu.</p>
       {% if aberta %}
       <div class="acoes"><a class="principal" href="/conta">{{ 'Criar a minha conta' if vagas else 'Entrar na lista de espera' }}</a><a class="segunda" href="#pela-ia">Pedir à minha IA</a></div>
       <p class="vagas">{% if vagas %}Grátis no teste. {{ 'Resta' if vagas == 1 else 'Restam' }} <b>{{ vagas }} de {{ limite }}</b> contas.{% else %}As {{ limite }} contas de teste acabaram. Quem deixa o e-mail é chamado quando abrir vaga.{% endif %}</p>
@@ -34,28 +34,36 @@
       <p class="vagas">{{ 'Não dá para criar contas agora: o cadastro está fora do ar.' if quebrada else 'Por enquanto, as contas são só por convite.' }} {% if contato %}Fale com {{ contato }}.{% endif %}</p>
       {% endif %}
     </div>
-    <section class="folha" aria-label="Exemplo inventado da pauta de um dia">
-      <h2>Pauta de terça, 10 de março</h2>
+    <section class="folha" aria-label="Exemplo inventado de um dia de trabalho">
+      <h2>Terça, 10 de março</h2>
       <ol>
-        <li><time>9h</time><div><b>Audiência, Célia Prado</b><span>2ª Vara Cível, por vídeo</span><q>anota a audiência da dona Célia, terça às nove, com o Bruno</q></div></li>
-        <li><time>11h30</time><div><b>Reunião com possível cliente</b><span>Distrato de imóvel na planta</span><q>o rapaz do apartamento vem terça antes do almoço</q></div></li>
-        <li><time>hoje</time><div><b>Contestação do FIES <mark>vence hoje</mark></b><span>Dora conferiu a data</span><q>a contestação do FIES está protocolada?</q></div></li>
-        <li><time>hoje</time><div><b>Buscar a certidão de matrícula</b><span>Com o Caio</span><q>pede ao Caio a certidão do apartamento</q></div></li>
+        <li><time>8h02</time><div><b>Saiu a sentença do caso FIES</b><p class="ia">A IA da Dora leu o diário e contou as datas possíveis.</p><p class="gente">Dora escolheu a data. Nailton conferiu.</p></div></li>
+        <li><time>9h40</time><div><b>Minuta do recurso</b><p class="ia">A IA do Nailton escreveu e pôs no Drive.</p><p class="gente">Ana leu e pediu um ajuste.</p></div></li>
+        <li><time>14h15</time><div><b>Risco do processo da construtora</b><p class="ia">A IA da Carla sugeriu: possível, R$ 80 mil.</p><p class="espera">Espera o ok da Carla.</p></div></li>
       </ol>
-      <p>Exemplo inventado. Entre aspas, o que cada um disse à própria IA.</p>
+      <p>Exemplo inventado.</p>
     </section>
   </div>
 </header>
 
 <main>
   <section class="faixa-larga dupla">
-    <h2>O que muda no dia</h2>
+    <h2>Controle sem frear ninguém</h2>
+    <dl class="falas">
+      <div><dt>Cada IA alcança só o que a pessoa dela alcança</dt><dd>Caso sigiloso não aparece para quem não está nele, nem pela IA. Quem liga a IA escolhe se ela faz, só prepara ou só lê.</dd></div>
+      <div><dt>O que pesa passa por gente</dt><dd>Data de prazo é conferida por outra pessoa, e o prazo só encerra com o comprovante. O servidor recusa o atalho, seja qual for a IA.</dd></div>
+      <div><dt>Tudo tem autor</dt><dd>O histórico diz quem fez, por qual programa e quem conferiu.</dd></div>
+      <div><dt>Nada fica parado em silêncio</dt><dd>Prazo sem comprovante, tarefa travada e pergunta sem resposta aparecem antes de virar problema.</dd></div>
+    </dl>
+  </section>
+
+  <section class="faixa-larga dupla">
+    <h2>No dia a dia, é uma conversa</h2>
     <dl class="falas">
       <div><dt>“O que tem para mim hoje?”</dt><dd>Audiências, prazos e o que os colegas pediram, na ordem em que vencem.</dd></div>
       <div><dt>“Saiu alguma publicação?”</dt><dd>A busca no diário é pela OAB de cada um. A IA conta o que é novo e de que caso é.</dd></div>
       <div><dt>“Quanto tempo eu tenho para responder?”</dt><dd>Mostra as contagens possíveis e a regra de cada uma. Quem escolhe a data é o advogado, e um colega confere.</dd></div>
       <div><dt>“Estou de férias na semana que vem”</dt><dd>Os casos passam para quem vai cobrir, com o que está em aberto.</dd></div>
-      <div><dt>“O que ficou parado?”</dt><dd>Tarefa travada, caso sem movimento e pergunta sem resposta aparecem antes de virar problema.</dd></div>
     </dl>
   </section>
 

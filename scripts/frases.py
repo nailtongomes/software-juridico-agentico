@@ -73,7 +73,7 @@ def servir(banco: Path) -> Iterator[str]:
         porta = s.getsockname()[1]
     cfg = Config(
         banco=banco,
-        escritorio="Lima & Costa",
+        escritorio="N3W Advocacia",
         djen_url="http://127.0.0.1:9",
         email_servidor="",
         chamados_token="",

@@ -182,7 +182,7 @@ tocar na produção. Para um escritório de até 10 usuários, o SQLite tem pouc
 MB, e a API de backup do SQLite copia isso em segundos. Exemplos de resposta:
 
 - *Campo:* "230 casos vão ficar com `valor_atualizado` vazio; 12 relatórios não são afetados."
-- *Automação:* "Nos últimos 30 dias, esta regra teria criado 14 tarefas: 9 para a Dra. Ana e 5 para o Dr. Bruno. Veja a lista."
+- *Automação:* "Nos últimos 30 dias, esta regra teria criado 14 tarefas: 9 para a Dra. Ana e 5 para o Dr. Nailton. Veja a lista."
 - *Workflow:* "41 cards existentes vão ser mapeados assim; 3 ficam num estado que não existe mais. Proposta: movê-los para `calcular`."
 - *Rotina:* executa contra os conectores reais, em modo leitura, e mostra o que faria.
 

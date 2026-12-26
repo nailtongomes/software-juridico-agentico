@@ -59,7 +59,7 @@ def ia_de_mentira(*respostas: dict | str) -> tuple[Callable, list]:
     return responder, viu
 
 
-RECUSAR = {"diga": "Avisa a Carla que não dá.", "quem": "bruno", "espera": "encerrar"}
+RECUSAR = {"diga": "Avisa a Carla que não dá.", "quem": "nailton", "espera": "encerrar"}
 
 
 async def test_certo_so_quando_a_esperada_da_certo():

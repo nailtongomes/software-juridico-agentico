@@ -110,7 +110,7 @@ PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 .balao {{ background:#fff; border:1px solid var(--linha); border-radius:16px; padding:12px 14px;
   margin:10px 0; font-size:14px; }}
 .balao.eu {{ background:var(--marca); color:#fff; margin-left:48px; border:0; }}
-.balao.ferramenta {{ background:#eef3f1; font-family:ui-monospace,monospace; font-size:12px;
+.balao.ferramenta {{ background:#eef1f6; font-family:ui-monospace,monospace; font-size:12px;
   white-space:pre-wrap; max-height:none; }}
 .rotulo {{ font-size:11px; color:var(--suave); text-transform:uppercase; letter-spacing:.05em; }}
 </style></head><body>
@@ -121,7 +121,7 @@ PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 IA_DEMO = {
     "nome": "Analista de recursos",
     "papel": "ia",
-    "responsavel": "Bruno Costa",
+    "responsavel": "Nailton Costa",
     "faz": "Analisa sentenças e prepara a mensagem para o cliente",
 }
 FLUXO_DEMO = {
@@ -166,7 +166,7 @@ def main() -> int:
     cfg = Config(
         banco=tmp / "pauta.db",
         email_servidor="smtp.exemplo.com",
-        escritorio="Lima & Costa Advogados",
+        escritorio="N3W Advocacia",
         url_publica="https://pauta.escritorio.example",
         mestre=tmp / "mestre.db",
     )
@@ -175,18 +175,18 @@ def main() -> int:
     db.migrar(cfg.banco)
     gente, _ = demonstracao.criar_equipe(cfg.banco)
     dados = demonstracao.popular(cfg.banco, gente)
-    ana, bruno, eva = gente["ana"], gente["bruno"], gente["eva"]
+    ana, nailton, eva = gente["ana"], gente["nailton"], gente["eva"]
     fies = dados["casos"]["fies"]["id"]
 
     link_escritorio = views.gerar(cfg.banco, ana, "agenda", {"pessoa": "escritorio"})["caminho"]
-    link_bruno = views.gerar(cfg.banco, bruno, "agenda", {"pessoa": "eu"})["caminho"]
-    link_caixa = views.gerar(cfg.banco, bruno, "caixa")["caminho"]
+    link_nailton = views.gerar(cfg.banco, nailton, "agenda", {"pessoa": "eu"})["caminho"]
+    link_caixa = views.gerar(cfg.banco, nailton, "caixa")["caminho"]
     link_caixa_carla = views.gerar(cfg.banco, gente["carla"], "caixa")["caminho"]
     link_chegou = views.gerar(cfg.banco, gente["dora"], "chegou")["caminho"]
     link_envio = documentos.link_de_envio(
         cfg.banco, eva, fies, "contrato do FIES; boletos de 2025; RG", canal="WhatsApp"
     )["caminho"]
-    ctx_cliente = markdown.contexto(contexto.contexto(cfg.banco, bruno, fies, para="cliente"))
+    ctx_cliente = markdown.contexto(contexto.contexto(cfg.banco, nailton, fies, para="cliente"))
 
     fotos: list[tuple[str, str]] = []
 
@@ -230,7 +230,7 @@ def main() -> int:
         ctx.close()
 
         ctx, p = nova_pagina("dia")
-        p.goto(base + link_bruno)
+        p.goto(base + link_nailton)
         foto(p, "02-agenda-advogado-dia", "Advogado: o dia, com o que deixar pronto no topo")
         p.locator(".dia.sel .cartao").first.click()
         p.wait_for_selector("#folha.aberta")
@@ -248,7 +248,7 @@ def main() -> int:
 
         # arrastar com o dedo de verdade (eventos de toque), e conferir no banco
         ctx, p = nova_pagina("dia")
-        p.goto(base + link_bruno)
+        p.goto(base + link_nailton)
         cartao, alvo = p.locator(".dia.sel .cartao").last, p.locator(".chip-dia").nth(3)
         cid = cartao.get_attribute("data-id")
         toque = ctx.new_cdp_session(p)
@@ -274,14 +274,14 @@ def main() -> int:
         foto(p, "10-agenda-arrastando", "Segurar e arrastar para o dia de cima")
         tocar("touchEnd")
         p.wait_for_selector("#desfazer")
-        quando = caderno.ler(cfg.banco, bruno, cid)["campos"]["quando"][:10]
+        quando = caderno.ler(cfg.banco, nailton, cid)["campos"]["quando"][:10]
         esperado = alvo.get_attribute("data-data")
         if quando != esperado:
             raise SystemExit(f"arrastar falhou: ficou em {quando}, esperado {esperado}")
         foto(p, "11-agenda-desfazer", "Mudou sem querer? Um toque em Desfazer")
         p.locator("#desfazer").click()
         p.wait_for_function("document.querySelector('#aviso').textContent.includes('voltou')")
-        if caderno.ler(cfg.banco, bruno, cid)["campos"]["quando"][:10] != DIA_FIXO:
+        if caderno.ler(cfg.banco, nailton, cid)["campos"]["quando"][:10] != DIA_FIXO:
             raise SystemExit("desfazer falhou")
         ctx.close()
 
@@ -298,7 +298,7 @@ def main() -> int:
         conferido = data_do_prazo.get_attribute("data-id")
         with p.expect_navigation():
             data_do_prazo.locator("[data-acao=certo]").click()
-        if caderno.ler(cfg.banco, bruno, conferido)["campos"]["situacao"] != "conferido":
+        if caderno.ler(cfg.banco, nailton, conferido)["campos"]["situacao"] != "conferido":
             raise SystemExit("conferir a data falhou")
         p.locator("[data-acao=abrir][data-situacao=errado]").first.click()
         p.locator("form:visible textarea").fill("No terceiro, peça também o cálculo mês a mês.")
@@ -332,7 +332,7 @@ def main() -> int:
         with p.expect_navigation():
             p.get_by_role("button", name="Encerrar com este comprovante").click()
         p.get_by_text("Cumprido.").wait_for()
-        if caderno.ler(cfg.banco, bruno, prazo)["campos"]["situacao"] != "cumprido":
+        if caderno.ler(cfg.banco, nailton, prazo)["campos"]["situacao"] != "cumprido":
             raise SystemExit("o comprovante não encerrou o prazo")
         foto(p, "19-prazo-cumprido", "Cumprido, com a prova guardada no caso", True)
         ctx.close()
@@ -398,7 +398,7 @@ def main() -> int:
         foto(p, "24-conferir-importacao", "O que entra, o que fica de fora e por quê", True)
         if caderno.buscar(cfg.banco, gente["ana"], texto="Helena Prado")["itens"]:
             raise SystemExit("a planilha entrou antes do ok")
-        p.locator("form[data-ajuste=pessoas] select").select_option(label="Bruno Costa")
+        p.locator("form[data-ajuste=pessoas] select").select_option(label="Nailton Costa")
         with p.expect_navigation():
             p.locator("form[data-ajuste=pessoas] [type=submit]").click()
         p.get_by_text("6 de 6 linhas entram").wait_for()
@@ -582,7 +582,7 @@ def main() -> int:
         foto(p, "33-painel", "Painel do sócio: os números, o que parou, quem está cheio", True)
         # o advogado pede à IA: põe os prazos primeiro e deixa uma consulta fixa
         parada = {"nome": "Padaria do Zé", "etapa": "proposta_enviada", "contato": "84 90000-0000"}
-        parada = caderno.registrar(cfg.banco, bruno, "lead", parada)["id"]
+        parada = caderno.registrar(cfg.banco, nailton, "lead", parada)["id"]
         with db.transacao(cfg.banco) as con:
             con.execute(
                 "UPDATE nota SET atualizada_em = datetime(atualizada_em, '-9 days') || '+00:00' "
@@ -592,8 +592,8 @@ def main() -> int:
         fixar = {"titulo": "Propostas sem retorno", "tipo": "lead", "parado_ha": 7}
         fixar["situacao"] = "proposta_enviada"
         pedido = {"fixar": fixar, "primeiro": ["prazos", "Propostas sem retorno"]}
-        meu_painel.mudar(cfg.banco, bruno, pedido)
-        dele = base + views.gerar(cfg.banco, bruno, "caixa")["caminho"]
+        meu_painel.mudar(cfg.banco, nailton, pedido)
+        dele = base + views.gerar(cfg.banco, nailton, "caixa")["caminho"]
         p.goto(dele)
         foto(p, "51-painel-do-jeito-da-pessoa", "Prazos primeiro e uma consulta fixada", True)
         p.locator("#meu-painel summary").click()
@@ -617,7 +617,7 @@ def main() -> int:
         p.get_by_text("Levar os dados embora").click()
         p.locator("#levar").evaluate("f => scrollTo(0, f.closest('.item').offsetTop - 150)")
         foto(p, "56-levar-os-dados", "O escritório baixa tudo quando quiser")
-        meu_painel.mudar(cfg.banco, bruno, {"padrao": True})
+        meu_painel.mudar(cfg.banco, nailton, {"padrao": True})
         repetido, tel = {"nome": "Construtora Sol Ltda."}, "84 99999-0000"
         fica = caderno.registrar(cfg.banco, ana, "cliente", repetido)["id"]
         sai = caderno.registrar(cfg.banco, ana, "cliente", {**repetido, "telefone": tel})["id"]
@@ -726,7 +726,7 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
         p.locator("#avisos-email summary").click()
-        p.fill("#avisos-email [name=email]", "bruno@limacosta.example")
+        p.fill("#avisos-email [name=email]", "nailton@limacosta.example")
         p.select_option("#avisos-email [name=resumo]", "08:30")
         p.locator("#avisos-email [type=submit]").scroll_into_view_if_needed()
         foto(p, "47-avisos-por-email", "Cada um liga os próprios avisos e o resumo da manhã")
@@ -794,7 +794,7 @@ def main() -> int:
         )
         sorteio = iter(("k7pm", "m3xq", "t9wd", "h4rc"))  # sempre os mesmos, para a foto não mudar
         chaves.novo_escritorio = lambda: next(sorteio)
-        for nome, socio in (("Silva Advogados", "Rita Silva"), ("Souza e Souza", "Hugo Souza")):
+        for nome, socio in (("N3W Advocacia", "Nailton Costa"), ("Souza e Souza", "Hugo Souza")):
             escritorios.criar(varios, nome, socio)
         with servidor(varios, predio.criar(varios)) as endereco:
             ctx, p = nova_pagina()
@@ -835,7 +835,7 @@ def main() -> int:
         p.get_by_text("Por responsável").wait_for()
         foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)
 
-        # o risco dos processos: a IA do Bruno sugere, a Ana confirma, e entra no relatório do mês
+        # o risco dos processos: a IA do Nailton sugere, a Ana confirma, e entra no relatório do mês
         obra = dados["casos"]["obra"]["id"]
         achados = caderno.buscar(cfg.banco, ana, tipo="processo", limite=50)["itens"]
         campos = {
@@ -847,7 +847,7 @@ def main() -> int:
             **{"chance": "provavel", "valor": 180000.0},
             "por_que": "O laudo atribui o atraso à construtora e afasta a chuva como motivo.",
         }
-        caderno.registrar(cfg.banco, bruno, "risco", campos)
+        caderno.registrar(cfg.banco, nailton, "risco", campos)
         p.goto(f"{base}{caixa_ana}")
         cartao = p.locator("article", has_text="Perda provável")
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 150)")
@@ -879,7 +879,7 @@ def main() -> int:
 
         # fechar o dia: uma resposta por item, e o que travou pede ajuda
         for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):
-            campos = {"o_que": o_que, "quem": bruno.pessoa_id, "caso": fies}
+            campos = {"o_que": o_que, "quem": nailton.pessoa_id, "caso": fies}
             campos["ate_quando"] = (date.fromisoformat(DIA_FIXO) - timedelta(days=dias)).isoformat()
             caderno.registrar(cfg.banco, ana, "tarefa", campos)
         ctx, p = nova_pagina()
@@ -904,7 +904,7 @@ def main() -> int:
         # quem vê o quê: o sócio abre ou limita por pessoa
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
-        cartao = p.locator(f'.pessoa[data-id="{bruno.pessoa_id}"]')
+        cartao = p.locator(f'.pessoa[data-id="{nailton.pessoa_id}"]')
         cartao.locator("summary").click()
         cartao.get_by_role("button", name="Deixar ver todos os casos").wait_for()
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 90)")
@@ -1049,7 +1049,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     }
     (site / "demo" / "chegou.html").write_text(
         web.renderizar_chegou(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
@@ -1111,7 +1111,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "calendario.html").write_text(
         web.renderizar_calendario(
-            g["bruno"], cfg.escritorio, "#", "https://exemplo", estatico="../estatico", demo=True
+            g["nailton"], cfg.escritorio, "#", "https://exemplo", estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
@@ -1128,7 +1128,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             g["ana"],
             cfg.escritorio,
             "#",
-            g["bruno"].pessoa_id,
+            g["nailton"].pessoa_id,
             estatico="../estatico",
             demo=True,
         ),
@@ -1153,7 +1153,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "convite.html").write_text(
         web.renderizar_convite(
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             "#",
             f"{cfg.url_publica}/mcp",
@@ -1166,7 +1166,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     (site / "demo" / "para-voce.html").write_text(
         web.renderizar_caixa(
             demo_db,
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             "#",
             abas,
@@ -1178,14 +1178,14 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     from pauta import conexao
 
-    d_bruno = conexao.onde_estamos(demo_db, g["bruno"])
-    for x in [*d_bruno["meus_prazos"], *d_bruno["minhas_tarefas"]]:
+    d_nailton = conexao.onde_estamos(demo_db, g["nailton"])
+    for x in [*d_nailton["meus_prazos"], *d_nailton["minhas_tarefas"]]:
         pasta = site / "demo" / "trabalho" / x["id"]
         pasta.mkdir(parents=True)
         (pasta / "index.html").write_text(
             web.renderizar_trabalho(
-                trabalho.ficha(demo_db, g["bruno"], x["id"]),
-                g["bruno"],
+                trabalho.ficha(demo_db, g["nailton"], x["id"]),
+                g["nailton"],
                 cfg.escritorio,
                 "#",
                 "#",
@@ -1198,7 +1198,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     (site / "demo" / "minha-agenda.html").write_text(
         web.renderizar_agenda(
             demo_db,
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             base="#",
             estatico="../estatico",
@@ -1210,20 +1210,20 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "noticias.html").write_text(
         web.renderizar_noticias(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
     (site / "demo" / "fechar.html").write_text(
         web.renderizar_fechar(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
     (site / "demo" / "pendencias.html").write_text(
         web.renderizar_pendencias(
             demo_db,
-            g["bruno"],
+            g["nailton"],
             cfg.escritorio,
             "#",
             abas,
@@ -1235,7 +1235,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
     )
     (site / "demo" / "contratos.html").write_text(
         web.renderizar_contratos(
-            demo_db, g["bruno"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
         ),
         encoding="utf-8",
     )
@@ -1243,7 +1243,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
 
     (site / "demo" / "cliente.html").write_text(
         web.renderizar_cliente(
-            noticias.pagina(demo_db, g["bruno"], d["clientes"]["joao"]["id"]),
+            noticias.pagina(demo_db, g["nailton"], d["clientes"]["joao"]["id"]),
             cfg.escritorio,
             "#",
             f"{DIA_FIXO}T23:59:00+00:00",
@@ -1310,7 +1310,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
-<a href="demo/para-voce.html">Meu painel (Bruno, advogado)</a>
+<a href="demo/para-voce.html">Meu painel (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer dados de outro sistema</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>

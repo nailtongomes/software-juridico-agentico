@@ -12,10 +12,10 @@ pauta copiar [--repetir]            # cópia de segurança conferida, todo dia
 pauta restaurar [--dia AAAA-MM-DD]  # só num lugar vazio, nunca por cima
 pauta restaurar --de pacote.zip     # abre aqui o que saiu de outro Pauta
 pauta exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
-pauta novo --escritorio "Silva Advogados" --socio "Ana Silva"   # com PAUTA_ESCRITORIOS: mais um
+pauta novo --escritorio "N3W Advocacia" --socio "Ana Silva"   # com PAUTA_ESCRITORIOS: mais um
 pauta novo --de pacote.zip          # mais um, com os dados que saíram de outro Pauta
 pauta escritorios                   # todos os daqui: plano, uso e o que falhou
-pauta apagar k7pm --nome "Silva Advogados"          # banco e cópias, sem volta
+pauta apagar k7pm --nome "N3W Advocacia"          # banco e cópias, sem volta
 pauta --em k7pm equipe              # qualquer comando, no escritório com esse código
 pauta servir [--tudo]               # --tudo: servidor, diário e cópia num processo só
 pauta ensaiar                       # testa a volta da cópia, sem tocar no banco em uso

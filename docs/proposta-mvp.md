@@ -107,7 +107,7 @@ cabeça e na conversa de cada um**. O núcleo cria poucos mecanismos, bem defini
 | Mecanismo | Como funciona | Regra |
 |---|---|---|
 | **Caixa de entrada por pessoa** | tudo o que chegou para mim: pedidos, menções, itens adicionados na minha agenda, prazos distribuídos, documentos de clientes | — |
-| **Pedido entre colegas** | "pede para o Bruno revisar a minuta até quinta" vira um `pedido` com o quê, para quem, até quando e o vínculo ao caso. O outro aceita, devolve com resposta ou recusa com motivo | R-87 |
+| **Pedido entre colegas** | "pede para o Nailton revisar a minuta até quinta" vira um `pedido` com o quê, para quem, até quando e o vínculo ao caso. O outro aceita, devolve com resposta ou recusa com motivo | R-87 |
 | **Passagem de bastão** | transferir um caso, prazo ou tarefa exige uma nota de passagem: situação, pendências, riscos e próximos passos. A IA rascunha a partir do caderno, e quem passa confirma | R-88 |
 | **Menção** | `@pessoa` numa nota ou num comentário avisa a pessoa e cria um vínculo | — |
 | **Cobertura** | com uma ausência registrada (férias, audiência fora), os prazos e as revisões do período mostram quem cobre, e a passagem é sugerida antes | R-89 |
@@ -116,7 +116,7 @@ cabeça e na conversa de cada um**. O núcleo cria poucos mecanismos, bem defini
 | **Parceiro convidado** (fase 2) | correspondente ou advogado de outro escritório com acesso a um único caso, usando a própria IA | R-40 vale igual |
 
 A IA de cada pessoa é quem mais usa isso: "o que me pediram?", "passa o caso da Maria para o
-Bruno, que eu entro de férias", "quem aqui já fez revisional de FIES?".
+Nailton, que eu entro de férias", "quem aqui já fez revisional de FIES?".
 
 ## 5. Pessoas, papéis e as IAs
 

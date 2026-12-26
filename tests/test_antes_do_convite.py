@@ -304,7 +304,7 @@ async def test_duas_ias_ao_mesmo_tempo_uma_grava_e_a_outra_fica_sabendo(esc: Esc
 # ---------------------------------------------------------------- termos e aceite
 
 TEXTO_DOS_TERMOS = {
-    "2026-12-26": "7938a481b7e8a73d",
+    "2026-12-26": "e99dab58346bb2bb",
 }
 
 

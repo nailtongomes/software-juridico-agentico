@@ -213,8 +213,8 @@ def test_demo_abre_as_telas_e_liga_a_ia(demo):
     assert "Ana Lima" in t and "Cliente De Verdade" not in t
     assert "não escreva dados de clientes de verdade" in t
 
-    r = demo.post("/demo/bruno/tela")
-    assert r.status_code == 200 and "/caixa" in str(r.url) and "Bruno" in r.text
+    r = demo.post("/demo/nailton/tela")
+    assert r.status_code == 200 and "/caixa" in str(r.url) and "Nailton" in r.text
     r = demo.post("/demo/ana/ia")
     assert "https://pauta.exemplo/mcp" in r.text
     codigo = demo.post(f"{r.url.path}/codigo", json={"nivel": "total"}).json()["codigo"]

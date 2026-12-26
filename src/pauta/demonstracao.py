@@ -24,7 +24,7 @@ from pauta.relogio import hoje
 
 EQUIPE = [
     ("ana", "Ana Lima", "socio", "ana@demo.adv.br", "RN 1001"),
-    ("bruno", "Bruno Costa", "advogado", "bruno@demo.adv.br", "RN 2002"),
+    ("nailton", "Nailton Costa", "advogado", "nailton@demo.adv.br", "RN 2002"),
     ("carla", "Carla Dias", "advogado", "carla@demo.adv.br", "RN 3003"),
     ("dora", "Dora Melo", "controladoria", "dora@demo.adv.br", None),
     ("eva", "Eva Rocha", "secretaria", "eva@demo.adv.br", None),
@@ -62,7 +62,7 @@ def criar_equipe(banco: Path) -> tuple[dict[str, Ator], dict[str, str]]:
 
 def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     """Clientes, casos, processos, prazos, publicações e uma semana de agenda."""
-    ana, bruno, carla, dora, eva = (gente[k] for k in ("ana", "bruno", "carla", "dora", "eva"))
+    ana, nailton, carla, dora, eva = (gente[k] for k in ("ana", "nailton", "carla", "dora", "eva"))
     h = hoje()
 
     def reg(quem: Ator, tipo: str, campos: dict[str, Any], **kw: Any) -> dict[str, Any]:
@@ -79,7 +79,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "telefone": "(84) 99999-0001",
             "pasta_envio": "https://drive.exemplo.com/envio-joao-batista",
             "noticias": "mensal",
-            "responsavel": bruno.pessoa_id,
+            "responsavel": nailton.pessoa_id,
         },
     )
     maria = reg(
@@ -103,14 +103,14 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     pedro = reg(eva, "cliente", {"nome": "Pedro Henrique Alves"})
 
     fies = reg(
-        bruno,
+        nailton,
         "caso",
         {
             "titulo": "Revisional do contrato FIES",
             "cliente": joao["id"],
             "polo": "ativo",
             "area": "cível",
-            "responsavel": bruno.pessoa_id,
+            "responsavel": nailton.pessoa_id,
             "controlador": dora.pessoa_id,
             "participantes": [gente["caio"].pessoa_id],
         },
@@ -120,7 +120,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         ),
     )
     p_fies = reg(
-        bruno,
+        nailton,
         "processo",
         {
             "numero": "0801234-76.2026.8.20.5001",
@@ -131,7 +131,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
     agravo = reg(
-        bruno,
+        nailton,
         "processo",
         {
             "numero": "0812345-75.2026.4.05.0000",
@@ -177,7 +177,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "area": "cível",
             "responsavel": ana.pessoa_id,
             "controlador": dora.pessoa_id,
-            "participantes": [bruno.pessoa_id],
+            "participantes": [nailton.pessoa_id],
         },
     )
     p_obra = reg(
@@ -191,7 +191,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
     risco = reg(
-        bruno,
+        nailton,
         "risco",
         {
             "processo": p_obra["id"],
@@ -278,7 +278,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "descricao": "Quesitos e assistente técnico",
             "dias": 7,
-            "responsavel": bruno.pessoa_id,
+            "responsavel": nailton.pessoa_id,
             "data_interna": h.isoformat(),
         },
     )
@@ -297,7 +297,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
     reg(
-        bruno,
+        nailton,
         "valor",
         {
             "descricao": "Honorários contratuais",
@@ -308,7 +308,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
     reg(
-        bruno,
+        nailton,
         "conhecimento",
         {
             "titulo": "FIES: juros acima de 3,4% a.a. após a Lei 12.202",
@@ -337,9 +337,9 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
 
-    # ---- notícias: uma já lida pelo João no mês passado, outra à espera do ok do Bruno
+    # ---- notícias: uma já lida pelo João no mês passado, outra à espera do ok do Nailton
     antiga = reg(
-        bruno,
+        nailton,
         "noticia",
         {
             "caso": fies["id"],
@@ -349,12 +349,12 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             ),
         },
     )
-    trabalho.conferir(banco, bruno, antiga["id"], True)
+    trabalho.conferir(banco, nailton, antiga["id"], True)
     with db.transacao(banco) as con:
         mes_passado = (h - timedelta(days=33)).isoformat()
         caderno.regravar(
             con,
-            bruno,
+            nailton,
             antiga["id"],
             {"aprovada_em": mes_passado, "enviada_em": mes_passado},
             "mandou ao cliente",
@@ -385,9 +385,9 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         ("Pasta de modelos", "pasta"),
     ):
         link = drive + pessoas.normalizar(titulo).replace(" ", "-")
-        reg(bruno, "conhecimento", {"titulo": titulo, "categoria": categoria, "link": link})
+        reg(nailton, "conhecimento", {"titulo": titulo, "categoria": categoria, "link": link})
     reg(
-        bruno,
+        nailton,
         "contrato",
         {
             "o_que": "Cuidar da carteira de processos",
@@ -401,21 +401,21 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         },
     )
     reg(
-        bruno,
+        nailton,
         "contrato",
         {
             "o_que": "Propor a revisional do FIES",
             "casos": [fies["id"]],
-            "responsavel": bruno.pessoa_id,
+            "responsavel": nailton.pessoa_id,
             "honorarios": "R$ 1.500 de entrada e 20% do êxito",
             "link": drive + "honorarios-joao",
         },
     )
 
     agenda_semana = [  # dias relativos a hoje (dias úteis)
-        (bruno, -1, "15:00", "Atendimento — Pedro Henrique", "atendimento", "Sala 2", None),
+        (nailton, -1, "15:00", "Atendimento — Pedro Henrique", "atendimento", "Sala 2", None),
         (ana, 0, "08:30", "Reunião de sócios", "reuniao", "Sala 1", None),
-        (bruno, 0, "10:00", "Atendimento — João Batista (FIES)", "atendimento", "Sala 2", fies),
+        (nailton, 0, "10:00", "Atendimento — João Batista (FIES)", "atendimento", "Sala 2", fies),
         (
             carla,
             0,
@@ -425,8 +425,8 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "3ª VT Natal, sala 4",
             trab,
         ),
-        (bruno, 0, "14:30", "Reunião com a Construtora Atlântico", "reuniao", "Online", obra),
-        (bruno, 0, "16:30", "Ligação com o perito contábil", "outro", None, fies),
+        (nailton, 0, "14:30", "Reunião com a Construtora Atlântico", "reuniao", "Online", obra),
+        (nailton, 0, "16:30", "Ligação com o perito contábil", "outro", None, fies),
         (ana, 1, "09:00", "Despacho com o juiz — Mar Azul", "audiencia", "8ª Vara Cível", obra),
         (
             carla,
@@ -438,7 +438,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             None,
         ),
         (
-            bruno,
+            nailton,
             2,
             "09:30",
             "Perícia contábil — vistoria de documentos",
@@ -474,14 +474,14 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     trabalho.conferir(banco, carla, replica["id"], True)
     # o que já se fez: sem isto, o relatório do mês nasce vazio
     for quem, o_que, caso in (
-        (bruno, "Conferir os extratos do contrato", fies),
+        (nailton, "Conferir os extratos do contrato", fies),
         (eva, "Pedir ao banco a planilha do saldo devedor", fies),
         (carla, "Ouvir a testemunha do turno da noite", trab),
     ):
         campos = {"o_que": o_que, "quem": quem.pessoa_id, "caso": caso["id"], "situacao": "feito"}
         reg(quem, "tarefa", campos)
     quesitos = reg(
-        bruno,
+        nailton,
         "tarefa",
         {
             "o_que": "Minutar os quesitos da perícia",
@@ -522,7 +522,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         "pedido",
         {
             "o_que": "Revisar a minuta das horas extras",
-            "para": bruno.pessoa_id,
+            "para": nailton.pessoa_id,
             "ate_quando": dia,
             "origem": replica["id"],
             "link": "https://example.com/drive/maria-aparecida/horas-extras",
@@ -530,7 +530,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         corpo_md="Só a parte do intervalo. São duas páginas.",
     )
     procuracao = reg(
-        bruno,
+        nailton,
         "pedido",
         {
             "o_que": "Colher a assinatura do João na procuração",
@@ -547,7 +547,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         texto="Assinada hoje, no balcão.",
     )
     reg(
-        bruno,
+        nailton,
         "pedido",
         {
             "o_que": "Conseguir a matrícula atualizada do imóvel",
@@ -561,7 +561,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         "tarefa",
         {
             "o_que": "Confirmar o assistente técnico",
-            "quem": bruno.pessoa_id,
+            "quem": nailton.pessoa_id,
             "ate_quando": dia,
             "caso": fies["id"],
         },
@@ -570,7 +570,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         ana,
         "comentario",
         {"sobre": obra["id"]},
-        corpo_md="@Bruno Costa, a construtora aceita conversar sobre acordo.",
+        corpo_md="@Nailton Costa, a construtora aceita conversar sobre acordo.",
     )
     reg(
         carla,
@@ -579,13 +579,13 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "pessoa": carla.pessoa_id,
             "inicio": _dia_util(h, 1).isoformat(),
             "fim": _dia_util(h, 3).isoformat(),
-            "cobre": bruno.pessoa_id,
+            "cobre": nailton.pessoa_id,
             "motivo": "viagem",
         },
     )
     passagem = conexao.passar(
         banco,
-        bruno,
+        nailton,
         fies["id"],
         "Carla",
         quadro="Perícia contábil marcada. O agravo está no TRF5, sem efeito suspensivo.",
@@ -624,7 +624,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "canal": "indicacao",
             "interesse": "Divórcio com partilha",
             "etapa": "proposta_enviada",
-            "responsavel": bruno.pessoa_id,
+            "responsavel": nailton.pessoa_id,
         },
     )
     remessas.guardar_email(banco, ana, "documentos@limaecosta.example")
@@ -659,7 +659,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "sobre": fies["id"],
             "opcoes": ["É do FIES", "É de outro contrato"],
             "sugestao": "É do FIES: o valor é o da última parcela",
-            "para": bruno.pessoa_id,
+            "para": nailton.pessoa_id,
         },
         corpo_md="Veio sem número de processo e cita dois contratos.",
     )
@@ -694,15 +694,15 @@ def planilha_exemplo() -> bytes:
     linhas = [
         "Código;Pasta;Número do processo;Cliente;Área;Vara;Situação;Advogado;Parte contrária",
         f"101;A-17;{_cnj(811200, 2024, '820', '5001')};Helena Prado;Família;2ª Vara de Família;"
-        "Em andamento;Bruno Costa;Otávio Prado",
+        "Em andamento;Nailton Costa;Otávio Prado",
         f"102;A-17;{_cnj(811944, 2025, '820', '5001')};Helena Prado;Família;1ª Câmara Cível;"
-        "Em andamento;Bruno Costa;Otávio Prado",
+        "Em andamento;Nailton Costa;Otávio Prado",
         f"103;A-22;{_cnj(512, 2023, '521', '0007')};Oficina Três Irmãos;Trabalhista;"
         "7ª Vara do Trabalho;Em andamento;Carla Dias;Davi Lopes",
         f"104;B-03;{_cnj(730018, 2021, '820', '5106')};Condomínio Mar Azul;Cível;4ª Vara Cível;"
         "Arquivado;Carla Dias;Construtora Farol",
         f"105;B-09;{_cnj(702345, 2025, '820', '5001')};Teresa Nunes;Consumidor;"
         "3º Juizado Especial;Em andamento;Dr. Fábio (saiu);Loja Boa Compra",
-        "106;B-11;;Marcos Vieira;Cível;;Em andamento;Bruno Costa;",
+        "106;B-11;;Marcos Vieira;Cível;;Em andamento;Nailton Costa;",
     ]
     return "\n".join(linhas).encode("cp1252")

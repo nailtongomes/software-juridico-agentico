@@ -69,7 +69,7 @@ Crie ao lado dele um arquivo `.env`:
 
 ```
 PAUTA_URL_PUBLICA=https://pauta.exemplo.com.br
-PAUTA_ESCRITORIO=Silva Advogados
+PAUTA_ESCRITORIO=N3W Advocacia
 PAUTA_PRIMEIRO_SOCIO=Ana Silva
 PAUTA_VERSAO=teste
 ```
@@ -153,7 +153,7 @@ do repositório (ele acha o `Dockerfile`), e preencha:
 | Verificação de saúde | `/saude` |
 | `PORT` | `8000` |
 | `PAUTA_ROTINAS` | `1` |
-| `PAUTA_ESCRITORIO` | `Silva Advogados` |
+| `PAUTA_ESCRITORIO` | `N3W Advocacia` |
 | `PAUTA_PRIMEIRO_SOCIO` | `Ana Silva` |
 | `PAUTA_URL_PUBLICA` | `https://` + o endereço que o serviço der, ou o seu domínio |
 

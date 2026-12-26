@@ -307,7 +307,7 @@ por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem no `onde
 - "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
 - Item que já passou para outra pessoa sai da lista de novidades.
 
-**R-101 · Menção avisa quem pode ver.** `@Bruno` ou `@Bruno Costa` no texto de uma nota avisa a
+**R-101 · Menção avisa quem pode ver.** `@Nailton` ou `@Nailton Costa` no texto de uma nota avisa a
 pessoa e mostra o trecho. Se ela não pode ver a nota, não é avisada, e quem escreveu fica sabendo.
 Nome que serve para duas pessoas não avisa ninguém: o sistema pede o nome completo.
 
@@ -727,7 +727,7 @@ da pessoa, e o que já existia fica como está. O Word que o próprio Pauta mont
 ## Várias IAs, uma fonte de verdade
 
 **R-197 · O histórico diz qual IA agiu.** Cada ação guarda a pessoa, por onde (IA, tela, link, extensão) e o nome do programa
-que ela conectou: "Bruno Costa via ia · Claude". Vale para `ler`, `novidades` com `historico` e a origem de cada campo. O nome vem da
+que ela conectou: "Nailton Costa via ia · Claude". Vale para `ler`, `novidades` com `historico` e a origem de cada campo. O nome vem da
 conexão, não do que a IA diz na conversa. Conexão sem nome aparece pelo começo do código. O que é anterior a esta regra fica
 só com a pessoa e por onde.
 

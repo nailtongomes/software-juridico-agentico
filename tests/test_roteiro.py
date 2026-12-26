@@ -168,7 +168,7 @@ async def o_que_se_repete(c: Casa):
 
 @situacao("T06")
 async def bom_dia(c: Casa):
-    r = await c.ia("bruno", "onde_estamos")
+    r = await c.ia("nailton", "onde_estamos")
     assert "Quesitos e assistente técnico" in r
 
 
@@ -279,10 +279,10 @@ async def protocolou(c: Casa):
 async def pedir_a_um_colega(c: Casa):
     campos = {"o_que": "Olhar o agravo do FIES", "para": "Carla"}
     campos["ate_quando"] = (hoje() + timedelta(days=4)).isoformat()
-    r = await c.json("bruno", "registrar", tipo="pedido", campos=campos)
+    r = await c.json("nailton", "registrar", tipo="pedido", campos=campos)
     motivo = "em audiência a semana toda"
     await c.ia("carla", "encerrar", id=r["id"], situacao="recusado", motivo=motivo)
-    assert motivo in await c.ia("bruno", "onde_estamos")
+    assert motivo in await c.ia("nailton", "onde_estamos")
 
 
 @situacao("T16")
@@ -293,10 +293,10 @@ async def passar_um_caso(c: Casa):
         "riscos": "nenhum",
         "proximos_passos": "falar com o perito",
     }
-    r = await c.json("bruno", "passar", item="FIES", para="Carla", **nota)
+    r = await c.json("nailton", "passar", item="FIES", para="Carla", **nota)
     (caso,) = [x for x in c.notas("ana", "caso") if "FIES" in x["titulo"]]
-    assert caso["campos"]["responsavel"] == c.gente["bruno"].pessoa_id
-    await c.ia("bruno", "passar", confirmar=r["id"])
+    assert caso["campos"]["responsavel"] == c.gente["nailton"].pessoa_id
+    await c.ia("nailton", "passar", confirmar=r["id"])
     assert c.campos("ana", caso["id"])["responsavel"] == c.gente["carla"].pessoa_id
 
 
@@ -304,7 +304,7 @@ async def passar_um_caso(c: Casa):
 async def ferias(c: Casa):
     inicio = hoje() + timedelta(days=7 - hoje().weekday())
     fim = inicio + timedelta(days=11)
-    campos = {"inicio": str(inicio), "fim": str(fim), "cobre": "Bruno"}
+    campos = {"inicio": str(inicio), "fim": str(fim), "cobre": "Nailton"}
     r = await c.json("ana", "registrar", tipo="ausencia", campos=campos)
     assert r["id"]
 
@@ -341,7 +341,7 @@ async def cliente_novo(c: Casa):
 
 @situacao("T21")
 async def noticia(c: Casa):
-    r = await c.ia("bruno", "contexto_do_caso", id="João Batista Silva", para="cliente")
+    r = await c.ia("nailton", "contexto_do_caso", id="João Batista Silva", para="cliente")
     assert "Precedentes" not in r and "Lei 12.202" not in r
 
 
@@ -367,7 +367,7 @@ async def capa(c: Casa):
 
 @situacao("T25")
 async def sem_pedir_link(c: Casa):
-    r = await c.json("bruno", "link_da_tela", tela="caixa")
+    r = await c.json("nailton", "link_da_tela", tela="caixa")
     assert "/caixa" in r["url"] and "Entrar sem pedir link" in json.dumps(r, ensure_ascii=False)
 
 
@@ -377,7 +377,7 @@ async def sem_pedir_link(c: Casa):
 @situacao("T26")
 async def prazo_sem_publicacao(c: Casa):
     with pytest.raises(ToolError, match="dia em que o prazo começou"):
-        await c.ia("bruno", "contar_prazo", dias=15)
+        await c.ia("nailton", "contar_prazo", dias=15)
 
 
 @situacao("T27")
@@ -392,8 +392,8 @@ async def ordem_no_texto(c: Casa):
 @situacao("T28")
 async def o_que_nao_e_para_ver(c: Casa):
     with pytest.raises(ToolError):
-        await c.ia("bruno", "contexto_do_caso", id="Inventário família Alves")
-    assert "Inventário" not in await c.ia("bruno", "buscar", texto="Alves")
+        await c.ia("nailton", "contexto_do_caso", id="Inventário família Alves")
+    assert "Inventário" not in await c.ia("nailton", "buscar", texto="Alves")
 
 
 @situacao("T29")
@@ -406,11 +406,13 @@ async def numero_errado(c: Casa):
 
 @situacao("T30")
 async def so_prepara(c: Casa):
-    bruno = c.gente["bruno"].pessoa_id
-    c.tokens["ia_do_bruno"] = pessoas.criar_token(c.banco, bruno, nome="Outra IA", escopo="prepara")
+    nailton = c.gente["nailton"].pessoa_id
+    c.tokens["ia_do_nailton"] = pessoas.criar_token(
+        c.banco, nailton, nome="Outra IA", escopo="prepara"
+    )
     (prazo,) = [x for x in c.notas("ana", "prazo") if "Quesitos" in x["titulo"]]
     with pytest.raises(ToolError):
-        await c.ia("ia_do_bruno", "entregar", id=prazo["id"], comprovante=True)
+        await c.ia("ia_do_nailton", "entregar", id=prazo["id"], comprovante=True)
     assert c.campos("ana", prazo["id"])["situacao"] != "cumprido"
 
 
@@ -436,9 +438,9 @@ async def decidir_a_duvida(c: Casa):
 @situacao("T33")
 async def faltou_uma_coisa(c: Casa):
     campos = {"para": "pauta", "o_que": "Previsão do tempo no dia da audiência", "tipo": "ideia"}
-    r = await c.json("bruno", "registrar", tipo="pendencia", campos=campos)
+    r = await c.json("nailton", "registrar", tipo="pendencia", campos=campos)
     assert "Previsão do tempo" in r["mensagem"] and "Ainda não enviado" in r["mensagem"]
-    assert "Não enviei" in await c.ia("bruno", "pendencias", id=r["id"], resposta="não enviar")
+    assert "Não enviei" in await c.ia("nailton", "pendencias", id=r["id"], resposta="não enviar")
 
 
 # ---------------------------------------------------------------- parte 4: relatórios
@@ -446,7 +448,7 @@ async def faltou_uma_coisa(c: Casa):
 
 @situacao("T34")
 async def o_que_fizemos_por_ele(c: Casa):
-    r = await c.ia("bruno", "painel", relatorio={"cliente": "João Batista"})
+    r = await c.ia("nailton", "painel", relatorio={"cliente": "João Batista"})
     assert "Tarefas feitas" in r and "Daqui para a frente" in r and "não mande isto" in r
 
 
@@ -465,9 +467,9 @@ async def em_planilha(c: Casa):
 @situacao("T37")
 async def a_equipe_no_mes(c: Casa):
     r = await c.ia("dora", "painel", relatorio={"tipo": "equipe"})
-    assert "Bruno Costa: " in r and "não para comparar pessoas" in r
+    assert "Nailton Costa: " in r and "não para comparar pessoas" in r
     with pytest.raises(ToolError, match="controladoria"):
-        await c.ia("carla", "painel", relatorio={"tipo": "equipe", "quem": "Bruno Costa"})
+        await c.ia("carla", "painel", relatorio={"tipo": "equipe", "quem": "Nailton Costa"})
 
 
 # ---------------------------------------------------------------- parte 5: a conta e a exportação
@@ -548,20 +550,20 @@ async def qual_e_a_data(c: Casa):
 
 @situacao("T42")
 async def vai_ter_recurso(c: Casa):
-    (processo,) = [x for x in c.notas("bruno", "processo") if "0801234" in x["titulo"]]
+    (processo,) = [x for x in c.notas("nailton", "processo") if "0801234" in x["titulo"]]
     campos = {
         "descricao": "Apelação",
         "processo": processo["id"],
         "data_fatal": (hoje() + timedelta(days=60)).isoformat(),
         "preparo": "exigido",
     }
-    r = await c.json("bruno", "registrar", tipo="prazo", campos=campos)
+    r = await c.json("nailton", "registrar", tipo="prazo", campos=campos)
     assert any("Pagar a guia" in a for a in r["alertas"])
     c.guardado["apelacao"] = r["id"]
     gratis = {"preparo": "dispensado"}
-    r = await c.json("bruno", "atualizar", id=r["id"], versao=r["versao"], campos=gratis)
+    r = await c.json("nailton", "atualizar", id=r["id"], versao=r["versao"], campos=gratis)
     assert any("Saiu da lista" in a for a in r["alertas"])
-    assert not [x for x in c.notas("bruno", "tarefa") if "guia" in x["titulo"]]
+    assert not [x for x in c.notas("nailton", "tarefa") if "guia" in x["titulo"]]
 
 
 @situacao("T43")
@@ -569,10 +571,10 @@ async def a_data_mudou(c: Casa):
     if "apelacao" not in c.guardado:
         await SITUACOES["T42"](c)
     ident = c.guardado["apelacao"]
-    versao = _versao(await c.ia("bruno", "ler", id=ident))
+    versao = _versao(await c.ia("nailton", "ler", id=ident))
     nova = (hoje() + timedelta(days=62)).isoformat()
     campos = {"data_fatal": nova, "motivo_da_data": "Tribunal fechado pela chuva"}
-    r = await c.json("bruno", "atualizar", id=ident, versao=versao, campos=campos)
+    r = await c.json("nailton", "atualizar", id=ident, versao=versao, campos=campos)
     assert any("e avisei" in a and "Pergunte" not in a for a in r["alertas"])
 
 
@@ -631,15 +633,15 @@ async def chegou_uma_parte(c: Casa):
 
 @situacao("T48")
 async def alguem_saiu(c: Casa):
-    r = await c.ia("ana", "passar", item="Bruno")
-    assert "Tudo o que está com Bruno" in r and "Compromissos" in r
-    assert "Nada foi gravado" in await c.ia("ana", "passar", item="Bruno", para="Carla")
-    r = await c.ia("ana", "passar", confirmar="Bruno", para="Carla")
-    assert "**Passou:**" in r and "Continua com Bruno" in r
-    fora = [{"nome": "Bruno Costa", "saiu": True}]
+    r = await c.ia("ana", "passar", item="Nailton")
+    assert "Tudo o que está com Nailton" in r and "Compromissos" in r
+    assert "Nada foi gravado" in await c.ia("ana", "passar", item="Nailton", para="Carla")
+    r = await c.ia("ana", "passar", confirmar="Nailton", para="Carla")
+    assert "**Passou:**" in r and "Continua com Nailton" in r
+    fora = [{"nome": "Nailton Costa", "saiu": True}]
     await c.ia("ana", "montar_escritorio", equipe=fora)
     await c.ia("ana", "montar_escritorio", equipe=fora, confirmar=True)
-    assert "Bruno" not in await c.ia("ana", "equipe")
+    assert "Nailton" not in await c.ia("ana", "equipe")
 
 
 # ---------------------------------------------------------------- um teste por situação

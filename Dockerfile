@@ -11,7 +11,7 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.source=https://github.com/nailtongomes/software-juridico-agentico \
     org.opencontainers.image.licenses=AGPL-3.0-only
 # FORWARDED_ALLOW_IPS: o HTTPS termina no Caddy ou no provedor, em outro endereço
-ENV PAUTA_BANCO=/dados/pauta.db PYTHONUNBUFFERED=1 FORWARDED_ALLOW_IPS=*
+ENV PAUTA_BANCO=/dados/pauta.db PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 FORWARDED_ALLOW_IPS=*
 RUN useradd --create-home pauta && mkdir -p /dados /copias && chown pauta: /dados /copias
 COPY --from=montagem /app/.venv /app/.venv
 COPY --chmod=755 instalar/pauta-no-conteiner.sh /usr/local/bin/pauta
