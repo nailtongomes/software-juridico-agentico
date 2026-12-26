@@ -142,9 +142,6 @@ Caddy, o bloco começa com `http://pauta.exemplo.com.br`, porque o certificado j
 Endereço no ar, dados de clientes ainda não: o caminho até o primeiro dia está em **[entrada-no-ar.md](entrada-no-ar.md)**, e a cópia fora
 do servidor em [piloto.md](piloto.md#fora-do-servidor). Mudou o endereço? Troque `PAUTA_URL_PUBLICA`; cada pessoa conecta a IA outra vez.
 
-**Só para quem mantém o projeto.** A imagem nasce privada no GitHub. Depois do primeiro envio, abra *Packages › software-juridico-agentico ›
-Package settings › Change visibility* e torne-a pública, uma vez só. Enquanto isso, `docker compose pull` responde "denied".
-
 ## 2. Sliplane, ou outro serviço de contêiner
 
 Um contêiner só faz tudo: servidor, diário e cópia. Crie um serviço a partir da imagem do ghcr.io, ou

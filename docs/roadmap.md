@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 25/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+Atualizado em 26/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
 **Em uma frase:** o Pauta está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Falta o teste do Grok, pôr
 o endereço no ar e usá-lo com gente de verdade.
@@ -53,7 +53,7 @@ o endereço no ar e usá-lo com gente de verdade.
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | tornar a imagem pública, uma vez ([como](instalacao.md#o-https)) |
+| 1 | O Grok refaz o [roteiro](roteiro-de-testes.md) com a imagem `teste`, no ambiente dele | relatórios, conta criada pela IA e planilha de escritório grande nunca foram testados por uma IA de fora | nada: a imagem está pública desde 26/12/2026 |
 | 2 | Publicar a 1.4.0, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 3 | O roteiro com outra IA comercial | na primeira rodada, a IA viu parte das respostas e deu a própria nota | uma chave ou assinatura |
 | 4 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 2 |
