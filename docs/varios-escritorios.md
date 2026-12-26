@@ -37,6 +37,23 @@ docker compose exec temis temis novo --de /dados/pacote.zip
 
 O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que alguém entrou, quem convida é um sócio, na tela Equipe.
 
+## Um laboratório para as IAs de teste
+
+Para uma IA de desenvolvimento testar no endereço de verdade sem chegar perto de cliente:
+
+```bash
+docker compose exec temis temis novo --laboratorio --plano proprio
+```
+
+Sai uma chave por pessoa da equipe inventada (Ana é a sócia). Entregue à IA o endereço `/mcp` e as chaves, uma conexão por pessoa; para um aplicativo que só liga por convite,
+use `temis --em CÓDIGO convite --pessoa "Ana Lima"`.
+
+Ao terminar, a IA chama `recomecar` como Ana. Os testes somem, e a demonstração volta como nova, com as datas do dia. As chaves continuam valendo. Essa ferramenta só existe
+no laboratório: nos outros escritórios ela não aparece e, se for chamada, recusa (R-350). Um escritório que já existe não vira laboratório.
+
+Duas cautelas. As chaves são de um escritório de verdade no seu servidor: gastam espaço e chamadas, então suspenda quando não estiver testando. E convite por e-mail, lá, sai de
+verdade para quem a IA escrever; só os endereços inventados não recebem.
+
 ## Abrir ao público
 
 Com quatro linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:

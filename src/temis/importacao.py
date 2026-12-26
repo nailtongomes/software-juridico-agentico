@@ -23,6 +23,7 @@ from temis import (
     chegou,
     colunas,
     contagem,
+    cuidados,
     db,
     fluxos,
     leads,
@@ -101,6 +102,7 @@ class _Carga:
         self.fora: dict[str, dict[str, Any]] = {}
         self.pessoas_novas: Counter[str] = Counter()
         self.alertas: Counter[str] = Counter()
+        self.sem_expediente: Counter[str] = Counter()
         self.diferencas: list[dict[str, str]] = []
         self.amostra: list[str] = []
         self.entraram: list[int] = []
@@ -243,6 +245,25 @@ class _Carga:
 
     def _alertar(self, texto: str) -> None:
         self._depois(lambda: self.alertas.update([texto]))
+
+    def _ver_a_data(self, campos: dict[str, Any]) -> None:
+        if cuidados.da_data(self.con, campos, ("data_fatal",)):
+            self._depois(lambda: self.sem_expediente.update([campos["data_fatal"]]))
+
+    def _dizer_as_datas(self) -> list[dict[str, Any]]:
+        """Um alerta só, com cada data: numa planilha velha seriam dezenas de linhas (R-346)."""
+        if not (datas := sorted(self.sem_expediente.items())):
+            return []
+        quais = [
+            contagem.dizer(d) + (f" ({n} linhas)" if n > 1 else "") for d, n in datas[:MAX_EXEMPLOS]
+        ]
+        if len(datas) > MAX_EXEMPLOS:
+            quais.append(f"e mais {len(datas) - MAX_EXEMPLOS} datas")
+        texto = (
+            "Data fatal em fim de semana, feriado ou recesso, que entrou como veio. Confira: "
+            + "; ".join(quais)
+        )
+        return [{"texto": texto, "linhas": sum(self.sem_expediente.values())}]
 
     # ---- limpeza
 
@@ -895,6 +916,8 @@ class _Carga:
             self.con, self.ator, tipo, campos, corpo_md=corpo, origem=self.origem, avisar=False
         )
         i = r["id"]
+        if tipo == "prazo":
+            self._ver_a_data(campos)
         if tipo == "conhecimento" and any("cita" in a for a in r.get("alertas") or ()):
             self._alertar("O texto cita um cliente, e o conhecimento fica à vista de todos")
         self.con.execute(
@@ -979,6 +1002,8 @@ class _Carga:
                 acao="importou",
                 avisar=n["tipo"] == "compromisso",  # mudança de horário a pessoa precisa saber
             )
+            if n["tipo"] == "prazo" and "data_fatal" in mudar:
+                self._ver_a_data({**atuais, **mudar})
             # o contrato que cobre vários casos muda a cada linha: desfazer volta tudo de uma vez,
             # e antes do último caso, que ele cita (o maior id sai primeiro)
             ja_aqui = self.con.execute(
@@ -1068,7 +1093,8 @@ class _Carga:
             "tipos": {t: tipos[t] for t in _ORDEM if t in tipos},
             "pessoas": [{"nome": n, "linhas": q} for n, q in self.pessoas_novas.most_common(40)],
             "alertas": [
-                {"texto": t, "linhas": q} for t, q in self.alertas.most_common(MAX_EXEMPLOS)
+                *self._dizer_as_datas(),
+                *({"texto": t, "linhas": q} for t, q in self.alertas.most_common(MAX_EXEMPLOS)),
             ],
             "diferencas": self.diferencas[:MAX_DIFERENCAS],
             "total_diferencas": len(self.diferencas),

@@ -14,6 +14,7 @@ temis restaurar --de pacote.zip     # abre aqui o que saiu de outro Têmis
 temis exportar --para escritorio.zip                 # leva tudo embora, a qualquer momento
 temis novo --escritorio "N3W Advocacia" --socio "Ana Silva"   # com TEMIS_ESCRITORIOS: mais um
 temis novo --de pacote.zip          # mais um, com os dados que saíram de outro Têmis
+temis novo --laboratorio             # dados inventados, que as IAs de teste apagam e refazem
 temis escritorios                   # todos os daqui: plano, uso e o que falhou
 temis apagar k7pm --nome "N3W Advocacia"          # banco e cópias, sem volta
 temis --em k7pm equipe              # qualquer comando, no escritório com esse código
@@ -172,8 +173,17 @@ def _novo(args: argparse.Namespace) -> int:
         escritorio.ler_oab(args.oab),
         args.plano,
         args.de,
+        args.laboratorio,
     )
     print(f"{r['mensagem']} Plano: {args.plano}.\n")
+    if r["conexoes"]:
+        print(f"Uma conexão por pessoa. Endereço: {config().url_publica.rstrip('/')}/mcp\n")
+        for nome, chave in r["conexoes"].items():
+            print(f"  {nome:14} {chave}")
+        print(
+            "\nGuarde agora: não aparecem de novo. Para limpar: ferramenta `recomecar`, como Ana."
+        )
+        return 0
     print(f"Convite de {r['socio']} (vale 7 dias; só para essa pessoa):\n\n  {r['convite']}\n")
     return 0
 
@@ -357,6 +367,9 @@ def main(argv: list[str] | None = None) -> int:
     novo.add_argument("--email")
     novo.add_argument("--oab", help="RN 1234")
     novo.add_argument("--de", type=Path, help="pacote.zip: começa com os dados dele")
+    novo.add_argument(
+        "--laboratorio", action="store_true", help="equipe inventada, para IAs testarem e limparem"
+    )
     novo.add_argument("--plano", default="teste", choices=limites.PLANOS)
     fim = sub.add_parser("apagar", help="apaga um escritório suspenso: banco, cópias e cadastro")
     fim.add_argument("codigo", metavar="CÓDIGO")

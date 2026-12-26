@@ -24,7 +24,7 @@ window.Tela = (function () {
     }
     aviso.style.display = "flex";
     clearTimeout(relogio);
-    relogio = setTimeout(() => (aviso.style.display = "none"), desfazer || erro ? 9000 : 4000);
+    relogio = setTimeout(() => (aviso.style.display = "none"), Math.max(desfazer || erro ? 9000 : 4000, texto.length * 80)); // dá tempo de ler
   }
 
   async function enviar(caminho, corpo) {

@@ -66,6 +66,20 @@ def de_fora(texto: str) -> list[str]:
     return [f"> _{DE_FORA}_", *(f"> {x}".rstrip() for x in texto.splitlines())]
 
 
+def _mudou(m: dict[str, Any], tipo: str, nomes: dict[str, str]) -> str:
+    """'data_fatal: 2027-01-22 → 2027-02-05'. Do texto e da lista, só que mudaram."""
+    campo, lados = m["campo"], (m["antes"], m["depois"])
+    if campo in ("corpo_md", *_CAMPOS_DE_FORA.get(tipo, ())) or any(
+        isinstance(x, list | dict) for x in lados
+    ):
+        return "texto" if campo == "corpo_md" else campo
+    ditos = []
+    for x in lados:
+        dito = " ".join(str(nomes.get(x, x)).split()) if x not in (None, "") else "vazio"
+        ditos.append(dito if len(dito) <= 60 else dito[:60] + "…")
+    return f"{campo}: {ditos[0]} → {ditos[1]}"
+
+
 def nota(dados: dict[str, Any], pagina: int = 1) -> str:
     nomes = dados.get("_nomes", {})
     do_cliente = "(enviado por" in dados.get("origem", "")
@@ -119,8 +133,16 @@ def nota(dados: dict[str, Any], pagina: int = 1) -> str:
     if dados["historico"]:
         linhas.append("## Histórico recente")
         for h in dados["historico"]:
-            detalhe = f" ({', '.join(h['o_que'])})" if h["o_que"] else ""
+            ditos = [_mudou(m, dados["tipo"], nomes) for m in h["mudou"]]
+            detalhe = f" ({'; '.join(ditos)})" if ditos else ""
+            if h["venceu"]:
+                detalhe += f" **depois de vencer, em {_data_br(h['venceu'])}**"
+                if any(m["campo"] == "data_fatal" for m in h["mudou"]) and not dados["campos"].get(
+                    "motivo_da_data"
+                ):
+                    detalhe += ", **sem motivo**"
             linhas.append(f"- {h['quando']} · {h['quem']} via {_por_onde(h)}: {h['acao']}{detalhe}")
+            linhas += [f"  - foi avisado: {a}" for a in h["avisado"]]
         linhas.append("")
     linhas.append(f"_Para alterar, use `atualizar` com versao={dados['versao']}._")
     return "\n".join(linhas)

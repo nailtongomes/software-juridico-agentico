@@ -17,6 +17,7 @@ from temis import (
     codigos,
     colunas,
     contagem,
+    cuidados,
     db,
     dinheiro,
     fio,
@@ -253,7 +254,10 @@ def achar(
         nomes = "; ".join(f"{x['titulo']} ({x['tipo']} {x['id']})" for x in duvida[:6])
         raise Invalido(
             f"'{ref}' pode ser: {nomes}.",
-            "Pergunte à pessoa qual é e mande o id. Se for outro, registre com o nome completo.",
+            "Se a conversa já deixa claro que é este, mande o id. Na dúvida, pergunte à pessoa."
+            if len(duvida) == 1
+            else "Pergunte à pessoa qual é e mande o id. Se for outro, registre com o nome "
+            "completo.",
             regra="R-167",
         )
     raise NaoEncontrado(
@@ -912,6 +916,7 @@ def registrar_em(
     campos = _na_ordem(t, {**t.padroes, **{k: v for k, v in informados.items() if v is not None}})
 
     da_conta: list[str] = []
+    escritas = tuple(c for c in ("data_fatal", "data_interna") if campos.get(c))
     if t.nome == "prazo":
         campos, da_conta = contagem.preencher_prazo(con, campos)
     elif t.nome == "caso" and not servico:
@@ -944,6 +949,12 @@ def registrar_em(
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
+    avisou: list[str] = []
+    if t.nome == "prazo" and not campos.get("opcoes"):
+        avisou = cuidados.da_data(con, campos, escritas)
+    elif t.nome == "compromisso" and avisar:  # na carga em massa, seria a agenda toda por linha
+        avisou = cuidados.da_agenda(con, ator, campos)
+    da_conta = [*da_conta, *avisou]
     if t.nome == "tarefa":
         _ligada_a_outra(con, campos, {})
     if t.nome in ("prazo", "tarefa"):
@@ -1012,6 +1023,7 @@ def registrar_em(
         ator,
         "registrou",
         nota_id,
+        antes={"_avisou": avisou} if avisou else None,
         depois={"titulo": titulo_final, "campos": campos},  # o texto está na nota (R-252)
     )
     if t.nome == "processo":
@@ -1293,7 +1305,8 @@ def desfazer(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
                 "Veja o que houve com `novidades` e `historico`.",
                 regra="R-253",
             )
-        antes = json.loads(x["antes_json"])
+        # o que começa por _ é do histórico, e não campo
+        antes = {k: v for k, v in json.loads(x["antes_json"]).items() if k[0] != "_"}
         titulo, corpo = antes.pop("titulo", None), antes.pop("corpo_md", None)
         # a conferência não volta com a data: outra pessoa confere de novo (R-03)
         antes.pop("situacao", None)
@@ -1343,6 +1356,7 @@ def aplicar_mudanca(
     avisar: bool = True,
     conferir_papel: bool = True,
     marca: dict[str, Any] | None = None,
+    ver_agenda: bool = True,
 ) -> dict[str, Any]:
     """Grava uma mudança numa nota já lida e visível.
 
@@ -1350,6 +1364,7 @@ def aplicar_mudanca(
     aplica a regra (ex.: `agenda.mover` libera `quando` e `dono`). O `atualizar` não libera nada.
     `conferir_papel=False`: a mudança é consequência de um ato que o serviço já autorizou (ex.: o
     estagiário entrega a minuta e o prazo passa a "em revisão").
+    `ver_agenda=False`: arrastar troca horários um a um, e no meio do caminho tudo se choca.
     """
     nota_id = linha["id"]
     t = catalogo.tipo(linha["tipo"])
@@ -1417,6 +1432,19 @@ def aplicar_mudanca(
         if cresceu > limites.CURTO:
             limites.exigir_espaco(con)
 
+    marca, avisou = dict(marca or {}), []
+    if t.nome == "prazo":
+        escritas = tuple(c for c in ("data_fatal", "data_interna") if c in mudou)
+        if escritas and not antigos.get("opcoes"):  # a opção escolhida já veio contada
+            avisou = cuidados.da_data(con, novos, escritas)
+        vencido = cuidados.venceu(antigos, novos)
+        if vencido:
+            marca["_venceu"] = antigos["data_fatal"]
+    elif t.nome == "compromisso" and ver_agenda and {"quando", "dono", "duracao_min"} & set(mudou):
+        avisou = cuidados.da_agenda(con, ator, novos, nota_id)
+    if avisou:
+        marca["_avisou"] = avisou
+
     nova_versao = linha["versao"] + 1
     con.execute(
         "UPDATE nota SET titulo = ?, corpo_md = ?, campos_json = ?, caso_id = ?, "
@@ -1445,7 +1473,7 @@ def aplicar_mudanca(
         ator,
         acao,
         nota_id,
-        antes={k: v["antes"] for k, v in mudou.items()} | (marca or {}),
+        antes={k: v["antes"] for k, v in mudou.items()} | marca,
         depois={k: v["depois"] for k, v in mudou.items()},
     )
     resumo = {
@@ -1456,15 +1484,17 @@ def aplicar_mudanca(
         "caso_id": caso_id,
     }
     quem = novos.get(QUEM_FAZ.get(t.nome, ""))
-    alertas = []
+    alertas = avisou
     if quem and quem != antigos.get(QUEM_FAZ[t.nome]):
-        alertas = _abrir_o_caso(con, ator, quem, nota_id, caso_id)
+        alertas = alertas + _abrir_o_caso(con, ator, quem, nota_id, caso_id)
     if t.nome == "conhecimento" and linha["visibilidade"] == "escritorio":
         alertas = _cita_cliente(con, ator, titulo_novo, corpo_novo)
     if t.nome == "feriado" and avisar:
         alertas += fluxos.dia_sem_expediente(con, ator, nota_id)
     if t.nome == "prazo":
-        alertas += fluxos.prazo_mudou(con, ator, nota_id, antigos, novos)
+        alertas = alertas + fluxos.prazo_mudou(con, ator, nota_id, antigos, novos)
+        if vencido:  # sempre, mesmo onde o resto não avisa: é o que não pode passar calado
+            alertas += avisos.mexeu_vencido(con, ator, nota_id, novos, antigos)
     if avisar:
         alertas += avisos.apos_gravar(
             con, ator, t.nome, nota_id, novos, antigos, corpo_novo, linha["corpo_md"]
@@ -1580,7 +1610,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
             {**params, "id": nota_id},
         ).fetchall()
         historico = con.execute(
-            "SELECT quando, pessoa_id, via, agente, acao, depois_json FROM evento "
+            "SELECT quando, pessoa_id, via, agente, acao, antes_json, depois_json FROM evento "
             "WHERE nota_id = ? ORDER BY id DESC LIMIT ?",
             (nota_id, eventos),
         ).fetchall()
@@ -1608,9 +1638,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
                 "via": h["via"],
                 "agente": h["agente"],
                 "acao": h["acao"],
-                "o_que": sorted(json.loads(h["depois_json"]))
-                if h["depois_json"] and h["acao"] == "atualizou"
-                else None,
+                **_o_que_mudou(h),
             }
             for h in historico
         ],
@@ -1618,6 +1646,17 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         "fio": passos,
         "_nomes": quem,
     }
+
+
+def _o_que_mudou(h: sqlite3.Row) -> dict[str, Any]:
+    """O valor de antes e o de depois, e o que a pessoa foi avisada na hora (R-346, R-348)."""
+    antes = json.loads(h["antes_json"] or "{}") or {}
+    depois = json.loads(h["depois_json"] or "{}") or {}
+    r: dict[str, Any] = {"avisado": antes.get("_avisou", []), "venceu": antes.get("_venceu")}
+    if h["acao"] in ("registrou", "vinculou") or not isinstance(depois, dict):
+        return {**r, "mudou": []}
+    mudou = [{"campo": c, "antes": antes.get(c), "depois": depois[c]} for c in depois if c in antes]
+    return {**r, "mudou": mudou}
 
 
 def _proveniencia(

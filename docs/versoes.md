@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.1.0: nada passa calado
+
+- **Data em dia sem expediente** (fim de semana, feriado, recesso) entra, e o Têmis avisa na hora, com o próximo dia útil.
+- **Dois compromissos na mesma hora**, ou em dia de ausência: o Têmis diz qual é o outro. Também ao arrastar na agenda.
+- **Prazo mexido depois de vencer** avisa com urgência quem controla o caso, com o antes e o depois, e aparece no painel do sócio ao lado dos perdidos.
+- **Histórico** mostra o valor de antes e o de depois de cada mudança.
+- **Conserto:** na volta do recesso, a data de deixar pronto podia cair em dezembro em processo da Justiça do Trabalho.
+- **Menos idas e voltas da IA:** devolução chega com urgência e motivo, e conferir a versão velha aponta a nova.
+- **Para quem hospeda:** `temis novo --laboratorio` cria um escritório inventado, que as IAs de teste usam e limpam: [como](varios-escritorios.md#um-laboratório-para-as-ias-de-teste).
+
 ## 2.0.0: identidade nova
 
 **Não publicar antes de fechar o nome.** Têmis ainda é codinome.

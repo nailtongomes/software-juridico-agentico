@@ -19,7 +19,10 @@ from temis.acesso import Ator
 from temis.erros import Invalido
 from temis.relogio import agora, hoje, local
 
-URGENTES = ("contestado", "data_do_diario", "perdido", "protocolo_falhou", "protocolo_conferir")
+URGENTES = (
+    *("contestado", "data_do_diario", "perdido", "protocolo_falhou", "protocolo_conferir"),
+    *("mexeu_vencido", "devolvida"),
+)
 LIMITE = 50
 CURSOR = re.compile(r"(\d{1,15})\.(\d{1,15})\.(\d{4}-\d\d-\d\d)\.([0-9a-f]{10})")
 DO_ZERO = "Chame sem `desde` para começar de novo, com tudo o que ainda não foi visto."

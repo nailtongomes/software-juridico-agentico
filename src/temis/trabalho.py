@@ -24,6 +24,7 @@ from temis import (
     cobrancas,
     contagem,
     contexto,
+    cuidados,
     db,
     fio,
     fluxos,
@@ -562,10 +563,7 @@ def _conferir_comprovante(
                 "O comprovante cita outro número de processo. Confira se é o arquivo certo."
             )
         if protocolado > campos["data_fatal"]:
-            alertas.append(
-                f"O protocolo é de depois da data fatal ({_br(campos['data_fatal'])}). "
-                "Avise um sócio."
-            )
+            alertas.append(f"O protocolo é de depois da data fatal ({_br(campos['data_fatal'])}).")
         if campos["situacao"] == "cadastrado":
             alertas.append("Este prazo foi cumprido sem que outra pessoa conferisse a data.")
         alertas += fluxos.ao_cumprir(con, linha["id"], campos)
@@ -720,8 +718,9 @@ def entregar(
         else:
             alertas = extras
             situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, escolhido)
+        vencido = False
         if situacao and situacao != campos["situacao"]:
-            caderno.aplicar_mudanca(
+            r = caderno.aplicar_mudanca(
                 con,
                 ator,
                 linha,
@@ -729,12 +728,19 @@ def entregar(
                 liberar=("situacao",),
                 acao="cumpriu" if comprovante else "entregou",
                 conferir_papel=False,
+                marca={"_protocolo": protocolado} if comprovante else None,
             )
+            if vencido := linha["tipo"] == "prazo" and cuidados.venceu(
+                campos, {**campos, "situacao": situacao}
+            ):
+                alertas = [*r["alertas"], *alertas]
         avisos.visto(con, ator, trabalho_id)
+        for velha in entregas_de(con, ator, trabalho_id, "entrega"):  # já corrigiu
+            avisos.sem_efeito(con, ator.pessoa_id, "devolvida", velha["id"])
         if escolhido:
             avisos.avisar(con, ator, escolhido, "conferir", doc["id"])
         controlador = campos_do_caso(con, linha).get("controlador")
-        if comprovante and linha["tipo"] == "prazo" and controlador:
+        if comprovante and linha["tipo"] == "prazo" and controlador and not vencido:
             avisos.avisar(con, ator, controlador, "cumprido", trabalho_id)
     # a pessoa recebe o arquivo na própria conversa, sem outra chamada
     abrir = link or (url_publica and link_do_word(banco, ator, doc["id"], url_publica))
@@ -941,12 +947,24 @@ def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo:
     if campos.get("papel") == "comprovante":
         return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
     if campos["situacao"] not in ("recebido", "falta"):
-        raise Conflito(f"Este arquivo já foi {campos['situacao']}.")
+        raise Conflito(f"Este arquivo já foi {campos['situacao']}.", _mais_nova(con, ator, linha))
     if campos.get("papel") == "entrega":
         return _conferir_entrega(con, ator, linha, campos, certo, motivo)
     # chegou por fora (balcão, WhatsApp) e não serve: continua faltando, no mesmo pedido (R-339)
     da_lista = campos["situacao"] == "falta" or "cobrancas" in campos
     return _conferir_do_cliente(con, ator, linha, certo, motivo, da_lista)
+
+
+def _mais_nova(con: sqlite3.Connection, ator: Ator, doc: sqlite3.Row) -> str:
+    """O código da entrega que vale agora, para a IA não ter de procurar (R-349)."""
+    c = json.loads(doc["campos_json"])
+    if c.get("papel") != "entrega":
+        return ""
+    ultima = entregas_de(con, ator, c["trabalho"], "entrega")[0]
+    if ultima["id"] == doc["id"]:
+        return ""
+    falta = "" if ultima["campos"]["situacao"] == "recebido" else ", que também já foi conferida"
+    return f"A versão nova é `{ultima['id']}`{falta}."
 
 
 def _marcar_documento(
@@ -1032,9 +1050,8 @@ def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: s
             regra="R-04",
         )
     if entregas_de(con, ator, trabalho["id"], "entrega")[0]["id"] != doc["id"]:
-        raise Conflito("Já existe uma versão mais nova desta entrega.", "Confira a mais recente.")
+        raise Conflito("Já existe uma versão mais nova desta entrega.", _mais_nova(con, ator, doc))
     _marcar_documento(con, ator, doc, certo, motivo)
-    executor = t.get(EXECUTOR[trabalho["tipo"]])
     if trabalho["tipo"] == "tarefa":
         situacao = "feito" if certo else "fazendo"
     else:
@@ -1049,9 +1066,7 @@ def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: s
             acao="conferiu" if certo else "devolveu",
             conferir_papel=False,
         )
-    # o executor já vê a devolução no próprio trabalho; avisa se não houver onde ver
-    if certo or doc["dono_id"] != executor:
-        avisos.avisar(con, ator, doc["dono_id"], "aprovada" if certo else "devolvida", doc["id"])
+    avisos.avisar(con, ator, doc["dono_id"], "aprovada" if certo else "devolvida", doc["id"])
     if not certo:
         fim = "Devolvido para corrigir."
     elif trabalho["tipo"] == "prazo":

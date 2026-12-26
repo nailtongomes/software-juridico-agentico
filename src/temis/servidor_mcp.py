@@ -42,6 +42,7 @@ from temis import (
     fluxos,
     guia,
     importacao,
+    laboratorio,
     limites,
     markdown,
     meu_painel,
@@ -150,6 +151,7 @@ SO_DE = {
     "fluxos": ("socio", "controladoria", "advogado", "secretaria", "estagiario"),
     "painel": tuple(meu_painel.PADRAO),
     "protocolar": protocolos.PAPEIS,
+    "recomecar": ("socio",),
 }
 
 
@@ -157,6 +159,7 @@ SO_DE = {
 _DECIDEM = {
     *("conferir", "encerrar", "protocolar", "decidir", "mover_compromisso", "montar_escritorio"),
     *("importar", "arrumar", "fluxos", "diario", "avisos", "link_para_cliente"),
+    "recomecar",
 }
 _ESCREVEM = {
     *("registrar", "atualizar", "passar", "triar", "pegar_trabalho", "entregar", "pendencias"),
@@ -204,6 +207,23 @@ def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]
     )
 
 
+# A IA troca o nome entre ferramentas parecidas: quando só há um lugar para o valor, ele vai para lá
+SINONIMOS = (
+    ("id", "item", "nota", "item_id", "nota_id"),
+    ("certo", "aprovado", "aprovada"),
+)
+
+
+def _no_nome_certo(dados: dict[str, Any], aceita: set[str]) -> dict[str, Any]:
+    """`passar` com `id` no lugar de `item` diz a mesma coisa: não custa uma recusa (R-349)."""
+    r = dict(dados)
+    for grupo in SINONIMOS:
+        certos, trocados = aceita & set(grupo), (set(r) - aceita) & set(grupo)
+        if len(certos) == len(trocados) == 1 and not certos & set(r):
+            r[certos.pop()] = r.pop(trocados.pop())
+    return r
+
+
 def _uma_coisa_so(**pedidos: Any) -> None:
     """Dois pedidos na mesma chamada: recusar, para nenhum ficar sem fazer em silêncio."""
     vieram = [f"`{nome}`" for nome, valor in pedidos.items() if valor]
@@ -226,6 +246,8 @@ class ListaEnxuta(Middleware):
     def _quem(self) -> tuple[str, set[str]]:
         quem = self.ator()
         fora = set() if protocolos.equipe_ve(self.banco) else {"protocolar"}
+        if not laboratorio.equipe(self.banco):
+            fora.add("recomecar")
         return quem.papel, fora | FORA_DO_NIVEL.get(quem.escopo, set())
 
     async def on_call_tool(self, context, call_next):
@@ -267,6 +289,15 @@ class ListaEnxuta(Middleware):
             await anyio.to_thread.run_sync(guia.exigir_fase, self.banco, quem, context.message.name)
         except ErroTemis as erro:
             raise Recusa(erro.como_texto(), erro.codigo) from None
+        dados = context.message.arguments or {}
+        if any(nome in dados for grupo in SINONIMOS for nome in grupo):
+            f = await context.fastmcp_context.fastmcp.get_tool(context.message.name)
+            aceita = set(f.parameters["properties"]) if f else set(dados)
+            context = context.copy(
+                message=context.message.model_copy(
+                    update={"arguments": _no_nome_certo(dados, aceita)}
+                )
+            )
         try:
             return await call_next(context)
         except ValidationError as erro:
@@ -378,7 +409,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def ler(id: str, pagina: int = 1) -> str:
         """Uma nota completa, com vínculos, histórico e versão."""
-        id, entendi = await rodar(caderno.qual_nota, id)
+        # várias servem e só uma é caso: é dele que se fala, e ler não estraga nada
+        id, entendi = await rodar(caderno.qual_nota, id, ("caso",))
         return dizer(entendi, markdown.nota(await rodar(caderno.ler, id), pagina))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
@@ -850,6 +882,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         """Compromissos e prazos do período, dia a dia."""
         dados = await rodar(agenda.listar, pessoa, inicio, dias)
         return markdown.agenda(dados)
+
+    @mcp.tool(annotations=ESCRITA, output_schema=None)
+    async def recomecar(confirmar: bool = False) -> dict[str, Any]:
+        """Só neste escritório de laboratório: apaga o que os testes fizeram e põe a demonstração de
+        volta. Sem `confirmar`, só diz o que some."""
+        return await rodar(laboratorio.recomecar, confirmar)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def mover_compromisso(

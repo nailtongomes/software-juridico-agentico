@@ -27,6 +27,8 @@
   }));
   aplicarModo();
 
+  // o alerta traz o código da nota para a IA; na tela ele só atrapalha
+  const com = (texto, r) => [texto, ...(r.alertas || [])].join(" ").replace(/ \(`[^`]+`\)/g, "");
   const comoEra = (antes) => [].concat(antes || []).map((a) => ["/mover", a]);
   function falhou(e) { avisar(e.message, { erro: true }); setTimeout(() => location.reload(), 2500); }
 
@@ -50,7 +52,7 @@
         if (ev.from === ev.to && ev.oldIndex === ev.newIndex) return;
         try {
           const r = await enviar("/reorganizar", { data: ev.to.dataset.data, ordem: $$(".cartao", ev.to).map((c) => c.dataset.id) });
-          if (r.demo) avisar(DEMO); else recarregar(r.mensagem, comoEra(r.antes));
+          if (r.demo) avisar(DEMO); else recarregar(com(r.mensagem, r), comoEra(r.antes));
         } catch (e) { falhou(e); }
       },
     }));
@@ -62,7 +64,7 @@
         if (data === cartao.dataset.data) { location.reload(); return; }
         try {
           const r = await enviar("/mover", { id: cartao.dataset.id, quando: data + "T" + cartao.dataset.hora });
-          recarregar("Passou para " + dizer(data) + ".", comoEra(r.antes));
+          recarregar(com("Passou para " + dizer(data) + ".", r), comoEra(r.antes));
         } catch (e) { falhou(e); }
       },
     }));
@@ -115,8 +117,8 @@
       const r = await enviar("/mover", corpo);
       fechar();
       if (r.demo) return avisar(DEMO);
-      if (acao === "para") recarregar("Agora está com " + b.textContent + ".");
-      else recarregar("Passou para " + dizer(corpo.quando.slice(0, 10)) + ", às " + corpo.quando.slice(11) + ".", comoEra(r.antes));
+      if (acao === "para") recarregar(com("Agora está com " + b.textContent + ".", r));
+      else recarregar(com("Passou para " + dizer(corpo.quando.slice(0, 10)) + ", às " + corpo.quando.slice(11) + ".", r), comoEra(r.antes));
     } catch (e) { avisar(e.message, { erro: true }); }
   });
   const assinar = $("#assinar");

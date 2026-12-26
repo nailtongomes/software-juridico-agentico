@@ -175,7 +175,10 @@ def test_o_historico_nao_guarda_a_nota_inteira_a_cada_linha(esc):
             (n["id"],),
         ).fetchone()[0]
     assert x < 10_000  # eram 2,4 milhões
-    assert caderno.ler(esc.banco, esc.bruno, n["id"])["historico"][0]["o_que"] == ["corpo_md"]
+    assert (
+        caderno.ler(esc.banco, esc.bruno, n["id"])["historico"][0]["mudou"][0]["campo"]
+        == "corpo_md"
+    )
 
 
 def test_busca_com_texto_colado_nao_vira_consulta_gigante():

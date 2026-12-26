@@ -268,7 +268,7 @@ def test_texto_acrescentado_e_historico(esc: Escritorio):
     assert lido["corpo_md"] == "Item 1\n\nItem 2"
     assert [h["acao"] for h in lido["historico"]] == ["atualizou", "registrou"]
     assert lido["historico"][0]["quem"] == "Ana Lima"
-    assert lido["historico"][0]["o_que"] == ["corpo_md"]
+    assert lido["historico"][0]["mudou"][0]["campo"] == "corpo_md"
 
 
 def test_atualizar_sem_mudanca_nao_cria_versao(esc: Escritorio):

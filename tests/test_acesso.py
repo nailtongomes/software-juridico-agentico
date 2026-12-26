@@ -198,7 +198,7 @@ def test_pedir_transferir_e_passar_tambem_abrem(fechado, como):
         )
     elif como == "compromisso":
         r = agenda.mover(esc.banco, esc.bruno, ids["compromisso"], dono="Carla")
-        assert "entrou na equipe" in r["alertas"][0]
+        assert any("entrou na equipe" in a for a in r["alertas"])
     else:
         nota = {k: "Tudo certo, sem novidade." for k in conexao.PARTES_DA_NOTA}
         r = conexao.passar(esc.banco, esc.bruno, item=ids["prazo"], para="Carla", **nota)

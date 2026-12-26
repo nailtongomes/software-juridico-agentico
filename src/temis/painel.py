@@ -19,6 +19,7 @@ from temis import (
     contagem,
     contratos,
     copia,
+    cuidados,
     db,
     diario,
     fechamento,
@@ -80,6 +81,10 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r += arrumacao.alertas(con, ator)
     r += noticias.alertas(con, ator, todas=True)
     return [*r, *copia.alerta_fora(con)] if ator.papel == "socio" else r
+
+
+def _ha_7_dias() -> str:
+    return (datetime.fromisoformat(agora()) - timedelta(days=7)).isoformat(timespec="seconds")
 
 
 def _uteis_adiante(n: int) -> str:
@@ -159,6 +164,7 @@ def _atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
 
     grupos = [
         ("Prazo vencido sem encerrar", grupo(vencidos, "responsavel", "data_fatal")),
+        ("Mexido depois de vencer, nos últimos 7 dias", cuidados.mexidos(con, ator, _ha_7_dias())),
         (
             "Vence em até 3 dias úteis",
             [item(n, "responsavel", n["campos"]["data_fatal"], f) for n, f in perto_de_vencer],
@@ -268,7 +274,7 @@ def _carga(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
 
 def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
     """Os números do piloto, dos últimos 7 dias. Sempre quantidade; sem dado, diz que não há."""
-    desde = (datetime.fromisoformat(agora()) - timedelta(days=7)).isoformat(timespec="seconds")
+    desde = _ha_7_dias()
     clausula, p = clausula_visivel(ator)
     p["desde"] = desde
     pubs = con.execute(
@@ -283,15 +289,19 @@ def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
         "json_extract(n.campos_json, '$.data_fatal') AS fatal, "
         "(SELECT max(json_extract(d.campos_json, '$.protocolado_em')) FROM nota d "
         " WHERE d.tipo = 'documento' AND json_extract(d.campos_json, '$.trabalho') = n.id "
-        " AND json_extract(d.campos_json, '$.situacao') != 'recusado') AS protocolo "
+        " AND json_extract(d.campos_json, '$.situacao') != 'recusado') AS protocolo, "
+        # comprovante que só veio depois de vencer não prova folga (R-348)
+        "EXISTS (SELECT 1 FROM evento t WHERE t.nota_id = n.id AND t.acao = 'cumpriu' "
+        " AND json_extract(t.antes_json, '$._venceu') IS NOT NULL) AS tarde "
         f"FROM nota n WHERE n.tipo = 'prazo' AND {clausula} AND n.id IN ("
         " SELECT e.nota_id FROM evento e WHERE e.quando > :desde "
         " AND e.acao IN ('cumpriu', 'marcou como perdido'))",
         p,
     ).fetchall()
     cumpridos = [x for x in fechados if x["situacao"] == "cumprido"]
-    folga = [x for x in cumpridos if x["protocolo"] and _dias(x["protocolo"], x["fatal"]) >= 1]
-    no_dia = [x for x in cumpridos if x["protocolo"] and _dias(x["protocolo"], x["fatal"]) == 0]
+    na_hora = [x for x in cumpridos if x["protocolo"] and not x["tarde"]]
+    folga = [x for x in na_hora if _dias(x["protocolo"], x["fatal"]) >= 1]
+    no_dia = [x for x in na_hora if _dias(x["protocolo"], x["fatal"]) == 0]
     perdidos = sum(x["situacao"] == "perdido" for x in fechados)
     das_ias = con.execute(
         "SELECT json_extract(n.campos_json, '$.situacao') AS situacao, "
@@ -320,7 +330,11 @@ def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
             "valor": str(len(no_dia)),
             "nota": "protocolados só no último dia" if no_dia else "",
         },
-        {"nome": "Prazos perdidos", "valor": str(perdidos), "nota": ""},
+        {
+            "nome": "Prazos perdidos",
+            "valor": str(perdidos),
+            "nota": cuidados.contar_mexidos(con, ator, desde),
+        },
         {
             "nome": "Entregas de IA aprovadas de primeira",
             "valor": f"{de_primeira} de {len(das_ias)}",

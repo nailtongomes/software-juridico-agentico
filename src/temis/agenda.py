@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from temis import caderno, contagem, db, dinheiro, pessoas, propositura
+from temis import caderno, contagem, cuidados, db, dinheiro, pessoas, propositura
 from temis.acesso import Ator, clausula_visivel, exigir_decisao
 from temis.caderno import AGENDA_DE_OUTROS, nota_visivel
 from temis.erros import Invalido, SemPermissao
@@ -287,6 +287,7 @@ def _mover_em(
     quando: str | None = None,
     dono: str | None = None,
     versao: int | None = None,
+    ver_agenda: bool = True,
 ) -> dict[str, Any]:
     linha = nota_visivel(con, ator, compromisso_id)
     if linha["tipo"] != "compromisso":
@@ -328,7 +329,15 @@ def _mover_em(
         acao = "transferiu" if novo != campos.get("dono") else acao
     if not mudancas:
         raise Invalido("Diga o novo `quando` (AAAA-MM-DDTHH:MM) ou o novo `dono`.")
-    r = caderno.aplicar_mudanca(con, ator, linha, mudancas, liberar=("quando", "dono"), acao=acao)
+    r = caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        mudancas,
+        liberar=("quando", "dono"),
+        acao=acao,
+        ver_agenda=ver_agenda,
+    )
     # para a tela oferecer "Desfazer"
     return {**r, "antes": {"id": linha["id"], "quando": campos["quando"]}}
 
@@ -384,6 +393,7 @@ def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[st
     exigir_decisao(ator)
     date.fromisoformat(data)
     mudados: list[dict[str, Any]] = []
+    vieram: list[str] = []
     antes: dict[str, str] = {}
     with db.transacao(banco) as con:
         horas: dict[str, str] = {}
@@ -394,14 +404,20 @@ def reorganizar(banco: Path, ator: Ator, data: str, ordem: list[str]) -> dict[st
             horas[cid] = hora[:5] or "09:00"
             antes[cid] = quando
             if dia != data:
-                mudados.append(_mover_em(con, ator, cid, f"{data}T{horas[cid]}"))
+                mudados.append(_mover_em(con, ator, cid, f"{data}T{horas[cid]}", ver_agenda=False))
+                vieram.append(cid)
         horarios = sorted(horas.values())
         for cid, hora in zip(ordem, horarios, strict=True):
             if horas[cid] != hora:
-                mudados.append(_mover_em(con, ator, cid, f"{data}T{hora}"))
+                mudados.append(_mover_em(con, ator, cid, f"{data}T{hora}", ver_agenda=False))
+        alertas = []
+        for cid in vieram:  # só agora cada um está no seu lugar
+            campos = json.loads(nota_visivel(con, ator, cid)["campos_json"])
+            alertas += cuidados.da_agenda(con, ator, campos, cid)
     return {
         "data": data,
         "mudados": [m["id"] for m in mudados],
+        **({"alertas": list(dict.fromkeys(alertas))} if alertas else {}),
         "antes": [{"id": c, "quando": antes[c]} for c in dict.fromkeys(m["id"] for m in mudados)],
         "mensagem": "Agenda reorganizada." if mudados else "Nada mudou.",
     }
