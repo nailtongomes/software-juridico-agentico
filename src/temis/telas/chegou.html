@@ -46,6 +46,7 @@
     {% endif %}
     {% if x.assunto and x.assunto != x.texto %}<p class="meta">Assunto: {{ x.assunto }}</p>{% endif %}
     {% for l in x.links %}<a class="botao menor" href="{{ l.url }}" rel="noopener noreferrer" target="_blank">Abrir {{ l.nome }}</a> {% endfor %}
+    {% if x.da_rede and pode %}<div class="escolhas"><a class="botao forte" href="{{ base_acoes }}/rede?responder={{ x.id }}">Ver e responder</a></div>{% endif %}
     {% if x.conferir %}<p class="atencao">{{ x.conferir }}</p>{% endif %}
     {% if x.sugestao %}<p class="de-ia">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
     {% if pode %}
@@ -67,8 +68,8 @@
     </form>
     {% else %}
     <div class="escolhas">
-      <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
-      <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
+      {% if not x.da_rede %}<button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
+      {% endif %}      <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
       {% if x.tipo == 'publicacao' %}<button class="botao" data-abrir="ciencia">Só ciência</button>
       <button class="botao" data-abrir="descartar">{{ 'Não é nosso' if x.igual_a_de else 'Não é nosso, ou veio repetida' }}</button>
       {% else %}<button class="botao" data-abrir="guardar">{{ 'Guardar em outro caso' if x.caso_sugerido else 'Guardar em um caso' }}</button>

@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.12.0: advogado acha advogado
+
+- **Rede de advogados.** Precisa de alguém para uma audiência em outra cidade? Procure pela cidade e pelo serviço, na tela ou pela sua IA.
+- **Ofereça os seus serviços.** A IA monta o perfil, você confere e publica. Vale para você, para o escritório ou para uma equipe, e dá um link para mandar a quem quiser.
+- **A mensagem chega em “Chegou”.** A IA de quem recebe diz do que se trata, e a pessoa decide: responde, agenda ou descarta. Dá para bloquear quem insiste.
+- **Sem preço, sem nota e sem destaque pago.** A ordem muda a cada dia, e o Têmis não indica ninguém. Dado de cliente não passa.
+- **A cada 90 dias o Têmis pergunta se o perfil ainda vale.** Sem resposta, ele sai da lista.
+- **Dois passos a passo novos:** contratar um correspondente ou ser contratado, e achar o dinheiro parado no escritório.
+- **Para quem hospeda:** a rede existe no endereço de vários escritórios. `temis escritorios` conta perfis e mensagens, sem nomes.
+
 ## 2.11.0: só o que a equipe precisa lembrar
 
 - **Leve o seu trabalho a qualquer IA.** Um botão na caixa e em cada trabalho copia o recado; a outra IA lê, faz e devolve. Vai sem o nome do cliente, e caso sigiloso não vai. Volta para conferir, ou como “ficou pronto”. Nada se encerra sozinho.

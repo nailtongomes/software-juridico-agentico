@@ -19,4 +19,5 @@ Não adivinhe o caso pelo nome de quem mandou. Se você agenda conversas, ofere�
 - Combine uma vez: o que vai, a que horas, para quem e por onde. Tem WhatsApp e agenda conversas? Deixe rodando. Não tem? Entregue o texto pronto para copiar.
 - Para a própria pessoa ou a equipe: `onde_estamos` ou `relatorio`, em até dez linhas, sem tabela, a data fatal primeiro. Em grupo, nada de caso sigiloso.
 - Para o cliente: só notícia aprovada por advogado (página `clientes`), com o ok da pessoa em cada envio. Mandou: preencha `enviada_em`.
+- Exceção, de advogado para advogado e dentro do Têmis: receita-correspondente.
 - Resposta que chegou por lá é chegada: `registrar`. Mensagem não cumpre prazo nem confirma protocolo.

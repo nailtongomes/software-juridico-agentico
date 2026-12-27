@@ -949,3 +949,13 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-267 · Runbook é a receita que já existia.** Não se criou tipo de nota, tela nem servidor de troca: é texto, com o caminho de três degraus de sempre. Rever quando houver mais de 40 receitas e a lista ficar longa demais.
 
 **D-268 · Ferramentas indicadas são poucas.** Órgão oficial ou código aberto, com endereço conferido. A lista envelhece: conferir a cada três meses. Rever o critério se a comunidade mandar mais do que se consegue conferir.
+
+**D-269 · A rede é a exceção à régua, decidida por quem faz o Têmis.** Perfil não é memória do escritório nem regra: pela [régua](principios.md#o-que-entra-e-o-que-fica-de-fora), ficaria fora. Entrou porque a IA de fora não tem onde achar outro advogado com conta aqui, e porque traz receita a quem usa. Não entrou ferramenta, tipo de nota nem dependência: usa `buscar`, `registrar` e o tipo `chegada`. Rever se, em três meses de piloto, menos de 3 em cada 10 advogados tiverem perfil.
+
+**D-270 · Perfil no banco de quem hospeda; mensagem no de quem recebe.** É o único lugar que todos alcançam, e nele nunca entrou caso nem cliente. Da mensagem fica lá só o rastro (de quem, para quem e quando), por um ano, para a resposta achar o caminho. Rever se alguém precisar do histórico da conversa num lugar só.
+
+**D-271 · A caixa de mensagens é a que já existia.** Uma caixa nova seria mais um lugar para olhar. Em “Chegou”, a IA do escritório já sabe classificar, e ninguém é cobrado duas vezes. Rever se as mensagens da rede atrapalharem as publicações.
+
+**D-272 · Pelo link, qualquer um escreve.** Serve para quem recebeu o endereço e não tem conta. O risco é propaganda: há teto por dia, armadilha para robô e troca de link. Rever se mais de 1 em cada 5 mensagens for descartada como propaganda.
+
+**D-273 · Sem mural, sem anúncio, sem intermediar.** O advogado é achado; o Têmis não aproxima, não recomenda e não ganha por contratação. Há decisão da OAB/SP contra plataforma que aproxima **cliente** e advogado; entre advogados não achamos nenhuma, e convém consultar o Tribunal de Ética antes de divulgar a rede. Rever com a resposta dele.

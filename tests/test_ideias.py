@@ -26,7 +26,7 @@ def da_semana(esc: Escritorio, quem: Ator):
 def test_toda_ideia_tem_pagina_e_e_uma_frase_so():
     assert len({x.id for x in ideias.IDEIAS}) == len(ideias.IDEIAS)
     for x in ideias.IDEIAS:
-        assert x.pagina in wiki.ASSUNTOS and set(x.papeis) <= set(ideias.TODOS)
+        assert x.pagina in {*wiki.ASSUNTOS, *wiki.receitas()} and set(x.papeis) <= set(ideias.TODOS)
         assert len(x.frase) < 80 and len(x.ganho) < 100 and x.ganho.endswith(".")
         assert '"' not in x.frase
     for papel in ideias.TODOS:

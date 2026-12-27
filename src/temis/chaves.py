@@ -39,6 +39,12 @@ def nova(con: sqlite3.Connection, antes: str = "", bytes_: int = 24) -> str:
     return f"{antes}{codigo}{'.' if codigo else ''}{secrets.token_urlsafe(bytes_)}"
 
 
+def novo_perfil() -> str:
+    """O link público de um perfil não leva o código do escritório: não dá acesso a ele, e quem o
+    recebe não precisa saber de onde é (R-428)."""
+    return secrets.token_urlsafe(9)
+
+
 def comeco(chave: str) -> str:
     """O pedaço que se guarda e se mostra, para reconhecer a chave sem tê-la."""
     antes = "temis_" if chave.startswith("temis_") else ""

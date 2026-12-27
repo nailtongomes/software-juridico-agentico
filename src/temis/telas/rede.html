@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_perfil.html" import perfil %}
+{% block titulo %}Rede de advogados · {{ escritorio }}{% endblock %}
+{% macro formulario(tipo, d) %}
+{% set no_ar = d.estado in ('no_ar', 'vencido') %}
+<form data-perfil="{{ tipo }}">
+  {% if tipo != 'advogado' %}<label>É um escritório ou uma equipe?<select name="tipo"><option value="escritorio">Escritório</option><option value="equipe"{{ ' selected' if d.tipo == 'equipe' }}>Equipe</option></select></label>{% endif %}
+  <label>Nome<input type="text" name="nome" required maxlength="120" value="{{ d.nome }}"></label>
+  <label>OAB{{ '' if tipo == 'advogado' else ', se tiver' }}<input type="text" name="oab" maxlength="20" value="{{ d.oab or '' }}" placeholder="RN 1234"{{ ' required' if tipo == 'advogado' }}></label>
+  <fieldset><legend>O que você faz?</legend>
+    {% for s in servicos %}<label class="marca"><input type="checkbox" name="servicos" value="{{ s }}"{{ ' checked' if s in (d.servicos or []) }}> {{ s[0]|upper }}{{ s[1:] }}</label>{% endfor %}
+  </fieldset>
+  <label>Outro serviço, se houver<input type="text" name="outros" maxlength="300" value="{{ (d.servicos or [])|reject('in', servicos)|join('; ') }}" placeholder="Separe com ponto e vírgula"></label>
+  <label>Em quais cidades?<input type="text" name="cidades" maxlength="900" value="{{ (d.cidades or [])|join('; ') }}" placeholder="Natal/RN; Parnamirim/RN"></label>
+  <p class="meta">Atende o estado inteiro? Escreva só a sigla, como RN.</p>
+  <label class="marca"><input type="checkbox" name="virtual"{{ ' checked' if d.virtual }}> Faço também por vídeo, de qualquer lugar</label>
+  <label>Contato<input type="text" name="contato" required maxlength="200" value="{{ d.contato or '' }}" placeholder="E-mail, WhatsApp ou site"></label>
+  <label>Uma frase sobre você, se quiser<textarea name="apresentacao" rows="2" maxlength="400" placeholder="Ex.: dez anos de audiências trabalhistas na região">{{ d.apresentacao or '' }}</textarea></label>
+  <p class="meta">Sem preço: honorários vocês combinam. Quem vê: advogados com conta no Têmis e quem tiver o seu link. As mensagens chegam em “Chegou”, e sócios, controladoria e secretaria também as leem.</p>
+  <button class="botao forte" type="submit">{{ 'Salvar e continuar no ar' if no_ar else 'Publicar' }}</button>
+</form>
+{% endmacro %}
+{% macro meu(tipo, d) %}
+{% if d.estado in ('no_ar', 'vencido') %}
+<section class="item">
+  {{ perfil(d) }}
+  {% if d.estado == 'vencido' %}<p class="atencao">Saiu da lista em {{ dia(d.ate) }}, porque ninguém confirmou. Ainda vale?</p>
+  {% else %}<p class="meta">No ar até {{ dia(d.ate) }}. {{ {0: 'Nenhuma mensagem ainda.', 1: '1 mensagem recebida.'}.get(d.recebidas, d.recebidas ~ ' mensagens recebidas.') }}</p>{% endif %}
+  {% if pode %}<div class="escolhas" data-tipo="{{ d.tipo }}">
+    {% if d.estado == 'vencido' %}<button class="botao forte" type="button" data-rede="confirmar">Sim, continua valendo</button>
+    {% else %}<button class="botao forte" type="button" data-copiar="{{ d.link }}">Copiar o meu link</button>{% endif %}
+    <button class="botao" type="button" data-rede="retirar" data-certeza="Seu perfil sai do ar e o link para de funcionar. Continuar?">Tirar do ar</button>
+  </div>
+  <details><summary>Mudar</summary>{{ formulario(tipo, d) }}
+    <p class="meta">Está recebendo propaganda pelo link? <button class="botao menor" type="button" data-tipo="{{ d.tipo }}" data-rede="trocar_link" data-certeza="O link que você já mandou para de funcionar. Continuar?">Trocar o link</button></p>
+  </details>{% endif %}
+</section>
+{% elif pode %}
+<details class="item"><summary>{{ 'Oferecer os meus serviços a outros advogados' if tipo == 'advogado' else 'Publicar o perfil do escritório ou da equipe' }}</summary>{{ formulario(tipo, d) }}</details>
+{% endif %}
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <a class="voltar" href="{{ voltar }}">‹ Voltar</a>
+  <h1>Rede de advogados</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  {% if chegada %}
+  <section class="item" data-id="{{ chegada.id }}">
+    <div class="linha"><span>{{ chegada.de }}</span></div>
+    <p class="corrido">{{ chegada.resumo }}</p>
+    {% if chegada.sem_conta %}<p class="atencao">Quem escreveu não tem conta aqui. Responda pelo contato que está na mensagem.</p>
+    {% elif pode %}
+    <form data-mensagem="resposta_a" data-valor="{{ chegada.id }}" data-rascunho>
+      <label>Sua resposta<textarea name="texto" rows="4" required minlength="10" maxlength="1500"></textarea></label>
+      <button class="botao forte" type="submit">Responder</button>
+    </form>
+    <button class="botao menor" type="button" data-bloquear="{{ chegada.id }}">Não quero mais mensagens desta pessoa</button>{% endif %}
+  </section>
+  {% endif %}
+
+  <h2>Preciso de alguém</h2>
+  <form class="item" method="get" action="{{ aqui }}">
+    <label>Onde?<input type="text" name="cidade" maxlength="80" value="{{ f.cidade }}" placeholder="Natal/RN, ou só RN"></label>
+    <label>Para quê?<select name="servico"><option value="">Qualquer serviço</option>
+      {% for s in servicos %}<option value="{{ s }}"{{ ' selected' if s == f.servico }}>{{ s[0]|upper }}{{ s[1:] }}</option>{% endfor %}</select></label>
+    <label class="marca"><input type="checkbox" name="virtual" value="true"{{ ' checked' if f.virtual }}> Por vídeo serve</label>
+    <button class="botao forte" type="submit">Procurar</button>
+  </form>
+  {% if achados['itens'] %}
+  <p class="resumo">{% if not achados.exato %}Ninguém exatamente assim. Do mesmo estado, ou por vídeo:{% elif achados.procurou %}Encontrados:{% else %}Quem está na rede:{% endif %}</p>
+  {% for d in achados['itens'] %}
+  <article class="item" data-id="{{ d.id }}">
+    {{ perfil(d) }}
+    {% if d.daqui %}<p class="meta">É do seu escritório.</p>
+    {% elif pode %}<details><summary>Escrever a {{ d.nome.split()[0] }}</summary>
+      <form data-mensagem="para" data-valor="{{ d.id }}" data-rascunho>
+        <label>Mensagem<textarea name="texto" rows="4" required minlength="10" maxlength="1500" placeholder="Serviço, cidade, data e se é presencial"></textarea></label>
+        <p class="meta">Sem nome de cliente nem número de processo. Isso vai depois, pelo contato direto, para conferir conflito.</p>
+        <button class="botao forte" type="submit">Enviar</button>
+      </form></details>{% endif %}
+  </article>
+  {% endfor %}
+  {% if achados.tem_mais %}<a class="botao" href="{{ aqui }}?{{ {'cidade': f.cidade, 'servico': f.servico, 'virtual': 'true' if f.virtual else 'false', 'pagina': achados.pagina + 1}|urlencode }}">Ver mais</a>{% endif %}
+  <p class="meta">A ordem muda a cada dia, e ninguém paga para aparecer. O Têmis não confere quem publica: antes de contratar, veja a inscrição no cadastro da OAB e se há conflito de interesse.</p>
+  {% else %}<p class="resumo">{{ 'Ninguém na rede com isso ainda. Tente só a sigla do estado.' if achados.procurou else 'Ninguém publicou perfil ainda. O primeiro pode ser o seu.' }}</p>{% endif %}
+
+  {% if meus %}<h2>O meu perfil</h2>
+  {% for tipo, d in meus.items() %}{{ meu(tipo, d) }}{% endfor %}{% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.TEMIS = { base: "{{ base_acoes }}", demo: false };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/rede.js"></script>
+{% endblock %}

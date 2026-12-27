@@ -1,8 +1,9 @@
 """O banco mestre: os pedidos de todos os escritórios chegam a quem faz o Têmis (R-287, R-288).
 
 É um arquivo à parte, de quem hospeda. Guarda o que a pessoa escreveu e mandou, de qual escritório
-e em que versão; nunca caso, cliente ou publicação. Se ele parar, os escritórios continuam: o
-pedido fica guardado lá e a resposta é gravada no banco do escritório, onde a pessoa a lê.
+e em que versão, e os perfis que ela publica para outros advogados (`rede.py`); nunca caso, cliente
+ou publicação. Se ele parar, os escritórios continuam: o pedido fica guardado lá e a resposta é
+gravada no banco do escritório, onde a pessoa a lê.
 """
 
 import hashlib
@@ -72,15 +73,52 @@ CREATE TABLE conta (
 )
 """
 
+# quem oferece serviço a outros advogados, e o rastro das mensagens (R-428, R-431): o texto da
+# mensagem não fica aqui, só no escritório que a recebeu
+REDE = """
+CREATE TABLE perfil (
+    id          TEXT PRIMARY KEY,
+    banco       TEXT NOT NULL,              -- o arquivo do escritório, para onde vai a mensagem
+    dono        TEXT NOT NULL,              -- a pessoa, ou "casa"
+    pessoa      TEXT NOT NULL,              -- quem publicou
+    dados       TEXT NOT NULL,              -- o que aparece
+    busca       TEXT NOT NULL,              -- o mesmo, em palavras sem acento
+    laboratorio INTEGER NOT NULL DEFAULT 0, -- escritório inventado só vê e é visto por outro igual
+    codigo      TEXT NOT NULL UNIQUE,       -- do link público
+    criado_em   TEXT NOT NULL,
+    vale_desde  TEXT NOT NULL,              -- a última vez que a pessoa disse que ainda vale
+    lembrado_em TEXT,
+    UNIQUE (banco, dono)
+);
+CREATE TABLE recado (
+    id          TEXT PRIMARY KEY,
+    perfil      TEXT,                       -- vazio na resposta
+    de_banco    TEXT NOT NULL DEFAULT '',   -- vazio: veio pelo link, sem conta
+    de_pessoa   TEXT NOT NULL DEFAULT '',
+    para_banco  TEXT NOT NULL,
+    responde    TEXT,                       -- o recado de que este é a resposta
+    em          TEXT NOT NULL
+);
+CREATE INDEX recado_de ON recado (de_banco, de_pessoa, em);
+CREATE TABLE bloqueio (
+    banco       TEXT NOT NULL,              -- quem não quer mais receber
+    de_banco    TEXT NOT NULL,
+    de_pessoa   TEXT NOT NULL,
+    PRIMARY KEY (banco, de_banco, de_pessoa)
+)
+"""
+ESQUEMAS = (ESQUEMA, CONTAS, REDE)
+OUTRO = {"recado": "para_banco", "bloqueio": "banco"}
+
 
 def migrar(caminho: Path) -> None:
     con = db.conectar(caminho)
     try:
-        if con.execute("PRAGMA user_version").fetchone()[0] == 2:
+        if con.execute("PRAGMA user_version").fetchone()[0] == len(ESQUEMAS):
             return
         con.execute("BEGIN IMMEDIATE")
         versao = con.execute("PRAGMA user_version").fetchone()[0]
-        for n, esquema in enumerate((ESQUEMA, CONTAS), 1):
+        for n, esquema in enumerate(ESQUEMAS, 1):
             if versao < n:
                 for comando in esquema.split(";"):
                     con.execute(comando)
@@ -155,6 +193,11 @@ def esquecer(caminho: Path, codigo: str, banco: Path) -> None:
     migrar(caminho)
     with db.transacao(caminho, sem_teto=True) as con:
         con.execute("DELETE FROM conta WHERE codigo = ?", (codigo,))
+        con.execute("DELETE FROM perfil WHERE banco = ?", (str(banco),))
+        for tabela in ("recado", "bloqueio"):
+            con.execute(
+                f"DELETE FROM {tabela} WHERE :b IN (de_banco, {OUTRO[tabela]})", {"b": str(banco)}
+            )
         con.execute(
             "UPDATE pedido SET pessoa = '', escritorio = 'Escritório encerrado', entregue = 1 "
             "WHERE banco = ?",

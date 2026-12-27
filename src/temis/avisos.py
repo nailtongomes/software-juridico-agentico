@@ -52,6 +52,7 @@ FRASES = {
     "passagem": "{quem} passou para você",
     "chegou": "Publicação de um caso seu",
     "radar": "Pode haver processo novo contra um cliente seu",
+    "rede": "Mensagem de outro advogado, pela rede",
     "aprovada": "{quem} conferiu e aprovou",
     "devolvida": "{quem} devolveu para você corrigir",
     "cumprido": "{quem} cumpriu o prazo",

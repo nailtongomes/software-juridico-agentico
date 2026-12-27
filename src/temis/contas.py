@@ -24,7 +24,7 @@ from temis.ids import novo_id
 from temis.pessoas import normalizar
 from temis.relogio import agora, hoje, local
 
-TERMOS = "2026-12-26"  # mudou o texto de telas/termos.html? Mude a data
+TERMOS = "2026-12-27"  # mudou o texto de telas/termos.html? Mude a data
 POR_ENDERECO = 5  # contas por dia, de um mesmo endereço de internet
 POR_HORA = 30  # de todos juntos: acima disto é robô, e o resto espera na lista
 PRESA = timedelta(minutes=5)  # o servidor caiu no meio de criar

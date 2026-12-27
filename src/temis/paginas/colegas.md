@@ -7,6 +7,7 @@
 - **Passar um caso:** leia `contexto_do_caso`, rascunhe com `passar` (quadro, pendências, riscos, próximos passos), mostre e só confirme com o ok da pessoa.
 - **Alguém deixou o escritório** (só sócio): `passar` com `item` igual ao nome mostra tudo o que está com a pessoa. Caso difícil, passe um a um, com quadro e riscos. O resto, `passar` com o mesmo `item` e `para`: mostra o que iria e o que não; com o ok, o nome em `confirmar`. Leia à pessoa o que não foi e por quê. Por fim, `montar_escritorio` com `equipe` [{nome, saiu: true}]. Voltou: saiu false. Só perdeu o celular: "Tirar acesso", na tela Equipe.
 - **Férias ou licença:** `registrar` tipo ausencia (`pessoa`, `inicio`, `fim`, `cobre`). Quem cobre vê os casos naqueles dias.
+- **Ninguém daqui pode, ou é em outra cidade:** `buscar` tipo perfil acha advogado de fora. Passo a passo em receita-correspondente.
 - **Quem entende de…:** `equipe` com `assunto`.
 - **O que o pessoal fez:** `novidades` com `historico` "escritorio" e a data em `desde`; `pessoa` filtra. **Quem mexeu neste caso:** `historico` com o id.
 - **Comentar:** `registrar` tipo comentario; "@Nome" avisa a pessoa.

@@ -29,6 +29,7 @@ from temis import (
     arrumacao,
     caderno,
     captura,
+    catalogo,
     chamados,
     chegou,
     conexao,
@@ -54,6 +55,7 @@ from temis import (
     pessoas,
     precedentes,
     protocolos,
+    rede,
     relatorios,
     saida,
     trabalho,
@@ -356,6 +358,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     )
 
     casa = {"repo": cfg.chamados_repo, "escritorio": cfg.escritorio, "destino": cfg.mestre}
+    na_rede = {"central": cfg.mestre, "url": cfg.url_publica}
 
     def ator() -> Ator:
         try:
@@ -403,7 +406,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def equipe(
         assunto: str = "",
     ) -> str:
-        """Pessoas do escritório, com id e papel; com `assunto`, quem entende dele."""
+        """Pessoas do escritório; com `assunto`, quem entende dele. Fora: `buscar` tipo perfil."""
         if assunto:
             return markdown.quem_sabe(await rodar(conexao.quem_sabe, assunto))
         return markdown.equipe(await rodar(caderno.equipe))
@@ -426,6 +429,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         """Busca no que a pessoa pode ver: por texto, tipo ou campos."""
         if parecida_com:
             return markdown.parecidas(await rodar(precedentes.parecidas, parecida_com))
+        if catalogo.igual(tipo or "") in rede.PERFIL:
+            return markdown.rede(await rodar(rede.procurar, texto, filtros, pagina, **na_rede))
         resultado = await rodar(
             caderno.buscar,
             texto=texto,
@@ -461,6 +466,13 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if pendencias.ao_temis(tipo, campos):
             d = await rodar(chamados.pedir, campos, corpo_md, **casa)
             return {"id": d["id"], "mensagem": markdown.ao_temis(d)}
+        if catalogo.igual(tipo) in rede.PERFIL:
+            d = await rodar(rede.perfil, campos, escritorio=cfg.escritorio, **na_rede)
+            return {"mensagem": markdown.meu_perfil(d)}
+        if catalogo.igual(tipo) in rede.MENSAGEM:
+            onde = {"central": cfg.mestre, "escritorio": cfg.escritorio}
+            d = await rodar(rede.mensagem, campos, corpo_md, **onde)
+            return {"mensagem": markdown.mensagem_da_rede(d)}
         return await rodar(
             conexao.registrar,
             tipo,

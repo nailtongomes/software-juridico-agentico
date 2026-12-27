@@ -1,0 +1,9 @@
+{% macro perfil(d) %}
+<div class="linha"><span>{{ d.tipo_dito }}{% if d.oab %} · OAB {{ d.oab }}{% endif %}</span></div>
+<h3>{{ d.nome }}</h3>
+<p><b>{{ d.servicos|join(', ') }}</b></p>
+<p>{% for c in d.cidades %}{{ 'todo o ' if c|length == 2 }}{{ c }}{{ ', ' if not loop.last }}{% endfor %}{% if d.virtual %}{{ '. Também por vídeo.' if d.cidades else 'Só por vídeo.' }}{% endif %}</p>
+{% if d.areas %}<p class="meta">Áreas: {{ d.areas|join(', ') }}</p>{% endif %}
+{% if d.apresentacao %}<p>“{{ d.apresentacao }}”</p>{% endif %}
+<p class="meta">Contato: {{ d.contato }}</p>
+{% endmacro %}

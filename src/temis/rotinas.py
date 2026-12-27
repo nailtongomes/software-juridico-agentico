@@ -23,6 +23,7 @@ from temis import (
     fluxos,
     pessoas,
     provisao,
+    rede,
     vigia,
     vivo,
 )
@@ -216,6 +217,8 @@ def ligar_fluxos(cfg: Config) -> None:
     """O que o escritório criou ("todo dia 5"): rodam onde o servidor estiver (R-274)."""
     _em_paralelo(para_todos(cfg, dos_fluxos), cfg)
     _em_paralelo(para_todos(cfg, das_esperas), cfg)
+    if cfg.mestre:
+        _em_paralelo(rede.Robo(cfg.mestre, dizer).passo, cfg)
 
 
 def _em_paralelo(passo: Passo, cfg: Config) -> None:
