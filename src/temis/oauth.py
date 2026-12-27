@@ -41,7 +41,7 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyHttpUrl
 from starlette.routing import Route
 
-from temis import caderno, chaves, convites, db, pessoas
+from temis import chaves, convites, db, pessoas
 from temis.acesso import Ator
 from temis.config import Config
 from temis.convites import daqui_a, ja, sha, venceu
@@ -366,8 +366,9 @@ def _trocar_codigo(banco: Path, app_id: str, chave: str) -> OAuthToken | None:
         nome = nome_do_app(_abrir_app(app_id, app["dados"]), str(params.redirect_uri))
         p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (x["pessoa_id"],)).fetchone()
         ator = Ator(x["pessoa_id"], p["nome"], p["papel"], x["escopo"], "tela")
-        caderno.evento(con, ator, "conectou a IA", None, None, {"app": nome})
-        return _emitir(con, novo_id("con"), app_id, x["pessoa_id"], x["escopo"], nome)
+        conexao = novo_id("con")
+        convites.entrou(con, ator, nome, conexao)
+        return _emitir(con, conexao, app_id, x["pessoa_id"], x["escopo"], nome)
 
 
 def _emitir(

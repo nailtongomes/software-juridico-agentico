@@ -17,6 +17,7 @@ from temis import (
     caderno,
     contagem,
     db,
+    espera,
     fio,
     fluxos,
     leads,
@@ -398,6 +399,7 @@ def triar(
             campos = {"caso": aberto["id"]}
         do_que_chegou = _onde_pertence(con, ator, linha, atuais, destino, campos)
         novo = _estado(linha["tipo"], destino, atuais, motivo, do_que_chegou)
+        marca = _de_outra_pessoa(con, ator, linha, destino)
         caderno.aplicar_mudanca(
             con,
             ator,
@@ -421,6 +423,7 @@ def triar(
                 "possivel_igual",
             ),
             acao="deu destino",
+            marca=marca,
         )
         if linha["tipo"] == "chegada" and destino != "descartar":
             _levar_arquivo(con, ator, atuais, do_que_chegou)
@@ -462,6 +465,22 @@ def triar(
             "Falta outra pessoa conferir a data."
         )
     return r
+
+
+def _de_outra_pessoa(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, destino: str
+) -> dict[str, str]:
+    """Dar por lida a publicação do caso de um colega: ele fica sabendo. Triar é o trabalho da
+    controladoria e da secretaria, e um sócio faz isso pelos outros todo dia: a esses o freio não se
+    aplica (R-389)."""
+    if linha["tipo"] != "publicacao" or destino not in ("ciencia", "descartar"):
+        return {}
+    dele = _campos_de(con, linha["caso_id"]).get("responsavel")
+    if dele in (None, ator.pessoa_id) or ator.papel in ("controladoria", "secretaria"):
+        return {}
+    marca = espera.frear(con, ator, dele) if ator.papel != "socio" else {}
+    avisos.avisar(con, ator, dele, "ciencia", linha["id"])
+    return marca
 
 
 FEITO = {

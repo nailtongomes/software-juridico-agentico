@@ -23,6 +23,7 @@ from temis import (
     convites,
     db,
     entrada,
+    espera,
     ias,
     importacao,
     leitura_sql,
@@ -136,6 +137,8 @@ def ligar(
         nome = pessoas.nomes(con)[ia_id]
         if alvo is None:
             alvo = _alvo_de_antes(con, ia_id)
+        if _leva_tudo(pode, alvo):
+            espera.exigir_dados(con, ator)
         _cortar(con, ia_id)
         parametros = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
         parametros |= alvo
@@ -161,6 +164,11 @@ def ligar(
     return {"id": ia_id, "nome": nome, "url": url, "recado": recado(url, pode, escritorio)}
 
 
+def _leva_tudo(pode: list[str], alvo: dict[str, str] | None) -> bool:
+    """Só os dados de um cliente não esperam: é o que se manda ao próprio cliente (R-387)."""
+    return bool({"levar", "copia"} & set(pode)) and not (alvo or {}).get("cliente")
+
+
 def _alvo_de_antes(con: sqlite3.Connection, ia_id: str) -> dict[str, str]:
     x = con.execute(
         "SELECT parametros FROM link WHERE pessoa_id = ? AND modelo = 'agente' "
@@ -181,6 +189,8 @@ def criar(banco: Path, ator: Ator, dados: dict[str, Any], **acesso: Any) -> dict
             pessoas.normalizar(p["nome"]) == pessoas.normalizar(nome) for p in pessoas.listar(con)
         ):
             raise Conflito(f"Já há alguém chamado {nome} na equipe.", "Dê outro nome.")
+        if _leva_tudo(acesso["pode"], acesso.get("alvo")):
+            espera.exigir_dados(con, ator)
         faz = str(dados.get("faz") or "").strip() or " ".join(
             PODE[x].split(":")[0] + "." for x in PODE if x in acesso["pode"]
         )
@@ -295,6 +305,8 @@ def mudar(
         novos = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
         antes = json.loads(x["parametros"])
         novos = {**antes, **novos}
+        if _leva_tudo([p for p in pode if p not in antes["pode"]], antes):
+            espera.exigir_dados(con, ator)
         if "copia" in pode and "copia" not in antes["pode"]:
             novos.setdefault("sistema", acompanhar.COPIA)
             levar.abriu(con, ator, acompanhar.COPIA)
@@ -315,6 +327,8 @@ def renovar(banco: Path, ator: Ator, ia_id: str, dias: int = DIAS) -> dict[str, 
             raise NaoEncontrado("Este endereço foi cortado.", "Crie um novo.")
         p = json.loads(x["parametros"])
         if "levar" in p["pode"] and convites.venceu(x["expira_em"]):
+            if _leva_tudo(p["pode"], p):
+                espera.exigir_dados(con, ator)
             levar.abriu(con, ator, p.get("sistema") or "outro sistema")
         con.execute("UPDATE link SET expira_em = ? WHERE hash = ?", (fim, x["hash"]))
         caderno.evento(con, ator, "renovou_agente", None, None, {"pessoa": ia_id, "ate": fim})

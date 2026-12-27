@@ -188,7 +188,7 @@ def test_socio_sozinho_troca_a_propria_chave_e_volta(esc: Escritorio, site: Test
     assert pessoas.autenticar(esc.banco, novo, "ia").pessoa_id == esc.ana.pessoa_id
     with db.leitura(esc.banco) as con:
         feitos = [
-            x["acao"] for x in con.execute("SELECT acao FROM evento ORDER BY id DESC LIMIT 3")
+            x["acao"] for x in con.execute("SELECT acao FROM evento ORDER BY id DESC LIMIT 4")
         ]
     assert "tirou o acesso" in feitos and esc.tokens["ana"] not in str(r)
 

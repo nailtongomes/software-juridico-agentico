@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from temis import (
+    avisos,
     cobrancas,
     codigos,
     contratos,
@@ -560,7 +561,7 @@ def _eventos(
     if pessoa:
         filtro += " AND e.pessoa_id = :pessoa"
     linhas = con.execute(
-        f"SELECT e.quando, e.pessoa_id, e.via, e.agente, e.acao, e.depois_json, "
+        f"SELECT e.quando, e.pessoa_id, e.via, e.agente, e.acao, e.antes_json, e.depois_json, "
         f"n.id, n.tipo, n.titulo FROM evento e JOIN nota n ON n.id = e.nota_id "
         f"WHERE {filtro} AND {clausula} {desde_sql} ORDER BY e.id DESC LIMIT :limite",
         {**p, "alvo": nota_id, "desde": desde, "limite": limite, "pessoa": pessoa},
@@ -578,12 +579,58 @@ def _eventos(
                 "agente": x["agente"],
                 "acao": x["acao"],
                 "o_que": o_que,
+                **(_de_para(quem, x) if so_da_nota else {}),
                 "id": x["id"],
                 "tipo": x["tipo"],
                 "titulo": x["titulo"],
             }
         )
     return itens
+
+
+MOSTRAM = ("data_fatal", "data_interna", "situacao", "responsavel", "quem", "dono", "quando")
+
+
+def _de_para(quem: dict[str, str], x: sqlite3.Row) -> dict[str, Any]:
+    """O que decide uma dúvida sobre quem fez: de que valor para que valor, o motivo, e o que o
+    Têmis avisou na hora (R-393)."""
+    antes, depois = (json.loads(x[k] or "{}") for k in ("antes_json", "depois_json"))
+    if x["acao"] == "registrou":
+        antes, depois = {"_avisou": antes.get("_avisou")}, {}
+
+    def dizer(campo: str, d: dict[str, Any]) -> str:
+        v = str(d.get(campo) or "vazio")
+        return quem.get(v) or (f"{v[8:10]}/{v[5:7]}/{v[:4]}{v[10:16]}" if v[4:5] == "-" else v)
+
+    return {
+        "de_para": [
+            f"{c.replace('_', ' ')} de {dizer(c, antes)} para {dizer(c, depois)}"
+            for c in MOSTRAM
+            if c in depois
+        ],
+        "porque": depois.get("justificativa") or depois.get("motivo_da_data") or "",
+        "avisou": antes.get("_avisou") or [],
+    }
+
+
+def _avisados(con: sqlite3.Connection, nota_id: str) -> list[dict[str, Any]]:
+    """Quem o Têmis avisou, e se a pessoa viu: ninguém leva a culpa pelo que não soube (R-393)."""
+    quem = pessoas.nomes(con)
+    return [
+        {
+            "quando": local(x["quando"]),
+            "a": quem.get(x["pessoa_id"], ""),
+            "frase": avisos.FRASES[x["motivo"]].format(quem=quem.get(x["por"], "Alguém")),
+            "email_em": local(x["email_em"]) if x["email_em"] else "",
+            "visto_em": local(x["visto_em"]) if x["visto_em"] else "",
+        }
+        for x in con.execute(
+            "SELECT a.*, (SELECT e.enviado_em FROM aviso_enviado e WHERE e.pessoa_id = a.pessoa_id "
+            "AND e.chave = 'aviso:' || a.id || ':' || a.quando) AS email_em "
+            "FROM aviso a WHERE a.nota_id = ? ORDER BY a.quando DESC, a.id DESC LIMIT 30",
+            (nota_id,),
+        )
+    ]
 
 
 def linha_do_tempo(
@@ -597,15 +644,17 @@ def linha_do_tempo(
     """O que aconteceu numa nota, num caso ou (sem id) no escritório, mais recente primeiro."""
     limite = max(1, min(limite, 200))
     with db.leitura(banco) as con:
-        titulo = "o escritório"
+        titulo, avisados = "o escritório", []
         if nota_id:
             alvo = achar(con, ator, nota_id, ("caso", "cliente", "processo"), parecido=True)
             nota_id, titulo = alvo["id"], alvo["titulo"]
+            avisados = _avisados(con, nota_id) if alvo["tipo"] != "caso" else []
         quem = pessoas.resolver(con, pessoa, ator.pessoa_id) if pessoa else None
         itens = _eventos(con, ator, nota_id, limite + 1, desde, quem)
     return {
         "id": nota_id,
         "titulo": titulo,
         "eventos": itens[:limite],
+        "avisados": avisados,
         "tem_mais": len(itens) > limite,
     }

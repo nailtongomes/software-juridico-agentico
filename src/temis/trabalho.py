@@ -27,6 +27,7 @@ from temis import (
     cuidados,
     db,
     esforco,
+    espera,
     fio,
     fluxos,
     ias,
@@ -362,9 +363,40 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "caso": x["caso"],
             }
         )
+    itens += _dispensados(con, ator, quem, base, p)
     itens += provisao.para_confirmar(con, ator)
-    itens.sort(key=lambda x: x["tipo"] != "prazo")  # data errada custa mais que peça parada
+    itens.sort(
+        key=lambda x: x["tipo"] not in ("prazo", "dispensa")
+    )  # data errada custa mais que peça parada
     return itens[:limite]
+
+
+def _dispensados(
+    con: sqlite3.Connection, ator: Ator, quem: dict[str, str], base: str, p: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """O que outra pessoa dispensou: segue na lista de quem responde pelo prazo (R-392)."""
+    itens = []
+    for x in con.execute(
+        base + "n.tipo = 'prazo' AND json_extract(n.campos_json, '$.dispensado_por') != :eu "
+        "ORDER BY json_extract(n.campos_json, '$.data_fatal')",
+        p,
+    ).fetchall():
+        c, do_caso = json.loads(x["campos_json"]), json.loads(x["caso_json"] or "{}")
+        if ator.pessoa_id not in (c["responsavel"], do_caso.get("controlador")):
+            continue
+        itens.append(
+            {
+                "id": x["id"],
+                "tipo": "dispensa",
+                "titulo": x["titulo"],
+                "de": quem.get(c["dispensado_por"], ""),
+                "data_fatal": c["data_fatal"],
+                "quando": dizer_dia(c["data_fatal"]),
+                "motivo": c.get("justificativa") or "",
+                "caso": x["caso"],
+            }
+        )
+    return itens
 
 
 # ---------------------------------------------------------------- pegar
@@ -1186,6 +1218,8 @@ def conferir(
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
         campos = json.loads(linha["campos_json"])
+        if linha["tipo"] == "prazo" and campos.get("dispensado_por"):
+            return _conferir_dispensa(con, ator, linha, campos, certo, motivo)
         if linha["tipo"] == "prazo":
             return _conferir_data(con, ator, linha, campos, certo, motivo)
         if linha["tipo"] == "pedido":
@@ -1490,7 +1524,9 @@ def encerrar_prazo(
         if situacao == "reaberto":
             if not encerrado:
                 raise Conflito("Este prazo já está aberto.")
-            if not chefia:
+            # o que outro dispensou no lugar dele, o responsável traz de volta sozinho (R-392)
+            de_outro = campos.get("dispensado_por") not in (None, ator.pessoa_id)
+            if not chefia and not (de_outro and ator.pessoa_id == campos["responsavel"]):
                 raise SemPermissao("Quem reabre é a controladoria ou um sócio.", regra="R-05")
             nova = "cadastrado"  # a data volta a pedir conferência
         else:
@@ -1500,25 +1536,84 @@ def encerrar_prazo(
                     "Quem encerra é o responsável, a controladoria ou um sócio.", regra="R-05"
                 )
             nova = situacao
-        caderno.aplicar_mudanca(
-            con,
-            ator,
-            linha,
-            {"situacao": nova, "justificativa": justificativa},
-            liberar=("situacao", "justificativa"),
-            acao="reabriu" if situacao == "reaberto" else f"marcou como {situacao}",
-            conferir_papel=False,
-        )
-        if situacao == "perdido":
-            for p in pessoas.listar(con):
-                if p["papel"] == "socio":
-                    avisos.avisar(con, ator, p["id"], "perdido", prazo_id)
+        r = _encerrar_em(con, ator, linha, campos, situacao, nova, justificativa)
     return {
         "id": prazo_id,
         "situacao": nova,
-        "mensagem": f"{linha['titulo']}: {situacao}."
-        + (" Os sócios foram avisados." if situacao == "perdido" else ""),
+        "mensagem": f"{linha['titulo']}: {situacao}.{r}",
     }
+
+
+def _encerrar_em(
+    con, ator: Ator, linha, campos: dict, situacao: str, nova: str, justificativa: str
+) -> str:
+    """Grava e avisa. O prazo que outra pessoa dispensou não some da lista de quem responde por ele:
+    fica marcado até essa pessoa, ou quem controla, dizer que está certo (R-392)."""
+    dele, prazo_id = campos["responsavel"], linha["id"]
+    alheio = dele != ator.pessoa_id and avisos.como_ator(con, dele) is not None
+    marca = espera.frear(con, ator, dele) if situacao != "reaberto" else {}
+    falta_ok = alheio and situacao == "dispensado"
+    caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        {
+            "situacao": nova,
+            "justificativa": justificativa,
+            "dispensado_por": ator.pessoa_id if falta_ok else None,
+        },
+        liberar=("situacao", "justificativa", "dispensado_por"),
+        acao="reabriu" if situacao == "reaberto" else f"marcou como {situacao}",
+        conferir_papel=False,
+        marca=marca,
+    )
+    if situacao == "perdido":
+        socios = {p["id"] for p in pessoas.listar(con) if p["papel"] == "socio"}
+        for p in socios | {dele}:
+            avisos.avisar(con, ator, p, "perdido", prazo_id)
+        return " Os sócios foram avisados."
+    if situacao == "reaberto":
+        if quem := campos.get("dispensado_por"):
+            avisos.avisar(con, ator, quem, "reaberto", prazo_id)
+        return ""
+    if not falta_ok:
+        return ""
+    for p in {dele} | avisos.quem_controla(con, ator, prazo_id, todos=False):
+        avisos.avisar(con, ator, p, "dispensou", prazo_id)
+    nome = pessoas.nomes(con)[dele]
+    return f" Avisei {nome}: continua na lista dessa pessoa até ela dizer que está certo."
+
+
+def _conferir_dispensa(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
+    controla = ator.papel in ("socio", "controladoria")
+    if ator.pessoa_id == campos["dispensado_por"]:
+        raise SemPermissao(
+            "Quem dispensou não confirma a própria dispensa.",
+            "Quem confirma é o responsável, a controladoria ou outro sócio.",
+            regra="R-392",
+        )
+    if not controla and ator.pessoa_id != campos["responsavel"]:
+        raise SemPermissao(
+            "Quem confirma é o responsável, a controladoria ou um sócio.", regra="R-392"
+        )
+    if not certo:
+        _encerrar_em(con, ator, linha, campos, "reaberto", "cadastrado", motivo)
+        return {
+            "id": linha["id"],
+            "situacao": "cadastrado",
+            "mensagem": f"{linha['titulo']} voltou a correr, com possível fatal em "
+            f"{_br(campos['data_fatal'])}. Quem tinha dispensado foi avisado.",
+        }
+    caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        {"dispensado_por": None},
+        liberar=("dispensado_por",),
+        acao="confirmou a dispensa",
+        conferir_papel=False,
+    )
+    return {"id": linha["id"], "situacao": "dispensado", "mensagem": "Dispensa confirmada."}
 
 
 # ---------------------------------------------------------------- a página do trabalho

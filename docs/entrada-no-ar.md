@@ -141,7 +141,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 | Prazo com data errada, ou publicação que faltou | usar o sistema antigo, avisar todos e entender antes de seguir |
 | "Diário não lido" | "Buscar publicações", na própria tela; se não der, [comunica.pje.jus.br](https://comunica.pje.jus.br) |
 | Algo do Têmis não funciona como deveria | dizer à IA "avisa quem faz o Têmis", ou usar a tela "Para decidir": o texto aparece antes de sair |
-| Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora |
+| Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora. Mexeram em algo antes? “Desfaz o que foi feito no nome da Ana hoje” (R-394) |
 | O Têmis não abre | `docker compose ps` e `docker compose logs --tail 50` |
 | Uma atualização piorou | voltar à versão anterior, abaixo |
 | O banco quebrou | [voltar a cópia](piloto.md#ensaio-de-volta) |
@@ -150,7 +150,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-TEMIS_VERSAO=2.7.0
+TEMIS_VERSAO=2.8.0
 ```
 
 ```bash

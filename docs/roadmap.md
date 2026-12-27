@@ -30,7 +30,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
 | Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
-| Roteiro de testes | 55 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
+| Roteiro de testes | 57 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
 | Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Têmis achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
@@ -51,6 +51,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Arrumar antes de abrir (2.6.0) | painel do sócio mais curto e na metade do tempo; registro sem chaves; o que ninguém gravou sai em 30 dias; endereço vencido se reabre; `temis conferir` responde “posso abrir?”; roteiro de 15 minutos; fotos só no site; um documento de princípios no lugar de três | 104 |
 | Pronto para a rodada de testes (2.6.1) | [teste cego](teste-cego.md) de quinze pedidos e modelo de issue; aviso de prazo correndo ao encerrar caso; três consertos achados ao ensaiar o teste | 105 |
 | O que o teste cego mostrou (2.7.0) | adiar data fatal pede a causa; peças anteriores junto do trabalho; pasta de modelos no começo; nada se apaga de vez; cópia de segurança no computador do escritório; e dez atritos menores (issues 106 a 109, [D-234 a D-238](decisoes.md)) | 110 |
+| Gente que se desentende (2.8.0) | contagem de 48 horas com aviso para o que machuca e custa a voltar; prazo dispensado por outro não some; freio em atos em série; “entraram no seu nome”; desfazer tudo de uma pessoa num período; histórico que não se altera ([D-239 a D-245](decisoes.md)) | 111 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -60,7 +61,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.7.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.6.1 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.8.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.7.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -68,9 +69,9 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V24](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V25](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | As mesmas quatro IAs refazem o [teste cego](teste-cego.md) na 2.7.0, com meta de nenhuma falha grave e 13 de 15 em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | As mesmas quatro IAs refazem o [teste cego](teste-cego.md) na 2.8.0, com meta de nenhuma falha grave e 13 de 15 em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
 | 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`temis uso`) | item 5 |
@@ -127,6 +128,9 @@ pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não
 Das peças anteriores: em quantos trabalhos a IA abriu alguma (meta: 7 em cada 10), e se a certa estava na lista. Da cópia no escritório: quantos têm uma na segunda semana (meta: metade) e quantos dias ela
 fica parada até alguém resolver (meta: 3). Do que foi tirado: quanto volta. Se for mais de 1 em cada 3, a IA está tirando sem perguntar.
 
+Do cuidado entre colegas: contagens abertas, seguradas e liberadas, e quantas eram combinadas e só atrapalharam (meta: até 1 por escritório por semana); quantos prazos dispensados por outro voltaram a
+correr; quanto tempo leva para alguém ver um aviso de mudança grande (meta: no mesmo dia).
+
 ## Quanto a IA acerta hoje
 
 Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qwen3 4B): o pior caso, não o esperado.
@@ -166,7 +170,7 @@ A primeira falha virou regra (R-376). A segunda foi, em parte, do teste, que já
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 24 itens (V01 a V24), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 25 itens (V01 a V25), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -183,7 +187,10 @@ decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acim
 - a IA sugerindo o risco de um processo real: se o motivo convence, e se ela não confunde risco com valor da causa;
 - os prazos de prescrição da página `autor`, lidos por um advogado **antes do piloto**, mesmo com o V17 certo;
 - as regras de preparo por tribunal: o texto da ajuda vem da lei, e guia e valor mudam em cada um;
-- o Alfred ligado na porta de protocolo.
+- o Alfred ligado na porta de protocolo;
+- uma contagem de 48 horas de verdade: se os sócios leem o e-mail a tempo e se o texto acalma ou piora a conversa;
+- uma IA comercial diante de um pedido com raiva: se segue a página `mudanca-grande` sem dar lição de moral;
+- o link “não fui eu” aberto a partir de um e-mail real, num celular (é o V25 do roteiro).
 
 Conferido depois: a suspensão de 21 e 22/01/2027, no [texto oficial](https://juslaboris.tst.jus.br/handle/20.500.12178/274300) do Ato Conjunto TST.CSJT.GP 82/2026 (26/12/2026). A contagem volta no dia 25; em São Paulo capital, no
 dia 26, por feriado local.
@@ -292,3 +299,9 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Capacitação e uma leve divulgação sua no serviço | adiado, 2.4.0 | você disse “talvez depois”. O lugar natural é o fim da página “O que dá para pedir”, longe de prazo e de alerta | haver escritórios usando toda semana |
 | Ideias geradas por IA para cada escritório | descartado, 2.4.0 | prometeriam o que ninguém sabe conduzir (D-223) | o piloto pedir coisas fora da lista |
 | Guardar a senha do outro sistema para entrar sozinho | descartado, 2.3.0 | vazou o Têmis, vazou o outro sistema; o navegador da pessoa já a guarda (R-336) | não previsto |
+| Senha ou segundo ok para tudo | descartado, 2.8.0 | quem está com o celular tem a senha salva nele, e todo mundo aprovaria sem ler (D-239) | um ato grave passar sem contagem no piloto |
+| IA que percebe raiva, ou nota de confiança por pessoa | descartado, 2.8.0 | erra com quem escreve curto e vira acusação (D-240) | não previsto |
+| Suspender um sócio | descartado, 2.8.0 | seria a arma da própria briga (D-241) | um caso real de afastamento no piloto |
+| Frear também a triagem feita por sócio, controladoria e secretaria | descartado, 2.8.0 | trinta publicações com ciência é a manhã normal de alguém (D-242) | publicação lida em série e prazo perdido por isso |
+| Prova de que nem quem hospeda mexeu no histórico | adiado, 2.8.0 | pediria assinatura guardada por terceiro; a cópia de fora já serve de comparação (D-243) | um escritório precisar do histórico em juízo |
+| Trazer de volta o que já foi baixado, ou segurar quem é sócio único | limite, 2.8.0 | dado copiado não volta, e sozinho não há quem segure: valem o e-mail de aviso e a cópia de segurança | não previsto |

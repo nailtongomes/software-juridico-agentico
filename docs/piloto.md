@@ -65,6 +65,7 @@ quem precisa ver todos, menos os sigilosos, o sócio toca em **Deixar ver todos 
 |---|---|
 | "Sumiu um caso que eu via" | peça ao responsável para incluir você, ou ao sócio para abrir |
 | "A secretaria não consegue marcar" | se ela cuida da agenda de todos, deixe-a ver todos os casos |
+| "Preciso esperar 48 horas para mandar no meu escritório?" | só em quatro atos que custam a voltar; os outros sócios liberam com um toque, e tirar quem não é sócio vale na hora |
 | "Vocês estão escondendo coisas?" | é o sigilo do cliente; teses e modelos continuam de todos |
 | "Não vou mudar minhas pastas" | não precisa: o padrão vale só para o que for criado |
 

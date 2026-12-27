@@ -21,6 +21,7 @@ from temis import (
     db,
     dinheiro,
     esforco,
+    espera,
     fio,
     fluxos,
     leads,
@@ -1207,6 +1208,7 @@ def atualizar_em(
     _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
     conferir_versao(linha, versao)
     _entregue_nao_muda(linha, campos, corpo_md, acrescentar_ao_corpo)
+    _publicada_nao_muda(ator, linha, campos)
     campos, da_casa = catalogo.acomodar(
         catalogo.tipo(linha["tipo"]), campos or {}, json.loads(linha["campos_json"])
     )
@@ -1214,6 +1216,9 @@ def atualizar_em(
         da_casa = [*da_casa, *_numero_do_processo(campos)]
     if linha["tipo"] == "valor":
         campos = dinheiro.preparar(campos, json.loads(linha["campos_json"]))
+    if linha["tipo"] == "caso":
+        campos, espera_ok = _abrir_o_sigilo(con, ator, linha, campos)
+        da_casa = [*da_casa, *espera_ok]
     escolheu = False
     if linha["tipo"] == "prazo":
         campos = contagem.escolher(con, json.loads(linha["campos_json"]), campos)
@@ -1266,6 +1271,49 @@ def _entregue_nao_muda(linha: sqlite3.Row, campos: Any, *textos: str | None) -> 
             "Entregue a versão nova com `entregar`.",
             regra="R-105",
         )
+
+
+def _publicada_nao_muda(ator: Ator, linha: sqlite3.Row, campos: Any) -> None:
+    """O que o diário publicou é prova: a correção entra ao lado, com autor (R-395)."""
+    if linha["tipo"] != "publicacao":
+        return
+    atuais = json.loads(linha["campos_json"])
+    muda = [
+        c for c in ("teor", "data", "fonte") if c in (campos or {}) and campos[c] != atuais.get(c)
+    ]
+    rascunho = atuais.get("destino", "nova") == "nova" and not atuais.get("achada_por")
+    if muda and not (rascunho and linha["dono_id"] == ator.pessoa_id):
+        raise Conflito(
+            "O texto e o dia da publicação não mudam: são a prova do que saiu.",
+            "Há erro? Escreva um `comentario` ligado a ela, com o que corrige. A data de um prazo "
+            "muda no próprio prazo.",
+            regra="R-395",
+        )
+
+
+def _abrir_o_sigilo(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, campos: dict[str, Any]
+) -> tuple[dict[str, Any], list[str]]:
+    """Mostrar à equipe um caso sigiloso que é de outro não tem volta: quem leu, leu (R-387)."""
+    atuais = json.loads(linha["campos_json"])
+    dele = atuais.get("responsavel")
+    if not atuais.get("sigiloso") or "sigiloso" not in campos or campos["sigiloso"] is True:
+        return campos, []
+    if dele in (None, ator.pessoa_id):
+        return campos, []
+    outros = espera.quem_segura(con, ator, dele)
+    if not outros:
+        return campos, []
+    exigir_decisao(ator)
+    frase = f"tirar o sigilo de {linha['titulo']}"
+    fora = "tirar o sigilo de um caso"  # por e-mail, sem dizer qual
+    dito = espera.comecar(con, ator, "sigilo", linha["id"], frase, outros, None, fora)
+    return {k: v for k, v in campos.items() if k != "sigiloso"}, [dito]
+
+
+@espera.faz("sigilo")
+def _abrir_agora(con: sqlite3.Connection, ator: Ator, alvo: str, x: dict[str, Any]) -> None:
+    aplicar_mudanca(con, ator, nota_visivel(con, ator, alvo), {"sigiloso": None})
 
 
 def _data_mudou_depois_de_conferida(linha: sqlite3.Row, campos: dict[str, Any] | None) -> bool:
@@ -1382,13 +1430,7 @@ def tirar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
         tipo, titulo, campos = linha["tipo"], linha["titulo"], json.loads(linha["campos_json"])
-        if tipo not in SE_TIRA:
-            raise Invalido(
-                f"{catalogo.tipo(tipo).nome.capitalize()} não se tira da lista: é registro do que "
-                "aconteceu.",
-                "Prazo que não corre mais: `encerrar`, com o motivo. O resto: página `apaguei`.",
-                regra="R-385",
-            )
+        _se_tira(tipo)
         exigir_escrita(ator, tipo)
         dela = (linha["dono_id"], campos.get("dono"))
         if ator.papel not in ("socio", "controladoria") and (
@@ -1399,10 +1441,7 @@ def tirar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
                 "Peça a um deles, com o id e o motivo.",
                 regra="R-385",
             )
-        campo, valores, porque = JA_VALEU.get(tipo, ("", (), ""))
-        if campos.get(campo) in valores:
-            raise Conflito(porque, "Foi engano? Corrija a situação antes.", regra="R-385")
-        _nada_depende(con, ator, linha)
+        pode_sair(con, ator, linha)
         hoje_ja = con.execute(
             "SELECT count(*) FROM evento WHERE acao = ? AND pessoa_id = ? AND quando >= ?",
             (wiki.TIROU, ator.pessoa_id, _ha_um_dia()),
@@ -1414,9 +1453,12 @@ def tirar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
                 "inteira, com o id dela.",
                 regra="R-385",
             )
-        for outro in {campos.get("quem"), campos.get("dono")} - {None, ator.pessoa_id}:
+        donos = [campos.get(c) for c in ("quem", "dono", "responsavel")] + [linha["dono_id"]]
+        de = {x for x in donos if x and x != ator.pessoa_id}
+        marca = espera.frear(con, ator, next((x for x in donos if x), None))
+        for outro in de:
             avisos.avisar(con, ator, outro, "saiu", nota_id)
-        arquivar_em(con, ator, nota_id, wiki.TIROU)
+        arquivar_em(con, ator, nota_id, wiki.TIROU, marca)
     alertas = (
         ["Prazo já contado com este feriado não se refaz sozinho: confira os abertos."]
         if tipo == "feriado"
@@ -1434,6 +1476,26 @@ def tirar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             ]
         ),
     }
+
+
+def _se_tira(tipo: str) -> None:
+    if tipo not in SE_TIRA:
+        raise Invalido(
+            f"{catalogo.tipo(tipo).nome.capitalize()} não se tira da lista: é registro do que "
+            "aconteceu.",
+            "Prazo que não corre mais: `encerrar`, com o motivo. O resto: página `apaguei`.",
+            regra="R-385",
+        )
+
+
+def pode_sair(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> None:
+    """O que já valeu, ou de que outra coisa depende, não sai da vista. Quem pode tirar é outra
+    pergunta, de quem chama."""
+    _se_tira(linha["tipo"])
+    campo, valores, porque = JA_VALEU.get(linha["tipo"], ("", (), ""))
+    if json.loads(linha["campos_json"]).get(campo) in valores:
+        raise Conflito(porque, "Foi engano? Corrija a situação antes.", regra="R-385")
+    _nada_depende(con, ator, linha)
 
 
 def _ha_um_dia() -> str:
@@ -1486,11 +1548,7 @@ def _devolver(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, An
             f"`decidir` desfazer com {preso['id']}, e depois este.",
             regra="R-385",
         )
-    con.execute(
-        "UPDATE nota SET arquivada = 0, versao = versao + 1, atualizada_em = ? WHERE id = ?",
-        (agora(), nota_id),
-    )
-    evento(con, ator, "trouxe de volta", nota_id)
+    devolver_em(con, ator, nota_id)
     campos = json.loads(linha["campos_json"])
     for outro in {campos.get("quem"), campos.get("dono")} - {None, ator.pessoa_id}:
         avisos.avisar(con, ator, outro, "voltou", nota_id)
@@ -1499,6 +1557,14 @@ def _devolver(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, An
         "titulo": linha["titulo"],
         "mensagem": f"{linha['titulo']} voltou, como estava.",
     }
+
+
+def devolver_em(con: sqlite3.Connection, ator: Ator, nota_id: str) -> None:
+    con.execute(
+        "UPDATE nota SET arquivada = 0, versao = versao + 1, atualizada_em = ? WHERE id = ?",
+        (agora(), nota_id),
+    )
+    evento(con, ator, "trouxe de volta", nota_id)
 
 
 def cliente_do_caso(con: sqlite3.Connection, ator: Ator, caso_id: str | None) -> str:
@@ -1698,13 +1764,19 @@ def aplicar_mudanca(
     }
 
 
-def arquivar_em(con: sqlite3.Connection, ator: Ator, nota_id: str, acao: str) -> None:
+def arquivar_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    nota_id: str,
+    acao: str,
+    marca: dict[str, str] | None = None,
+) -> None:
     """Sai das listas e continua no histórico. Quem chama já autorizou."""
     con.execute(
         "UPDATE nota SET arquivada = 1, versao = versao + 1, atualizada_em = ? WHERE id = ?",
         (agora(), nota_id),
     )
-    evento(con, ator, acao, nota_id)
+    evento(con, ator, acao, nota_id, antes=marca or None)
 
 
 def regravar(

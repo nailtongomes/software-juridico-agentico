@@ -4,12 +4,15 @@ O servidor recusa o que viola uma regra e explica em português. A IA não preci
 regras: ela lê o erro e segue o `proximo_passo`.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 
 class ErroTemis(Exception):
     codigo = "erro"
     status_http = 400
+    # o que gravar depois que a transação recusada se desfez: o pedido de ok, por exemplo
+    ao_recusar: Callable[[Any], Any] | None = None
 
     def __init__(self, mensagem: str, proximo_passo: str = "", regra: str = "") -> None:
         super().__init__(mensagem)

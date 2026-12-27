@@ -1479,3 +1479,25 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-385 · Nada se apaga de vez.** O que entrou por engano sai da vista e volta com `decidir` desfazer; a página `apaguei` lista os últimos 60 dias. Só quem criou, um sócio ou a controladoria tira. Não se tira o que tem outra coisa ligada, o que já foi feito, pago ou assinado, nem prazo, publicação, documento e pedido, que são registro do que houve. São 20 por dia para cada pessoa: mais que isso é engano ou IA em laço. Quem ia fazer a tarefa ou ir ao compromisso é avisado. Texto trocado por um com menos da metade do tamanho traz um alerta.
 
 **R-386 · A cópia no computador do escritório avisa quando para.** Um sócio pede, e uma IA que mexe no computador instala a receita `copia`. O endereço só baixa a cópia, vale 180 dias e se renova com o uso. Pedida e não feita em 2 dias, sem cópia há mais de 10 ou com falha: os sócios veem o motivo. A cópia da receita nunca grava por cima nem apaga. O endereço abre tudo, também os casos sigilosos: os outros sócios são avisados quando ele é criado.
+
+## Gente que se desentende, celular na mão de outro (2.8.0)
+
+**R-387 · Mudança grande espera 48 horas, e quem é atingido pode segurar.** São quatro: rebaixar ou tirar um sócio; passar tudo o que está com alguém da equipe; tirar o sigilo de caso de que outro é responsável; levar todos os dados, com cópia no computador incluída. Os outros sócios e a pessoa atingida são avisados na hora, na lista e por e-mail. As 48 horas têm sempre um dia inteiro de expediente no meio e não acabam em dia parado: aí vão até as 18h do próximo dia útil. Cortar o acesso ou tirar da equipe quem não é sócio vale na hora, assim como os dados de um cliente só. Se ninguém mais entrou no Têmis até hoje, não há contagem.
+
+**R-388 · Segura quem foi avisado; libera antes quem não pediu.** “Segurar” encerra o pedido, e basta um. “Pode seguir” faz acontecer já. Quem pediu pode desistir, mas não liberar. Quem teve o convite refeito ou o e-mail trocado por quem pediu, nos 7 dias antes, só pode segurar. Se quem pediu perde o acesso ou muda de papel no meio, o pedido cai. No fim, todos ficam sabendo no que deu.
+
+**R-389 · Depois de dez atos em uma hora sobre o trabalho dos outros, os próximos esperam o ok de alguém.** Contam prazo dispensado ou perdido, item tirado da vista e ciência em publicação de caso alheio. Vale na IA e na tela, somadas. O ok libera até o fim do dia. O que é da própria pessoa não entra na conta, nem a triagem de publicações feita por sócio, controladoria ou secretaria.
+
+**R-390 · “Entraram no seu nome.”** Acesso ligado com convite que outra pessoa gerou é contado ao dono do nome: dia, programa e quem gerou. “Não fui eu” corta só aquela conexão e os links tirados depois dela, e avisa os sócios. O aviso não sai da lista sem resposta. Na primeira entrada vai só o e-mail, e nem ele quando o convite já tinha ido por e-mail.
+
+**R-391 · Mexeram em você, você sabe.** Papel, OAB, e-mail, nome, o que vê, acesso cortado e trabalho passado. Chave trocada e e-mail trocado avisam o endereço antigo, com um link que para todas as chaves, traz o e-mail de volta e abre um convite novo. O link vale pelo mesmo tempo da R-387. Usar um não fecha os mais antigos, para que trocar o e-mail duas vezes não cale o primeiro endereço. Cortar o acesso de um sócio também não o fecha; tirar da equipe, sim. Esses e-mails vão mesmo a quem não ligou os avisos. Se não saírem em uma hora, os sócios veem um alerta.
+
+**R-392 · Prazo dispensado por outra pessoa não some.** Continua na lista do responsável, e de quem controla o caso, até um deles ou um sócio dizer que está certo. “Precisa, sim” faz voltar a correr. Quem dispensou não confirma a própria dispensa. Prazo dado por perdido também chega ao responsável.
+
+**R-393 · O histórico só cresce.** O banco recusa mudar ou apagar uma linha, venha o pedido de onde vier. O histórico de um item diz quem fez, por qual IA ou tela, de que valor para qual, o motivo escrito, o que o Têmis avisou na hora, quem recebeu aviso e se viu.
+
+**R-394 · O que uma pessoa fez num período se desfaz de uma vez.** Cada um desfaz o que é seu; o dos outros, sócio ou controladoria. O Têmis mostra antes. Fica como está, numa lista: o que outra pessoa mexeu depois, prazo criado ou cumprido com comprovante, o que veio de importação e o que mudou na equipe. São até 31 dias e 500 itens por vez. A pessoa é avisada, e isto também se desfaz.
+
+**R-395 · O texto e o dia da publicação não mudam.** São a prova do que saiu. A correção é um comentário ligado a ela, com autor. Só quem a digitou à mão corrige, e só até ela receber destino.
+
+**R-396 · A IA não julga nem acusa.** Diante de um pedido no calor da hora, diz o que muda e quem será avisado, oferece o caminho que volta e, se a pessoa mantiver, faz. As mensagens dizem “mudança grande”. Página `mudanca-grande`.

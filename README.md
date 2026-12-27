@@ -30,7 +30,7 @@ recusa e explica.
 - **Instalar**: [docs/instalacao.md](docs/instalacao.md)
 - **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
-- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 55 situações com relatório
+- **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 57 situações com relatório
 - **Ligar o seu robô, extensão ou serviço que lê o tribunal**: [docs/entrada-aberta.md](docs/entrada-aberta.md)
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
 

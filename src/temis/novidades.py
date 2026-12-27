@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from temis import avisos, conexao, contagem, db, pessoas
+from temis import avisos, conexao, contagem, db, espera, pessoas, recados
 from temis import pendencias as das_pendencias
 from temis.acesso import Ator
 from temis.erros import Invalido
@@ -36,10 +36,45 @@ def pendencias(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     """`chave` não muda enquanto o assunto for o mesmo: quem consulta sabe o que já tratou."""
     vistos = avisos.novos(con, ator, LIMITE)
     return [
+        # o que já vai ao e-mail do cadastro não vai duas vezes
+        *(x for x in _do_cuidado(con, ator) if not x.pop("_por_email")),
         *prazos(con, ator),
         *_sem_resposta(con, ator),
         *(_da_novidade(con, n) for n in vistos),
     ]
+
+
+def _do_cuidado(con: sqlite3.Connection, ator: Ator, desde: int = 0) -> list[dict[str, Any]]:
+    """Mudança grande contando e o que mexeram no próprio cadastro (R-387, R-391)."""
+    r = [
+        {
+            "chave": f"espera:{x['id']}",
+            "urgente": True,
+            "frase": f"{x['texto']}. Para segurar, responda antes",
+            "id": x["id"],
+            "tipo": "espera",
+            "titulo": x["frase"],
+            "_fora": "",
+            "_por_email": True,
+        }
+        for x in espera.abertas(con, ator, desde)
+        if not x["minha"]
+    ]
+    for x in recados.novos(con, ator, desde):
+        r.append(
+            {
+                "chave": f"recado:{x['id']}",
+                "urgente": x["urgente"],
+                "frase": x["texto"],
+                "id": x["id"],
+                "tipo": "recado",
+                "titulo": "Sobre o seu acesso e o seu cadastro",
+                "_fora": "",
+                "_por_email": x["por_email"],
+                "_carta": x["fora"],
+            }
+        )
+    return r
 
 
 def _sem_resposta(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
@@ -174,10 +209,15 @@ def consultar(banco: Path, ator: Ator, desde: str = "") -> dict[str, Any]:
         if desde.strip():
             antes = _entender(con, ator, desde.strip(), fim)
             itens, onde = _prazos_que_mudaram(con, ator, antes), "a.ordem > :de"
-            itens += _das_ias(con, ator, antes[1])
+            itens += _das_ias(con, ator, antes[1]) + _do_cuidado(con, ator, antes[1])
         else:
             antes = (0,)
-            itens = [*prazos(con, ator), *_sem_resposta(con, ator), *_das_ias(con, ator)]
+            itens = [
+                *_do_cuidado(con, ator),
+                *prazos(con, ator),
+                *_sem_resposta(con, ator),
+                *_das_ias(con, ator),
+            ]
             onde = "a.visto_em IS NULL AND a.ordem > :de"
         # do mais antigo ao mais novo: o que não couber vem na próxima
         novos, parou = avisos.ler(

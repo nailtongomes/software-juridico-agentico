@@ -283,6 +283,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         caso = "".join(f" · {y}" for y in (x.get("cliente"), x.get("caso")) if y)
         return f"{x['quando']}: {x['titulo']}{extra}{caso} `{x['id']}`"
 
+    _do_cuidado(secao, dados)
     secao("Atenção", dados["alertas"])
     secao(
         "Pedidos de colegas: `pegar_trabalho`; feito, `entregar` com o link ou um resumo",
@@ -355,6 +356,10 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             + (f"**{x['alem_da_conta']}** " if x["alem_da_conta"] else "")
             + (x["memoria_calculo"] or "Sem a conta.")
             if x["tipo"] == "prazo"
+            else f"{x['titulo']}: {x['de']} dispensou no lugar do responsável, com possível fatal "
+            f"em {_data_br(x['data_fatal'])}. Motivo: “{_resumir(x['motivo'])}”. Está certo? "
+            f"`conferir`: certo encerra, errado faz voltar a correr `{x['id']}`"
+            if x["tipo"] == "dispensa"
             else f"{x['titulo']}, sugerido por {x['de']}: {x['avaliacao']} ({x['caso']}). Por quê: "
             f"{_resumir(x['por_que'])} Mostre à pessoa: é ela quem diz se está certo `{x['id']}`"
             if x["tipo"] == "risco"
@@ -1172,11 +1177,61 @@ def linha_do_tempo(dados: dict[str, Any]) -> str:
             f"- {_data_br(e['quando'][:16])} · {e['quem']} via {_por_onde(e)}: "
             f"{e['acao']}{o_que}{alvo}"
         )
+        if e.get("de_para"):
+            linhas.append(f"  - {'; '.join(e['de_para'])}")
+        if e.get("porque"):
+            linhas.append(f"  - motivo escrito: “{_resumir(e['porque'])}”")
+        linhas += [f"  - o Têmis avisou na hora: {a}" for a in e.get("avisou", [])]
+    if dados.get("avisados"):
+        linhas += ["", "## Quem foi avisado, e se viu"]
+        linhas += [
+            f"- {_data_br(a['quando'][:16])} · {a['a']}: {a['frase']}"
+            + (f" · e-mail em {_data_br(a['email_em'][:16])}" if a["email_em"] else "")
+            + (f" · visto em {_data_br(a['visto_em'][:16])}" if a["visto_em"] else " · **não viu**")
+            for a in dados["avisados"]
+        ]
     if dados["tem_mais"]:
         linhas.append(
             f"Há mais: estes são os {len(dados['eventos'])} últimos. Diga à pessoa e, se preciso, "
             "peça com `limite` maior (até 200), `desde` ou `pessoa`."
         )
+    return "\n".join(linhas)
+
+
+def voltar(d: dict[str, Any]) -> str:
+    """O que uma pessoa fez num período: o que volta, o que não, e como gravar (R-394)."""
+    feito = d["gravado"]
+    linhas = [
+        f"# {'Voltou' if feito else 'Voltaria'} a como estava: o que {d['nome']} fez entre "
+        f"{d['de']} e {d['ate']}",
+    ]
+
+    def lista(titulo: str, itens: list[str]) -> None:
+        if itens:
+            linhas.extend(["", f"## {titulo} ({len(itens)})", *(f"- {x}" for x in itens[:60])])
+            if len(itens) > 60:
+                linhas.append(f"- e mais {len(itens) - 60}")
+
+    volta = "Voltaram" if feito else "Voltam"
+    lista(volta, [f"{x['titulo']}: {x['o_que']} `{x['id']}`" for x in d["voltam"]])
+    lista(
+        "Ficam como estão: diga à pessoa",
+        [
+            f"{x['titulo']}: {x['motivo']}" + (f" `{x['id']}`" if x["id"] else "")
+            for x in d["ficam"]
+        ],
+    )
+    lista("Na equipe, volta em `montar_escritorio`", d["da_equipe"])
+    if not d["voltam"]:
+        linhas += ["", "**Nada a voltar neste período.**"]
+    elif feito:
+        linhas += ["", f"{d['nome']} e os sócios foram avisados. Isto também se desfaz."]
+    else:
+        linhas += [
+            "",
+            "Nada foi gravado. Mostre à pessoa e, com o ok, repita `decidir` com o mesmo id e "
+            "“gravar”.",
+        ]
     return "\n".join(linhas)
 
 
@@ -1453,6 +1508,38 @@ def _resposta_do_temis(x: dict[str, Any]) -> str:
     return f"“{x['titulo']}”: {chamados.situacao(x)}"
 
 
+def _do_cuidado(secao: Any, d: dict[str, Any]) -> None:
+    """Vem antes de tudo: tem hora para acabar, e só quem lê pode segurar (R-387, R-390)."""
+    secao(
+        "Mudança grande contando: diga já à pessoa, sem acusar ninguém. `pendencias` com o id e "
+        "“segurar” ou “pode seguir”",
+        [
+            f"**{x['texto']}.** Pedido por {x['por_onde']} `{x['id']}`"
+            for x in d["esperas"]
+            if not x["minha"]
+        ],
+    )
+    secao(
+        "O que você pediu e está contando (`pendencias` com o id e “desistir”)",
+        [
+            f"{x['frase']}: vale a partir de {x['quando']}. Podem segurar: "
+            f"{', '.join(x['avisados'])} `{x['id']}`"
+            if x["ato"] != "serie"
+            else f"esperando o ok de {', '.join(x['avisados'])} para {x['frase']} `{x['id']}`"
+            for x in d["esperas"]
+            if x["minha"]
+        ],
+    )
+    secao(
+        "Mexeram no seu acesso ou cadastro: conte à pessoa",
+        [
+            x["texto"]
+            + (f" `pendencias` `{x['id']}`: sim ou não fui eu" if x["nao_fui_eu"] else "")
+            for x in d["recados"]
+        ],
+    )
+
+
 def a_decidir(d: dict[str, Any]) -> str:
     linhas = ["# Esperando decisão"]
 
@@ -1471,6 +1558,7 @@ def a_decidir(d: dict[str, Any]) -> str:
         if d["so_prepara"]
         else "pergunte à pessoa, uma por vez, e mande `id` e `resposta`"
     )
+    _do_cuidado(secao, d)
     secao(f"Com você: {como}", [longa(x) for x in d["minhas"]])
     secao(
         f"O Têmis ficou em dúvida: `triar`; entre aspas, {DE_FORA}",
@@ -1635,7 +1723,7 @@ def equipe_montada(
     linhas = ["# A equipe ficou assim" if d["confirmado"] else "# Como a equipe ficaria", ""]
     for x in d["itens"]:
         if x["situacao"] == "sai":
-            linhas.append(f"- {x['nome']} · sai da equipe")
+            linhas.append(f"- {x['nome']} · sai da equipe" + (" [espera]" if "espera" in x else ""))
             continue
         antes = ", ".join(
             f"{k} era {v or 'vazio'}" for k, v in x["antes"].items() if k != "ve_tudo"
@@ -1645,7 +1733,7 @@ def equipe_montada(
             + (f" · OAB {x['oab']}" if x["oab"] else "")
             + (f" · {x['email']}" if x["email"] else "")
             + (f" · {ve}" if (ve := alcance(x["papel"], x["ve_tudo"]).rstrip(".")) else "")
-            + f" [{x['situacao']}{': ' + antes if antes else ''}]"
+            + f" [{'espera' if 'espera' in x else x['situacao']}{': ' + antes if antes else ''}]"
         )
     for x in d["ias"]:
         linhas.append(
@@ -1723,9 +1811,11 @@ def saida(d: dict[str, Any]) -> str:
                 "iria. Caso difícil passa melhor sozinho, com quadro, pendências e riscos.",
             ]
         )
+    if d.get("espera"):
+        return d["espera"]
     para = d["para"]["nome"]
     foi = "Passou" if d["confirmado"] else "Passaria"
-    linhas = [f"# De {nome} para {para}"]
+    linhas = [f"# De {nome} para {para}", *(["", d["alerta"]] if d.get("alerta") else [])]
     if d["foram"]:
         linhas += ["", f"**{foi}:** {regras_de_saida.contar(d['foram'])}."]
         if not d["confirmado"]:

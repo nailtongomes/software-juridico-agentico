@@ -9,6 +9,7 @@ pessoa, para os sócios e em `temis conferir`, e o envio é tentado de novo.
 """
 
 import hashlib
+import json
 import re
 import smtplib
 import sqlite3
@@ -28,8 +29,10 @@ from temis import (
     convites,
     db,
     diario,
+    espera,
     novidades,
     pessoas,
+    recados,
     views,
 )
 from temis.acesso import Ator, exigir_decisao
@@ -177,6 +180,19 @@ def configurar(
             (ator.pessoa_id, email, quando, novo["resumo"], _hash(codigo), agora()),
         )
         caderno.evento(con, ator, "ligou os avisos por e-mail", None, None, novo)
+        if antes and antes["confirmado_em"] and antes["email"] != email:
+            recados.avisar(
+                con,
+                ator,
+                ator.pessoa_id,
+                "Os seus avisos do Têmis passaram a ir para outro e-mail. Foi você? Então está "
+                "tudo certo.",
+                para_email=antes["email"],
+                volta=json.dumps({"avisos": antes["email"]}),
+                volta_ate=espera.ate(con),
+                so_email=True,
+                a_mim=True,
+            )
         if dela:  # o convite já provou que o endereço é da pessoa (R-256)
             con.execute(
                 "UPDATE canal SET confirmado_em = ? WHERE pessoa_id = ?", (agora(), ator.pessoa_id)
@@ -359,7 +375,10 @@ def escrever(cfg: Config, itens: list[dict[str, Any]]) -> tuple[str, str]:
     else:
         assunto = "Têmis: novidades para você"
     itens = sorted(itens, key=lambda x: (not x["chave"].endswith(":alarme"), not x["urgente"]))
-    linhas = [f"- {x['frase']}" + (f": {x['_fora']}" if x["_fora"] else "") for x in itens]
+    linhas = [
+        f"- {x.get('_carta') or x['frase']}" + (f": {x['_fora']}" if x["_fora"] else "")
+        for x in itens
+    ]
     if alarmes:
         linhas += ["", "Já protocolou? Entregue o comprovante no Têmis e este alarme não volta."]
     return assunto, "\n".join(
@@ -432,6 +451,32 @@ def escrever_resumo(
     )
 
 
+def escrever_carta(cfg: Config, x: sqlite3.Row, volta: str) -> tuple[str, str]:
+    """Curta, sem caso e sem cliente. O que muda de uma para outra é a frase."""
+    linhas = [cfg.escritorio, "", x["fora"] or x["texto"], ""]
+    if volta:
+        linhas += [
+            "Não foi você, ou não foi combinado? Abra este link e toque no botão: param todas as "
+            "chaves do seu nome e você entra de novo, com uma só sua.",
+            volta,
+            "",
+            f"O link é só seu e vale até {espera.dizer_quando(x['volta_ate'])}. Não encaminhe.",
+            "",
+        ]
+    linhas.append(
+        "O Têmis manda este e-mail a quem está no cadastro da equipe sempre que mexem no acesso ou "
+        "pedem uma mudança grande."
+    )
+    return "Têmis: mexeram no seu acesso" if volta else "Têmis: uma mudança grande foi pedida", (
+        "\n".join(linhas)
+    )
+
+
+def _mais_tarde(falhas: int) -> str:
+    tempo = timedelta(minutes=min(5 * 2 ** min(falhas, 9), ESPERA_MAXIMA))
+    return (datetime.fromisoformat(agora()) + tempo).isoformat(timespec="seconds")
+
+
 class Carteiro:
     """Um passo por minuto. Cada aviso vai uma vez; se não sai, tenta de novo e conta a falha."""
 
@@ -447,6 +492,7 @@ class Carteiro:
         self.alarme = ler_alarme(cfg.alarme)
 
     def passo(self, momento: datetime) -> None:
+        self._das_cartas()
         if momento.hour >= ATE:
             return
         for parte in (self._resumir, self._avisar):
@@ -461,6 +507,54 @@ class Carteiro:
                     parte(canal, momento)
                 except Exception as erro:  # o de uma pessoa não pode calar o das outras
                     self._falhou(canal, f"erro no Têmis ({type(erro).__name__})")
+
+    def _das_cartas(self) -> None:
+        """Quem mexeu no acesso, e a mudança que está contando: vai ao e-mail do cadastro, ligado ou
+        não, a qualquer hora em que o carteiro anda. Passou de dois dias, já não ajuda (R-391)."""
+        if not self.cfg.email_servidor:
+            return
+        desde = (datetime.fromisoformat(agora()) - VALE).isoformat(timespec="seconds")
+        with db.leitura(self.banco) as con:
+            cartas = con.execute(
+                "SELECT r.*, p.nome FROM recado r JOIN pessoa p ON p.id = r.pessoa_id "
+                "AND p.ativo = 1 WHERE r.para_email IS NOT NULL AND r.enviado_em IS NULL "
+                "AND r.quando > ? AND coalesce(r.tentar_em, '') <= ? ORDER BY r.quando LIMIT 50",
+                (desde, agora()),
+            ).fetchall()
+        for x in cartas:
+            volta = self._link_de_volta(x) if x["volta"] is not None else ""
+            erro = self.enviar(self.cfg, x["para_email"], *escrever_carta(self.cfg, x, volta))
+            with db.transacao(self.banco, sem_teto=True) as con:
+                if not erro:
+                    con.execute("UPDATE recado SET enviado_em = ? WHERE id = ?", (agora(), x["id"]))
+                    continue
+                con.execute(
+                    "UPDATE recado SET falhas = falhas + 1, tentar_em = ? WHERE id = ?",
+                    (_mais_tarde(x["falhas"]), x["id"]),
+                )
+            self.dizer(f"e-mail: {erro}")
+            if erro != RECUSOU_DESTINO:
+                return  # senha, conexão, cota: seria igual para todos
+        if cartas:
+            self.dizer(f"e-mail: {len(cartas)} aviso(s) de acesso ou de mudança grande")
+
+    def _link_de_volta(self, x: sqlite3.Row) -> str:
+        with db.transacao(self.banco, sem_teto=True) as con:
+            token = chaves.nova(con)
+            con.execute(  # tentou de novo: o de antes ninguém recebeu
+                "UPDATE link SET revogado_em = ? WHERE modelo = 'volta' "
+                "AND json_extract(parametros, '$.recado') = ?",
+                (agora(), x["id"]),
+            )
+            con.execute(
+                "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, "
+                "criado_em, expira_em) VALUES (?, ?, 'volta', ?, 'total', ?, ?, ?)",
+                (
+                    *(_hash(token), chaves.comeco(token), x["pessoa_id"]),
+                    *(json.dumps({"recado": x["id"]}), agora(), x["volta_ate"]),
+                ),
+            )
+        return self.cfg.url_publica.rstrip("/") + views.MODELOS["volta"].format(token=token)
 
     def _ja_foi(self, con: sqlite3.Connection, pessoa_id: str) -> dict[str, str]:
         achados = con.execute("SELECT * FROM aviso_enviado WHERE pessoa_id = ?", (pessoa_id,))
@@ -544,8 +638,7 @@ class Carteiro:
         return True
 
     def _falhou(self, canal: sqlite3.Row, erro: str) -> None:
-        espera = timedelta(minutes=min(5 * 2 ** min(canal["falhas"], 9), ESPERA_MAXIMA))
-        volta = (datetime.fromisoformat(agora()) + espera).isoformat(timespec="seconds")
+        volta = _mais_tarde(canal["falhas"])
         with db.transacao(self.banco) as con:
             con.execute(
                 "UPDATE canal SET falhas = falhas + 1, erro = ?, tentar_em = ? WHERE pessoa_id = ?",
@@ -572,12 +665,31 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
                 f"Falta confirmar o e-mail {x['email']}: abra a mensagem do Têmis e toque em "
                 "confirmar. Sem isso, nenhum aviso sai."
             )
+    r += _cartas_paradas(con, ator)
     if ator.papel in ("socio", "controladoria"):
         r += [
             f"{nome} tem prazo que vence hoje e não recebe aviso por e-mail. Avise de outro jeito."
             for nome in _sem_alarme(con, ator)
         ]
     return r
+
+
+def _cartas_paradas(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    """O aviso de acesso ou de mudança grande que não saiu em uma hora (R-391)."""
+    if ator.papel != "socio":
+        return []
+    momento = datetime.fromisoformat(agora())
+    de, ate = ((momento - x).isoformat(timespec="seconds") for x in (VALE, timedelta(hours=1)))
+    return [
+        f"O e-mail que avisa {x['nome']} de uma mudança no acesso ou no escritório não saiu. Avise "
+        "de outro jeito."
+        for x in con.execute(
+            "SELECT DISTINCT p.nome FROM recado r JOIN pessoa p ON p.id = r.pessoa_id "
+            "AND p.ativo = 1 WHERE r.para_email IS NOT NULL AND r.enviado_em IS NULL "
+            "AND r.quando > ? AND r.quando <= ? AND r.pessoa_id != ?",
+            (de, ate, ator.pessoa_id),
+        )
+    ]
 
 
 def recebem(con: sqlite3.Connection) -> set[str]:

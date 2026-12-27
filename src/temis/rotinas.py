@@ -18,6 +18,7 @@ from temis import (
     db,
     diario,
     escritorios,
+    espera,
     fluxos,
     pessoas,
     provisao,
@@ -61,6 +62,17 @@ def carteiro(cfg: Config) -> Passo:
 
 def dos_fluxos(cfg: Config) -> Passo:
     return DosFluxos(Path(cfg.banco), dizer_de(cfg)).passo
+
+
+def das_esperas(cfg: Config) -> Passo:
+    """A mudança grande que ninguém segurou acontece na hora marcada (R-387)."""
+    banco, dizer = Path(cfg.banco), dizer_de(cfg)
+
+    def passo(_: datetime) -> None:
+        if n := espera.vencer(banco):
+            dizer(f"mudança grande: {n} contagem(ns) no fim")
+
+    return passo
 
 
 class EmCada:
@@ -177,6 +189,7 @@ class DosFluxos:
 def ligar_fluxos(cfg: Config) -> None:
     """O que o escritório criou ("todo dia 5"): rodam onde o servidor estiver (R-274)."""
     _em_paralelo(para_todos(cfg, dos_fluxos), cfg)
+    _em_paralelo(para_todos(cfg, das_esperas), cfg)
 
 
 def _em_paralelo(passo: Passo, cfg: Config) -> None:

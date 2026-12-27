@@ -65,6 +65,10 @@ def transacao(caminho: Path, sem_teto: bool = False) -> Iterator[sqlite3.Connect
     except BaseException as erro:
         if con.in_transaction:
             con.execute("ROLLBACK")
+        if registrar := getattr(erro, "ao_recusar", None):
+            con.execute("BEGIN IMMEDIATE")
+            registrar(con)
+            con.execute("COMMIT")
         if getattr(erro, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
             raise SemEspaco(
                 "Nada foi gravado: o espaço do Têmis acabou.",

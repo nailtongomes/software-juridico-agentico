@@ -649,11 +649,15 @@ async def alguem_saiu(c: Casa):
     r = await c.ia("ana", "passar", item="Nailton")
     assert "Tudo o que está com Nailton" in r and "Compromissos" in r
     assert "Nada foi gravado" in await c.ia("ana", "passar", item="Nailton", para="Carla")
-    r = await c.ia("ana", "passar", confirmar="Nailton", para="Carla")
-    assert "**Passou:**" in r and "Continua com Nailton" in r
     fora = [{"nome": "Nailton Gomes", "saiu": True}]
     await c.ia("ana", "montar_escritorio", equipe=fora)
+    # com ele ainda na equipe, passar tudo esperaria 48 horas (R-387): saiu mesmo, tira primeiro
+    r = await c.ia("ana", "passar", confirmar="Nailton", para="Carla")
+    assert "Mudança grande" in r and "Tire da equipe primeiro" in r
     await c.ia("ana", "montar_escritorio", equipe=fora, confirmar=True)
+    r = await c.ia("ana", "passar", confirmar="Nailton", para="Carla")
+    assert "**Passou:**" in r and "Continua com Nailton" in r
+    assert "Mudança grande" not in await c.ia("ana", "onde_estamos")
     assert "Nailton" not in await c.ia("ana", "equipe")
 
 
@@ -738,6 +742,31 @@ async def o_robo_que_ja_existe(c: Casa):
     r = await c.ia("ana", "tipos", tipo="receita-coletor")
     assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "TEMIS_ENDERECO" in r
     assert "/agentes" in await c.ia("ana", "link_da_tela", tela="agentes")
+
+
+@situacao("T56")
+async def dispensaram_o_meu_prazo(c: Casa):
+    processo = await c.processo_de("carla", "horas extras")
+    campos = {
+        **{"descricao": "Réplica às horas extras", "processo": processo},
+        **{"responsavel": "Carla Dias", "data_fatal": (hoje() + timedelta(days=9)).isoformat()},
+    }
+    p = (await c.json("carla", "registrar", tipo="prazo", campos=campos))["id"]
+    r = await c.ia("ana", "encerrar", id=p, situacao="dispensado", motivo="acordo")
+    assert "Avisei Carla Dias" in r
+    r = await c.ia("carla", "onde_estamos")
+    assert "dispensou no lugar do responsável" in r and p in r
+    r = await c.ia("carla", "novidades", historico=p)
+    assert "acordo" in r and "Quem foi avisado" in r
+    await c.ia("carla", "conferir", id=p, certo=False, motivo="o acordo não saiu")
+    assert c.campos("carla", p)["situacao"] == "cadastrado"
+
+
+@situacao("T57")
+async def desfaz_o_que_fiz(c: Casa):
+    pedido = f"Ana desde {hoje().isoformat()}"
+    assert "Nada foi gravado" in await c.ia("ana", "decidir", id=pedido, decisao="desfazer")
+    assert "Voltaram" in await c.ia("ana", "decidir", id=pedido, decisao="gravar")
 
 
 # ---------------------------------------------------------------- o roteiro curto (15 minutos)

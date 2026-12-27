@@ -59,7 +59,8 @@ Nada é cortado pela metade nem apagado para abrir espaço. O que não cabe é r
 ## O que os limites não resolvem
 
 - **Ataque de rede com muitos computadores.** Ponha o domínio atrás de um serviço como o Cloudflare, que tem plano grátis.
-- **Alguém de dentro com acesso legítimo** que copia o que vê. O histórico mostra quem mudou, não quem leu.
+- **Alguém de dentro com acesso legítimo** que copia o que vê. O histórico mostra quem mudou, não quem leu. Levar tudo de uma vez espera 48 horas e avisa os sócios (R-387); o que já foi baixado não volta.
+- **Sócio único.** Não há outro para segurar: valem o e-mail de aviso e a cópia fora do servidor.
 - **O disco do servidor.** Some a cota de todos e reserve o dobro: as cópias diárias, semanais e mensais também ocupam.
 
 ## Cobrar

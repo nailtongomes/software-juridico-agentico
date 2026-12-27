@@ -5,7 +5,7 @@ import re
 from datetime import timedelta
 
 import pytest
-from conftest import Escritorio
+from conftest import Escritorio, soltar_historico
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
@@ -649,6 +649,7 @@ def test_venceu_sai_da_equipe_e_se_reabre_no_mesmo_endereco(esc: Escritorio, sit
 def test_reabrir_o_que_leva_avisa_os_socios(esc: Escritorio, site: TestClient):
     d = agentes.levar_para(esc.banco, esc.ana, "Projuris")
     with db.transacao(esc.banco) as con:
+        soltar_historico(con)
         con.execute("DELETE FROM evento")
         con.execute("UPDATE link SET expira_em = ?", (convites.daqui_a(timedelta(days=-1)),))
     with pytest.raises(SemPermissao):

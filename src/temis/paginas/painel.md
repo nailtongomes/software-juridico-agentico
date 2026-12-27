@@ -1,5 +1,5 @@
 # Painel e relatórios
-> "o que fizemos para a Célia em novembro?", "quantos casos por área?", "me dá isso em planilha", "abre meu painel", "põe os prazos primeiro"
+> "o que fizemos para a Célia em novembro?", "quantos casos por área?", "me dá isso em planilha", "abre meu painel"
 
 **Relatório**: `painel` com `relatorio`. Os números já vêm somados: não calcule nem complete de cabeça. Junto vem o link da página, que imprime e baixa a planilha.
 - "O que fizemos para a Célia em novembro?": {"tipo": "andamento", "cliente": "Célia", "de": "2026-11"}. Também por caso ou por quem.

@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from conftest import Escritorio
+from conftest import Escritorio, soltar_historico
 from fastapi.testclient import TestClient
 
 from temis import (
@@ -103,6 +103,7 @@ def test_todo_socio_fica_sabendo(esc: Escritorio, site: TestClient):
     assert aviso.startswith("Ana Lima baixou todos os dados") and "tela Equipe" in aviso
     assert not any("baixou" in a for a in conexao.onde_estamos(esc.banco, esc.bruno)["alertas"])
     with db.transacao(esc.banco) as con:
+        soltar_historico(con)
         con.execute(
             "UPDATE evento SET quando = '2020-01-01T10:00:00+00:00' WHERE acao = ?", (levar.LEVOU,)
         )

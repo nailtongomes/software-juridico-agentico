@@ -99,8 +99,17 @@ def esc(banco: Path) -> Escritorio:
 ANTIGA = 30  # a versão de antes dos fluxos
 
 
+def soltar_historico(con) -> None:
+    """Só em teste: o banco de verdade não deixa mudar nem apagar o histórico (R-393)."""
+    for trava in ("evento_nao_muda", "evento_nao_sai"):
+        con.execute(f"DROP TRIGGER IF EXISTS {trava}")
+
+
 def envelhecer_banco(con) -> None:
     """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
+    soltar_historico(con)
+    for tabela in ("recado", "espera"):
+        con.execute(f"DROP TABLE {tabela}")
     base = "".join(sql for n, sql in db._migracoes() if n <= ANTIGA)
     for tabela in ("andamento", "radar", "fotografia", "mes_fechado", "fluxo_item", "fluxo"):
         con.execute(f"DROP TABLE {tabela}")

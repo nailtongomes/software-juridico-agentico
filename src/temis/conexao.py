@@ -33,6 +33,7 @@ from temis import (
     diario,
     dinheiro,
     escritorio,
+    espera,
     fechamento,
     fluxos,
     guia,
@@ -46,6 +47,7 @@ from temis import (
     pessoas,
     propositura,
     protocolos,
+    recados,
     remessas,
     saida,
     trabalho,
@@ -224,7 +226,10 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         listado = {("pedido", x["id"]) for x in pedidos_para_mim}
         a_decidir = pendencias.do_ator(con, ator)
         listado |= {("pendencia", x["id"]) for x in a_decidir}
-        listado |= {("conferir", x["id"]) for x in conferir}
+        listado |= {
+            ("dispensou" if x["tipo"] == "dispensa" else "conferir", x["id"]) for x in conferir
+        }
+        esperas, dos_recados = espera.abertas(con, ator), recados.novos(con, ator)
         # a devolução já aparece no próprio prazo ou tarefa
         meus = {x["id"] for x in (*meus_prazos, *minhas_tarefas)}
         novidades = [
@@ -327,6 +332,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "chegou": chegaram,
         "para_conferir": conferir,
         "a_decidir": a_decidir,
+        "esperas": esperas,
+        "recados": dos_recados,
         "do_temis": respostas,
         "noticias": para_clientes,
         "contratos": meus_contratos,
@@ -356,7 +363,9 @@ def marcar_visto(banco: Path, ator: Ator, ate: int | None = None) -> dict[str, A
             "AND visto_em IS NULL",
             (agora(), ator.pessoa_id),
         )
-    return {"vistas": cur.rowcount, "mensagem": f"{cur.rowcount} novidade(s) marcada(s) como lida."}
+        # "entraram no seu nome" pede um sim ou um não: ler a lista não responde
+        n = cur.rowcount + recados.vistos(con, ator)
+    return {"vistas": n, "mensagem": f"{n} novidade(s) marcada(s) como lida."}
 
 
 def concluir_tarefa(banco: Path, ator: Ator, tarefa_id: str, feito: bool = True) -> dict[str, Any]:
@@ -604,6 +613,7 @@ def _concluir_passagem(
             avisar=False,
         )
     avisos.avisar(con, ator, c["para"], "passagem", passagem_id)
+    avisos.avisar(con, ator, c["de"], "passaram", c["item"])
     return {
         "id": passagem_id,
         "situacao": "confirmada",

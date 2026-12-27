@@ -1,5 +1,5 @@
 # Onde está cada informação do processo
-> "fomos citados?", "o que houve no processo?", DJEN, DJE, Domicílio, DataJud, PDPJ, painel do tribunal
+> "fomos citados?", "o que houve no processo?", DJEN, DJE, Domicílio, DataJud, PDPJ
 
 - **DJEN**, Diário de Justiça Eletrônico Nacional: despachos, decisões, sentenças, atos ordinatórios e pautas. É o que a advocacia privada acompanha todo dia útil, e é o que o Têmis lê (`diario`). Publicação é o dia útil seguinte à disponibilização; o prazo conta do próximo.
 - **Domicílio Judicial Eletrônico**, que muitos chamam de **DJE**: citações e intimações pessoais. É a caixa da parte e, em geral, da advocacia pública; pede login. O Têmis não lê: registre o que a pessoa trouxer (`registrar` publicacao, com a `fonte`).

@@ -1,7 +1,7 @@
 # Roteiro curto: 15 minutos
 
 O essencial, do começo ao fim, com uma pessoa e a IA dela. Serve para conferir uma versão nova, um servidor recém-posto no ar ou uma IA que ninguém
-testou ainda. Tudo é inventado. O completo, com 55 situações e outras pessoas da equipe, está em [roteiro-de-testes.md](roteiro-de-testes.md).
+testou ainda. Tudo é inventado. O completo, com 57 situações e outras pessoas da equipe, está em [roteiro-de-testes.md](roteiro-de-testes.md).
 
 Este roteiro também roda como teste automático (`tests/test_roteiro.py`). O que só uma IA de verdade mostra é se ela entende a pessoa.
 

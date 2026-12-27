@@ -4,6 +4,7 @@ import json
 from datetime import timedelta
 
 import pytest
+from conftest import soltar_historico
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
@@ -391,6 +392,7 @@ def test_o_que_ninguem_gravou_avisa_e_sai_em_30_dias(esc):
 def test_ensaio_nao_deixa_arquivo_nem_mexe_no_banco(esc):
     antes = json.dumps(sorted(x.name for x in esc.banco.parent.iterdir()))
     with db.copia_descartavel(esc.banco) as con:
+        soltar_historico(con)
         con.execute("DELETE FROM evento")
         assert json.dumps(sorted(x.name for x in esc.banco.parent.iterdir())) == antes
     with db.leitura(esc.banco) as con:

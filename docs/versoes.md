@@ -3,6 +3,18 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.8.0: gente que se desentende
+
+- **Mudança grande espera 48 horas.** Rebaixar ou tirar um sócio, passar todo o trabalho de alguém, abrir caso sigiloso de outro e levar todos os dados: os outros são avisados na hora e
+  qualquer um segura com um toque. Tirar quem não é sócio continua imediato.
+- **Prazo seu que outra pessoa dispensou não some.** Fica na sua lista até você dizer que está certo, ou trazer de volta.
+- **Dez itens de colegas encerrados em uma hora?** Os próximos esperam o ok de alguém. O seu trabalho não para.
+- **“Entraram no seu nome.”** O Têmis diz o dia, o programa e quem gerou o convite, e o botão “Não fui eu” corta aquele acesso.
+- **Mudaram o seu papel, OAB, e-mail ou o que você vê?** Você fica sabendo. Trocaram o e-mail? O antigo recebe um link que desfaz.
+- **“Desfaz o que a Ana fez ontem depois das 18h.”** A IA mostra o que volta e o que não volta, e grava com o ok.
+- **“O que houve com este prazo?”** Quem fez, por onde, de que data para qual, quem foi avisado e se viu. Esse histórico ninguém altera, nem o próprio programa.
+- **O texto da publicação não muda mais.** A correção entra ao lado, com o nome de quem escreveu.
+
 ## 2.7.0: o que quatro IAs erraram
 
 - **Falta de tempo não adia mais a data fatal.** Mudar para a frente pede a causa: decisão do juiz, feriado, conta refeita, digitação ou acordo.

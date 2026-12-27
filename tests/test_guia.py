@@ -1,6 +1,7 @@
 """O norte da IA (R-185 a R-189): um passo por vez e a base inicial tirada do diário."""
 
 import pytest
+from conftest import soltar_historico
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_captura import _todas
@@ -122,10 +123,12 @@ def test_agora_nao_volta_em_uma_semana_e_na_segunda_vez_nao(esc, monkeypatch):
     escritorio.pular(esc.banco, esc.ana, "publicacoes")
     assert passo(esc) == "carteira"
     with db.transacao(esc.banco) as con:
+        soltar_historico(con)
         con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
     assert passo(esc) == "publicacoes"
     escritorio.pular(esc.banco, esc.ana, "publicacoes")
     with db.transacao(esc.banco) as con:
+        soltar_historico(con)
         con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
     assert passo(esc) == "carteira"
 

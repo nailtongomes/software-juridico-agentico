@@ -59,6 +59,7 @@ from temis import (
     triagem,
     uso,
     views,
+    voltar,
     wiki,
 )
 from temis.acesso import Ator
@@ -71,8 +72,7 @@ log = logging.getLogger(__name__)
 # Fica em toda conversa, e há aplicativo que corta em 2.048 caracteres: tem teto no teste (R-220).
 # O resto é página da wiki, lida só quando o assunto aparece.
 INSTRUCOES = f"""\
-Você está no Têmis, a controladoria jurídica do escritório: clientes, casos, prazos, agenda \
-e equipe.
+Você está no Têmis, a controladoria jurídica do escritório: casos, prazos, agenda e equipe.
 
 O caminho:
 1. Comece com `onde_estamos`, a caixa da pessoa. Veio um "Passo de agora": conduza só \
@@ -782,7 +782,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def decidir(id: str, decisao: Literal["gravar", "desfazer", "descartar"]) -> str:
         """Importação ou arrumação, com o ok da pessoa. Nota: `desfazer` volta a última mudança;
-        `descartar` tira da vista."""
+        `descartar` tira da vista. Tudo de alguém: id "Ana desde 2026-12-26T18:00", desfazer."""
+        if voltar.e_pedido(id) and decisao != "descartar":
+            return markdown.voltar(await rodar(voltar.desfazer, id, decisao == "gravar"))
         if not id.startswith(("arr", "imp")):
             if decisao == "gravar":
                 raise Recusa("Nota já nasce gravada: só se desfaz ou se tira.", uso.PARAMETRO)

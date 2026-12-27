@@ -1,5 +1,5 @@
 # Rotina: começar, organizar e fechar o dia
-> "o que tem para mim?", "me ajuda a organizar o dia", "fecha meu dia", "travei nisto", "me avisa por e-mail"
+> "o que tem para mim?", "me ajuda a organizar o dia", "fecha meu dia", "me avisa por e-mail"
 
 **De manhã, ou "me ajuda a organizar o dia"**
 1. `onde_estamos`. Diga primeiro o que vence hoje e amanhã, depois o que está travado, pedidos de colegas, o que chegou e a agenda.
