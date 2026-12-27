@@ -118,7 +118,7 @@ def test_word_no_modelo_do_escritorio(tmp_path):
 
 def test_word_da_minuta_respeita_sigilo_e_deixa_rastro(esc: Escritorio, tmp_path):
     _, prazo = prazo_de(esc, quem=esc.bruno, sigiloso=True)
-    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="Peça **sigilosa**.")
+    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# Peça\n\nPeça **sigilosa**.")
     for quem in (esc.carla, esc.robo):
         with pytest.raises(NaoEncontrado):
             trabalho.word(esc.banco, quem, r["id"])
@@ -139,7 +139,7 @@ def test_word_da_minuta_respeita_sigilo_e_deixa_rastro(esc: Escritorio, tmp_path
 def test_entregue_nao_muda_por_baixo(esc: Escritorio):
     """Quem aprovou, aprovou aquele link e aquele texto: correção é outra entrega (R-105)."""
     _, prazo = prazo_de(esc)
-    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="Peça.")
+    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# Peça\n\nPeça.")
     d = caderno.ler(esc.banco, esc.bruno, r["id"])
     for mudanca in ({"campos": {"link": DRIVE + "outro"}}, {"corpo_md": "Outra."}):
         with pytest.raises(Invalido, match="não muda depois"):
@@ -207,7 +207,9 @@ def test_data_contestada_volta_a_quem_cadastrou(esc: Escritorio):
 def test_correcao_e_nova_versao(esc: Escritorio):
     _, prazo = prazo_de(esc)
     trabalho.conferir(esc.banco, esc.bruno, prazo["id"], True)
-    v1 = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="Um.", revisor="Ana Lima")
+    v1 = trabalho.entregar(
+        esc.banco, esc.bruno, prazo["id"], texto="# Peça\n\nUm.", revisor="Ana Lima"
+    )
     with pytest.raises(SemPermissao, match="próprio trabalho"):
         trabalho.conferir(esc.banco, esc.bruno, v1["id"], True)
     with pytest.raises(SemPermissao):
@@ -215,26 +217,28 @@ def test_correcao_e_nova_versao(esc: Escritorio):
     trabalho.conferir(esc.banco, esc.ana, v1["id"], False, "Falta a justiça gratuita.")
     meu = conexao.onde_estamos(esc.banco, esc.bruno)["meus_prazos"][0]
     assert "justiça gratuita" in meu["passo"] and not meu["esperando"]
-    v2 = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="Dois.", revisor="Ana")
+    v2 = trabalho.entregar(
+        esc.banco, esc.bruno, prazo["id"], texto="# Peça\n\nDois.", revisor="Ana"
+    )
     assert v2["arquivo"] == "Contestação (v2).docx"
     with pytest.raises(Conflito):
         trabalho.conferir(esc.banco, esc.ana, v1["id"], True)
     trabalho.conferir(esc.banco, esc.ana, v2["id"], True)
     assert situacao(esc, prazo["id"]) == "em_elaboracao"  # aprovado não é protocolado
     with pytest.raises(Invalido):
-        trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="x", revisor="Bruno")
+        trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# x", revisor="Bruno")
 
 
 def test_revisor_precisa_ver_o_caso(esc: Escritorio):
     _, prazo = prazo_de(esc, quem=esc.bruno, sigiloso=True)
     for quem in ("Carla", "Agente do Escritório"):
         with pytest.raises(Invalido):
-            trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="x", revisor=quem)
+            trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# x", revisor=quem)
 
 
 def test_minuta_sem_data_conferida_nao_esconde_a_pendencia(esc: Escritorio):
     _, prazo = prazo_de(esc)
-    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="x", revisor="Ana")
+    trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# x", revisor="Ana")
     assert situacao(esc, prazo["id"]) == "cadastrado"
     assert conexao.onde_estamos(esc.banco, esc.bruno)["para_conferir"][0]["id"] == prazo["id"]
 
@@ -320,7 +324,7 @@ def test_ia_entrega_mas_nao_encerra(esc: Escritorio):
 
 def test_ia_so_le_onde_tem_tarefa(esc: Escritorio):
     _, prazo = prazo_de(esc)
-    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="Peça.")
+    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# Peça\n\nPeça.")
     with pytest.raises(NaoEncontrado):  # nem a ficha do caso, nem o prazo, nem a peça
         trabalho.word(esc.banco, esc.robo, r["id"])
     with pytest.raises(NaoEncontrado):
@@ -399,6 +403,6 @@ def test_conferir_pela_caixa(esc: Escritorio, web):
 
 def test_link_do_word_e_curto(esc: Escritorio, web):
     _, prazo = prazo_de(esc)
-    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="Peça.")
+    r = trabalho.entregar(esc.banco, esc.bruno, prazo["id"], texto="# Peça\n\nPeça.")
     link = trabalho.link_do_word(esc.banco, esc.bruno, r["id"])
     assert [web.get(link).status_code for _ in range(6)] == [200] * 5 + [404]

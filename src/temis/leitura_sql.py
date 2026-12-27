@@ -248,7 +248,8 @@ def em_csv(d: dict[str, list[Any]], separador: str = ";") -> bytes:
     w = csv.writer(saida, delimiter=separador, lineterminator="\r\n")
     w.writerow([levar.celula(c) for c in d["colunas"]])
     w.writerows([levar.celula(y) for y in x] for x in d["linhas"])
-    return saida.getvalue().encode("utf-8-sig")
+    # só o Excel precisa da marca no começo; num sistema, ela suja o nome da primeira coluna (R-408)
+    return saida.getvalue().encode("utf-8-sig" if separador == ";" else "utf-8")
 
 
 def _explicar(erro: Exception) -> Invalido:

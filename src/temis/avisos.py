@@ -29,6 +29,7 @@ DESTINATARIO = {
 
 FRASES = {
     "agenda": "{quem} colocou na sua agenda",
+    "no_seu_caso": "{quem} marcou algo num caso seu, na agenda de outra pessoa",
     "remarcado": "{quem} mudou o horário",
     "saiu_da_agenda": "{quem} tirou da sua agenda e passou para outra pessoa",
     "saiu": "{quem} tirou da lista: tinha entrado por engano",
@@ -206,6 +207,13 @@ def apos_gravar(
                 avisar(con, ator, velho, saiu, nota_id)
         elif tipo == "compromisso" and antes and campos["quando"] != antes.get("quando"):
             avisar(con, ator, novo, "remarcado", nota_id)
+    if tipo == "compromisso" and not antes and campos.get("caso"):
+        x = con.execute(
+            "SELECT json_extract(campos_json, '$.responsavel') AS quem FROM nota WHERE id = ?",
+            (campos["caso"],),
+        ).fetchone()
+        if x and x["quem"] and x["quem"] != campos.get("dono"):  # R-410
+            avisar(con, ator, x["quem"], "no_seu_caso", nota_id)
     # o padrão só pega se cada um souber e puder dizer o que não serve
     padrao = {c: campos.get(c) for c in ("pasta", "subpastas", "arquivo")}
     de_antes = {c: antes.get(c) for c in padrao}

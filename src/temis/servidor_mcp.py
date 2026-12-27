@@ -216,11 +216,33 @@ def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]
 SINONIMOS = (
     ("id", "item", "nota", "item_id", "nota_id"),
     ("certo", "aprovado", "aprovada"),
+    ("texto", "q", "query", "busca", "termo", "consulta", "conteudo"),
+    ("corpo_md", "corpo", "texto", "conteudo", "detalhes"),
+    ("pessoa", "quem"),
 )
+DE_UMA_SO = {"contexto_do_caso": {"caso": "id", "caso_id": "id"}}
+FORA_DE_CAMPOS = ("corpo_md", "visibilidade")
 
 
-def _no_nome_certo(dados: dict[str, Any], aceita: set[str]) -> dict[str, Any]:
+def _no_nome_certo(dados: dict[str, Any], aceita: set[str], nome: str = "") -> dict[str, Any]:
     """`passar` com `id` no lugar de `item` diz a mesma coisa: não custa uma recusa (R-349)."""
+    r = _trocar_nomes(dados, aceita)
+    for trocado, certo in DE_UMA_SO.get(nome, {}).items():
+        if trocado in r and certo not in r:
+            r[certo] = r.pop(trocado)
+    if "campos" not in aceita or not isinstance(r.get("campos") or {}, dict):
+        return r
+    # solto no lugar do que vai em `campos`, ou dentro dele o que vai fora: há um lugar só (R-404)
+    campos = dict(r.get("campos") or {})
+    for solto in set(r) - aceita - set(campos):
+        campos[solto] = r.pop(solto)
+    for de_fora in FORA_DE_CAMPOS:
+        if de_fora in campos and de_fora in aceita and not r.get(de_fora):
+            r[de_fora] = campos.pop(de_fora)
+    return r | {"campos": campos} if campos else r
+
+
+def _trocar_nomes(dados: dict[str, Any], aceita: set[str]) -> dict[str, Any]:
     r = dict(dados)
     for grupo in SINONIMOS:
         certos, trocados = aceita & set(grupo), (set(r) - aceita) & set(grupo)
@@ -295,14 +317,11 @@ class ListaEnxuta(Middleware):
         except ErroTemis as erro:
             raise Recusa(erro.como_texto(), erro.codigo) from None
         dados = context.message.arguments or {}
-        if any(nome in dados for grupo in SINONIMOS for nome in grupo):
-            f = await context.fastmcp_context.fastmcp.get_tool(context.message.name)
-            aceita = set(f.parameters["properties"]) if f else set(dados)
-            context = context.copy(
-                message=context.message.model_copy(
-                    update={"arguments": _no_nome_certo(dados, aceita)}
-                )
-            )
+        nome = context.message.name
+        f = await context.fastmcp_context.fastmcp.get_tool(nome) if dados else None
+        if f:
+            certos = _no_nome_certo(dados, set(f.parameters["properties"]), nome)
+            context = context.copy(message=context.message.model_copy(update={"arguments": certos}))
         try:
             return await call_next(context)
         except ValidationError as erro:

@@ -23,6 +23,11 @@ def novo_escritorio() -> str:
     return _sortear(TAMANHO).lower()
 
 
+def para_assinar() -> bytes:
+    """Segredo só deste processo: some quando o servidor reinicia."""
+    return secrets.token_bytes(32)
+
+
 def do_banco(con: sqlite3.Connection) -> str:
     """O código deste escritório; vazio, quando o servidor é só dele."""
     x = con.execute("SELECT codigo FROM casa").fetchone()

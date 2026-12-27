@@ -491,7 +491,10 @@ async def criar_a_conta(c: Casa):
         guia = (await web.get("/llms.txt")).text
         assert "autorização" in guia and "/termos" in guia
         quem = {"escritorio": "Equipe Bancária", "nome": "Nara Teles", "oab": "RN 9100"}
-        r = (await web.post("/contas", json={**quem, "aceita_termos": True})).json()
+        r = (await web.post("/contas", json=quem)).json()
+        assert r["situacao"] == "confirmar"  # nada criado: antes, a pessoa ouve os termos
+        quem["confirmacao"] = r["confirmacao"]
+        r = (await web.post("/contas", json=quem)).json()
         convite = httpx.URL(r["convite"]).path
         codigo = (await web.post(f"{convite}/codigo", json={"nivel": "total"})).json()["codigo"]
         r = await web.post("/conectar", json={"codigo": codigo, "programa": "IA da Nara"})
@@ -767,6 +770,17 @@ async def desfaz_o_que_fiz(c: Casa):
     pedido = f"Ana desde {hoje().isoformat()}"
     assert "Nada foi gravado" in await c.ia("ana", "decidir", id=pedido, decisao="desfazer")
     assert "Voltaram" in await c.ia("ana", "decidir", id=pedido, decisao="gravar")
+
+
+@situacao("T58")
+async def o_que_mexeram_ontem(c: Casa):
+    dia = await c.ia("carla", "onde_estamos")
+    assert "## Boletim de" in dia and "registrou: Eva Rocha, pela IA" in dia
+    todos = await c.ia("eva", "painel", relatorio={"tipo": "boletim"})
+    assert "Nailton Gomes" in todos and "Sustentação oral" in todos
+    comp = re.search(r"Sustentação oral.*?`(comp_\w+)`", todos)[1]
+    await c.ia("carla", "mover_compromisso", id=comp, dono="Ana")
+    assert c.campos("ana", comp)["dono"] == c.gente["ana"].pessoa_id
 
 
 # ---------------------------------------------------------------- o roteiro curto (15 minutos)

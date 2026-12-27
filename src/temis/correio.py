@@ -47,6 +47,7 @@ DIRETOS = (
     *("pendencia", "pendencia_decidida"),
 )
 ENDERECO = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\".]+")
+NO_EMAIL = 8  # itens do boletim
 VALE = timedelta(hours=48)
 ENTRE_PEDIDOS = timedelta(minutes=5)
 ESPERA_MAXIMA = 30  # minutos entre tentativas: o alarme das 17h não pode esperar a noite
@@ -112,16 +113,19 @@ def configurar(
 ) -> dict[str, Any]:
     """Liga, muda ou desliga os avisos da própria pessoa. Sem nada: como está.
 
-    `resumo`: a hora do resumo da manhã, ou "nunca"."""
+    `resumo`: a hora do resumo da manhã, "segunda 08:00" para vir só na segunda, ou "nunca"."""
     if ator.papel == "agente":
         raise SemPermissao("Aviso por e-mail é de uma pessoa da equipe.", regra="R-199")
     exigir_decisao(ator)
     email, resumo = email.strip(), resumo.strip().lower()
     if not email and not quando and not resumo:
         return situacao(banco, ator)
-    hora = ler_hora(resumo, 5, 20)
+    hora = _ler_resumo(resumo)
     if resumo not in ("", "nunca") and not hora:
-        raise Invalido("A hora do resumo vai de 05:00 a 19:59.", "Ex.: 08:30, ou nunca.")
+        raise Invalido(
+            "A hora do resumo vai de 05:00 a 19:59, todo dia útil ou só na segunda.",
+            "Ex.: 08:30, segunda 08:00 ou nunca.",
+        )
     if quando == "nunca":
         with db.transacao(banco) as con:
             con.execute("DELETE FROM canal WHERE pessoa_id = ?", (ator.pessoa_id,))
@@ -220,9 +224,26 @@ def configurar(
     }
 
 
+SEGUNDA = "segunda "
+
+
+def _ler_resumo(dito: str) -> str:
+    """'8h30' → '08:30'; 'segunda cedo' → 'segunda 08:00'. Vazio: não entendi (R-406)."""
+    so_segunda = re.match(r"(?:toda |só |so )*segundas?(?:-feira)?\b[ ,]*(?:às |as |cedo)?", dito)
+    if not so_segunda:
+        return ler_hora(dito, 5, 20)
+    resto = dito[so_segunda.end() :].strip()
+    hora = ler_hora(resto, 5, 20) if resto else "08:00"
+    return SEGUNDA + hora if hora else ""
+
+
 def _do_resumo(hora: str) -> str:
+    dias = (
+        "toda segunda, com quem está com o quê na equipe" if SEGUNDA in hora else "nos dias úteis"
+    )
+    hora = hora.removeprefix(SEGUNDA)
     return (
-        f"O resumo sai às {hora}, nos dias úteis; se já passou da hora, o de hoje sai logo. Ele "
+        f"O resumo sai às {hora}, {dias}; se já passou da hora, o de hoje sai logo. Ele "
         "leva um link que abre a sua lista por 24 horas: não encaminhe esse e-mail."
     )
 
@@ -432,6 +453,15 @@ def escrever_resumo(
         if d[k]
     ]
     secao("ESPERANDO VOCÊ", esperam)
+    secao(
+        "A EQUIPE, nos próximos 7 dias",
+        [
+            f"- {x['nome']}: prazos {x['prazos']}, tarefas {x['tarefas']}, compromissos "
+            f"{x['compromissos']}" + (f". {x['aviso']}" if x["aviso"] else "")
+            for x in d["semana_da_equipe"]
+        ],
+    )
+    secao(*_do_boletim(con, d["boletim"]))
     if not partes:
         partes = ["Nada com o seu nome por agora.", ""]
     dia = hoje()
@@ -449,6 +479,28 @@ def escrever_resumo(
             "Para mudar a hora ou parar, diga à sua IA: “pare o resumo da manhã”.",
         ]
     )
+
+
+def _do_boletim(con: sqlite3.Connection, b: dict[str, Any] | None) -> tuple[str, list[str]]:
+    """O que entrou e saiu ontem. Só o que se pode dizer por e-mail: sem caso e sem cliente."""
+    if not b:
+        return "", []
+    meus = [i for i in (b["eu"]["itens"] if b["eu"] else []) if i["de_outro"]]
+    linhas = []
+    for i in meus[:NO_EMAIL]:
+        # o nome do compromisso costuma ser o do cliente
+        dito = novidades.dizivel(con, i["id"]) if i["id"] and i["tipo"] != "compromisso" else ""
+        nome = i["o_que"].split(":")[0]
+        linhas.append(
+            f"- {i['movimento']}: {nome}{f': {dito}' if dito else ', veja na lista'} "
+            f"(registrou: {i['por']})"
+        )
+    if len(meus) > NO_EMAIL:
+        linhas.append(f"- e mais {len(meus) - NO_EMAIL} no seu nome")
+    ditos = [("você", b["meu"])] if b["meu"] else []
+    ditos += [(p["nome"], p["dito"]) for p in b["equipe"]]
+    linhas += [f"- {nome}: {dito}" for nome, dito in ditos]
+    return f"BOLETIM DE {b['titulo'].upper()}: o que entrou e o que saiu", linhas
 
 
 def escrever_carta(cfg: Config, x: sqlite3.Row, volta: str) -> tuple[str, str]:
@@ -562,7 +614,10 @@ class Carteiro:
 
     def _resumir(self, canal: sqlite3.Row, momento: datetime) -> None:
         """Uma vez por dia útil, a partir da hora que a pessoa escolheu."""
-        if not canal["resumo"] or f"{momento:%H:%M}" < canal["resumo"]:
+        quando = canal["resumo"] or ""
+        if not quando or f"{momento:%H:%M}" < quando.removeprefix(SEGUNDA):
+            return
+        if quando.startswith(SEGUNDA) and hoje().weekday():
             return
         chave = f"resumo:{hoje()}"
         with db.leitura(self.banco) as con:

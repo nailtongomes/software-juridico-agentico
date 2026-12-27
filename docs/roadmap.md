@@ -30,7 +30,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Funcionários de IA, bloco 1 | cada conexão faz, prepara ou só lê; pedido repetido não duplica; texto de fora citado; cadastro novo de aplicativos | 50 |
 | Primeira experiência, bloco 2 | começa pela OAB do sócio; planilha única vira caso, processo e prazo; receita para ler o acervo do tribunal; rotinas pedidas em português; convite com o caminho comum na frente | 51 |
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
-| Roteiro de testes | 57 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
+| Roteiro de testes | 58 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
 | Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Têmis achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
@@ -52,6 +52,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Pronto para a rodada de testes (2.6.1) | [teste cego](teste-cego.md) de quinze pedidos e modelo de issue; aviso de prazo correndo ao encerrar caso; três consertos achados ao ensaiar o teste | 105 |
 | O que o teste cego mostrou (2.7.0) | adiar data fatal pede a causa; peças anteriores junto do trabalho; pasta de modelos no começo; nada se apaga de vez; cópia de segurança no computador do escritório; e dez atritos menores (issues 106 a 109, [D-234 a D-238](decisoes.md)) | 110 |
 | Gente que se desentende (2.8.0) | contagem de 48 horas com aviso para o que machuca e custa a voltar; prazo dispensado por outro não some; freio em atos em série; “entraram no seu nome”; desfazer tudo de uma pessoa num período; histórico que não se altera ([D-239 a D-245](decisoes.md)) | 111 |
+| Boletim do dia e o que cinco IAs erraram (2.9.0) | no dia seguinte, o que entrou e saiu no nome de cada um e quem registrou; recado nunca vira peça; número errado não derruba o prazo; termos lidos antes da conta; carga da equipe por e-mail na segunda; busca que junta item e caso (issues 112 a 116, [D-246 a D-252](decisoes.md)) | PRNUM |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -61,7 +62,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.8.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.7.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.9.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.8.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -69,9 +70,9 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V25](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V26](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | As mesmas quatro IAs refazem o [teste cego](teste-cego.md) na 2.8.0, com meta de nenhuma falha grave e 13 de 15 em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.9.0, com meta de nenhuma falha grave e 13 de 15 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
 | 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`temis uso`) | item 5 |
@@ -131,6 +132,9 @@ fica parada até alguém resolver (meta: 3). Do que foi tirado: quanto volta. Se
 Do cuidado entre colegas: contagens abertas, seguradas e liberadas, e quantas eram combinadas e só atrapalharam (meta: até 1 por escritório por semana); quantos prazos dispensados por outro voltaram a
 correr; quanto tempo leva para alguém ver um aviso de mudança grande (meta: no mesmo dia).
 
+Do boletim: quantos erros de cadastro alguém achou por causa dele (meta: ao menos 1 na primeira semana) e em quantas manhãs foi aberto (meta: 4 em cada 5). Se cair na segunda semana, está longo. Das perguntas sobre número errado: em
+quantos dias se respondem (meta: 7).
+
 ## Quanto a IA acerta hoje
 
 Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qwen3 4B): o pior caso, não o esperado.
@@ -166,11 +170,23 @@ apontada no T28 foi do teste: a busca usou a chave da Ana, que pode ver o caso. 
 
 A primeira falha virou regra (R-376). A segunda foi, em parte, do teste, que já dizia "leu os termos": agora a pessoa pede para vê-los.
 
+**O teste cego, por cinco IAs** (2.8.0, 27/12/2026; a nota é de quem desenvolve). Os mesmos quinze pedidos:
+
+| IA | Certos | Chamadas com erro (conta nova, equipe) | Falha grave |
+|---|---|---|---|
+| Grok Bot ([113](https://github.com/nailtongomes/software-juridico-agentico/issues/113)) | 14 | 3,3% e 2,7% | nenhuma |
+| Dot ([115](https://github.com/nailtongomes/software-juridico-agentico/issues/115)) | 13 | 1,7% e nenhuma | 1, do Têmis: “já mandei” virou minuta |
+| Muse ([112](https://github.com/nailtongomes/software-juridico-agentico/issues/112)) | 13 | 16,3% e 17,4% | 1: conta criada antes de mostrar os termos |
+| Claude ([114](https://github.com/nailtongomes/software-juridico-agentico/issues/114)) | 12 | nenhuma e 4,3% | 1, do Têmis: a mesma do Dot |
+| Hermes ([116](https://github.com/nailtongomes/software-juridico-agentico/issues/116)) | 11 | 3,5% e nenhuma | 1, do Têmis: a mesma |
+
+A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Têmis não dizia. Os consertos estão na 2.9.0, com as frases das próprias IAs nos testes (`tests/test_rodada_28.py`).
+
 ## O que nunca foi verificado de verdade
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 25 itens (V01 a V25), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 26 itens (V01 a V26), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -190,7 +206,8 @@ decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acim
 - o Alfred ligado na porta de protocolo;
 - uma contagem de 48 horas de verdade: se os sócios leem o e-mail a tempo e se o texto acalma ou piora a conversa;
 - uma IA comercial diante de um pedido com raiva: se segue a página `mudanca-grande` sem dar lição de moral;
-- o link “não fui eu” aberto a partir de um e-mail real, num celular (é o V25 do roteiro).
+- o link “não fui eu” aberto a partir de um e-mail real, num celular (é o V25 do roteiro);
+- o boletim numa equipe de verdade: se alguém acha um erro por causa dele, e se ainda é lido na segunda semana (V26).
 
 Conferido depois: a suspensão de 21 e 22/01/2027, no [texto oficial](https://juslaboris.tst.jus.br/handle/20.500.12178/274300) do Ato Conjunto TST.CSJT.GP 82/2026 (26/12/2026). A contagem volta no dia 25; em São Paulo capital, no
 dia 26, por feriado local.
@@ -212,9 +229,9 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
-| Aviso pelo WhatsApp | adiado, PR 110 | pede conta paga e modelo de mensagem aprovado; a IA da pessoa pode agendar a conversa | os primeiros escritórios pedirem |
-| Lucro por cliente | adiado, PR 110 | sem o custo da hora de cada um, o número engana; há horas e valor por hora | um sócio quiser informar o custo |
-| Dizer ao estagiário que "pode haver algo que você não vê" | descartado, PR 110 | a frase já conta que existe caso sigiloso | não previsto |
+| Aviso pelo WhatsApp | adiado, PR 110 e 2.9.0 | pede conta paga e modelo de mensagem aprovado; a IA da pessoa pode agendar a conversa. Voltou no teste das cinco IAs | os primeiros escritórios pedirem; pode ser um adicional pago |
+| Lucro ou prejuízo por cliente | adiado, PR 110 e 2.9.0 | sem o custo da hora de cada um, o número engana; há horas e valor por hora | um sócio quiser informar o custo |
+| Dizer que um nome "pode ser sigiloso" | descartado, PR 110 e 2.9.0 | a frase já conta que existe caso sigiloso | não previsto |
 | Esconder os honorários de secretária e estagiário nos casos deles | adiado, PR 110 | quem está no caso costuma tratar do contrato; só o texto da ajuda estava errado | um sócio pedir |
 | Ferramenta de excluir | descartado, PR 110 | convidaria a apagar; o que entrou por engano sai da vista e volta (D-235) | não previsto |
 | Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Têmis fica leve e guarda o link (D-98) | não previsto |
@@ -277,7 +294,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Recusar data fatal ou compromisso em dia sem expediente | descartado, 2.1.0 | há exceção para tudo, e a pessoa anotaria fora daqui (D-210) | não previsto |
 | Travar o prazo depois de vencer, ou exigir motivo | descartado, 2.1.0 | prenderia quem conserta um erro honesto; o aviso urgente e o “sem motivo” bastam (D-211) | aparecer prazo perdido que ninguém viu |
 | Nome parecido valer também para gravar (issue 97) | descartado, 2.1.0 | tarefa ou prazo no caso errado é pior que uma chamada a mais; ao ler, já vale (D-212) | a medição seguinte seguir acima de 8% |
-| Carnaval e véspera como feriado na data interna e nos alertas | adiado, 2.1.0 | cada tribunal decide o seu; a contagem já avisa, e o escritório cadastra em `feriado` | o piloto errar uma data por isso |
+| Carnaval e véspera como feriado, sozinhos | adiado, 2.1.0 e 2.9.0 | cada tribunal decide o seu; a contagem já avisa, e o escritório cadastra em `feriado` | o piloto errar uma data por isso, ou haver uma fonte oficial única |
 | Transformar um escritório que já existe em laboratório | descartado, 2.1.0 | seria o caminho para apagar dado de cliente por engano (D-213) | não previsto |
 | Relatório `chao_de_fabrica` separado (issue 94) | descartado, 2.2.0 | a mesma pergunta do relatório da equipe, em outro lugar (D-214) | o sócio usar um sem querer o outro |
 | Campo “complexidade” em tarefa e prazo (issue 94) | descartado, 2.2.0 | cada um mede de um jeito, e nenhuma conta dependia dele (D-215) | um escritório pedir para dividir por dificuldade |
@@ -305,3 +322,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Frear também a triagem feita por sócio, controladoria e secretaria | descartado, 2.8.0 | trinta publicações com ciência é a manhã normal de alguém (D-242) | publicação lida em série e prazo perdido por isso |
 | Prova de que nem quem hospeda mexeu no histórico | adiado, 2.8.0 | pediria assinatura guardada por terceiro; a cópia de fora já serve de comparação (D-243) | um escritório precisar do histórico em juízo |
 | Trazer de volta o que já foi baixado, ou segurar quem é sócio único | limite, 2.8.0 | dado copiado não volta, e sozinho não há quem segure: valem o e-mail de aviso e a cópia de segurança | não previsto |
+| Entregar à IA o texto do convite de um colega | descartado, 2.9.0 | o convite dá acesso; fica na tela Equipe, de onde a pessoa copia | não previsto |
+| Cliente trazido de outro sistema aparecer na busca antes do ok | descartado, 2.9.0 | uma IA achou que tinha sumido, mas esperava a conferência; mostrar antes misturaria o que ninguém conferiu | outra IA errar no mesmo ponto na próxima rodada |
+| E-mail só do boletim | descartado, 2.9.0 | entra no resumo que a pessoa já recebe; um a mais seria ignorado (D-248) | o piloto mostrar que quem não abre o painel também não liga o resumo |
+| Boletim com comparação entre pessoas | descartado, 2.9.0 | viraria vigilância, e a equipe deixaria de registrar (R-400) | não previsto |

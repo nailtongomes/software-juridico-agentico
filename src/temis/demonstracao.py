@@ -22,7 +22,7 @@ from temis import (
     trabalho,
 )
 from temis.acesso import Ator
-from temis.relogio import hoje
+from temis.relogio import hoje, registrando_em
 
 EQUIPE = [
     ("ana", "Ana Lima", "socio", "ana@demo.adv.br", "RN 1001"),
@@ -81,6 +81,8 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
 
     def reg(quem: Ator, tipo: str, campos: dict[str, Any], **kw: Any) -> dict[str, Any]:
         return conexao.registrar(banco, quem, tipo, campos=campos, **kw)
+
+    ontem = hoje() - timedelta(days=1)
 
     def em(d: date, hora: str) -> str:
         return f"{d.isoformat()}T{hora}"
@@ -473,7 +475,8 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             campos["local"] = local
         if caso:
             campos["caso"] = caso["id"]
-        reg(quem, "compromisso", campos)
+        with registrando_em(ontem):  # para o boletim de hoje ter o que mostrar
+            reg(quem, "compromisso", campos)
 
     # ---- trabalho: arquivos do caso, uma data já conferida e uma minuta feita pelo estagiário
     for quem, cliente, caso, nome, onde in (
@@ -497,7 +500,8 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     ):
         campos = {"o_que": o_que, "quem": quem.pessoa_id, "caso": caso["id"], "situacao": "feito"}
         campos |= {"horas": levou} | ({"estimativa": previa} if previa else {})
-        reg(quem, "tarefa", campos)
+        with registrando_em(ontem if quem in (eva, carla) else hoje()):
+            reg(quem, "tarefa", campos)
     quesitos = reg(
         nailton,
         "tarefa",
@@ -574,16 +578,17 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "caso": obra["id"],
         },
     )
-    reg(
-        dora,
-        "tarefa",
-        {
-            "o_que": "Confirmar o assistente técnico",
-            "quem": nailton.pessoa_id,
-            "ate_quando": dia,
-            "caso": fies["id"],
-        },
-    )
+    with registrando_em(ontem):
+        reg(
+            dora,
+            "tarefa",
+            {
+                "o_que": "Confirmar o assistente técnico",
+                "quem": nailton.pessoa_id,
+                "ate_quando": dia,
+                "caso": fies["id"],
+            },
+        )
     reg(
         ana,
         "comentario",

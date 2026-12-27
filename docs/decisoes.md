@@ -899,3 +899,19 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-244 · Desfazer em bloco não passa por cima de ninguém.** Voltar o que outro já mexeu apagaria o trabalho dele. Fica na lista, e a pessoa resolve um a um. Rever se a lista do que não volta passar de metade.
 
 **D-245 · Levar tudo pede a contagem uma vez e vale sete dias.** A cópia de segurança do escritório entra na mesma regra, porque o arquivo é o mesmo. Rever se isso atrasar a primeira cópia em mais de um escritório do piloto.
+
+## Boletim e a rodada de cinco IAs (2.9.0)
+
+**D-246 · O boletim é lido do histórico, sem guardar nada.** Não há tabela, tarefa noturna nem envio próprio: ele se monta quando alguém abre (uns 10 milissegundos num dia com 400 itens), e por isso nunca diverge do que aconteceu. Rever se um escritório pedir o arquivo do dia, igual ao que foi lido.
+
+**D-247 · Todos veem o boletim de todos, e o reservado vira número.** O pedido é conferência cruzada: quem recebeu o compromisso é quem percebe o erro. Esconder que há algo reservado faria a conta não fechar; dizer o motivo contaria o segredo. Rever se um número, sozinho, já expuser alguém numa equipe muito pequena.
+
+**D-248 · Sem e-mail só do boletim.** Ele entra no resumo que a pessoa já escolheu receber. Mais um e-mail por dia seria o primeiro a ser ignorado. Rever se o piloto mostrar que quem não abre o painel também não liga o resumo.
+
+**D-249 · Recado ou peça: decide o formato, não a lista de verbos.** A lista anterior não previa “ela já protocolou”, e sempre faltaria uma frase. Errar para o lado do recado é barato, porque o texto fica guardado e a IA entrega de novo com título; errar para o outro cria uma minuta falsa num prazo. Rever se uma peça de verdade ficar como recado no piloto.
+
+**D-250 · Número errado entra com a pergunta, em vez de ficar de fora.** Quatro das cinco IAs perderam o prazo da linha por causa de um dígito. O risco que sobra é acompanhar o processo errado, e a pergunta fica aberta para isso. Rever se as perguntas ficarem sem resposta por mais de uma semana.
+
+**D-251 · Aceitar o nome trocado, sem escrever isso na descrição das ferramentas.** A IA erra o nome, o servidor entende, e ninguém gasta espaço da conversa. Só vale onde há um sentido possível. Rever quando `temis uso` mostrar outro nome repetido.
+
+**D-252 · Quem cria a conta pela IA passa por duas chamadas.** Instrução escrita não bastou em duas rodadas seguidas: o servidor é que tem de parar. Não guarda nada entre uma e outra. Rever se alguém desistir no meio por causa disso.

@@ -368,6 +368,9 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
     itens.sort(
         key=lambda x: x["tipo"] not in ("prazo", "dispensa")
     )  # data errada custa mais que peça parada
+    for x in itens[:limite]:  # João e Maria têm caso com o mesmo nome: o cliente diz qual é
+        caso = con.execute("SELECT caso_id FROM nota WHERE id = ?", (x["id"],)).fetchone()
+        x["cliente"] = caderno.cliente_do_caso(con, ator, caso["caso_id"] if caso else None)
     return itens[:limite]
 
 
@@ -769,7 +772,7 @@ def entregar(
     if so_horas and (alvo["tipo"] == "compromisso" or _ja_entregou(banco, ator, alvo)):
         return _anotar_horas(banco, ator, alvo["id"], horas)
     _exigir_conteudo(d)
-    if not (d.link or comprovante) and _e_recado(d.texto):
+    if not (d.link or comprovante) and _e_recado(d.texto, alvo["tipo"]):
         return _anotar_recado(banco, ator, alvo, d.texto)
     with db.leitura(banco) as con:
         ja = _repetida(con, ator, alvo, d)
@@ -798,14 +801,20 @@ def entregar(
 
 # "já mandei a réplica" conta o que se fez: não é a peça, e virar Word enganaria quem confere
 _CONTA_QUE_FEZ = re.compile(
-    r"\b(?:enviei|mandei|protocolei|peticionei|entreguei|encaminhei|terminei|finalizei)\b|"
-    r"\b(?:foi|esta|ja) (?:enviad|mandad|protocolad|entregue|encaminhad|juntad)"
+    r"\b(?:(?:envi|mand|protocol|entreg|encaminh|termin|finaliz|junt)(?:ei|uei|ou|aram|amos)|"
+    r"peticion(?:ei|ou|aram|amos)|fiz|fez|fizeram)\b|"
+    r"\b(?:foi|esta|ja) (?:feit|enviad|mandad|protocolad|entregue|encaminhad|juntad|peticionad)"
 )
+CURTO = 300
 
 
-def _e_recado(texto: str) -> bool:
-    curto = 0 < len(texto) <= 300 and "\n\n" not in texto
-    return curto and bool(_CONTA_QUE_FEZ.search(pessoas.normalizar(texto)))
+def _e_recado(texto: str, tipo: str) -> bool:
+    """No prazo se entrega peça, e peça não cabe em duas linhas: texto curto é sempre recado, conte
+    ele como contar ("A Carla informa que já saiu"). Na tarefa, um texto curto pode ser o trabalho:
+    só é recado o que conta que fizeram (R-401)."""
+    if not texto or len(texto) > CURTO or "\n\n" in texto or texto.startswith("#"):
+        return False
+    return tipo == "prazo" or bool(_CONTA_QUE_FEZ.search(pessoas.normalizar(texto)))
 
 
 def _anotar_recado(banco: Path, ator: Ator, alvo: sqlite3.Row, texto: str) -> dict[str, Any]:

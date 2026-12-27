@@ -35,6 +35,7 @@ from temis import (
     agenda,
     agentes,
     arrumacao,
+    boletim,
     caderno,
     calendario,
     captura,
@@ -96,6 +97,15 @@ def _periodo(ini: str, fim: str) -> str:
     return f"{a.day} {MESES[a.month - 1]} – {b.day} {MESES[b.month - 1]}"
 
 
+def _as_proximas(tarefas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """As dos próximos 7 dias; se não há, as da primeira data. Dobradas, ninguém as via (R-407)."""
+    datas = sorted(t["data"][:10] for t in tarefas if t["data"] and not t["esperando"])
+    if not datas:
+        return []
+    corte = max(datas[0], (hoje() + timedelta(days=7)).isoformat())
+    return [t for t in tarefas if t["data"] and not t["esperando"] and t["data"][:10] <= corte][:3]
+
+
 def renderizar_agenda(
     banco: Path,
     ator: Ator,
@@ -108,7 +118,7 @@ def renderizar_agenda(
     links: dict[str, str] | None = None,
     abas: dict[str, str] | None = None,
 ) -> str:
-    semana = inicio or agenda.inicio_da_semana().isoformat()  # a view mostra seg–dom
+    semana = inicio or agenda.primeiro_dia().isoformat()  # a view mostra seg–dom
     dados = agenda.listar(banco, ator, pessoa=pessoa, inicio=semana, dias=7)
     ini = date.fromisoformat(dados["inicio"])
 
@@ -213,6 +223,7 @@ def renderizar_caixa(
     # o que espera outra pessoa conferir não espera por mim
     agora = [t for t in d["minhas_tarefas"] if t["para_hoje"] and not t["esperando"]]
     depois = [t for t in d["minhas_tarefas"] if t not in agora]
+    logo = _as_proximas(depois)
     for n in d["novidades"]:
         n["detalhe"] = _detalhe(n)
     for x in d["meus_prazos"]:
@@ -251,7 +262,8 @@ def renderizar_caixa(
         esperando=esperando,
         resumo=resumo,
         tarefas_agora=agora,
-        tarefas_depois=depois,
+        tarefas_logo=logo,
+        tarefas_depois=[t for t in depois if t not in logo],
         dia=f"{DIAS[h.weekday()]}, {h.day} {MESES[h.month - 1]}",
         escritorio=escritorio,
         base_acoes=base,
@@ -551,19 +563,32 @@ def renderizar_relatorio(
     def url(caminho: str, filtro: dict[str, Any]) -> str:
         return "#" if demo else f"{base}/{caminho}?{na_url(filtro)}"
 
-    nomes = {"carteira": "Casos", "equipe": "Equipe", "clientes": "Clientes", "risco": "Risco"}
+    # o boletim é de um dia, e os outros, de um mês: cada um abre no seu período
+    def so(tipo: str) -> dict[str, Any]:
+        muda = "boletim" in (tipo, p["tipo"]) and tipo != p["tipo"]
+        fora = ("quem", "de", "ate") if muda else ("quem",)
+        return {k: x for k, x in p.items() if k not in fora} | {"tipo": tipo}
+
+    nomes = {
+        "boletim": "Boletim",
+        "carteira": "Casos",
+        "equipe": "Equipe",
+        "clientes": "Clientes",
+        "risco": "Risco",
+    }
     return telas.get_template("relatorio.html").render(
         r=relatorios.enxuto(r),
         tipos=[
             {"nome": nomes.get(t, nome), "ativo": t == p["tipo"], "link": url("relatorio", f)}
             for t, nome in relatorios.disponiveis(ator).items()
             # o relatório da equipe não tem "de quem" herdado: abre com todos
-            for f in [{k: x for k, x in p.items() if k != "quem"} | {"tipo": t}]
+            for f in [so(t)]
         ],
         planilha=url("relatorio.csv", p),
         clientes=clientes,
         equipe=equipe,
         dia=relatorios.br,
+        reservado=boletim.dizer_reservado,
         base_acoes=base,
         abas=abas,
         aba="caixa",
@@ -1878,7 +1903,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             {
                 "mcp": f"{cfg.url_publica.rstrip('/')}/mcp",
                 "transporte": "streamable-http",
-                "cabecalho": f"Authorization: Bearer {novo['token']}",
+                "cabecalho": "Authorization: Bearer TOKEN",
                 **novo,
                 "proximo_passo": "Guarde o token na sua configuração de MCP e não o escreva na "
                 "conversa. Reconecte e chame `onde_estamos`.",

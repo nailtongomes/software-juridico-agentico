@@ -114,7 +114,8 @@ def pedir(
 ) -> dict[str, Any]:
     """Como a pessoa fala: uma frase ou um relato. O título sai do começo."""
     o_que = " ".join(str(campos.get("o_que") or "").split())
-    texto = detalhes.strip() or str(campos.get("detalhes") or "").strip()
+    dentro = campos.get("detalhes") or campos.get("corpo_md") or ""
+    texto = detalhes.strip() or str(dentro).strip()
     if not o_que:
         o_que = " ".join(texto.split())
     titulo = re.split(r"(?<=[.!?])\s", o_que)[0].rstrip(".")

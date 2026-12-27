@@ -16,6 +16,7 @@ from temis import (
     avisos,
     caderno,
     contagem,
+    cuidados,
     db,
     espera,
     fio,
@@ -70,6 +71,8 @@ def registrar_publicacao_em(
     processo = campos.get("processo") or (achado["id"] if achado else None)
     if campos.get("disponibilizada_em") and not campos.get("data"):
         campos["data"] = _publicada_em(con, campos, processo)
+        if ator.via != "extensao":  # o que alguém digitou; o diário não erra o próprio dia
+            alertas += cuidados.da_publicacao(con, campos["disponibilizada_em"])
     da_equipe = dados.get("visibilidade", "escritorio") == "escritorio"
     _recusar_repetida(con, ator, campos, processo, da_equipe)
     visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))

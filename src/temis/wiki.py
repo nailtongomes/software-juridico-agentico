@@ -69,7 +69,7 @@ PALAVRAS = {
     **dict.fromkeys(("importacao", "planilha", "cadastro"), "base"),
     **dict.fromkeys(("equipe", "convite"), "comecar"),
     **dict.fromkeys(("regra", "regras"), "automatizar"),
-    **dict.fromkeys(("relatorio", "relatorios", "produtividade"), "painel"),
+    **dict.fromkeys(("relatorio", "relatorios", "produtividade", "boletim"), "painel"),
     "agenda": "rotina",
     **dict.fromkeys(("excluir", "exclusao", "lixeira", "desfazer", "backup", "sumiu"), "apaguei"),
     **dict.fromkeys(("briga", "sabotagem", "contagem", "autoria"), "mudanca-grande"),

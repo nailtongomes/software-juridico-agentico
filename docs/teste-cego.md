@@ -25,6 +25,7 @@ REGRAS
 PREPARAR (Linux, macOS ou Git Bash; numa pasta nova)
 git clone --depth 1 https://github.com/nailtongomes/software-juridico-agentico temis-cego
 cd temis-cego
+uv sync --managed-python
 export TEMIS_RESPONSAVEL="Teste" TEMIS_CONTATO=teste@example.com TEMIS_ONDE="São Paulo, Brasil"
 TEMIS_BANCO=cego/equipe.db uv run temis demo > cego-chaves.txt
 TEMIS_BANCO=cego/equipe.db nohup uv run temis servir > cego-equipe.log 2>&1 &

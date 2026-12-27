@@ -33,6 +33,12 @@ def inicio_da_semana(d: date | None = None) -> date:
     return d - timedelta(days=d.weekday())
 
 
+def primeiro_dia() -> date:
+    """Onde a agenda abre: na segunda desta semana. No fim de semana, em hoje: a que acabou não
+    serve a ninguém, e o plantão de hoje continua à vista (R-407)."""
+    return hoje() if hoje().weekday() >= 5 else inicio_da_semana()
+
+
 ENCERRADOS_PRAZO = ("cumprido", "dispensado", "perdido")
 
 
@@ -130,9 +136,9 @@ def listar(
         seguinte = None
         if not (comps or prazos or datas_do_caso):  # semana vazia: para onde ir
             seguinte = con.execute(
-                "SELECT substr(json_extract(n.campos_json, '$.quando'), 1, 10) AS data, n.titulo "
-                f"FROM nota n WHERE n.tipo = 'compromisso' AND {clausula} {filtro_dono} "
-                "AND data > :fim ORDER BY data LIMIT 1",
+                "SELECT substr(json_extract(n.campos_json, '$.quando'), 1, 10) AS data, "
+                f"n.titulo, n.id FROM nota n WHERE n.tipo = 'compromisso' AND {clausula} "
+                f"{filtro_dono} AND data > :fim ORDER BY data LIMIT 1",
                 {**params, "dono": dono, "fim": ultimo.isoformat()},
             ).fetchone()
 

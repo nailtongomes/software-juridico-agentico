@@ -131,7 +131,10 @@ def test_busca_sem_resultado_mostra_o_mais_proximo(esc: Escritorio):
     _, caso, processo = esc.caso_completo()
     dados = {"o_que": "Conseguir a matrícula do imóvel", "para": esc.eva.pessoa_id}
     p = conexao.registrar(esc.banco, esc.bruno, "pedido", campos=dados)["id"]
-    for texto_, tipo in (("matrícula do imóvel da Eva", None), ("matrícula imóvel", "tarefa")):
+    # o nome de quem faz também acha, sem estar escrito no pedido (R-409)
+    r = caderno.buscar(esc.banco, esc.bruno, "matrícula do imóvel da Eva")
+    assert [x["id"] for x in r["itens"]] == [p]
+    for texto_, tipo in (("matrícula do imóvel rural", None), ("matrícula imóvel", "tarefa")):
         r = caderno.buscar(esc.banco, esc.bruno, texto_, tipo)
         assert not r["itens"] and r["parecidas"][0]["id"] == p
         t = markdown.busca(r)

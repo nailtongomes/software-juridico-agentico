@@ -88,7 +88,7 @@ def test_sem_dizer_quem_hospeda_ninguem_cria_conta(cfg, falta):
     with TestClient(predio.criar(fechado), base_url=URL, follow_redirects=False) as site:
         assert "só por convite" in site.get("/").text and "/conta" not in site.get("/").text
         assert "Criar a conta" not in site.get("/llms.txt").text
-        r = site.post("/contas", json={**EU, "aceita_termos": True})
+        r = site.post("/contas", json=EU)
         assert r.status_code == 422 and not escritorios.codigos(cfg)
         assert "Criar a conta" not in site.get(comecar_login(site)[1]).text
     itens = conferencia.como_texto(
@@ -131,12 +131,22 @@ def test_pela_tela_ate_a_ia_ligada(site, cfg):
     assert (x["estado"], x["codigo"], x["termos"]) == ("criada", c, contas.TERMOS)
 
 
+def pela_ia(site, dados):
+    """Como a IA faz: pede, lê os termos à pessoa e manda de novo com o código."""
+    codigo = site.post("/contas", json=dados).json()["confirmacao"]
+    return site.post("/contas", json={**dados, "confirmacao": codigo})
+
+
 def test_pela_ia(site, cfg):
     guia = site.get("/llms.txt").text
     assert f"POST? {URL}/contas" in guia and "restam 3 de 3" in guia
-    sem = site.post("/contas", json=EU)
-    assert sem.status_code == 422 and "Não aceite por ela" in sem.json()["proximo_passo"]
-    r = site.post("/contas", json={**EU, "aceita_termos": True}).json()
+    # a primeira vez só traz o que ler à pessoa, mesmo que a IA diga que ela aceita (R-405)
+    sem = site.post("/contas", json={**EU, "aceita_termos": True}).json()
+    assert sem["situacao"] == "confirmar" and not escritorios.codigos(cfg)
+    assert "Nada foi criado" in sem["mensagem"] and "Você aceita?" in sem["leia_para_a_pessoa"][-1]
+    outro = {**OUTRO, "confirmacao": sem["confirmacao"]}  # o código de um não serve a outro
+    assert site.post("/contas", json=outro).json()["situacao"] == "confirmar"
+    r = pela_ia(site, EU).json()
     assert r["situacao"] == "criada" and "convite" in r["proximo_passo"]
     codigo = site.post(urlsplit(r["convite"]).path + "/codigo", json={"nivel": "prepara"}).json()
     assert f"{URL}/conectar" in codigo["recado"]
@@ -246,7 +256,7 @@ def test_robo_vai_para_a_lista(site, cfg, monkeypatch):
     monkeypatch.setattr(contas, "POR_ENDERECO", 2)
     for i in range(3):
         p = {"escritorio": "E", "nome": "Nome Certo", "email": f"p{i}@x.example"}
-        r = site.post("/contas", json={**p, "aceita_termos": True}).json()
+        r = pela_ia(site, p).json()
         assert r["situacao"] == ("criada" if i < 2 else "espera")
     monkeypatch.setattr(contas, "POR_HORA", 1)
     assert contas.criar(cfg, pedido(OUTRO))["situacao"] == "espera"
@@ -375,7 +385,7 @@ def test_cadastro_quebrado_nao_derruba_a_pagina_nem_os_escritorios(cfg, capsys):
     with TestClient(predio.criar(cfg), base_url=URL, follow_redirects=False) as site:
         assert "cadastro está fora do ar" in site.get("/").text
         assert "cadastro está fora do ar" in site.get("/conta").text
-        r = site.post("/contas", json={**OUTRO, "aceita_termos": True})
+        r = site.post("/contas", json=OUTRO)
         assert r.status_code == 409 and "Não dá para criar contas agora" in r.json()["mensagem"]
         assert site.get(urlsplit(um["convite"]).path).status_code == 200
     assert "o banco mestre não abriu" in capsys.readouterr().out

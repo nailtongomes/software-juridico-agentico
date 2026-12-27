@@ -5,14 +5,32 @@ TEMIS_HOJE (AAAA-MM-DD) fixa o dia, para demonstrações e capturas de tela repr
 
 import os
 import re
-from datetime import UTC, date, datetime
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 
 
+_OUTRO_DIA: ContextVar[date | None] = ContextVar("outro_dia", default=None)
+
+
+@contextmanager
+def registrando_em(dia: date) -> Iterator[None]:
+    """Só para a demonstração e os testes: o que se grava aqui dentro sai com a data de `dia`."""
+    antes = _OUTRO_DIA.set(dia)
+    try:
+        yield
+    finally:
+        _OUTRO_DIA.reset(antes)
+
+
 def agora() -> str:
     momento = datetime.now(UTC)
+    if outro := _OUTRO_DIA.get():
+        return datetime.combine(outro, time(15), FUSO).astimezone(UTC).isoformat(timespec="seconds")
     if fixo := os.environ.get("TEMIS_HOJE"):  # mesmo dia fixo, com a hora de verdade
         aqui = datetime.now(ZoneInfo("America/Sao_Paulo"))
         momento = datetime.combine(date.fromisoformat(fixo), aqui.timetz()).astimezone(UTC)
@@ -22,6 +40,11 @@ def agora() -> str:
 def local(quando: str, fuso: str = "America/Sao_Paulo") -> str:
     """Registro em UTC → 'AAAA-MM-DDTHH:MM' no fuso do escritório, para mostrar a pessoas."""
     return datetime.fromisoformat(quando).astimezone(ZoneInfo(fuso)).strftime("%Y-%m-%dT%H:%M")
+
+
+def comeco_do_dia(dia: date) -> str:
+    """O começo do dia do escritório, como os registros guardam."""
+    return datetime.combine(dia, time(), FUSO).astimezone(UTC).isoformat(timespec="seconds")
 
 
 _BR = re.compile(r"(\d\d?)/(\d\d?)/(\d{4})(?:\D{1,5}(\d\d?)(?::|h)(\d\d)?(?::\d\d)?)?")

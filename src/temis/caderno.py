@@ -2006,12 +2006,45 @@ def buscar(
         ).fetchall()
         # nenhuma tem todas as palavras, ou a que serve é de outro tipo (R-243)
         quase = parecidas(con, ator, texto, 8) if texto and not linhas and pagina == 1 else []
+        if texto and pagina == 1 and not (caso or filtros):
+            ja = {x["id"] for x in linhas}
+            # "quesitos FIES": uma palavra está no prazo, e a outra, no nome do caso (R-409)
+            linhas = [
+                *linhas[:limite],
+                *(
+                    x
+                    for x in _com_todas_as_palavras(con, ator, texto)
+                    if x["id"] not in ja and tipo in (None, x["tipo"])
+                ),
+                *linhas[limite:],
+            ]
+        do_caso = [] if tipo else _proximos_prazos(con, ator, linhas[:limite])
     r = {
         "itens": [_achado(x) for x in linhas[:limite]],
         "pagina": pagina,
         "tem_mais": len(linhas) > limite,
+        **({"proximos_prazos": do_caso} if do_caso else {}),
     }
     return r | {"parecidas": [_achado(x) for x in quase]} if quase else r
+
+
+def _proximos_prazos(
+    con: sqlite3.Connection, ator: Ator, achadas: list[sqlite3.Row]
+) -> list[dict[str, Any]]:
+    """Quem procura o caso pelo nome quer, quase sempre, o que vence nele."""
+    clausula, p = clausula_visivel(ator)
+    ja, r = {x["id"] for x in achadas}, []
+    for caso in [x for x in achadas if x["tipo"] == "caso"][:5]:
+        x = con.execute(
+            "SELECT n.id, n.titulo, json_extract(n.campos_json, '$.data_fatal') AS data "
+            f"FROM nota n WHERE n.tipo = 'prazo' AND n.caso_id = :caso AND {clausula} "
+            "AND json_extract(n.campos_json, '$.situacao') "
+            "NOT IN ('cumprido', 'dispensado', 'perdido') ORDER BY data LIMIT 1",
+            {**p, "caso": caso["id"]},
+        ).fetchone()
+        if x and x["id"] not in ja:
+            r.append({**dict(x), "caso": caso["titulo"]})
+    return r
 
 
 def _achado(linha: sqlite3.Row) -> dict[str, Any]:
