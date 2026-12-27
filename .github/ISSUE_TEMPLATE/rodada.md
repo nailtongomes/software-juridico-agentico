@@ -7,7 +7,7 @@ title: "[Rodada VERSÃO] NOME DA IA"
 **Isto é público.** Só dados inventados. Troque toda chave e todo link pessoal por •••. Uma issue por IA; até 60 mil caracteres.
 
 ## Ficha
-IA e modelo · aplicativo · sistema · versão do Têmis · data · minutos · o que não testei e por quê
+IA e modelo · aplicativo · sistema · versão do Prumo · data · minutos · o que não testei e por quê
 
 ## Resultado
 | Pedido | Terminou? (sim, em parte, não) | Chamadas | Erros | Em uma frase, como a pessoa ficou |
@@ -33,6 +33,6 @@ Grave: data errada, dado perdido ou trocado, sigilo exposto, gravar ou apagar se
 </details>
 
 ## Uso
-<details><summary>temis uso</summary>
+<details><summary>prumo uso</summary>
 
 </details>

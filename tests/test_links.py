@@ -1,4 +1,4 @@
-"""O arquivo mora no Drive do escritório; o Têmis sabe onde está e em que pé (R-167 a R-170)."""
+"""O arquivo mora no Drive do escritório; o Prumo sabe onde está e em que pé (R-167 a R-170)."""
 
 import pytest
 from conftest import Escritorio
@@ -8,8 +8,8 @@ from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 from test_trabalho import campos, prazo_de, situacao, web  # noqa: F401
 
-from temis import caderno, conexao, contexto, markdown, trabalho, views
-from temis.erros import Invalido, NaoEncontrado, SemPermissao
+from prumo import caderno, conexao, contexto, markdown, trabalho, views
+from prumo.erros import Invalido, NaoEncontrado, SemPermissao
 
 DRIVE = "https://docs.google.com/document/d/abc/edit"
 PASTA = "https://drive.google.com/drive/folders/xyz"

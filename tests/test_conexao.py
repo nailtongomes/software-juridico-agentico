@@ -4,10 +4,10 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis import agenda, caderno, conexao, contexto, markdown, pedidos, views
-from temis.config import Config
-from temis.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo import agenda, caderno, conexao, contexto, markdown, pedidos, views
+from prumo.config import Config
+from prumo.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 DIA = "2026-03-10"
 NOTA = {
@@ -20,7 +20,7 @@ NOTA = {
 
 @pytest.fixture(autouse=True)
 def hoje_fixo(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", DIA)
+    monkeypatch.setenv("PRUMO_HOJE", DIA)
 
 
 def reg(esc, autor, tipo, corpo_md="", /, **campos):

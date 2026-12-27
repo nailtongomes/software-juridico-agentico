@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     caderno,
     cobrancas,
     conexao,
@@ -16,10 +16,10 @@ from temis import (
     noticias,
     trabalho,
 )
-from temis.config import Config
-from temis.erros import EstadoProtegido, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import EstadoProtegido, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 
 @pytest.fixture

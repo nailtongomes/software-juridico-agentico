@@ -1,7 +1,9 @@
 """O que quatro IAs erraram no teste cego (R-376 a R-383)."""
 
 import io
+import re
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 from conftest import Escritorio
@@ -10,7 +12,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir
 
-from temis import (
+from prumo import (
     agenda,
     agentes,
     caderno,
@@ -26,11 +28,11 @@ from temis import (
     triagem,
     web,
 )
-from temis.config import Config
-from temis.erros import Invalido, SemPermissao
-from temis.main import criar_app
-from temis.planilha import Planilha
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import Invalido, SemPermissao
+from prumo.main import criar_app
+from prumo.planilha import Planilha
+from prumo.relogio import hoje
 
 LINK = "https://drive.exemplo/peca"
 
@@ -107,12 +109,12 @@ def test_proximos_compromissos_na_abertura(esc: Escritorio):
 
 def test_carga_da_equipe_na_segunda(esc: Escritorio, monkeypatch):
     segunda = hoje() - timedelta(days=hoje().weekday()) + timedelta(days=7)
-    monkeypatch.setenv("TEMIS_HOJE", segunda.isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", segunda.isoformat())
     _, _, processo = esc.caso_completo()
     novo_prazo(esc, processo, dias=2)
     for quem, ve in ((esc.ana, True), (esc.dora, True), (esc.bruno, False)):
         assert ("A equipe nesta semana" in abertura(esc, quem)) is ve
-    monkeypatch.setenv("TEMIS_HOJE", (segunda + timedelta(days=1)).isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", (segunda + timedelta(days=1)).isoformat())
     assert "A equipe nesta semana" not in abertura(esc, esc.ana)
 
 
@@ -340,3 +342,15 @@ def test_o_que_a_ia_de_fora_trouxe_vira_novidade_do_socio(esc: Escritorio):
     agentes.enviar(esc.banco, x, "Velho", "clientes", linhas)
     assert "Agente do Escritório" in str(novidades.consultar(esc.banco, esc.ana)["avisos"])
     assert "Agente do Escritório" not in str(novidades.consultar(esc.banco, esc.bruno)["avisos"])
+
+
+def test_o_pedido_do_teste_cego_se_cola_numa_frase():
+    """O que se cola leva a um arquivo que existe, completo e sem as respostas (D-233, D-274)."""
+    docs = Path(__file__).parents[1] / "docs"
+    guia, pedido = (docs / "teste-cego.md").read_text(), (docs / "teste-cego.txt").read_text()
+    colar = re.search(r"```text\n(.*?)```", guia, re.S)[1]
+    assert colar.count("\n") <= 4
+    (caminho,) = re.findall(r"/main/(\S+)", colar)
+    assert (docs.parent / caminho).read_text() == pedido
+    assert re.findall(r"^P(\d+)\.", pedido, re.M) == [str(n) for n in range(1, 20)]
+    assert "certo quando" not in (guia + pedido).lower()

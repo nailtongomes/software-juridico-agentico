@@ -10,7 +10,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     caderno,
     cli,
     conexao,
@@ -25,10 +25,10 @@ from temis import (
     trabalho,
     views,
 )
-from temis.config import Config
-from temis.erros import Devagar, Invalido, SemEspaco
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import Devagar, Invalido, SemEspaco
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 
 def tese(esc, corpo="", titulo="Tese", quem=None):

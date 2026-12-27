@@ -13,9 +13,9 @@ from conftest import Escritorio
 from test_diario import HOJE, NOSSO, Falso, dia, item, oab, publicacoes, zipado  # noqa: F401
 from test_mcp import servir
 
-from temis import caderno, captura, conexao, db, diario, importacao, views
-from temis.config import Config
-from temis.erros import Conflito, Invalido, SemPermissao
+from prumo import caderno, captura, conexao, db, diario, importacao, views
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
 
 ANTIGO = "2024-11-05"
 
@@ -193,9 +193,9 @@ def _rodar_coletor(esc: Escritorio, mcp: str, cnj: str, tmp_path) -> subprocess.
     caminho = views.gerar(esc.banco, esc.dora, "diario")["caminho"]
     base = mcp.removesuffix("/mcp")
     texto = httpx.get(f"{base}{caminho}/coletor.py").text
-    assert f'{caminho}"' in texto and "__TEMIS__" not in texto
-    publico = texto[texto.index("TEMIS = ") :].split("\n", 1)[0]
-    texto = texto.replace(publico, f'TEMIS = "{base}{caminho}"')
+    assert f'{caminho}"' in texto and "__PRUMO__" not in texto
+    publico = texto[texto.index("PRUMO = ") :].split("\n", 1)[0]
+    texto = texto.replace(publico, f'PRUMO = "{base}{caminho}"')
     texto = texto.replace("https://comunicaapi.pje.jus.br/api/v1/comunicacao", cnj)
     texto = texto.replace("time.sleep(1)", "time.sleep(0)")
     arquivo = tmp_path / "coletor.py"
@@ -206,7 +206,7 @@ def _rodar_coletor(esc: Escritorio, mcp: str, cnj: str, tmp_path) -> subprocess.
 
 
 def test_coletor_no_computador_do_advogado(esc: Escritorio, no_ar: str, cnj_local, tmp_path):
-    """O script de verdade, baixado do Têmis e rodado em outro processo."""
+    """O script de verdade, baixado do Prumo e rodado em outro processo."""
     oab(esc, esc.bruno, "RN 2002")
     captura.pedir_historico(esc.banco, esc.ana)
     cnj_local["itens"]["2002"] = [
@@ -226,7 +226,7 @@ def test_coletor_recusado_explica(esc: Escritorio, no_ar: str, cnj_local, tmp_pa
     r = _rodar_coletor(esc, no_ar, cnj_local["url"], tmp_path)
     assert r.returncode == 1 and "VPN" in r.stderr and "Traceback" not in r.stderr
     assert janelas(esc)
-    # e o Têmis fica sabendo na hora, sem esperar o dia seguinte (R-162)
+    # e o Prumo fica sabendo na hora, sem esperar o dia seguinte (R-162)
     alerta = conexao.onde_estamos(esc.banco, esc.ana)["alertas"][0]
     assert "o computador de Dora não conseguiu" in alerta and "VPN" in alerta
 
@@ -360,7 +360,7 @@ def test_robo_le_uma_vez_por_dia_e_insiste_quando_falha(esc: Escritorio, monkeyp
     for minutos in range(1, 600, 30):
         robo.passo(inicio + timedelta(minutes=minutos))
     assert len(falso.pedidos) == 1
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-13")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-13")
     falso.status = 500
     manha = datetime(2026, 3, 13, 7, 0)
     robo.passo(manha)
@@ -381,7 +381,7 @@ def test_robo_recusado_nao_insiste_e_a_falha_aparece(esc: Escritorio, monkeypatc
     for horas in range(12):
         robo.passo(datetime(2026, 3, 12, 8, 0) + timedelta(hours=horas))
     assert len(falso.pedidos) == 2  # uma vez o dia, uma vez o histórico
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-17")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-17")
     with db.leitura(esc.banco) as con:
         assert any("últimos 5 anos parou" in a for a in diario.alertas(con))
 

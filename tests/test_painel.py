@@ -10,12 +10,12 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from temis import caderno, consultas, db, meu_painel, painel, relatorios, views
-from temis.acesso import Ator
-from temis.config import Config
-from temis.erros import ErroTemis, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo import caderno, consultas, db, meu_painel, painel, relatorios, views
+from prumo.acesso import Ator
+from prumo.config import Config
+from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 PROPOSTAS = {
     "titulo": "Propostas sem retorno",
@@ -321,7 +321,7 @@ def test_prazos_fatais_da_minha_carteira(esc: Escritorio):
     ],
 )
 def test_filtro_estranho_e_recusado(esc: Escritorio, filtro):
-    with pytest.raises(ErroTemis):
+    with pytest.raises(ErroPrumo):
         mudar(esc, esc.ana, fixar={"titulo": "X", **filtro})
     assert not meu_painel.ver(esc.banco, esc.ana)["mudado"]
 
@@ -527,7 +527,7 @@ def test_exemplos_da_pagina_funcionam(esc: Escritorio):
     """Exemplo que o sistema recusa ensinaria a IA a errar."""
     import re
 
-    from temis import wiki
+    from prumo import wiki
 
     exemplos = re.findall(r"(\{\"\w+\": .*?\})(?=[.,]? |[.]?$)", wiki.texto("painel"), re.M)
     assert len(exemplos) >= 7

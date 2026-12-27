@@ -22,9 +22,9 @@ from pathlib import Path
 
 import httpx
 
-from temis import caderno, db, pessoas
-from temis.acesso import Ator
-from temis.relogio import agora, hoje
+from prumo import caderno, db, pessoas
+from prumo.acesso import Ator
+from prumo.relogio import agora, hoje
 
 LETRAS = "abcdefghjkmnpqrstuvwxyz23456789"
 ABRIR = ("onde_estamos", {})
@@ -85,11 +85,11 @@ def copiar(dados: tuple[Path, Path, int, int]) -> None:
     for n in range(comeco, fim):
         c = codigo(n)
         (onde / c).mkdir()
-        shutil.copyfile(de, onde / c / "temis.db")
-        con = sqlite3.connect(onde / c / "temis.db")
+        shutil.copyfile(de, onde / c / "prumo.db")
+        con = sqlite3.connect(onde / c / "prumo.db")
         con.execute("PRAGMA synchronous = OFF")
         con.execute("UPDATE casa SET codigo = ?, nome = ?", (c, f"Escritório {n}"))
-        chave = hashlib.sha256(f"temis_{c}.carga".encode()).hexdigest()
+        chave = hashlib.sha256(f"prumo_{c}.carga".encode()).hexdigest()
         con.execute("UPDATE token SET hash = ?", (chave,))
         con.commit()
         con.close()
@@ -118,7 +118,7 @@ class Cliente:
             r = await self.http.post(
                 f"{self.url}/mcp",
                 headers={
-                    "Authorization": f"Bearer temis_{codigo(n)}.carga",
+                    "Authorization": f"Bearer prumo_{codigo(n)}.carga",
                     "Accept": "application/json, text/event-stream",
                 },
                 json={

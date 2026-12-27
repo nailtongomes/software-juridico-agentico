@@ -3,7 +3,7 @@
     uv run --group telas python scripts/telas.py              # PNGs em ./site-telas
     uv run --group telas python scripts/telas.py --site site  # e o site estático em ./site
 
-Sobe um escritório fictício num banco temporário, com o dia fixo (TEMIS_HOJE), gera os links
+Sobe um escritório fictício num banco temporário, com o dia fixo (PRUMO_HOJE), gera os links
 como a IA faria e fotografa as telas num celular emulado (iPhone 13). O site leva as fotos e as
 telas em modo demonstração (arrastar funciona, nada é gravado).
 """
@@ -25,13 +25,13 @@ from datetime import date, timedelta
 from pathlib import Path
 
 DIA_FIXO = "2026-03-10"  # uma terça: as fotos só mudam quando a tela muda
-os.environ.setdefault("TEMIS_HOJE", DIA_FIXO)
+os.environ.setdefault("PRUMO_HOJE", DIA_FIXO)
 
 import uvicorn  # noqa: E402
 from playwright.sync_api import Error, sync_playwright  # noqa: E402
 from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
 
-from temis import (  # noqa: E402
+from prumo import (  # noqa: E402
     agentes,
     caderno,
     chaves,
@@ -54,11 +54,11 @@ from temis import (  # noqa: E402
     vitrine,
     web,
 )
-from temis.acesso import Ator  # noqa: E402
-from temis.config import Config  # noqa: E402
-from temis.main import criar_app  # noqa: E402
-from temis.porta_agente import renderizar_agentes  # noqa: E402
-from temis.relogio import hoje  # noqa: E402
+from prumo.acesso import Ator  # noqa: E402
+from prumo.config import Config  # noqa: E402
+from prumo.main import criar_app  # noqa: E402
+from prumo.porta_agente import renderizar_agentes  # noqa: E402
+from prumo.relogio import hoje  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -106,7 +106,7 @@ def servidor(cfg: Config, app=None):
 
 PAGINA_TEXTO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="{estatico}/temis.css"><title>{titulo}</title>
+<link rel="stylesheet" href="{estatico}/prumo.css"><title>{titulo}</title>
 <style>
 .balao {{ background:#fff; border:1px solid var(--linha); border-radius:16px; padding:12px 14px;
   margin:10px 0; font-size:14px; }}
@@ -147,9 +147,9 @@ ANALISE = "# Análise do recurso\n\nCabe apelação.\n\n# Mensagem ao cliente\n\
 def pagina_conversa(estatico: str, pedido: str, ferramenta: str, saida: str, sub: str) -> str:
     corpo = (
         f'<div class="balao eu">{html.escape(pedido)}</div>'
-        f'<div class="rotulo">a IA chama o Têmis: {html.escape(ferramenta)}</div>'
+        f'<div class="rotulo">a IA chama o Prumo: {html.escape(ferramenta)}</div>'
         f'<div class="balao ferramenta">{html.escape(saida)}</div>'
-        '<p class="pe">Isto é o que o Têmis devolve à IA. A IA escreve a resposta final '
+        '<p class="pe">Isto é o que o Prumo devolve à IA. A IA escreve a resposta final '
         "em linguagem simples a partir daqui.</p>"
     )
     return PAGINA_TEXTO.format(estatico=estatico, titulo="Agente de IA", sub=sub, corpo=corpo)
@@ -163,15 +163,15 @@ def main() -> int:
     destino = Path(args.telas)
     destino.mkdir(parents=True, exist_ok=True)
 
-    tmp = Path(tempfile.mkdtemp(prefix="temis-telas-"))
+    tmp = Path(tempfile.mkdtemp(prefix="prumo-telas-"))
     cfg = Config(
-        banco=tmp / "temis.db",
+        banco=tmp / "prumo.db",
         email_servidor="smtp.exemplo.com",
         escritorio="N3W Advocacia",
-        url_publica="https://temis.escritorio.example",
+        url_publica="https://prumo.escritorio.example",
         mestre=tmp / "mestre.db",
     )
-    from temis import db
+    from prumo import db
 
     db.migrar(cfg.banco)
     gente, _ = demonstracao.criar_equipe(cfg.banco)
@@ -200,7 +200,7 @@ def main() -> int:
         def nova_pagina(modo: str | None = None):
             ctx = navegador.new_context(**celular, locale="pt-BR")
             if modo:
-                ctx.add_init_script(f"localStorage.setItem('temis-modo', '{modo}')")
+                ctx.add_init_script(f"localStorage.setItem('prumo-modo', '{modo}')")
             return ctx, ctx.new_page()
 
         def foto(pagina, nome: str, legenda: str, inteira: bool = False) -> None:
@@ -409,9 +409,9 @@ def main() -> int:
             p.locator("form[data-ajuste=pessoas] [type=submit]").click()
         p.get_by_text("6 de 6 linhas entram").wait_for()
         with p.expect_navigation():
-            p.get_by_role("button", name="Gravar no Têmis").click()
+            p.get_by_role("button", name="Gravar no Prumo").click()
         p.get_by_text("6 de 6 linhas entraram").wait_for()
-        foto(p, "25-importado", "Já está no Têmis, com os totais, e dá para desfazer", True)
+        foto(p, "25-importado", "Já está no Prumo, com os totais, e dá para desfazer", True)
         casos = caderno.buscar(cfg.banco, gente["ana"], tipo="caso", texto="Helena")["itens"]
         if len(casos) != 1:  # dois processos da mesma pasta, um caso só
             raise SystemExit("a importação não juntou a pasta em um caso")
@@ -499,7 +499,7 @@ def main() -> int:
         ensaio = markdown.ensaio_do_fluxo(fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO))
         fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO, confirmar=True)
         processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
-        sentenca = {"processo": processo, "data": os.environ["TEMIS_HOJE"], "teor": SENTENCA}
+        sentenca = {"processo": processo, "data": os.environ["PRUMO_HOJE"], "teor": SENTENCA}
         chegou.registrar_publicacao(cfg.banco, dora, sentenca)
         tarefa = caderno.buscar(
             cfg.banco, analista, tipo="tarefa", filtros={"quem": analista.pessoa_id}
@@ -654,7 +654,7 @@ def main() -> int:
         with p.expect_navigation():
             p.get_by_role("button", name="Ver a agenda no calendário do celular").click()
         p.get_by_role("link", name="iPhone ou Mac").wait_for()
-        foto(p, "36-calendario", "A agenda do Têmis dentro do calendário do celular", True)
+        foto(p, "36-calendario", "A agenda do Prumo dentro do calendário do celular", True)
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"])
         p.locator("#entrar-direto summary").click()
         p.locator("#entrar-direto").scroll_into_view_if_needed()
@@ -678,7 +678,7 @@ def main() -> int:
         )
         achada = {
             "id": 1,
-            "data_disponibilizacao": os.environ["TEMIS_HOJE"],
+            "data_disponibilizacao": os.environ["PRUMO_HOJE"],
             "siglaTribunal": "TJRN",
             "texto": "Intimação de teste do plano B.",
         }
@@ -769,7 +769,7 @@ def main() -> int:
             p.get_by_role("button", name="Guardar o link").first.click()
         ctx.close()
 
-        # para decidir: a pergunta que a IA não resolveu, e o que falta no Têmis
+        # para decidir: a pergunta que a IA não resolveu, e o que falta no Prumo
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
         p.get_by_role("link", name="a sua decisão").click()
@@ -783,7 +783,7 @@ def main() -> int:
         mandar = p.get_by_role("button", name="Enviar", exact=True)
         mandar.scroll_into_view_if_needed()
         p.wait_for_timeout(4200)  # o aviso some
-        foto(p, "62-pedir-ao-temis", "Faltou algo? A pessoa lê o texto exato antes de enviar")
+        foto(p, "62-pedir-ao-prumo", "Faltou algo? A pessoa lê o texto exato antes de enviar")
         with p.expect_navigation():
             mandar.click()
         ctx.close()
@@ -799,7 +799,7 @@ def main() -> int:
             url_publica=cfg.url_publica,
             contas=100,
             responsavel="Exemplo Tecnologia Ltda.",
-            contato="fale@temis.example",
+            contato="fale@prumo.example",
         )
         sorteio = iter(("k7pm", "m3xq", "t9wd", "h4rc"))  # sempre os mesmos, para a foto não mudar
         chaves.novo_escritorio = lambda: next(sorteio)
@@ -1079,7 +1079,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
 
     # telas vivas em modo demonstração (sem servidor)
     demo_db = Path(tempfile.mkdtemp()) / "demo.db"
-    from temis import db
+    from prumo import db
 
     db.migrar(demo_db)
     g, _ = demonstracao.criar_equipe(demo_db)
@@ -1113,7 +1113,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    from temis import importacao, planilha
+    from prumo import importacao, planilha
 
     exportada = planilha.Planilha("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
     trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", exportada)
@@ -1242,7 +1242,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    from temis import conexao
+    from prumo import conexao
 
     d_nailton = conexao.onde_estamos(demo_db, g["nailton"])
     for x in [*d_nailton["meus_prazos"], *d_nailton["minhas_tarefas"]]:
@@ -1305,7 +1305,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    from temis import noticias
+    from prumo import noticias
 
     (site / "demo" / "cliente.html").write_text(
         web.renderizar_cliente(
@@ -1361,8 +1361,8 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
 
 INDEX = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Têmis — acompanhamento</title>
-<link rel="stylesheet" href="estatico/temis.css">
+<meta name="robots" content="noindex"><title>Prumo — acompanhamento</title>
+<link rel="stylesheet" href="estatico/prumo.css">
 <style>
 .pagina {{ max-width: 1100px; }}
 .grade {{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; }}
@@ -1372,7 +1372,7 @@ figure img {{ width:100%; border-radius:10px; display:block; border:1px solid va
 figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 .vivas a {{ display:inline-block; margin:4px 8px 4px 0; }}
 </style></head><body>
-<header class="topo"><h1>Têmis — o que já dá para ver</h1>
+<header class="topo"><h1>Prumo — o que já dá para ver</h1>
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>

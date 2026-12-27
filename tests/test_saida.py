@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     caderno,
     conexao,
     db,
@@ -14,9 +14,9 @@ from temis import (
     saida,
     views,
 )
-from temis.config import Config
-from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 
 @pytest.fixture(autouse=True)

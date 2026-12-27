@@ -11,7 +11,7 @@ from fastmcp.server.auth.ssrf import SSRFError, SSRFFetchError, SSRFFetchRespons
 from joserfc import jwk, jwt
 from test_primeiro_acesso import DESAFIO, VERIFICADOR, convite_de, site  # noqa: F401
 
-from temis import pessoas
+from prumo import pessoas
 
 APP = "https://agente.exemplo/mcp/cliente.json"
 VOLTA = "https://agente.exemplo/volta"
@@ -19,7 +19,7 @@ VOLTA = "https://agente.exemplo/volta"
 
 @pytest.fixture
 def ficha(monkeypatch):
-    """O site do aplicativo: o que ele publica, e quantas vezes o Têmis foi lá."""
+    """O site do aplicativo: o que ele publica, e quantas vezes o Prumo foi lá."""
     publicado = {
         "client_id": APP,
         "client_name": "Agente Exemplo",

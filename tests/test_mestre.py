@@ -1,4 +1,4 @@
-"""O banco mestre: os pedidos chegam a quem faz o Têmis e a resposta volta (R-287, R-288)."""
+"""O banco mestre: os pedidos chegam a quem faz o Prumo e a resposta volta (R-287, R-288)."""
 
 import shutil
 from datetime import datetime
@@ -8,10 +8,10 @@ from conftest import Escritorio
 from fastapi.testclient import TestClient
 from test_mcp import servir
 
-from temis import chamados, cli, conexao, copia, db, markdown, mestre, views
-from temis.config import Config
-from temis.erros import Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo import chamados, cli, conexao, copia, db, markdown, mestre, views
+from prumo.config import Config
+from prumo.erros import Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def outro_banco(esc, tmp_path):
 def test_mostra_antes_e_so_sai_com_o_ok(esc: Escritorio, dele):
     d = pedir(esc, dele)
     assert d["repo"] == "" and "Bruno Costa (advogado), Lima Advocacia" in d["corpo"]
-    assert "vai a quem o faz" in markdown.ao_temis(d) and "público" not in markdown.ao_temis(d)
+    assert "vai a quem o faz" in markdown.ao_prumo(d) and "público" not in markdown.ao_prumo(d)
     assert mestre.ver(dele)["itens"] == []
     assert mandar(esc, dele, d["id"])["enviado"] and mandar(esc, dele, d["id"])["enviado"]
     (x,) = mestre.ver(dele)["itens"]  # mandar de novo não duplica
@@ -87,9 +87,9 @@ def test_a_resposta_chega_a_quem_pediu(esc: Escritorio, dele):
     caixa = conexao.onde_estamos(esc.banco, esc.bruno)
     dito = markdown.onde_estamos(caixa, "Lima")
     assert "pronto, na versão 1.2.0: Está na agenda." in dito
-    assert conexao.onde_estamos(esc.banco, esc.carla)["do_temis"] == []
+    assert conexao.onde_estamos(esc.banco, esc.carla)["do_prumo"] == []
     conexao.marcar_visto(esc.banco, esc.bruno)
-    assert conexao.onde_estamos(esc.banco, esc.bruno)["do_temis"] == []
+    assert conexao.onde_estamos(esc.banco, esc.bruno)["do_prumo"] == []
     (y,) = chamados.listar(esc.banco, esc.bruno)
     assert "pronto" in chamados.situacao(y)
 
@@ -108,7 +108,7 @@ def test_iguais_contam_juntos_e_recebem_a_mesma_resposta(esc: Escritorio, dele, 
     # responder a qualquer um dos dois responde aos dois
     mestre.responder(dele, por["Filtro de comarca"], "vou_fazer")
     for banco in (esc.banco, outro.banco):
-        assert conexao.onde_estamos(banco, esc.bruno)["do_temis"][0]["andamento"] == "vou_fazer"
+        assert conexao.onde_estamos(banco, esc.bruno)["do_prumo"][0]["andamento"] == "vou_fazer"
     mestre.separar(dele, por["Filtro de comarca"])
     assert len(mestre.ver(dele)["itens"]) == 3
 
@@ -130,7 +130,7 @@ def test_escritorio_fora_do_ar_recebe_depois_e_nao_vira_banco_vazio(esc, dele, t
         if (tmp_path / f"guardado.db{resto}").exists():
             shutil.copy(tmp_path / f"guardado.db{resto}", f"{outro.banco}{resto}")
     assert mestre.ver(dele)["itens"][0]["presos"] == 0
-    assert conexao.onde_estamos(outro.banco, esc.bruno)["do_temis"]
+    assert conexao.onde_estamos(outro.banco, esc.bruno)["do_prumo"]
 
 
 def test_mestre_parado_nao_para_o_escritorio(esc: Escritorio, tmp_path):
@@ -152,9 +152,9 @@ def test_mestre_parado_nao_para_o_escritorio(esc: Escritorio, tmp_path):
 def test_tela_so_com_a_chave(esc: Escritorio, dele, monkeypatch):
     mandar(esc, dele, pedir(esc, dele, detalhes="<script>alert(1)</script>")["id"])
     chave = mestre.nova_chave(dele)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")  # um relógio só para criar e para conferir
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-10")  # um relógio só para criar e para conferir
     mestre.exigir_chave(dele, mestre.nova_chave(dele))
-    monkeypatch.delenv("TEMIS_HOJE")
+    monkeypatch.delenv("PRUMO_HOJE")
     with TestClient(criar_app(Config(banco=esc.banco, mestre=dele))) as web:
         html = web.get(f"/mestre/{chave}").text
         assert "Prazos por comarca" in html and "<script>alert" not in html
@@ -205,13 +205,13 @@ async def test_a_ia_de_quem_cuida(esc: Escritorio, dele):
 
 
 def test_pelo_terminal(esc: Escritorio, dele, monkeypatch, capsys):
-    from temis.config import config
+    from prumo.config import config
 
-    monkeypatch.setenv("TEMIS_MESTRE", "")
+    monkeypatch.setenv("PRUMO_MESTRE", "")
     config.cache_clear()
-    assert cli.main(["mestre"]) == 1 and "TEMIS_MESTRE" in capsys.readouterr().err
-    monkeypatch.setenv("TEMIS_MESTRE", str(dele))
-    monkeypatch.setenv("TEMIS_URL_PUBLICA", "https://temis.exemplo")
+    assert cli.main(["mestre"]) == 1 and "PRUMO_MESTRE" in capsys.readouterr().err
+    monkeypatch.setenv("PRUMO_MESTRE", str(dele))
+    monkeypatch.setenv("PRUMO_URL_PUBLICA", "https://prumo.exemplo")
     config.cache_clear()
     assert cli.main(["mestre"]) == 0
     config.cache_clear()

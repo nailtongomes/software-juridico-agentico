@@ -21,7 +21,7 @@ from fastmcp import Client
 from test_mcp import servir, texto
 from test_trabalho import NUMERO, RECIBO, prazo_de, situacao
 
-from temis import (
+from prumo import (
     caderno,
     calendario,
     chegou,
@@ -34,10 +34,10 @@ from temis import (
     trabalho,
     views,
 )
-from temis.config import Config
-from temis.erros import Conflito, Invalido, NaoAutenticado, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, NaoAutenticado, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 PORTA = "/v1/portas/executor_tribunal"
 
@@ -341,7 +341,7 @@ def test_calendario(esc: Escritorio, web, monkeypatch):
     ics = r.text.replace("\r\n ", "")
     inicio = datetime.fromisoformat(f"{amanha}T09:30").replace(tzinfo=ZoneInfo("America/Sao_Paulo"))
     assert f"DTSTART:{inicio.astimezone(ZoneInfo('UTC')):%Y%m%dT%H%M%SZ}" in ics
-    assert "Reunião\\; João\\, ação" in ics and f"UID:{c['id']}@temis" in ics
+    assert "Reunião\\; João\\, ação" in ics and f"UID:{c['id']}@prumo" in ics
     assert "Audiência (sigiloso)" in ics and "Fulana" not in ics and "Da Carla" not in ics
     fatal = (hoje() + timedelta(days=6)).strftime("%Y%m%d")
     assert f"DTSTART;VALUE=DATE:{fatal}" in ics and "PRAZO FATAL: Contestação (data a conf" in ics
@@ -372,7 +372,7 @@ def test_copia_volta_inteira(esc: Escritorio, tmp_path, com_peca):
     assert "erro" not in copia.fazer(esc.banco, destino)
     assert not [x for x in destino.rglob("*") if x.name.startswith(".")]
 
-    outro = tmp_path / "outro" / "temis.db"
+    outro = tmp_path / "outro" / "prumo.db"
     v = copia.restaurar(outro, destino)
     assert v["notas"] > 3
     assert caderno.ler(outro, esc.ana, com_peca["id"])["campos"]
@@ -386,20 +386,20 @@ def test_copia_estragada_nao_passa(esc: Escritorio, tmp_path, com_peca):
     gz = destino / copia.fazer(esc.banco, destino)["arquivo"]
     gz.write_bytes(gz.read_bytes()[:-2000])
     with pytest.raises(Invalido, match="não abre"):
-        copia.restaurar(tmp_path / "x" / "temis.db", destino)
-    assert not (tmp_path / "x" / "temis.db").exists()
+        copia.restaurar(tmp_path / "x" / "prumo.db", destino)
+    assert not (tmp_path / "x" / "prumo.db").exists()
 
 
 def test_poda_guarda_dias_semanas_e_meses(tmp_path):
     inicio = hoje() - timedelta(days=500)
     for i in range(501):
-        (tmp_path / f"temis-{(inicio + timedelta(days=i)).isoformat()}.db.gz").touch()
-    (tmp_path / "temis-importante.txt").touch()
+        (tmp_path / f"prumo-{(inicio + timedelta(days=i)).isoformat()}.db.gz").touch()
+    (tmp_path / "prumo-importante.txt").touch()
     copia._podar(tmp_path)
     ficaram = sorted(x.name for x in tmp_path.iterdir())
-    assert "temis-importante.txt" in ficaram and 25 <= len(ficaram) <= 36
+    assert "prumo-importante.txt" in ficaram and 25 <= len(ficaram) <= 36
     for i in range(14):
-        assert f"temis-{(hoje() - timedelta(days=i)).isoformat()}.db.gz" in ficaram
+        assert f"prumo-{(hoje() - timedelta(days=i)).isoformat()}.db.gz" in ficaram
     copia._podar(tmp_path)
     assert sorted(x.name for x in tmp_path.iterdir()) == ficaram
 
@@ -460,11 +460,11 @@ def test_exportar_leva_tudo(esc: Escritorio, tmp_path, com_peca):
 
 
 def test_copiar_e_restaurar_pela_linha_de_comando(esc: Escritorio, tmp_path, monkeypatch, capsys):
-    from temis import config
+    from prumo import config
 
-    monkeypatch.setenv("TEMIS_BANCO", str(esc.banco))
-    monkeypatch.setenv("TEMIS_COPIAS", str(tmp_path / "copias"))
-    monkeypatch.setenv("TEMIS_ARQUIVOS", str(tmp_path / "arq"))
+    monkeypatch.setenv("PRUMO_BANCO", str(esc.banco))
+    monkeypatch.setenv("PRUMO_COPIAS", str(tmp_path / "copias"))
+    monkeypatch.setenv("PRUMO_ARQUIVOS", str(tmp_path / "arq"))
     config.config.cache_clear()
     try:
         assert cli.main(["copiar"]) == 0
@@ -525,7 +525,7 @@ def test_painel_nao_conta_o_sigiloso_a_controladoria_de_fora(esc: Escritorio):
     prazo_de(esc, quem=esc.bruno, dias=1, sigiloso=True, controlador=esc.ana.pessoa_id)
     visto = {q.nome: len(painel.ver(esc.banco, q)["atencao"]) for q in (esc.ana, esc.dora)}
     with db.leitura(esc.banco) as con:
-        from temis import avisos
+        from prumo import avisos
 
         prazo = con.execute("SELECT id FROM nota WHERE tipo = 'prazo'").fetchone()["id"]
         assert visto["Dora Melo"] == int(avisos.enxerga(con, esc.dora.pessoa_id, prazo))
@@ -639,5 +639,5 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
     r = copia.fazer(esc.banco, tmp_path / "copias")
     assert "erro" not in r
     outro = tmp_path / "volta"
-    copia.restaurar(outro / "temis.db", tmp_path / "copias")
-    assert caderno.ler(outro / "temis.db", esc.bruno, prazo)["campos"]["situacao"] == "cumprido"
+    copia.restaurar(outro / "prumo.db", tmp_path / "copias")
+    assert caderno.ler(outro / "prumo.db", esc.bruno, prazo)["campos"]["situacao"] == "cumprido"

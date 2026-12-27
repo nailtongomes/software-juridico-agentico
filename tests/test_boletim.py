@@ -8,7 +8,7 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     agenda,
     boletim,
     caderno,
@@ -20,17 +20,17 @@ from temis import (
     relatorios,
     views,
 )
-from temis.config import Config
-from temis.erros import Invalido
-from temis.main import criar_app
-from temis.relogio import hoje, registrando_em
+from prumo.config import Config
+from prumo.erros import Invalido
+from prumo.main import criar_app
+from prumo.relogio import hoje, registrando_em
 
 SEXTA, SEGUNDA = date(2027, 1, 22), date(2027, 1, 25)
 
 
 @pytest.fixture(autouse=True)
 def segunda(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", SEGUNDA.isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", SEGUNDA.isoformat())
 
 
 @pytest.fixture

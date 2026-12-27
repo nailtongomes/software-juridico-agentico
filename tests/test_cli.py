@@ -1,13 +1,13 @@
 """Linha de comando: equipe, tokens e o escritório de demonstração."""
 
-from temis import cli, pessoas
-from temis.erros import NaoAutenticado
+from prumo import cli, pessoas
+from prumo.erros import NaoAutenticado
 
 
 def test_demo_e_revogacao(tmp_path, capsys):
     banco = tmp_path / "demo.db"
     assert cli.main(["--banco", str(banco), "demo"]) == 0
-    linhas = [x for x in capsys.readouterr().out.splitlines() if "temis_" in x]
+    linhas = [x for x in capsys.readouterr().out.splitlines() if "prumo_" in x]
     assert len(linhas) == 6
     token = linhas[0].split()[-1]
     assert pessoas.autenticar(banco, token, "cli").papel == "socio"
@@ -32,7 +32,7 @@ def test_pessoa_e_token(tmp_path, capsys):
 
 
 def test_token_pelo_nome_da_pessoa(tmp_path, capsys):
-    banco = tmp_path / "temis.db"
+    banco = tmp_path / "prumo.db"
     cli.main(["--banco", str(banco), "comecar", "--nome", "Rita Prado", "--oab", "RN 9001"])
     capsys.readouterr()
     cli.main(["--banco", str(banco), "token", "criar", "--pessoa", "rita prado"])

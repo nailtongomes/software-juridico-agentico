@@ -9,7 +9,7 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     a_decidir,
     agentes,
     caderno,
@@ -32,9 +32,9 @@ from temis import (
     views,
     voltar,
 )
-from temis.acesso import Ator
-from temis.config import Config
-from temis.erros import (
+from prumo.acesso import Ator
+from prumo.config import Config
+from prumo.erros import (
     Conflito,
     EstadoProtegido,
     Invalido,
@@ -42,8 +42,8 @@ from temis.erros import (
     NaoEncontrado,
     SemPermissao,
 )
-from temis.main import criar_app
-from temis.relogio import FUSO, agora, hoje
+from prumo.main import criar_app
+from prumo.relogio import FUSO, agora, hoje
 
 
 def dia(n: int) -> str:
@@ -52,7 +52,7 @@ def dia(n: int) -> str:
 
 @pytest.fixture
 def nilo(esc: Escritorio) -> Ator:
-    """O outro sócio, que já usa o Têmis."""
+    """O outro sócio, que já usa o Prumo."""
     p = pessoas.criar_pessoa(esc.banco, "Nilo Reis", "socio", "nilo@teste.adv.br")
     esc.tokens["nilo"] = pessoas.criar_token(esc.banco, p["id"])
     pessoas.autenticar(esc.banco, esc.tokens["nilo"], "ia")
@@ -154,7 +154,7 @@ def test_ninguem_segurou_acontece_na_hora_marcada(esc: Escritorio, nilo: Ator, m
     passo = rotinas.das_esperas(Config(banco=esc.banco))
     passo(datetime.now())
     assert papel(esc, nilo) == ("socio", 1)
-    monkeypatch.setenv("TEMIS_HOJE", dia(8))
+    monkeypatch.setenv("PRUMO_HOJE", dia(8))
     passo(datetime.now())
     passo(datetime.now())
     assert papel(esc, nilo) == ("advogado", 1)
@@ -186,7 +186,7 @@ def test_quem_perdeu_o_acesso_no_meio_nao_conclui(esc: Escritorio, nilo: Ator, m
     """O celular da sócia caiu na mão de outro: cortado o acesso, o que ele pediu cai junto."""
     tirar(esc, esc.ana, "Nilo Reis")
     convites.tirar_acesso(esc.banco, nilo, esc.ana.pessoa_id)
-    monkeypatch.setenv("TEMIS_HOJE", dia(8))
+    monkeypatch.setenv("PRUMO_HOJE", dia(8))
     espera.vencer(esc.banco)
     assert papel(esc, nilo) == ("socio", 1)
     assert any("Não deu para tirar" in x for x in recados_de(esc, nilo))
@@ -418,9 +418,9 @@ def cfg(esc: Escritorio) -> Config:
     return Config(
         banco=esc.banco,
         escritorio="Escritório Teste",
-        url_publica="https://temis.example",
+        url_publica="https://prumo.example",
         email_servidor="smtp.example",
-        email_de="temis@example.com",
+        email_de="prumo@example.com",
     )
 
 
@@ -436,9 +436,9 @@ def cartas(esc: Escritorio, cfg: Config) -> list[tuple[str, str, str]]:
 def test_trocaram_o_email_e_o_antigo_traz_de_volta(esc: Escritorio, nilo: Ator, cfg: Config):
     tirar(esc, esc.ana, "Nilo Reis", id=nilo.pessoa_id, email="outro@golpe.example")
     [(para, assunto, corpo)] = cartas(esc, cfg)
-    assert para == "nilo@teste.adv.br" and assunto == "Têmis: mexeram no seu acesso"
+    assert para == "nilo@teste.adv.br" and assunto == "Prumo: mexeram no seu acesso"
     assert cartas(esc, cfg) == []  # uma vez só
-    link = corpo.split("https://temis.example")[1].split()[0]
+    link = corpo.split("https://prumo.example")[1].split()[0]
     convites.tirar_acesso(esc.banco, esc.ana, nilo.pessoa_id)  # nem cortando fecham a volta
     web = TestClient(criar_app(cfg), follow_redirects=False)
     assert "Não fui eu" in web.get(link).text
@@ -459,7 +459,7 @@ def test_trocar_o_email_duas_vezes_nao_rouba_a_volta(esc: Escritorio, nilo: Ator
     for novo in ("um@golpe.example", "dois@golpe.example"):
         tirar(esc, esc.ana, "Nilo Reis", id=nilo.pessoa_id, email=novo)
         for para, _, corpo in cartas(esc, cfg):
-            links[para] = corpo.split("https://temis.example")[1].split()[0]
+            links[para] = corpo.split("https://prumo.example")[1].split()[0]
     tirar(esc, esc.ana, "Nilo Reis")
     web = TestClient(criar_app(cfg), follow_redirects=False)
     assert web.post(links["um@golpe.example"]).status_code == 303
@@ -510,8 +510,8 @@ def test_o_pacote_leva_a_trava_junto(esc: Escritorio, tmp_path):
     levar.pacote(esc.banco, tmp_path / "p.zip", esc.ana)
     import zipfile
 
-    zipfile.ZipFile(tmp_path / "p.zip").extract("temis.db", tmp_path / "fora")
-    con = sqlite3.connect(tmp_path / "fora" / "temis.db")
+    zipfile.ZipFile(tmp_path / "p.zip").extract("prumo.db", tmp_path / "fora")
+    con = sqlite3.connect(tmp_path / "fora" / "prumo.db")
     with pytest.raises(sqlite3.IntegrityError):
         con.execute("DELETE FROM evento")
     con.close()

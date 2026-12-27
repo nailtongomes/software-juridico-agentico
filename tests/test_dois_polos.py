@@ -7,7 +7,7 @@ import pytest
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     agenda,
     caderno,
     calendario,
@@ -20,8 +20,8 @@ from temis import (
     trabalho,
     wiki,
 )
-from temis.erros import Conflito, Invalido
-from temis.planilha import Planilha
+from prumo.erros import Conflito, Invalido
+from prumo.planilha import Planilha
 
 HOJE = "2026-11-10"  # terça
 LINK = "https://drive.google.com/file/d/abc"
@@ -30,7 +30,7 @@ CONTA = "2 anos do fim do contrato, em 01/12/2024 (CF, art. 7º, XXIX)"
 
 @pytest.fixture(autouse=True)
 def novembro(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", HOJE)
+    monkeypatch.setenv("PRUMO_HOJE", HOJE)
 
 
 def reg(esc, quem, tipo, /, **campos):
@@ -94,11 +94,11 @@ def test_data_para_propor_na_agenda_no_celular_e_no_lembrete(esc, novo, monkeypa
     feed = calendario.feed(esc.banco, esc.bruno)
     assert "ÚLTIMO DIA PARA PROPOR: Verbas da Célia" in feed.replace("\r\n ", "")
     # longe: só às segundas. Passou: continua, e diz que passou
-    monkeypatch.setenv("TEMIS_HOJE", "2026-08-04")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-08-04")
     assert "propor" not in alertas(esc, esc.bruno)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-08-03")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-08-03")
     assert "propor" in alertas(esc, esc.bruno) and "propor" not in alertas(esc, esc.ana)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-12-05")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-12-05")
     assert "Passou" in alertas(esc, esc.bruno)
     mudar(esc, esc.bruno, novo["id"], situacao="encerrado")
     assert "propor" not in alertas(esc, esc.bruno)
@@ -187,7 +187,7 @@ def test_acordo_do_registro_ao_ultimo_repasse(esc, monkeypatch):
         esc, esc.bruno, caso["id"]
     )
     assert "Acordo com o banco" not in alertas(esc, esc.ana)  # 5 dias: ainda é só do Bruno
-    monkeypatch.setenv("TEMIS_HOJE", "2026-11-20")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-11-20")
     assert "com Bruno" in alertas(esc, esc.ana)
 
     mudar(esc, esc.bruno, v["id"], pagou=1, pago_em="2026-11-19")
@@ -203,7 +203,7 @@ def test_acordo_do_registro_ao_ultimo_repasse(esc, monkeypatch):
     with pytest.raises(Conflito, match="Não há o que repassar"):
         mudar(esc, esc.bruno, v["id"], repassou="2026-11-20")
 
-    monkeypatch.setenv("TEMIS_HOJE", "2026-12-05")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-12-05")
     dia = markdown.agenda(agenda.listar(esc.banco, esc.bruno, "eu", "2026-12-05", 1))
     assert "a receber" in dia and "(2 de 2): R$ 500,00" in dia
     mudar(esc, esc.bruno, v["id"], pagou=2, repassou="2026-12-05")
@@ -219,7 +219,7 @@ def test_do_lado_do_reu_lembra_tres_dias_antes(esc, monkeypatch):
     v = acordo(esc, processo["id"], vezes=2, data_prevista="2026-11-14")
     assert campos(esc, v["id"])["paga"] == "cliente"
     assert "Acordo" not in alertas(esc, esc.bruno)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-11-11")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-11-11")
     assert "Lembrar quem paga?" in alertas(esc, esc.bruno)
     mudar(esc, esc.bruno, v["id"], pagou=1)
     assert "Acordo" not in alertas(esc, esc.bruno)  # sem repasse: o dinheiro não passou aqui
@@ -335,7 +335,7 @@ async def test_pela_ia_do_inicio_ao_fim(esc, novo):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["bruno"]) as ia:
             dito = texto(await ia.call_tool("tipos", {"tipo": "prescrição"}))
-            assert "Têmis não calcula prescrição" in dito
+            assert "Prumo não calcula prescrição" in dito
             assert "Do que tratar" in dito or "propor_ate" in dito
             assert "parcelas" in texto(await ia.call_tool("tipos", {"tipo": "acordo"}))
             dados = {"descricao": "Acordo", "natureza": "acordo", "caso": novo["id"], "vezes": 10}

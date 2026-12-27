@@ -12,8 +12,8 @@ import httpx
 import pytest
 from conftest import Escritorio
 
-from temis import caderno, chegou, conexao, db, diario, diario_leitor, pessoas
-from temis.erros import Invalido, SemPermissao
+from prumo import caderno, chegou, conexao, db, diario, diario_leitor, pessoas
+from prumo.erros import Invalido, SemPermissao
 
 HOJE = date(2026, 3, 12)  # quinta
 NOSSO = "0801234-56.2025.8.20.0001"
@@ -21,7 +21,7 @@ NOSSO = "0801234-56.2025.8.20.0001"
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", HOJE.isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", HOJE.isoformat())
 
 
 def oab(esc: Escritorio, quem, numero: str) -> None:
@@ -154,7 +154,7 @@ def test_periodo_retoma_de_onde_parou(esc: Escritorio, monkeypatch):
     falso = Falso()
     diario.coletar(esc.banco, falso.cnj(), com_cadernos=False)
     assert falso.pedidos[-1].url.params["dataDisponibilizacaoInicio"] == "2026-01-26"
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-20")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-20")
     diario.coletar(esc.banco, falso.cnj(), com_cadernos=False)
     p = falso.pedidos[-1].url.params
     assert (p["dataDisponibilizacaoInicio"], p["dataDisponibilizacaoFim"]) == (
@@ -252,20 +252,20 @@ def test_robo_parado_tambem_alerta(esc: Escritorio, monkeypatch):
     diario.coletar(esc.banco, Falso().cnj(), com_cadernos=False)
     with db.leitura(esc.banco) as con:
         assert diario.alertas(con) == []
-        monkeypatch.setenv("TEMIS_HOJE", "2026-03-13")
+        monkeypatch.setenv("PRUMO_HOJE", "2026-03-13")
         assert diario.alertas(con) == []
-        monkeypatch.setenv("TEMIS_HOJE", "2026-03-18")
+        monkeypatch.setenv("PRUMO_HOJE", "2026-03-18")
         assert "12/03" in diario.alertas(con)[0]
 
 
 def test_falha_de_hoje_aparece_hoje(esc: Escritorio, monkeypatch):
     oab(esc, esc.bruno, "RN 2002")
     diario.coletar(esc.banco, Falso().cnj(), com_cadernos=False)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-13")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-13")
     diario.coletar(esc.banco, Falso(status=500).cnj(), com_cadernos=False)
     with db.leitura(esc.banco) as con:
         assert "de hoje ainda não foi lido" in diario.alertas(con)[0]
-        monkeypatch.setenv("TEMIS_HOJE", "2026-03-14")  # sábado: a sexta é que faltou
+        monkeypatch.setenv("PRUMO_HOJE", "2026-03-14")  # sábado: a sexta é que faltou
         assert "desde 12/03" in diario.alertas(con)[0]
 
 
@@ -315,7 +315,7 @@ def test_ilegivel_de_caso_restrito_so_a_equipe_ve(esc: Escritorio):
 
 
 def test_igual_que_o_fim_de_semana_poe_na_mesma_data_tambem_sao_duas(esc: Escritorio, monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-14")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-14")
     esc.caso_completo()
     oab(esc, esc.bruno, "RN 2002")
     itens = [
@@ -402,7 +402,7 @@ def test_so_controladoria_e_socio(esc: Escritorio):
 
 def test_a_oab_da_demonstracao_nunca_e_procurada(tmp_path):
     """R-345: o número é de um advogado de verdade, e a busca traria os processos dele."""
-    from temis import demonstracao
+    from prumo import demonstracao
 
     banco = tmp_path / "demo.db"
     db.migrar(banco)

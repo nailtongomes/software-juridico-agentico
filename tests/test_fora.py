@@ -6,11 +6,11 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import caderno, conexao, db, fora, trabalho, views
-from temis.acesso import Ator
-from temis.config import Config
-from temis.erros import Conflito, EstadoProtegido, Invalido, SemPermissao
-from temis.main import criar_app
+from prumo import caderno, conexao, db, fora, trabalho, views
+from prumo.acesso import Ator
+from prumo.config import Config
+from prumo.erros import Conflito, EstadoProtegido, Invalido, SemPermissao
+from prumo.main import criar_app
 
 NAVEGADOR = {"accept": "text/html"}
 
@@ -51,7 +51,7 @@ def test_sai_sem_nomes_e_a_peca_volta_com_eles(esc: Escritorio, site: TestClient
     p = prazo(esc, processo)
     r = fora.levar(esc.banco, esc.bruno, url_publica="http://127.0.0.1")
     assert len(r["vao"]) == 2 and r["url"] in r["recado"] and "ficam" not in r
-    assert "fora do Têmis" in minhas(esc, esc.bruno)[t["id"]]["passo"]
+    assert "fora do Prumo" in minhas(esc, esc.bruno)[t["id"]]["passo"]
 
     guia = site.get(r["url"]).text
     assert "[Cliente 1]" in guia and "João" not in guia
@@ -149,9 +149,9 @@ def test_cada_um_leva_o_que_e_seu(esc: Escritorio, site: TestClient):
 
 def test_nao_voltou_aparece_e_voltar_a_fazer_aqui_limpa(esc: Escritorio, monkeypatch):
     t = tarefa(esc)
-    monkeypatch.setenv("TEMIS_HOJE", "2030-03-01")
+    monkeypatch.setenv("PRUMO_HOJE", "2030-03-01")
     fora.levar(esc.banco, esc.bruno, t["id"])
-    monkeypatch.setenv("TEMIS_HOJE", "2030-03-20")
+    monkeypatch.setenv("PRUMO_HOJE", "2030-03-20")
     assert (
         "saiu para ser feito fora em 01/03/2030 e não voltou"
         in (minhas(esc, esc.bruno)[t["id"]]["passo"])

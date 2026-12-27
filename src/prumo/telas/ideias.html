@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}O que dá para pedir · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <a class="voltar" href="{{ voltar }}">‹ Voltar</a>
+  <h1>O que dá para pedir</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">Copie uma frase e mande à sua IA. Troque os nomes pelos seus. Ela faz, e você confere.</p>
+  {% for dor, itens in grupos.items() %}
+  <h2>{{ dor }}</h2>
+  {% for x in itens %}
+  <article class="item">
+    <h3>“{{ x.frase }}”</h3>
+    <p>{{ x.ganho }}</p>
+    <div class="escolhas">
+      <button class="botao" type="button" data-acao="copiar" data-texto="{{ x.frase }}">Copiar</button>
+      {% if x.id == "outro-sistema" and importar and not demo %}<a class="botao" href="{{ importar }}">Fazer por aqui</a>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+  {% endfor %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/caixa.js"></script>
+{% endblock %}

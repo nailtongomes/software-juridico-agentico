@@ -1,6 +1,6 @@
 # Porta `executor_tribunal/v1`
 
-Para o sistema que protocola no tribunal (o Alfred ou outro). O Têmis não sabe quem está do outro lado
+Para o sistema que protocola no tribunal (o Alfred ou outro). O Prumo não sabe quem está do outro lado
 e não guarda senha nem certificado: isso fica no executor.
 
 ## Como liga
@@ -8,11 +8,11 @@ e não guarda senha nem certificado: isso fica no executor.
 Na tela **Equipe**, o sócio dá um nome ao sistema e copia a chave, que aparece uma vez. A chave abre só
 esta porta. Um executor por vez. Desligar é na mesma tela, e nada do que ele já fez se perde.
 
-O executor **vem buscar**: não precisa de endereço público, e o Têmis não chama ninguém.
+O executor **vem buscar**: não precisa de endereço público, e o Prumo não chama ninguém.
 
 ## Os pedidos
 
-Base: `https://<seu Têmis>/v1/portas/executor_tribunal` · `Authorization: Bearer porta_…`
+Base: `https://<seu Prumo>/v1/portas/executor_tribunal` · `Authorization: Bearer porta_…`
 
 | Chamada | O que faz |
 |---|---|
@@ -38,7 +38,7 @@ O que vem em `/reservar` (dados fictícios):
 
 ## Os arquivos ficam no Drive
 
-O Têmis não guarda arquivos (R-198). O executor baixa cada PDF pelo `link`, com um acesso próprio que o escritório
+O Prumo não guarda arquivos (R-198). O executor baixa cada PDF pelo `link`, com um acesso próprio que o escritório
 dá a ele no Drive, de preferência só às pastas dos casos. Nunca com "qualquer pessoa com o link". Sem acesso, o Drive
 costuma devolver a página de entrada em vez do arquivo: confira que o conteúdo começa com `%PDF-` antes de enviar.
 

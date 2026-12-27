@@ -14,10 +14,10 @@ from conftest import Escritorio
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 
-from temis import predio
-from temis.config import Config
-from temis.main import criar_app
-from temis.servidor_mcp import SO_DE
+from prumo import predio
+from prumo.config import Config
+from prumo.main import criar_app
+from prumo.servidor_mcp import SO_DE
 
 FERRAMENTAS = {
     "pendencias",
@@ -107,7 +107,7 @@ async def test_ferramentas_do_nucleo(esc: Escritorio, url: str):
         r = texto(await ana.call_tool("montar_escritorio", {"equipe": lista}))
         assert "Nada foi gravado" in r
         r = texto(await ana.call_tool("montar_escritorio", {"equipe": lista, "confirmar": True}))
-        assert "/equipe/" in r and "temis_" not in r  # o acesso não passa pela conversa
+        assert "/equipe/" in r and "prumo_" not in r  # o acesso não passa pela conversa
         r = await ana.call_tool(
             "importar",
             {"sistema": "print", "tabela": "Nome;CPF\nJoão da Silva;\n"},
@@ -152,7 +152,7 @@ async def test_conversa_do_advogado_e_da_socia(esc: Escritorio, url: str):
         assert caso["id"] in achado
         ficha = texto(await ana.call_tool("ler", {"id": caso["id"]}))
         assert "Revisional FIES" in ficha and "versao=1" in ficha
-        assert re.search(r"Bruno Costa via ia · conexão temis_[\w-]+: registrou", ficha)
+        assert re.search(r"Bruno Costa via ia · conexão prumo_[\w-]+: registrou", ficha)
 
 
 async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
@@ -181,7 +181,7 @@ async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
 
 async def test_sem_token_ou_token_invalido(esc: Escritorio, url: str):
     """Recusa na porta, com 401: é o que faz o aplicativo abrir a tela de login."""
-    for cabecalho in ({}, {"Authorization": "Bearer temis_invalido"}):
+    for cabecalho in ({}, {"Authorization": "Bearer prumo_invalido"}):
         r = httpx.post(url, json={}, headers=cabecalho)
         assert r.status_code == 401 and "resource_metadata" in r.headers["www-authenticate"]
 

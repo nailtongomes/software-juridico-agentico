@@ -1,38 +1,38 @@
 # Vários escritórios num endereço só
 
-Para quem hospeda o Têmis para outros. Um endereço, um servidor, e **um banco para cada escritório**. Quem tem servidor próprio não precisa de nada disto.
+Para quem hospeda o Prumo para outros. Um endereço, um servidor, e **um banco para cada escritório**. Quem tem servidor próprio não precisa de nada disto.
 
 ## Ligar
 
 Na [instalação](instalacao.md#1-servidor-com-docker), o `.env` fica assim. Num servidor que já existe, acrescente só a linha que falta:
 
 ```
-TEMIS_URL_PUBLICA=https://temis.exemplo.com.br
-TEMIS_ESCRITORIOS=/dados/escritorios
+PRUMO_URL_PUBLICA=https://prumo.exemplo.com.br
+PRUMO_ESCRITORIOS=/dados/escritorios
 ```
 
 `docker compose up -d`. O registro do servidor mostra dois endereços só seus: a tela de quem hospeda e a conexão da sua IA. Para ver de novo:
 
 ```bash
-docker compose exec temis temis mestre
+docker compose exec prumo prumo mestre
 ```
 
-Num provedor sem terminal (Sliplane), acrescente `TEMIS_ROTINAS=1` e copie o endereço do registro. `TEMIS_BANCO`, `TEMIS_ESCRITORIO` e
-`TEMIS_PRIMEIRO_SOCIO` deixam de valer.
+Num provedor sem terminal (Sliplane), acrescente `PRUMO_ROTINAS=1` e copie o endereço do registro. `PRUMO_BANCO`, `PRUMO_ESCRITORIO` e
+`PRUMO_PRIMEIRO_SOCIO` deixam de valer.
 
 ## Criar um escritório
 
-Na tela, em **Escritórios**, preencha o nome e o sócio. O Têmis mostra um recado pronto, com o convite, para mandar a ele. Já atende: não é
+Na tela, em **Escritórios**, preencha o nome e o sócio. O Prumo mostra um recado pronto, com o convite, para mandar a ele. Já atende: não é
 preciso reiniciar. Pelo terminal:
 
 ```bash
-docker compose exec temis temis novo --escritorio "N3W Advocacia" --socio "Ana Silva"
+docker compose exec prumo prumo novo --escritorio "N3W Advocacia" --socio "Ana Silva"
 ```
 
-O escritório nasce no plano `teste` ([limites.md](limites.md)). Já tinha um Têmis em outro lugar? Leve o pacote ("levar tudo embora"):
+O escritório nasce no plano `teste` ([limites.md](limites.md)). Já tinha um Prumo em outro lugar? Leve o pacote ("levar tudo embora"):
 
 ```bash
-docker compose exec temis temis novo --de /dados/pacote.zip
+docker compose exec prumo prumo novo --de /dados/pacote.zip
 ```
 
 O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que alguém entrou, quem convida é um sócio, na tela Equipe.
@@ -42,11 +42,11 @@ O convite se perdeu antes de o sócio entrar? A tela faz outro. Depois que algu�
 Para uma IA de desenvolvimento testar no endereço de verdade sem chegar perto de cliente:
 
 ```bash
-docker compose exec temis temis novo --laboratorio --plano proprio
+docker compose exec prumo prumo novo --laboratorio --plano proprio
 ```
 
 Sai uma chave por pessoa da equipe inventada (Ana é a sócia). Entregue à IA o endereço `/mcp` e as chaves, uma conexão por pessoa; para um aplicativo que só liga por convite,
-use `temis --em CÓDIGO convite --pessoa "Ana Lima"`.
+use `prumo --em CÓDIGO convite --pessoa "Ana Lima"`.
 
 Ao terminar, a IA chama `recomecar` como Ana. Os testes somem, e a demonstração volta como nova, com as datas do dia. As chaves continuam valendo. Essa ferramenta só existe
 no laboratório: nos outros escritórios ela não aparece e, se for chamada, recusa (R-350). Um escritório que já existe não vira laboratório.
@@ -59,30 +59,30 @@ verdade para quem a IA escrever; só os endereços inventados não recebem.
 Com quatro linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
 
 ```bash
-TEMIS_CONTAS=100
-TEMIS_RESPONSAVEL=Sua empresa Ltda.
-TEMIS_CONTATO=contato@sua-empresa.com.br
-TEMIS_ONDE=São Paulo, Brasil
+PRUMO_CONTAS=100
+PRUMO_RESPONSAVEL=Sua empresa Ltda.
+PRUMO_CONTATO=contato@sua-empresa.com.br
+PRUMO_ONDE=São Paulo, Brasil
 ```
 
-`TEMIS_CONTAS` é quantas contas entram sozinhas. Os outros aparecem nos termos. Sem o responsável e o contato, a página não abre contas, e `temis conferir` diz o que falta. Sem `TEMIS_ONDE`, os termos avisam que não se sabe onde fica o servidor.
+`PRUMO_CONTAS` é quantas contas entram sozinhas. Os outros aparecem nos termos. Sem o responsável e o contato, a página não abre contas, e `prumo conferir` diz o que falta. Sem `PRUMO_ONDE`, os termos avisam que não se sabe onde fica o servidor.
 
 **Antes de divulgar:**
 
 1. Leia `/termos` como advogado. O texto é um ponto de partida: promete aviso de 30 dias, apagar os dados em até 30 dias após o pedido e não abrir o banco
-   de ninguém sem pedido ou ordem judicial. Só publique o que você vai cumprir. Para mudar, edite `src/temis/telas/termos.html` e a data em `contas.py`.
+   de ninguém sem pedido ou ordem judicial. Só publique o que você vai cumprir. Para mudar, edite `src/prumo/telas/termos.html` e a data em `contas.py`.
 2. Ligue o e-mail ([como](entrada-no-ar.md)). Sem ele, quem sai da lista de espera só recebe o convite se você mandar.
-3. Ligue a cópia fora do servidor e o aviso de falha (`TEMIS_AVISO_URL`).
+3. Ligue a cópia fora do servidor e o aviso de falha (`PRUMO_AVISO_URL`).
 4. Crie uma conta de teste pelo celular, ligue uma IA e depois suspenda a conta: a vaga volta.
 
 **Acabou a cota?** A página passa a oferecer a lista de espera. Na tela **Escritórios**, toque em "Liberar a conta" em cada um, ou aumente o número e reinicie.
 
-**Suspender.** Também em **Escritórios**, com o motivo. Nada se apaga, a cópia diária continua, e o escritório pode pedir os dados: `temis --em k7pm exportar`.
+**Suspender.** Também em **Escritórios**, com o motivo. Nada se apaga, a cópia diária continua, e o escritório pode pedir os dados: `prumo --em k7pm exportar`.
 
 **Encerrar e apagar.** A pedido do escritório, em até 30 dias, como dizem os termos. Mande antes os dados, se ele quiser, e suspenda na tela **Escritórios**. Depois:
 
 ```bash
-docker compose exec temis temis apagar k7pm --nome "N3W Advocacia"
+docker compose exec prumo prumo apagar k7pm --nome "N3W Advocacia"
 ```
 
 Sem o nome por extenso, só mostra o que seria apagado. Vão o banco, as cópias deste servidor e o cadastro, **sem volta**. Apague também a pasta dele na cópia de fora. O cadastro ainda
@@ -103,14 +103,14 @@ Quem entra no servidor consegue abrir os bancos. Isso vale para qualquer hospeda
 ## Cuidar
 
 ```bash
-docker compose exec temis temis escritorios
+docker compose exec prumo prumo escritorios
 ```
 
 Mostra código, nome, plano, uso e o que falhou, com os problemas primeiro. É o mesmo que está na tela e na conexão da sua IA. **Casos, clientes e
 publicações não aparecem em nenhum dos três.** Para um comando num escritório só, use o código:
 
 ```bash
-docker compose exec temis temis --em k7pm plano assinatura
+docker compose exec prumo prumo --em k7pm plano assinatura
 ```
 
 | Se | Acontece |
@@ -118,23 +118,23 @@ docker compose exec temis temis --em k7pm plano assinatura
 | o banco de um quebra | só ele responde "fora do ar"; os outros seguem, e ele aparece no topo da lista |
 | o banco mestre quebra | a sua tela some; nenhum escritório para |
 | o servidor cai | voltam todos juntos; cada um liga na primeira visita, em geral em menos de um segundo |
-| `TEMIS_AVISO_URL` está preenchido | um aviso por dia, com o código de quem pede atenção. Nada sobre prazos: isso é de cada um |
+| `PRUMO_AVISO_URL` está preenchido | um aviso por dia, com o código de quem pede atenção. Nada sobre prazos: isso é de cada um |
 
 **Voltar a cópia de um só.** Cada escritório tem a sua pasta de cópias. Tire o banco com defeito do lugar, sem apagar, e volte:
 
 ```bash
-docker compose exec temis mv /dados/escritorios/k7pm/temis.db /dados/escritorios/k7pm/com-defeito.db
+docker compose exec prumo mv /dados/escritorios/k7pm/prumo.db /dados/escritorios/k7pm/com-defeito.db
 ```
 
 ```bash
-docker compose exec temis temis --em k7pm restaurar
+docker compose exec prumo prumo --em k7pm restaurar
 ```
 
 **Papel timbrado:** ponha o `modelo.docx` do escritório dentro da pasta dele.
 
 ## Dez mil num contêiner só?
 
-Medido em 27/12/2026 com 10 mil escritórios inventados, um advogado e 40 casos em cada (6,7 GB em disco), num contêiner de 2 núcleos e 4 GB, com `TEMIS_ABERTOS=600`:
+Medido em 27/12/2026 com 10 mil escritórios inventados, um advogado e 40 casos em cada (6,7 GB em disco), num contêiner de 2 núcleos e 4 GB, com `PRUMO_ABERTOS=600`:
 
 | | Antes (2.9.0) | Agora (2.9.1) |
 |---|---|---|
@@ -164,7 +164,7 @@ uv run python scripts/carga.py montar carga/e --escritorios 10000 && chmod -R a+
 ```
 
 ```bash
-docker build -t temis:carga . && docker run -d --name carga --network host --memory 4g --cpus 2 -v "$PWD/carga/e:/dados/escritorios" -e TEMIS_ESCRITORIOS=/dados/escritorios -e TEMIS_ABERTOS=600 temis:carga
+docker build -t prumo:carga . && docker run -d --name carga --network host --memory 4g --cpus 2 -v "$PWD/carga/e:/dados/escritorios" -e PRUMO_ESCRITORIOS=/dados/escritorios -e PRUMO_ABERTOS=600 prumo:carga
 ```
 
 ```bash

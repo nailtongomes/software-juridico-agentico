@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b2f55">
+<title>{% block titulo %}Prumo{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{{ estatico }}/icone.svg">
+<link rel="stylesheet" href="{{ estatico }}/prumo.css">
+</head>
+<body>
+{% block corpo %}{% endblock %}
+<p class="pe fonte">Feito com <a href="{{ codigo_fonte }}" rel="noopener">Prumo</a>, software livre (AGPL-3.0).</p>
+</body>
+</html>

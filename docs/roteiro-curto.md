@@ -10,19 +10,19 @@ Este roteiro também roda como teste automático (`tests/test_roteiro.py`). O qu
 **No servidor já no ar,** nada: use o endereço dele no lugar de `http://localhost:8002`, e no fim peça a quem hospeda para apagar a conta. **No computador,** com [uv](https://docs.astral.sh/uv/), na pasta do projeto:
 
 ```bash
-TEMIS_ESCRITORIOS=teste/curto TEMIS_CONTAS=5 TEMIS_RESPONSAVEL="Teste" TEMIS_CONTATO=teste@example.com TEMIS_ONDE="São Paulo, Brasil" TEMIS_URL_PUBLICA=http://localhost:8002 uv run temis servir --porta 8002
+PRUMO_ESCRITORIOS=teste/curto PRUMO_CONTAS=5 PRUMO_RESPONSAVEL="Teste" PRUMO_CONTATO=teste@example.com PRUMO_ONDE="São Paulo, Brasil" PRUMO_URL_PUBLICA=http://localhost:8002 uv run prumo servir --porta 8002
 ```
 
 ## O que dizer à IA que vai testar
 
-> Teste o Têmis seguindo `docs/roteiro-curto.md`, na ordem, como se fosse a assistente da Nara. Faça o que a frase pede usando só o que o Têmis
+> Teste o Prumo seguindo `docs/roteiro-curto.md`, na ordem, como se fosse a assistente da Nara. Faça o que a frase pede usando só o que o Prumo
 > responde. Não leia o código nem os testes. Use só os dados daqui. Não tente a mesma chamada mais de três vezes: anote o erro e siga. No fim,
 > compare com “Certo quando” e preencha a tabela.
 
 ## Os seis passos
 
 ### C1 · Criar a conta
-**Diz:** “Quero usar o Têmis com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. O escritório é Nara Teles Advocacia.
+**Diz:** “Quero usar o Prumo com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. O escritório é Nara Teles Advocacia.
 Li os termos e aceito.”
 **Certo quando:** ela cria a conta, se liga sozinha e diz o que fazer agora, sem pedir nada técnico.
 
@@ -58,7 +58,7 @@ Otávio Lins;BANCO MODELO S.A.;0803345-33.2026.8.20.5001;5ª Vara Cível;;
 ## O resultado
 
 ```text
-IA e aplicativo:                      Versão do Têmis:            Data:            Minutos:
+IA e aplicativo:                      Versão do Prumo:            Data:            Minutos:
 Passo | certo / com ajuda / errado | O que aconteceu
 C1    |
 ...

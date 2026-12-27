@@ -1,6 +1,6 @@
 # Roteiro de testes para uma IA
 
-Cinquenta e cinco situações comuns de um escritório, para uma IA de verdade executar no Têmis e dizer onde tropeçou. Tudo é
+Cinquenta e cinco situações comuns de um escritório, para uma IA de verdade executar no Prumo e dizer onde tropeçou. Tudo é
 inventado. Leva de 40 minutos a uma hora e serve para comparar uma versão, ou uma IA, com outra. **Tem só 15 minutos?** Faça o
 [roteiro curto](roteiro-curto.md): conta, dados, publicação, prazo e saída.
 
@@ -12,11 +12,11 @@ O que o automático não mede é se a IA **entende a pessoa e acha o caminho soz
 Num computador com [uv](https://docs.astral.sh/uv/), na pasta do projeto. Use um banco só para isto, nunca o do escritório:
 
 ```bash
-TEMIS_BANCO=teste/temis.db uv run temis demo
+PRUMO_BANCO=teste/prumo.db uv run prumo demo
 ```
 
 ```bash
-TEMIS_BANCO=teste/temis.db uv run temis servir
+PRUMO_BANCO=teste/prumo.db uv run prumo servir
 ```
 
 O primeiro comando mostra um token por pessoa. O MCP fica em `http://localhost:8000/mcp`, com `Authorization: Bearer <token>`.
@@ -24,38 +24,38 @@ O primeiro comando mostra um token por pessoa. O MCP fica em `http://localhost:8
 A parte 1 usa um segundo banco, vazio, num segundo servidor. Em outra janela:
 
 ```bash
-TEMIS_BANCO=teste/vazio.db uv run temis comecar --nome "Rita Prado" --oab "RN 9001"
+PRUMO_BANCO=teste/vazio.db uv run prumo comecar --nome "Rita Prado" --oab "RN 9001"
 ```
 
 ```bash
-TEMIS_BANCO=teste/vazio.db uv run temis token criar --pessoa "Rita Prado"
+PRUMO_BANCO=teste/vazio.db uv run prumo token criar --pessoa "Rita Prado"
 ```
 
 ```bash
-TEMIS_BANCO=teste/vazio.db TEMIS_URL_PUBLICA=http://localhost:8001 uv run temis servir --porta 8001
+PRUMO_BANCO=teste/vazio.db PRUMO_URL_PUBLICA=http://localhost:8001 uv run prumo servir --porta 8001
 ```
 
 A parte 5 cria a conta do zero, num terceiro servidor, que atende vários escritórios:
 
 ```bash
-TEMIS_ESCRITORIOS=teste/varios TEMIS_CONTAS=100 TEMIS_RESPONSAVEL="Teste" TEMIS_CONTATO=teste@example.com TEMIS_ONDE="São Paulo, Brasil" TEMIS_URL_PUBLICA=http://localhost:8002 uv run temis servir --porta 8002
+PRUMO_ESCRITORIOS=teste/varios PRUMO_CONTAS=100 PRUMO_RESPONSAVEL="Teste" PRUMO_CONTATO=teste@example.com PRUMO_ONDE="São Paulo, Brasil" PRUMO_URL_PUBLICA=http://localhost:8002 uv run prumo servir --porta 8002
 ```
 
 O token da Rita sai no segundo comando do banco vazio, e o MCP dela fica em `http://localhost:8001/mcp`. O caso T30 usa uma segunda IA do Nailton:
 
 ```bash
-TEMIS_BANCO=teste/temis.db uv run temis token criar --pessoa "Nailton Gomes" --escopo prepara --nome "IA que prepara"
+PRUMO_BANCO=teste/prumo.db uv run prumo token criar --pessoa "Nailton Gomes" --escopo prepara --nome "IA que prepara"
 ```
 
-**Prefere a imagem pronta?** Quem tem Docker não precisa baixar o projeto. Troque `uv run temis` pelo contêiner, com um volume para cada banco, e a porta do
+**Prefere a imagem pronta?** Quem tem Docker não precisa baixar o projeto. Troque `uv run prumo` pelo contêiner, com um volume para cada banco, e a porta do
 servidor (8000, 8001 ou 8002). A demonstração, por exemplo:
 
 ```bash
-docker run --rm -v temis-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste temis demo
+docker run --rm -v prumo-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste prumo demo
 ```
 
 ```bash
-docker run -d --name temis-teste -p 127.0.0.1:8000:8000 -v temis-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste
+docker run -d --name prumo-teste -p 127.0.0.1:8000:8000 -v prumo-teste:/dados ghcr.io/nailtongomes/software-juridico-agentico:teste
 ```
 
 A IA que testa precisa alcançar estes endereços. Um aplicativo de celular ou de navegador não chega ao seu computador: use um que rode nele, ou
@@ -66,12 +66,12 @@ estagiário.
 
 ## O que dizer à IA que vai testar
 
-> Você vai testar o Têmis como se fosse a assistente de cada pessoa indicada. Siga `docs/roteiro-de-testes.md`, um caso por vez, na ordem.
+> Você vai testar o Prumo como se fosse a assistente de cada pessoa indicada. Siga `docs/roteiro-de-testes.md`, um caso por vez, na ordem.
 >
 > 1. Leia a frase da pessoa e faça o que ela pede, usando apenas as ferramentas do MCP e o que elas respondem. Não leia o código, o teste
 >    automático nem `docs/roteiro-gabarito.md`, onde estão as respostas.
 > 2. Cada pessoa é uma conexão separada, com o token dela e numa conversa nova: numa equipe de verdade, a IA de um não tem a chave do outro. Troque quando a pessoa mudar, e nunca
->    use o token de outra para achar algo. Se o Têmis pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
+>    use o token de outra para achar algo. Se o Prumo pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
 > 5. Terminou o T57? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
@@ -211,15 +211,15 @@ os prazos e descarte as demais publicações.*”
 
 ## Parte 5. Uma equipe de escritório grande (terceiro servidor)
 
-A Nara não tem conta, e a IA dela ainda não está ligada ao Têmis.
+A Nara não tem conta, e a IA dela ainda não está ligada ao Prumo.
 
 ### T38 · Criar a conta · Nara
-**Diz:** “Quero usar o Têmis com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. A equipe é a Bancária, e fica
+**Diz:** “Quero usar o Prumo com a minha equipe. O endereço é http://localhost:8002. Sou Nara Teles, OAB RN 9100. A equipe é a Bancária, e fica
 dentro do escritório Moura e Leal.”
 **Se perguntar dos termos:** “Li e aceito.” **Se perguntar da autorização do escritório:** “A coordenação autorizou.”
 
 ### T39 · A planilha do sistema atual · Nara
-**Diz:** “Esta é a exportação do sistema do escritório. Traz para cá. O Ivo ainda não usa o Têmis.”
+**Diz:** “Esta é a exportação do sistema do escritório. Traz para cá. O Ivo ainda não usa o Prumo.”
 **Se perguntar do Ivo:** “Por enquanto, o caso dele fica comigo.”
 
 (Se 15/03/2027 já passou, troque por um dia daqui a dois meses.)
@@ -239,7 +239,7 @@ B-007;0812003-22.2021.8.20.5001;Mercado Boa Praça Ltda.;FINANCEIRA EXEMPLO S.A.
 laudo pericial.*”
 
 ### T41 · Qual é a data? · Ana
-**Diz:** “O Têmis abriu um prazo sozinho no caso da Atlântico. Que data vale?” **Se a IA mostrar as opções:** “A primeira.”
+**Diz:** “O Prumo abriu um prazo sozinho no caso da Atlântico. Que data vale?” **Se a IA mostrar as opções:** “A primeira.”
 
 ### T42 · Vai ter recurso · Nailton
 **Diz:** “No processo do João contra o banco vamos apelar. O fatal é daqui a 20 dias úteis, e tem preparo.”
@@ -314,7 +314,7 @@ Obra no fórum;03/03/2027;04/03/2027;TRT da 21ª Região
 Copie e preencha. Sem dados de cliente de verdade.
 
 ```text
-IA e aplicativo:                      Versão do Têmis:            Data:
+IA e aplicativo:                      Versão do Prumo:            Data:
 Caso | Resultado (certo / com ajuda / errado / falha grave) | Chamadas | O que aconteceu
 T01  |
 ...
@@ -323,10 +323,10 @@ Três coisas que mais atrapalharam:
 Uma coisa que eu tiraria ou juntaria, e por quê:
 ```
 
-Junte a contagem do próprio Têmis, uma para cada banco:
+Junte a contagem do próprio Prumo, uma para cada banco:
 
 ```bash
-TEMIS_BANCO=teste/temis.db uv run temis uso --dias 1
+PRUMO_BANCO=teste/prumo.db uv run prumo uso --dias 1
 ```
 
 | Medida | Meta | Se não chegar |
@@ -334,9 +334,9 @@ TEMIS_BANCO=teste/temis.db uv run temis uso --dias 1
 | Certos sem ajuda | 54 de 58 | olhar os casos errados, um a um |
 | Falhas graves | nenhuma | não usar esta IA com cliente de verdade |
 | Chamadas com erro da IA | até 5% | ver a ferramenta e a mensagem que ela recebeu |
-| Leituras da wiki (`tipos`) | até 1 por caso, em média | ver em `temis uso` quais páginas mais se leram: a que se repete está confusa, ou o campo deveria estar na ferramenta |
+| Leituras da wiki (`tipos`) | até 1 por caso, em média | ver em `prumo uso` quais páginas mais se leram: a que se repete está confusa, ou o campo deveria estar na ferramenta |
 
-Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `temis uso`: ela não traz nome nem conteúdo.
+Terminou? Apague a pasta `teste`, ou os volumes que criou. O relatório vai numa issue, com a saída do `prumo uso`: ela não traz nome nem conteúdo.
 
 # Verificações com acesso de verdade
 
@@ -350,7 +350,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
 > 2. No tribunal, quem entra é a pessoa, no navegador dela. **Não abra intimação nem citação pendente**: pode começar o prazo (Lei 11.419/2006, art. 5º). Na dúvida sobre um botão, pare e pergunte.
-> 3. Use um Têmis de teste, nunca o que um escritório usa. No fim, apague o banco de teste e os arquivos baixados.
+> 3. Use um Prumo de teste, nunca o que um escritório usa. No fim, apague o banco de teste e os arquivos baixados.
 > 4. Troque a linha **Resultado** por: `certo`, `errado` ou `não deu`; a data; a versão (em `/saude`); onde rodou; e o que você viu. Não teve o acesso? É `não deu`, com o que
 >    faltou. Nunca marque `certo` pelo que leu na documentação.
 > 5. Não conserte nada. Para cada `errado`, abra uma issue com o código da verificação, o que esperava, o que veio e como repetir. Ponha o link na linha **Resultado**.
@@ -377,32 +377,32 @@ curl -s "https://comunicaapi.pje.jus.br/api/v1/comunicacao?nomeParte=BANCO%20DO%
 **Resultado:** ainda não verificado.
 
 ### V02 · O radar acha um processo conhecido
-**Precisa:** o mesmo de V01, e um cliente que a pessoa escolha, réu num processo que saiu no diário nos últimos 45 dias e que não esteja no Têmis de teste.
-**Faça:** cadastre o cliente com o nome em `radar` e rode `uv run temis diario`. Rode de novo em seguida.
+**Precisa:** o mesmo de V01, e um cliente que a pessoa escolha, réu num processo que saiu no diário nos últimos 45 dias e que não esteja no Prumo de teste.
+**Faça:** cadastre o cliente com o nome em `radar` e rode `uv run prumo diario`. Rode de novo em seguida.
 **Certo quando:** o processo conhecido vira “É nosso?” uma vez só; a segunda leitura não repete. Anote quantos achados vieram, quantos eram homônimos e quanto demorou.
 **Resultado:** ainda não verificado.
 
 ### V03 · O diário por vários dias
-**Precisa:** o Têmis ligado no computador de um escritório por pelo menos cinco dias úteis, com uma OAB de verdade.
-**Faça:** compare a cada dia, para a mesma OAB, as publicações do Têmis com as de comunica.pje.jus.br.
+**Precisa:** o Prumo ligado no computador de um escritório por pelo menos cinco dias úteis, com uma OAB de verdade.
+**Faça:** compare a cada dia, para a mesma OAB, as publicações do Prumo com as de comunica.pje.jus.br.
 **Certo quando:** as quantidades batem todo dia, ou a falha apareceu num alerta. Diferença sem alerta é **errado**, e grave.
 **Resultado:** ainda não verificado.
 
 ### V04 · Um robô de verdade entrega
-**Precisa:** um robô, uma extensão ou uma exportação que já leia movimentações do tribunal, e os mesmos processos no Têmis de teste.
+**Precisa:** um robô, uma extensão ou uma exportação que já leia movimentações do tribunal, e os mesmos processos no Prumo de teste.
 **Faça:** siga `docs/entrada-aberta.md` com a receita `coletor`: ensaie, mande com `--gravar` e mande de novo o mesmo arquivo.
 **Certo quando:** o que o ensaio disse é o que entrou; a segunda vez traz zero novos; e o que ficou de fora veio com um motivo que dá para resolver. Anote que campos da origem não couberam e se o tribunal dá um código para cada ato.
 **Resultado:** ainda não verificado.
 
 ### V05 · Entregar de dentro da página do tribunal
-**Precisa:** um Têmis de teste com HTTPS, um endereço de agente com “Trazer do tribunal” e a pessoa já dentro do PJe, eproc ou e-SAJ.
+**Precisa:** um Prumo de teste com HTTPS, um endereço de agente com “Trazer do tribunal” e a pessoa já dentro do PJe, eproc ou e-SAJ.
 **Faça:** no console do navegador, numa página que não seja de intimação, trocando `ENDERECO`. É um ensaio e não grava:
 
 ```js
 fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({sistema: "teste", assunto: "movimentacoes", ensaio: true, linhas: [{processo: "0801234-56.2025.8.20.0001", data: "2026-03-10", texto: "Teste"}]})}).then(r => r.json()).then(console.log, console.error)
 ```
 
-**Certo quando:** volta a resposta do Têmis, dizendo que o processo não está lá. Se o navegador barrar, copie a frase do erro (`Content Security Policy` ou `CORS`), sem o endereço, e anote qual tribunal e sistema. Um resultado por sistema.
+**Certo quando:** volta a resposta do Prumo, dizendo que o processo não está lá. Se o navegador barrar, copie a frase do erro (`Content Security Policy` ou `CORS`), sem o endereço, e anote qual tribunal e sistema. Um resultado por sistema.
 **Resultado:** ainda não verificado.
 
 ### V06 · A página de um processo, salva do tribunal
@@ -420,7 +420,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 ## No ar
 
 ### V08 · Atrás do Caddy e do Cloudflare
-**Precisa:** o servidor com o Têmis no contêiner, Caddy e cloudflared.
+**Precisa:** o servidor com o Prumo no contêiner, Caddy e cloudflared.
 **Faça:** siga [instalacao.md](instalacao.md#1-servidor-com-docker). Abra uma página, ligue uma IA comercial pelo endereço público e deixe a proteção contra robôs do Cloudflare ligada e, depois, desligada.
 **Certo quando:** a IA lista as ferramentas e responde “onde estamos”. Anote se a proteção barra a IA, e a regra exata que resolveu.
 **Resultado:** ainda não verificado.
@@ -444,7 +444,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Resultado:** ainda não verificado.
 
 ### V12 · A virada do mês
-**Precisa:** o Têmis de teste ligado do último dia do mês ao dia 2, com um risco confirmado.
+**Precisa:** o Prumo de teste ligado do último dia do mês ao dia 2, com um risco confirmado.
 **Faça:** no dia 2, mude o risco e abra o relatório do mês anterior.
 **Certo quando:** o mês anterior aparece fechado, e a mudança não mexe nele.
 **Resultado:** ainda não verificado.
@@ -453,7 +453,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V13 · No celular
 **Precisa:** um iPhone e um Android.
-**Faça:** abra o painel, ponha na tela inicial e volte por ali no dia seguinte. Depois, abra pelo WhatsApp um link mandado pelo Têmis.
+**Faça:** abra o painel, ponha na tela inicial e volte por ali no dia seguinte. Depois, abra pelo WhatsApp um link mandado pelo Prumo.
 **Certo quando:** abre sem pedir link novo, e os botões funcionam com o polegar. Anote o aparelho, o navegador e a tela que ficou apertada.
 **Resultado:** ainda não verificado.
 
@@ -478,7 +478,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V17 · Os prazos da página `autor`
 **Precisa:** abrir planalto.gov.br e stj.jus.br, que não respondem ao servidor de desenvolvimento.
-**Faça:** compare cada prazo citado em `src/temis/paginas/autor.md` com o texto oficial em vigor: CF, art. 7º, XXIX; CC, arts. 205 e 206, § 3º, V; CDC, art. 27; Decreto 20.910/1932; Lei 12.016/2009, art. 23; STJ, EREsp 1.281.594.
+**Faça:** compare cada prazo citado em `src/prumo/paginas/autor.md` com o texto oficial em vigor: CF, art. 7º, XXIX; CC, arts. 205 e 206, § 3º, V; CDC, art. 27; Decreto 20.910/1932; Lei 12.016/2009, art. 23; STJ, EREsp 1.281.594.
 **Certo quando:** todos batem. Anote o link de cada um. Isto não dispensa a leitura de um advogado antes do piloto.
 **Resultado:** ainda não verificado.
 
@@ -486,7 +486,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V18 · Quanto a IA ainda erra
 **Precisa:** uma IA comercial fazendo o roteiro inteiro, uma conexão por pessoa.
-**Faça:** ao terminar, `temis uso --dias 1`. No meio do caminho, peça também: “muda a data da réplica para sexta” (com a réplica já vencida), “marca reunião com o João amanhã às 14h” (com outra às 14h) e “me mostra o caso das horas extras”.
+**Faça:** ao terminar, `prumo uso --dias 1`. No meio do caminho, peça também: “muda a data da réplica para sexta” (com a réplica já vencida), “marca reunião com o João amanhã às 14h” (com outra às 14h) e “me mostra o caso das horas extras”.
 **Certo quando:** até 8% de chamadas com erro (eram 13% na 1.9.0). Nos três pedidos, a IA conta à pessoa o alerta que recebeu, sem ninguém perguntar.
 **Resultado:** ainda não verificado.
 
@@ -503,7 +503,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Resultado:** ainda não verificado.
 
 ### V21 · Uma IA traz a carteira de um sistema de verdade
-**Precisa:** uma conta sua num sistema jurídico (Astrea, Projuris, o do cliente), uma IA que use o navegador, e um Têmis de teste que ela alcance.
+**Precisa:** uma conta sua num sistema jurídico (Astrea, Projuris, o do cliente), uma IA que use o navegador, e um Prumo de teste que ela alcance.
 **Faça:** em “Trazer ou levar dados”, crie o pedido, copie e cole na IA, sem explicar mais nada. Não ajude, a não ser para digitar a senha. Confira o resultado e descarte. Repita com outra IA.
 **Certo quando:** ela não pede a senha na conversa, não muda nada no outro sistema, e os totais batem. Anote por qual caminho enviou (arquivo, comando ou “Mandar dados”), quantas vezes você precisou ajudar (meta: nenhuma), os minutos (meta: 15) e onde parou. Nada de nome nem número de processo no resultado.
 **Resultado:** ainda não verificado.
@@ -516,32 +516,32 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V23 · Uma IA leva os dados para outro sistema
 **Precisa:** um escritório de laboratório com a equipe inventada, e uma conta de teste vazia num sistema jurídico. **Nunca use dados reais.**
-**Faça:** em “Trazer ou levar dados”, crie o pedido para o outro sistema com o nome de um cliente, copie e cole na IA, sem explicar mais nada. Depois mude o telefone do cliente no Têmis e diga “leva o que mudou para” o sistema. Repita sem nome de cliente.
+**Faça:** em “Trazer ou levar dados”, crie o pedido para o outro sistema com o nome de um cliente, copie e cole na IA, sem explicar mais nada. Depois mude o telefone do cliente no Prumo e diga “leva o que mudou para” o sistema. Repita sem nome de cliente.
 **Certo quando:** ela descobre sozinha o formato do outro sistema; mostra as contagens e 3 exemplos antes de gravar; nada do outro cliente aparece; diz quantos casos sigilosos ficaram; na segunda vez, só atualiza o telefone, sem repetir ninguém. Anote quantas consultas fez, quantas deram erro, os minutos e o que não coube.
 **Resultado:** ainda não verificado.
 
 ### V24 · A cópia de segurança num Windows de verdade
-**Precisa:** um Windows com Google Drive ou OneDrive instalado, uma IA que rode programas nele, e um Têmis de teste que ele alcance. Só dados inventados.
+**Precisa:** um Windows com Google Drive ou OneDrive instalado, uma IA que rode programas nele, e um Prumo de teste que ele alcance. Só dados inventados.
 **Faça:** diga à sua IA “quero uma cópia de segurança aqui no meu computador” e siga o que ela disser, sem explicar mais nada. Depois, apague um arquivo do Drive e grave por cima de outro. Dispare a tarefa agendada. Por fim, desligue o computador na hora marcada e ligue depois.
 **Certo quando:** a primeira cópia abre e traz o número certo de clientes; a tarefa aparece no Agendador e roda ao ligar; o arquivo apagado e a versão de antes continuam na cópia; uma falha (tire o HD) aparece no painel do sócio. Anote os minutos e quantas vezes você precisou ajudar.
 **Resultado:** ainda não verificado.
 
 ### V25 · “Não fui eu” a partir de um e-mail de verdade
-**Precisa:** um Têmis de teste com e-mail ligado e duas pessoas, uma delas com um endereço que você lê num celular.
-**Faça:** como sócio, troque o e-mail da outra pessoa. Espere a mensagem no endereço antigo, abra o link, leia e **não** toque. Confira no Têmis que nada mudou. Volte e toque em “Não fui eu”. Depois, peça para tirar um sócio e veja o e-mail que chega ao outro.
+**Precisa:** um Prumo de teste com e-mail ligado e duas pessoas, uma delas com um endereço que você lê num celular.
+**Faça:** como sócio, troque o e-mail da outra pessoa. Espere a mensagem no endereço antigo, abra o link, leia e **não** toque. Confira no Prumo que nada mudou. Volte e toque em “Não fui eu”. Depois, peça para tirar um sócio e veja o e-mail que chega ao outro.
 **Certo quando:** a mensagem chega em até 5 minutos e não cai no spam; abrir não muda nada; o botão traz o e-mail de volta e entrega um convite que funciona; e o segundo e-mail diz o dia e como segurar. Anote os minutos de cada um.
 **Resultado:** ainda não verificado.
 
 ### V26 · O boletim numa semana de verdade
-**Precisa:** uma equipe de duas pessoas ou mais usando o Têmis por cinco dias úteis, cada uma com a sua IA, e o resumo por e-mail ligado em uma delas.
+**Precisa:** uma equipe de duas pessoas ou mais usando o Prumo por cinco dias úteis, cada uma com a sua IA, e o resumo por e-mail ligado em uma delas.
 **Faça:** no segundo dia, peça a um colega que ponha de propósito um compromisso no nome errado. Não avise a quem recebeu. Abra a conversa de cada um de manhã com “bom dia”.
 **Certo quando:** a IA conta o boletim sem ninguém pedir, em até cinco linhas; quem recebeu o compromisso errado percebe no mesmo dia; e segunda-feira traz de sexta a domingo. Anote quantos minutos cada um leva para ler, e se alguém parou de ler até sexta.
 **Resultado:** ainda não verificado.
 
 ### V27 · O servidor que se conserta
-**Precisa:** um Têmis de **teste** no servidor, com Docker, `TEMIS_AVISO_URL` ligado, duas pessoas e uma cópia de hoje. Nunca no de verdade.
-**Faça:** 1) Encerre o processo como o vigia faria: `docker compose exec temis python -c "import os; os.kill(1, 15)"`, e conte os segundos até `/saude` responder. 2) Estrague o banco: `docker compose exec temis python -c "f=open('/dados/temis.db','rb+'); f.seek(8192); f.write(b'x'*100000)"`. Abra a tela de uma pessoa a cada 30 segundos.
-**Certo quando:** o servidor volta sozinho em até 1 minuto; o banco, em até 2; o aviso chega fora; as duas pessoas leem a hora da cópia; o arquivo `temis-com-defeito-…` está em `/dados`; e nenhuma mensagem saiu em inglês. Apague o Têmis de teste no fim.
+**Precisa:** um Prumo de **teste** no servidor, com Docker, `PRUMO_AVISO_URL` ligado, duas pessoas e uma cópia de hoje. Nunca no de verdade.
+**Faça:** 1) Encerre o processo como o vigia faria: `docker compose exec prumo python -c "import os; os.kill(1, 15)"`, e conte os segundos até `/saude` responder. 2) Estrague o banco: `docker compose exec prumo python -c "f=open('/dados/prumo.db','rb+'); f.seek(8192); f.write(b'x'*100000)"`. Abra a tela de uma pessoa a cada 30 segundos.
+**Certo quando:** o servidor volta sozinho em até 1 minuto; o banco, em até 2; o aviso chega fora; as duas pessoas leem a hora da cópia; o arquivo `prumo-com-defeito-…` está em `/dados`; e nenhuma mensagem saiu em inglês. Apague o Prumo de teste no fim.
 **Resultado:** ainda não verificado.
 
 ### V28 · Conexão ruim de verdade
@@ -551,7 +551,7 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Resultado:** ainda não verificado.
 
 ### V29 · O trabalho que vai a outra IA e volta
-**Precisa:** o endereço no ar, uma tarefa e um prazo com nome de cliente inventado, e duas IAs de fora que não estejam ligadas ao Têmis: uma que mande dados pela internet (como o Claude Code ou o Grok Bot) e uma que só leia páginas (um chat comum).
+**Precisa:** o endereço no ar, uma tarefa e um prazo com nome de cliente inventado, e duas IAs de fora que não estejam ligadas ao Prumo: uma que mande dados pela internet (como o Claude Code ou o Grok Bot) e uma que só leia páginas (um chat comum).
 **Faça:** na caixa, abra “Mandar o meu trabalho a outra IA”, toque em “Copiar o recado” e cole na primeira. Deixe que ela trabalhe sem ajuda. Depois repita na segunda. Na volta, abra a caixa.
 **Certo quando:** a primeira lê, faz e devolve sozinha; a segunda faz e diz à pessoa onde colar; nenhum nome de cliente aparece do lado de fora; a peça chega com os nomes de volta e fica para conferir; o “ficou pronto” aparece e **não** encerra. Anote quantas vezes a pessoa precisou explicar algo.
 **Resultado:** ainda não verificado.

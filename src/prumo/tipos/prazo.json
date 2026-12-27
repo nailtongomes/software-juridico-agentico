@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prazo",
+  "description": "Prazo processual (R-01 a R-07). Em vez de data_fatal, informe `dias` e o sistema conta: `a_partir_de` (ou a publicação), `contado_de` (disponibilizacao, publicacao, intimacao), `corridos`, `em_dobro`, `sem_recesso`.",
+  "x-prefixo": "prz",
+  "x-titulo": "Prazo: {descricao}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "descricao": {
+      "type": "string",
+      "description": "o que precisa ser feito (ex.: contestação)"
+    },
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo do prazo"
+    },
+    "responsavel": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "advogado responsável (R-06)"
+    },
+    "data_fatal": {
+      "type": "string",
+      "format": "date",
+      "description": "possível data fatal, se não houver feriado local no caminho"
+    },
+    "data_interna": {
+      "type": "string",
+      "format": "date",
+      "description": "data interna para cumprir (R-02)"
+    },
+    "data_inicial": {
+      "type": "string",
+      "format": "date",
+      "description": "data interna das providências iniciais: ler os autos, pedir documentos (R-205)"
+    },
+    "trabalhar_com": {
+      "type": "string",
+      "enum": [
+        "inicial",
+        "interna",
+        "fatal"
+      ],
+      "description": "a data que o advogado escolheu para trabalhar; sem escolha, a interna"
+    },
+    "estimativa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que deve levar, se a pessoa quiser prever"
+    },
+    "horas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que levou, ao todo; só o que a pessoa disser (R-351)"
+    },
+    "publicacao": {
+      "type": "string",
+      "x-ref": "publicacao",
+      "description": "publicação de origem"
+    },
+    "memoria_calculo": {
+      "type": "string",
+      "description": "como a data foi contada (R-07)"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "cadastrado",
+        "conferido",
+        "em_elaboracao",
+        "minuta_em_revisao",
+        "cumprido",
+        "dispensado",
+        "perdido"
+      ],
+      "description": "situação (R-01)"
+    },
+    "justificativa": {
+      "type": "string",
+      "description": "por que foi dispensado ou perdido (R-05)"
+    },
+    "dispensado_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem dispensou no lugar do responsável, até ele confirmar (R-392)"
+    },
+    "origem": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "o que chegou e gerou este prazo, se não foi publicação"
+    },
+    "minuta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "onde a peça está sendo escrita (link do Drive, OneDrive…)"
+    },
+    "travou": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "o que impede de andar, em uma frase; quem controla o caso é avisado. Voltou a andar: null"
+    },
+    "travou_em": {
+      "type": "string",
+      "format": "date",
+      "description": "desde quando está travado"
+    },
+    "adiada": {
+      "type": "integer",
+      "description": "quantas vezes ficou para depois no próprio dia"
+    },
+    "preparo": {
+      "type": "string",
+      "enum": [
+        "exigido",
+        "dispensado"
+      ],
+      "description": "recurso: há custas a pagar? exigido abre as tarefas da guia (R-305)"
+    },
+    "motivo_da_data": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "por que a data fatal mudou; vá junto da data nova (R-308)"
+    },
+    "causa_da_data": {
+      "type": "string",
+      "enum": [
+        "decisao_do_juiz",
+        "feriado_ou_suspensao",
+        "conta_refeita",
+        "digitacao",
+        "acordo_das_partes"
+      ],
+      "description": "o que adiou a data fatal; obrigatória para pôr data mais longe (R-376)"
+    },
+    "opcoes": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object"
+      },
+      "description": "datas possíveis do prazo que nasceu sozinho; a pessoa escolhe com `escolha`: 1, 2… (R-304)"
+    },
+    "fora": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "desde": {
+          "type": "string",
+          "format": "date"
+        },
+        "voltou": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "description": "está sendo feito fora do Prumo, desde quando, e o que disse quem fez (R-425)"
+    }
+  },
+  "required": [
+    "descricao",
+    "processo",
+    "responsavel",
+    "data_fatal"
+  ],
+  "x-protegidos": {
+    "situacao": {
+      "inicial": "cadastrado",
+      "ferramenta": "conferir / entregar / encerrar",
+      "regra": "R-01, R-03, R-05"
+    },
+    "responsavel": {
+      "inicial": null,
+      "ferramenta": "passar",
+      "regra": "R-88"
+    },
+    "justificativa": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "encerrar",
+      "em_vez": "Prazo que não vai ter protocolo: `encerrar`, com o motivo. Se é o porquê de uma data nova, vai em `motivo_da_data`.",
+      "regra": "R-05"
+    },
+    "dispensado_por": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "encerrar / conferir",
+      "regra": "R-392"
+    },
+    "travou_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar com `travou`",
+      "regra": "R-182"
+    },
+    "adiada": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar a data",
+      "regra": "R-181"
+    },
+    "opcoes": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar com `escolha`",
+      "regra": "R-304"
+    },
+    "fora": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "link_da_tela fora",
+      "regra": "R-425"
+    }
+  }
+}

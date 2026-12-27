@@ -4,8 +4,8 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis.config import Config
-from temis.main import criar_app
+from prumo.config import Config
+from prumo.main import criar_app
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-﻿# Instala o Têmis neste Windows, dentro do WSL (o Linux que vem com o Windows).
+﻿# Instala o Prumo neste Windows, dentro do WSL (o Linux que vem com o Windows).
 # Abra por instalar\windows.cmd, com dois cliques. Rodar de novo atualiza.
 param([string]$Escritorio, [string]$Socio)  # sem eles, o instalador pergunta
 
@@ -40,12 +40,12 @@ if ($usuario -eq 'root') { Parar "Abra o $distro pelo menu Iniciar, crie um usu�
 
 function NoLinux($caminho) {
     $r = (& wsl.exe -d $distro --exec wslpath -a ($caminho -replace '\\', '/') | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $r) { Parar "O Linux não enxerga a pasta $caminho. Copie a pasta do Têmis para Documentos." }
+    if ($LASTEXITCODE -ne 0 -or -not $r) { Parar "O Linux não enxerga a pasta $caminho. Copie a pasta do Prumo para Documentos." }
     $r
 }
 
 # as cópias ficam no disco do Windows: sobrevivem se alguém remover o Linux
-$copias = Join-Path $env:USERPROFILE 'Temis-copias'
+$copias = Join-Path $env:USERPROFILE 'Prumo-copias'
 New-Item -ItemType Directory -Force -Path $copias | Out-Null
 $programa = NoLinux (Split-Path -Parent $PSScriptRoot)
 
@@ -69,8 +69,8 @@ function Atalho($pasta, $nome, $alvo, $argumentos, $janela) {
     $a.Save()
     $a.FullName
 }
-$ligar = Atalho 'Startup' 'Têmis (ligado)' "$env:SystemRoot\System32\wsl.exe" "-d $distro --exec $casa/temis/temis servir --tudo" 7
-Atalho 'Desktop' 'Têmis' "$env:SystemRoot\explorer.exe" 'http://localhost:8000' 1 | Out-Null
+$ligar = Atalho 'Startup' 'Prumo (ligado)' "$env:SystemRoot\System32\wsl.exe" "-d $distro --exec $casa/prumo/prumo servir --tudo" 7
+Atalho 'Desktop' 'Prumo' "$env:SystemRoot\explorer.exe" 'http://localhost:8000' 1 | Out-Null
 
 Passo 'Ligando'
 Start-Process $ligar
@@ -79,14 +79,14 @@ foreach ($i in 1..30) {
     try { Invoke-WebRequest 'http://localhost:8000/saude' -UseBasicParsing -TimeoutSec 3 | Out-Null; $no_ar = $true; break }
     catch { Start-Sleep -Seconds 2 }
 }
-if (-not $no_ar) { Parar 'O Têmis não respondeu. Veja a janela dele, minimizada na barra de tarefas.' }
+if (-not $no_ar) { Parar 'O Prumo não respondeu. Veja a janela dele, minimizada na barra de tarefas.' }
 
-$convite = (& wsl.exe -d $distro --exec bash -c 'cat ~/temis/.convite 2>/dev/null; rm -f ~/temis/.convite' | Select-String 'http\S+' | Select-Object -First 1)
+$convite = (& wsl.exe -d $distro --exec bash -c 'cat ~/prumo/.convite 2>/dev/null; rm -f ~/prumo/.convite' | Select-String 'http\S+' | Select-Object -First 1)
 if ($convite) { Start-Process $convite.Matches[0].Value } else { Start-Process 'http://localhost:8000' }
 
-& wsl.exe -d $distro --exec "$casa/temis/temis" conferir
+& wsl.exe -d $distro --exec "$casa/prumo/prumo" conferir
 
-Write-Host "`nPronto. O Têmis liga junto com o Windows, numa janela minimizada: não a feche."
-Write-Host 'Para abrir, use o atalho Têmis na área de trabalho.'
+Write-Host "`nPronto. O Prumo liga junto com o Windows, numa janela minimizada: não a feche."
+Write-Host 'Para abrir, use o atalho Prumo na área de trabalho.'
 Write-Host "Cópias de segurança: $copias"
-Write-Host 'Para o Têmis não ligar mais sozinho: Win+R, digite shell:startup e apague o atalho.'
+Write-Host 'Para o Prumo não ligar mais sozinho: Win+R, digite shell:startup e apague o atalho.'

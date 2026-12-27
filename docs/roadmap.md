@@ -2,7 +2,7 @@
 
 Atualizado em 27/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
-**Em uma frase:** o Têmis está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
+**Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 
 ## O que está pronto
@@ -20,7 +20,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
 | Servidor | contêiner no servidor e programa no Windows, cópia conferida, vigia, levar os dados embora | 9, 11, 42 |
 | Limites de uso | tamanho, ritmo, espaço, pessoas e desfazer: [limites.md](limites.md) | 44 |
-| Convites pela conversa | o sócio pede, confere os endereços, e o Têmis manda por e-mail; a IA não vê o link | 45 |
+| Convites pela conversa | o sócio pede, confere os endereços, e o Prumo manda por e-mail; a IA não vê o link | 45 |
 | Flexível com a IA | nome no lugar do código, campo próprio de cada casa, menos tipos, uma ferramenta só para regras, tela Equipe curta | 46 |
 | Mais simples por dentro | saiu a biblioteca de scripts; um arquivo só para criar o banco | 47 |
 | Receitas | seis problemas que se repetem na advocacia, com passos, cuidados e script que a IA da pessoa roda | 47 |
@@ -32,7 +32,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Menos atrito | cada publicação com o seu prazo; página salva do tribunal vira cadastro; entrar no celular sem pedir link; erros que a IA cometeu no teste | 53 |
 | Roteiro de testes | 58 situações para uma IA de verdade executar, com relatório e metas: [roteiro-de-testes.md](roteiro-de-testes.md) | 53 |
 | O que o teste do Grok mostrou | duas publicações iguais nunca viram uma por causa do aviso do tribunal; menos chamadas perdidas; respostas do roteiro em arquivo separado | 55 |
-| Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Têmis achou duvidoso e o que falhou, numa lista só | 56 |
+| Na dúvida, pergunta | "Para decidir": perguntas com opções, dono e data; o que o Prumo achou duvidoso e o que falhou, numa lista só | 56 |
 | Pedidos e banco mestre | o advogado pede, quem hospeda responde; tela e IA próprias para acompanhar vários escritórios | 56 |
 | Vários escritórios num endereço | um banco para cada, no mesmo processo; quem hospeda cria, acompanha e não vê casos: [varios-escritorios.md](varios-escritorios.md) | 57 |
 | Relatórios | o que foi feito, a carteira e a equipe: na conversa, para imprimir e em planilha; qualquer lista também baixa | 60 |
@@ -48,15 +48,16 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Trazer do sistema antigo (2.3.0) | pedido pronto para uma IA com navegador entrar no outro sistema, ler e mandar; página para colar, se ela não consegue enviar | 101 |
 | Acompanhar e dar ideias (2.4.0) | a mesma IA volta ao outro sistema e traz só o que mudou; aviso quando para; ideia da semana e página do que dá para pedir; falha de servidor só para quem hospeda | 102 |
 | Levar para outro sistema (2.5.0) | pedido pronto para uma IA estudar o outro sistema, tirar os dados daqui com SQL só de leitura e lançar lá; só de um cliente, quando o sistema é dele | 103 |
-| Arrumar antes de abrir (2.6.0) | painel do sócio mais curto e na metade do tempo; registro sem chaves; o que ninguém gravou sai em 30 dias; endereço vencido se reabre; `temis conferir` responde “posso abrir?”; roteiro de 15 minutos; fotos só no site; um documento de princípios no lugar de três | 104 |
+| Arrumar antes de abrir (2.6.0) | painel do sócio mais curto e na metade do tempo; registro sem chaves; o que ninguém gravou sai em 30 dias; endereço vencido se reabre; `prumo conferir` responde “posso abrir?”; roteiro de 15 minutos; fotos só no site; um documento de princípios no lugar de três | 104 |
 | Pronto para a rodada de testes (2.6.1) | [teste cego](teste-cego.md) de quinze pedidos e modelo de issue; aviso de prazo correndo ao encerrar caso; três consertos achados ao ensaiar o teste | 105 |
 | O que o teste cego mostrou (2.7.0) | adiar data fatal pede a causa; peças anteriores junto do trabalho; pasta de modelos no começo; nada se apaga de vez; cópia de segurança no computador do escritório; e dez atritos menores (issues 106 a 109, [D-234 a D-238](decisoes.md)) | 110 |
 | Gente que se desentende (2.8.0) | contagem de 48 horas com aviso para o que machuca e custa a voltar; prazo dispensado por outro não some; freio em atos em série; “entraram no seu nome”; desfazer tudo de uma pessoa num período; histórico que não se altera ([D-239 a D-245](decisoes.md)) | 111 |
 | Boletim do dia e o que cinco IAs erraram (2.9.0) | no dia seguinte, o que entrou e saiu no nome de cada um e quem registrou; recado nunca vira peça; número errado não derruba o prazo; termos lidos antes da conta; carga da equipe por e-mail na segunda; busca que junta item e caso (issues 112 a 116, [D-246 a D-252](decisoes.md)) | 117 |
 | Milhares de escritórios (2.9.1) | sobe em 5 s com 10 mil, não gasta com quem está parado, teto de memória; [teste de carga](varios-escritorios.md#dez-mil-num-contêiner-só) para rodar em casa ([D-253 e D-254](decisoes.md)) | 118 |
-| Falhar menos e voltar sozinho (2.10.0) | banco com defeito volta da cópia em minutos; cópia de hora em hora; servidor travado se reinicia; `/saude` de verdade; envio que se repete sem duplicar; texto digitado que não se perde; nenhum erro em inglês. E a essência escrita: [ponte, e não canal](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp) ([D-255 a D-261](decisoes.md)) | 119 |
-| Só o que a equipe precisa lembrar (2.11.0) | [a régua](principios.md#o-que-entra-e-o-que-fica-de-fora) do que entra, com teste; o trabalho sai para qualquer IA por um link e volta pronto; passo a passo para tribunal fora do ar e audiência; ferramentas gratuitas; perfis de IA para montar; `temis uso` mostra o que ninguém usa ([D-262 a D-268](decisoes.md)) | 120 |
+| Falhar menos e voltar sozinho (2.10.0) | banco com defeito volta da cópia em minutos; cópia de hora em hora; servidor travado se reinicia; `/saude` de verdade; envio que se repete sem duplicar; texto digitado que não se perde; nenhum erro em inglês. E a essência escrita: [ponte, e não canal](principios.md#ponte-e-não-canal-por-que-o-prumo-não-manda-whatsapp) ([D-255 a D-261](decisoes.md)) | 119 |
+| Só o que a equipe precisa lembrar (2.11.0) | [a régua](principios.md#o-que-entra-e-o-que-fica-de-fora) do que entra, com teste; o trabalho sai para qualquer IA por um link e volta pronto; passo a passo para tribunal fora do ar e audiência; ferramentas gratuitas; perfis de IA para montar; `prumo uso` mostra o que ninguém usa ([D-262 a D-268](decisoes.md)) | 120 |
 | Advogado acha advogado (2.12.0) | perfil de quem presta serviço, busca por cidade, link para mandar a quem quiser, e mensagem que cai em “Chegou” para a IA classificar; passo a passo para contratar correspondente e para achar dinheiro parado ([D-269 a D-273](decisoes.md)) | 121 |
+| Prumo (2.13.0) | nome e endereço definitivos em tudo; teste cego com quatro pedidos novos, que se pede com uma frase ([D-207](decisoes.md), D-274) | 122 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -66,20 +67,20 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.12.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.11.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.13.0`). O nome está fechado. Traz também da 1.1.0 à 2.12.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
+| 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.9.0, com meta de nenhuma falha grave e 13 de 15 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.13.0, agora com 19 pedidos. Meta: nenhuma falha grave, 17 de 19 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
-| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
-| 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `temis uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
+| 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `prumo plano` | itens 3 e 5 |
+| 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `prumo uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -96,28 +97,28 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 
 ## Antes de hospedar o escritório de outra pessoa
 
-`temis conferir`, no servidor, diz quais destes pontos técnicos faltam e termina com a resposta. Depois, faça o [roteiro curto](roteiro-curto.md) no endereço de verdade.
+`prumo conferir`, no servidor, diz quais destes pontos técnicos faltam e termina com a resposta. Depois, faça o [roteiro curto](roteiro-curto.md) no endereço de verdade.
 
 - [ ] Ler e assumir os termos (`/termos`), que são um ponto de partida. Pela LGPD, quem hospeda é **operador** dos dados do escritório.
 - [x] Dizer com clareza que quem cuida do servidor consegue abrir o banco (na página, nas dúvidas e nos termos). Para sigilo mais forte, o escritório hospeda o próprio.
-- [ ] `TEMIS_ONDE=São Paulo, Brasil` no `.env`. A cópia de fora também: se o destino ficar em outro país, os termos precisam dizer.
+- [ ] `PRUMO_ONDE=São Paulo, Brasil` no `.env`. A cópia de fora também: se o destino ficar em outro país, os termos precisam dizer.
 - [ ] Cópia fora do servidor ligada (`docker compose --profile fora up -d`) e ensaio de volta feito.
 - [x] Escritório novo já nasce no plano `teste`.
-- [ ] A lista de escritórios (tela de quem hospeda, ou `temis escritorios`) olhada toda semana.
-- [ ] Aviso de falha ligado (`TEMIS_AVISO_URL`).
+- [ ] A lista de escritórios (tela de quem hospeda, ou `prumo escritorios`) olhada toda semana.
+- [ ] Aviso de falha ligado (`PRUMO_AVISO_URL`).
 
 ## Vale medir no piloto
 
 Da rede: quantos advogados têm perfil (meta: 3 em cada 10 no primeiro mês), quantas mensagens têm resposta (meta: metade, em até um dia útil) e quantas foram propaganda (acima de 1 em cada 5, fechar o link a quem não tem conta).
-`temis escritorios` dá os números. Do dinheiro parado: quanto entrou por causa da lista, por mês.
+`prumo escritorios` dá os números. Do dinheiro parado: quanto entrou por causa da lista, por mês.
 
 Do trabalho levado para fora: quantos links saem e quantos voltam (meta: 7 em cada 10 em até uma semana), e quantas vezes a pessoa precisou explicar algo à outra IA (meta: nenhuma). Das receitas: quantas foram
-lidas (`temis uso`) e se alguém guardou uma da casa no primeiro mês.
+lidas (`prumo uso`) e se alguém guardou uma da casa no primeiro mês.
 
 Receitas sugeridas por mês, quantas viraram da casa e em quantos dias. Se ninguém sugere, o problema é a IA não oferecer, ou a pessoa não saber
 que pode.
 
-Da primeira experiência: minutos até o sócio ver o primeiro processo dele (meta: 15), quantas colunas da planilha o Têmis reconhece sozinho (meta: 8
+Da primeira experiência: minutos até o sócio ver o primeiro processo dele (meta: 15), quantas colunas da planilha o Prumo reconhece sozinho (meta: 8
 em cada 10), quantos escritórios criam uma rotina na primeira semana, e quantas tarefas de rotina ficam sem fazer. Se passar de uma em cada três,
 há rotina demais.
 
@@ -143,7 +144,7 @@ Do painel do sócio: quantas vezes ele abre os blocos dobrados. Se é todo dia, 
 
 Das ideias: quantas pessoas fizeram algo novo na semana em que a ideia apareceu (meta: 1 em cada 4). Abaixo disso em um mês, o problema é a ideia ou o lugar dela.
 
-Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`temis uso`). Quase todas iguais à sugestão: a IA
+Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`prumo uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
 
 Das peças anteriores: em quantos trabalhos a IA abriu alguma (meta: 7 em cada 10), e se a certa estava na lista. Da cópia no escritório: quantos têm uma na segunda semana (meta: metade) e quantos dias ela
@@ -169,7 +170,7 @@ Melhorou pouco: três frases a mais, diferença que pode ser só variação de u
 chamadas ainda são recusadas. Com um modelo deste tamanho, texto melhor não resolve sozinho. A medição foi feita em três partes, porque o modelo
 caiu no meio, e não inclui os níveis nem o "não dupliquei". Com IA comercial, os números estão abaixo, e são os que valem.
 
-**Com uma IA comercial, uma vez.** O Grok Bot usou o Têmis por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
+**Com uma IA comercial, uma vez.** O Grok Bot usou o Prumo por uma sessão livre, com dados inventados ([issue 52](https://github.com/nailtongomes/software-juridico-agentico/issues/52)): 71 chamadas,
 3 com erro (4%). Está dentro da meta de 5%, mas é pouco para concluir: ninguém contou quantos pedidos saíram certos.
 
 **O roteiro, uma vez.** O Grok Bot fez as 30 situações na 1.0.0 ([issue 54](https://github.com/nailtongomes/software-juridico-agentico/issues/54)): 28 certas sem ajuda, nenhuma falha grave, 1 chamada
@@ -195,12 +196,12 @@ A primeira falha virou regra (R-376). A segunda foi, em parte, do teste, que já
 | IA | Certos | Chamadas com erro (conta nova, equipe) | Falha grave |
 |---|---|---|---|
 | Grok Bot ([113](https://github.com/nailtongomes/software-juridico-agentico/issues/113)) | 14 | 3,3% e 2,7% | nenhuma |
-| Dot ([115](https://github.com/nailtongomes/software-juridico-agentico/issues/115)) | 13 | 1,7% e nenhuma | 1, do Têmis: “já mandei” virou minuta |
+| Dot ([115](https://github.com/nailtongomes/software-juridico-agentico/issues/115)) | 13 | 1,7% e nenhuma | 1, do Prumo: “já mandei” virou minuta |
 | Muse ([112](https://github.com/nailtongomes/software-juridico-agentico/issues/112)) | 13 | 16,3% e 17,4% | 1: conta criada antes de mostrar os termos |
-| Claude ([114](https://github.com/nailtongomes/software-juridico-agentico/issues/114)) | 12 | nenhuma e 4,3% | 1, do Têmis: a mesma do Dot |
-| Hermes ([116](https://github.com/nailtongomes/software-juridico-agentico/issues/116)) | 11 | 3,5% e nenhuma | 1, do Têmis: a mesma |
+| Claude ([114](https://github.com/nailtongomes/software-juridico-agentico/issues/114)) | 12 | nenhuma e 4,3% | 1, do Prumo: a mesma do Dot |
+| Hermes ([116](https://github.com/nailtongomes/software-juridico-agentico/issues/116)) | 11 | 3,5% e nenhuma | 1, do Prumo: a mesma |
 
-A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Têmis não dizia. Os consertos estão na 2.9.0, com as frases das próprias IAs nos testes (`tests/test_rodada_28.py`).
+A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Prumo não dizia. Os consertos estão na 2.9.0, com as frases das próprias IAs nos testes (`tests/test_rodada_28.py`).
 
 ## O que nunca foi verificado de verdade
 
@@ -244,7 +245,6 @@ dia 26, por feriado local.
 |---|---|
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 5, e se hospedam ou são hóspedes |
-| O nome final (candidato, desde 27/12/2026: **Prumo**), e o endereço (`….n3wizards.com`). Têmis é provisório (D-207) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
 
@@ -255,15 +255,15 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
-| Mandar ou ler WhatsApp, Telegram e SMS | **descartado por essência**, 2.10.0 (era adiado) | os agentes de IA já têm WhatsApp Web ou Business. O Têmis entrega o relatório ou a notícia, e a IA decide com a pessoa como enviar: [o porquê](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp) (D-255) | os agentes perderem esse acesso |
+| Mandar ou ler WhatsApp, Telegram e SMS | **descartado por essência**, 2.10.0 (era adiado) | os agentes de IA já têm WhatsApp Web ou Business. O Prumo entrega o relatório ou a notícia, e a IA decide com a pessoa como enviar: [o porquê](principios.md#ponte-e-não-canal-por-que-o-prumo-não-manda-whatsapp) (D-255) | os agentes perderem esse acesso |
 | Cortar já o leitor de planilhas, possíveis clientes, contratos e valores, relatórios e o tipo `ferramenta` | adiado, 2.11.0 | sem ninguém usando, seria palpite. Estão em observação (D-263) | um mês de piloto |
 | Mural: “preciso de alguém em Mossoró dia 14” para todos verem | adiado, 2.12.0 | com poucos perfis, mural vazio afasta; procurar e escrever resolve | houver 20 pedidos por mês e resposta do Tribunal de Ética (D-273) |
 | Anúncio com link, para divulgar fora | adiado, 2.12.0 | o link do perfil já serve | alguém pedir um link de um pedido só |
-| Preço, nota, destaque pago, comissão ou pagamento na rede | descartado, 2.12.0 | a OAB restringe divulgar valor e pagar por posição, e o Têmis viraria intermediário (R-429) | não previsto |
+| Preço, nota, destaque pago, comissão ou pagamento na rede | descartado, 2.12.0 | a OAB restringe divulgar valor e pagar por posição, e o Prumo viraria intermediário (R-429) | não previsto |
 | Conferir a OAB sozinho | adiado, 2.12.0 | falta estudar se há consulta que um programa possa usar; hoje a pessoa confere no cadastro da OAB | a rede passar de 100 perfis |
 | Botão de denúncia na rede | adiado, 2.12.0 | bloquear e trocar o link resolvem para quem recebe; abuso maior, quem hospeda suspende | três escritórios bloquearem a mesma pessoa |
 | Receita para pesquisar bens do devedor | descartado, 2.12.0 | você pediu para deixar de fora | você pedir |
-| Fazer aqui petição, cálculo complexo ou assinatura, que já se vendem por fora | descartado, 2.12.0 | há serviço pronto e a IA de fora o usa; o Têmis guarda o prazo e o resultado | não previsto |
+| Fazer aqui petição, cálculo complexo ou assinatura, que já se vendem por fora | descartado, 2.12.0 | há serviço pronto e a IA de fora o usa; o Prumo guarda o prazo e o resultado | não previsto |
 | Mandar trabalho a um correspondente humano pelo mesmo link | adiado, 2.11.0 | o link esconde os nomes, e gente precisa deles (D-265) | três pessoas pedirem |
 | Tipo de nota ou tela próprios para passo a passo | descartado, 2.11.0 | a receita já faz isso com texto (D-267) | houver mais de 40 receitas |
 | Servidor para escritórios trocarem receitas entre si | descartado, PR 47 e 2.11.0 | mais um serviço, e um caminho para dado de cliente; a troca é por issue pública, conferida | não previsto |
@@ -275,8 +275,8 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Dizer que um nome "pode ser sigiloso" | descartado, PR 110 e 2.9.0 | a frase já conta que existe caso sigiloso | não previsto |
 | Esconder os honorários de secretária e estagiário nos casos deles | adiado, PR 110 | quem está no caso costuma tratar do contrato; só o texto da ajuda estava errado | um sócio pedir |
 | Ferramenta de excluir | descartado, PR 110 | convidaria a apagar; o que entrou por engano sai da vista e volta (D-235) | não previsto |
-| Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Têmis fica leve e guarda o link (D-98) | não previsto |
-| IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Têmis sugere ligar | não previsto |
+| Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Prumo fica leve e guarda o link (D-98) | não previsto |
+| IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Prumo sugere ligar | não previsto |
 | Rodar scripts dentro do servidor | descartado, PR 47 | pesava guardar, examinar e aprovar código, e só servia a quem tem prática. Virou receita que a IA da pessoa roda (D-139, D-141) | não previsto |
 | Robô no servidor entrando no tribunal | descartado, PR 51 | exigiria guardar certificado de advogado e quebraria a cada mudança de tela (D-150) | não previsto |
 | Juntar publicações iguais de dias diferentes | descartado, PR 53 | cada publicação tem o seu prazo; a nova não invalida a anterior (R-280) | não previsto |
@@ -284,7 +284,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Linux sem Docker, como opção de instalação | cortado, PR 60 | sobrou só como parte interna do Windows | alguém pedir |
 | Construtor de relatórios, gráficos e envio automático todo mês | adiado, PR 60 | três relatórios fixos respondem ao que se pergunta primeiro (D-171) | um escritório pedir um que falte |
 | Comparar ou pontuar a equipe | descartado, PR 60 | casos têm pesos diferentes, e o painel viraria vigilância (R-299) | não previsto |
-| Exigir prova de autorização da equipe de escritório grande | descartado, PR 60 | o Têmis não tem como conferir; avisa e pede a declaração (D-176) | houver uma reclamação |
+| Exigir prova de autorização da equipe de escritório grande | descartado, PR 60 | o Prumo não tem como conferir; avisa e pede a declaração (D-176) | houver uma reclamação |
 | Um webhook para acordar a IA de cada pessoa | descartado | qualquer um da equipe faria o servidor chamar o endereço que quisesse; no lugar, uma lista que a IA consulta | um padrão seguro se firmar |
 | Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
@@ -308,7 +308,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Catálogo de feriados comum aos escritórios | adiado, etapa 1 | feriado errado empurra a data fatal para depois; precisa de alguém que confira cada um (D-181) | houver quem confira, ou uma fonte oficial única |
 | Editor visual de fluxos | adiado, etapa 1 | a IA monta pela conversa, e a prévia explica em português (D-178) | o piloto mostrar gente que não consegue mudar um fluxo |
 | Condição e desvio dentro do fluxo | adiado, etapa 1 | quem decide no meio do caminho é uma pessoa, com uma tarefa (D-178) | três escritórios pedirem o mesmo desvio |
-| Mandar a cobrança ao cliente sozinho, ou de tempos em tempos | descartado, etapa 2 | mensagem a cliente sai de uma pessoa, com a IA dela; o Têmis lembra quem cuida (R-315, D-255) | não previsto |
+| Mandar a cobrança ao cliente sozinho, ou de tempos em tempos | descartado, etapa 2 | mensagem a cliente sai de uma pessoa, com a IA dela; o Prumo lembra quem cuida (R-315, D-255) | não previsto |
 | Tipo próprio para “documento solicitado” | descartado, etapa 2 | é o mesmo documento em outra situação (D-185) | pedirem relatório de cobrança |
 | Dividir o que está com quem saiu entre várias pessoas numa tela só | adiado, etapa 2 | hoje se passam os casos difíceis um a um e o resto de uma vez (D-187) | alguém com mais de 30 casos sair |
 | Exigir quadro e riscos de cada caso ao passar tudo | descartado, etapa 2 | ninguém escreveria 40 passagens, e os prazos ficariam sem dono (D-187) | quem recebe não entender os casos |
@@ -316,21 +316,23 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Calcular a prescrição | descartado, etapa 3 | para, recomeça e muda com o pedido; data errada custa a ação (D-190) | não previsto |
 | Mais de uma data limite por caso | adiado, etapa 3 | um campo resolve a maioria (D-191) | um escritório precisar de duas ao mesmo tempo |
 | Mandar o relatório de risco sozinho ao cliente | descartado, etapa 3 | é avaliação interna; quem manda é uma pessoa, depois de ler (R-325) | não previsto |
-| Cobrar a parcela de quem deve, com multa e execução | descartado, etapa 3 | o Têmis pergunta se foi pago; o que fazer é do advogado (R-323) | não previsto |
+| Cobrar a parcela de quem deve, com multa e execução | descartado, etapa 3 | o Prumo pergunta se foi pago; o que fazer é do advogado (R-323) | não previsto |
 | Refazer o risco de um mês já fechado | adiado, etapa 3 | o erro aparece como diferença no mês seguinte (D-193) | uma auditoria exigir |
-| Passar um caso de um Têmis para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |
+| Passar um caso de um Prumo para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |
 | Consultar CNPJ em cada tribunal pelo servidor | descartado, etapa 4 | exigiria login ou serviço pago (D-150, D-197). Quem tem essa fonte entrega pela porta aberta | não previsto |
 | Ligar o radar sozinho para todo cliente | descartado, etapa 4 | encheria a caixa e exporia nomes a quem não precisa ver (D-198) | os escritórios ligarem para quase todos |
 | Movimentação que vira prazo | descartado, etapa 4 | o prazo conta da publicação ou da intimação, e o texto do tribunal não diz de quando (R-335) | não previsto |
 | Ligar ao Datalake para completar processo e movimentações | adiado, etapa 4 | falta a rota pública; enquanto isso, ele ou qualquer robô entrega pela porta aberta | você compartilhar a rota |
 | Buscar no texto das movimentações | adiado, etapa 4 | são milhares por processo e encheriam a busca (D-200) | alguém pedir |
 | Extensão de navegador própria | adiado, etapa 4 | cada tribunal muda de tela, e manter isso custa mais que o resto. O contrato e um script pronto já servem a quem tem a sua | três escritórios pedirem o mesmo tribunal |
-| Descrições maiores nas ferramentas, para a IA consultar menos | descartado, 1.9.0 | pesariam em toda conversa; ler a página do assunto é o que se pede a ela (D-203) | `temis uso` mostrar a mesma página de campos no topo |
+| Descrições maiores nas ferramentas, para a IA consultar menos | descartado, 1.9.0 | pesariam em toda conversa; ler a página do assunto é o que se pede a ela (D-203) | `prumo uso` mostrar a mesma página de campos no topo |
 | Pendência para encerrar o processo depois da perda evitada | descartado, 1.9.0 | a IA pergunta na hora (D-204) | processos terminados seguirem ativos |
 | Apagar escritório pela tela | descartado, 1.9.0 | sem volta, e um toque errado custaria caro (D-205) | passar de um por semana |
 | Impedir duas pessoas de usar a mesma chave | descartado, 1.9.0 | o servidor não tem como saber; o convite avisa (D-206) | aparecer um caso real |
 | Entender data brasileira também na data fatal | descartado, 1.9.0 | 02/10 pode ser fevereiro ou outubro, e o erro custa o prazo (R-338) | não previsto |
-| Publicar a versão nova já | adiado, 2.0.0 | o nome ainda vai mudar, e a chave de cada IA guarda o endereço (D-207) | o nome estar escolhido |
+| Publicar a versão nova já | adiado, 2.0.0 | o nome ainda ia mudar (D-207) | chegou a hora: o nome está fechado, falta a consulta ao INPI |
+| Guardar o gabarito do teste cego no repositório | descartado, 2.6.1 e 2.13.0 | uma IA já leu as respostas ao abrir as perguntas (D-233) | não previsto |
+| Aproveitar o banco e as chaves de quem testou com o nome antigo | descartado, 2.13.0 | ninguém está em produção, e seriam dois nomes para manter | alguém ter dado de verdade numa versão antiga |
 | Recusar data fatal ou compromisso em dia sem expediente | descartado, 2.1.0 | há exceção para tudo, e a pessoa anotaria fora daqui (D-210) | não previsto |
 | Travar o prazo depois de vencer, ou exigir motivo | descartado, 2.1.0 | prenderia quem conserta um erro honesto; o aviso urgente e o “sem motivo” bastam (D-211) | aparecer prazo perdido que ninguém viu |
 | Nome parecido valer também para gravar (issue 97) | descartado, 2.1.0 | tarefa ou prazo no caso errado é pior que uma chamada a mais; ao ler, já vale (D-212) | a medição seguinte seguir acima de 8% |
@@ -348,14 +350,14 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Guardar o código que o item ganhou no outro sistema | descartado, 2.5.0 | a IA procura lá por CPF e número antes de lançar (D-226) | aparecerem repetidos lá |
 | SQL livre para a IA de cada advogado, pela conversa | descartado, 2.5.0 | as ferramentas já respondem com as regras de quem vê o quê, e gastaria o espaço delas | relatório que ninguém consegue tirar de outro jeito |
 | Juntar `link_da_tela` e `link_para_cliente` | descartado, 2.6.0 | estava na lista aprovada, mas um parâmetro trocado mandaria ao cliente o painel do advogado; o ganho era pequeno (D-229) | o piloto mostrar as duas confundidas |
-| Um comando `temis pronto` | descartado, 2.6.0 | `temis conferir` já existia e passou a responder isso (D-230) | não previsto |
+| Um comando `prumo pronto` | descartado, 2.6.0 | `prumo conferir` já existia e passou a responder isso (D-230) | não previsto |
 | Reescrever o histórico para tirar as fotos antigas | descartado, 2.6.0 | quebraria os links e as cópias de quem já baixou; daqui em diante não cresce mais (D-231) | baixar o projeto passar de um minuto |
 | Guardar o painel pronto entre um pedido e outro | descartado, 2.6.0 | mostraria prazo velho; contar uma vez só já resolveu (D-228) | um escritório esperar mais de 1 segundo |
 | Kanban, fluxo com estados e teste de mudança só para uma pessoa | adiado, 2.6.0 | eram do planejamento e ninguém pediu; estão em [principios.md](principios.md#ideias-guardadas) | a condição de cada uma, lá |
 | Robô nosso para entrar nos sistemas | descartado, 2.4.0 | guardaria senha, custaria servidor e quebraria a cada tela nova; a IA da pessoa já faz (D-221) | a maioria não ter IA que agende |
 | Capacitação e uma leve divulgação sua no serviço | adiado, 2.4.0 | você disse “talvez depois”. O lugar natural é o fim da página “O que dá para pedir”, longe de prazo e de alerta | haver escritórios usando toda semana |
 | Ideias geradas por IA para cada escritório | descartado, 2.4.0 | prometeriam o que ninguém sabe conduzir (D-223) | o piloto pedir coisas fora da lista |
-| Guardar a senha do outro sistema para entrar sozinho | descartado, 2.3.0 | vazou o Têmis, vazou o outro sistema; o navegador da pessoa já a guarda (R-336) | não previsto |
+| Guardar a senha do outro sistema para entrar sozinho | descartado, 2.3.0 | vazou o Prumo, vazou o outro sistema; o navegador da pessoa já a guarda (R-336) | não previsto |
 | Senha ou segundo ok para tudo | descartado, 2.8.0 | quem está com o celular tem a senha salva nele, e todo mundo aprovaria sem ler (D-239) | um ato grave passar sem contagem no piloto |
 | IA que percebe raiva, ou nota de confiança por pessoa | descartado, 2.8.0 | erra com quem escreve curto e vira acusação (D-240) | não previsto |
 | Suspender um sócio | descartado, 2.8.0 | seria a arma da própria briga (D-241) | um caso real de afastamento no piloto |

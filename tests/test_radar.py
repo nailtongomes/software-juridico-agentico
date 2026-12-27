@@ -8,7 +8,7 @@ from conftest import Escritorio
 from fastapi.testclient import TestClient
 from test_diario import Falso, item, oab
 
-from temis import (
+from prumo import (
     avisos,
     caderno,
     captura,
@@ -23,9 +23,9 @@ from temis import (
     views,
     vigiados,
 )
-from temis.config import Config
-from temis.erros import Invalido, JaExiste
-from temis.main import criar_app
+from prumo.config import Config
+from prumo.erros import Invalido, JaExiste
+from prumo.main import criar_app
 
 NOVO = "0807777-11.2026.8.20.5001"
 NOME = "CONSTRUTORA HORIZONTE"
@@ -34,7 +34,7 @@ REU = [{"nome": "Fulana de Tal", "polo": "A"}, {"nome": "Construtora Horizonte L
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-12")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-12")
 
 
 class PorNome(Falso):
@@ -203,7 +203,7 @@ def test_pelo_computador_e_pelo_navegador(esc: Escritorio, monkeypatch):
         vistos.append(url)
         return json.loads(falso(httpx.Request("GET", url)).content)
 
-    monkeypatch.setattr(coletor, "TEMIS", "")
+    monkeypatch.setattr(coletor, "PRUMO", "")
     monkeypatch.setattr(coletor, "pedir", pedir)
     monkeypatch.setattr(coletor.time, "sleep", lambda s: None)
     coletor.pelas_oabs()
@@ -213,12 +213,12 @@ def test_pelo_computador_e_pelo_navegador(esc: Escritorio, monkeypatch):
     assert app.get(f"{base}/janelas").json()["janelas"] == []
     # nome comum demais: para na primeira página e avisa
     falso.total = 9_000
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-13")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-13")
     coletor.pelas_oabs()
     assert any("comum demais" in a for a in conexao.onde_estamos(esc.banco, esc.ana)["alertas"])
     corpo = {"nome": "OUTRA", "de": "2026-03-10", "ate": "2026-03-11", "itens": [], "total": 0}
     assert app.post(f"{base}/entregar", json=corpo).status_code == 422
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-14")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-14")
     app.post(f"{base}/falhou", json={"motivo": "sem internet"})
     with db.leitura(esc.banco) as con:
         x = con.execute("SELECT erro FROM diario_fonte WHERE chave LIKE 'radar%'").fetchone()

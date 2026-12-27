@@ -1,4 +1,4 @@
-"""Convite que o Têmis manda por e-mail, pedido na conversa ou na tela (R-254 a R-256)."""
+"""Convite que o Prumo manda por e-mail, pedido na conversa ou na tela (R-254 a R-256)."""
 
 import json
 import re
@@ -9,12 +9,12 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir
 
-from temis import conexao, convite_email, convites, correio, db, escritorio, views
-from temis.config import Config
-from temis.erros import NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo import conexao, convite_email, convites, correio, db, escritorio, views
+from prumo.config import Config
+from prumo.erros import NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
-URL = "https://temis.exemplo"
+URL = "https://prumo.exemplo"
 
 
 class Caixa:

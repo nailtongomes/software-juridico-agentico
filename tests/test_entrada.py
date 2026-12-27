@@ -11,9 +11,9 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from temis import caderno, convites, db, views
-from temis.config import Config
-from temis.main import criar_app
+from prumo import caderno, convites, db, views
+from prumo.config import Config
+from prumo.main import criar_app
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ def test_o_cookie_nao_abre_nada_sozinho_e_nao_se_le_na_pagina(esc, site):
 
 
 def test_https_so_manda_o_cookie_por_https(esc):
-    app = criar_app(Config(banco=esc.banco, url_publica="https://temis.exemplo"))
+    app = criar_app(Config(banco=esc.banco, url_publica="https://prumo.exemplo"))
     r = TestClient(app).post(link(esc).replace("/caixa", "/manter"))
     assert "secure" in r.headers["set-cookie"].lower()
 

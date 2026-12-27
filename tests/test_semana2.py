@@ -4,17 +4,17 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis import agenda, caderno, contexto, documentos, views
-from temis.config import Config
-from temis.erros import EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo import agenda, caderno, contexto, documentos, views
+from prumo.config import Config
+from prumo.erros import EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 DIA = "2026-03-10"  # uma terça
 
 
 @pytest.fixture(autouse=True)
 def hoje_fixo(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", DIA)
+    monkeypatch.setenv("PRUMO_HOJE", DIA)
 
 
 def compromisso(esc: Escritorio, quem, dono, quando, o_que="Reunião", **extra):
@@ -239,7 +239,7 @@ def test_link_somente_leitura_nao_move(esc: Escritorio, app):
 
 
 def test_cliente_manda_pela_pasta_do_escritorio(esc: Escritorio, app, tmp_path):
-    """O arquivo vai para o Drive; o Têmis anota o que chegou e chama quem confere (R-82, R-198)."""
+    """O arquivo vai para o Drive; o Prumo anota o que chegou e chama quem confere (R-82, R-198)."""
     cliente, caso, _ = esc.caso_completo()
     r = documentos.link_de_envio(esc.banco, esc.eva, caso["id"], "RG e CPF")
     assert "pasta_envio" in r["alertas"][0]  # quem gerou sabe que falta a pasta, e o que fazer
@@ -258,7 +258,7 @@ def test_cliente_manda_pela_pasta_do_escritorio(esc: Escritorio, app, tmp_path):
     doc = caderno.ler(esc.banco, esc.bruno, achado["id"])
     assert doc["campos"]["situacao"] == "recebido" and doc["caso_id"] == caso["id"]
     assert doc["campos"]["cliente"] == cliente["id"] and doc["campos"]["link"] == pasta
-    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"temis.db"}  # nada no servidor
+    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"prumo.db"}  # nada no servidor
 
     # a conferência vai para o responsável do caso (Bruno), não para quem gerou o link
     tarefas = caderno.buscar(esc.banco, esc.bruno, tipo="tarefa")["itens"]

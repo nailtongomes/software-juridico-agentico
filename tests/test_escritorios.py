@@ -13,7 +13,7 @@ from conftest import ANTIGA, Escritorio, envelhecer_banco
 from fastapi.testclient import TestClient
 from test_primeiro_acesso import conectar, renovar
 
-from temis import (
+from prumo import (
     __version__,
     caderno,
     chamados,
@@ -35,10 +35,10 @@ from temis import (
     rotinas,
     views,
 )
-from temis.config import Config, config
-from temis.erros import Invalido, NaoEncontrado
-from temis.main import criar_app
-from temis.web import ENTRADA
+from prumo.config import Config, config
+from prumo.erros import Invalido, NaoEncontrado
+from prumo.main import criar_app
+from prumo.web import ENTRADA
 
 URL = "http://localhost:8000"
 FONTE = Path(chaves.__file__).parent
@@ -136,8 +136,8 @@ def test_o_codigo_na_chave(dois):
     assert re.fullmatch(rf"{a.codigo.upper()}-\w{{5}}-\w{{5}}", codigo)
     assert chaves.escritorio_do_codigo(codigo.lower().replace("-", " ")) == a.codigo
     # o que se guarda para reconhecer é o sorteado, e não o código, igual em todas
-    assert guardados == ["temis_" + a.token.split(".")[1][:6]]
-    for nada in ("", "temis_abcdefgh", "../..", "k7p.abc", "K7PM.abc", "a0bc.x", "abcde.x"):
+    assert guardados == ["prumo_" + a.token.split(".")[1][:6]]
+    for nada in ("", "prumo_abcdefgh", "../..", "k7p.abc", "K7PM.abc", "a0bc.x", "abcde.x"):
         assert chaves.escritorio(nada) == ""
     with pytest.raises(Invalido):  # num pedido para fora, a chave é barrada como as outras
         chamados.pedir(
@@ -343,7 +343,7 @@ def test_atualizar_alcanca_todos_os_bancos(cfg, dois):
             versoes.append(con.execute("PRAGMA user_version").fetchone()[0])
     assert versoes == [db.ultima_versao(), ANTIGA]
     assert a.codigo not in falhas
-    assert list(escritorios.config_de(cfg, a.codigo).pasta_copias.glob("temis-*.db.gz"))
+    assert list(escritorios.config_de(cfg, a.codigo).pasta_copias.glob("prumo-*.db.gz"))
     assert "outro escritório" in falhas[b.codigo]  # sem a ficha, não adivinha de quem é
 
 
@@ -423,7 +423,7 @@ def test_subir_nao_espera_atualizar_todos_mas_a_visita_encontra_em_dia(cfg, dois
         )  # e o resto, aos poucos
         assert db.em_dia(b.banco)
     for x in dois:  # com a cópia de antes
-        assert list(x.cfg.pasta_copias.glob("temis-*.db.gz"))
+        assert list(x.cfg.pasta_copias.glob("prumo-*.db.gz"))
 
 
 def test_rotina_dorme_ate_o_banco_mudar(cfg, dois):
@@ -476,7 +476,7 @@ def test_rotina_passa_em_cada_um_e_nao_para_no_que_falha(cfg, dois, capsys):
         passo(momento)
     dito = capsys.readouterr().out
     assert dito.count(f"{a.codigo}:") == 1  # o mesmo erro não enche o registro
-    assert list(b.cfg.pasta_copias.glob("temis-*.db.gz"))
+    assert list(b.cfg.pasta_copias.glob("prumo-*.db.gz"))
     assert not a.cfg.pasta_copias.exists()
 
 
@@ -608,14 +608,14 @@ def test_o_pedido_diz_de_qual_escritorio_e_a_resposta_volta(site, dois, cfg):
 @pytest.fixture
 def ambiente(cfg, monkeypatch):
     for nome in ("BANCO", "ESCRITORIO", "COPIAS", "COMANDO", "MESTRE"):  # o comando os muda
-        monkeypatch.setenv(f"TEMIS_{nome}", "")
-    monkeypatch.setenv("TEMIS_ESCRITORIOS", str(cfg.escritorios))
-    monkeypatch.setenv("TEMIS_URL_PUBLICA", URL)
+        monkeypatch.setenv(f"PRUMO_{nome}", "")
+    monkeypatch.setenv("PRUMO_ESCRITORIOS", str(cfg.escritorios))
+    monkeypatch.setenv("PRUMO_URL_PUBLICA", URL)
 
     def rodar(*args: str) -> int:
-        monkeypatch.setenv("TEMIS_ESCRITORIOS", str(cfg.escritorios))
-        monkeypatch.setenv("TEMIS_COPIAS", "")
-        monkeypatch.setenv("TEMIS_COMANDO", "")
+        monkeypatch.setenv("PRUMO_ESCRITORIOS", str(cfg.escritorios))
+        monkeypatch.setenv("PRUMO_COPIAS", "")
+        monkeypatch.setenv("PRUMO_COMANDO", "")
         config.cache_clear()
         return cli.main(list(args))
 
@@ -632,7 +632,7 @@ def test_pelo_terminal(ambiente, cfg, capsys):
     assert ambiente("--em", codigo, "equipe") == 0 and "Ana Silva" in capsys.readouterr().out
     assert ambiente("--em", codigo, "plano", "assinatura") == 0
     assert "Silva d'Ávila: plano assinatura" in capsys.readouterr().out
-    assert ambiente("copiar") == 0 and f"{codigo}: temis-" in capsys.readouterr().out
+    assert ambiente("copiar") == 0 and f"{codigo}: prumo-" in capsys.readouterr().out
     assert ambiente("migrar") == 0 and "1 bancos prontos" in capsys.readouterr().out
     # sem dizer qual, nada é criado num banco que ninguém usa
     assert ambiente("equipe") == 1 and "--em" in capsys.readouterr().err
@@ -651,14 +651,14 @@ def test_volta_a_copia_de_um_escritorio_so(ambiente, cfg, dois, capsys):
 
 def test_vazio_no_env_nao_vira_a_pasta_atual(monkeypatch, cfg):
     for nome in ("ESCRITORIOS", "COPIAS", "MESTRE", "MODELO_PECA"):
-        monkeypatch.setenv(f"TEMIS_{nome}", "")
+        monkeypatch.setenv(f"PRUMO_{nome}", "")
     vazio = Config(_env_file=None)
     assert {vazio.escritorios, vazio.copias, vazio.mestre, vazio.modelo_peca} == {None}
 
 
 def test_num_servidor_de_um_so(monkeypatch, tmp_path, capsys):
-    monkeypatch.setenv("TEMIS_ESCRITORIOS", "")
-    monkeypatch.setenv("TEMIS_BANCO", str(tmp_path / "x.db"))
+    monkeypatch.setenv("PRUMO_ESCRITORIOS", "")
+    monkeypatch.setenv("PRUMO_BANCO", str(tmp_path / "x.db"))
     for args in (
         ["escritorios"],
         ["novo", "--escritorio", "A", "--socio", "B"],
@@ -712,7 +712,7 @@ def test_conferir_diz_se_da_para_abrir(cfg, dois, monkeypatch):
 
     def conferir(**mais) -> str:
         itens = conferencia.dos_escritorios(
-            cfg.model_copy(update={"url_publica": "https://temis.exemplo.com"} | mais),
+            cfg.model_copy(update={"url_publica": "https://prumo.exemplo.com"} | mais),
             httpx.MockTransport(porta),
         )
         return conferencia.como_texto(itens) + "\n" + conferencia.resumo(itens)
@@ -721,15 +721,15 @@ def test_conferir_diz_se_da_para_abrir(cfg, dois, monkeypatch):
     for falta in (
         "As cópias ficam só neste servidor",
         "Ninguém ensaiou voltar uma cópia",
-        "TEMIS_AVISO_URL",
-        "TEMIS_EMAIL_",
-        "TEMIS_ONDE",
-        "TEMIS_RESPONSAVEL e TEMIS_CONTATO",
-        "TEMIS_IP_DO_VISITANTE=CF-Connecting-IP",
+        "PRUMO_AVISO_URL",
+        "PRUMO_EMAIL_",
+        "PRUMO_ONDE",
+        "PRUMO_RESPONSAVEL e PRUMO_CONTATO",
+        "PRUMO_IP_DO_VISITANTE=CF-Connecting-IP",
         "Nada impede de usar",
     ):
         assert falta in dito
-    assert f"Têmis {__version__}: Faltam" in dito
+    assert f"Prumo {__version__}: Faltam" in dito
 
     monkeypatch.setattr(correio, "testar", lambda _: "")
     for casa in dois:
@@ -750,7 +750,7 @@ def test_conferir_diz_se_da_para_abrir(cfg, dois, monkeypatch):
     dito = conferir(**pronto)
     assert dito.endswith("tudo pronto para abrir.") and "atenção" not in dito
     assert "São Paulo, Brasil" in dito
-    assert "impedem de usar" in conferir(**pronto, url_publica="http://temis.exemplo.com")
+    assert "impedem de usar" in conferir(**pronto, url_publica="http://prumo.exemplo.com")
 
 
 def test_abrir_e_rapido_o_bastante(site, dois):

@@ -9,7 +9,7 @@ from fastmcp import Client
 from test_mcp import servir
 from test_rodada_cega import abertura, dia, novo_prazo, outro_caso
 
-from temis import (
+from prumo import (
     agenda,
     caderno,
     conexao,
@@ -26,9 +26,9 @@ from temis import (
     trabalho,
     web,
 )
-from temis.config import Config
-from temis.erros import Invalido, NaoEncontrado
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import Invalido, NaoEncontrado
+from prumo.relogio import hoje
 
 
 def texto(r) -> str:
@@ -147,7 +147,7 @@ async def test_nome_trocado_e_campo_solto_vao_para_o_lugar(esc: Escritorio):
 
 async def test_o_relato_dentro_de_campos_nao_se_perde(esc: Escritorio):
     campos = {
-        "para": "temis",
+        "para": "prumo",
         "tipo": "ideia",
         "o_que": "Avisar no WhatsApp quem precisa de atenção",
         "corpo_md": "Tentei o resumo por e-mail; esperava receber na segunda cedo.",
@@ -201,14 +201,14 @@ def test_ler_o_resumo_do_jeito_que_se_fala(dito, ficou):
 
 
 def test_no_domingo_a_agenda_nao_abre_na_semana_que_acabou(esc: Escritorio, monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-12-27")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-12-27")
     assert agenda.primeiro_dia().isoformat() == "2026-12-27"
-    monkeypatch.setenv("TEMIS_HOJE", "2026-12-30")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-12-30")
     assert agenda.primeiro_dia().isoformat() == "2026-12-28"
 
 
 def test_agenda_vazia_diz_qual_e_o_proximo(esc: Escritorio, monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-12-27")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-12-27")
     campos = {"o_que": "Reunião", "quando": "2027-01-25T14:30", "dono": esc.bruno.pessoa_id}
     c = caderno.registrar(esc.banco, esc.bruno, "compromisso", campos)
     dito = markdown.agenda(agenda.listar(esc.banco, esc.bruno))

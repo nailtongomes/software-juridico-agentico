@@ -8,9 +8,9 @@ from pathlib import Path
 
 from conftest import Escritorio
 
-from temis import agentes, caderno, db, registro, views
+from prumo import agentes, caderno, db, registro, views
 
-RAIZ = Path(__file__).parent.parent / "src" / "temis"
+RAIZ = Path(__file__).parent.parent / "src" / "prumo"
 
 
 def test_nenhum_endereco_com_chave_aparece_inteiro(esc: Escritorio):
@@ -36,7 +36,7 @@ def test_nenhum_endereco_com_chave_aparece_inteiro(esc: Escritorio):
 
 
 def test_o_que_nao_e_chave_continua_legivel():
-    for normal in ("/saude", "/mcp", "/estatico/temis.css", "/v", "/trabalho/entregar"):
+    for normal in ("/saude", "/mcp", "/estatico/prumo.css", "/v", "/trabalho/entregar"):
         assert registro.sem_chave(normal) == normal
 
 
@@ -76,7 +76,7 @@ _MANDA = re.compile(r"(?i)(?:toque em|toca em|abra|abre|aperte|clique em|botão)
 
 
 def _ditos() -> list[tuple[str, str]]:
-    """Todo texto que o Têmis mostra: o do código, o das páginas e o das telas."""
+    """Todo texto que o Prumo mostra: o do código, o das páginas e o das telas."""
     r = []
     for p in RAIZ.rglob("*.py"):
         arvore = ast.parse(p.read_text())

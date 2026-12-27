@@ -6,10 +6,10 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis import caderno, conexao, copia, db, ideias, limites, markdown, painel, views, wiki
-from temis.acesso import Ator
-from temis.config import Config
-from temis.main import criar_app
+from prumo import caderno, conexao, copia, db, ideias, limites, markdown, painel, views, wiki
+from prumo.acesso import Ator
+from prumo.config import Config
+from prumo.main import criar_app
 
 SEGUNDA, TERCA = date(2026, 3, 9), date(2026, 3, 10)
 
@@ -88,7 +88,7 @@ def test_a_tela_e_a_wiki_dizem_o_mesmo(esc: Escritorio):
 
 
 def test_falha_do_servidor_nao_vira_tarefa_do_advogado(esc: Escritorio, monkeypatch):
-    """Quem usa um Têmis hospedado por outra pessoa não tem o que fazer com ela (R-365)."""
+    """Quem usa um Prumo hospedado por outra pessoa não tem o que fazer com ela (R-365)."""
     monkeypatch.setattr(copia, "alertas", lambda con: ["Avise quem cuida do servidor."])
     monkeypatch.setattr(copia, "alerta_fora", lambda con: ["só neste servidor"])
 
@@ -101,9 +101,9 @@ def test_falha_do_servidor_nao_vira_tarefa_do_advogado(esc: Escritorio, monkeypa
             "INSERT INTO aviso_fora (chave, erro, avisado_em) "
             "VALUES ('_canal', 'recusou', '2026-03-02')"
         )
-    assert "TEMIS_AVISO_URL" in " ".join(ditos())
+    assert "PRUMO_AVISO_URL" in " ".join(ditos())
     assert {"Avise quem cuida do servidor.", "só neste servidor"} <= set(ditos())
     limites.definir(esc.banco, "teste")
     dito = " ".join(ditos())
-    assert "TEMIS_" not in dito
+    assert "PRUMO_" not in dito
     assert "já vê este aviso" in dito and "Avise quem" not in dito and "só neste" not in dito

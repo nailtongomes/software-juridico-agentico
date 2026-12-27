@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tarefa",
+  "description": "Trabalho a fazer: o quê, quem, até quando.",
+  "x-prefixo": "tar",
+  "x-titulo": "{o_que}",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "o_que": {
+      "type": "string",
+      "description": "o que fazer"
+    },
+    "quem": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem faz"
+    },
+    "ate_quando": {
+      "type": "string",
+      "format": "date",
+      "description": "data limite"
+    },
+    "estimativa": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que deve levar, se a pessoa quiser prever"
+    },
+    "horas": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 2000,
+      "description": "horas que levou, ao todo; só o que a pessoa disser (R-351)"
+    },
+    "situacao": {
+      "type": "string",
+      "enum": [
+        "a_fazer",
+        "fazendo",
+        "aguardando",
+        "feito"
+      ],
+      "description": "situação",
+      "default": "a_fazer"
+    },
+    "caso": {
+      "type": "string",
+      "x-ref": "caso",
+      "description": "caso relacionado"
+    },
+    "processo": {
+      "type": "string",
+      "x-ref": "processo",
+      "description": "processo relacionado"
+    },
+    "origem": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "publicação ou avulso que gerou isto"
+    },
+    "minuta": {
+      "type": "string",
+      "pattern": "^https?://[^\\s<>\\\"']+$",
+      "x-link": true,
+      "description": "onde a peça está sendo escrita (link do Drive, OneDrive…)"
+    },
+    "cliente": {
+      "type": "string",
+      "x-ref": "cliente",
+      "description": "cliente, quando não há caso (parecer, contrato, consulta)"
+    },
+    "travou": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "o que impede de andar, em uma frase; quem controla o caso é avisado. Voltou a andar: null"
+    },
+    "travou_em": {
+      "type": "string",
+      "format": "date",
+      "description": "desde quando está travado"
+    },
+    "adiada": {
+      "type": "integer",
+      "description": "quantas vezes ficou para depois no próprio dia"
+    },
+    "depois_de": {
+      "type": "string",
+      "x-ref": "*",
+      "description": "a tarefa ou o prazo que vem antes desta (R-303)"
+    },
+    "antes_do_fatal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "dias úteis antes da data fatal do prazo em `origem`: a data desta anda com ele (R-306)"
+    },
+    "fora": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "desde": {
+          "type": "string",
+          "format": "date"
+        },
+        "voltou": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "description": "está sendo feito fora do Prumo, desde quando, e o que disse quem fez (R-425)"
+    }
+  },
+  "required": [
+    "o_que"
+  ],
+  "x-protegidos": {
+    "quem": {
+      "inicial": null,
+      "ferramenta": "passar",
+      "regra": "R-88"
+    },
+    "travou_em": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar com `travou`",
+      "regra": "R-182"
+    },
+    "adiada": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "atualizar a data",
+      "regra": "R-181"
+    },
+    "fora": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "link_da_tela fora",
+      "regra": "R-425"
+    }
+  }
+}

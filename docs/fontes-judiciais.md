@@ -5,7 +5,7 @@ página é para pessoas; as IAs recebem a versão curta com `tipos("fontes")` e 
 
 ## Resumo
 
-| Fonte | O que traz | Quem acompanha | Login | Atualidade | No Têmis |
+| Fonte | O que traz | Quem acompanha | Login | Atualidade | No Prumo |
 |---|---|---|---|---|---|
 | **DJEN** | despachos, decisões, sentenças, atos ordinatórios, pautas | advocacia privada, **todo dia útil** | não | do dia | lido todo dia |
 | **Domicílio Judicial Eletrônico** ("DJE") | citações e intimações pessoais | partes e, em geral, advocacia pública | sim | do dia | à mão |
@@ -25,7 +25,7 @@ página é para pessoas; as IAs recebem a versão curta com `tipos("fontes")` e 
 ## DJEN: Diário de Justiça Eletrônico Nacional
 
 É a leitura diária obrigatória de quem não tem intimação pessoal. Aparece num dia (disponibilização), vale como
-publicada no dia útil seguinte e o prazo começa no próximo dia útil (CPC, art. 224). O Têmis faz essa conta e a
+publicada no dia útil seguinte e o prazo começa no próximo dia útil (CPC, art. 224). O Prumo faz essa conta e a
 mostra (R-07).
 
 O CNJ recusa servidor de hospedagem, mesmo no Brasil. Por isso a leitura sai de um computador do escritório:
@@ -41,7 +41,7 @@ Serve só para citação eletrônica e para comunicação que exija vista, ciên
 - **Citação de ente público:** 10 dias corridos. Sem consulta, considera-se citado no fim deles.
 - **Citação confirmada:** o prazo de resposta começa no 5º dia útil seguinte (CPC, art. 231, IX).
 
-No Têmis, registre com a fonte "Domicílio". Para intimação pessoal, conte com `contado_de="intimacao"` a partir
+No Prumo, registre com a fonte "Domicílio". Para intimação pessoal, conte com `contado_de="intimacao"` a partir
 do dia em que ela passou a valer.
 
 > **A sigla engana.** "DJE" também foi, por anos, o Diário da Justiça Eletrônico de cada tribunal, e muita gente
@@ -60,7 +60,7 @@ O portal do CNJ que junta as consultas. É novo, pede login e também pode estar
 
 Base histórica do CNJ, feita para estatística. Preenche classe, órgão e assunto de processos antigos. **Não diz o
 que há de novo e nunca serve para prazo.** A IA da pessoa,
-ou um agente de fora, consulta e traz esses campos; o andamento que ela mostra o Têmis não guarda (R-261).
+ou um agente de fora, consulta e traz esses campos; o andamento que ela mostra o Prumo não guarda (R-261).
 
 ---
 

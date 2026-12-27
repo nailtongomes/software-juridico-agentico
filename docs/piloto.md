@@ -1,4 +1,4 @@
-# Piloto: do sistema antigo ao Têmis
+# Piloto: do sistema antigo ao Prumo
 
 O caminho até o primeiro dia está em [entrada-no-ar.md](entrada-no-ar.md). Aqui: o dia a dia, o que medir e as
 cópias de segurança.
@@ -10,11 +10,11 @@ baterem.
 
 | O quê | Como | Pronto quando |
 |---|---|---|
-| Servidor com HTTPS | [instalacao.md](instalacao.md) | `temis conferir` não mostra FALTA |
+| Servidor com HTTPS | [instalacao.md](instalacao.md) | `prumo conferir` não mostra FALTA |
 | Diário | um computador do escritório lendo: [instalacao.md](instalacao.md#o-diário) | aparece uma publicação que vocês já conhecem |
-| Cópia de segurança | `docker compose exec temis temis copiar` | diz "Cópia pronta e conferida" |
+| Cópia de segurança | `docker compose exec prumo prumo copiar` | diz "Cópia pronta e conferida" |
 | Cópia fora do servidor | seção abaixo | o aviso some do Painel |
-| **Ensaio de volta** | `docker compose exec temis temis ensaiar` | diz "volta inteira" |
+| **Ensaio de volta** | `docker compose exec prumo prumo ensaiar` | diz "volta inteira" |
 | Equipe, papéis e OABs | "me ajuda a montar o escritório" | todos "Conectado" na tela Equipe |
 | Carteira | "trazer os dados do outro sistema" | os totais batem com o sistema antigo |
 
@@ -45,14 +45,14 @@ O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, 
 
 Com os cinco, o escritório já anda. Depois, quando houver tempo e um por vez: o que ele já usa, pastas, cópia de segurança e as palavras da casa.
 
-"Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Têmis em até 15 minutos. O diário é lido por
+"Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Prumo em até 15 minutos. O diário é lido por
 um computador do escritório; se ele não estiver pronto, comece pelo passo 2 com uma planilha.
 
 ## As regras da casa
 
 A IA já sabe conduzir cada assunto. O que é próprio do escritório, sócio ou controladoria dita uma vez: "aqui a data de
 trabalho é sempre 2 dias úteis antes da fatal; guarde essa regra". A IA de todos passa a seguir, a equipe é avisada, e atualizar o
-Têmis não apaga. Comece com duas ou três regras; muitas de uma vez ninguém confere.
+Prumo não apaga. Comece com duas ou três regras; muitas de uma vez ninguém confere.
 
 No piloto, anote quando a IA errar o caminho ou agir sem consultar a página do assunto. É o que diz qual página melhorar.
 
@@ -108,14 +108,14 @@ Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu p
 | Publicações que só um dos sistemas achou | nenhuma | comparar toda sexta e anotar o motivo |
 | Pessoas que abriram o painel | metade ou mais | normal, se elas perguntam tudo à IA; senão, mandar o link no resumo da manhã |
 | Pessoas que usaram na semana | todas | conversar uma a uma; ver "usou" na tela Equipe |
-| Chamadas com erro da IA (`temis uso`) | até 5% | ver qual ferramenta e qual aplicativo, e pedir o conserto a quem faz o Têmis |
-| Registros em dobro | nenhum | anotar qual IA e o que ela mandou; é defeito, avisar quem faz o Têmis |
+| Chamadas com erro da IA (`prumo uso`) | até 5% | ver qual ferramenta e qual aplicativo, e pedir o conserto a quem faz o Prumo |
+| Registros em dobro | nenhum | anotar qual IA e o que ela mandou; é defeito, avisar quem faz o Prumo |
 | Trabalho da IA que prepara aceito sem correção | metade ou mais | olhar os motivos de devolução: quase sempre falta uma regra da casa |
 
 **Decisão:** duas semanas seguidas sem publicação perdida e sem prazo que só o sistema antigo tinha. Aí o
 antigo fica só para consulta. Se não der, a exportação leva tudo embora.
 
-**Para quem cuida do servidor.** `temis uso --dias 14` mostra em quais ferramentas as IAs erram, sem dizer quem
+**Para quem cuida do servidor.** `prumo uso --dias 14` mostra em quais ferramentas as IAs erram, sem dizer quem
 pediu nem o quê. Antes de recomendar uma IA ao escritório, dê a ela o [roteiro de testes](roteiro-de-testes.md): 30 situações
 com dados inventados e o que é falha grave em cada uma. Para comparar modelos sem ninguém olhando, `scripts/frases.py` dá a ela 40 pedidos do
 dia a dia num escritório inventado e diz quantos acertou. Funciona com um modelo gratuito no próprio computador.
@@ -136,14 +136,14 @@ dia a dia num escritório inventado e diz quantos acertou. Funciona com um model
 
 ## Cópia de segurança
 
-A cópia roda todo dia às 2h (`TEMIS_COPIA_HORA`): copia o banco, abre a
+A cópia roda todo dia às 2h (`PRUMO_COPIA_HORA`): copia o banco, abre a
 cópia e confere. Ficam 14 diárias, 8 semanais e 12 mensais. Se passar de um dia e meio sem cópia boa, os
 sócios e a controladoria veem o alerta.
 
 ### Fora do servidor
 
 Escolha um destino que o [rclone](https://rclone.org) aceite (Google Drive, S3, Backblaze B2) e crie dois
-destinos na configuração: o do serviço e, por cima, um do tipo `crypt` chamado `temis`. Assim a cópia sai
+destinos na configuração: o do serviço e, por cima, um do tipo `crypt` chamado `prumo`. Assim a cópia sai
 cifrada. **Guarde a senha do `crypt` fora do servidor**: sem ela, a cópia não abre.
 
 ```bash
@@ -156,7 +156,7 @@ docker compose --profile fora up -d
 
 ### Quando o banco estraga
 
-O Têmis percebe, fecha a porta para ninguém gravar à toa e se conserta em minutos (R-413):
+O Prumo percebe, fecha a porta para ninguém gravar à toa e se conserta em minutos (R-413):
 
 | O que houve | O que ele faz | O que se perde |
 |---|---|---|
@@ -167,7 +167,7 @@ O Têmis percebe, fecha a porta para ninguém gravar à toa e se conserta em min
 Todos leem por três dias a hora da cópia. Nos dois últimos casos, veja antes o disco e as cópias; depois:
 
 ```bash
-docker compose exec temis temis socorrer
+docker compose exec prumo prumo socorrer
 ```
 
 ### Ensaio de volta
@@ -175,42 +175,42 @@ docker compose exec temis temis socorrer
 Não toca no banco em uso: abre a cópia mais nova à parte, confere e apaga o ensaio.
 
 ```bash
-docker compose exec temis temis ensaiar
+docker compose exec prumo prumo ensaiar
 ```
 
 Para voltar um dia escolhido, pare os serviços, **mova** o banco
-quebrado para outro nome e rode `temis restaurar` com o caminho de sempre. As chaves voltam como estavam no dia da cópia: se alguém trocou a chave ou perdeu
+quebrado para outro nome e rode `prumo restaurar` com o caminho de sempre. As chaves voltam como estavam no dia da cópia: se alguém trocou a chave ou perdeu
 o acesso depois dela, refaça a troca.
 
 **Ensaiado em 26/12/2026** com o escritório de demonstração (85 notas, 5 casos, 2 prazos, 6 pessoas), fora do servidor de verdade:
 
 | Passo | Levou | Conferido |
 |---|---|---|
-| `temis copiar` | 0,5 s | cópia aberta e conferida |
-| `temis ensaiar` | 0,5 s | "volta inteira" |
-| `temis restaurar`, em pasta vazia | 0,5 s | mesmas notas, casos, prazos, pessoas e as 6 chaves |
-| `temis exportar` e `temis restaurar --de`, em outra pasta | 0,5 s cada | mesmos dados e nenhuma chave, como deve ser |
+| `prumo copiar` | 0,5 s | cópia aberta e conferida |
+| `prumo ensaiar` | 0,5 s | "volta inteira" |
+| `prumo restaurar`, em pasta vazia | 0,5 s | mesmas notas, casos, prazos, pessoas e as 6 chaves |
+| `prumo exportar` e `prumo restaurar --de`, em outra pasta | 0,5 s cada | mesmos dados e nenhuma chave, como deve ser |
 
 Repita no seu servidor, com a cópia de fora, antes do primeiro dado real: aqui não havia rede nem banco grande.
 
 ## Levar tudo embora
 
 ```bash
-docker compose exec temis temis exportar --para /dados/escritorio.zip
+docker compose exec prumo prumo exportar --para /dados/escritorio.zip
 ```
 
 Um sócio também baixa pela tela **Equipe → Levar os dados embora**, sem depender do servidor.
 
 O pacote traz uma planilha por tipo (abre no Excel), tudo em JSON, os links dos arquivos e o banco pronto para
-outro Têmis. As senhas e conexões não vão. Inclui casos sigilosos e dados de clientes: guarde e apague com cuidado. Pelo comando, vão
+outro Prumo. As senhas e conexões não vão. Inclui casos sigilosos e dados de clientes: guarde e apague com cuidado. Pelo comando, vão
 também as notas particulares; pela tela, as dos colegas ficam de fora.
 
 ### Abrir o pacote em outro lugar
 
-Num Têmis recém-instalado, sem banco ainda:
+Num Prumo recém-instalado, sem banco ainda:
 
 ```bash
-temis restaurar --de escritorio.zip
+prumo restaurar --de escritorio.zip
 ```
 
-Depois, `temis convite --pessoa "Ana Silva"`: as conexões não viajam, e o sócio convida os outros. Conferiu? Desligue o antigo.
+Depois, `prumo convite --pessoa "Ana Silva"`: as conexões não viajam, e o sócio convida os outros. Conferiu? Desligue o antigo.

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Não fui eu · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo"><h1>{{ escritorio }}</h1><div class="sub">O seu acesso ao Prumo</div></header>
+<div class="pagina">
+  <div class="caixa">
+    <h2>{{ nome }}, não foi você quem mexeu no seu acesso?</h2>
+    <p>Ao tocar no botão, param todas as chaves do seu nome, em todos os aparelhos{{ ', e o seu e-mail volta a ser o de antes' if email }}. Em seguida abre um convite novo, só seu, para ligar a sua IA de novo. Os sócios são avisados.</p>
+    <form method="post"><button class="botao primario" type="submit">Não fui eu: parar tudo e entrar de novo</button></form>
+    <p class="pe">Foi você, ou foi combinado? Feche esta página: nada muda.</p>
+  </div>
+</div>
+{% endblock %}

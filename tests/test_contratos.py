@@ -5,11 +5,11 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from temis import caderno, conexao, contagem, contexto, contratos, db, markdown, painel, views
-from temis.config import Config
-from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo import caderno, conexao, contagem, contexto, contratos, db, markdown, painel, views
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 DRIVE = "https://example.com/drive/"
 

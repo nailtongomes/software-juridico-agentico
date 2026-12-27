@@ -9,11 +9,11 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import caderno, conexao, consultas, db, markdown, relatorios, trabalho, views
-from temis.config import Config
-from temis.erros import Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo import caderno, conexao, consultas, db, markdown, relatorios, trabalho, views
+from prumo.config import Config
+from prumo.erros import Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 
 def dia(n: int) -> str:
@@ -239,7 +239,7 @@ def test_so_conta_o_que_a_pessoa_pode_ver(esc, mes):
     ],
 )
 def test_periodo(esc, monkeypatch, pedido, de, ate):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-10")
     r = relatorios.montar(esc.banco, esc.ana, pedido)
     assert (r["pedido"]["de"], r["pedido"]["ate"]) == (de, ate)
 

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Equipe · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Equipe</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{{ resumo }}</p>
+  {% if por_email or a_convidar > 1 %}<section class="item">
+    <p>Cada pessoa recebe um link só dela, já com o papel certo.</p>
+    {% if por_email %}<button class="botao forte" type="button" data-por-email>{{ 'Enviar o convite por e-mail' if por_email == 1 else 'Enviar os ' ~ por_email ~ ' convites por e-mail' }}</button>{% endif %}
+    {% if a_convidar > 1 %}<button class="botao {{ 'forte' if not por_email }}" type="button" id="todos">{{ 'Preparar para o WhatsApp' if por_email else 'Preparar os ' ~ a_convidar ~ ' convites de uma vez' }}</button>{% endif %}
+  </section>{% endif %}
+  <p class="meta">Toque no nome para ver o que a pessoa alcança, convidar ou tirar o acesso.</p>
+  {% for p in equipe %}
+  {% set falhou = p.erro_do_convite and not p.apps %}
+  {% set feito = p.apps or p.convidada %}
+  <details class="item pessoa" data-id="{{ p.id }}"{{ ' open' if falhou or (not feito and a_convidar == 1 and not por_email) }}>
+    <summary><b>{{ p.nome }}{% if p.eu %} (você){% endif %}</b><span class="linha"><span>{{ papeis[p.papel].nome }}</span><span class="quando{{ ' falhou' if falhou }}">{{ 'Conectado' if p.apps else 'Convite não saiu' if falhou else 'Convidado' if p.convidada else 'Falta convidar' }}</span></span></summary>
+    {% if p.ia %}<p>{{ p.ia.faz }}</p>
+    <p class="meta">Responde por ela: {{ p.ia.responsavel }}</p>
+    <p class="meta">Na fila: {{ p.ia.fila }} · esperando uma pessoa: {{ p.ia.com_pessoas }}</p>{% endif %}
+    <p class="meta">{{ papeis[p.papel].pode }}</p>
+    {% set ve = alcance(p.papel, p.ve_tudo) %}
+    {% if ve %}<p class="meta">{{ ve }}</p>{% endif %}
+    {% if p.apps %}<p class="meta">{{ p.apps|join(', ') }}{% if p.usou %} · usou {{ p.usou }}{% endif %}</p>{% endif %}
+    {% if not p.ia %}<p class="meta">{{ 'Recebe o alarme de prazo por e-mail' if p.recebe_email else 'Ainda não recebe o alarme de prazo por e-mail: cada um liga o seu, na própria lista' }}</p>{% endif %}
+    {% if p.convite and not p.apps %}<p class="meta">Convite {{ p.convite.dizer }}{% if p.convite.email %} para {{ p.convite.email }}{% endif %}{{ '' if p.convidada else ': venceu sem uso' }}</p>{% endif %}
+    {% if falhou %}<p class="meta falhou">O último convite por e-mail não saiu: {{ p.erro_do_convite }}.</p>{% endif %}
+    <div class="convite" hidden>
+      <a class="botao forte" data-whatsapp target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+      <button class="botao" type="button" data-copiar="">Copiar a mensagem</button>
+    </div>
+    <div class="escolhas">
+      {% if p.por_email %}<button class="botao {{ 'forte' if not feito }}" type="button" data-por-email="{{ p.id }}">{{ 'Convidar de novo por e-mail' if feito else 'Enviar o convite por e-mail' }}</button>{% endif %}
+      <button class="botao {{ 'forte' if not feito and not p.por_email }}" type="button" data-convidar>{{ 'Convidar de novo pelo WhatsApp' if feito else 'Preparar para o WhatsApp' if p.por_email else 'Preparar convite' }}</button>
+      {% if ve %}<button class="botao" type="button" data-acesso="{{ '' if p.ve_tudo else '1' }}" data-nome="{{ p.nome }}">{{ 'Limitar aos casos em que está' if p.ve_tudo else 'Deixar ver todos os casos' }}</button>{% endif %}
+      {% if not p.eu and feito %}<button class="botao" type="button" data-tirar="{{ p.nome }}">Tirar acesso (celular perdido)</button>{% endif %}
+      {% if p.eu %}<button class="botao" type="button" id="minha-chave">Trocar a minha chave (celular perdido)</button>{% endif %}
+      {% if not p.eu and not p.ia %}<a class="botao" href="{{ link_saida or (base_acoes ~ '/saida/' ~ p.id) }}">Deixou o escritório</a>{% endif %}
+    </div>
+  </details>
+  {% endfor %}
+  {% for x in sairam %}
+  <section class="item"><h3>{{ x.nome }} saiu da equipe</h3>
+    <p>Ainda no nome: {{ x.resta }}.</p>
+    <a class="botao forte" href="{{ base_acoes }}/saida/{{ x.id }}">Passar para alguém</a>
+  </section>
+  {% endfor %}
+  <h2>Mais opções</h2>
+  <details class="item"><summary>Agentes de IA de fora</summary>
+    <p>Uma IA de fora, como o Claude Code, pode fazer tarefas ou trazer os dados de uma pasta ou de outro sistema. Você escolhe o que ela alcança e confere o que ela traz.</p>
+    <a class="botao" href="{{ link_agentes }}">Abrir os agentes de IA</a>
+  </details>
+  <details class="item"><summary>Documentos por e-mail</summary>
+    <p>Em qual e-mail o escritório recebe documentos? A página do cliente mostra este endereço e o código do caso, para pôr no assunto.</p>
+    <form id="email-documentos"><label>E-mail<input type="email" name="email" maxlength="200" value="{{ email_documentos or '' }}" placeholder="documentos@seuescritorio.com.br"></label>
+    <button class="botao" type="submit">Guardar</button></form>
+    <p class="meta">O Prumo não lê este e-mail. Quem traz os anexos é a sua IA: peça “vê os documentos que chegaram por e-mail”.</p>
+  </details>
+  <details class="item" id="executor"><summary>Protocolo automático</summary>
+    {% if executor %}
+    <h3>{{ executor.nome }}</h3>
+    <p class="meta">Ligado por {{ executor.por }}{% if executor.vista_em %} · último sinal {{ dia_curto(executor.vista_em[:10]) }}{% else %} · ainda não deu sinal{% endif %}</p>
+    <p>Só recebe as peças que um advogado mandar protocolar.</p>
+    <button class="botao" type="button" id="desligar">Desligar</button>
+    {% else %}
+    <p>Se o escritório usa um sistema que protocola sozinho, ligue-o aqui. Sem ele, nada muda: protocole no site e envie o comprovante.</p>
+    <form id="ligar"><label>Nome do sistema<input type="text" name="nome" maxlength="60" required></label>
+    <button class="botao" type="submit">Ligar</button></form>
+    <div id="chave" hidden><p>Copie esta chave e cole no sistema. Ela aparece uma vez só.</p><p class="endereco"></p>
+    <button class="botao" type="button" data-copiar="">Copiar a chave</button></div>
+    {% endif %}
+  </details>
+  <details class="item"><summary>Levar os dados embora</summary>
+    <p>Os dados são do escritório. Baixe tudo quando quiser: planilhas que abrem no Excel e o banco pronto para outro Prumo.</p>
+    <p class="meta">Inclui casos sigilosos. Não inclui notas particulares dos colegas, senhas nem os documentos, que já estão no Drive de vocês. Se há outro sócio, ele é avisado, e o primeiro pedido vale em 48 horas ou quando ele liberar. Depois, sai na hora por uma semana.</p>
+    <form id="levar" method="post" action="{{ base_acoes }}/levar">
+      <label class="marca"><input type="checkbox" required><span>Vou guardar o arquivo num lugar protegido</span></label>
+      <button class="botao" type="submit">Baixar tudo</button>
+    </form>
+  </details>
+  <p class="meta">Para incluir alguém ou mudar um papel, peça à sua IA: “inclui a Maria como estagiária” ou “cadastra uma IA para analisar recursos”.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/acesso.js"></script>
+{% endblock %}

@@ -7,7 +7,7 @@ from conftest import soltar_historico
 from fastapi.testclient import TestClient
 from test_relatorios import dia, linha, parte, reg, rel
 
-from temis import (
+from prumo import (
     caderno,
     conexao,
     db,
@@ -19,11 +19,11 @@ from temis import (
     trabalho,
     views,
 )
-from temis.acesso import Ator
-from temis.config import Config
-from temis.erros import Conflito, Invalido, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.acesso import Ator
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 LINK = "https://drive.google.com/file/d/abc"
 
