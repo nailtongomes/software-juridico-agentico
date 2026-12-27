@@ -223,6 +223,7 @@ não rodaram exatamente como estão escritos; e dois contêineres lado a lado.
 - o relatório de risco lido por uma contabilidade ou auditoria: se o formato serve, se três classes bastam, e se a “perda evitada” convence;
 - a IA sugerindo o risco de um processo real: se o motivo convence, e se ela não confunde risco com valor da causa;
 - os prazos de prescrição da página `autor`, lidos por um advogado **antes do piloto**, mesmo com o V17 certo;
+- as receitas `indisponivel` e `audiencia`, lidas por um advogado **antes do piloto**: a lei foi conferida na fonte em 27/12/2026, mas o passo a passo é nosso;
 - as regras de preparo por tribunal: o texto da ajuda vem da lei, e guia e valor mudam em cada um;
 - o Alfred ligado na porta de protocolo;
 - uma contagem de 48 horas de verdade: se os sócios leem o e-mail a tempo e se o texto acalma ou piora a conversa;
