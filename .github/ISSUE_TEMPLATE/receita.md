@@ -4,7 +4,7 @@ about: Como você resolveu um problema que se repete na advocacia
 title: "[Receita] "
 ---
 
-**Isto é público.** Não escreva nome de cliente, número de processo, CPF, telefone, senha ou link do Têmis.
+**Isto é público.** Não escreva nome de cliente, número de processo, CPF, telefone, senha ou link do Prumo.
 
 - O problema, como o advogado costuma dizer:
 - O que é preciso perguntar antes:

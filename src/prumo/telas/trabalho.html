@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t.titulo }} · {{ escritorio }}{% endblock %}
+{% macro baixar(a) %}
+{% if a.link %}<a class="botao menor" href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Abrir</a>
+{% elif a.word %}<a class="botao menor" href="{{ base_arquivo }}/{{ a.id }}" download>Baixar em Word</a>{% endif %}
+{% endmacro %}
+{% macro externo(url, rotulo) %}<a class="botao" href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ rotulo }}</a>{% endmacro %}
+{% macro por_link(rotulo, comprovante, rascunho, valor) %}
+<form data-envio>
+  {% if comprovante %}<input type="hidden" name="comprovante" value="1">{% endif %}
+  {% if rascunho %}<input type="hidden" name="rascunho" value="1">{% endif %}
+  <label>Link do arquivo<input type="url" name="link" required pattern="https?://.+" placeholder="https://…" value="{{ valor or '' }}"></label>
+  <button class="botao forte" type="submit">{{ rotulo }}</button>
+</form>
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
+  <h1>{{ t.titulo }}</h1>
+  <div class="sub">{% if t.caso %}{{ t.caso }}{% else %}{{ escritorio }}{% endif %}</div>
+</header>
+<main class="caixa-entrada">
+  {% if t.encerrado %}<p class="resumo">{{ {'cumprido': 'Cumprido.', 'feito': 'Concluído.', 'dispensado': 'Dispensado.', 'perdido': 'Prazo perdido.'}[t.situacao] }}</p>
+  {% else %}
+  <p class="resumo">{% if t.fatal %}{{ 'Por ora, vence' if t.opcoes else 'Vence' }} {{ dia(t.fatal) }}{% elif t.ate %}Para {{ dia(t.ate) }}{% else %}Sem data marcada{% endif %}</p>
+  {% if t.opcoes %}
+  {% if t.origem %}<details class="item teor" open><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
+  <section class="item" id="escolher">
+    <h3>{{ 'Qual destas datas vale?' if t.opcoes|length > 1 else 'Esta data está certa?' }}</h3>
+    <p class="meta">Este prazo abriu sozinho, pela publicação{{ ', na data mais próxima' if t.opcoes|length > 1 }}. Leia o texto acima antes de escolher.{% if pode and voltar %} Se não corre prazo, diga em “Chegou” que é só ciência.{% endif %}</p>
+    {% for x in t.opcoes %}
+    <div class="data-possivel">
+      <p><b>{{ dia_curto(x.data_fatal) }}</b> · {{ x.leitura }}</p>
+      <details><summary>Como contei</summary><p>{{ x.conta }}</p></details>
+      {% for a in x.avisos %}<p class="atencao">{{ a }}</p>{% endfor %}
+      {% if pode %}<button class="botao menor" data-escolha="{{ loop.index }}" data-dia="{{ dia_curto(x.data_fatal) }}">Usar esta data</button>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% elif t.fatal and t.ate %}<p class="meta">Deixar pronto: {{ dia(t.ate) }}</p>{% endif %}
+  {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
+  {% endif %}
+  {% if t.minuta or t.pasta %}<div class="do-drive">{% if t.minuta %}{{ externo(t.minuta, 'Abrir a minuta') }}{% endif %}{% if t.pasta %}{{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</div>{% endif %}
+  {% if t.detalhes %}<p>{{ t.detalhes }}</p>{% endif %}
+  {% if t.origem and not t.opcoes %}<details class="item teor"><summary>De onde veio: {{ t.origem.frase }}</summary><p>{{ t.origem.texto }}</p></details>{% endif %}
+
+  {% set u = protocolo.ultimo %}
+  {% if u and (u.vivo or not t.encerrado) %}
+  <section class="item" id="protocolo">
+    <h3>Protocolo por {{ protocolo.por or 'outro sistema' }}</h3>
+    <p>{{ u.texto }}</p>
+    {% if pode and u.situacao == 'aguardando' %}<button class="botao" data-desistir="Cancelar? Nada será enviado ao tribunal.">Cancelar o pedido</button>
+    {% elif pode and u.situacao == 'conferir' %}<p class="meta">Se saiu, envie o comprovante abaixo. Se não saiu, toque aqui:</p><button class="botao" data-desistir="Você conferiu no site do tribunal e o protocolo não saiu?">Conferi: não saiu</button>{% endif %}
+  </section>
+  {% endif %}
+  {% if pode and protocolo.pode %}
+  <section class="item">
+    <h3>Mandar protocolar por {{ protocolo.por }}</h3>
+    <p class="meta">Vai a última peça entregue. Antes de enviar, você confere tudo.</p>
+    {% if protocolo.anexos %}<details><summary>Juntar anexos</summary>
+    {% for a in protocolo.anexos %}<label class="marca"><input type="checkbox" name="anexo" value="{{ a.id }}"><span>{{ a.nome }}</span></label>{% endfor %}</details>{% endif %}
+    <button class="botao forte" id="revisar">Conferir antes de enviar</button>
+    <div id="revisao" class="conta" hidden>
+      <dl class="nota"></dl>
+      <button class="botao forte" id="protocolar">Protocolar agora</button>
+    </div>
+  </section>
+  {% endif %}
+  {% if pode and not t.encerrado %}
+  <section class="item">
+    <h3>Já protocolou?</h3>
+    <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra a tarefa.' }}</p>
+    <ol class="passos">
+      <li>Salve o comprovante na pasta do caso.{% if t.pasta %} {{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</li>
+      <li>{% if t.processo %}Confira se ele é do processo <b class="junto">{{ t.processo }}</b>.{% else %}Confira se ele é deste caso.{% endif %}</li>
+      <li>Copie o link do arquivo e cole aqui.</li>
+    </ol>
+    {{ por_link('Encerrar com este comprovante', true, false, '') }}
+  </section>
+  <section class="item">
+    {% if t.minuta %}
+    <h3>A peça ficou pronta?</h3>
+    <p class="meta">Vai para conferência o arquivo do link.</p>
+    {{ por_link('Entregar a peça', false, false, t.minuta) }}
+    {% else %}
+    <h3>Está escrevendo a peça?</h3>
+    <p class="meta">Cole o link do Drive ou OneDrive. A equipe passa a ver onde ela está.</p>
+    {{ por_link('Anotar onde está', false, true, '') }}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if pode and t.pode_sair and not t.encerrado %}
+  <section class="item">
+    <h3>Outra IA pode fazer?</h3>
+    <p class="meta">Copie o recado e cole na conversa dela. Nomes e números vão trocados, e o que ela fizer volta para cá.</p>
+    <button class="botao" type="button" data-fora>Copiar o recado</button>
+    <p class="corrido" id="recado-fora" hidden></p>
+  </section>
+  {% endif %}
+
+  {% if t.entregas %}
+  <h2>O que já foi entregue</h2>
+  <ul class="lista-simples">
+    {% for e in t.entregas %}
+    <li><small>{{ 'Comprovante' if e.papel == 'comprovante' else 'Peça' }}, por {{ e.de }}{% if e.protocolado_em %} · protocolo {{ dia_curto(e.protocolado_em) }}{% endif %}</small>
+      <b>{{ e.titulo }}</b>
+      {% if e.situacao == 'conferido' %}<small>Conferido</small>{% elif e.situacao == 'recusado' %}<span class="quando atrasado">Devolvido: {{ e.motivo }}</span>{% endif %}
+      {{ baixar(e) }}
+      {% if pode and e.meu and e.papel == 'comprovante' and e.situacao == 'recebido' %}<button class="botao menor" data-engano="{{ e.id }}">Colei o link errado</button>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if t.arquivos %}
+  <h2>Arquivos do caso</h2>
+  <ul class="lista-simples">
+    {% for a in t.arquivos %}<li><b>{{ a.titulo }}</b>{{ baixar(a) }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/trabalho.js"></script>
+{% endblock %}

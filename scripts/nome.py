@@ -23,8 +23,9 @@ def trocar(texto: str, antigo: str, novo: str) -> str:
     a, n = sem_acento(antigo), sem_acento(novo)
     # colado a outra palavra é identificador (ErroAntigo): não leva acento
     texto = re.sub(rf"(?<=\w){a}|{a}(?=\w)", n, texto)
-    for de, para in ((antigo, novo), (a, n), (a.upper(), n.upper()), (a.lower(), n.lower())):
-        texto = texto.replace(de, para)
+    for de, para in ((antigo, novo), (a, n)):
+        for jeito in (str, str.upper, str.lower):  # "#o-antigo-não-faz" é link, com acento
+            texto = texto.replace(jeito(de), jeito(para))
     return texto
 
 

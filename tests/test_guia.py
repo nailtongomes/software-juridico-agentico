@@ -8,7 +8,7 @@ from test_captura import _todas
 from test_diario import item, oab
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     achados,
     captura,
     conexao,
@@ -25,8 +25,8 @@ from temis import (
     pessoas,
     triagem,
 )
-from temis.acesso import Ator
-from temis.erros import Conflito, Invalido, SemPermissao
+from prumo.acesso import Ator
+from prumo.erros import Conflito, Invalido, SemPermissao
 
 HOJE = "2026-03-12"
 ANTIGO = "2025-06-10"
@@ -34,7 +34,7 @@ ANTIGO = "2025-06-10"
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", HOJE)
+    monkeypatch.setenv("PRUMO_HOJE", HOJE)
 
 
 def abertura(esc, quem) -> str:
@@ -111,12 +111,12 @@ def test_equipe_ja_gravada_so_pede_o_convite(banco):
 def test_o_que_e_do_servidor_vai_num_recado_so(esc):
     falta = [
         conferencia.Item("aviso", "Falta X", "Faça X.", "pessoa"),
-        conferencia.Item("aviso", "As cópias ficam só aqui", "TEMIS_Y no .env", "servidor"),
+        conferencia.Item("aviso", "As cópias ficam só aqui", "PRUMO_Y no .env", "servidor"),
         conferencia.Item("aviso", "Nenhum processo", "Peça.", "passo"),
     ]
     dito = markdown.montagem(escritorio.situacao(esc.banco, esc.ana), falta)
     assert "Falta X. Faça X." in dito and "as cópias ficam só aqui" in dito
-    assert "TEMIS_Y" not in dito and "Nenhum processo" not in dito and "temis conferir" in dito
+    assert "PRUMO_Y" not in dito and "Nenhum processo" not in dito and "prumo conferir" in dito
 
 
 def test_agora_nao_volta_em_uma_semana_e_na_segunda_vez_nao(esc, monkeypatch):

@@ -11,11 +11,11 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from temis import caderno, conexao, db, markdown, novidades, pedidos, pessoas, trabalho, views
-from temis.config import Config
-from temis.erros import Conflito, Invalido, SemPermissao
-from temis.main import criar_app
-from temis.relogio import agora
+from prumo import caderno, conexao, db, markdown, novidades, pedidos, pessoas, trabalho, views
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import agora
 
 QUARTA, QUINTA = "2026-03-11", "2026-03-12"
 DRIVE = "https://drive.google.com/file/d/"
@@ -23,7 +23,7 @@ DRIVE = "https://drive.google.com/file/d/"
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", QUARTA)
+    monkeypatch.setenv("PRUMO_HOJE", QUARTA)
 
 
 def pedir(esc, quem=None, **campos):
@@ -195,7 +195,7 @@ def test_assunto_que_se_repete_volta_como_novo(esc: Escritorio):
     """O aviso é regravado no mesmo lugar: sem posição própria, a segunda vez se perderia."""
     cp = {"o_que": "Reunião", "quando": f"{QUINTA}T10:00", "dono": "Carla"}
     i = caderno.registrar(esc.banco, esc.eva, "compromisso", cp)["id"]
-    from temis import agenda
+    from prumo import agenda
 
     agenda.mover(esc.banco, esc.eva, i, quando=f"{QUINTA}T11:00")
     c = novidades.consultar(esc.banco, esc.carla)["cursor"]
@@ -222,7 +222,7 @@ def test_prazo_fica_urgente_com_o_passar_do_dia(esc: Escritorio, monkeypatch):
     _, prazo = um_prazo(esc, "2026-03-13")
     c = novidades.consultar(esc.banco, esc.bruno)["cursor"]
     assert novidades.consultar(esc.banco, esc.bruno, c)["avisos"] == []
-    monkeypatch.setenv("TEMIS_HOJE", QUINTA)  # ninguém mexeu em nada: o tempo passou
+    monkeypatch.setenv("PRUMO_HOJE", QUINTA)  # ninguém mexeu em nada: o tempo passou
     r = novidades.consultar(esc.banco, esc.bruno, c)
     assert frases(r) == ["Vence no próximo dia útil, 13/03"]
     r = novidades.consultar(esc.banco, esc.bruno, r["cursor"])

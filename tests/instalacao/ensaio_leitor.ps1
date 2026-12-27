@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $casa = 'http://127.0.0.1:8765'
 $python = (Get-Command python.exe).Source
-$servidor = Start-Process $python -ArgumentList "`"$(Join-Path $PSScriptRoot 'temis_de_mentira.py')`"", '8765' -PassThru -WindowStyle Hidden
+$servidor = Start-Process $python -ArgumentList "`"$(Join-Path $PSScriptRoot 'prumo_de_mentira.py')`"", '8765' -PassThru -WindowStyle Hidden
 function Conferir($ok, $o_que) { if (-not $ok) { throw "FALHOU: $o_que" }; Write-Host "ok: $o_que" }
 function Entregas { (Invoke-RestMethod "$casa/contas").entregar }
 
@@ -13,8 +13,8 @@ try {
     cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -Command `"Invoke-RestMethod '$casa/diario/x/instalar.ps1' | Invoke-Expression`""
     Conferir ($LASTEXITCODE -eq 0) 'o comando termina sem erro'
     Conferir ((Entregas) -eq 1) 'lê e entrega na hora'
-    $tarefa = Get-ScheduledTask | Where-Object { $_.TaskName -like 'Têmis - ler o di*rio' }
-    Conferir ($tarefa.TaskName -ceq 'Têmis - ler o diário') 'a tarefa tem o nome certo, com acento'
+    $tarefa = Get-ScheduledTask | Where-Object { $_.TaskName -like 'Prumo - ler o di*rio' }
+    Conferir ($tarefa.TaskName -ceq 'Prumo - ler o diário') 'a tarefa tem o nome certo, com acento'
     Conferir (@($tarefa.Triggers).Count -eq 2 -and $tarefa.Settings.StartWhenAvailable) 'todo dia, e quando ligar se perdeu a hora'
     $tarefa | Start-ScheduledTask
     foreach ($i in 1..40) { if ((Entregas) -ge 2) { break }; Start-Sleep 1 }

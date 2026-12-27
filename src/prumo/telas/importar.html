@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block titulo %}Trazer ou levar dados · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
+  <h1>Trazer ou levar dados</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  <section class="item">
+    <h3>Peça para uma IA trazer</h3>
+    <p>Ela entra no sistema, lê, manda para cá e depois acompanha o que mudar. Serve para o sistema do escritório, o de um cliente e o do tribunal. Você pode continuar usando todos.</p>
+    <form id="pedido">
+      <label>Qual sistema?<input type="text" name="sistema" required maxlength="300" placeholder="Ex.: Astrea ou o endereço do site"></label>
+      <button class="botao forte" type="submit">Criar o pedido</button>
+    </form>
+    <div id="pronto" hidden>
+      <p><b>Pronto. Copie e cole numa IA que usa navegador</b>, como o Claude no Chrome ou uma que tenha computador próprio. O resto é com ela. Se o sistema pedir a senha, quem digita é você, lá.</p>
+      <button class="botao primario" type="button">Copiar o pedido</button>
+      <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
+      <p class="meta">Cadastros e prazos esperam o seu ok aqui. Andamentos e publicações entram direto. Ela só vê os números dos processos, sem nomes, e nenhum sigiloso. É o sistema de um cliente? Combine com ele antes.</p>
+    </div>
+  </section>
+  <section class="item">
+    <h3>Peça para uma IA levar</h3>
+    <p>Você usa outro sistema também, ou o cliente quer os dados no dele. A IA descobre como ele recebe, tira daqui no formato certo e lança lá, com o seu ok.</p>
+    <form id="levar">
+      <label>Para qual sistema?<input type="text" name="sistema" required maxlength="300" placeholder="Ex.: Projuris ou o endereço do site"></label>
+      <label>É o sistema de um cliente? Escreva o nome dele, e só vai o que é dele<input type="text" name="cliente" maxlength="200" placeholder="Em branco, vai tudo do escritório"></label>
+      <p class="meta">Levar tudo é mudança grande: se há outro sócio, ele é avisado, e vale em 48 horas ou quando ele liberar. O que é de um cliente só não espera.</p>
+      <button class="botao forte" type="submit">Criar o pedido</button>
+    </form>
+    <div id="pronto-levar" hidden>
+      <p><b>Pronto. Copie e cole numa IA que usa navegador.</b> <span class="so-de"></span></p>
+      <button class="botao primario" type="button">Copiar o pedido</button>
+      <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
+      <p class="meta">Ela lê nomes, CPF, casos, prazos e contratos, e não muda nada aqui. Caso sigiloso e nota particular não vão. O endereço fecha sozinho depois de 7 dias sem uso. Use uma conta de IA que não treine com as suas conversas.</p>
+    </div>
+  </section>
+  <section class="item">
+    <h3>Cópia de segurança no seu computador</h3>
+    <p>Para o dia em que alguém apagar sem querer. Uma vez por semana, tudo o que está aqui e os documentos do seu Drive vão para uma pasta sua. Nada antigo é apagado.</p>
+    <form id="copia">
+      <button class="botao forte" type="submit">Criar o pedido</button>
+    </form>
+    <div id="pronto-copia" hidden>
+      <p><b>Pronto. Copie e cole numa IA que mexe no seu computador</b>, como o aplicativo de computador da sua IA. Ela instala, faz a primeira cópia e deixa agendado.</p>
+      <button class="botao primario" type="button">Copiar o pedido</button>
+      <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
+      <p class="meta">A cópia tem todos os clientes, também os sigilosos: escolha uma pasta que só você abre. Se ela parar de ser feita, avisamos aqui. Criar de novo troca o endereço, e o anterior para.</p>
+    </div>
+  </section>
+  {% if prontos > 1 %}
+  <section class="item">
+    <h3>{{ prontos }} envios sem nenhuma dúvida</h3>
+    <p>Todas as linhas entram e nada muda do que alguém escreveu aqui. Dá para desfazer cada um depois.</p>
+    <button class="botao forte" type="button" data-acao="gravar-prontos" data-certeza="Gravar os {{ prontos }} no Prumo?">Gravar os {{ prontos }}</button>
+  </section>
+  {% endif %}
+  {% if fontes %}
+  <h2>Sistemas ligados pela sua IA</h2>
+  <ul class="lista-simples">
+    {% for f in fontes %}
+    <li><b>{{ f.sistema }}</b> <span class="meta">{{ 'no seu computador' if f.copia else 'leva para lá' if f.leva else 'traz de lá' }}</span>
+      {% if f.vencida %}<span class="quando atrasado">Venceu</span>{% elif f.parou %}<span class="quando atrasado">Não conseguiu</span>{% elif f.sumiu and not f.leva %}<span class="quando atrasado">Sem notícia</span>{% endif %}
+      <small>{{ ('Última cópia: ' if f.copia else 'Última visita: ') ~ f.dito if f.ultima else 'Ainda não foi: cole o pedido na IA' }}{% if f.recado %} · “{{ f.recado }}”{% endif %}</small>
+      {% if f.vencida %}<small>O endereço fechou por falta de uso. Reabra, e a mesma conversa com a IA volta a funcionar. Perdeu a conversa? Crie o pedido de novo.</small>
+      <button class="botao menor forte" style="margin-top: 8px" type="button" data-acao="reabrir" data-ia="{{ f.ia_id }}"{% if f.leva %} data-certeza="A IA volta a ler os dados daqui. Reabrir?"{% endif %}>Reabrir</button>{% endif %}
+      <button class="botao menor" style="margin-top: 8px" type="button" data-acao="parar" data-ia="{{ f.ia_id }}" data-certeza="{{ 'As cópias já feitas continuam na sua pasta, e nenhuma nova será feita.' if f.copia else 'A IA deixa de ler os dados daqui. O que já foi continua lá.' if f.leva else 'A IA deixa de trazer notícias de ' ~ f.sistema ~ '. O que já trouxe continua.' }} Parar?">{{ 'Parar a cópia' if f.copia else 'Parar de levar' if f.leva else 'Parar de acompanhar' }}</button></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <h2>Ou traga você mesmo</h2>
+  <section class="item">
+    <h3>1. Exporte do sistema antigo</h3>
+    <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
+    <p><b>clientes, processos</b> e depois <b>prazos, tarefas e compromissos</b>.</p>
+    <p class="meta">Também vale a planilha de possíveis clientes. Coluna com link do Drive ou do contrato entra como link.</p>
+    <p class="meta">Não tem planilha? Abra o processo ou a lista no site do tribunal, salve a página (Ctrl+S) e envie o arquivo .html: leio a vara, a classe e as partes. Salvar a página não abre intimação.</p>
+  </section>
+  <section class="item">
+    <h3>2. Envie aqui</h3>
+    <p class="meta">Nada entra no Prumo agora. Você vê tudo antes.</p>
+    <form id="trazer">
+      <label>De qual sistema?<input type="text" name="sistema" required maxlength="60" value="{{ itens[0].sistema if itens }}" placeholder="Ex.: Astrea, ou planilha da Ana"></label>
+      <label class="soltar"><span>Escolher a planilha ou a página salva</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
+      <button class="botao forte" type="submit">Ler o arquivo</button>
+    </form>
+  </section>
+  <section class="item">
+    <h3>Só tem os números dos processos?</h3>
+    <p class="meta">Cole um por linha. Se quiser, escreva o cliente ao lado do número.</p>
+    <form id="lista">
+      <label>Processos<textarea name="texto" rows="5" required maxlength="200000" placeholder="0801234-75.2025.8.20.0001 Maria da Silva"></textarea></label>
+      <button class="botao" type="submit">Conferir a lista</button>
+    </form>
+  </section>
+  {% if itens %}
+  <h2>Arquivos</h2>
+  <ul class="lista-simples">
+    {% for x in itens %}
+    <li><a href="{{ link(x.id) }}"><b>{{ x.arquivo }}</b></a>
+      <small>{% if x.da_ia %}IA {{ x.da_ia }} · {% endif %}{{ x.sistema }} · {{ assuntos[x.assunto] }} · {{ dia_curto(x.criada_em) }}</small>
+      <small>{{ {'espera': 'Falta você conferir', 'gravada': 'Já está no Prumo', 'desfeita': 'Desfeita'}[x.situacao] }}{% if x.linhas and x.situacao != 'desfeita' %}: {{ x.entram }} de {{ x.linhas }} linhas{% endif %}</small></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/importar.js"></script>
+{% endblock %}

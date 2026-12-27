@@ -12,16 +12,16 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from temis import agenda, caderno, colunas, db, importacao, planilha, trabalho, views
-from temis.config import Config
-from temis.erros import Conflito, Invalido, SemPermissao
-from temis.main import criar_app
-from temis.planilha import Planilha
+from prumo import agenda, caderno, colunas, db, importacao, planilha, trabalho, views
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.main import criar_app
+from prumo.planilha import Planilha
 
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-10")
 
 
 def cnj(n: int, ano: int = 2024, tribunal: str = "820", origem: str = "0001") -> str:
@@ -124,7 +124,7 @@ def test_prazos_so_os_abertos_e_pedindo_conferencia(esc: Escritorio):
     assert (r["linhas"], r["entram"], r["fora"]) == (5, 3, 2)
     assert {m["motivo"]: m["linhas"] for m in r["motivos"]} == {
         "Já encerrado no sistema antigo": [3],
-        "O processo ainda não está no Têmis": [6],
+        "O processo ainda não está no Prumo": [6],
     }
     assert any("já vencida" in a["texto"] for a in r["alertas"])
     importacao.gravar(esc.banco, esc.ana, d["id"])
@@ -155,7 +155,7 @@ def test_trazer_de_novo_atualiza_sem_duplicar(esc: Escritorio):
     assert do_tipo(esc, "processo")[cnj(1)]["campos"]["orgao"] == "5ª Vara"
 
 
-def test_o_que_a_equipe_mudou_no_temis_fica(esc: Escritorio):
+def test_o_que_a_equipe_mudou_no_prumo_fica(esc: Escritorio):
     carteira(esc)
     p = do_tipo(esc, "processo")[cnj(1)]
     caderno.atualizar(esc.banco, esc.bruno, p["id"], 1, {"orgao": "1ª Vara de Família"})

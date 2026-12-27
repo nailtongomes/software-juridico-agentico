@@ -1,11 +1,11 @@
 # O que é livre e o que se contrata
 
-O Têmis é software livre. Você pode instalar, usar e adaptar sozinho, sem pagar a ninguém. Quem preferir pode
+O Prumo é software livre. Você pode instalar, usar e adaptar sozinho, sem pagar a ninguém. Quem preferir pode
 contratar quem o mantém.
 
 | | Como |
 |---|---|
-| **O Têmis inteiro**: caderno, prazos, agenda, publicações do DJEN, telas, conexão com a sua IA | livre: [instalacao.md](instalacao.md) |
+| **O Prumo inteiro**: caderno, prazos, agenda, publicações do DJEN, telas, conexão com a sua IA | livre: [instalacao.md](instalacao.md) |
 | **Implantação**: servidor, computador que lê o diário, dados do sistema antigo, treinamento | contratado |
 | **Manutenção**: atualizações, cópias, avisos de falha e pedidos acompanhados | contratado |
 | **Captura nos sistemas dos tribunais**, com o acesso do próprio escritório: a única em tempo real | extensão, à parte |
@@ -15,8 +15,8 @@ contratar quem o mantém.
 **Por que a captura logada é à parte.** Cada tribunal tem o seu portal, que muda sem aviso, pede login e exige
 infraestrutura própria. É serviço contínuo, não um arquivo que se instala uma vez.
 
-**O que nunca depende de contrato.** Seus dados saem inteiros a qualquer momento com `temis exportar`, e as
-extensões são programas separados: sem elas, o Têmis continua funcionando.
+**O que nunca depende de contrato.** Seus dados saem inteiros a qualquer momento com `prumo exportar`, e as
+extensões são programas separados: sem elas, o Prumo continua funcionando.
 
 **Contato:** abra uma [issue](https://github.com/nailtongomes/software-juridico-agentico/issues) dizendo só que
 quer conversar. Ela é pública: não escreva nada sobre clientes ou processos.

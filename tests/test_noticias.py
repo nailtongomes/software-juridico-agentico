@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     acesso,
     caderno,
     conexao,
@@ -18,8 +18,8 @@ from temis import (
     trabalho,
     views,
 )
-from temis.config import Config
-from temis.erros import (
+from prumo.config import Config
+from prumo.erros import (
     Conflito,
     EstadoProtegido,
     Invalido,
@@ -27,10 +27,10 @@ from temis.erros import (
     NaoEncontrado,
     SemPermissao,
 )
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
-URL = "https://temis.exemplo"
+URL = "https://prumo.exemplo"
 
 
 @pytest.fixture

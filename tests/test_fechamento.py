@@ -7,17 +7,17 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from temis import caderno, conexao, db, fechamento, markdown, painel, trabalho, views, vigia
-from temis.config import Config
-from temis.erros import EstadoProtegido, Invalido, SemPermissao
-from temis.main import criar_app
+from prumo import caderno, conexao, db, fechamento, markdown, painel, trabalho, views, vigia
+from prumo.config import Config
+from prumo.erros import EstadoProtegido, Invalido, SemPermissao
+from prumo.main import criar_app
 
 QUINTA, SEXTA, SEGUNDA = "2026-03-12", "2026-03-13", "2026-03-16"
 
 
 @pytest.fixture(autouse=True)
 def quinta(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", QUINTA)
+    monkeypatch.setenv("PRUMO_HOJE", QUINTA)
 
 
 def tarefa(esc, quem, ate=QUINTA, **campos):
@@ -77,7 +77,7 @@ def test_so_pergunta_do_que_era_para_hoje(esc):
 
 
 def test_sexta_passa_para_segunda_e_feriado_tambem_pula(esc, monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", SEXTA)
+    monkeypatch.setenv("PRUMO_HOJE", SEXTA)
     i = tarefa(esc, esc.bruno, SEXTA)
     responder(esc, i, "amanha")
     assert campos_de(esc, i)["ate_quando"] == SEGUNDA
@@ -90,7 +90,7 @@ def test_sexta_passa_para_segunda_e_feriado_tambem_pula(esc, monkeypatch):
 def test_tarefa_sem_data_nao_e_esquecida(esc, monkeypatch):
     i = tarefa(esc, esc.bruno, None)
     assert faltam(esc) == []
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-19")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-19")
     assert faltam(esc) == [i]
 
 
@@ -128,7 +128,7 @@ def test_travou_sobe_para_quem_controla_e_no_dia_seguinte_ao_socio(esc, monkeypa
     assert alertas(esc, esc.ana) == alertas(esc, esc.carla) == alertas(esc, esc.bruno) == []
     grupos = {g["titulo"]: g["itens"] for g in painel.ver(esc.banco, esc.ana)["atencao"]}
     assert grupos["Travado, precisa de ajuda"][0]["id"] == i
-    monkeypatch.setenv("TEMIS_HOJE", SEXTA)
+    monkeypatch.setenv("PRUMO_HOJE", SEXTA)
     assert faltam(esc) == [i] and "Falta o laudo" in alertas(esc, esc.ana)[0]
     responder(esc, i, "amanha")
     assert "travou" not in campos_de(esc, i) and alertas(esc, esc.dora) == []
@@ -145,15 +145,15 @@ def test_vespera_sem_peca_e_dia_sem_protocolo(esc, monkeypatch):
     assert "Sem peça pronta" in alertas(esc, esc.dora)[0] and not alertas(esc, esc.ana)
     entregar(esc, i)
     assert not alertas(esc, esc.dora)
-    monkeypatch.setenv("TEMIS_HOJE", SEXTA)
+    monkeypatch.setenv("PRUMO_HOJE", SEXTA)
     assert "Falta protocolar" in alertas(esc, esc.ana)[0]
 
 
 def test_tarefa_atrasada_sobe_sozinha(esc, monkeypatch):
     tarefa(esc, esc.bruno)
-    monkeypatch.setenv("TEMIS_HOJE", SEGUNDA)  # dois dias úteis depois
+    monkeypatch.setenv("PRUMO_HOJE", SEGUNDA)  # dois dias úteis depois
     assert "Parada há 2 dias úteis" in alertas(esc, esc.dora)[0] and not alertas(esc, esc.ana)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-19")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-19")
     assert alertas(esc, esc.ana)
     grupos = {g["titulo"] for g in painel.ver(esc.banco, esc.ana)["atencao"]}
     assert "Tarefa parada" in grupos
@@ -162,7 +162,7 @@ def test_tarefa_atrasada_sobe_sozinha(esc, monkeypatch):
 def test_adiar_todo_dia_aparece(esc, monkeypatch):
     i = tarefa(esc, esc.bruno)
     for dia in (QUINTA, SEXTA, SEGUNDA):
-        monkeypatch.setenv("TEMIS_HOJE", dia)
+        monkeypatch.setenv("PRUMO_HOJE", dia)
         assert not alertas(esc, esc.dora)
         responder(esc, i, "amanha")
     assert "Adiada 3 vezes" in alertas(esc, esc.dora)[0]
@@ -189,7 +189,7 @@ def test_carteira_grande_nao_esconde_nada(esc):
 def test_muitos_parados_viram_uma_frase(esc, monkeypatch):
     for n in range(5):
         tarefa(esc, esc.bruno, o_que=f"Tarefa {n}")
-    monkeypatch.setenv("TEMIS_HOJE", SEGUNDA)
+    monkeypatch.setenv("PRUMO_HOJE", SEGUNDA)
     assert len(alertas(esc, esc.dora)) == 1 and "5 trabalhos parados" in alertas(esc, esc.dora)[0]
 
 
@@ -270,10 +270,10 @@ def test_lembrete_so_sai_se_houver_o_que_responder(esc, monkeypatch):
     assert len(canal.textos) == 2
     assert "Bom dia" in canal.textos[0] and "fechar o dia" in canal.textos[1]
     assert "Maria" not in " ".join(canal.textos)
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-14")  # sábado
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-14")  # sábado
     v.passo(datetime(2026, 3, 14, 8, 5))
     responder(esc, i, "feito")
-    monkeypatch.setenv("TEMIS_HOJE", SEGUNDA)
+    monkeypatch.setenv("PRUMO_HOJE", SEGUNDA)
     v.passo(datetime(2026, 3, 16, 8, 5))
     assert len(canal.textos) == 2
 
@@ -316,7 +316,7 @@ def test_hora_mal_escrita_aparece_ao_subir(texto):
 
 
 def test_dias_uteis_contam_certo(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", SEGUNDA)
+    monkeypatch.setenv("PRUMO_HOJE", SEGUNDA)
     assert fechamento._uteis_desde(SEXTA, []) == 1 and fechamento._uteis_desde(SEGUNDA, []) == 0
     assert fechamento.proximo_util(date(2026, 3, 13), []) == date(2026, 3, 16)
 

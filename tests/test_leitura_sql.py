@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import agentes, caderno, conexao, db, leitura_sql, levar, views
-from temis.config import Config
-from temis.erros import Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo import agentes, caderno, conexao, db, leitura_sql, levar, views
+from prumo.config import Config
+from prumo.erros import Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 
 @pytest.fixture

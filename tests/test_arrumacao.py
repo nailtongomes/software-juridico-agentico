@@ -11,9 +11,9 @@ from conftest import Escritorio
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import arrumacao, caderno, conexao, painel, views
-from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.relogio import hoje
+from prumo import arrumacao, caderno, conexao, painel, views
+from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.relogio import hoje
 
 NUMERO = "0801234-56.2025.8.20.0001"  # o do caso_completo
 

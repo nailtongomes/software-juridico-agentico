@@ -12,10 +12,10 @@ import pytest
 from conftest import Escritorio
 from fastapi.testclient import TestClient
 
-from temis import caderno, cli, conexao, copia, db, falhas, painel, socorro, views, vigia, vivo
-from temis.config import Config, config
-from temis.erros import BancoComDefeito, BancoOcupado, ErroTemis, SemEspaco
-from temis.main import criar_app
+from prumo import caderno, cli, conexao, copia, db, falhas, painel, socorro, views, vigia, vivo
+from prumo.config import Config, config
+from prumo.erros import BancoComDefeito, BancoOcupado, ErroPrumo, SemEspaco
+from prumo.main import criar_app
 
 NAVEGADOR = {"accept": "text/html"}
 
@@ -107,7 +107,7 @@ def test_banco_estragado_volta_da_copia_e_todos_sabem(casa: Casa, inteiro: bool)
     assert db.socorro_ja.is_set()  # quem conserta acorda na hora
     casa.quem.passo()
     assert not db.com_defeito() and titulos(esc.banco) == {"Ligar para o perito"}
-    guardado = list(esc.banco.parent.glob("temis-com-defeito-*.db"))
+    guardado = list(esc.banco.parent.glob("prumo-com-defeito-*.db"))
     assert len(guardado) == 1 and guardado[0].stat().st_size  # o estragado não se apaga
     assert len(casa.fora) == 1 and "voltou a cópia" in casa.fora[0]
     assert "perito" not in casa.fora[0]  # passa por terceiros
@@ -126,7 +126,7 @@ def test_o_que_estava_no_wal_do_banco_velho_nao_entra_no_novo(casa: Casa):
     db.suspeitar(esc.banco, "teste")
     casa.quem.passo()
     assert titulos(esc.banco) == {"Ligar para o perito"}
-    assert list(esc.banco.parent.glob("temis-com-defeito-*.db-wal"))
+    assert list(esc.banco.parent.glob("prumo-com-defeito-*.db-wal"))
 
 
 def test_so_o_indice_estragou_nada_se_perde(casa: Casa):
@@ -140,7 +140,7 @@ def test_so_o_indice_estragou_nada_se_perde(casa: Casa):
     assert not db.com_defeito() and "Depois da cópia" in titulos(esc.banco)
     assert "Nada se perdeu" in casa.fora[0]
     assert caderno.buscar(esc.banco, esc.bruno, "perito")
-    assert not list(esc.banco.parent.glob("temis-com-defeito-*"))
+    assert not list(esc.banco.parent.glob("prumo-com-defeito-*"))
 
 
 def test_alarme_falso_so_reabre_a_porta(casa: Casa):
@@ -157,7 +157,7 @@ def test_copia_velha_espera_uma_pessoa(casa: Casa):
     db.suspeitar(esc.banco, "teste")
     casa.quem.passo()
     casa.quem.passo()
-    assert db.com_defeito() and len(casa.fora) == 1 and "temis socorrer" in casa.fora[0]
+    assert db.com_defeito() and len(casa.fora) == 1 and "prumo socorrer" in casa.fora[0]
     r = socorro.socorrer(esc.banco, casa.pasta, forcar=True)  # quem cuida do servidor mandou
     assert r["feito"] == "copia" and titulos(esc.banco) == {"Ligar para o perito"}
 
@@ -171,7 +171,7 @@ def test_estragou_de_novo_no_mesmo_dia_e_o_disco(casa: Casa):
         casa.quem.passo()
         assert bool(db.com_defeito()) is (vez == 2)
     assert "disco do servidor" in casa.fora[-1]
-    assert len(list(esc.banco.parent.glob("temis-com-defeito-*.db"))) == 2
+    assert len(list(esc.banco.parent.glob("prumo-com-defeito-*.db"))) == 2
 
 
 def test_copia_mais_nova_ruim_usa_a_anterior(casa: Casa):
@@ -288,8 +288,8 @@ def test_banco_estragado_ao_ligar_com_copia_ja_sobe_bom(casa: Casa):
 
 
 def test_comando_socorrer(casa: Casa, monkeypatch, capsys):
-    monkeypatch.setenv("TEMIS_BANCO", str(casa.esc.banco))
-    monkeypatch.setenv("TEMIS_COPIAS", str(casa.pasta))
+    monkeypatch.setenv("PRUMO_BANCO", str(casa.esc.banco))
+    monkeypatch.setenv("PRUMO_COPIAS", str(casa.pasta))
     cli.app(["socorrer"], standalone_mode=False) if hasattr(cli, "app") else cli.main(["socorrer"])
     assert "Nada foi mudado" in capsys.readouterr().out
 
@@ -411,12 +411,12 @@ def test_sentinela_reinicia_o_travado_e_poupa_quem_ainda_sobe():
 
 
 def test_configuracao_errada_se_explica_de_uma_vez(monkeypatch, capsys):
-    monkeypatch.setenv("TEMIS_ABERTOS", "muitos")
-    monkeypatch.setenv("TEMIS_FUSO", "Brasil")
-    with pytest.raises(ErroTemis) as erro:
+    monkeypatch.setenv("PRUMO_ABERTOS", "muitos")
+    monkeypatch.setenv("PRUMO_FUSO", "Brasil")
+    with pytest.raises(ErroPrumo) as erro:
         config()
     dito = erro.value.como_texto()
-    assert "TEMIS_ABERTOS" in dito and "TEMIS_FUSO" in dito and "America/Sao_Paulo" in dito
+    assert "PRUMO_ABERTOS" in dito and "PRUMO_FUSO" in dito and "America/Sao_Paulo" in dito
     assert "Input" not in dito and "validation" not in dito
 
 
@@ -497,7 +497,7 @@ def test_o_que_se_guarda_para_o_reenvio_tem_limite():
 
 
 def test_ferramenta_que_quebra_responde_em_portugues(esc: Escritorio, monkeypatch, caplog):
-    from temis import servidor_mcp
+    from prumo import servidor_mcp
 
     dito = falhas.explicar(KeyError("campo"), "mcp buscar")
     assert "campo" not in dito.como_texto() and "código" in dito.como_texto()
@@ -508,7 +508,7 @@ def test_ferramenta_que_quebra_responde_em_portugues(esc: Escritorio, monkeypatc
 
 
 def test_rascunho_nao_se_guarda_de_caso_sigiloso(esc: Escritorio, monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2027-03-03")
+    monkeypatch.setenv("PRUMO_HOJE", "2027-03-03")
     for sigiloso in (False, True):
         _, caso, _ = esc.caso_completo(sigiloso=sigiloso)
         campos = {"caso": caso["id"], "ate_quando": "2027-03-03", "quem": esc.bruno.pessoa_id}

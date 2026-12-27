@@ -1,4 +1,4 @@
-# Instala o Têmis do zero, como faria um escritório: o contêiner no servidor e o Windows.
+# Instala o Prumo do zero, como faria um escritório: o contêiner no servidor e o Windows.
 name: instalacao
 
 # Só no PR que mexe nisto, ou à mão
@@ -7,7 +7,7 @@ on:
     paths:
       - "instalar/**"
       - "tests/instalacao/**"
-      - "src/temis/coletor.*"
+      - "src/prumo/coletor.*"
       - "Dockerfile"
       - ".dockerignore"
       - "compose.yaml"
@@ -29,18 +29,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      TEMIS_VERSAO: ensaio
+      PRUMO_VERSAO: ensaio
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t ghcr.io/nailtongomes/software-juridico-agentico:ensaio .
       - name: Vários escritórios, com conta aberta ao público, e troca de imagem sem perder nada
         run: |
           cat >.env <<'FIM'
-          TEMIS_URL_PUBLICA=http://localhost:8000
-          TEMIS_ESCRITORIOS=/dados/escritorios
-          TEMIS_CONTAS=100
-          TEMIS_RESPONSAVEL='Silva & Ávila'
-          TEMIS_CONTATO=fale@temis.example
+          PRUMO_URL_PUBLICA=http://localhost:8000
+          PRUMO_ESCRITORIOS=/dados/escritorios
+          PRUMO_CONTAS=100
+          PRUMO_RESPONSAVEL='Silva & Ávila'
+          PRUMO_CONTATO=fale@prumo.example
           FIM
           docker compose up -d --wait
           curl -fsS localhost:8000/ | grep '100 de 100'
@@ -52,20 +52,20 @@ jobs:
           pedir "$(jq -c --arg c "$codigo" '. + {confirmacao: $c}' <<<"$conta")" | grep criada
           docker compose up -d --wait --force-recreate
           curl -fsS localhost:8000/ | grep '99 de 100'
-          docker compose exec -T temis temis escritorios | grep 'Prado Advocacia'
+          docker compose exec -T prumo prumo escritorios | grep 'Prado Advocacia'
           docker compose down -v
       - name: Um escritório só, com convite no registro, cópia e ensaio de volta
         run: |
           cat >.env <<'FIM'
-          TEMIS_URL_PUBLICA=http://localhost:8000
-          TEMIS_ESCRITORIO='Silva & Ávila'
-          TEMIS_PRIMEIRO_SOCIO='Ana Conceição'
+          PRUMO_URL_PUBLICA=http://localhost:8000
+          PRUMO_ESCRITORIO='Silva & Ávila'
+          PRUMO_PRIMEIRO_SOCIO='Ana Conceição'
           FIM
           docker compose up -d --wait
           docker compose logs | grep /convite/
           [ "$(curl -sS -o /dev/null -w '%{http_code}' -X POST localhost:8000/mcp)" = 401 ]
-          docker compose exec -T temis temis copiar
-          docker compose exec -T temis temis ensaiar
+          docker compose exec -T prumo prumo copiar
+          docker compose exec -T prumo prumo ensaiar
       - if: failure()
         run: docker compose logs --tail 50
 
@@ -79,10 +79,10 @@ jobs:
       - name: Instala, liga, desliga e atualiza
         run: |
           bash instalar/local.sh --escritorio "Silva & Ávila" --socio "Ana Conceição"
-          ~/temis/temis servir --tudo &
+          ~/prumo/prumo servir --tudo &
           for _ in $(seq 1 20); do curl -fs localhost:8000/saude && break; sleep 1; done
           curl -fsS localhost:8000/saude
-          ~/temis/temis conferir
+          ~/prumo/prumo conferir
           kill %1; wait || true
           bash instalar/local.sh </dev/null
 
@@ -119,7 +119,7 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Meus & Documentos\instalar\windows.ps1" -Escritorio 'Silva & Ávila' -Socio 'Ana Conceição'
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Invoke-RestMethod http://localhost:8000/saude
-          wsl.exe -d Ubuntu-24.04 --exec bash -c 'grep -F "Silva & Ávila" ~/temis/.env && ~/temis/temis equipe | grep "Ana Conceição"'
+          wsl.exe -d Ubuntu-24.04 --exec bash -c 'grep -F "Silva & Ávila" ~/prumo/.env && ~/prumo/prumo equipe | grep "Ana Conceição"'
           if ($LASTEXITCODE -ne 0) { throw 'o nome chegou estragado' }
-          Get-ChildItem "$env:USERPROFILE\Temis-copias", ([Environment]::GetFolderPath('Startup'))
-          if (-not (Test-Path "$env:USERPROFILE\Temis-copias\temis-*.db.gz")) { throw 'sem cópia de segurança no Windows' }
+          Get-ChildItem "$env:USERPROFILE\Prumo-copias", ([Environment]::GetFolderPath('Startup'))
+          if (-not (Test-Path "$env:USERPROFILE\Prumo-copias\prumo-*.db.gz")) { throw 'sem cópia de segurança no Windows' }

@@ -1,6 +1,6 @@
-# Entrada aberta: ligar a sua fonte de dados ao Têmis
+# Entrada aberta: ligar a sua fonte de dados ao Prumo
 
-Cada escritório lê os tribunais de um jeito: um robô próprio, uma extensão do navegador, um serviço pago, a IA da pessoa. O Têmis não entra em
+Cada escritório lê os tribunais de um jeito: um robô próprio, uma extensão do navegador, um serviço pago, a IA da pessoa. O Prumo não entra em
 tribunal nenhum e não guarda senha (D-150). Ele oferece uma porta só, igual para todos. Esta página basta para uma IA escrever o coletor.
 
 ## O caminho
@@ -30,10 +30,10 @@ tribunal nenhum e não guarda senha (D-150). Ele oferece uma porta só, igual pa
 | `movimentacoes` | `processo`*, `data`*, `texto`*, `codigo` | vira histórico do caso. Se for citação ou intimação dos últimos 10 dias que não passou pelo diário, vira uma pergunta | 5.000 |
 | `processos_novos` | `numero`*, `cliente`*, `classe`, `orgao`, `partes`, `ajuizado_em`, `sigiloso` | vira a pergunta “É nosso?”, a mesma do radar | 500 |
 
-- **Datas:** `AAAA-MM-DD` ou `DD/MM/AAAA`, com a hora se houver. Com fuso (`…Z`), o Têmis converte para o horário de Brasília. Data futura é recusada.
+- **Datas:** `AAAA-MM-DD` ou `DD/MM/AAAA`, com a hora se houver. Com fuso (`…Z`), o Prumo converte para o horário de Brasília. Data futura é recusada.
 - **`cliente`:** nome ou CPF/CNPJ de quem é réu, como no cadastro. Pelo documento não há homônimo.
 - **`partes`:** texto, ou uma lista de `{"nome": "…", "polo": "A"}`.
-- **`sistema`:** sempre igual para a mesma fonte. Publicação lida do DJEN: use `DJEN` e o `id` da comunicação em `codigo`, e ela não repete a que o Têmis já leu.
+- **`sistema`:** sempre igual para a mesma fonte. Publicação lida do DJEN: use `DJEN` e o `id` da comunicação em `codigo`, e ela não repete a que o Prumo já leu.
 
 Cadastro de clientes, processos, prazos e outros entra pela mesma porta, com a permissão **Trazer dados**, e espera o ok de um sócio. Para tirar de outro sistema jurídico, a tela
 “Trazer ou levar dados” já dá o pedido pronto, com o endereço (R-356), e a IA volta para trazer o que mudar. Andamento e publicação também entram em planilha ou CSV (R-360). A capa de um
@@ -44,7 +44,7 @@ processo salva do navegador (Ctrl+S) também, com ou sem tabela na página: `POS
 ```json
 {
   "assunto": "movimentacoes", "itens": 3, "novos": 1, "repetidos": 1, "para_conferir": 0,
-  "fora": [{"quantos": 1, "motivo": "Este processo não está no Têmis.", "como": "Mande antes em `processos`…", "linhas": [3]}],
+  "fora": [{"quantos": 1, "motivo": "Este processo não está no Prumo.", "como": "Mande antes em `processos`…", "linhas": [3]}],
   "proximo_passo": "Leia `fora`, corrija o que der e diga à pessoa o que não entrou."
 }
 ```
@@ -78,7 +78,7 @@ Pode mandar os últimos dias inteiros a cada vez, que é mais seguro do que tent
 - Confira se o tribunal permite acesso automático, e vá devagar.
 
 **Extensão ou página do tribunal.** O endereço aceita pedido de outra página (CORS). Mesmo assim, a proteção da página do tribunal (CSP) pode impedir a saída:
-nesse caso, faça o envio no *service worker* da extensão, com o endereço do Têmis em `host_permissions`.
+nesse caso, faça o envio no *service worker* da extensão, com o endereço do Prumo em `host_permissions`.
 
-**Programa no computador.** A receita [`coletor`](../src/temis/receitas/coletor.md) traz um script pronto que ensaia, divide em partes e mostra o que ficou de fora.
+**Programa no computador.** A receita [`coletor`](../src/prumo/receitas/coletor.md) traz um script pronto que ensaia, divide em partes e mostra o que ficou de fora.
 Serve para a saída de qualquer robô que já exista, em CSV ou JSON.

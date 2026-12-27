@@ -52,7 +52,7 @@ precisa decorar ids.
 `onde_estamos` devolvem Markdown com os ids; `registrar`, `atualizar` e `vincular` devolvem
 objeto estruturado. Erros trazem mensagem, regra e próximo passo (padrão do Alfred).
 
-**D-12 · Token por conexão, guardado como hash.** `temis_` + 32 bytes aleatórios; no banco
+**D-12 · Token por conexão, guardado como hash.** `prumo_` + 32 bytes aleatórios; no banco
 fica o sha256 e um prefixo de 12 caracteres para revogar. Escopo `total` ou `leitura`. OAuth
 dos apps de IA fica para depois.
 
@@ -60,7 +60,7 @@ dos apps de IA fica para depois.
 
 **D-13 · Telas de link com Jinja2 e JavaScript puro, sem build.** As views (agenda e envio) são
 HTML renderizado no servidor, com um CSS próprio (~6 KB) e SortableJS 1.15.6 (MIT) copiado do
-npm para `src/temis/estatico`. Assim não dependemos de CDN, de Node no servidor nem de etapa
+npm para `src/prumo/estatico`. Assim não dependemos de CDN, de Node no servidor nem de etapa
 de build. HTMX e Pico entram quando vierem as telas de fallback.
 
 **D-14 · Serviços compõem gravações numa transação.** `caderno.registrar_em` e
@@ -78,7 +78,7 @@ atual de cada campo, por qual via e quando. A informação é calculada a partir
 OneDrive serão outras implementações, sem mudar o serviço (R-90).
 
 **D-17 · Fotos de tela automáticas.** `scripts/telas.py` sobe um escritório fictício com dia
-fixo (`TEMIS_HOJE=2026-03-10`) e gera os links como a IA faria. Depois fotografa as telas num
+fixo (`PRUMO_HOJE=2026-03-10`) e gera os links como a IA faria. Depois fotografa as telas num
 iPhone 13 emulado (Playwright). Na mesma execução, monta o site estático com as fotos e as telas
 em modo demonstração (arrastar funciona, nada é gravado). O workflow `telas` roda a cada push
 (fotos como artefato) e publica no GitHub Pages a partir da `main`.
@@ -130,7 +130,7 @@ aceitar imagens vindas do MCP. Texto vai em partes de 12 mil caracteres.
 
 **D-28 · Bibliotecas.** (`pypdfium2` saiu na D-98.) `pypdfium2` (BSD/Apache) lê e desenha PDF sem programa externo; o PyMuPDF
 faria o mesmo, mas tem licença AGPL ou paga, o que prenderia quem quiser reaproveitar o módulo.
-`python-docx` (MIT) monta o Word; `TEMIS_MODELO_PECA` aponta o papel timbrado.
+`python-docx` (MIT) monta o Word; `PRUMO_MODELO_PECA` aponta o papel timbrado.
 
 **D-29 · Sem reserva com prazo.** A proposta previa que `pegar_trabalho` reservasse o item por um
 tempo. Não foi preciso: todo trabalho já tem uma pessoa (ou IA) definida, e só ela pega. A reserva
@@ -184,8 +184,8 @@ nota: a carga de 5 mil processos levava 10 s com o banco travado.
 
 ## Semana 7
 
-**D-41 · OAuth 2.1 no próprio Têmis, sem senha.** Claude e ChatGPT conectam por login, não por token
-colado em cabeçalho. O protocolo é do SDK do MCP; o Têmis guarda aplicativos, códigos e tokens (como
+**D-41 · OAuth 2.1 no próprio Prumo, sem senha.** Claude e ChatGPT conectam por login, não por token
+colado em cabeçalho. O protocolo é do SDK do MCP; o Prumo guarda aplicativos, códigos e tokens (como
 sha256) e usa o código do convite no lugar da senha. Acesso de 8 horas, renovado sozinho; 90 dias sem
 uso pedem nova conexão. Token de renovação antigo reapresentado depois de 2 minutos derruba a conexão.
 Token criado à mão continua valendo, para programas sem login. Revê a D-12.
@@ -211,14 +211,14 @@ dia. O preço é não ter lookahead nem referência.
 
 **D-48 · Formato do DJEN confirmado por código, não pela API.** Daqui o CNJ não responde. Os campos vêm do
 que o Datalake e o rpa-worker já leem; a resposta do caderno (`url` do zip) ainda precisa ser conferida
-de uma máquina no Brasil, com `temis diario`.
+de uma máquina no Brasil, com `prumo diario`.
 
 **D-49 · A leitura é dividida em janelas, e tanto faz quem lê.** Uma janela é uma OAB e um período. O
 robô, o script `coletor.py` e o navegador da pessoa consomem a mesma lista e entregam no mesmo lugar.
 Interrompido no meio, qualquer um continua de onde parou.
 
 **D-50 · O coletor local usa só a biblioteca padrão do Python.** É um arquivo curto, para a IA ler e
-explicar antes de rodar. Fala com o CNJ e com o Têmis, não lê nem grava nada no computador. O endereço
+explicar antes de rodar. Fala com o CNJ e com o Prumo, não lê nem grava nada no computador. O endereço
 pessoal dentro dele vale 90 dias e só serve para o diário.
 
 **D-51 · Navegador: com caminho manual.** Não sabemos se o CNJ deixa outra página consultar a API dele
@@ -242,7 +242,7 @@ vetores fica dentro de `precedentes.py`.
 demais segue em 10.000.
 
 **D-56 · O executor vem buscar.** Em vez de webhook, ele reserva o próximo pedido. Assim funciona num
-computador do escritório, sem endereço público, e o Têmis não guarda endereço nem segredo de ninguém. O
+computador do escritório, sem endereço público, e o Prumo não guarda endereço nem segredo de ninguém. O
 custo é até 30 segundos de espera, pouco perto do tempo do tribunal.
 
 **D-57 · Reserva não vence sozinha.** Fila comum devolve o item se quem pegou some. Aqui isso protocolaria
@@ -265,7 +265,7 @@ executor ligado, e por isso fica fora do teto de tamanho da lista.
 ## Instalação
 
 **D-62 · Um contêiner ou quatro.** Na VPS, servidor, diário, cópia e Caddy são separados: um pode cair sem
-levar os outros. Onde só cabe um contêiner, `servir --tudo` (ou `TEMIS_ROTINAS=1`) roda as rotinas em linhas
+levar os outros. Onde só cabe um contêiner, `servir --tudo` (ou `PRUMO_ROTINAS=1`) roda as rotinas em linhas
 de execução do mesmo processo.
 
 **D-63 · Um instalador que também atualiza.** `instalar/servidor.sh` pode ser repetido: com `.env` presente,
@@ -273,10 +273,10 @@ copia o banco, atualiza e confere. Ansible e parecidos seriam mais uma coisa par
 
 **D-64 · Windows por WSL, sem Docker.** O Docker Desktop pesa e exige licença em empresa grande. No WSL basta o
 `uv`. O banco fica no disco do Linux (SQLite em `/mnt/c` é lento e trava mal) e as cópias, no do Windows. O
-Têmis liga por um atalho em Inicializar, visível e fácil de apagar, em vez de um serviço escondido.
+Prumo liga por um atalho em Inicializar, visível e fácil de apagar, em vez de um serviço escondido.
 
 **D-65 · `uv` do PyPI na imagem, em duas etapas.** Um registro a menos para falhar, e a imagem final não leva o
-`uv`. O contêiner começa como root só para acertar o dono do disco e segue como `temis`; banco e cópias nascem
+`uv`. O contêiner começa como root só para acertar o dono do disco e segue como `prumo`; banco e cópias nascem
 legíveis apenas por ele.
 
 **D-66 · Demonstração sem disco.** O plano grátis do Render apaga tudo quando dorme, o que aqui é vantagem: ela
@@ -287,7 +287,7 @@ custa memória e manutenção num servidor pequeno. No computador da pessoa os d
 nada roda sozinho de madrugada. Quando um script da casa precisar disso, o caminho é um contêiner à parte
 (rotina de nível 3), que baixa e entrega pelo mesmo link de hoje.
 
-**D-68 · Recomendados ficam como o autor os escreveu.** (Superada pela D-139.) Estão em `src/temis/recomendados`, fora do `ruff`, para
+**D-68 · Recomendados ficam como o autor os escreveu.** (Superada pela D-139.) Estão em `src/prumo/recomendados`, fora do `ruff`, para
 receber versões novas sem conflito. Melhoria da casa vira versão no banco, e a tela avisa quando o recomendado
 mudou depois do ajuste.
 
@@ -308,7 +308,7 @@ IA não libera, porque quem aprova código deve ser uma pessoa olhando a tela.
 programa a uma versão anterior sem voltar o banco, e sem perder o que foi digitado depois.
 
 **D-74 · A leitura do DJEN mora no escritório, não no servidor.** O CNJ recusa endereço de datacenter, mesmo no
-Brasil (experiência de quem mantém o Têmis; daqui só vimos a recusa de fora). Trocar de provedor não resolve, e
+Brasil (experiência de quem mantém o Prumo; daqui só vimos a recusa de fora). Trocar de provedor não resolve, e
 proxy residencial custa, é frágil e não cabe no núcleo. Um computador comum resolve de graça. O preço é
 depender de uma máquina ligada: por isso dois computadores, repetição às 13h, falha relatada e aviso fora.
 
@@ -323,13 +323,13 @@ Servidor caído não avisa: isso é papel de um monitor externo em `/saude`.
 
 **D-77 · Chamado vira issue, com ou sem token.** Sem token, um link preenchido: serve a quem instalou sozinho e tem
 conta no GitHub. Com token, o servidor abre: serve a quem contrata a manutenção e não tem conta. Um repositório
-privado (`TEMIS_CHAMADOS_REPO`) separa os chamados de cada cliente, e a regra de não levar dados continua.
+privado (`PRUMO_CHAMADOS_REPO`) separa os chamados de cada cliente, e a regra de não levar dados continua.
 
-**D-78 · O domínio jurídico mora no servidor, não no prompt de cada um.** O Têmis não traz IA: serve a qualquer
+**D-78 · O domínio jurídico mora no servidor, não no prompt de cada um.** O Prumo não traz IA: serve a qualquer
 agente que fale MCP. O que o agente precisa saber (o que é DJEN, o que encerra um prazo, quem confere) vem nas
 respostas e nas recusas, no momento em que importa. Trocar de agente não perde o que o escritório ensinou.
 
-**D-79 · Sem lista de aplicativos.** `TEMIS_APPS_IA` saiu: cada agente novo exigia mexer no servidor, e há dezenas. O
+**D-79 · Sem lista de aplicativos.** `PRUMO_APPS_IA` saiu: cada agente novo exigia mexer no servidor, e há dezenas. O
 risco é a tela de login falsa, em que alguém manda um link e espera o código. Reduzem o risco: a tela com o
 endereço real, o código de 30 minutos e uso único, o registro de quem conectou e o sócio poder cortar na hora. Não o
 eliminam.
@@ -338,7 +338,7 @@ eliminam.
 um texto que qualquer agente entende, com os dois caminhos: login ou troca do código por token.
 
 **D-81 · Links em vez de GED.** O escritório já tem Drive ou OneDrive, com versões, busca, edição a dois e cópia de
-segurança. Repetir isso custaria disco, risco e treinamento. O Têmis fica com o que falta lá: a quem pertence, em
+segurança. Repetir isso custaria disco, risco e treinamento. O Prumo fica com o que falta lá: a quem pertence, em
 que pé está, quem confere. O preço: link quebrado ou sem permissão só se descobre ao abrir. Não pedimos acesso ao
 Drive: a IA de cada um já tem o dela.
 
@@ -352,7 +352,7 @@ documentação. Agora diz o que falta e o que a ferramenta aceita, e a IA corrig
 conta. A lista de ferramentas ficou menor do que antes, e o agente que já sabe conferir uma peça sabe aprovar uma
 notícia.
 
-**D-85 · O escritório manda, o Têmis prepara.** O recado abre no WhatsApp da pessoa, com o número do cliente. Enviar
+**D-85 · O escritório manda, o Prumo prepara.** O recado abre no WhatsApp da pessoa, com o número do cliente. Enviar
 sozinho pediria conta comercial, custo por mensagem e autorização da Meta, e tiraria a pessoa da conversa. O preço:
 alguém precisa dizer "já mandei", e por isso a notícia fica à vista até lá.
 
@@ -362,7 +362,7 @@ leitura. Um "lido" errado é pior do que nenhum.
 **D-87 · Pendência de contrato é calculada na leitura.** Não há robô diário que crie tarefa: se ele parasse, ninguém
 saberia. O preço é que só vê quem abre a caixa ou fala com a IA; por isso o sócio também é avisado.
 
-**D-88 · O Têmis não entra no Drive.** Quem procura arquivos é a IA da pessoa, com o acesso que ela já tem. O Têmis não
+**D-88 · O Prumo não entra no Drive.** Quem procura arquivos é a IA da pessoa, com o acesso que ela já tem. O Prumo não
 pede senha nem autorização do Google e não sabe se o link abre para o colega: a IA confere antes de mandar. Cobrança e
 cálculo de honorários ficam fora; o campo é uma frase.
 
@@ -394,16 +394,16 @@ pessoa continua na equipe depois de terminar, até alguém a tirar.
 **D-96 · Cobertura calculada na leitura.** O acesso de quem cobre sai das datas da ausência. Não há robô que abra e feche: se
 ele parasse, o acesso ficaria aberto para sempre.
 
-**D-97 · O Têmis não confere os nomes no Drive.** Ele não entra no Drive (D-88) e não sabe como o arquivo se chama lá. Ele
+**D-97 · O Prumo não confere os nomes no Drive.** Ele não entra no Drive (D-88) e não sabe como o arquivo se chama lá. Ele
 diz o nome certo, e a IA que vê o Drive compara. Alertar sem ver geraria aviso errado, e aviso errado ninguém lê.
 
 **D-98 · O servidor não guarda binário.** Sai o `GuardaLocal`, com envio, download, leitura de PDF e cópia de arquivos. O
 escritório já tem Drive, e cada IA já lê o Drive da pessoa: guardar de novo criava uma segunda versão da verdade, enchia o disco
-e fazia do servidor um depósito de documento de cliente. Saem também `pypdfium2` e `pillow`. O preço: o Têmis não lê o
+e fazia do servidor um depósito de documento de cliente. Saem também `pypdfium2` e `pillow`. O preço: o Prumo não lê o
 comprovante. Quem manda pode informar o `texto`, usado só para conferir o número do processo; sem ele, um aviso pede que a
 pessoa confira. A porta do executor passou a trocar links; continua `v1` porque ninguém a usava ainda.
 
-**D-99 · O link pode mudar por dentro.** O Têmis impede trocar o link de uma entrega, mas não vê se alguém editou o arquivo
+**D-99 · O link pode mudar por dentro.** O Prumo impede trocar o link de uma entrega, mas não vê se alguém editou o arquivo
 depois da conferência. Para o protocolo, só aceita o que não se edita no navegador (nem Google Docs, nem Word), e o executor
 confirma que baixou um PDF. Conferir o conteúdo exigiria entrar no Drive (D-88).
 
@@ -420,11 +420,11 @@ já saiu fica guardada. A senha só vai por conexão segura, com certificado con
 **D-102 · Lista para consultar, em vez de webhook por pessoa.** Um webhook faria o servidor chamar endereços escolhidos por
 qualquer um da equipe, inclusive da rede interna, e quase nenhuma IA de uso pessoal tem endereço para receber. Consultar
 `GET /v1/avisos` de tempos em tempos serve às que agendam tarefas e não abre essa porta. O webhook do escritório
-(`TEMIS_AVISO_URL`) continua, definido só por quem cuida do servidor.
+(`PRUMO_AVISO_URL`) continua, definido só por quem cuida do servidor.
 
 **D-103 · Regra é dado, não código.** A triagem fica em `triagem_padrao.json`: nome, padrão, exceção e grupo. A IA do escritório
 muda as regras sem escrever Python para o servidor, o que abriria uma porta perigosa. O RE2 lê em tempo linear, então um padrão
-ruim não trava nada. A mudança é guardada como conjunto inteiro, e não como diferença: atualizar o Têmis não altera o resultado
+ruim não trava nada. A mudança é guardada como conjunto inteiro, e não como diferença: atualizar o Prumo não altera o resultado
 de quem mudou. Nada é gravado na publicação: a leitura é feita na hora (menos de 1 ms, com cache), e ativar ou voltar vale para
 tudo de imediato. IA para classificar custaria por publicação e daria resposta diferente a cada vez.
 
@@ -454,7 +454,7 @@ hora, porque com a de antes, que chegava a horas, um erro pela manhã engoliria 
 O resumo é pedido por quem recebe, vale 24 horas e é a porta de quem não conversa com a IA. O risco é dito a quem liga.
 
 **D-110 · O e-mail fica com quem já lê o e-mail.** A issue pedia um script para a caixa de documentos. Ele exigiria senha da caixa
-no servidor, instalação e manutenção, para fazer o que a IA da pessoa já faz com o acesso que tem. O Têmis entrega o roteiro
+no servidor, instalação e manutenção, para fazer o que a IA da pessoa já faz com o acesso que tem. O Prumo entrega o roteiro
 (`tipos` "email") e decide só o que precisa ser igual sempre: de quem é o documento e o que alguém deve conferir. O custo é claro:
 se a IA não rodar, nada chega.
 
@@ -512,7 +512,7 @@ e o arquivo é compactado (`VACUUM`), para o apagado não ficar legível. Um tes
 **D-124 · O banco é copiado de uma vez.** Com WAL, ler tudo num passo só não segura quem escreve. Em partes, cada gravação no meio fazia
 a cópia recomeçar. Vale também para a cópia diária.
 
-**D-125 · Uma pasta por escritório.** `temis novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/temis.db`, e `temis --pasta` usa
+**D-125 · Uma pasta por escritório.** `prumo novo` cria `escritorios/<nome-curto>/` com `.env` e `dados/prumo.db`, e `prumo --pasta` usa
 qualquer comando nela. Substituída pela D-162: a pasta por escritório ficou, e o processo de cada um saiu.
 
 **D-126 · Juntar só o que é do mesmo assunto, e medir.** Cinco ferramentas saíram: `vincular` entrou em `atualizar`, `linha_do_tempo` em
@@ -520,7 +520,7 @@ qualquer comando nela. Substituída pela D-162: a pasta por escritório ficou, e
 `mover_compromisso` também tinha entrado em `atualizar`, e voltou: no ensaio, um modelo pequeno passou a tentar `passar` o caso. A issue 37 propunha 14, por um parâmetro `acao`; a D-100 e a D-105 já o tinham descartado. Seguem separadas as que um
 engano sairia caro: `link_da_tela` e `link_para_cliente`, `importar` e `decidir`. Novas junções dependem dos números da R-240.
 
-**D-127 · As frases rodam no Têmis de verdade.** `scripts/frases.py` dá a uma IA pedidos do dia a dia, num escritório fictício e
+**D-127 · As frases rodam no Prumo de verdade.** `scripts/frases.py` dá a uma IA pedidos do dia a dia, num escritório fictício e
 descartável, e confere se ela chegou à ferramenta certa. Fala o formato `chat/completions`, que atende os serviços pagos e o Ollama:
 troca-se o endereço e o modelo, sem biblioteca nova. Não roda no CI, porque custa e varia; o que roda no CI é o próprio ensaio, com uma
 IA de mentira. Repetir antes e depois de mexer na lista de ferramentas.
@@ -577,7 +577,7 @@ onde estava, e não volta a 1, para um banco antigo nunca se passar por novo. O 
 que as 24 criavam: só saiu o que era dos scripts. Depois do piloto, não se junta mais: cada mudança é um arquivo novo.
 
 **D-141 · O script volta como sugestão na wiki.** Completa a D-139. O que pesava era guardar, versionar, examinar e aprovar código dentro do
-Têmis; saber resolver o problema, não. Agora o conhecimento vem com o Têmis, e quem roda é a IA da pessoa, na máquina dela, com o ok dela.
+Prumo; saber resolver o problema, não. Agora o conhecimento vem com o Prumo, e quem roda é a IA da pessoa, na máquina dela, com o ok dela.
 - **Sem ferramenta nova:** entra por `tipos`. Custa um nome a mais em cada conversa; a receita só é lida quando o assunto aparece.
 - **Um arquivo por script, com as dependências escritas nele** (PEP 723): `uv run` resolve sozinho, e não há o que instalar no servidor.
 - **DataJud em lotes de 50, com segunda pergunta.** Uma consulta com vários números leva o tempo de uma com um só. Num teste, a base
@@ -616,7 +616,7 @@ token, no link e no login. Três níveis, e não uma lista de permissões: ningu
 - **A recusa mora no serviço.** Esconder a ferramenta só evita oferecer. Um teste tenta cada decisão nos três níveis e compara o banco antes e depois.
 - De passagem, fechou-se um furo: a conexão só de leitura de um sócio conseguia conferir e dispensar prazo.
 
-**D-147 · O aplicativo pode se apresentar pelo endereço de uma página dele.** É o Client ID Metadata Document, que o MCP passou a preferir. O Têmis busca a
+**D-147 · O aplicativo pode se apresentar pelo endereço de uma página dele.** É o Client ID Metadata Document, que o MCP passou a preferir. O Prumo busca a
 página, confere que o endereço de volta está nela e guarda a ficha. O cadastro automático de antes (`/register`) continua.
 - A busca usa a proteção do FastMCP contra endereço interno, com limite de 5 KB e sem seguir desvio.
 - O site do aplicativo caiu: quem já estava ligado continua, pela ficha guardada.
@@ -676,9 +676,9 @@ também deixaram de contar o que se espera. A nota, de preferência, é de outra
 novo. Copiar para ela o que "Chegou" e os alertas já mostram criaria duas verdades: alguém resolveria uma e a outra ficaria aberta. Por isso a lista
 é montada na hora da leitura.
 - Não há limite de confiança nem lista do que a IA pode resolver. Quem usa isto usa as melhores IAs, que erram pouco; o que sobra é o material
-  confuso do Judiciário, e aí perguntar é a resposta certa. Rever com `temis uso`: se quase tudo é decidido como a IA sugeriu, ela pergunta demais.
+  confuso do Judiciário, e aí perguntar é a resposta certa. Rever com `prumo uso`: se quase tudo é decidido como a IA sugeriu, ela pergunta demais.
 
-**D-160 · A ferramenta `chamado` saiu.** Pedir algo a quem faz o Têmis virou uma pendência com para='temis'. A lista de ferramentas do sócio está a poucas letras do teto, e
+**D-160 · A ferramenta `chamado` saiu.** Pedir algo a quem faz o Prumo virou uma pendência com para='prumo'. A lista de ferramentas do sócio está a poucas letras do teto, e
 duas ferramentas para "isto não funcionou" confundiam. `pendencias` lista e responde, e `registrar` abre.
 
 **D-161 · Os pedidos vão para um banco próprio, e não para um GitHub fechado.** É o lugar onde quem hospeda já olha, não exige conta do advogado e
@@ -733,7 +733,7 @@ número no `.env`. A imagem só é enviada depois de subir e responder.
 
 **D-175 · A cópia antes de atualizar mudou do instalador para o programa.** Sem instalador, ninguém roda um comando antes de `up -d`. Agora vale para qualquer caminho, Windows inclusive.
 
-**D-176 · Equipe de escritório grande: avisar, e não barrar.** O Têmis não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
+**D-176 · Equipe de escritório grande: avisar, e não barrar.** O Prumo não tem como saber se há autorização. O aviso fica na página, no guia da IA e nos termos, e quem cria a conta declara
 que pode trazer os dados.
 
 **D-177 · Uma tabela de fluxos no lugar de regras e rotinas.** Eram dois módulos, com tabelas, prévias e telas próprias, para a mesma ideia. Agora `gatilhos.py` lê a frase, `silencio.py` acha quem
@@ -755,10 +755,10 @@ o de sugestão: o feriado de um só chega aos outros depois de revisto, com a po
 
 **D-182 · Migração confere a versão com a trava na mão.** Dois processos subindo juntos podiam reaplicar uma migração já feita e baixar o número do banco. Achado por um teste ao criar a 31.
 
-**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** (Revista na D-234: adiar pede a causa.) Quem mexe pode saber de algo que o Têmis não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
+**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** (Revista na D-234: adiar pede a causa.) Quem mexe pode saber de algo que o Prumo não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
 encerrado por outro caminho. Rever se um prazo se perder depois de um aviso ignorado.
 
-**D-184 · SQLite 3.46 e Python 3.13, no mínimo.** A consulta que decide quem vê o quê tem umas 26 mil letras, e o leitor de SQL das versões 3.45 estoura ao lê-la. Reduzir a consulta mexeria na regra mais sensível do Têmis para atender a uma versão
+**D-184 · SQLite 3.46 e Python 3.13, no mínimo.** A consulta que decide quem vê o quê tem umas 26 mil letras, e o leitor de SQL das versões 3.45 estoura ao lê-la. Reduzir a consulta mexeria na regra mais sensível do Prumo para atender a uma versão
 antiga. O servidor recusa antes de tocar no banco e diz como resolver. A imagem do Docker e o Windows já usam a versão certa. Rever se alguém só puder usar Python 3.12.
 
 **D-185 · Documento que falta é o próprio documento, em “falta”.** Um tipo novo, “solicitação”, duplicaria nome, caso e cliente, e alguém teria de ligar um ao outro quando o arquivo chegasse. As cobranças ficam na nota,
@@ -773,7 +773,7 @@ muita cobrança sem canal.
 
 **D-189 · A saída usa `passar` e `montar_escritorio`.** Uma ferramenta nova custaria perto de 400 letras em toda conversa, para algo que acontece poucas vezes por ano. Rever com os números do piloto, se a IA não achar o caminho.
 
-**D-190 · O Têmis não calcula prescrição.** Ela para, recomeça e muda com o pedido, e uma data errada custa a ação e gera responsabilidade. Guarda a data do advogado com a conta por escrito, para outra pessoa poder conferir. A wiki traz os prazos mais comuns,
+**D-190 · O Prumo não calcula prescrição.** Ela para, recomeça e muda com o pedido, e uma data errada custa a ação e gera responsabilidade. Guarda a data do advogado com a conta por escrito, para outra pessoa poder conferir. A wiki traz os prazos mais comuns,
 como pergunta. Rever se o piloto mostrar casos sem data porque ninguém soube contar.
 
 **D-191 · A data limite é um campo do caso, e não um prazo.** Prazo é de processo, e aqui ainda não há processo. Criar um prazo solto abriria exceção em tudo o que lê prazo (conferência, comprovante, contagem). Rever se um caso precisar de
@@ -792,22 +792,22 @@ O preço é que um erro descoberto depois não corrige o mês fechado; aparece c
 do advogado, não economia contábil. Rever se a contabilidade pedir o êxito de outro jeito, por exemplo por tese ou por percentual.
 
 **D-197 · O radar usa o diário, que é gratuito e já é lido.** Só acha o que saiu no DJEN, às vezes depois da citação. A alternativa, consulta por CNPJ em cada tribunal, exige login ou serviço pago, e entra pela porta aberta. O filtro `nomeParte` da API do CNJ
-não tem documentação que se achasse, e daqui o CNJ não responde: o Têmis confere o nome em cada resultado, e um total acima de 1.000 vira alerta. Rever na primeira semana de uso real.
+não tem documentação que se achasse, e daqui o CNJ não responde: o Prumo confere o nome em cada resultado, e um total acima de 1.000 vira alerta. Rever na primeira semana de uso real.
 
 **D-198 · O radar é um campo do cliente.** Ligar para todos encheria a caixa e exporia nomes. Rever se os escritórios ligarem para quase todos.
 
 **D-199 · Entrada aberta no endereço de agente que já existe.** Já tinha chave, limite, validade e quem responde. Um segundo tipo de chave daria mais uma coisa para o sócio entender. Completa a D-150 (o servidor não entra em tribunal) e a D-153 (a página
-salva vira cadastro): quem lê o tribunal está fora, e o Têmis recebe. Rever se um coletor precisar de mais de 500 envios por dia.
+salva vira cadastro): quem lê o tribunal está fora, e o Prumo recebe. Rever se um coletor precisar de mais de 500 envios por dia.
 
 **D-200 · Movimentação fica numa tabela, e não em notas.** São milhares por processo, ninguém comenta nem edita uma, e encheriam a busca. Rever se pedirem para buscar no texto delas.
 
 **D-201 · CORS aberto só na entrega.** Sem isso, uma extensão ou script na página do tribunal não consegue mandar. A chave está no endereço e não há cookie, então abrir a origem não dá acesso a quem não a tem. As outras rotas continuam fechadas.
 
-**D-202 · O que se fez com as issues 75 a 90.** Dois testes de fora (Grok, 52 de 55; Muse, 53 de 55) abriram 14 pedidos. Quatro já estavam prontos: aceite dos termos gravado (80), data frouxa corrigida na entrada (85), `temis ensaiar` (86) e recusa da segunda gravação
-(89); ganharam teste, tela ou registro. Nove viraram as regras R-338 a R-343, textos ou o `temis uso`. Um foi resolvido de outro jeito (D-203). A “falha grave” do T28 foi busca feita com a chave da Ana, que pode ver o caso: o roteiro agora pede uma conexão por pessoa.
+**D-202 · O que se fez com as issues 75 a 90.** Dois testes de fora (Grok, 52 de 55; Muse, 53 de 55) abriram 14 pedidos. Quatro já estavam prontos: aceite dos termos gravado (80), data frouxa corrigida na entrada (85), `prumo ensaiar` (86) e recusa da segunda gravação
+(89); ganharam teste, tela ou registro. Nove viraram as regras R-338 a R-343, textos ou o `prumo uso`. Um foi resolvido de outro jeito (D-203). A “falha grave” do T28 foi busca feita com a chave da Ana, que pode ver o caso: o roteiro agora pede uma conexão por pessoa.
 
-**D-203 · Não inflar as ferramentas para reduzir consultas a `tipos`.** Foram de 13% a 19% das chamadas, mas o próprio Têmis manda ler a página de cada assunto, e o roteiro passa por dezenas. Descrição maior pesa em toda conversa, e o teto existe por isso (D-105). O
-`temis uso` passa a dizer quais páginas são lidas, sem guardar o que a pessoa escreveu. Rever quando o piloto mostrar as mesmas páginas de campos no topo: aí o campo vai para a descrição de `registrar`.
+**D-203 · Não inflar as ferramentas para reduzir consultas a `tipos`.** Foram de 13% a 19% das chamadas, mas o próprio Prumo manda ler a página de cada assunto, e o roteiro passa por dezenas. Descrição maior pesa em toda conversa, e o teto existe por isso (D-105). O
+`prumo uso` passa a dizer quais páginas são lidas, sem guardar o que a pessoa escreveu. Rever quando o piloto mostrar as mesmas páginas de campos no topo: aí o campo vai para a descrição de `registrar`.
 
 **D-204 · Encerrar depois da perda evitada é pergunta, e não pendência.** Uma pendência a cada desfecho encheria a lista com algo que se resolve na mesma conversa. Rever se o piloto mostrar processos terminados que seguem ativos.
 
@@ -815,14 +815,15 @@ salva vira cadastro): quem lê o tribunal está fora, e o Têmis recebe. Rever s
 
 **D-206 · Nenhum bloqueio para duas pessoas na mesma IA.** O servidor não tem como saber: só vê a chave. Fica o aviso no convite, no momento de ligar. Rever se aparecer um caso real, com a data e o aplicativo.
 
-**D-207 · O nome é provisório, e trocar é um comando.** “Pauta” confundia com pauta de audiência, e já existe o [Pauta Pro](https://www.capterra.com/p/10047676/Pauta-Pro/). Têmis fica como codinome: há no mercado jurídico brasileiro um programa com nome quase igual, da Aurum.
-`scripts/nome.py` troca textos, comandos, variáveis e arquivos de uma vez. O símbolo não usa letra, para servir a qualquer nome. Rever antes de publicar a versão e o endereço: depois disso, trocar faz todo mundo ligar a IA de novo. Consultar o INPI antes.
+**D-207 · O nome é Prumo, em `prumo.n3wizards.com`.** O produto se chamou Pauta, que confundia com pauta de audiência e com o [Pauta Pro](https://www.capterra.com/p/10047676/Pauta-Pro/), e teve um codinome quase igual ao do programa da Aurum. Prumo é a ferramenta
+que diz se a parede está reta: o que uma controladoria faz. Escolha de quem faz o produto, em 27/12/2026. Uma busca não achou programa jurídico com esse nome; a consulta de marca no INPI ainda precisa ser feita. O símbolo não usa letra e continua. `scripts/nome.py` troca tudo de uma vez.
+Rever só se o INPI mostrar conflito, e antes de publicar o endereço: depois, trocar faz todo mundo ligar a IA de novo.
 
 **D-208 · Azul-marinho, e uma cor só para a IA.** O dourado fica na marca e no botão principal da página de entrada. A cor separa trabalho de IA e decisão de gente, que é o que o produto promete. Rever se alguém do piloto não souber dizer o que a cor significa.
 
 **D-209 · `MALLOC_ARENA_MAX=2` no contêiner.** Com 60 IAs simultâneas em 20 escritórios, a memória chegou a 635 MB e subia; com o ajuste, parou em 383 MB, com as mesmas respostas. Rever se o servidor real passar de 1 GB.
 
-**D-210 · Avisar, não bloquear.** Audiência no sábado, plantão e prazo penal no recesso existem: recusar levaria a pessoa a anotar fora do Têmis. O alerta fica no histórico, para ninguém dizer depois que não soube (issue 92). Rever se o piloto mostrar
+**D-210 · Avisar, não bloquear.** Audiência no sábado, plantão e prazo penal no recesso existem: recusar levaria a pessoa a anotar fora do Prumo. O alerta fica no histórico, para ninguém dizer depois que não soube (issue 92). Rever se o piloto mostrar
 alertas ignorados em mais de metade das vezes: aí há aviso demais.
 
 **D-211 · Prazo vencido pode mudar, mas não calado.** Bloquear prenderia quem está consertando um erro honesto; deixar passar fazia um prazo perdido sumir dos números (issue 93). Um aviso só, a quem controla, e o painel para os sócios. Rever se quem controla
@@ -843,14 +844,14 @@ de informar: a pergunta sai uma vez, na conversa, e só em cliente com contrato.
 
 **D-217 · `mensal` no contrato, e não ler o texto dos honorários.** “R$ 4.500 por mês, mais 13º” ou “2 salários mínimos” não se convertem sem erro. A IA preenche com a pessoa vendo. Rever se os contratos por hora ou por ato forem comuns no piloto.
 
-**D-218 · Um pedido para a IA, e não um botão no navegador do advogado.** Em 26/12/2026 ficou pronto e testado um favorito que lia a tela e abria o Têmis com os dados. O dono do projeto recusou antes de entrar: arrastar botão, passar página e clicar de novo é trabalho que o advogado não vai fazer.
+**D-218 · Um pedido para a IA, e não um botão no navegador do advogado.** Em 26/12/2026 ficou pronto e testado um favorito que lia a tela e abria o Prumo com os dados. O dono do projeto recusou antes de entrar: arrastar botão, passar página e clicar de novo é trabalho que o advogado não vai fazer.
 Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as IAs com navegador forem raras entre os testadores.
 
 **D-219 · O pedido pode passar pela conversa, com o endereço dentro.** Os convites não passam (a IA não os vê), porque dão acesso ao escritório. Este só acrescenta dados à espera de conferência, e o destino dele já é uma IA. Rever se alguém usar um endereço vazado para encher a espera de lixo.
 
 **D-220 · Trazer e acompanhar são o mesmo pedido.** Dois pedidos obrigariam a pessoa a saber qual quer. A IA descobre pela última visita, que o endereço informa. Rever se houver quem queira só trazer e se incomode com a volta.
 
-**D-221 · O Têmis não agenda nem abre navegador.** Quem tem navegador, senha e agenda é a IA da pessoa. Um robô nosso custaria servidor, guardaria senha e quebraria a cada tela nova. O que fazemos é perceber quando ela parou. Rever se a maioria dos testadores não tiver IA que agende.
+**D-221 · O Prumo não agenda nem abre navegador.** Quem tem navegador, senha e agenda é a IA da pessoa. Um robô nosso custaria servidor, guardaria senha e quebraria a cada tela nova. O que fazemos é perceber quando ela parou. Rever se a maioria dos testadores não tiver IA que agende.
 
 **D-222 · O endereço passou a mostrar números de processo.** Antes só recebia (R-357 da 2.3.0). Sem a lista, a IA releria tudo todo dia ou esqueceria processos. Número de processo é público; nome, sigiloso e pessoal ficam fora. Rever se um endereço vazar.
 
@@ -860,7 +861,7 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-225 · Um banco provisório por pergunta, e não uma trava sobre o banco de verdade.** Filtrar SQL alheio sobre as tabelas reais depende de prever todo truque; o que não foi copiado não vaza. Só as tabelas citadas são copiadas. Medido com 5 mil processos e 20 mil publicações: menos de meio segundo por pergunta e uns 10 MB a mais de memória. Rever se um escritório passar disso com folga.
 
-**D-226 · O Têmis não guarda o código que cada item ganhou no outro sistema.** A IA procura lá por CPF, CNPJ ou número do processo antes de lançar, e leva o que mudou desde a última vez. Guardar o par exigiria conferência e conserto quando alguém apaga lá. Rever se aparecerem repetidos no outro sistema.
+**D-226 · O Prumo não guarda o código que cada item ganhou no outro sistema.** A IA procura lá por CPF, CNPJ ou número do processo antes de lançar, e leva o que mudou desde a última vez. Guardar o par exigiria conferência e conserto quando alguém apaga lá. Rever se aparecerem repetidos no outro sistema.
 
 **D-227 · Esconder a chave no registro, em vez de desligar o registro.** Sem ele não se acha defeito; com a chave, quem recebe o arquivo para ajudar abre o painel de alguém. O corte é pelo tamanho do pedaço do endereço (20 letras ou mais), e não por uma lista de rotas, que ficaria velha. Um teste passa por todo tipo de link. Rever se um proxy na frente guardar os endereços: aí a configuração é dele.
 
@@ -868,7 +869,7 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-229 · `link_da_tela` e `link_para_cliente` continuam separadas.** A proposta era juntar, para sobrar espaço na lista da IA. Junta, um parâmetro errado mandaria ao cliente o link que abre o painel do advogado, e o ganho era de umas 250 letras (D-126). O espaço veio de texto que não ajudava e de `vigiar`, que passou a receber nome, padrão e exemplo juntos. Rever com os números do piloto.
 
-**D-230 · `temis conferir` cresceu; não nasceu outro comando.** Já existia, já estava nos guias e respondia quase tudo. Dois comandos parecidos fariam alguém rodar o errado.
+**D-230 · `prumo conferir` cresceu; não nasceu outro comando.** Já existia, já estava nos guias e respondia quase tudo. Dois comandos parecidos fariam alguém rodar o errado.
 
 **D-231 · As fotos das telas ficam só no site.** Eram 120 dos 139 MB do repositório, refeitas a cada mudança. O GitHub já as gera e publica. O histórico não foi reescrito: quebraria os links e as cópias de quem já baixou.
 
@@ -876,19 +877,19 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-233 · No teste cego, o gabarito não fica no repositório.** Já aconteceu de uma IA ler as respostas ao abrir as perguntas. Quem testa conta o que fez e o que disse à pessoa; quem desenvolve dá a nota. Uma issue por IA, e não uma por problema: o que se repete entre duas IAs é o que se resolve primeiro. Rever se as issues vierem grandes demais para ler.
 
-**D-234 · Adiar data fatal passou a exigir a causa.** Revê a D-183, que só avisava: no teste cego, uma IA adiou a data porque a pessoa disse "estou enrolado". A causa é uma lista curta, e não uma trava: quem sabe de algo que o Têmis não sabe responde em uma palavra. Rever se, no piloto, mais de 1 em cada 5 mudanças legítimas for recusada na primeira vez.
+**D-234 · Adiar data fatal passou a exigir a causa.** Revê a D-183, que só avisava: no teste cego, uma IA adiou a data porque a pessoa disse "estou enrolado". A causa é uma lista curta, e não uma trava: quem sabe de algo que o Prumo não sabe responde em uma palavra. Rever se, no piloto, mais de 1 em cada 5 mudanças legítimas for recusada na primeira vez.
 
 **D-235 · Tirar da vista usa `decidir`, e não uma ferramenta "excluir".** Uma ferramenta com esse nome convidaria a IA a usá-la, e ocuparia espaço na lista. `decidir` já tinha descartar e desfazer. A IA pergunta antes o que aconteceu, porque quase sempre o certo é encerrar ou juntar. Rever se as pessoas não acharem o caminho.
 
-**D-236 · A cópia de segurança do escritório é uma receita, e não um serviço nosso.** O servidor já faz a diária (R-146). A do escritório cobre o que não é nosso: o arquivo do Drive que alguém apagou ou gravou por cima. Quem instala é a IA da pessoa, e o Têmis só entrega os dados e cobra a falta. O script não apaga cópias velhas: a pessoa decide. Rever se as pastas crescerem demais.
+**D-236 · A cópia de segurança do escritório é uma receita, e não um serviço nosso.** O servidor já faz a diária (R-146). A do escritório cobre o que não é nosso: o arquivo do Drive que alguém apagou ou gravou por cima. Quem instala é a IA da pessoa, e o Prumo só entrega os dados e cobra a falta. O script não apaga cópias velhas: a pessoa decide. Rever se as pastas crescerem demais.
 
 **D-237 · Sugerir peças por palavras do título, sem busca por significado.** Raiz de seis letras, área do caso e se foi conferida. É de graça, explica-se e não manda peça de cliente a ninguém. Um índice por significado custaria memória e um modelo no servidor. Rever se, no piloto, a peça certa não estiver entre as cinco em mais de 3 de cada 10 trabalhos.
 
-**D-238 · Arquivo segue no Drive de cada um (confirma D-81 e D-98).** Modelos, referências e cópias também. A IA da pessoa já tem as ferramentas dela; o Têmis aceita o link. Não previsto rever.
+**D-238 · Arquivo segue no Drive de cada um (confirma D-81 e D-98).** Modelos, referências e cópias também. A IA da pessoa já tem as ferramentas dela; o Prumo aceita o link. Não previsto rever.
 
 **D-239 · Contagem e aviso, em vez de senha ou segundo ok para tudo.** Quem está com o celular do sócio também tem a senha salva nele, e pedir ok a cada ato faria todo mundo aprovar sem ler. Só esperam os quatro atos que machucam e custam a voltar. Rever se, no piloto, houver mais de uma parada indevida por escritório por semana, ou um ato grave que passou sem contagem.
 
-**D-240 · O Têmis não mede humor, intenção nem confiança.** Uma IA que lê raiva erra com quem só escreve curto, e nota de confiança vira acusação. A regra olha o ato e quem é atingido. Não previsto rever.
+**D-240 · O Prumo não mede humor, intenção nem confiança.** Uma IA que lê raiva erra com quem só escreve curto, e nota de confiança vira acusação. A regra olha o ato e quem é atingido. Não previsto rever.
 
 **D-241 · Não existe suspender um sócio.** Seria a arma perfeita para a briga que se quer evitar. Cortar o acesso existe, e o sócio cortado volta pelo próprio e-mail. Rever se um advogado do piloto trouxer um caso real de afastamento.
 
@@ -912,17 +913,17 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-250 · Número errado entra com a pergunta, em vez de ficar de fora.** Quatro das cinco IAs perderam o prazo da linha por causa de um dígito. O risco que sobra é acompanhar o processo errado, e a pergunta fica aberta para isso. Rever se as perguntas ficarem sem resposta por mais de uma semana.
 
-**D-251 · Aceitar o nome trocado, sem escrever isso na descrição das ferramentas.** A IA erra o nome, o servidor entende, e ninguém gasta espaço da conversa. Só vale onde há um sentido possível. Rever quando `temis uso` mostrar outro nome repetido.
+**D-251 · Aceitar o nome trocado, sem escrever isso na descrição das ferramentas.** A IA erra o nome, o servidor entende, e ninguém gasta espaço da conversa. Só vale onde há um sentido possível. Rever quando `prumo uso` mostrar outro nome repetido.
 
 **D-252 · Quem cria a conta pela IA passa por duas chamadas.** Instrução escrita não bastou em duas rodadas seguidas: o servidor é que tem de parar. Não guarda nada entre uma e outra. Rever se alguém desistir no meio por causa disso.
 
-**D-253 · O banco se atualiza na primeira visita, e não ao subir.** Com 10 mil, conferir todos antes de atender deixava o endereço mudo por 4 minutos. Agora sobe em 5 segundos, e as rotinas atualizam o resto aos poucos, com a cópia de antes (R-300). `temis migrar` faz todos de uma vez. Rever se uma versão mudar tanto o banco que a primeira visita demore.
+**D-253 · O banco se atualiza na primeira visita, e não ao subir.** Com 10 mil, conferir todos antes de atender deixava o endereço mudo por 4 minutos. Agora sobe em 5 segundos, e as rotinas atualizam o resto aos poucos, com a cópia de antes (R-300). `prumo migrar` faz todos de uma vez. Rever se uma versão mudar tanto o banco que a primeira visita demore.
 
 **D-254 · A rotina olha o arquivo antes de abrir o banco.** Abrir 10 mil bancos por minuto custava mais de um núcleo, com ninguém usando. A data e o tamanho do arquivo dizem se alguém gravou. O aviso que depende só da hora é visto a cada 5 minutos onde há e-mail ligado. Rever se um aviso com hora marcada precisar sair no minuto exato.
 
 ## Falhar menos, voltar sozinho e ser só a ponte (2.10.0)
 
-**D-255 · Sem WhatsApp, por essência e não por falta de tempo.** Os agentes já ligam o WhatsApp Web ou o Business. Aqui seriam conta, sessão, senha e bloqueio de número em cada escritório, para fazer pior o que eles fazem. O Têmis entrega o relatório ou a notícia; a IA combina com a pessoa como enviar ([princípios](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp)). Os botões que abrem o WhatsApp da pessoa com o texto pronto continuam: quem envia é ela. Rever só se os agentes perderem esse acesso.
+**D-255 · Sem WhatsApp, por essência e não por falta de tempo.** Os agentes já ligam o WhatsApp Web ou o Business. Aqui seriam conta, sessão, senha e bloqueio de número em cada escritório, para fazer pior o que eles fazem. O Prumo entrega o relatório ou a notícia; a IA combina com a pessoa como enviar ([princípios](principios.md#ponte-e-não-canal-por-que-o-prumo-não-manda-whatsapp)). Os botões que abrem o WhatsApp da pessoa com o texto pronto continuam: quem envia é ela. Rever só se os agentes perderem esse acesso.
 
 **D-256 · A cópia volta sozinha se tiver menos de 24 horas.** Esperar alguém ler um aviso à noite custa mais que uma hora de trabalho. Acima disso, perder um dia inteiro é decisão de gente. Rever o número com o primeiro caso real.
 
@@ -938,7 +939,7 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-262 · Uma régua escrita, com teste.** Princípio que ninguém confere vira enfeite. O teste conta 30 ferramentas, 27 tipos e 14 dependências, e quem passar do número precisa escrever aqui o que saiu no lugar. É um freio, e não uma prova de leveza: não mede linhas nem velocidade. Rever se alguém mudar o número sem a decisão, ou se ele travar algo bom duas vezes.
 
-**D-263 · Nada foi cortado nesta rodada.** Cinco partes entraram em observação, com o sinal que decide. Cortar antes de alguém usar seria palpite, e trazer dados é onde mais se perde gente. Rever com `temis uso`, depois de um mês de piloto.
+**D-263 · Nada foi cortado nesta rodada.** Cinco partes entraram em observação, com o sinal que decide. Cortar antes de alguém usar seria palpite, e trazer dados é onde mais se perde gente. Rever com `prumo uso`, depois de um mês de piloto.
 
 **D-264 · Link de levar trabalho, em vez de mais um agente.** Criar agente pede um sócio e serve a quem trabalha todo dia. Para mandar três tarefas ao ChatGPT, a pessoa faz sozinha. Usa a mesma ficha dos agentes, sem os nomes. Rever se passar a ser o caminho principal.
 
@@ -950,7 +951,7 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-268 · Ferramentas indicadas são poucas.** Órgão oficial ou código aberto, com endereço conferido. A lista envelhece: conferir a cada três meses. Rever o critério se a comunidade mandar mais do que se consegue conferir.
 
-**D-269 · A rede é a exceção à régua, decidida por quem faz o Têmis.** Perfil não é memória do escritório nem regra: pela [régua](principios.md#o-que-entra-e-o-que-fica-de-fora), ficaria fora. Entrou porque a IA de fora não tem onde achar outro advogado com conta aqui, e porque traz receita a quem usa. Não entrou ferramenta, tipo de nota nem dependência: usa `buscar`, `registrar` e o tipo `chegada`. Rever se, em três meses de piloto, menos de 3 em cada 10 advogados tiverem perfil.
+**D-269 · A rede é a exceção à régua, decidida por quem faz o Prumo.** Perfil não é memória do escritório nem regra: pela [régua](principios.md#o-que-entra-e-o-que-fica-de-fora), ficaria fora. Entrou porque a IA de fora não tem onde achar outro advogado com conta aqui, e porque traz receita a quem usa. Não entrou ferramenta, tipo de nota nem dependência: usa `buscar`, `registrar` e o tipo `chegada`. Rever se, em três meses de piloto, menos de 3 em cada 10 advogados tiverem perfil.
 
 **D-270 · Perfil no banco de quem hospeda; mensagem no de quem recebe.** É o único lugar que todos alcançam, e nele nunca entrou caso nem cliente. Da mensagem fica lá só o rastro (de quem, para quem e quando), por um ano, para a resposta achar o caminho. Rever se alguém precisar do histórico da conversa num lugar só.
 
@@ -958,4 +959,6 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-272 · Pelo link, qualquer um escreve.** Serve para quem recebeu o endereço e não tem conta. O risco é propaganda: há teto por dia, armadilha para robô e troca de link. Rever se mais de 1 em cada 5 mensagens for descartada como propaganda.
 
-**D-273 · Sem mural, sem anúncio, sem intermediar.** O advogado é achado; o Têmis não aproxima, não recomenda e não ganha por contratação. Há decisão da OAB/SP contra plataforma que aproxima **cliente** e advogado; entre advogados não achamos nenhuma, e convém consultar o Tribunal de Ética antes de divulgar a rede. Rever com a resposta dele.
+**D-273 · Sem mural, sem anúncio, sem intermediar.** O advogado é achado; o Prumo não aproxima, não recomenda e não ganha por contratação. Há decisão da OAB/SP contra plataforma que aproxima **cliente** e advogado; entre advogados não achamos nenhuma, e convém consultar o Tribunal de Ética antes de divulgar a rede. Rever com a resposta dele.
+
+**D-274 · O pedido do teste cego mora num arquivo só de texto.** `docs/teste-cego.txt` é o que a IA lê, e o que se cola é uma frase com o endereço dele: ninguém copia cem linhas, e todas leem a mesma versão. O gabarito continua fora do repositório (D-233). Rever se alguma IA do teste não conseguir abrir endereço: aí se cola o arquivo inteiro.

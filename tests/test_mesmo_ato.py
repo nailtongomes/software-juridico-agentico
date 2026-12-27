@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     agenda,
     caderno,
     chegou,
@@ -18,9 +18,9 @@ from temis import (
     triagem,
     views,
 )
-from temis.config import Config
-from temis.erros import Conflito, EstadoProtegido, Invalido, JaExiste
-from temis.main import criar_app
+from prumo.config import Config
+from prumo.erros import Conflito, EstadoProtegido, Invalido, JaExiste
+from prumo.main import criar_app
 
 N = "0801234-56.2025.8.20.0001"
 LIMINAR = (
@@ -32,7 +32,7 @@ AUDIENCIA = f"Processo {N}. Designo audiência de conciliação para 10/06/2026,
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-12")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-12")
 
 
 def pub(esc, teor=LIMINAR, data="2026-03-12", fonte="push PJe", quem=None, **mais):
@@ -177,7 +177,7 @@ def test_a_pessoa_escolhe_com_qual_data_trabalhar(esc, qual, monkeypatch):
 
     # no Fechar o dia, só cobra na data que ela escolheu
     def cobra(em):
-        monkeypatch.setenv("TEMIS_HOJE", em)
+        monkeypatch.setenv("PRUMO_HOJE", em)
         with db.leitura(esc.banco) as con:
             return [i["id"] for i in fechamento.para_fechar(con, esc.bruno)["itens"]]
 

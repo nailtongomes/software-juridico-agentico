@@ -14,7 +14,7 @@ import pytest
 from conftest import Escritorio, soltar_historico
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     agentes,
     caderno,
     conexao,
@@ -26,9 +26,9 @@ from temis import (
     protocolos,
     views,
 )
-from temis.config import Config
-from temis.erros import Conflito, Invalido, SemPermissao
-from temis.main import criar_app
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.main import criar_app
 
 RAIZ = Path(__file__).parent.parent
 
@@ -42,11 +42,11 @@ def site(esc: Escritorio) -> TestClient:
 def ambiente(monkeypatch):
     """`--pasta` escreve no ambiente: cada teste devolve o que achou."""
     for nome in (
-        "TEMIS_ESCRITORIO",
-        "TEMIS_URL_PUBLICA",
-        "TEMIS_BANCO",
-        "TEMIS_COPIAS",
-        "TEMIS_COMANDO",
+        "PRUMO_ESCRITORIO",
+        "PRUMO_URL_PUBLICA",
+        "PRUMO_BANCO",
+        "PRUMO_COPIAS",
+        "PRUMO_COMANDO",
     ):
         monkeypatch.setenv(nome, "x")
         monkeypatch.delenv(nome)
@@ -64,15 +64,15 @@ def abrir_zip(conteudo: bytes) -> zipfile.ZipFile:
     return zipfile.ZipFile(io.BytesIO(conteudo))
 
 
-def test_o_socio_baixa_e_outro_temis_abre(esc: Escritorio, site: TestClient, tmp_path):
+def test_o_socio_baixa_e_outro_prumo_abre(esc: Escritorio, site: TestClient, tmp_path):
     esc.caso_completo(sigiloso=True)
     r = baixar(esc, site)
     assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
-    assert re.search(r'filename="temis-\d{4}-\d\d-\d\d\.zip"', r.headers["content-disposition"])
+    assert re.search(r'filename="prumo-\d{4}-\d\d-\d\d\.zip"', r.headers["content-disposition"])
     assert not list(esc.banco.parent.glob(".levando-*"))  # nada fica no servidor
 
     z = abrir_zip(r.content)
-    assert {"LEIA-ME.txt", "pacote.json", "temis.db"} <= set(z.namelist())
+    assert {"LEIA-ME.txt", "pacote.json", "prumo.db"} <= set(z.namelist())
     casos = csv.DictReader(
         io.StringIO(z.read("planilhas/caso.csv").decode("utf-8-sig")), delimiter=";"
     )
@@ -81,7 +81,7 @@ def test_o_socio_baixa_e_outro_temis_abre(esc: Escritorio, site: TestClient, tmp
     assert re.search(r"Gerado em \d\d/\d\d/\d{4} por Ana Lima", leia)
     assert "sigilosos" in leia and "particulares" not in leia
 
-    pacote, novo = tmp_path / "p.zip", tmp_path / "outro" / "temis.db"
+    pacote, novo = tmp_path / "p.zip", tmp_path / "outro" / "prumo.db"
     pacote.write_bytes(r.content)
     levar.abrir(novo, pacote)
     assert caderno.buscar(novo, esc.ana, tipo="caso")["itens"]
@@ -126,7 +126,7 @@ def test_chaves_nao_viajam(esc: Escritorio, site: TestClient, tmp_path):
     for segredo in (token, porta, convite.rsplit("/", 1)[1], agente.rsplit("/", 1)[1]):
         assert segredo.encode() not in tudo
         assert convites.sha(segredo).encode() not in tudo
-        assert segredo[:8].encode() not in tudo.replace(b"temis_", b"")
+        assert segredo[:8].encode() not in tudo.replace(b"prumo_", b"")
     assert convites.sha(token + "x").encode() not in tudo
     assert pessoas.autenticar(esc.banco, token, "api")  # no lugar em uso, tudo segue valendo
     assert protocolos.equipe_ve(esc.banco)
@@ -173,8 +173,8 @@ def test_nota_particular_do_colega_fica_e_o_pacote_avisa(esc: Escritorio, site, 
     assert all(segredo.encode() not in z.read(n) for n in z.namelist())
     assert "1 de Bruno Costa" in z.read("LEIA-ME.txt").decode("utf-8-sig")
     assert {x["id"] for x in json.loads(z.read("json/nota.json"))} == {minha["id"], aberta["id"]}
-    z.extract("temis.db", tmp_path / "fora")
-    assert caderno.ler(tmp_path / "fora" / "temis.db", esc.ana, minha["id"])["corpo_md"] == "só meu"
+    z.extract("prumo.db", tmp_path / "fora")
+    assert caderno.ler(tmp_path / "fora" / "prumo.db", esc.ana, minha["id"])["corpo_md"] == "só meu"
     # no lugar em uso, continua com quem escreveu
     assert caderno.ler(esc.banco, esc.bruno, dele["id"])["corpo_md"] == segredo
 
@@ -211,8 +211,8 @@ def test_integro_com_gente_escrevendo(esc: Escritorio, tmp_path):
     for i in range(4):
         pasta = tmp_path / str(i)
         z = zipfile.ZipFile(tmp_path / f"{i}.zip")
-        z.extract("temis.db", pasta)
-        con = sqlite3.connect(pasta / "temis.db")
+        z.extract("prumo.db", pasta)
+        con = sqlite3.connect(pasta / "prumo.db")
         assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         no_banco = con.execute("SELECT count(*) FROM nota WHERE tipo = 'nota'").fetchone()[0]
         con.close()
@@ -239,7 +239,7 @@ def test_um_por_vez_e_sem_sobras(esc: Escritorio, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("defeito", ["nada", "outro zip", "cortado", "versão nova"])
 def test_pacote_ruim_nao_deixa_banco(esc: Escritorio, tmp_path, defeito: str):
-    pacote, novo = tmp_path / "p.zip", tmp_path / "novo" / "temis.db"
+    pacote, novo = tmp_path / "p.zip", tmp_path / "novo" / "prumo.db"
     if defeito == "outro zip":
         with zipfile.ZipFile(pacote, "w") as z:
             z.writestr("a.txt", "a")
@@ -248,13 +248,13 @@ def test_pacote_ruim_nao_deixa_banco(esc: Escritorio, tmp_path, defeito: str):
         if defeito == "cortado":
             pacote.write_bytes(pacote.read_bytes()[:-3_000])
         else:
-            zipfile.ZipFile(pacote).extract("temis.db", tmp_path / "v")
-            con = sqlite3.connect(tmp_path / "v" / "temis.db")
+            zipfile.ZipFile(pacote).extract("prumo.db", tmp_path / "v")
+            con = sqlite3.connect(tmp_path / "v" / "prumo.db")
             con.execute("PRAGMA user_version = 9999")
             con.close()
             with zipfile.ZipFile(pacote, "w") as z:
                 z.writestr("pacote.json", json.dumps({"formato": levar.FORMATO}))
-                z.write(tmp_path / "v" / "temis.db", "temis.db")
+                z.write(tmp_path / "v" / "prumo.db", "prumo.db")
     with pytest.raises(Invalido):
         levar.abrir(novo, pacote)
     assert not novo.exists() and not list(novo.parent.glob(".abrindo*"))

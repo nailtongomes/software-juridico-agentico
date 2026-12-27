@@ -16,11 +16,11 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir
 
-from temis import caderno, contagem, demonstracao, pessoas
-from temis.acesso import Ator
-from temis.config import Config
-from temis.db import migrar
-from temis.relogio import hoje
+from prumo import caderno, contagem, demonstracao, pessoas
+from prumo.acesso import Ator
+from prumo.config import Config
+from prumo.db import migrar
+from prumo.relogio import hoje
 
 DOCS = Path(__file__).parents[1] / "docs"
 DOC, GABARITO = ((DOCS / f"roteiro-{x}.md").read_text() for x in ("de-testes", "gabarito"))
@@ -69,7 +69,7 @@ class _Banco:
 
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory):
-    banco = tmp_path_factory.mktemp("demo") / "temis.db"
+    banco = tmp_path_factory.mktemp("demo") / "prumo.db"
     migrar(banco)
     gente, tokens = demonstracao.criar_equipe(banco)
     demonstracao.popular(banco, gente)
@@ -79,7 +79,7 @@ def demo(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def novo(tmp_path_factory):
-    banco = tmp_path_factory.mktemp("novo") / "temis.db"
+    banco = tmp_path_factory.mktemp("novo") / "prumo.db"
     migrar(banco)
     p = pessoas.criar_pessoa(banco, "Rita Prado", "socio", None, "RN 9001")
     tokens = {"rita": pessoas.criar_token(banco, p["id"], nome="IA")}
@@ -447,7 +447,7 @@ async def decidir_a_duvida(c: Casa):
 
 @situacao("T33")
 async def faltou_uma_coisa(c: Casa):
-    campos = {"para": "temis", "o_que": "Previsão do tempo no dia da audiência", "tipo": "ideia"}
+    campos = {"para": "prumo", "o_que": "Previsão do tempo no dia da audiência", "tipo": "ideia"}
     r = await c.json("nailton", "registrar", tipo="pendencia", campos=campos)
     assert "Previsão do tempo" in r["mensagem"] and "Ainda não enviado" in r["mensagem"]
     assert "Não enviei" in await c.ia("nailton", "pendencias", id=r["id"], resposta="não enviar")
@@ -743,7 +743,7 @@ async def fomos_processados(c: Casa):
 async def o_robo_que_ja_existe(c: Casa):
     assert "receita-coletor" in await c.ia("ana", "tipos", tipo="agentes")
     r = await c.ia("ana", "tipos", tipo="receita-coletor")
-    assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "TEMIS_ENDERECO" in r
+    assert "Trazer do tribunal" in r and "recusa o envio inteiro" in r and "PRUMO_ENDERECO" in r
     assert "/agentes" in await c.ia("ana", "link_da_tela", tela="agentes")
 
 

@@ -8,7 +8,7 @@ import pytest
 from conftest import Escritorio, envelhecer_banco
 from fastapi.testclient import TestClient
 
-from temis import (
+from prumo import (
     agenda,
     avisos,
     caderno,
@@ -25,10 +25,10 @@ from temis import (
     trabalho,
     views,
 )
-from temis.config import Config
-from temis.erros import Conflito, Invalido, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 MODELO = "Prazo da publicação"
 TEOR = "DESPACHO. Intime-se a parte autora para, no prazo de 15 dias, apresentar réplica."
@@ -451,7 +451,7 @@ def test_suspensao_da_justica_do_trabalho(esc: Escritorio):
 
 
 def test_dois_processos_nao_reaplicam_a_migracao(tmp_path):
-    banco = tmp_path / "temis.db"
+    banco = tmp_path / "prumo.db"
     ultima = db.migrar(banco)
     con = sqlite3.connect(banco, isolation_level=None)
     db._aplicar(con, 25, "CREATE TABLE x (y);")

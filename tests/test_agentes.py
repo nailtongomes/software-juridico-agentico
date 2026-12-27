@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     acompanhar,
     agentes,
     caderno,
@@ -24,10 +24,10 @@ from temis import (
     trabalho,
     views,
 )
-from temis.config import Config
-from temis.erros import Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
-from temis.nomes import Trocas
+from prumo.config import Config
+from prumo.erros import Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
+from prumo.nomes import Trocas
 
 NUMERO = "0801234-56.2025.8.20.0001"
 CPF = "529.982.247-25"
@@ -296,7 +296,7 @@ def test_pasta_vira_base_do_envio_ao_ok(esc: Escritorio, site: TestClient):
 
     importacao.gravar(esc.banco, esc.ana, r2["id"])
     assert len(caderno.buscar(esc.banco, esc.ana, tipo="cliente")["itens"]) == 2
-    assert site.get(f"{base}/dados/{r2['id']}").json()["situacao"] == "já está no Têmis"
+    assert site.get(f"{base}/dados/{r2['id']}").json()["situacao"] == "já está no Prumo"
 
     # de novo, com um dado a mais: atualiza, não repete
     linhas[0]["cliente.email"] = "rita@exemplo.com.br"

@@ -1,17 +1,23 @@
 # Versões
 
-O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
+O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
+
+## 2.13.0: agora é Prumo
+
+- **O nome é Prumo.** Mudam o comando (`prumo`), as variáveis do `.env` (`PRUMO_…`), o arquivo do banco (`prumo.db`) e o começo das chaves. As telas e o que elas fazem continuam iguais.
+- **Quem instalou uma versão anterior para testar começa de novo**, e liga a IA de novo. Atualizar por cima abre um escritório vazio: o antigo continua no arquivo antigo, sem ninguém o ler.
+- **Para quem testa:** o [teste cego](teste-cego.md) agora se pede com uma frase, e ganhou quatro pedidos: oferecer serviço, contratar correspondente, responder à mensagem e levar trabalho a outra IA.
 
 ## 2.12.0: advogado acha advogado
 
 - **Rede de advogados.** Precisa de alguém para uma audiência em outra cidade? Procure pela cidade e pelo serviço, na tela ou pela sua IA.
 - **Ofereça os seus serviços.** A IA monta o perfil, você confere e publica. Vale para você, para o escritório ou para uma equipe, e dá um link para mandar a quem quiser.
 - **A mensagem chega em “Chegou”.** A IA de quem recebe diz do que se trata, e a pessoa decide: responde, agenda ou descarta. Dá para bloquear quem insiste.
-- **Sem preço, sem nota e sem destaque pago.** A ordem muda a cada dia, e o Têmis não indica ninguém. Dado de cliente não passa.
-- **A cada 90 dias o Têmis pergunta se o perfil ainda vale.** Sem resposta, ele sai da lista.
+- **Sem preço, sem nota e sem destaque pago.** A ordem muda a cada dia, e o Prumo não indica ninguém. Dado de cliente não passa.
+- **A cada 90 dias o Prumo pergunta se o perfil ainda vale.** Sem resposta, ele sai da lista.
 - **Dois passos a passo novos:** contratar um correspondente ou ser contratado, e achar o dinheiro parado no escritório.
-- **Para quem hospeda:** a rede existe no endereço de vários escritórios. `temis escritorios` conta perfis e mensagens, sem nomes.
+- **Para quem hospeda:** a rede existe no endereço de vários escritórios. `prumo escritorios` conta perfis e mensagens, sem nomes.
 
 ## 2.11.0: só o que a equipe precisa lembrar
 
@@ -19,7 +25,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Passo a passo para o aperto:** o sistema do tribunal caiu no dia do prazo, e como preparar uma audiência, com a lei conferida na fonte.
 - **Ferramentas gratuitas** para assinar, conferir assinatura, transcrever e digitalizar, dizendo quais mandam o arquivo para fora do computador.
 - **Que IAs montar:** publicações, controladoria, minutas, atendimento e cópia, com a rotina pronta para colar.
-- **Para quem hospeda:** `temis uso` mostra o que ninguém registrou.
+- **Para quem hospeda:** `prumo uso` mostra o que ninguém registrou.
 - **Para quem desenvolve:** [a régua do que entra](principios.md#o-que-entra-e-o-que-fica-de-fora).
 
 ## 2.10.0: falha menos, e volta sozinho
@@ -29,12 +35,12 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Servidor travado se reinicia**, e o disco avisa antes de encher. Cheio, ainda dá para consultar.
 - **A conexão caiu no meio?** A tela confere e reenvia sem gravar duas vezes. O que você estava escrevendo continua lá depois de recarregar, menos em caso sigiloso.
 - **Nenhum erro em inglês**, na tela ou para a IA. O que ninguém previu traz um código para mandar a quem cuida do servidor.
-- **“Me avisa no WhatsApp.”** O Têmis não manda mensagem, [de propósito](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp): dá o conteúdo conferido, e a sua IA envia pelo WhatsApp dela, na hora que vocês combinarem.
-- **Para quem hospeda:** `/saude` diz se o banco, o disco ou as rotinas pararam; `temis socorrer` conserta à mão; o `.env` errado se explica de uma vez.
+- **“Me avisa no WhatsApp.”** O Prumo não manda mensagem, [de propósito](principios.md#ponte-e-não-canal-por-que-o-prumo-não-manda-whatsapp): dá o conteúdo conferido, e a sua IA envia pelo WhatsApp dela, na hora que vocês combinarem.
+- **Para quem hospeda:** `/saude` diz se o banco, o disco ou as rotinas pararam; `prumo socorrer` conserta à mão; o `.env` errado se explica de uma vez.
 
 ## 2.9.1: muitos escritórios num servidor
 
-- **Para quem hospeda:** com milhares de escritórios, o servidor sobe em segundos e não gasta nada com quem está parado. `TEMIS_ABERTOS` diz quantos ficam na memória.
+- **Para quem hospeda:** com milhares de escritórios, o servidor sobe em segundos e não gasta nada com quem está parado. `PRUMO_ABERTOS` diz quantos ficam na memória.
 - **Teste de carga** para rodar no seu computador, com [o que cabe hoje](varios-escritorios.md#dez-mil-num-contêiner-só).
 
 ## 2.9.0: o boletim do dia
@@ -42,7 +48,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Boletim de atividades.** No dia seguinte ao que houver movimento, cada um vê o que entrou no seu nome, o que saiu e que data mudou, e quem registrou. Também o de todos os colegas, para conferir em
   um minuto. Caso reservado aparece só como número. Dia parado não gera boletim.
 - **"A réplica eu já mandei"** nunca mais vira uma minuta falsa no prazo.
-- **Número de processo com um dígito errado** não derruba mais a linha da planilha: o prazo entra, e o Têmis pergunta o número certo a quem cuida.
+- **Número de processo com um dígito errado** não derruba mais a linha da planilha: o prazo entra, e o Prumo pergunta o número certo a quem cuida.
 - **Conta nova pela IA** só nasce depois que a pessoa ouve o resumo dos termos.
 - **Resumo por e-mail só na segunda**, com quem está com mais trabalho na semana.
 - **Buscar "quesitos FIES"** acha o prazo, e buscar o caso mostra o que vence primeiro nele.
@@ -55,7 +61,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
   qualquer um segura com um toque. Tirar quem não é sócio continua imediato.
 - **Prazo seu que outra pessoa dispensou não some.** Fica na sua lista até você dizer que está certo, ou trazer de volta.
 - **Dez itens de colegas encerrados em uma hora?** Os próximos esperam o ok de alguém. O seu trabalho não para.
-- **“Entraram no seu nome.”** O Têmis diz o dia, o programa e quem gerou o convite, e o botão “Não fui eu” corta aquele acesso.
+- **“Entraram no seu nome.”** O Prumo diz o dia, o programa e quem gerou o convite, e o botão “Não fui eu” corta aquele acesso.
 - **Mudaram o seu papel, OAB, e-mail ou o que você vê?** Você fica sabendo. Trocaram o e-mail? O antigo recebe um link que desfaz.
 - **“Desfaz o que a Ana fez ontem depois das 18h.”** A IA mostra o que volta e o que não volta, e grava com o ok.
 - **“O que houve com este prazo?”** Quem fez, por onde, de que data para qual, quem foi avisado e se viu. Esse histórico ninguém altera, nem o próprio programa.
@@ -67,7 +73,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Quem pega um prazo já recebe as peças parecidas** que o escritório escreveu: do mesmo caso, para não se contradizer, e de outros, pelo jeito de escrever.
 - **Pasta de modelos e referências ao montar o escritório.** A IA pede uma pasta limpa ou cria uma no seu Drive.
 - **Tirou sem querer? Volta.** Nada se apaga de vez, e a IA mostra o que saiu há pouco. O que tem prazo ou caso ligado não sai.
-- **Cópia de segurança no computador do escritório**, toda semana, com os documentos do Drive. A IA instala, e o Têmis avisa se parar.
+- **Cópia de segurança no computador do escritório**, toda semana, com os documentos do Drive. A IA instala, e o Prumo avisa se parar.
 - **Na abertura do dia:** os próximos compromissos, o cliente ao lado de cada prazo e, na segunda, quem da equipe está cheio.
 - **Resposta ao cliente** não leva mais data que ninguém conferiu, nem o texto da publicação.
 - **Audiência na coluna de prazo da planilha** entra na agenda, com a hora.
@@ -78,11 +84,11 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 
 ## 2.6.1: antes da rodada de testes
 
-- **Encerrou um caso com prazo correndo? O Têmis diz qual e quando vence.** Antes avisava só do dinheiro em aberto.
+- **Encerrou um caso com prazo correndo? O Prumo diz qual e quando vence.** Antes avisava só do dinheiro em aberto.
 - **Conserto em “levar para outro sistema”:** o exemplo pronto de consulta tinha aspas a mais e falhava para a IA que o copiasse.
 - **Pedido mal escrito por uma IA** ouve em português o que faltou, e não uma mensagem técnica em inglês.
 - **Planilha com “Nome” ao lado do CPF** já entende que é o cliente, e “Contra”, a parte contrária.
-- **[Teste cego](teste-cego.md):** quinze pedidos para uma IA que não conhece o Têmis, e um modelo de issue para o resultado.
+- **[Teste cego](teste-cego.md):** quinze pedidos para uma IA que não conhece o Prumo, e um modelo de issue para o resultado.
 
 ## 2.6.0: arrumar a casa antes de abrir
 
@@ -90,35 +96,35 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Endereço de IA venceu?** O cartão mostra “Venceu” e o botão “Reabrir”. O endereço é o mesmo, e a IA que voltar antes disso explica à pessoa o que fazer.
 - **O que uma IA trouxe e ninguém gravou** é avisado e sai em 30 dias. Dado de cliente não fica esquecido no servidor.
 - **O registro do servidor não mostra mais os links pessoais.**
-- **`temis conferir` responde “posso abrir?”**: diz o que falta, com o próximo passo, também para quem hospeda vários escritórios.
+- **`prumo conferir` responde “posso abrir?”**: diz o que falta, com o próximo passo, também para quem hospeda vários escritórios.
 - **Os textos citam o nome certo dos botões**, e um teste não deixa isso voltar a acontecer.
 - **[Roteiro curto](roteiro-curto.md)**, de 15 minutos, para testar uma versão, um servidor ou uma IA.
 - **Mais leve para quem baixa o projeto:** as fotos das telas ficam só no site, e um documento de [princípios](principios.md) substitui três de planejamento.
 
 ## 2.5.0: levar para outro sistema
 
-- **“Leva para o Projuris.”** O mesmo jeito de trazer, ao contrário: um pedido para colar na IA. Ela descobre como o outro sistema recebe, tira os dados do Têmis no formato dele, mostra e lança com o seu ok.
+- **“Leva para o Projuris.”** O mesmo jeito de trazer, ao contrário: um pedido para colar na IA. Ela descobre como o outro sistema recebe, tira os dados do Prumo no formato dele, mostra e lança com o seu ok.
 - **O sistema é de um cliente?** Escreva o nome dele, e a IA só enxerga o que é dele.
 - **Qualquer formato, sem esperar por nós.** A IA pergunta em SQL, só leitura, e monta a planilha que precisar. Quem só mexe no navegador baixa o arquivo pronto numa página.
 - **O que não vai:** caso sigiloso e nota particular. A IA diz quantos ficaram. Os outros sócios são avisados, e o endereço fecha com 7 dias sem uso.
 - **Consertos:** trocar o endereço de uma IA que acompanha um sistema fazia ela esquecer qual era. Telefone com “+55” saía com um apóstrofo nas planilhas.
 
-## 2.4.0: a IA acompanha os outros sistemas, e o Têmis dá ideias
+## 2.4.0: a IA acompanha os outros sistemas, e o Prumo dá ideias
 
 - **Trazer virou acompanhar.** O mesmo pedido serve para trazer tudo na primeira vez e, depois, só o que mudar. Vale para o sistema do escritório, o de um cliente e o do tribunal. IA que agenda repete todo dia útil.
 - **Um campo só:** o nome do sistema ou o endereço do site.
 - **Parou, você fica sabendo.** A IA conta como foi cada visita. Não conseguiu entrar, ou sumiu: o sócio vê o motivo e a frase para resolver.
 - **Andamentos e publicações entram direto.** Cadastro e prazo continuam esperando o seu ok. Vários envios sem dúvida nenhuma: um botão grava todos.
 - **O que dá para pedir.** Uma ideia por semana no painel, com a frase pronta para copiar, e uma página com todas. Some o que o escritório já faz. A IA também oferece, às segundas e quintas.
-- **Menos assunto de servidor.** Quem usa um Têmis hospedado por outra pessoa não é mais mandado conferir configuração: quem hospeda vê a falha.
+- **Menos assunto de servidor.** Quem usa um Prumo hospedado por outra pessoa não é mais mandado conferir configuração: quem hospeda vê a falha.
 
 ## 2.3.0: uma IA traz os dados do sistema antigo
 
-- **Um campo e um texto para copiar.** Em “Trazer dados”, diga qual sistema você usa. O Têmis escreve o pedido, e você cola numa IA que usa o navegador. Ela entra lá, lê e manda para cá.
+- **Um campo e um texto para copiar.** Em “Trazer dados”, diga qual sistema você usa. O Prumo escreve o pedido, e você cola numa IA que usa o navegador. Ela entra lá, lê e manda para cá.
 - **Pela conversa também:** “quero trazer meus dados do Astrea”. Se a sua IA já usa o navegador, ela mesma faz.
 - **Nada entra sem o seu ok**, e dá para desfazer. O endereço vale 7 dias e só serve para mandar dados que você ainda vai conferir.
 - **Os dois sistemas podem conviver:** peça de novo quando quiser. Atualiza o que mudou, sem repetir.
-- **IA que não consegue enviar arquivo** cola a tabela numa página do Têmis e lê ali o que faltou.
+- **IA que não consegue enviar arquivo** cola a tabela numa página do Prumo e lê ali o que faltou.
 
 ## 2.2.0: onde o trabalho espera e quanto cada cliente exige
 
@@ -130,19 +136,17 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 
 ## 2.1.0: nada passa calado
 
-- **Data em dia sem expediente** (fim de semana, feriado, recesso) entra, e o Têmis avisa na hora, com o próximo dia útil.
-- **Dois compromissos na mesma hora**, ou em dia de ausência: o Têmis diz qual é o outro. Também ao arrastar na agenda.
+- **Data em dia sem expediente** (fim de semana, feriado, recesso) entra, e o Prumo avisa na hora, com o próximo dia útil.
+- **Dois compromissos na mesma hora**, ou em dia de ausência: o Prumo diz qual é o outro. Também ao arrastar na agenda.
 - **Prazo mexido depois de vencer** avisa com urgência quem controla o caso, com o antes e o depois, e aparece no painel do sócio ao lado dos perdidos.
 - **Histórico** mostra o valor de antes e o de depois de cada mudança.
 - **Conserto:** na volta do recesso, a data de deixar pronto podia cair em dezembro em processo da Justiça do Trabalho.
 - **Menos idas e voltas da IA:** devolução chega com urgência e motivo, e conferir a versão velha aponta a nova.
-- **Para quem hospeda:** `temis novo --laboratorio` cria um escritório inventado, que as IAs de teste usam e limpam: [como](varios-escritorios.md#um-laboratório-para-as-ias-de-teste).
+- **Para quem hospeda:** `prumo novo --laboratorio` cria um escritório inventado, que as IAs de teste usam e limpam: [como](varios-escritorios.md#um-laboratório-para-as-ias-de-teste).
 
 ## 2.0.0: identidade nova
 
-**Não publicar antes de fechar o nome.** Têmis ainda é codinome.
-
-- **O nome deixou de ser Pauta.** Mudam o comando (`temis`), as variáveis (`TEMIS_…`), o banco e o começo das chaves. Quem instalou para testar começa de novo.
+- **O nome deixou de ser Pauta.** Quem instalou para testar começa de novo.
 - **Azul-marinho** nas telas, e uma cor só para o que uma IA fez: dá para ver o que ainda espera uma pessoa.
 - **Página de entrada refeita:** controladoria jurídica para pessoas e IAs, com o exemplo de um dia.
 - **Demonstração** com a N3W Advocacia. A OAB de quem está nela nunca é procurada no diário.
@@ -156,11 +160,11 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Documento que chegou e não serve** é recusado no próprio pedido, com o motivo, sem criar outro.
 - **Relatório de risco:** quando a avaliação muda duas vezes no mesmo mês, mostra o que valia antes. Ao confirmar que a perda foi evitada ou consolidada, a IA pergunta se o processo se encerra.
 - **Uma chave por pessoa:** o convite explica por quê.
-- **Para quem hospeda:** onde fica o servidor aparece nos termos (`TEMIS_ONDE`); a tela Escritórios mostra quem aceitou qual versão; `temis apagar` encerra um escritório suspenso; e `temis uso` destaca a IA acima da meta, diz quais páginas foram lidas e não mostra mais trecho de chave.
+- **Para quem hospeda:** onde fica o servidor aparece nos termos (`PRUMO_ONDE`); a tela Escritórios mostra quem aceitou qual versão; `prumo apagar` encerra um escritório suspenso; e `prumo uso` destaca a IA acima da meta, diz quais páginas foram lidas e não mostra mais trecho de chave.
 
 ## 1.8.0: processo novo, fontes de fora e como terminou
 
-- **Radar.** Diga os nomes de um cliente, e o Têmis procura todo dia no diário ações novas contra ele. Achou: “É nosso?”. Um toque abre o caso, o processo e a tarefa de conferir a citação.
+- **Radar.** Diga os nomes de um cliente, e o Prumo procura todo dia no diário ações novas contra ele. Achou: “É nosso?”. Um toque abre o caso, o processo e a tarefa de conferir a citação.
 - **Como o processo terminou.** Perda consolidada ou perda evitada pela defesa, com o valor. O relatório do mês soma o que se perdeu e o que a atuação evitou, no mês e no ano.
 - **Ligue a sua fonte.** Robô, extensão ou serviço que já lê o tribunal entrega publicações, movimentações e processos novos num endereço só: [como](entrada-aberta.md). Mandar de novo não repete, e o que não entrou volta com o motivo.
 - **Movimentações do tribunal** aparecem no caso, separadas das publicações, e não viram prazo.
@@ -169,7 +173,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 ## 1.7.0: autor e réu
 
 - **A ação antes do processo.** O caso nasce sem número, com a data limite para propor e a conta que o advogado fez. Fica na agenda e lembra até o processo ser registrado. O caso diz se há contrato, procuração e o que falta.
-- **Acordo em parcelas.** “12 mil em seis vezes, 70% da cliente.” O Têmis divide, lembra a parcela que venceu e, do lado de quem paga, avisa três dias antes.
+- **Acordo em parcelas.** “12 mil em seis vezes, 70% da cliente.” O Prumo divide, lembra a parcela que venceu e, do lado de quem paga, avisa três dias antes.
 - **Repasse.** Entrou alvará, RPV ou parcela na conta do escritório: o lembrete fica até alguém dizer que repassou ao cliente.
 - **Risco de cada processo.** Remota, possível ou provável, com valor e motivo. A IA sugere; vale quando o advogado do caso confirma. Quem não é responsável, sócio ou controladoria não vê.
 - **Relatório de risco do mês**, por cliente: a soma de cada classe, o que mudou, o que saiu e o que o cliente pagou, em planilha. No fim do mês os números são guardados e não mudam mais.
@@ -185,14 +189,14 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 - **Pedido que voltou errado** é devolvido no mesmo pedido, com o que falta corrigir.
 - **Publicação igual à de outro dia** avisa, na hora, que é outra e tem prazo próprio.
 - **Conserto:** compromisso com a hora escrita “2026-12-26 15:00” derrubava a agenda inteira.
-- **Conserto:** em Python com SQLite antigo, o Têmis subia e quebrava no meio. Agora pede a versão certa antes de abrir. Quem roda sem Docker precisa do **Python 3.13**, que o `uv` baixa sozinho.
+- **Conserto:** em Python com SQLite antigo, o Prumo subia e quebrava no meio. Agora pede a versão certa antes de abrir. Quem roda sem Docker precisa do **Python 3.13**, que o `uv` baixa sozinho.
 
 ## 1.5.0: fluxos, e prazos mais seguros
 
 - **Fluxos.** “Quando chegar publicação com prazo, já põe na agenda e pede a minuta para a IA.” Tarefas e prazos se abrem sozinhos, em ordem, cada um com dono e data. Junta as regras e as
   rotinas, que passam sozinhas para o formato novo. A ferramenta `regras` agora se chama `fluxos`; alguns aplicativos só veem a troca numa conversa nova.
 - **Prazo que abre sozinho espera você.** Entra na agenda pela data mais próxima, com as opções contadas, e só fica definitivo quando alguém escolhe.
-- **Preparo do recurso:** o Têmis pergunta e abre as tarefas de gerar e pagar a guia, que andam junto com o prazo.
+- **Preparo do recurso:** o Prumo pergunta e abre as tarefas de gerar e pagar a guia, que andam junto com o prazo.
 - **Data fatal que muda avisa** quem controla o caso, com o motivo.
 - **Comprovante com “sem anexo” ou “indisponível”** no recado alerta na hora.
 - **Feriados em lista**, pela mesma tela das planilhas, e a suspensão da Justiça do Trabalho em 21 e 22/01/2027 já na conta.
@@ -205,7 +209,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
   números prontos, e um link abre a mesma conta para imprimir ou baixar em planilha. Cada um vê só o que é seu; os números de colega, só sócio e controladoria.
 - **Qualquer lista em planilha**, pelo botão "Baixar planilha", e filtro por cliente.
 - **Imagem pronta** no ghcr.io e um `compose.yaml` de um contêiner só, para ficar atrás do seu proxy. Atualizar é `docker compose pull` e `up -d`, com cópia do banco antes.
-- **Atrás do Cloudflare**, o Têmis reconhece cada visitante (`TEMIS_IP_DO_VISITANTE`). Antes, todos pareciam um só, e a sexta conta do dia ia para a lista de espera.
+- **Atrás do Cloudflare**, o Prumo reconhece cada visitante (`PRUMO_IP_DO_VISITANTE`). Antes, todos pareciam um só, e a sexta conta do dia ia para a lista de espera.
 - Quem cria a conta de uma equipe de escritório maior é lembrado de que os dados dos clientes são do escritório.
 - **Saíram** os instaladores de VPS (`servidor.sh`, `atualizar.sh`) e o Caddy do compose. O Windows continua.
 
@@ -213,7 +217,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 
 Para quem hospeda. Em servidor de um escritório só, nada muda.
 
-- **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `TEMIS_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
+- **Conta em três campos**, pela página, pela IA da pessoa ou no meio do login do aplicativo. `PRUMO_CONTAS=100` libera as 100 primeiras; depois, lista de espera.
 - **Página de lançamento** no próprio endereço, com o pedido pronto para colar na IA, e uma página de termos e privacidade.
 - Quem hospeda libera a lista de espera e suspende um escritório pela tela. [Como abrir ao público](varios-escritorios.md#abrir-ao-público).
 - **Conserto:** um escritório parado há meses podia ser tratado como nunca usado, e quem hospeda conseguiria fazer um convite para dentro dele.
@@ -222,12 +226,12 @@ Para quem hospeda. Em servidor de um escritório só, nada muda.
 
 Para quem hospeda. Em servidor de um escritório só, nada muda.
 
-- `TEMIS_ESCRITORIOS` liga: um endereço, um processo e um banco para cada escritório. [Como ligar e cuidar](varios-escritorios.md).
+- `PRUMO_ESCRITORIOS` liga: um endereço, um processo e um banco para cada escritório. [Como ligar e cuidar](varios-escritorios.md).
 - Escritório novo pela tela de quem hospeda, já com o recado e o convite do sócio, sem reiniciar.
-- Lista com plano, uso e falhas de cada um, na tela, na IA de quem hospeda e em `temis escritorios`. Casos e clientes não aparecem.
+- Lista com plano, uso e falhas de cada um, na tela, na IA de quem hospeda e em `prumo escritorios`. Casos e clientes não aparecem.
 - O banco de um pode quebrar sem levar os outros. Cada um tem as próprias cópias e volta sozinho.
-- `temis --em CÓDIGO` substitui `--pasta`; `temis escritorios` substitui `plano --todos`; `temis novo` não pede mais o nome curto nem o endereço.
-- **Conserto:** quando um aplicativo de IA pedia para se desligar com a chave de acesso, o Têmis respondia que sim e a chave continuava valendo.
+- `prumo --em CÓDIGO` substitui `--pasta`; `prumo escritorios` substitui `plano --todos`; `prumo novo` não pede mais o nome curto nem o endereço.
+- **Conserto:** quando um aplicativo de IA pedia para se desligar com a chave de acesso, o Prumo respondia que sim e a chave continuava valendo.
 
 ## 1.1.0: na dúvida, pergunta
 
@@ -235,18 +239,18 @@ Junta o conserto da 1.0.1, que não foi publicada à parte. **Atualize antes de 
 
 - **Para decidir:** o que ficou ambíguo ou em conflito vira uma pergunta, com opções, sugestão, quem decide e até quando. A pessoa responde na conversa ou na
   tela. Enquanto ninguém responde, nada muda. Sem resposta, sobe a sócios e controladoria.
-- Uma lista só: as perguntas, o que o Têmis achou duvidoso e o que falhou.
-- **Falta algo no Têmis?** O pedido é escrito com as palavras da pessoa, que lê o texto exato antes de enviar. A resposta aparece na caixa dela.
-- **Para quem hospeda outros escritórios:** um banco mestre com os pedidos de todos, uma tela e uma conexão para a sua IA. Ligue com `TEMIS_MESTRE`:
+- Uma lista só: as perguntas, o que o Prumo achou duvidoso e o que falhou.
+- **Falta algo no Prumo?** O pedido é escrito com as palavras da pessoa, que lê o texto exato antes de enviar. A resposta aparece na caixa dela.
+- **Para quem hospeda outros escritórios:** um banco mestre com os pedidos de todos, uma tela e uma conexão para a sua IA. Ligue com `PRUMO_MESTRE`:
   [como](entrada-no-ar.md#banco-mestre).
-- `temis uso` diz quanto as perguntas demoram e quantas foram decididas como a IA sugeriu.
+- `prumo uso` diz quanto as perguntas demoram e quantas foram decididas como a IA sugeriu.
 - A ferramenta `chamado` saiu: agora é `pendencias`. Quem já ligou a IA não precisa refazer nada; alguns aplicativos só veem a troca numa conversa nova.
 
 ### O conserto da 1.0.1: publicação que podia sumir
 
 - **Conserto:** com duas publicações iguais em dias seguidos, se o aviso do tribunal da segunda chegasse antes do diário, a primeira era tratada como repetida
   e não aparecia para ninguém. Agora ficam as duas, cada uma com o seu prazo.
-- Aviso que pode ser de duas publicações iguais: o Têmis mostra as duas e pergunta.
+- Aviso que pode ser de duas publicações iguais: o Prumo mostra as duas e pergunta.
 - A IA erra menos caminho: a prévia da importação já traz o código, o contexto do caso mostra a notícia em rascunho, e a IA que só prepara ouve logo que
   a decisão é da pessoa.
 - O [roteiro de testes](roteiro-de-testes.md) ganhou um [gabarito](roteiro-gabarito.md) separado.
@@ -279,7 +283,7 @@ comercial fez ainda o dia a dia de um escritório de verdade. Antes de adotar um
 ## Como sai uma versão
 
 1. Tudo verde no main, `docs/roadmap.md` em dia e o que mudou escrito aqui, em português de advogado.
-2. O número em `pyproject.toml` e em `src/temis/__init__.py` (o teste confere se são iguais).
+2. O número em `pyproject.toml` e em `src/prumo/__init__.py` (o teste confere se são iguais).
 3. Uma etiqueta `vX.Y.Z` nesse commit. É ela que os escritórios recebem.
 
 Mudou o meio (1.**1**.0): coisa nova. Mudou o fim (1.0.**1**): conserto. Mudou o começo (**2**.0.0): exige alguma ação de quem cuida do servidor, dita na

@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from test_escritorios import URL, Casa, mcp
 
-from temis import (
+from prumo import (
     caderno,
     chegou,
     conexao,
@@ -21,8 +21,8 @@ from temis import (
     predio,
     rede,
 )
-from temis.config import Config
-from temis.erros import Conflito, ErroTemis, Invalido, NaoEncontrado, SemPermissao
+from prumo.config import Config
+from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 
 PERFIL = {
     "oab": "RN 1234",
@@ -487,7 +487,7 @@ def test_pela_ia(site, dois):
     assert "/rede/" in r and "Publicado" in r
     r = mcp(site, hugo.token, "buscar", tipo="perfil", texto="audiência em Natal/RN").text
     para = re.search(r"perf_\w+", r)[0]
-    assert "o Têmis não indica" in r
+    assert "o Prumo não indica" in r
     campos = {"para": para, "texto": OLA, "confirmar": True}
     assert (
         "Enviada a Rita" in mcp(site, hugo.token, "registrar", tipo="mensagem", campos=campos).text
@@ -560,7 +560,7 @@ def test_banco_de_quem_hospeda_de_versao_antiga_ganha_a_rede(tmp_path):
 def test_rede_quebrada_nao_diz_que_enviou(dois):
     rita, _ = dois
     rita.cfg.mestre.write_bytes(b"isto nao e um banco" * 500)
-    with pytest.raises(ErroTemis, match="fora do ar"):
+    with pytest.raises(ErroPrumo, match="fora do ar"):
         publicar(rita)
     # o escritório continua: só a rede parou
     assert caderno.buscar(rita.banco, rita.ator, texto="Zenóbio")["itens"]

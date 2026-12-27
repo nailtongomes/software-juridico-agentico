@@ -30,12 +30,12 @@ jobs:
         with:
           context: .
           load: true
-          tags: temis:ensaio
+          tags: prumo:ensaio
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Sobe e responde
         run: |
-          docker run -d --name ensaio -p 8000:8000 -e TEMIS_ROTINAS=1 temis:ensaio
+          docker run -d --name ensaio -p 8000:8000 -e PRUMO_ROTINAS=1 prumo:ensaio
           for _ in $(seq 1 30); do curl -fs localhost:8000/saude && exit 0; sleep 1; done
           docker logs ensaio; exit 1
       - uses: docker/metadata-action@v5

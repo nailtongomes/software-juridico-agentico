@@ -16,7 +16,7 @@ from fastmcp import Client
 from test_mcp import servir, texto
 from test_receitas import rodar  # noqa: F401
 
-from temis import (
+from prumo import (
     acompanhar,
     agentes,
     avisos,
@@ -30,10 +30,10 @@ from temis import (
     views,
     wiki,
 )
-from temis.config import Config
-from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
-from temis.relogio import hoje
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
 
 
 def reg(esc, autor, tipo, /, **campos) -> str:
@@ -182,7 +182,7 @@ def pedir(esc) -> str:
 
 
 def pela_rede(site):
-    """`urlopen` da receita, que fala com o Têmis de teste."""
+    """`urlopen` da receita, que fala com o Prumo de teste."""
 
     def abrir(pedido, timeout=0):
         url = pedido if isinstance(pedido, str) else pedido.full_url
@@ -214,8 +214,8 @@ def test_a_copia_se_faz_confere_e_guarda_o_que_apagaram(esc, site, rodar, tmp_pa
         rodar("copia", str(copia), str(drive), abrir=pela_rede(site))
 
     agora()
-    [zip_] = copia.glob("temis-*.zip")
-    assert "temis.db" in zipfile.ZipFile(zip_).namelist()
+    [zip_] = copia.glob("prumo-*.zip")
+    assert "prumo.db" in zipfile.ZipFile(zip_).namelist()
     guardada = copia / "documentos" / "Meu Drive" / "João" / "peca.docx"
     assert guardada.read_text() == "primeira"
 
@@ -271,14 +271,14 @@ def test_a_copia_parada_ou_nunca_feita_aparece(esc: Escritorio, site, monkeypatc
     assert "ligou a cópia de segurança" in alertas(esc)  # os outros sócios ficam sabendo
     assert "ainda não foi feita" not in alertas(esc)
     dia = hoje()
-    monkeypatch.setenv("TEMIS_HOJE", (dia + timedelta(days=3)).isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", (dia + timedelta(days=3)).isoformat())
     assert "ainda não foi feita" in alertas(esc)
     assert site.get(f"{url}/copia").status_code == 200
     assert site.post(f"{url}/visita", json={"situacao": "feita"}).status_code == 200
     assert "ainda não foi feita" not in alertas(esc)
-    monkeypatch.setenv("TEMIS_HOJE", (dia + timedelta(days=11)).isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", (dia + timedelta(days=11)).isoformat())
     assert "não é feita desde" not in alertas(esc)
-    monkeypatch.setenv("TEMIS_HOJE", (dia + timedelta(days=15)).isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", (dia + timedelta(days=15)).isoformat())
     assert "não é feita desde" in alertas(esc)
 
 
@@ -305,7 +305,7 @@ def test_o_endereco_da_copia_so_faz_a_copia(esc: Escritorio, site):
 
 def test_baixar_toda_semana_nao_repete_o_alerta(esc: Escritorio, site, monkeypatch):
     url = pedir(esc)
-    monkeypatch.setenv("TEMIS_HOJE", (hoje() + timedelta(days=9)).isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", (hoje() + timedelta(days=9)).isoformat())
     site.get(f"{url}/copia")
     site.post(f"{url}/visita", json={"situacao": "feita"})
     assert alertas(esc) == ""

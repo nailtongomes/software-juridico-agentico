@@ -7,9 +7,9 @@ from fastmcp import Client
 from test_escritorios import cfg  # noqa: F401
 from test_mcp import servir, texto
 
-from temis import caderno, db, escritorios, laboratorio, pessoas
-from temis.acesso import Ator
-from temis.erros import Invalido, SemPermissao
+from prumo import caderno, db, escritorios, laboratorio, pessoas
+from prumo.acesso import Ator
+from prumo.erros import Invalido, SemPermissao
 
 
 @pytest.fixture
@@ -103,8 +103,8 @@ async def test_a_ferramenta_so_aparece_la(lab):
 
 
 def test_endereco_inventado_nao_recebe_email():
-    from temis import correio
-    from temis.config import Config
+    from prumo import correio
+    from prumo.config import Config
 
     sem = Config(_env_file=None, email_servidor="smtp.invalido")  # nem chega a conectar
     assert "inventado" in correio.por_smtp(sem, "ana@demo.adv.br", "Oi", "Texto")

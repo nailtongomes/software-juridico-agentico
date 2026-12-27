@@ -2,11 +2,11 @@
 # Não use para o escritório de verdade: no plano grátis não há disco.
 services:
   - type: web
-    name: temis-demo
+    name: prumo-demo
     runtime: docker
     plan: free
     region: virginia
     healthCheckPath: /saude
     envVars:
-      - key: TEMIS_DEMO
+      - key: PRUMO_DEMO
         value: "1"

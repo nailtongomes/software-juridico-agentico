@@ -8,7 +8,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir
 
-from temis import (
+from prumo import (
     caderno,
     chegou,
     conexao,
@@ -20,8 +20,8 @@ from temis import (
     precedentes,
     trabalho,
 )
-from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.relogio import hoje
+from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.relogio import hoje
 
 NUMERO = "0801234-56.2025.8.20.0001"
 SENTENCA = (
@@ -261,7 +261,7 @@ def test_avisa_quando_a_ia_para(esc: Escritorio, monkeypatch):
     _, caso, _ = esc.caso_completo()
     dar_tarefa(esc, caso["id"])
     assert avisos_de(esc.bruno) == []  # acabou de receber
-    monkeypatch.setenv("TEMIS_HOJE", (hoje() + timedelta(days=3)).isoformat())
+    monkeypatch.setenv("PRUMO_HOJE", (hoje() + timedelta(days=3)).isoformat())
     assert "1 tarefa na fila" in avisos_de(esc.bruno)[0]
     assert avisos_de(esc.carla) == []
 
@@ -275,7 +275,7 @@ def test_regra_ensaia_antes_e_recusa_o_que_nao_serve(esc: Escritorio):
     publicar(esc, f"Processo {NUMERO}. Intime-se para réplica.")
     ensaio = regra(esc, confirmar=False)
     assert (ensaio["olhadas"], ensaio["total"]) == (2, 1)
-    assert all(x["do_temis"] for x in fluxos.listar(esc.banco, esc.dora)["fluxos"])
+    assert all(x["do_prumo"] for x in fluxos.listar(esc.banco, esc.dora)["fluxos"])
     for ruim in ("(", ".*", ""):
         with pytest.raises(Invalido):
             regra(esc, quando=ruim)

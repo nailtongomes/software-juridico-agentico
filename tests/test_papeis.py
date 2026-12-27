@@ -9,8 +9,8 @@ from test_mcp import servir, texto
 from test_primeiro_acesso import conectar, convite_de, site  # noqa: F401
 from test_trabalho import DRIVE, NUMERO, RECIBO, campos, situacao
 
-from temis import caderno, contexto, db, markdown, pessoas
-from temis.relogio import hoje
+from prumo import caderno, contexto, db, markdown, pessoas
+from prumo.relogio import hoje
 
 
 def token(esc: Escritorio, quem, programa: str) -> str:
@@ -77,7 +77,7 @@ async def test_um_prazo_quatro_papeis_quatro_ias(esc: Escritorio, tmp_path):
 
     assert campos(esc, peca)["link"] == DRIVE + "minuta"
     # quatro pessoas trabalharam e nenhum arquivo ficou no servidor
-    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"temis.db"}
+    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"prumo.db"}
 
 
 async def test_duas_ias_da_mesma_pessoa_se_distinguem(esc: Escritorio):
@@ -122,7 +122,7 @@ def test_nome_do_programa_nao_injeta_nada(esc: Escritorio):
 
 def test_escritorio_vazio_ja_pode_gravar_a_importacao(esc: Escritorio):
     """`decidir` serve à importação, que é justamente o primeiro passo de quem não tem nada."""
-    from temis import guia
+    from prumo import guia
 
     assert "decidir" not in guia.SO_COM_TRABALHO
 

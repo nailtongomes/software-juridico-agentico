@@ -9,8 +9,8 @@ import pytest
 from conftest import Escritorio
 from test_mcp import FERRAMENTAS
 
-from temis import demonstracao, servidor_mcp
-from temis.config import Config
+from prumo import demonstracao, servidor_mcp
+from prumo.config import Config
 
 RAIZ = Path(__file__).parent.parent
 _spec = importlib.util.spec_from_file_location("frases", RAIZ / "scripts" / "frases.py")
@@ -70,7 +70,7 @@ async def test_certo_so_quando_a_esperada_da_certo():
         {"buscar": {"tipo": "pedido"}},
     )
     (r,) = await frases.ensaiar([recusar], modelo, avisar=lambda _: None)
-    assert not r["acertou"] and r["recusas"] == 1  # chamou a certa, mas o Têmis recusou
+    assert not r["acertou"] and r["recusas"] == 1  # chamou a certa, mas o Prumo recusou
     assert [c["ferramenta"] for c in r["caminho"]] == ["encerrar", "buscar"]
     mensagens, ferramentas = viu[1]
     assert mensagens[-1]["content"] == frases.SEGUE  # a pessoa confirma uma vez

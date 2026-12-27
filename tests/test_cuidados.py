@@ -7,7 +7,7 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     agenda,
     avisos,
     caderno,
@@ -22,14 +22,14 @@ from temis import (
     painel,
     trabalho,
 )
-from temis.erros import Conflito
+from prumo.erros import Conflito
 
 NOTA = {k: "Tudo certo, sem novidade." for k in conexao.PARTES_DA_NOTA}
 
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2027-03-10")  # quarta
+    monkeypatch.setenv("PRUMO_HOJE", "2027-03-10")  # quarta
 
 
 def prazo(esc, fatal: str, quem=None, **extra) -> dict:
@@ -111,7 +111,7 @@ def test_data_interna_escolhida_em_dia_parado_avisa(esc):
 
 @pytest.mark.parametrize("hoje", ["2026-12-26", "2027-01-05", "2027-01-20"])
 def test_data_interna_nunca_cai_no_recesso(monkeypatch, hoje):
-    monkeypatch.setenv("TEMIS_HOJE", hoje)
+    monkeypatch.setenv("PRUMO_HOJE", hoje)
     trt = contagem.suspensoes("TRT21")
     d = contagem.date.fromisoformat
     # 21 e 22/01/2027 suspensos na Justiça do Trabalho: o primeiro dia útil é a própria fatal
@@ -121,7 +121,7 @@ def test_data_interna_nunca_cai_no_recesso(monkeypatch, hoje):
 
 
 def test_prazo_que_corre_no_recesso_se_prepara_no_recesso(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-12-26")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-12-26")
     d = contagem.date.fromisoformat
     assert contagem.interna(d("2027-01-13"), []) == d("2027-01-11")
 
@@ -293,7 +293,7 @@ def test_a_marca_nao_volta_no_desfazer(esc, monkeypatch):
 
 
 def test_vigiados_existem_no_tipo():
-    from temis import catalogo
+    from prumo import catalogo
 
     assert set(cuidados.VIGIADOS) <= set(catalogo.tipo("prazo").schema["properties"])
 
@@ -304,7 +304,7 @@ def test_vigiados_existem_no_tipo():
 def test_a_planilha_junta_os_alertas_de_data_num_so(esc, monkeypatch):
     from test_importacao import PRAZOS, carteira, trazer
 
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-10")
     carteira(esc)
     tabela = PRAZOS.replace("25/03/2026", "28/03/2026").replace("30/03/2026", "03/04/2026")
     d = trazer(esc, tabela, "prazos.csv")
@@ -314,7 +314,7 @@ def test_a_planilha_junta_os_alertas_de_data_num_so(esc, monkeypatch):
 
 @pytest.mark.parametrize("hoje", ["2026-12-26", "2027-01-10", "2027-03-13", "2027-03-10"])
 def test_a_demonstracao_nasce_em_dia_de_forum(banco, monkeypatch, hoje):
-    monkeypatch.setenv("TEMIS_HOJE", hoje)
+    monkeypatch.setenv("PRUMO_HOJE", hoje)
     gente, _ = demonstracao.criar_equipe(banco)
     demonstracao.popular(banco, gente)
     with db.leitura(banco) as con:

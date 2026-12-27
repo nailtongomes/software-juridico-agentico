@@ -1,4 +1,4 @@
-# Princípios: por que o Têmis é assim
+# Princípios: por que o Prumo é assim
 
 O que continua valendo dos três documentos de planejamento de dezembro de 2026 (proposta, extensibilidade, trabalho e agentes). O resto virou
 código, com as razões em [decisoes.md](decisoes.md), ou foi descartado, com o motivo em [roadmap.md](roadmap.md#o-que-foi-descartado-ou-adiado-e-por-quê).
@@ -6,14 +6,14 @@ Os textos originais estão no [histórico do repositório](https://github.com/na
 
 ## O que muda em relação ao software jurídico comum
 
-| Comum | Têmis |
+| Comum | Prumo |
 |---|---|
 | O advogado vai até a tela | a IA dele vai até o sistema; a tela é o plano B |
 | Quer ser o lugar de tudo | é o lugar da verdade da equipe; arquivo, e-mail e agenda continuam onde estão |
 | Cada advogado é uma ilha | cada um é dono do seu trabalho; pedidos, passagens e conhecimento circulam |
-| Mudar exige desenvolvedor | a pessoa pede, a IA propõe, o Têmis ensaia e alguém aprova |
+| Mudar exige desenvolvedor | a pessoa pede, a IA propõe, o Prumo ensaia e alguém aprova |
 
-O Têmis não tem IA dentro. **Quem pensa é a IA da pessoa, quem garante as regras é o servidor, e quem decide é gente.** O trabalho difícil fica com a
+O Prumo não tem IA dentro. **Quem pensa é a IA da pessoa, quem garante as regras é o servidor, e quem decide é gente.** O trabalho difícil fica com a
 IA de fora; o nosso serviço continua leve.
 
 ## O que entra e o que fica de fora
@@ -25,14 +25,14 @@ serviço leve cresce; um serviço que faz de tudo só engorda.
 
 | # | Pergunta | Se sim |
 |---|---|---|
-| 1 | A IA da pessoa, ou um programa que ela já tem, faz isso? | fica de fora. O Têmis entrega o dado e recebe o resultado |
+| 1 | A IA da pessoa, ou um programa que ela já tem, faz isso? | fica de fora. O Prumo entrega o dado e recebe o resultado |
 | 2 | É um jeito de resolver um problema que se repete? | vira **receita**: texto na wiki, sem código no servidor |
 | 3 | Existe ferramenta gratuita que resolve? | entra na receita `ferramentas`, dizendo se o arquivo sai do computador |
 | 4 | Esquecer isto prejudica **outra** pessoa do escritório, ou o cliente? | vira **memória**: cabe num tipo de nota que já existe? |
 | 5 | É uma regra que ninguém pode pular, nem a IA? | vira **regra** no servidor (prazo, sigilo, conferência, prova) |
 | 6 | Nenhuma das anteriores | não entra. Fica anotado no [roadmap](roadmap.md#o-que-foi-descartado-ou-adiado-e-por-quê), com o motivo |
 
-Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-xx que diga **o que saiu no lugar**. O teste `tests/test_prumo.py` conta: hoje são
+Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-xx que diga **o que saiu no lugar**. O teste `tests/test_regua.py` conta: hoje são
 30 ferramentas, 27 tipos e 14 dependências, e o número só muda com a decisão escrita.
 
 **As três camadas**
@@ -43,29 +43,29 @@ Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-
 | Saber fazer | receitas, regras da casa, teses, modelos por link, ferramentas indicadas | o escritório e a comunidade | à vontade: é só texto |
 | Fazer | ler, escrever, calcular, transcrever, navegar, enviar | as IAs de cada um | não é nosso |
 
-**A exceção.** A [rede de advogados](decisoes.md) (D-269) não passa nesta régua: um perfil não é memória do escritório. Entrou por decisão de quem faz o Têmis, porque a IA de fora não teria onde achar outro advogado. Fica pequena: sem
+**A exceção.** A [rede de advogados](decisoes.md) (D-269) não passa nesta régua: um perfil não é memória do escritório. Entrou por decisão de quem faz o Prumo, porque a IA de fora não teria onde achar outro advogado. Fica pequena: sem
 preço, sem nota, sem pagamento, sem ferramenta nem tipo de nota novos, e longe dos dados dos casos.
 
 ### Várias IAs, um escritório só
 
 Cada pessoa tem a IA que prefere, e pode ter mais de uma, com perfis diferentes: publicações, controladoria, minutas, atendimento. **Elas não conversam entre si: conversam
-pelo Têmis.** A harmonia vem de quatro coisas, que são regra, e não combinado:
+pelo Prumo.** A harmonia vem de quatro coisas, que são regra, e não combinado:
 
 - **uma pessoa responde por cada IA**, e a IA alcança só o que essa pessoa alcança;
 - **um trabalho tem um dono por vez**, e todos veem quem está com ele;
 - **a IA prepara, a pessoa decide**: data de prazo, protocolo, encerramento e mensagem a cliente;
-- **o que uma aprende fica no Têmis**, e não na memória de um aplicativo.
+- **o que uma aprende fica no Prumo**, e não na memória de um aplicativo.
 
-A receita [`equipe-de-ias`](../src/temis/receitas/equipe-de-ias.md) traz os perfis e a rotina de cada um, para colar.
+A receita [`equipe-de-ias`](../src/prumo/receitas/equipe-de-ias.md) traz os perfis e a rotina de cada um, para colar.
 
 ### O trabalho sai, é feito fora e volta
 
 A minuta não precisa ser escrita aqui. A pessoa leva o trabalho a qualquer IA por um link, sem instalar nada, e ele volta de um destes jeitos: a peça, o link da peça ou só “ficou pronto”. O
-Têmis guarda o que importa à equipe: com quem está, desde quando, e que voltou. **Voltar pronto não encerra**: alguém confere, e prazo só fecha com o comprovante.
+Prumo guarda o que importa à equipe: com quem está, desde quando, e que voltou. **Voltar pronto não encerra**: alguém confere, e prazo só fecha com o comprovante.
 
 ### Passo a passo que a comunidade melhora
 
-Problema que se repete na advocacia tem [receita](receitas.md): nasce com quem resolveu, vira da casa quando um sócio ou a controladoria confere e, se serve a todos, entra na versão seguinte. É aqui que o Têmis cresce sem pesar.
+Problema que se repete na advocacia tem [receita](receitas.md): nasce com quem resolveu, vira da casa quando um sócio ou a controladoria confere e, se serve a todos, entra na versão seguinte. É aqui que o Prumo cresce sem pesar.
 
 ### O que há hoje, passado na régua
 
@@ -82,33 +82,33 @@ Auditoria de 27/12/2026. **Nada foi retirado**: a última coluna é o sinal que 
 | Possíveis clientes (`lead`) | em observação: é da equipe, mas não é controladoria | menos de 1 em 5 escritórios registrar um no primeiro mês |
 | Contratos, valores e lançamentos | em observação: servem ao “quem deve”, não a um financeiro | o escritório usar outro sistema para isso |
 | Rede de advogados: perfil e mensagem | em observação: é a exceção (D-269) | menos de 3 em 10 advogados com perfil em três meses |
-| Relatórios prontos em planilha e Word | em observação: a IA monta com os mesmos dados | os sócios do piloto dizerem que não abrem. `temis uso` não separa relatório de painel |
+| Relatórios prontos em planilha e Word | em observação: a IA monta com os mesmos dados | os sócios do piloto dizerem que não abrem. `prumo uso` não separa relatório de painel |
 | Ferramentas ligadas de cada pessoa (tipo `ferramenta`) | em observação: talvez baste uma regra da casa | ninguém consultar |
 
-Os números saem de `temis uso --dias 30`, em cada escritório: o que se registrou, o que ninguém registrou, planilhas enviadas e trabalho levado para fora. Só quantidades.
+Os números saem de `prumo uso --dias 30`, em cada escritório: o que se registrou, o que ninguém registrou, planilhas enviadas e trabalho levado para fora. Só quantidades.
 
 Para tirar: mostrar os números, perguntar a quem usa, e deixar o dado sair em planilha antes.
 
-## Ponte, e não canal: por que o Têmis não manda WhatsApp
+## Ponte, e não canal: por que o Prumo não manda WhatsApp
 
-Decisão de 27/12/2026, que faz parte da essência do projeto: **o que os agentes de IA já têm como ferramenta, o Têmis não faz.**
+Decisão de 27/12/2026, que faz parte da essência do projeto: **o que os agentes de IA já têm como ferramenta, o Prumo não faz.**
 
 O foco é ser um serviço eficiente de controladoria jurídica: prazos, agendas e publicações, com dados padronizados e confiáveis para uma equipe trabalhar com segurança. O resto é ponte. O agente traz o que quiser e pega o que precisa, dentro do que a pessoa dele pode ver.
 
 O WhatsApp é o exemplo mais pedido, e fica de fora por estes motivos:
 
 - **O agente já tem.** Os oficiais e os não oficiais ligam uma sessão do WhatsApp Web ou o WhatsApp Business. Refazer isso aqui seria uma versão pior da mesma coisa.
-- **O número e a conversa são da pessoa.** Ela escolhe a ferramenta, a conta e o custo, e troca quando quiser, sem mexer no Têmis.
+- **O número e a conversa são da pessoa.** Ela escolhe a ferramenta, a conta e o custo, e troca quando quiser, sem mexer no Prumo.
 - **Mensagem a cliente é ato do advogado.** Quem decide o que vai, quando e para quem é ele, com a IA dele.
 - **Pesa e arrisca.** Seriam conta comercial, modelos de mensagem aprovados, sessão aberta, senha guardada e um número que pode ser bloqueado, em cada escritório. Um defeito ali tiraria a atenção do que não pode falhar: o prazo.
 
-A mensagem da rede de advogados não contraria isto: vai de um escritório a outro **dentro** do Têmis, sem número, sessão nem conta de ninguém.
+A mensagem da rede de advogados não contraria isto: vai de um escritório a outro **dentro** do Prumo, sem número, sessão nem conta de ninguém.
 
-O que o Têmis entrega: o relatório, a lista do dia ou a notícia aprovada, já conferidos e só com o que a pessoa pode ver. O agente escreve a mensagem e combina com ela a rotina: por onde, a que horas e para quem. A orientação está na página `email` da ajuda.
+O que o Prumo entrega: o relatório, a lista do dia ou a notícia aprovada, já conferidos e só com o que a pessoa pode ver. O agente escreve a mensagem e combina com ela a rotina: por onde, a que horas e para quem. A orientação está na página `email` da ajuda.
 
-O que o Têmis manda sozinho é só por e-mail, e quase só para a equipe: convite, resumo, alarme de prazo e aviso de mudança grande. É a rede de segurança de quem está sem IA naquela hora, e não um canal de conversa.
+O que o Prumo manda sozinho é só por e-mail, e quase só para a equipe: convite, resumo, alarme de prazo e aviso de mudança grande. É a rede de segurança de quem está sem IA naquela hora, e não um canal de conversa.
 
-**A pergunta para todo pedido novo:** a IA da pessoa já faz isso, ou outro programa que ela usa? Então o Têmis não faz: entrega o dado certo e ensina o caminho. Mesmo critério de arquivos (D-98), leitura de e-mail e agenda.
+**A pergunta para todo pedido novo:** a IA da pessoa já faz isso, ou outro programa que ela usa? Então o Prumo não faz: entrega o dado certo e ensina o caminho. Mesmo critério de arquivos (D-98), leitura de e-mail e agenda.
 
 ## Tudo é um fio
 
@@ -138,7 +138,7 @@ Respostas de 21/12/2026, que viraram regra:
 
 ## Sistemas de fora entram por uma porta
 
-O núcleo funciona sem nenhuma extensão. Quem traz ou leva dado conversa por um contrato, e trocar de fornecedor não mexe no Têmis:
+O núcleo funciona sem nenhuma extensão. Quem traz ou leva dado conversa por um contrato, e trocar de fornecedor não mexe no Prumo:
 
 | Para quê | Como, hoje |
 |---|---|
@@ -152,7 +152,7 @@ O núcleo funciona sem nenhuma extensão. Quem traz ou leva dado conversa por um
 
 O desenho vem da produção enxuta, mas **não se fala em Toyota com o cliente**: fala-se em “prazo parado”, “carga da semana” e “alerta”.
 
-| Ideia | No Têmis |
+| Ideia | No Prumo |
 |---|---|
 | Não deixar o erro passar | dupla conferência, destino obrigatório, comprovante |
 | Parar e avisar | nada falha em silêncio: o que parou aparece para quem resolve |

@@ -14,7 +14,7 @@ from test_importacao import arq, cnj
 from test_importacao import do_tipo as resumos
 from test_mcp import servir, texto
 
-from temis import (
+from prumo import (
     achados,
     avisos,
     caderno,
@@ -34,9 +34,9 @@ from temis import (
     views,
     wiki,
 )
-from temis.config import Config
-from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 CAIXA = "documentos@limaadvogados.com.br"
 MARIA = "maria@exemplo.com"
@@ -45,7 +45,7 @@ DRIVE = "https://drive.google.com/drive/folders/"
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-10")
 
 
 @pytest.fixture
@@ -294,7 +294,7 @@ def test_lista_de_processos_aponta_os_errados_e_so_grava_com_ok(esc: Escritorio)
         assert "Maria" not in con.execute("SELECT ajustes FROM importacao").fetchone()[0]
 
 
-def test_lista_toda_do_mesmo_cliente_e_o_que_ja_esta_no_temis(esc: Escritorio):
+def test_lista_toda_do_mesmo_cliente_e_o_que_ja_esta_no_prumo(esc: Escritorio):
     d = importacao.colar(esc.banco, esc.ana, f"{cnj(1)}\n{cnj(2)}")
     ajustes = {"cliente": "Padaria Sol", "responsavel": "Bruno"}
     d = importacao.ajustar(esc.banco, esc.ana, d["id"], ajustes=ajustes)
@@ -431,7 +431,7 @@ def test_codigo_curto_unico_e_que_nao_volta(esc: Escritorio):
     # serve como nome em qualquer lugar
     assert contexto.contexto(esc.banco, esc.bruno, "caso 2")["caso"]["titulo"] == "Outro"
     # juntou os dois: o código do que saiu responde pelo que ficou
-    from temis import arrumacao
+    from prumo import arrumacao
 
     r = arrumacao.propor(esc.banco, esc.ana, juntar=[[um, outro]])
     arrumacao.fazer(esc.banco, esc.ana, r["id"])
@@ -473,7 +473,7 @@ def test_pedido_ao_cliente_com_mailto(esc: Escritorio, web: TestClient):
 
 def test_email_da_casa_nao_e_o_padrao_de_pastas(esc: Escritorio):
     remessas.guardar_email(esc.banco, esc.ana, CAIXA)
-    from temis import escritorio, organizacao
+    from prumo import escritorio, organizacao
 
     with db.leitura(esc.banco) as con:
         assert organizacao.da_casa(con, esc.bruno) is None

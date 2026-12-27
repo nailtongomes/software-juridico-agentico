@@ -6,17 +6,17 @@ from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from temis import caderno, chegou, conexao, db, escritorio, fio, trabalho, views
-from temis.config import Config
-from temis.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
-from temis.main import criar_app
+from prumo import caderno, chegou, conexao, db, escritorio, fio, trabalho, views
+from prumo.config import Config
+from prumo.erros import Conflito, EstadoProtegido, Invalido, NaoEncontrado, SemPermissao
+from prumo.main import criar_app
 
 NUMERO = "0801234-56.2025.8.20.0001"
 
 
 @pytest.fixture(autouse=True)
 def dia(monkeypatch):
-    monkeypatch.setenv("TEMIS_HOJE", "2026-03-10")
+    monkeypatch.setenv("PRUMO_HOJE", "2026-03-10")
 
 
 @pytest.fixture
