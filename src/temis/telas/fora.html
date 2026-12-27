@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Trabalho levado para fora · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Trabalho levado para fora</h1>
+  <div class="sub">{{ escritorio }}</div>
+</header>
+<main class="caixa-entrada">
+  {% if itens %}
+  <p class="resumo">A outra IA abre este endereço sozinha. Se ela não conseguir, faça a ponte aqui.</p>
+  {% for t in itens %}
+  <section class="item" data-id="{{ t.id }}">
+    <div class="linha"><span>{{ 'Já voltou' if t.voltou else 'Esperando voltar' }}</span>{% if t.ate %}<span class="quando">{{ t.ate }}</span>{% endif %}</div>
+    <h3>{{ t.titulo }}</h3>
+    {% if t.voltou %}<p>“{{ t.voltou }}”</p><p class="meta">Falta você conferir no Têmis.</p>{% else %}
+    <button class="botao" type="button" data-levar>1. Copiar o trabalho para a IA</button>
+    <form data-trazer>
+      <label>2. Cole aqui o que ela escreveu<textarea name="texto" rows="6" maxlength="400000"></textarea></label>
+      <details><summary>Não é um texto?</summary>
+        <label>Link do arquivo no Drive<input type="url" name="link" maxlength="2000" placeholder="https://…"></label>
+        <label>Ou o que foi feito, em uma frase<input type="text" name="pronto" maxlength="500" placeholder="Ex.: pesquisei, e não há processo em nome dele"></label>
+      </details>
+      <button class="botao forte" type="submit">Ficou pronto</button>
+    </form>{% endif %}
+  </section>
+  {% endfor %}
+  {% else %}<p class="resumo">Tudo o que estava aqui já voltou. Pode fechar esta página.</p>{% endif %}
+  <details class="item"><summary>O que a IA lê</summary><p class="corrido">{{ guia }}</p></details>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.TEMIS = { base: "{{ base_acoes }}", caminho: "", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/agentes.js"></script>
+{% endblock %}

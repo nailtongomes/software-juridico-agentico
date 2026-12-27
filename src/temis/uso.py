@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from temis import db, pendencias, pessoas
+from temis import catalogo, db, pendencias, pessoas
 from temis.acesso import Ator
 from temis.relogio import hoje
 
@@ -81,13 +81,38 @@ def resumo(banco: Path, dias: int = 30) -> dict[str, Any]:
             if pagina:
                 paginas[pagina] = paginas.get(pagina, 0) + x["vezes"]
         perguntas = pendencias.medir(con, desde)
+        serve = _o_que_serve(con, desde)
     return {
+        "serve": serve,
         "perguntas": perguntas,
         "desde": desde,
         "geral": _somar("tudo", linhas),
         "ferramentas": _por(linhas, "ferramenta"),
         "programas": _por(linhas, "programa"),
         "paginas": sorted(paginas.items(), key=lambda i: (-i[1], i[0])),
+    }
+
+
+def _o_que_serve(con: sqlite3.Connection, desde: str) -> dict[str, Any]:
+    """Só quantidades: é o que decide o que fica e o que sai do Têmis (R-422)."""
+    um = "SELECT count(*) AS n FROM "
+    ha = {
+        x["tipo"]: x["n"]
+        for x in con.execute(
+            "SELECT tipo, count(*) AS n FROM nota WHERE criada_em >= ? GROUP BY tipo", (desde,)
+        )
+    }
+    return {
+        "tipos": dict(sorted(ha.items(), key=lambda i: (-i[1], i[0]))),
+        "sem_uso": sorted(set(catalogo.tipos()) - set(ha)),
+        **{
+            k: con.execute(um + sql, (desde,)).fetchone()["n"]
+            for k, sql in {
+                "planilhas": "importacao WHERE ia_id IS NULL AND criada_em >= ?",
+                "levados": "link WHERE modelo = 'fora' AND criado_em >= ?",
+                "voltaram": "evento WHERE acao = 'voltou' AND quando >= ?",
+            }.items()
+        },
     }
 
 
@@ -135,12 +160,26 @@ def como_texto(d: dict[str, Any]) -> str:
         lidas = ", ".join(f"{p} {n}" for p, n in d["paginas"][:12])
         linhas += ["", f"Páginas da wiki mais lidas: {lidas}."]
     linhas += _das_perguntas(d["perguntas"])
+    linhas += _do_que_serve(d["serve"])
     linhas += [
         "",
         "Erro da IA: parâmetro, ferramenta que não existe ou pedido inválido. Falta de permissão, "
         "item não encontrado, já registrado e conflito aparecem no porquê, mas não contam.",
     ]
     return "\n".join(linhas)
+
+
+def _do_que_serve(s: dict[str, Any]) -> list[str]:
+    registros = ", ".join(f"{t} {n}" for t, n in s["tipos"].items()) or "nenhum"
+    return [
+        "",
+        f"Registros novos: {registros}.",
+        f"Ninguém registrou: {', '.join(s['sem_uso']) or 'nada, todos em uso'}.",
+        f"Planilhas de outro sistema: {s['planilhas']}. Trabalho levado a outra IA: "
+        f"{s['levados']} link(s), {s['voltaram']} aviso(s) de pronto.",
+        "O que fica sem uso é candidato a sair: docs/principios.md, “O que entra e o que fica de "
+        "fora”.",
+    ]
 
 
 def _acima_da_meta(programas: list[dict[str, Any]]) -> list[str]:

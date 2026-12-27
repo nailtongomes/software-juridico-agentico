@@ -62,15 +62,18 @@
   }));
 
   // a ponte: leva a tarefa e traz a resposta
+  const onde = P.caminho ?? "/tarefas";
   $$("[data-levar]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
     if (P.demo) return avisar("Demonstração: aqui a tarefa seria copiada.");
-    const r = await fetch(`${P.base}/tarefas/${id(b)}`).catch(() => { throw new Error("Sem internet. Tente de novo."); });
+    const r = await fetch(`${P.base}${onde}/${id(b)}`).catch(() => { throw new Error("Sem internet. Tente de novo."); });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).mensagem || "Não consegui abrir a tarefa.");
     await copiar(await r.text());
   })));
   $$("form[data-trazer]").forEach((f) => f.addEventListener("submit", (ev) => {
     ev.preventDefault();
-    com($("[type=submit]", f), async () => salvou(await enviar(`/tarefas/${id(f)}`, { texto: f.texto.value })));
+    const c = Object.fromEntries([...new FormData(f)].filter(([, v]) => v.trim()));
+    if (!Object.keys(c).length) return avisar("Cole o que ela escreveu.", { erro: true });
+    com($("[type=submit]", f), async () => salvou(await enviar(`${onde}/${id(f)}`, c)));
   }));
 
   // a IA que só mexe no navegador cola aqui, e lê aqui a resposta

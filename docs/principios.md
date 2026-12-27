@@ -16,6 +16,75 @@ Os textos originais estão no [histórico do repositório](https://github.com/na
 O Têmis não tem IA dentro. **Quem pensa é a IA da pessoa, quem garante as regras é o servidor, e quem decide é gente.** O trabalho difícil fica com a
 IA de fora; o nosso serviço continua leve.
 
+## O que entra e o que fica de fora
+
+Decisão de 27/12/2026, que guia a evolução daqui em diante: **só entra o que precisa ser lembrado e compartilhado entre pessoas do escritório.** Um
+serviço leve cresce; um serviço que faz de tudo só engorda.
+
+**A régua.** Todo pedido novo passa por estas perguntas, na ordem, e para na primeira que responder:
+
+| # | Pergunta | Se sim |
+|---|---|---|
+| 1 | A IA da pessoa, ou um programa que ela já tem, faz isso? | fica de fora. O Têmis entrega o dado e recebe o resultado |
+| 2 | É um jeito de resolver um problema que se repete? | vira **receita**: texto na wiki, sem código no servidor |
+| 3 | Existe ferramenta gratuita que resolve? | entra na receita `ferramentas`, dizendo se o arquivo sai do computador |
+| 4 | Esquecer isto prejudica **outra** pessoa do escritório, ou o cliente? | vira **memória**: cabe num tipo de nota que já existe? |
+| 5 | É uma regra que ninguém pode pular, nem a IA? | vira **regra** no servidor (prazo, sigilo, conferência, prova) |
+| 6 | Nenhuma das anteriores | não entra. Fica anotado no [roadmap](roadmap.md#o-que-foi-descartado-ou-adiado-e-por-quê), com o motivo |
+
+Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-xx que diga **o que saiu no lugar**. O teste `tests/test_prumo.py` conta: hoje são
+30 ferramentas, 27 tipos e 14 dependências, e o número só muda com a decisão escrita.
+
+**As três camadas**
+
+| Camada | O que é | Quem mantém | Quanto pode crescer |
+|---|---|---|---|
+| Memória e regras | prazos, casos, publicações, quem faz o quê, a prova | o servidor | devagar: cada item pesa para sempre |
+| Saber fazer | receitas, regras da casa, teses, modelos por link, ferramentas indicadas | o escritório e a comunidade | à vontade: é só texto |
+| Fazer | ler, escrever, calcular, transcrever, navegar, enviar | as IAs de cada um | não é nosso |
+
+### Várias IAs, um escritório só
+
+Cada pessoa tem a IA que prefere, e pode ter mais de uma, com perfis diferentes: publicações, controladoria, minutas, atendimento. **Elas não conversam entre si: conversam
+pelo Têmis.** A harmonia vem de quatro coisas, que são regra, e não combinado:
+
+- **uma pessoa responde por cada IA**, e a IA alcança só o que essa pessoa alcança;
+- **um trabalho tem um dono por vez**, e todos veem quem está com ele;
+- **a IA prepara, a pessoa decide**: data de prazo, protocolo, encerramento e mensagem a cliente;
+- **o que uma aprende fica no Têmis**, e não na memória de um aplicativo.
+
+A receita [`equipe-de-ias`](../src/temis/receitas/equipe-de-ias.md) traz os perfis e a rotina de cada um, para colar.
+
+### O trabalho sai, é feito fora e volta
+
+A minuta não precisa ser escrita aqui. A pessoa leva o trabalho a qualquer IA por um link, sem instalar nada, e ele volta de um destes jeitos: a peça, o link da peça ou só “ficou pronto”. O
+Têmis guarda o que importa à equipe: com quem está, desde quando, e que voltou. **Voltar pronto não encerra**: alguém confere, e prazo só fecha com o comprovante.
+
+### Passo a passo que a comunidade melhora
+
+Problema que se repete na advocacia tem [receita](receitas.md): nasce com quem resolveu, vira da casa quando um sócio ou a controladoria confere e, se serve a todos, entra na versão seguinte. É aqui que o Têmis cresce sem pesar.
+
+### O que há hoje, passado na régua
+
+Auditoria de 27/12/2026. **Nada foi retirado**: a última coluna é o sinal que decide, no piloto.
+
+| O que há | Situação | O que decide |
+|---|---|---|
+| Prazos, publicações, tarefas, agenda, casos, clientes, pedidos, passagens, protocolo com prova | núcleo | não sai |
+| Sigilo, conferência, histórico, contagem de 48 horas, cópia de segurança | núcleo: regra que ninguém pula | não sai |
+| Teses, modelos por link, regras da casa, receitas | núcleo: é o saber da equipe | não sai |
+| Pedidos, dúvidas e boletim do dia | núcleo: é a harmonia entre as pessoas | o boletim sai se ninguém o ler |
+| Arquivos, WhatsApp, leitura de e-mail, minuta, script, transcrição, navegar em site | já são da IA de fora | não voltam |
+| Ler planilha de outro sistema (`importacao.py`, `colunas.py`, cerca de 2.600 linhas) | em observação: a IA de fora já lê a planilha e manda linha a linha | menos de 1 em 5 escritórios enviar uma planilha |
+| Possíveis clientes (`lead`) | em observação: é da equipe, mas não é controladoria | menos de 1 em 5 escritórios registrar um no primeiro mês |
+| Contratos, valores e lançamentos | em observação: servem ao “quem deve”, não a um financeiro | o escritório usar outro sistema para isso |
+| Relatórios prontos em planilha e Word | em observação: a IA monta com os mesmos dados | os sócios do piloto dizerem que não abrem. `temis uso` não separa relatório de painel |
+| Ferramentas ligadas de cada pessoa (tipo `ferramenta`) | em observação: talvez baste uma regra da casa | ninguém consultar |
+
+Os números saem de `temis uso --dias 30`, em cada escritório: o que se registrou, o que ninguém registrou, planilhas enviadas e trabalho levado para fora. Só quantidades.
+
+Para tirar: mostrar os números, perguntar a quem usa, e deixar o dado sair em planilha antes.
+
 ## Ponte, e não canal: por que o Têmis não manda WhatsApp
 
 Decisão de 27/12/2026, que faz parte da essência do projeto: **o que os agentes de IA já têm como ferramenta, o Têmis não faz.**
@@ -97,7 +166,7 @@ Nenhuma está no plano. Voltam se a condição acontecer:
 | Testar uma mudança só para si antes de valer para todos | uma mudança aprovada atrapalhar a equipe |
 | Advogado de outro escritório num caso só | dois escritórios usarem juntos |
 | Busca por significado, e não só por palavra | a busca atual não achar o que a pessoa sabe que existe |
-| Pacotes de fluxos por área, trocados entre escritórios | dois escritórios da mesma área montarem coisas parecidas |
+| Pacotes de fluxos por área, trocados entre escritórios (as receitas já fazem isso com texto) | dois escritórios da mesma área montarem coisas parecidas |
 
 ## De onde pode vir receita
 

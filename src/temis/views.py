@@ -36,6 +36,7 @@ MODELOS = {
     "arrumar": "/arrumar/{token}",  # cadastros repetidos: a pessoa decide na tela
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
     "volta": "/volta/{token}",  # "não fui eu", pelo e-mail antigo (nasce em `correio`)
+    "fora": "/fora/{token}",  # trabalho da pessoa levado a outra IA (nasce em `fora`)
     "agente": "/agente/{token}",  # uma IA de fora trabalha por aqui (nasce em `agentes`)
 }
 
@@ -43,7 +44,7 @@ MODELOS = {
 # lê o diário parariam em silêncio, e os de cliente estão com outra gente (R-225)
 DA_PESSOA = (
     *("caixa", "painel", "agenda", "chegou", "pendencias", "importacao"),
-    *("trabalho", "arquivo", "arrumar", "equipe"),
+    *("trabalho", "fora", "arquivo", "arrumar", "equipe"),
 )
 MAX_ENVIOS = 20  # por link: um link vazado não enche a lista de ninguém
 
@@ -90,6 +91,8 @@ def gerar(
         raise Invalido("Este link só vai pelo e-mail da pessoa.", regra="R-391")
     if modelo == "agente":
         raise Invalido("Endereço de IA se cria na tela Agentes de IA.", regra="R-227")
+    if modelo == "fora" and not parametros.get("itens"):
+        raise Invalido("Falta dizer o que vai.", "Use `link_da_tela` fora.", regra="R-423")
     if modelo == "equipe" and ator.papel != "socio":
         raise SemPermissao("Só um sócio cuida da equipe.", "Peça a um sócio.", regra="R-120")
     if modelo == "arrumar" and ator.papel == "agente":

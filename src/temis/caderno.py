@@ -40,6 +40,7 @@ from temis.acesso import (
     clausula_visivel,
     exigir_decisao,
     exigir_escrita,
+    sem_sigilo,
 )
 from temis.catalogo import Tipo
 from temis.erros import (
@@ -642,6 +643,13 @@ def _ligada_a_outra(
     campos["ate_quando"] = contagem.antes_do_fatal(con, campos["origem"], campos["antes_do_fatal"])
 
 
+def sigilosa(con: sqlite3.Connection, nota: sqlite3.Row) -> bool:
+    """De caso sigiloso: não vai para fora nem com o ok de quem pode ver."""
+    return not con.execute(
+        f"SELECT 1 FROM nota n WHERE n.id = ? AND {sem_sigilo()}", (nota["id"],)
+    ).fetchone()
+
+
 def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
     """Desde quando travou e quantas vezes foi adiado: quem preenche é o sistema (R-181, R-182)."""
     dia = hoje().isoformat()
@@ -652,6 +660,12 @@ def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
         novos.pop("travou_em", None)
     elif novos["travou"] != antigos.get("travou"):
         novos["travou_em"] = dia
+    # encerrou ou trocou de mãos: o que estava fora com o dono de antes não conta mais (R-425)
+    dono = "responsavel" if "data_fatal" in novos else "quem"
+    if novos.get("situacao") in ("feito", "cumprido", "dispensado", "perdido") or (
+        novos.get(dono) != antigos.get(dono)
+    ):
+        novos.pop("fora", None)
     for c in ("data_inicial", "data_interna", "ate_quando"):
         antes, depois = antigos.get(c), novos.get(c)
         if antes and depois and antes <= dia < depois:

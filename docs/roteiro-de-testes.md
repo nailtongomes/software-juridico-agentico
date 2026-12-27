@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V28 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V29 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -548,4 +548,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o endereço no ar, com Caddy e Cloudflare, e um celular.
 **Faça:** na tela “Fechar o dia”, escreva por que travou, troque do Wi-Fi para o 4G e toque em enviar no mesmo instante; repita cinco vezes. Depois escreva e recarregue a página antes de enviar. Deixe a tela parada por 3 minutos e conclua uma tarefa.
 **Certo quando:** cada envio aparece uma vez só; a tela nunca diz “nada foi enviado” de algo que foi; o texto volta depois de recarregar; e o primeiro toque depois da pausa funciona.
+**Resultado:** ainda não verificado.
+
+### V29 · O trabalho que vai a outra IA e volta
+**Precisa:** o endereço no ar, uma tarefa e um prazo com nome de cliente inventado, e duas IAs de fora que não estejam ligadas ao Têmis: uma que mande dados pela internet (como o Claude Code ou o Grok Bot) e uma que só leia páginas (um chat comum).
+**Faça:** na caixa, abra “Mandar o meu trabalho a outra IA”, toque em “Copiar o recado” e cole na primeira. Deixe que ela trabalhe sem ajuda. Depois repita na segunda. Na volta, abra a caixa.
+**Certo quando:** a primeira lê, faz e devolve sozinha; a segunda faz e diz à pessoa onde colar; nenhum nome de cliente aparece do lado de fora; a peça chega com os nomes de volta e fica para conferir; o “ficou pronto” aparece e **não** encerra. Anote quantas vezes a pessoa precisou explicar algo.
 **Resultado:** ainda não verificado.

@@ -375,6 +375,16 @@
   </div>
   {% if not importa and not demo %}<p class="meta">Baixar a cópia completa do escritório é só para sócios. Precisa dela? Peça a um deles.</p>{% endif %}
 
+  {% if pode and (d.meus_prazos or d.minhas_tarefas) %}
+  <details class="depois" id="levar-fora"><summary>Mandar o meu trabalho a outra IA</summary>
+    <div class="item">
+      <p>Vão até 10 prazos e tarefas seus, dos mais urgentes. Nomes e números vão trocados; caso sigiloso não vai. O que ela fizer volta para cá, e você confere.</p>
+      <button class="botao" type="button" data-fora>Copiar o recado</button>
+      <p class="corrido" id="recado-fora" hidden></p>
+    </div>
+  </details>
+  {% endif %}
+
   <h2>Ajustes</h2>
   {% if pode %}
   <details class="depois" id="avisos-email"><summary>Avisos por e-mail{% if email.ligado %}: {{ 'falta confirmar' if not email.confirmado else 'ligados' }}{% endif %}</summary>

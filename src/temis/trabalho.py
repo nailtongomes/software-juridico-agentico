@@ -51,6 +51,7 @@ EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
 ENCERRADO = {"prazo": ("cumprido", "dispensado", "perdido"), "tarefa": ("feito",)}
 VALIDADE_ARQUIVO_HORAS = 1
 MAX_TEXTO = 400_000
+DIAS_FORA = 7  # quanto vale o endereço de quem faz fora (R-423)
 COMUNS_DEMAIS = {"para", "sobre", "com", "fazer", "caso", "cliente", "contra", "modelo", "pasta"}
 
 
@@ -80,14 +81,14 @@ def _origem(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, str]
     }
 
 
-def _ate(campos: dict[str, Any]) -> str | None:
+def ate(campos: dict[str, Any]) -> str | None:
     """A data que a pessoa escolheu para trabalhar no prazo, ou a da tarefa."""
     if campos.get("data_fatal"):
         return contagem.data_de_trabalho(campos)
     return campos.get("ate_quando")
 
 
-def _sem_prefixo(linha: sqlite3.Row) -> str:
+def sem_prefixo(linha: sqlite3.Row) -> str:
     return re.sub(r"^Prazo: ", "", linha["titulo"])
 
 
@@ -119,6 +120,24 @@ def _responde(con: sqlite3.Connection, linha: sqlite3.Row, campos: dict) -> str 
         (campos["cliente"],),
     ).fetchone()
     return c["r"] if c else None
+
+
+def abertos_de(con: sqlite3.Connection, ator: Ator) -> list[str]:
+    """Os prazos e tarefas que a pessoa pode começar já, do mais urgente ao mais distante."""
+    clausula, p = clausula_visivel(ator)
+    fechados = ", ".join(f"'{x}'" for x in (*ENCERRADO["prazo"], *ENCERRADO["tarefa"]))
+    campo = "json_extract(n.campos_json, '$.{}')".format
+    return [
+        x["id"]
+        for x in con.execute(
+            "SELECT n.id FROM nota n WHERE n.tipo IN ('prazo', 'tarefa') "
+            f"AND {campo('situacao')} NOT IN ({fechados}) AND NOT {ias.ESPERA_OUTRA} "
+            f"AND coalesce({campo('responsavel')}, {campo('quem')}) = :eu AND {clausula} "
+            f"ORDER BY coalesce({campo('data_interna')}, {campo('data_fatal')}, "
+            f"{campo('ate_quando')}, '9999'), n.criada_em",
+            p,
+        )
+    ]
 
 
 def pasta_de(
@@ -300,9 +319,18 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
         frases.append("minuta sendo escrita")
     if campos.get("travou"):
         frases.append(f"travou: {campos['travou']}")
+    if fora := campos.get("fora"):
+        if fora.get("voltou"):
+            falta = "o comprovante" if tipo == "prazo" else "você confirmar"
+            frases.insert(0, f"voltou pronto de fora: “{fora['voltou']}”, falta {falta}")
+        elif (hoje() - date.fromisoformat(fora["desde"])).days > DIAS_FORA:
+            frases.append(f"saiu para ser feito fora em {_br(fora['desde'])} e não voltou")
+        else:
+            frases.append(f"está sendo feito fora do Têmis desde {_br(fora['desde'])}")
     if antes := caderno.espera_por(con, campos):
         frases.insert(0, f"depois de “{antes['titulo']}”")
-    return {"passo": "; ".join(frases), "esperando": esperando}
+    voltou = bool((campos.get("fora") or {}).get("voltou"))
+    return {"passo": "; ".join(frases), "esperando": esperando, "voltou": voltou}
 
 
 def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list[dict[str, Any]]:
@@ -482,13 +510,15 @@ def _pegar_trabalho(
         mudancas["situacao"] = "em_elaboracao" if linha["tipo"] == "prazo" else "fazendo"
     if link.strip() and link.strip() != campos.get("minuta"):
         mudancas["minuta"] = link.strip()
+    if campos.get("fora"):
+        mudancas["fora"] = None  # a pessoa voltou a fazer aqui
     if mudancas:
         caderno.aplicar_mudanca(
             con,
             ator,
             linha,
             mudancas,
-            liberar=("situacao", chave),
+            liberar=("situacao", "fora", chave),
             acao="pegou",
             conferir_papel=False,
         )
@@ -500,7 +530,7 @@ def _pegar_trabalho(
         "titulo": linha["titulo"],
         "detalhes": linha["corpo_md"],
         "de_fora": "(enviado por" in linha["origem"],
-        "ate": _ate(campos),
+        "ate": ate(campos),
         "fatal": campos.get("data_fatal"),
         "passo": passo(con, ator, nota)["passo"],
         "origem": _origem(con, ator, nota_id),
@@ -511,7 +541,7 @@ def _pegar_trabalho(
             con,
             ator,
             linha,
-            _sem_prefixo(linha),
+            sem_prefixo(linha),
             campos.get("cliente"),
             1 + len(entregas_de(con, ator, nota_id, "entrega")),
         ),
@@ -775,7 +805,7 @@ def entregar(
     if so_horas and (alvo["tipo"] == "compromisso" or _ja_entregou(banco, ator, alvo)):
         return _anotar_horas(banco, ator, alvo["id"], horas)
     _exigir_conteudo(d)
-    if not (d.link or comprovante) and _e_recado(d.texto, alvo["tipo"]):
+    if not (d.link or comprovante) and e_recado(d.texto, alvo["tipo"]):
         return _anotar_recado(banco, ator, alvo, d.texto)
     with db.leitura(banco) as con:
         ja = _repetida(con, ator, alvo, d)
@@ -811,7 +841,7 @@ _CONTA_QUE_FEZ = re.compile(
 CURTO = 300
 
 
-def _e_recado(texto: str, tipo: str) -> bool:
+def e_recado(texto: str, tipo: str) -> bool:
     """No prazo se entrega peça, e peça não cabe em duas linhas: texto curto é sempre recado, conte
     ele como contar ("A Carla informa que já saiu"). Na tarefa, um texto curto pode ser o trabalho:
     só é recado o que conta que fizeram (R-401)."""
@@ -832,7 +862,7 @@ def _anotar_recado(banco: Path, ator: Ator, alvo: sqlite3.Row, texto: str) -> di
         "id": alvo["id"],
         "situacao": json.loads(alvo["campos_json"]).get("situacao") or "",
         "mensagem": " ".join(
-            f"Anotei em {_sem_prefixo(alvo)}. Nenhum arquivo foi criado. {falta} Se o texto era a "
+            f"Anotei em {sem_prefixo(alvo)}. Nenhum arquivo foi criado. {falta} Se o texto era a "
             "própria peça, mande-a inteira.".split()
         ),
     }
@@ -877,7 +907,7 @@ def _resolver_peca(con: sqlite3.Connection, ator: Ator, alvo: sqlite3.Row, d: _P
         elif _data(d.protocolado) > hoje():
             raise Invalido("A data do protocolo está no futuro.")
         rodada = 1 + len(entregas_de(con, ator, trabalho_id, "entrega"))
-        pasta, titulo = _cliente_de(con, linha, campos), _sem_prefixo(linha)
+        pasta, titulo = _cliente_de(con, linha, campos), sem_prefixo(linha)
         cliente = campos.get("cliente")
         if not (d.texto or link):
             link = campos.get("minuta") or ""
@@ -924,11 +954,13 @@ def _gravar_entrega(
     doc = _registrar_documento(con, ator, d, peca.pasta, linha, revisor, arquivo, corpo)
     if d.comprovante:
         situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
-        mensagem = f"Encerrado com comprovante: {_sem_prefixo(linha)}."
+        mensagem = f"Encerrado com comprovante: {sem_prefixo(linha)}."
         alertas = _alertas_do_comprovante(con, ator, linha, campos, d)
     else:
         situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, revisor)
     mudou = {"situacao": situacao} if situacao and situacao != campos["situacao"] else {}
+    if campos.get("fora"):
+        mudou["fora"] = None  # voltou (R-425)
     if d.horas:
         mudou["horas"] = d.horas
     do_vencido = _mover_trabalho(con, ator, linha, campos, mudou, d)
@@ -1003,7 +1035,7 @@ def _mover_trabalho(
         ator,
         linha,
         mudou,
-        liberar=("situacao",),
+        liberar=("situacao", "fora"),
         acao="cumpriu" if d.comprovante else "entregou",
         conferir_papel=False,
         marca={"_protocolo": d.protocolado} if d.comprovante else None,
@@ -1058,7 +1090,7 @@ def _anotar_horas(banco: Path, ator: Ator, nota_id: str, horas: float) -> dict[s
     return {
         "id": nota_id,
         "situacao": campos.get("situacao", ""),
-        "mensagem": f"Anotado: {esforco.horas(horas)} em {_sem_prefixo(linha)}{era}.",
+        "mensagem": f"Anotado: {esforco.horas(horas)} em {sem_prefixo(linha)}{era}.",
     }
 
 
@@ -1105,7 +1137,7 @@ def _ja_entregue(
         "arquivo": campos["arquivo"],
         "situacao": como_esta,
         "repetida": True,
-        "mensagem": f"Isto já estava entregue: {_sem_prefixo(trabalho)}. Não dupliquei.",
+        "mensagem": f"Isto já estava entregue: {sem_prefixo(trabalho)}. Não dupliquei.",
     }
 
 
@@ -1672,16 +1704,18 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         return {
             "id": nota_id,
             "tipo": linha["tipo"],
-            "titulo": _sem_prefixo(linha),
+            "titulo": sem_prefixo(linha),
             "detalhes": linha["corpo_md"],
             "de_fora": "(enviado por" in linha["origem"],
             "caso": caso["titulo"] if caso else None,
             "caso_id": linha["caso_id"],
             "processo": processo["n"] if processo else None,
             "encerrado": campos["situacao"] in ENCERRADO[linha["tipo"]],
+            "pode_sair": campos.get(EXECUTOR[linha["tipo"]]) == ator.pessoa_id
+            and not caderno.sigilosa(con, linha),
             "situacao": campos["situacao"],
             "fatal": campos.get("data_fatal"),
-            "ate": _ate(campos),
+            "ate": ate(campos),
             "passo": "" if campos.get("opcoes") else passo(con, ator, nota)["passo"],
             "opcoes": campos.get("opcoes") or [],
             "origem": _origem(con, ator, nota_id),

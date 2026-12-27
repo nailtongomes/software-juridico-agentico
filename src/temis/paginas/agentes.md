@@ -3,7 +3,15 @@
 
 **Assistente que trabalha sozinho e aceita conector** (Claude Duet, ChatGPT Dots, Grok Bot): não precisa de agente. A pessoa liga pelo convite dela e escolhe "Ela trabalha sozinha": ele anota, escreve e sugere, e ela decide. Já usou o convite? O sócio manda outro.
 
-Uma IA que não está conectada ao Têmis trabalha por um endereço: lê, faz e envia pela internet. Quem cria é um sócio, na tela.
+**Só levar um trabalho a outra IA e trazer pronto**, sem criar agente nem esperar um sócio:
+1. `link_da_tela` "fora", com `de` igual ao id do prazo ou da tarefa; vários, separados por vírgula; vazio, os 10 mais urgentes dela. Só vai o que está com ela.
+2. Entregue o `recado`: ela cola na outra IA. Nomes e números vão trocados por rótulos; caso sigiloso não vai. Vale 7 dias. Mostre o que ficou, se ficou.
+3. Voltou: a peça vai para conferência. Sem arquivo, o trabalho aparece como “voltou pronto”: mostre à pessoa o que foi dito. Deu o ok, `atualizar` a tarefa para feito; prazo, só com o comprovante.
+4. Não voltou em 7 dias: `onde_estamos` mostra. Quer fazer aqui? `pegar_trabalho`.
+
+**Que IAs montar, e a rotina de cada uma:** receita-equipe-de-ias.
+
+**Agente:** uma IA de fora que trabalha sempre para o escritório, por um endereço: lê, faz e envia pela internet. Quem cria é um sócio, na tela.
 
 **Criar:** `link_da_tela` "agentes". Lá a pessoa dá um nome, marca o que o agente pode (fazer tarefas, trazer dados, trazer do tribunal), o limite por dia, e copia o recado para colar na outra IA. O endereço é uma chave: não o peça na conversa.
 

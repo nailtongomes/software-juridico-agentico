@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.11.0: só o que a equipe precisa lembrar
+
+- **Leve o seu trabalho a qualquer IA.** Um botão na caixa e em cada trabalho copia o recado; a outra IA lê, faz e devolve. Vai sem o nome do cliente, e caso sigiloso não vai. Volta para conferir, ou como “ficou pronto”. Nada se encerra sozinho.
+- **Passo a passo para o aperto:** o sistema do tribunal caiu no dia do prazo, e como preparar uma audiência, com a lei conferida na fonte.
+- **Ferramentas gratuitas** para assinar, conferir assinatura, transcrever e digitalizar, dizendo quais mandam o arquivo para fora do computador.
+- **Que IAs montar:** publicações, controladoria, minutas, atendimento e cópia, com a rotina pronta para colar.
+- **Para quem hospeda:** `temis uso` mostra o que ninguém registrou.
+- **Para quem desenvolve:** [a régua do que entra](principios.md#o-que-entra-e-o-que-fica-de-fora).
+
 ## 2.10.0: falha menos, e volta sozinho
 
 - **Banco com defeito se conserta.** Em minutos volta a última cópia, no máximo de uma hora antes, e cada pessoa lê o que precisa registrar de novo. O arquivo com defeito fica guardado.

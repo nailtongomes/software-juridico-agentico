@@ -1557,3 +1557,17 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-420 · Todos sabem o que voltou.** Depois de uma volta de cópia, cada pessoa vê por três dias a hora da cópia e a do defeito, e que o registrado entre as duas precisa entrar de novo. Protocolo que estava a caminho vira “conferir no tribunal”, para não ir duas vezes. A contagem de 48 horas recomeça inteira. Se o banco com defeito ainda se lê, quem tinha saído da equipe continua fora.
 
 **R-421 · O Têmis não manda nem lê mensagem.** WhatsApp, Telegram e SMS são da IA da pessoa. O Têmis dá o conteúdo, conferido e no limite do que ela pode ver. A cliente, só notícia aprovada. O e-mail do Têmis é para a equipe.
+
+## Só o que a equipe precisa lembrar, e o trabalho que vai e volta (2.11.0)
+
+**R-422 · Só entra o que precisa ser lembrado e compartilhado.** Ou o que garante uma regra que ninguém pula. O resto é da IA de fora, ou vira receita. A [régua](principios.md#o-que-entra-e-o-que-fica-de-fora) tem seis perguntas, e um teste conta ferramentas, tipos e dependências. `temis uso` mostra, em quantidades, o que ninguém usa.
+
+**R-423 · A pessoa leva o trabalho dela a qualquer IA, sem criar agente.** Um link, com um trabalho ou os dez mais urgentes que esperam por ela. Vale 7 dias, só abre o que foi levado e se cancela com os outros links dela. Só sai o que está com ela. O nível “só lê” não leva, e agente também não.
+
+**R-424 · Sai sem nome e sem sigilo.** Cliente, parte contrária e números viram rótulos, que na volta viram nomes de novo. Caso sigiloso, comentário privado e conhecimento reservado não saem. O Têmis diz o que ficou.
+
+**R-425 · “Ficou pronto” não encerra.** Uma frase no lugar da peça conta como “ficou pronto”. A peça que volta segue para conferência, como se tivesse sido entregue aqui. Sem arquivo, o trabalho aparece para a pessoa como “voltou pronto”, com a frase de quem fez, e só ela conclui. Prazo continua fechando só com comprovante. Quem pega o trabalho de volta, ou o passa a outro, apaga a marca.
+
+**R-426 · O que saiu e não voltou aparece.** Aberto o trabalho lá fora, a equipe vê que está sendo feito fora e desde quando. Passados 7 dias sem volta, a pessoa é lembrada.
+
+**R-427 · Receita pode ser só passo a passo.** Quatro não têm script: sistema do tribunal fora do ar, audiência, ferramentas gratuitas e que IAs montar. Regra de direito vem com a fonte e o dia em que foi conferida. Ferramenta de fora diz se o arquivo sai do computador, e ninguém paga para estar na lista.

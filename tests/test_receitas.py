@@ -69,9 +69,17 @@ def test_a_pagina_lista_as_receitas_e_as_da_casa(esc: Escritorio):
 COM_SCRIPT = [x for x in wiki.receitas() if wiki.tem_script(x)]
 
 
-def test_so_o_acervo_do_tribunal_vai_sem_script(esc: Escritorio):
-    """Cada tribunal desenha a sua tela. E abrir intimação lá começa o prazo (R-278)."""
-    assert set(wiki.receitas()) - set(COM_SCRIPT) == {"receita-acervo"}
+def test_as_que_vao_sem_script(esc: Escritorio):
+    """Cada tribunal desenha a sua tela. E abrir intimação lá começa o prazo (R-278). As outras são
+    passo a passo: quem faz é gente, ou a IA com o que já tem (R-427)."""
+    so_passos = {"indisponivel", "audiencia", "ferramentas", "equipe-de-ias"}
+    assert set(wiki.receitas()) - set(COM_SCRIPT) == {
+        "receita-acervo",
+        *(f"receita-{x}" for x in so_passos),
+    }
+    for x in so_passos:
+        dito = ler(esc, esc.bruno, x)  # sem o "receita-": é assim que se pede
+        assert dito.startswith("# ") and "/receitas/" not in dito and len(dito) < 6_000
     dito = ler(esc, esc.bruno, "receita-acervo")
     assert "não abra intimação" in dito and "11.419" in dito and "/receitas/" not in dito
     cabecalho = "Número do processo;Cliente;Parte contrária;Vara;Classe;Sistema;Sigiloso"

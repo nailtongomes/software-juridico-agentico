@@ -78,6 +78,12 @@ PALAVRAS = {
     **dict.fromkeys(("prescricao", "decadencia", "repasse", "distribuir"), "autor"),
     **dict.fromkeys(("defesa", "auditoria", "polo"), "reu"),
     **dict.fromkeys(("ajuda", "exemplos"), "ideias"),
+    **dict.fromkeys(("runbook", "runbooks", "passo-a-passo", "como-fazer"), "receitas"),
+    **dict.fromkeys(("caiu", "indisponibilidade", "fora-do-ar"), "receita-indisponivel"),
+    **dict.fromkeys(("audiencias", "instrucao"), "receita-audiencia"),
+    **dict.fromkeys(("gratis", "gratuito", "gratuitas", "transcrever"), "receita-ferramentas"),
+    **dict.fromkeys(("perfis", "equipe-de-ia", "funcionarios-de-ia"), "receita-equipe-de-ias"),
+    **dict.fromkeys(("fora", "outra-ia"), "agentes"),
     **dict.fromkeys(("ambiguo", "confuso", "erro", "chamado"), "faltou"),
 }
 TIROU = "tirou da vista"

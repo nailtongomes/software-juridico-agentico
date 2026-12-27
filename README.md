@@ -19,6 +19,9 @@ recusa e explica.
 **É ponte, e não canal.** O que o agente já sabe fazer, o Têmis não refaz: ele não manda WhatsApp, não lê e-mail e não guarda arquivo. Entrega o dado
 conferido, e o agente decide com a pessoa como enviar. [Por quê](docs/principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp).
 
+**Só entra o que a equipe precisa lembrar.** Prazos, casos e quem faz o quê ficam aqui; ler, escrever e calcular é das IAs de cada um. O trabalho sai para qualquer uma e volta pronto para
+conferir, e o jeito de resolver vira [passo a passo](docs/receitas.md) que os colegas melhoram. [A régua](docs/principios.md#o-que-entra-e-o-que-fica-de-fora).
+
 - **Onde estamos e o que falta: [docs/roadmap.md](docs/roadmap.md)**
 - O que há em cada versão: [docs/versoes.md](docs/versoes.md)
 - Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)
@@ -141,6 +144,8 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Cliente sem notícia há 30 dias, quero saber" | `fluxos` | tarefa para o responsável, até 3 por dia, dos mais antigos aos mais novos |
 | "Pega meus processos no PJe" | receita `acervo`, `importar` | a IA lê a lista no navegador da pessoa, sem abrir intimação, que começaria o prazo |
 | "Junta esses PDFs", "atualiza esse valor", "faz a procuração" | `tipos` receitas | os passos, os cuidados e um script que a IA roda no computador da pessoa |
+| "O PJe caiu e vence hoje", "tenho audiência quinta" | `tipos` receitas | o que fazer agora, na ordem, com a lei conferida |
+| "Leva minhas tarefas para o ChatGPT fazer" | `link_da_tela` fora | um recado para colar; vai sem o nome do cliente e volta para conferir |
 | "Guarda isso como receita para os colegas" | `registrar` orientacao | sugestão à vista de todos; sócio ou controladoria consolida ([como a wiki cresce](docs/receitas.md)) |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
