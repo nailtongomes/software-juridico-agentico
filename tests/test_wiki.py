@@ -235,7 +235,7 @@ def test_a_ia_nao_se_perde_na_wiki(esc: Escritorio):
         assert "colegas (pedir algo, férias, passar caso)" in texto_
     # palavra do dia a dia leva à página, e a página do tipo diz como gravar
     assert ler(esc, esc.dora, "ciência") == ler(esc, esc.dora, "publicacoes")
-    assert set(wiki.PALAVRAS.values()) <= set(wiki.ASSUNTOS)
+    assert set(wiki.PALAVRAS.values()) <= {*wiki.ASSUNTOS, *wiki.receitas()}
     for palavra in wiki.PALAVRAS:
         assert catalogo.qual(palavra)[0] not in catalogo.tipos() and palavra not in wiki.ASSUNTOS
     assert 'tipo="ausencia" e campos={"pessoa": …, "inicio": …, "fim": …}' in ler(

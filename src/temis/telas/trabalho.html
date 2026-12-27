@@ -90,6 +90,15 @@
   </section>
   {% endif %}
 
+  {% if pode and t.pode_sair and not t.encerrado %}
+  <section class="item">
+    <h3>Outra IA pode fazer?</h3>
+    <p class="meta">Copie o recado e cole na conversa dela. Nomes e números vão trocados, e o que ela fizer volta para cá.</p>
+    <button class="botao" type="button" data-fora>Copiar o recado</button>
+    <p class="corrido" id="recado-fora" hidden></p>
+  </section>
+  {% endif %}
+
   {% if t.entregas %}
   <h2>O que já foi entregue</h2>
   <ul class="lista-simples">

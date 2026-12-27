@@ -1,9 +1,11 @@
-# Receitas: problemas que se repetem na advocacia
-> "pega meus processos no PJe", "junta esses PDFs", "atualiza esse valor", "faz a procuração"
+# Receitas: como resolver o que se repete na advocacia
+> "o PJe caiu", "tenho audiência quinta", "junta esses PDFs", "que IAs eu monto?"
 
-Cada receita traz o caminho, o que perguntar, os cuidados e, quase sempre, um script pronto, que você roda onde estiver: no computador da pessoa ou no seu próprio ambiente. O Têmis não roda nada. Peça `tipos` com o nome dela.
+É o passo a passo de quem já resolveu: o caminho, o que perguntar, os cuidados e, em muitas, um script pronto, que você roda onde estiver, no computador da pessoa ou no seu próprio ambiente. O Têmis não roda nada. Peça `tipos` com o nome dela.
 
-**Antes de rodar**
+**Não há receita para o problema?** Resolva com a pessoa e, no fim, ofereça guardar como foi.
+
+**Antes de rodar um script**
 - O script é sugestão. Já resolve com o que você tem? Faça do seu jeito, com os mesmos cuidados.
 - Diga em uma frase o que ele lê, o que cria e o que envia para fora. Rode só com o ok.
 - Trabalhe em arquivos novos: nunca apague nem grave por cima do original.

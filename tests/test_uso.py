@@ -241,6 +241,9 @@ async def test_conta_onde_a_ia_erra_sem_guardar_o_pedido(esc: Escritorio, capsys
     assert cli.main(["--banco", str(esc.banco), "uso"]) == 0
     saida = capsys.readouterr().out
     assert "50,0% com erro da IA" in saida and "ferramenta que não existe: 1" in saida
+    # e o que serve ou não serve: só quantidade (R-422)
+    assert "caso 1" in saida and "lead" in d["serve"]["sem_uso"]
+    assert (d["serve"]["planilhas"], d["serve"]["levados"], d["serve"]["voltaram"]) == (0, 0, 0)
 
 
 def test_nome_da_pessoa_sai_do_nome_da_conexao(esc: Escritorio):

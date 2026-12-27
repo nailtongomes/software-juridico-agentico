@@ -1,5 +1,9 @@
 # Têmis — instruções para agentes que trabalham neste repositório
 
+- **Antes de criar qualquer coisa, passe pela régua de `docs/principios.md#o-que-entra-e-o-que-fica-de-fora`.** Só
+  entra o que precisa ser lembrado e compartilhado entre pessoas do escritório, ou o que garante uma regra.
+  O resto é da IA de fora: vira receita, ou nada. Ferramenta, tipo de nota ou dependência nova exige
+  um D-xx dizendo o que saiu no lugar (`tests/test_prumo.py` conta).
 - Português em código de domínio, mensagens, docs e commits (como no Alfred e no Datalake).
 - Toda regra de negócio mora em `src/temis/caderno.py` (ou em módulos de serviço). MCP
   (`servidor_mcp.py`) e API (`api.py`) só chamam o serviço; não têm regra própria.

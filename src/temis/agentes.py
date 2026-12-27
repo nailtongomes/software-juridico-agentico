@@ -707,10 +707,10 @@ def _guia_tarefas(banco: Path, x: Acesso, fila: list[sqlite3.Row]) -> list[str]:
         "Uma por vez, na ordem. Abra o endereço, faça só o que ela pede e envie.",
     ]
     for n in fila:
-        titulo = _titulo(banco, x, n)
+        dito = titulo(banco, x, n)
         ate = json.loads(n["campos_json"]).get("ate_quando")
         linhas.append(
-            f"- {titulo}{f' (até {_dia_so(ate)})' if ate else ''}: {x.base}/tarefas/{n['id']}"
+            f"- {dito}{f' (até {_dia_so(ate)})' if ate else ''}: {x.base}/tarefas/{n['id']}"
         )
     return [
         *linhas,
@@ -734,15 +734,7 @@ def para_a_pessoa(banco: Path, x: Acesso) -> list[dict[str, str]]:
         return []
     with db.leitura(banco) as con:
         fila = _fila(con, x.ator.pessoa_id, x.ator)
-    return [{"id": n["id"], "titulo": _titulo(banco, x, n)} for n in fila]
-
-
-def _titulo(banco: Path, x: Acesso, tarefa: sqlite3.Row) -> str:
-    """A página também pode ser lida por uma IA: o nome não aparece nem no título."""
-    if x.nomes:
-        return tarefa["titulo"]
-    trocas, nomes = _trocas(banco, x, tarefa["id"])
-    return trocas.esconder(tarefa["titulo"], nomes, curto=True)
+    return [{"id": n["id"], "titulo": titulo(banco, x, n)} for n in fila]
 
 
 def _dia_so(dia: str) -> str:
@@ -805,9 +797,22 @@ def _guardar_trocas(banco: Path, x: Acesso, tarefa_id: str, trocas: Trocas) -> N
 
 def tarefa(banco: Path, x: Acesso, tarefa_id: str, contar: bool = True) -> str:
     """O que a IA recebe para fazer uma tarefa. `contar` falso: é a pessoa olhando antes."""
-    d = _material(banco, x, tarefa_id)
+    with db.leitura(banco) as con:
+        _exigir_na_fila(con, x, tarefa_id)
     if contar:
         _gastar(banco, x, "leu", tarefa_id)
+    return para_fazer(
+        banco,
+        x,
+        tarefa_id,
+        f"POST em {x.base}/tarefas/{tarefa_id}, JSON com `texto` em Markdown e `recado` opcional.",
+    )
+
+
+def para_fazer(banco: Path, x: Acesso, tarefa_id: str, como_entregar: str) -> str:
+    """O trabalho escrito para quem está fora: o mesmo texto para o agente e para quem a pessoa
+    escolheu (R-423). Quem chama já conferiu se ele pode sair."""
+    d = _material(banco, x, tarefa_id)
     trocas, nomes = _trocas(banco, x, tarefa_id) if not x.nomes else (Trocas(), [])
 
     def curto(texto: str | None) -> str:
@@ -869,7 +874,7 @@ def tarefa(banco: Path, x: Acesso, tarefa_id: str, contar: bool = True) -> str:
     linhas += [
         "",
         "## Como entregar",
-        f"POST em {x.base}/tarefas/{tarefa_id}, JSON com `texto` em Markdown e `recado` opcional.",
+        como_entregar,
         "Marque com [conferir] toda lei e todo julgado que você citar: alguém vai checar a fonte.",
     ]
     if not x.nomes:
@@ -893,7 +898,6 @@ def _exigir_na_fila(con: sqlite3.Connection, x: Acesso, tarefa_id: str) -> None:
 def _material(banco: Path, x: Acesso, tarefa_id: str) -> dict[str, Any]:
     ator = x.ator
     with db.leitura(banco) as con:
-        _exigir_na_fila(con, x, tarefa_id)
         nota = caderno.nota_visivel(con, ator, tarefa_id)
         quem = pessoas.nomes(con)
         clausula, p = clausula_visivel(ator)
@@ -901,6 +905,7 @@ def _material(banco: Path, x: Acesso, tarefa_id: str) -> dict[str, Any]:
             {"quem": "Você" if n["dono_id"] == ator.pessoa_id else quem[n["dono_id"]], **dict(n)}
             for n in con.execute(
                 "SELECT n.dono_id, n.corpo_md AS texto FROM nota n WHERE n.tipo = 'comentario' "
+                "AND n.visibilidade != 'privado' "
                 f"AND json_extract(n.campos_json, '$.sobre') = :t AND {clausula} "
                 "ORDER BY n.criada_em DESC, n.rowid DESC LIMIT 10",
                 {**p, "t": tarefa_id},
@@ -910,7 +915,7 @@ def _material(banco: Path, x: Acesso, tarefa_id: str) -> dict[str, Any]:
         da_casa = []
         for m in trabalho.modelos_para(con, ator, nota["titulo"], area, categorias=DA_CASA):
             k = caderno.nota_visivel(con, ator, m["id"])
-            if k["corpo_md"]:
+            if k["corpo_md"] and k["visibilidade"] != "privado" and not caderno.sigilosa(con, k):
                 da_casa.append({"titulo": m["titulo"], "texto": k["corpo_md"]})
         # só do mesmo caso, e só o que foi escrito aqui: link ela não abre (R-383)
         anteriores = []
@@ -952,14 +957,8 @@ def entregar(
         _exigir_na_fila(con, x, tarefa_id)
     _gastar(banco, x, "entregou", tarefa_id)
     aviso = ["Feito por uma IA de fora."]
-    if not x.nomes:
-        trocas, _ = _trocas(banco, x, tarefa_id)
-        texto, sobraram = trocas.devolver(texto)
-        recado, _ = trocas.devolver(recado)
-        if sobraram:
-            aviso.append(f"Troque à mão: {', '.join(sobraram[:10])}.")
-    if "[conferir]" in texto.lower():
-        aviso.append("Há lei ou julgado marcado com [conferir]: cheque a fonte.")
+    texto, recado, dela = de_volta(banco, x, tarefa_id, texto, recado)
+    aviso += dela
     r = trabalho.entregar(
         banco,
         x.ator,
@@ -969,6 +968,34 @@ def entregar(
         modelo_peca=modelo_peca,
     )
     return {"mensagem": r["mensagem"], "proxima": x.base}
+
+
+def de_volta(
+    banco: Path, x: Acesso, tarefa_id: str, texto: str, recado: str
+) -> tuple[str, str, list[str]]:
+    """O que voltou, com os nomes certos, e o que a pessoa precisa olhar."""
+    aviso = []
+    if not x.nomes:
+        trocas, _ = _trocas(banco, x, tarefa_id)
+        texto, sobraram = trocas.devolver(texto)
+        recado, _ = trocas.devolver(recado)
+        if sobraram:
+            aviso.append(f"Troque à mão: {', '.join(sobraram[:10])}.")
+    if "[conferir]" in texto.lower():
+        aviso.append("Há lei ou julgado marcado com [conferir]: cheque a fonte.")
+    return texto, recado, aviso
+
+
+def titulo(banco: Path, x: Acesso, tarefa: sqlite3.Row) -> str:
+    """A página também pode ser lida por uma IA: o nome não aparece nem no título."""
+    if x.nomes:
+        return tarefa["titulo"]
+    trocas, nomes = _trocas(banco, x, tarefa["id"])
+    ja = len(trocas.de)
+    dito = trocas.esconder(tarefa["titulo"], nomes, curto=True)
+    if len(trocas.de) > ja:  # ela pode responder só com o que leu aqui: o rótulo precisa valer
+        _guardar_trocas(banco, x, tarefa["id"], trocas)
+    return dito
 
 
 def perguntar(banco: Path, x: Acesso, tarefa_id: str, texto: str) -> dict[str, Any]:

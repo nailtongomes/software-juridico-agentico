@@ -41,6 +41,7 @@ from temis import (
     documentos,
     escritorio,
     fluxos,
+    fora,
     guia,
     importacao,
     laboratorio,
@@ -954,17 +955,21 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         tela: Annotated[
             Literal[
                 *("caixa", "agenda", "chegou", "trabalho", "calendario", "equipe", "agentes"),
+                "fora",
                 *("pendencias", "cancelar"),
             ],
-            Field(description="caixa: painel; cancelar: corta todos"),
+            Field(description="caixa: painel; fora: levar a outra IA; cancelar: corta todos"),
         ],
         de: Annotated[
-            str | None, Field(description="trabalho: o id; agenda: 'escritorio' ou alguém")
+            str | None,
+            Field(description="trabalho: o id; fora: ids ou nada; agenda: 'escritorio' ou alguém"),
         ] = None,
     ) -> dict[str, Any]:
         """Link para a própria pessoa abrir. Não se encaminha."""
         if tela == "cancelar":
             return await rodar(views.cancelar)
+        if tela == "fora":
+            return await rodar(fora.levar, de or "", cfg.url_publica)
         if tela == "trabalho" and not de:
             raise Recusa("Falta `de`: o id do prazo, da tarefa ou do pedido.", uso.PARAMETRO)
         dados = {"trabalho": {"trabalho": de}, "agenda": {"pessoa": de}}.get(tela, {})

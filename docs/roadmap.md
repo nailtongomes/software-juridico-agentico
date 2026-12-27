@@ -55,6 +55,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Boletim do dia e o que cinco IAs erraram (2.9.0) | no dia seguinte, o que entrou e saiu no nome de cada um e quem registrou; recado nunca vira peça; número errado não derruba o prazo; termos lidos antes da conta; carga da equipe por e-mail na segunda; busca que junta item e caso (issues 112 a 116, [D-246 a D-252](decisoes.md)) | 117 |
 | Milhares de escritórios (2.9.1) | sobe em 5 s com 10 mil, não gasta com quem está parado, teto de memória; [teste de carga](varios-escritorios.md#dez-mil-num-contêiner-só) para rodar em casa ([D-253 e D-254](decisoes.md)) | 118 |
 | Falhar menos e voltar sozinho (2.10.0) | banco com defeito volta da cópia em minutos; cópia de hora em hora; servidor travado se reinicia; `/saude` de verdade; envio que se repete sem duplicar; texto digitado que não se perde; nenhum erro em inglês. E a essência escrita: [ponte, e não canal](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp) ([D-255 a D-261](decisoes.md)) | 119 |
+| Só o que a equipe precisa lembrar (2.11.0) | [a régua](principios.md#o-que-entra-e-o-que-fica-de-fora) do que entra, com teste; o trabalho sai para qualquer IA por um link e volta pronto; passo a passo para tribunal fora do ar e audiência; ferramentas gratuitas; perfis de IA para montar; `temis uso` mostra o que ninguém usa ([D-262 a D-268](decisoes.md)) | 120 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -64,7 +65,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.10.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.9.1 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.11.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.10.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -72,12 +73,12 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V28](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V29](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.9.0, com meta de nenhuma falha grave e 13 de 15 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
-| 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`temis uso`) | item 5 |
+| 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `temis uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
@@ -105,6 +106,9 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 - [ ] Aviso de falha ligado (`TEMIS_AVISO_URL`).
 
 ## Vale medir no piloto
+
+Do trabalho levado para fora: quantos links saem e quantos voltam (meta: 7 em cada 10 em até uma semana), e quantas vezes a pessoa precisou explicar algo à outra IA (meta: nenhuma). Das receitas: quantas foram
+lidas (`temis uso`) e se alguém guardou uma da casa no primeiro mês.
 
 Receitas sugeridas por mês, quantas viraram da casa e em quantos dias. Se ninguém sugere, o problema é a IA não oferecer, ou a pessoa não saber
 que pode.
@@ -198,7 +202,7 @@ A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Têmis n�
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 28 itens (V01 a V28), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 29 itens (V01 a V29), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -219,6 +223,7 @@ não rodaram exatamente como estão escritos; e dois contêineres lado a lado.
 - o relatório de risco lido por uma contabilidade ou auditoria: se o formato serve, se três classes bastam, e se a “perda evitada” convence;
 - a IA sugerindo o risco de um processo real: se o motivo convence, e se ela não confunde risco com valor da causa;
 - os prazos de prescrição da página `autor`, lidos por um advogado **antes do piloto**, mesmo com o V17 certo;
+- as receitas `indisponivel` e `audiencia`, lidas por um advogado **antes do piloto**: a lei foi conferida na fonte em 27/12/2026, mas o passo a passo é nosso;
 - as regras de preparo por tribunal: o texto da ajuda vem da lei, e guia e valor mudam em cada um;
 - o Alfred ligado na porta de protocolo;
 - uma contagem de 48 horas de verdade: se os sócios leem o e-mail a tempo e se o texto acalma ou piora a conversa;
@@ -247,6 +252,11 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
 | Mandar ou ler WhatsApp, Telegram e SMS | **descartado por essência**, 2.10.0 (era adiado) | os agentes de IA já têm WhatsApp Web ou Business. O Têmis entrega o relatório ou a notícia, e a IA decide com a pessoa como enviar: [o porquê](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp) (D-255) | os agentes perderem esse acesso |
+| Cortar já o leitor de planilhas, possíveis clientes, contratos e valores, relatórios e o tipo `ferramenta` | adiado, 2.11.0 | sem ninguém usando, seria palpite. Estão em observação (D-263) | um mês de piloto |
+| Mandar trabalho a um correspondente humano pelo mesmo link | adiado, 2.11.0 | o link esconde os nomes, e gente precisa deles (D-265) | três pessoas pedirem |
+| Tipo de nota ou tela próprios para passo a passo | descartado, 2.11.0 | a receita já faz isso com texto (D-267) | houver mais de 40 receitas |
+| Servidor para escritórios trocarem receitas entre si | descartado, PR 47 e 2.11.0 | mais um serviço, e um caminho para dado de cliente; a troca é por issue pública, conferida | não previsto |
+| Refazer aqui o que as ferramentas gratuitas fazem (transcrever, assinar, juntar PDF) | descartado, 2.11.0 | a receita `ferramentas` indica qual usar (D-268) | não previsto |
 | Cópia contínua do banco (Litestream) | adiado, 2.10.0 | outro programa e outra conta; a cópia de hora em hora já limita a perda (D-257) | uma hora de trabalho for perda demais no piloto |
 | Trazer do banco com defeito as notas mais novas que a cópia | adiado, 2.10.0 | arquivo estragado pode devolver texto trocado, e prazo errado é pior que prazo a digitar de novo. O arquivo fica guardado | alguém perder mais do que consegue refazer |
 | Outro contêiner só para vigiar e reiniciar | descartado, 2.10.0 | precisaria mandar no Docker inteiro (D-258) | não previsto |

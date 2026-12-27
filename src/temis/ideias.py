@@ -104,6 +104,23 @@ IDEIAS = (
         _ha("tarefa"),
     ),
     Ideia(
+        "fora",
+        "Parar de digitar",
+        "Leva minhas tarefas para outra IA fazer e me diz quando voltar",
+        "Vai sem o nome do cliente. O que ficar pronto volta, e você confere.",
+        "agentes",
+        ("socio", "advogado", "estagiario"),
+        "NOT EXISTS (SELECT 1 FROM link WHERE modelo = 'fora' AND pessoa_id = :eu) AND "
+        + _ha("tarefa"),
+    ),
+    Ideia(
+        "gratuitas",
+        "Parar de digitar",
+        "Que ferramenta gratuita me ajuda com isto?",
+        "Transcrever áudio, assinar, conferir assinatura, digitalizar: sem pagar.",
+        "receitas",
+    ),
+    Ideia(
         "modelo",
         "Parar de digitar",
         "Guarda esta petição como modelo",
@@ -161,6 +178,22 @@ IDEIAS = (
         "Acha o colega e a tese que o escritório já usou.",
         "colegas",
         falta=_ha("caso"),
+    ),
+    Ideia(
+        "receita",
+        "Equipe",
+        "Guarda como resolvemos isto, para os colegas usarem",
+        "Da próxima vez, ninguém começa do zero.",
+        "receitas",
+        falta=_nenhuma("orientacao", "json_extract(n.campos_json, '$.assunto') LIKE 'receita-%'"),
+    ),
+    Ideia(
+        "equipe-de-ias",
+        "Equipe",
+        "Que IAs eu devo montar para cuidar do escritório?",
+        "Uma para cada trabalho, com a rotina pronta para colar.",
+        "receitas",
+        CONTROLAM,
     ),
     Ideia(
         "exige",

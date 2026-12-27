@@ -935,3 +935,17 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-260 · O rascunho fica na aba, e não no aparelho.** O combinado era guardar no aparelho por até um dia. A aba é mais segura em computador dividido, e resolve o caso comum: recarregar sem querer. Fechou a aba, perdeu. Rever se alguém perder texto assim.
 
 **D-261 · A conexão parada dura 130 segundos.** Com 5, o servidor às vezes fechava no instante em que o proxy reaproveitava a conexão: era a causa das conexões perdidas no teste de carga. Precisa ser mais que o do proxy na frente. O limite de quem é atendido de verdade passou para a portaria, com 200 ao mesmo tempo. Rever com o Caddy e o Cloudflare de verdade (V28).
+
+**D-262 · Uma régua escrita, com teste.** Princípio que ninguém confere vira enfeite. O teste conta 30 ferramentas, 27 tipos e 14 dependências, e quem passar do número precisa escrever aqui o que saiu no lugar. É um freio, e não uma prova de leveza: não mede linhas nem velocidade. Rever se alguém mudar o número sem a decisão, ou se ele travar algo bom duas vezes.
+
+**D-263 · Nada foi cortado nesta rodada.** Cinco partes entraram em observação, com o sinal que decide. Cortar antes de alguém usar seria palpite, e trazer dados é onde mais se perde gente. Rever com `temis uso`, depois de um mês de piloto.
+
+**D-264 · Link de levar trabalho, em vez de mais um agente.** Criar agente pede um sócio e serve a quem trabalha todo dia. Para mandar três tarefas ao ChatGPT, a pessoa faz sozinha. Usa a mesma ficha dos agentes, sem os nomes. Rever se passar a ser o caminho principal.
+
+**D-265 · Os nomes ficam escondidos sempre.** Quem está do outro lado é uma IA que não conhecemos. Por isso não serve para um correspondente humano, que precisa do nome: esse recebe pelo Drive, ou entra na equipe. Rever se três pessoas pedirem.
+
+**D-266 · Dez trabalhos e sete dias.** Mais que dez, a IA de fora se perde; mais que uma semana, o link esquecido vira risco. Rever se as pessoas gerarem o segundo link antes de a semana acabar.
+
+**D-267 · Runbook é a receita que já existia.** Não se criou tipo de nota, tela nem servidor de troca: é texto, com o caminho de três degraus de sempre. Rever quando houver mais de 40 receitas e a lista ficar longa demais.
+
+**D-268 · Ferramentas indicadas são poucas.** Órgão oficial ou código aberto, com endereço conferido. A lista envelhece: conferir a cada três meses. Rever o critério se a comunidade mandar mais do que se consegue conferir.

@@ -26,6 +26,8 @@ Se você tem `protocolar`: sem confirmar, ele mostra o que iria. Só envie com a
 
 **Travou** (falta documento, resposta, decisão): `atualizar` o campo `travou` com o motivo. Quem controla o caso fica sabendo. Prazo de hoje ou de amanhã: diga também para a pessoa falar com ela já.
 
+**Outra IA vai fazer** ("leva para o ChatGPT", "manda minhas tarefas para o Claude Code"): `link_da_tela` "fora" (página `agentes`).
+
 **Pedir a um colega que faça ou revise:** `registrar` tipo pedido (página `colegas`).
 
 Se a pessoa não disser qual: mostre os prazos dela em ordem de data e pergunte por qual começar.

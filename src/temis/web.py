@@ -53,6 +53,7 @@ from temis import (
     documentos,
     escritorio,
     fechamento,
+    fora,
     ias,
     ideias,
     importacao,
@@ -220,8 +221,10 @@ def renderizar_caixa(
         p = meu_painel.ver(banco, ator)
     casa = p["escritorio"]
     do_escritorio = [a for a in casa["alertas"] if a not in d["alertas"]] if casa else []
-    # o que espera outra pessoa conferir não espera por mim
-    agora = [t for t in d["minhas_tarefas"] if t["para_hoje"] and not t["esperando"]]
+    # o que espera outra pessoa conferir não espera por mim; o que voltou de fora, sim (R-425)
+    agora = [
+        t for t in d["minhas_tarefas"] if (t["para_hoje"] or t["voltou"]) and not t["esperando"]
+    ]
     depois = [t for t in d["minhas_tarefas"] if t not in agora]
     logo = _as_proximas(depois)
     for n in d["novidades"]:
@@ -1674,6 +1677,23 @@ def rotas_web(cfg: Config) -> APIRouter:
             return erro_html(erro)
         # recarregar a página depois de enviar não manda de novo
         return RedirectResponse(f"/cliente/{token}?recebido=1", status_code=303)
+
+    # ---- levar a outra IA (R-423): o recado para copiar
+
+    @r.post("/v/{token}/fora")
+    def levar_o_que_e_meu(request: Request, token: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return fora.levar(banco(request), ator, "", cfg.url_publica)
+
+    @r.post("/v/{token}/trabalho/{nota_id}/fora")
+    def levar_da_caixa(request: Request, token: str, nota_id: str) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return fora.levar(banco(request), ator, nota_id, cfg.url_publica)
+
+    @r.post("/trabalho/{token}/fora")
+    def levar_do_link(request: Request, token: str) -> dict[str, Any]:
+        ator, p = views.abrir(banco(request), token, "trabalho")
+        return fora.levar(banco(request), ator, p["trabalho"], cfg.url_publica)
 
     # ---- um trabalho: pela caixa (qualquer um que a pessoa veja) ou por link próprio (só ele)
 

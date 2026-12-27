@@ -56,6 +56,17 @@ window.Tela = (function () {
     return dados;
   }
 
+  // Levar trabalho a outra IA: o recado também fica à vista, para quem não conseguir copiar.
+  $$("[data-fora]").forEach((b) => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const r = await enviar("/fora", {}), p = $("#recado-fora");
+      if (r.demo) avisar("Demonstração: aqui viria o recado para colar na outra IA.");
+      else { p.textContent = [r.recado, ...(r.ficam || [])].join("\n\n"); p.hidden = false; await copiar(r.recado); }
+    } catch (e) { avisar(e.message, { erro: true }); }
+    b.disabled = false;
+  }));
+
   // O que se digitou sobrevive a recarregar a página. Fica só nesta aba, some ao enviar ou em um
   // dia, e só onde a tela marcou `data-rascunho`: caso sigiloso não é marcado.
   const RASCUNHO = "temis-rascunho:", DIA = 86400000;

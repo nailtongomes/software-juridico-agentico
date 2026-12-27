@@ -145,6 +145,21 @@
         "type": "object"
       },
       "description": "datas possíveis do prazo que nasceu sozinho; a pessoa escolhe com `escolha`: 1, 2… (R-304)"
+    },
+    "fora": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "desde": {
+          "type": "string",
+          "format": "date"
+        },
+        "voltou": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "description": "está sendo feito fora do Têmis, desde quando, e o que disse quem fez (R-425)"
     }
   },
   "required": [
@@ -194,6 +209,12 @@
       "so_servico": true,
       "ferramenta": "atualizar com `escolha`",
       "regra": "R-304"
+    },
+    "fora": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "link_da_tela fora",
+      "regra": "R-425"
     }
   }
 }
