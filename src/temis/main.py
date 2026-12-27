@@ -58,7 +58,10 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
 
 
 def criar_app(
-    cfg: Config | None = None, guarita: bool = True, com_mestre: bool | None = None
+    cfg: Config | None = None,
+    guarita: bool = True,
+    com_mestre: bool | None = None,
+    freio: limites.Freio | None = None,
 ) -> FastAPI:
     """Um escritório, um banco. Atrás da portaria, a guarita e o mestre ficam na entrada."""
     registro.proteger()
@@ -67,7 +70,7 @@ def criar_app(
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
     copia.atualizar(banco, cfg.pasta_copias)
-    freio = limites.Freio()
+    freio = freio or limites.Freio()
     mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
 
     app = FastAPI(

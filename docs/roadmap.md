@@ -53,6 +53,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | O que o teste cego mostrou (2.7.0) | adiar data fatal pede a causa; peças anteriores junto do trabalho; pasta de modelos no começo; nada se apaga de vez; cópia de segurança no computador do escritório; e dez atritos menores (issues 106 a 109, [D-234 a D-238](decisoes.md)) | 110 |
 | Gente que se desentende (2.8.0) | contagem de 48 horas com aviso para o que machuca e custa a voltar; prazo dispensado por outro não some; freio em atos em série; “entraram no seu nome”; desfazer tudo de uma pessoa num período; histórico que não se altera ([D-239 a D-245](decisoes.md)) | 111 |
 | Boletim do dia e o que cinco IAs erraram (2.9.0) | no dia seguinte, o que entrou e saiu no nome de cada um e quem registrou; recado nunca vira peça; número errado não derruba o prazo; termos lidos antes da conta; carga da equipe por e-mail na segunda; busca que junta item e caso (issues 112 a 116, [D-246 a D-252](decisoes.md)) | 117 |
+| Milhares de escritórios (2.9.1) | sobe em 5 s com 10 mil, não gasta com quem está parado, teto de memória; [teste de carga](varios-escritorios.md#dez-mil-num-contêiner-só) para rodar em casa ([D-253 e D-254](decisoes.md)) | sem PR ainda |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -62,7 +63,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.9.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.8.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.9.1`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.9.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -79,6 +80,16 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 
 Sem data, quando um escritório pedir: ligar o Alfred (protocolo) e o Datalake (processos) como extensões, aviso que acorda a IA da pessoa
 e mais tribunais na leitura de cadernos.
+
+## Para dez mil num contêiner só
+
+Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil advogados ativos ([medição](varios-escritorios.md#dez-mil-num-contêiner-só)). Não é urgente antes do piloto. **Nada disto começa sem o seu ok:**
+
+1. **Um aplicativo para todos, que troca de banco a cada pedido.** Tira o custo de abrir cada escritório, que é o gargalo. Contraria a D-162, que evitou isso por medo de mostrar o caso de um a outro. O desenho novo: sem escritório definido no pedido, o acesso ao banco dá erro, e um teste
+   percorre todas as rotas e ferramentas com dois escritórios lado a lado.
+2. **Dois a quatro processos no mesmo contêiner**, para usar mais de um núcleo. Pede tirar da memória de cada processo a contagem de tentativas.
+3. **Ler o diário uma vez por dia para todos**, pelos cadernos dos tribunais, em vez de uma busca por escritório: 10 mil buscas do mesmo endereço seriam barradas pelo CNJ. Hoje quem lê é o computador de cada escritório.
+4. **Telas de quem hospeda** com busca e páginas: a lista de escritórios abre todos os bancos de uma vez.
 
 ## Antes de hospedar o escritório de outra pessoa
 
@@ -248,8 +259,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Reduzir as ferramentas a umas 14 ([issue 37](https://github.com/nailtongomes/software-juridico-agentico/issues/37)) | adiado | nas duas rodadas do Grok, nenhum erro foi de escolher a ferramenta errada; juntar por um parâmetro `acao` já confundiu modelo pequeno (D-105, D-155) | outra IA, ou o piloto, errar a escolha da ferramenta |
 | Serviço de Datalake para ler páginas do tribunal | adiado | a rota nova ainda não saiu; por enquanto lê aqui mesmo (D-153) | a rota for compartilhada |
 | Rodar testes, fotos e instalação a cada envio de código | descartado, PR 57 | repetia tudo duas ou três vezes por PR e esgotou o limite do GitHub. Agora: testes no PR e na main, fotos na main, instalação só no PR que mexe nela | algum defeito escapar por isso |
-| Um aplicativo só, trocando de banco a cada pedido | descartado, PR 57 | pouparia uns 4 MB por escritório, mas um caminho esquecido mostraria o caso de um a outro (D-162) | não previsto |
-| Desligar da memória o escritório que ninguém usa | adiado | 100 em uso cabem em 500 MB; só o que alguém abriu ocupa | passar de uns 150 em uso no mesmo servidor |
+| Um aplicativo só, trocando de banco a cada pedido | descartado, PR 57; reaberto na 2.9.1, à espera do seu ok | pouparia uns 4 MB por escritório, mas um caminho esquecido mostraria o caso de um a outro (D-162) | não previsto |
 | Confirmar o e-mail ou conferir a OAB ao criar a conta | descartado, PR 58 | um passo a mais onde mais se perde gente; usar a OAB de outro não dá acesso a nada, e a suspensão resolve (D-166) | acontecer mais de uma vez |
 | Liberar a lista de espera sozinha quando a cota aumenta | adiado | quem hospeda libera um a um, e vê quem entra | a lista passar de umas 30 pessoas |
 | Criar a conta também pelo CPF | adiado | OAB e e-mail bastam, e CPF é um dado a mais para guardar | aparecer quem não tem OAB nem queira dar o e-mail |
@@ -326,3 +336,4 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Cliente trazido de outro sistema aparecer na busca antes do ok | descartado, PR 117 | uma IA achou que tinha sumido, mas esperava a conferência; mostrar antes misturaria o que ninguém conferiu | outra IA errar no mesmo ponto na próxima rodada |
 | E-mail só do boletim | descartado, PR 117 | entra no resumo que a pessoa já recebe; um a mais seria ignorado (D-248) | o piloto mostrar que quem não abre o painel também não liga o resumo |
 | Boletim com comparação entre pessoas | descartado, PR 117 | viraria vigilância, e a equipe deixaria de registrar (R-400) | não previsto |
+| Ver os dígitos de CPF e telefone na prévia da importação, pela conversa | descartado, PR 117 | documento e contato não vão para a conversa; a pessoa confere na tela | não previsto |

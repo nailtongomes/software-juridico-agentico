@@ -14,13 +14,14 @@ import time
 from collections import defaultdict
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, NamedTuple
+from dataclasses import dataclass
+from typing import Any
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from temis import chaves, escritorios, views
+from temis import chaves, escritorios, limites, views
 from temis.config import Config
 from temis.erros import ErroTemis
 from temis.guarita import Guarita, dizer
@@ -35,10 +36,13 @@ DE_NOVO = 30  # segundos até tentar abrir outra vez o que falhou
 FORA = "Este escritório está fora do ar por um defeito. Avise quem cuida do servidor."
 
 
-class Aberto(NamedTuple):
+@dataclass
+class Aberto:
     app: ASGIApp
     parar: asyncio.Event
     tarefa: asyncio.Task
+    uso: float = 0.0
+    em_curso: int = 0
 
 
 class ForaDoAr(Exception):
@@ -51,6 +55,8 @@ class Portaria:
         self.cfg, self.entrada = cfg, entrada
         self.abertos: dict[str, Aberto] = {}
         self.falhou: dict[str, float] = {}
+        # sair da memória não devolve as tentativas que alguém já gastou
+        self.freios: defaultdict[str, limites.Freio] = defaultdict(limites.Freio)
         self.travas: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -60,12 +66,20 @@ class Portaria:
         request = Request(scope, receive)
         codigo, receive = await self._de_quem(request)
         try:
-            app = await self.abrir(codigo) if codigo else None
+            aberto = await self.abrir(codigo) if codigo else None
         except ForaDoAr as fora:
             await dizer(request, fora.status, fora.mensagem)(scope, receive, send)
             return
         # código que não existe recebe a mesma resposta de chave que não vale
-        await (app or self.entrada)(scope, receive, send)
+        if not aberto:
+            await self.entrada(scope, receive, send)
+            return
+        aberto.em_curso += 1
+        try:
+            await aberto.app(scope, receive, send)
+        finally:
+            aberto.em_curso -= 1
+            aberto.uso = time.monotonic()
 
     # ---- de quem é
 
@@ -83,7 +97,7 @@ class Portaria:
 
     # ---- ligar e desligar
 
-    async def abrir(self, codigo: str) -> ASGIApp | None:
+    async def abrir(self, codigo: str) -> Aberto | None:
         if not escritorios.existe(self.cfg, codigo):
             if x := self.abertos.pop(codigo, None):  # tiraram a pasta com o servidor no ar
                 x.parar.set()
@@ -94,10 +108,10 @@ class Portaria:
             contato = f" Fale com {self.cfg.contato}." if self.cfg.contato else ""
             raise ForaDoAr(f"Este escritório está suspenso: {motivo}.{contato}", 403)
         if x := self.abertos.get(codigo):
-            return x.app
+            return x
         async with self.travas[codigo]:
             if x := self.abertos.get(codigo):
-                return x.app
+                return x
             if time.monotonic() - self.falhou.get(codigo, -DE_NOVO) < DE_NOVO:
                 raise ForaDoAr
             try:
@@ -106,13 +120,25 @@ class Portaria:
                 self.falhou[codigo] = time.monotonic()
                 print(f"{codigo}: não abriu: {erro}", flush=True)
                 raise ForaDoAr from None
-            return self.abertos[codigo].app
+            self._dar_lugar(codigo)
+            return self.abertos[codigo]
+
+    def _dar_lugar(self, chegou: str) -> None:
+        """Passou do teto, sai da memória quem está parado há mais tempo, nunca quem está sendo
+        atendido. Volta sozinho na próxima visita, sem ninguém ligar a IA de novo (R-412)."""
+        sobra = len(self.abertos) - self.cfg.abertos
+        if sobra <= 0:
+            return
+        parados = [c for c, x in self.abertos.items() if not x.em_curso and c != chegou]
+        for c in sorted(parados, key=lambda c: self.abertos[c].uso)[:sobra]:
+            self.abertos.pop(c).parar.set()
 
     async def _ligar(self, codigo: str) -> Aberto:
         from temis.main import criar_app
 
         def montar() -> FastAPI:
-            app = criar_app(escritorios.config_de(self.cfg, codigo), guarita=False)
+            dele = escritorios.config_de(self.cfg, codigo)
+            app = criar_app(dele, guarita=False, freio=self.freios[codigo])
             app.state.entrada = self.entrada.state.banco
             return app
 
@@ -130,7 +156,7 @@ class Portaria:
         espera.cancel()
         if tarefa.done():
             tarefa.result()
-        return Aberto(app, parar, tarefa)
+        return Aberto(app, parar, tarefa, time.monotonic())
 
     async def fechar(self) -> None:
         todos, self.abertos = list(self.abertos.values()), {}
@@ -175,8 +201,9 @@ def _do_corpo(onde: str, corpo: bytes) -> str:
 def criar(cfg: Config) -> ASGIApp:
     from temis.main import criar_app
 
-    for codigo, erro in escritorios.preparar(cfg).items():
-        print(f"{codigo}: não abriu, e os outros seguem: {erro}", flush=True)
+    # cada um se atualiza na primeira visita ou volta das rotinas: ninguém espera por milhares
+    for codigo in escritorios.estragados(cfg):
+        print(f"{codigo}: não abriu, e os outros seguem: não é um banco", flush=True)
     da_entrada = cfg.model_copy(
         update={
             "banco": escritorios.preparar_entrada(cfg),

@@ -3,7 +3,7 @@
 import re
 import shutil
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -373,6 +373,93 @@ def test_muita_gente_ao_mesmo_tempo_abre_um_app_so(site, dois):
     with ThreadPoolExecutor(12) as todos:
         assert {r.status_code for r in todos.map(site.get, links)} == {200}
     assert len(site.portaria.abertos) == 2
+
+
+# ---------------------------------------------------------------- milhares deles (R-412)
+
+
+def test_passou_do_teto_sai_quem_esta_parado_e_volta_sozinho(cfg, dois):
+    a, b = dois
+    app = predio.criar(cfg.model_copy(update={"abertos": 1}))
+    with TestClient(app, base_url=URL, follow_redirects=False) as site:
+        assert a.cliente in mcp(site, a.token, "buscar", texto=a.cliente).text
+        assert b.cliente in mcp(site, b.token, "buscar", texto=b.cliente).text
+        assert set(app.app.abertos) == {b.codigo}
+        # a mesma chave continua valendo, sem ligar de novo, e nada de um passa ao outro
+        r = mcp(site, a.token, "buscar", texto=a.cliente)
+        assert r.status_code == 200 and a.cliente in r.text and b.cliente not in r.text
+        assert set(app.app.abertos) == {a.codigo}
+        app.app.abertos[a.codigo].em_curso = 1  # sendo atendido, não sai
+        assert mcp(site, b.token, "onde_estamos").status_code == 200
+        assert set(app.app.abertos) == {a.codigo, b.codigo}
+        app.app.abertos[a.codigo].em_curso = 0
+
+
+def test_sair_da_memoria_nao_devolve_as_tentativas_gastas(cfg, dois):
+    a, b = dois
+    app = predio.criar(cfg.model_copy(update={"abertos": 1}))
+    with TestClient(app, base_url=URL) as site:
+        site.get(a.link())
+        antes = app.app.freios[a.codigo]
+        site.get(b.link())
+        site.get(a.link())
+        assert app.app.freios[a.codigo] is antes
+
+
+def test_subir_nao_espera_atualizar_todos_mas_a_visita_encontra_em_dia(cfg, dois):
+    a, b = dois
+    link = a.link()
+    for x in dois:
+        with db.transacao(x.banco) as con:
+            envelhecer_banco(con)
+    with TestClient(predio.criar(cfg), base_url=URL) as site:
+        assert db.versao_escrita(b.banco) == ANTIGA
+        assert site.get(link).status_code == 200
+        assert db.em_dia(a.banco) and not db.em_dia(b.banco)
+        rotinas.para_todos(cfg, rotinas.das_esperas)(
+            datetime(2027, 3, 1, 9)
+        )  # e o resto, aos poucos
+        assert db.em_dia(b.banco)
+    for x in dois:  # com a cópia de antes
+        assert list(x.cfg.pasta_copias.glob("temis-*.db.gz"))
+
+
+def test_rotina_dorme_ate_o_banco_mudar(cfg, dois):
+    a, b = dois
+    vezes, volta = [], {a.codigo: rotinas.NADA, b.codigo: timedelta(minutes=5)}
+
+    def criar(dele):
+        codigo = dele.banco.parent.name
+        return lambda _: vezes.append(codigo) or volta[codigo]
+
+    passo, hora = rotinas.EmCada(cfg, criar).passo, datetime(2027, 3, 1, 9)
+    for minuto in (0, 1, 4):
+        passo(hora + timedelta(minutes=minuto))
+    assert sorted(vezes) == sorted([a.codigo, b.codigo])
+    passo(hora + timedelta(minutes=6))  # só quem pediu para ser lembrado
+    assert vezes.count(b.codigo) == 2 and vezes.count(a.codigo) == 1
+    caderno.registrar(a.banco, a.ator, "tarefa", {"o_que": "Ligar"})
+    passo(hora + timedelta(minutes=7))
+    assert vezes.count(a.codigo) == 2 and vezes.count(b.codigo) == 2
+
+
+def test_contagem_aberta_e_aviso_ligado_nao_dormem(cfg, dois):
+    a, _ = dois
+    esperas, cartas = rotinas.das_esperas(a.cfg), rotinas.carteiro(a.cfg)
+    momento = datetime(2027, 3, 1, 9)
+    assert esperas(momento) == cartas(momento) == rotinas.NADA
+    with db.transacao(a.banco) as con:
+        con.execute(
+            "INSERT INTO canal (pessoa_id, email, quando, pedido_em, confirmado_em) "
+            "SELECT id, 'x@teste.adv.br', 'urgente', :q, :q FROM pessoa",
+            {"q": "2027-01-01T00:00:00+00:00"},
+        )
+        con.execute(
+            "INSERT INTO espera (id, ato, alvo, frase, fora, quem, pedido_por, papel, via, "
+            "criada_em, vale_em) SELECT 'e1', 'dados', id, 'x', 'x', '[]', id, 'socio', 'tela', "
+            "'2027-02-28T00:00:00+00:00', '2099-01-01T00:00:00+00:00' FROM pessoa"
+        )
+    assert cartas(momento) == correio.SEM_NOVIDADE and esperas(momento) is None
 
 
 # ---------------------------------------------------------------- rotinas

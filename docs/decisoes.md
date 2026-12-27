@@ -915,3 +915,7 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-251 · Aceitar o nome trocado, sem escrever isso na descrição das ferramentas.** A IA erra o nome, o servidor entende, e ninguém gasta espaço da conversa. Só vale onde há um sentido possível. Rever quando `temis uso` mostrar outro nome repetido.
 
 **D-252 · Quem cria a conta pela IA passa por duas chamadas.** Instrução escrita não bastou em duas rodadas seguidas: o servidor é que tem de parar. Não guarda nada entre uma e outra. Rever se alguém desistir no meio por causa disso.
+
+**D-253 · O banco se atualiza na primeira visita, e não ao subir.** Com 10 mil, conferir todos antes de atender deixava o endereço mudo por 4 minutos. Agora sobe em 5 segundos, e as rotinas atualizam o resto aos poucos, com a cópia de antes (R-300). `temis migrar` faz todos de uma vez. Rever se uma versão mudar tanto o banco que a primeira visita demore.
+
+**D-254 · A rotina olha o arquivo antes de abrir o banco.** Abrir 10 mil bancos por minuto custava mais de um núcleo, com ninguém usando. A data e o tamanho do arquivo dizem se alguém gravou. O aviso que depende só da hora é visto a cada 5 minutos onde há e-mail ligado. Rever se um aviso com hora marcada precisar sair no minuto exato.

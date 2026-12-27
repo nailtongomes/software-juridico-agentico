@@ -54,7 +54,7 @@ Nada é cortado pela metade nem apagado para abrir espaço. O que não cabe é r
 - **IA que sai mudando tudo:** depois de 40 mudanças em 10 minutos, ela para e a pessoa confere.
 - **Engano se desfaz:** "volta essa nota como estava". A IA desfaz uma mudança por vez. Nada se apaga de verdade no Têmis.
 - **Porta:** pedido grande demais nem é lido, e chutar códigos de convite para em 60 tentativas por minuto.
-- **Contêiner:** memória e número de processos com teto (`TEMIS_MEMORIA`, padrão 1 GB). Se estourar, reinicia só ele.
+- **Contêiner:** memória e número de processos com teto (`TEMIS_MEMORIA`, padrão 1,5 GB). Se estourar, reinicia só ele.
 
 ## O que os limites não resolvem
 

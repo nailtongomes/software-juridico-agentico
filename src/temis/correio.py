@@ -529,6 +529,9 @@ def _mais_tarde(falhas: int) -> str:
     return (datetime.fromisoformat(agora()) + tempo).isoformat(timespec="seconds")
 
 
+SEM_NOVIDADE = timedelta(minutes=5)
+
+
 class Carteiro:
     """Um passo por minuto. Cada aviso vai uma vez; se não sai, tenta de novo e conta a falha."""
 
@@ -543,7 +546,23 @@ class Carteiro:
         self.enviar = enviar or por_smtp
         self.alarme = ler_alarme(cfg.alarme)
 
-    def passo(self, momento: datetime) -> None:
+    def passo(self, momento: datetime) -> timedelta | None:
+        """Devolve de quanto em quanto vale olhar de novo, se ninguém gravar nada (R-412)."""
+        if not self._ha_a_quem():
+            return timedelta.max
+        self._passo(momento)
+        return SEM_NOVIDADE
+
+    def _ha_a_quem(self) -> bool:
+        with db.leitura(self.banco) as con:
+            return bool(
+                con.execute(
+                    "SELECT EXISTS (SELECT 1 FROM canal WHERE confirmado_em IS NOT NULL) OR EXISTS "
+                    "(SELECT 1 FROM recado WHERE para_email IS NOT NULL AND enviado_em IS NULL)"
+                ).fetchone()[0]
+            )
+
+    def _passo(self, momento: datetime) -> None:
         self._das_cartas()
         if momento.hour >= ATE:
             return

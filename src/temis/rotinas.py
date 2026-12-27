@@ -3,11 +3,13 @@
 É assim no contêiner (`TEMIS_ROTINAS=1`, que o compose já liga) e no computador de alguém.
 """
 
+import os
 import threading
 import time
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from temis import (
@@ -34,7 +36,9 @@ def dizer(mensagem: str) -> None:
     print(f"{datetime.now():%d/%m %H:%M} {mensagem}", flush=True)
 
 
-Passo = Callable[[datetime], None]
+# Quem devolve um tempo diz: enquanto o banco não mudar, só me chame de novo depois disto
+Passo = Callable[[datetime], timedelta | None]
+NADA = timedelta.max
 
 
 def dizer_de(cfg: Config) -> Callable[[str], None]:
@@ -68,16 +72,35 @@ def das_esperas(cfg: Config) -> Passo:
     """A mudança grande que ninguém segurou acontece na hora marcada (R-387)."""
     banco, dizer = Path(cfg.banco), dizer_de(cfg)
 
-    def passo(_: datetime) -> None:
+    def passo(_: datetime) -> timedelta | None:
         if n := espera.vencer(banco):
             dizer(f"mudança grande: {n} contagem(ns) no fim")
+        return None if espera.contando(banco) else NADA
 
     return passo
 
 
+def _como_esta(banco: Path) -> tuple[tuple[int, int] | None, ...]:
+    """Muda quando alguém grava. Olhar o arquivo custa mil vezes menos que abrir o banco."""
+    r = []
+    for x in (str(banco), f"{banco}-wal"):
+        try:
+            s = os.stat(x)
+            r.append((s.st_mtime_ns, s.st_size) if s.st_size else None)
+        except FileNotFoundError:
+            r.append(None)
+    return tuple(r)
+
+
 class EmCada:
     """O mesmo passo em cada escritório, um por vez. O que falha num não para os outros, e quem
-    chegou com o servidor no ar entra na volta seguinte (R-291)."""
+    chegou com o servidor no ar entra na volta seguinte (R-291).
+
+    Com milhares deles, quase nenhum tem o que fazer neste minuto: o passo que disse isso dorme até
+    o banco mudar. E entre um e outro há uma folga, para quem está usando passar na frente (R-412).
+    """
+
+    FOLGA, TETO_DA_FOLGA = 4, 0.1  # vezes o que o passo levou, até este tanto de segundos
 
     def __init__(
         self, cfg: Config, criar: Callable[[Config], Passo], ate_suspensos: bool = False
@@ -85,6 +108,7 @@ class EmCada:
         self.cfg, self.criar, self.ate_suspensos = cfg, criar, ate_suspensos
         self.passos: dict[str, Passo] = {}
         self.dito: dict[str, str] = {}  # o mesmo erro, a cada minuto, encheria o registro
+        self.quietos: dict[str, tuple[Any, datetime | None]] = {}
 
     def passo(self, momento: datetime) -> None:
         quais = [
@@ -93,17 +117,28 @@ class EmCada:
             if self.ate_suspensos or not escritorios.suspenso(self.cfg, c)
         ]
         for codigo in quais:
+            esta = _como_esta(self.cfg.escritorios / codigo / escritorios.BANCO)
+            antes, ate = self.quietos.get(codigo, (None, None))
+            if antes == esta and (ate is None or momento < ate):
+                continue
+            self.quietos.pop(codigo, None)
+            comeco = time.perf_counter()
             try:
                 if codigo not in self.passos:
-                    self.passos[codigo] = self.criar(escritorios.config_de(self.cfg, codigo))
-                self.passos[codigo](momento)
+                    dele = escritorios.config_de(self.cfg, codigo)
+                    copia.atualizar(Path(dele.banco), dele.pasta_copias)
+                    self.passos[codigo] = self.criar(dele)
+                if quieto := self.passos[codigo](momento):
+                    self.quietos[codigo] = (esta, None if quieto == NADA else momento + quieto)
                 self.dito.pop(codigo, None)
             except Exception as erro:
                 if self.dito.get(codigo) != str(erro):
                     dizer(f"{codigo}: {erro}")
                 self.dito[codigo] = str(erro)
+            time.sleep(min(self.FOLGA * (time.perf_counter() - comeco), self.TETO_DA_FOLGA))
         for codigo in set(self.passos) - set(quais):
             del self.passos[codigo]
+            self.quietos.pop(codigo, None)
 
 
 def para_todos(cfg: Config, criar: Callable[[Config], Passo], ate_suspensos: bool = False) -> Passo:
