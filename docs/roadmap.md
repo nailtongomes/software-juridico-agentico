@@ -62,14 +62,14 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.9.0`), **depois da troca para Seabra**. Traz também da 1.1.0 à 2.8.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.9.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.8.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 1 | Trocar Têmis por **Seabra** no código, nas telas e nos comandos, e fechar o endereço | o nome foi decidido em 27/12/2026 (D-253); convite, imagem do X e conexão de cada IA guardam o endereço | o seu ok para a troca, o subdomínio e a consulta da marca no INPI |
+| 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
 | 2 | Uma IA com acesso faz as [verificações V01 a V26](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.9.0, com meta de nenhuma falha grave e 13 de 15 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
@@ -218,7 +218,7 @@ dia 26, por feriado local.
 |---|---|
 | Página de processo sigiloso pode ir ao serviço de Datalake? | o que a extensão manda para fora |
 | Quem são os escritórios do piloto? | o item 5, e se hospedam ou são hóspedes |
-| O endereço: `seabra.n3wizards.com`? O nome já é Seabra (D-253), e falta consultar a marca no INPI | a página de lançamento, a imagem do X e os links |
+| O nome final (candidato, desde 27/12/2026: **Prumo**), e o endereço (`….n3wizards.com`). Têmis é provisório (D-207) | a página de lançamento, a imagem do X e os links |
 | Quanto dura o teste grátis, e o que acontece no fim? | hoje não vence: só tem limite |
 | Preço da assinatura | [limites.md](limites.md#cobrar) traz uma conta para começar |
 

@@ -106,7 +106,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escr
 
 ## 2.0.0: identidade nova
 
-**Não publicar antes da troca de nome.** Têmis é codinome, e o nome escolhido é Seabra.
+**Não publicar antes de fechar o nome.** Têmis ainda é codinome.
 
 - **O nome deixou de ser Pauta.** Mudam o comando (`temis`), as variáveis (`TEMIS_…`), o banco e o começo das chaves. Quem instalou para testar começa de novo.
 - **Azul-marinho** nas telas, e uma cor só para o que uma IA fez: dá para ver o que ainda espera uma pessoa.
