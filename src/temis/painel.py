@@ -30,9 +30,11 @@ from temis import (
     pendencias,
     pessoas,
     protocolos,
+    socorro,
     trabalho,
     triagem,
     vigia,
+    vivo,
 )
 from temis.acesso import Ator, clausula_visivel
 from temis.erros import SemPermissao
@@ -66,6 +68,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
 def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     """O que falhou ou precisa de alguém no escritório."""
     r = [
+        *socorro.alertas(con),
         *limites.alertas(con, ator),
         *copia.alertas_da_casa(con),
         *diario.alertas(con),
@@ -82,6 +85,8 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     r += noticias.alertas(con, ator, todas=True)
     if ator.papel == "socio" and not limites.hospedado(con):
         r += copia.alerta_fora(con)
+        if vivo.pouco_disco(db.arquivo(con)):
+            r.append(vigia.FRASES["disco"])
     return r
 
 

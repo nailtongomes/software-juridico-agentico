@@ -66,7 +66,7 @@
     </article>
     {% endfor %}
     {% for p in d.pedidos_para_mim %}
-    <article class="item" data-id="{{ p.id }}" data-de="{{ p.de.split()[0] }}">
+    <article class="item" data-id="{{ p.id }}" data-de="{{ p.de.split()[0] }}"{{ ' data-rascunho' if p.sigiloso is defined and not p.sigiloso }}>
       <div class="linha"><span>{{ p.de.split()[0] }} pediu</span>{{ quando(p) }}</div>
       <h3>{{ p.titulo }}</h3>
       {% if p.detalhes %}<p>{{ p.detalhes }}</p>{% endif %}
@@ -93,7 +93,7 @@
     </article>
     {% endfor %}
     {% for c in d.para_conferir %}
-    <article class="item{{ ' da-ia' if c.de_ia or (c.tipo == 'risco' and c.meu) }}" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}">
+    <article class="item{{ ' da-ia' if c.de_ia or (c.tipo == 'risco' and c.meu) }}" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}"{{ ' data-rascunho' if c.sigiloso is defined and not c.sigiloso }}>
       {% if c.tipo == 'prazo' %}
       <div class="linha"><span>{{ c.de.split()[0] }} cadastrou um prazo</span></div>
       <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>

@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.10.0: falha menos, e volta sozinho
+
+- **Banco com defeito se conserta.** Em minutos volta a última cópia, no máximo de uma hora antes, e cada pessoa lê o que precisa registrar de novo. O arquivo com defeito fica guardado.
+- **Cópia de hora em hora**, quando alguém gravou.
+- **Servidor travado se reinicia**, e o disco avisa antes de encher. Cheio, ainda dá para consultar.
+- **A conexão caiu no meio?** A tela confere e reenvia sem gravar duas vezes. O que você estava escrevendo continua lá depois de recarregar, menos em caso sigiloso.
+- **Nenhum erro em inglês**, na tela ou para a IA. O que ninguém previu traz um código para mandar a quem cuida do servidor.
+- **“Me avisa no WhatsApp.”** O Têmis não manda mensagem, [de propósito](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp): dá o conteúdo conferido, e a sua IA envia pelo WhatsApp dela, na hora que vocês combinarem.
+- **Para quem hospeda:** `/saude` diz se o banco, o disco ou as rotinas pararam; `temis socorrer` conserta à mão; o `.env` errado se explica de uma vez.
+
 ## 2.9.1: muitos escritórios num servidor
 
 - **Para quem hospeda:** com milhares de escritórios, o servidor sobe em segundos e não gasta nada com quem está parado. `TEMIS_ABERTOS` diz quantos ficam na memória.

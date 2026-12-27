@@ -896,9 +896,14 @@ def renderizar_saida(
     )
 
 
-def erro_html(erro: ErroTemis) -> HTMLResponse:
+def erro_html(erro: ErroTemis, titulo: str = "") -> HTMLResponse:
+    if not titulo:
+        titulo = "Link indisponível" if erro.status_http < 500 else "Fora do ar por um instante"
     html = telas.get_template("erro.html").render(
-        mensagem=erro.mensagem, proximo_passo=erro.proximo_passo or "", estatico="/estatico"
+        titulo=titulo,
+        mensagem=erro.mensagem,
+        proximo_passo=erro.proximo_passo or "",
+        estatico="/estatico",
     )
     return HTMLResponse(html, status_code=erro.status_http)
 

@@ -48,7 +48,9 @@ from temis import (
     limites,
     pessoas,
     rotinas,
+    socorro,
     uso,
+    vivo,
 )
 from temis.acesso import NIVEIS, PAPEIS
 from temis.config import Config, config
@@ -121,6 +123,9 @@ def _copia(banco: Path, args: argparse.Namespace) -> int:
         print("As conexões não viajam: convide um sócio com temis convite --pessoa NOME, e ele")
         print("convida os outros na tela Equipe.")
         return 0
+    if args.comando == "socorrer":
+        print(socorro.como_texto(socorro.socorrer(banco, destino, forcar=True)))
+        return 0
     if args.comando == "restaurar":
         r = copia.restaurar(banco, destino, args.dia)
         print(f"Voltou {r['copia']}: {r['notas']} notas.")
@@ -160,7 +165,7 @@ def _copiar_todos(cfg: Config) -> int:
         ruins += "erro" in r
         print(f"{codigo}: {r.get('erro') or r['arquivo']}")
     if cfg.mestre.exists():
-        print(f"banco mestre: {copia.do_mestre(cfg.mestre, rotinas.pasta_do_mestre(cfg))}")
+        print(f"banco mestre: {copia.do_mestre(cfg.mestre, cfg.pasta_do_mestre)}")
     return 1 if ruins else 0
 
 
@@ -205,7 +210,7 @@ def _entrar(codigo: str, comando: str) -> None:
     if not cfg.escritorios:
         raise Invalido("Este servidor é de um escritório só.", "Rode o comando sem --em.")
     pasta = cfg.escritorios / codigo
-    if comando == "restaurar" and chaves.CODIGO.fullmatch(codigo) and pasta.is_dir():
+    if comando in ("restaurar", "socorrer") and chaves.CODIGO.fullmatch(codigo) and pasta.is_dir():
         # o banco foi tirado do lugar, e é ele que a cópia vai repor
         nome, copias = codigo, cfg.copias / codigo if cfg.copias else pasta / "copias"
     else:
@@ -228,7 +233,9 @@ def _servir(args: argparse.Namespace) -> None:
     if not cfg.demo:
         for banco in _bancos(cfg):
             levar.varrer(banco.parent)
-        if not cfg.escritorios and (url := rotinas.primeiro_convite(cfg)):
+        abriu = bool(cfg.escritorios) or socorro.ao_subir(cfg, rotinas.dizer)
+        socorro.ligar(cfg, rotinas.dizer)
+        if not cfg.escritorios and abriu and (url := rotinas.primeiro_convite(cfg)):
             print(f"\nConvite do primeiro sócio (vale 7 dias, abra no navegador):\n\n{url}\n")
         if cfg.mestre and not _tem_chave_do_mestre(cfg.mestre):
             _mestre(cortar=False)
@@ -237,12 +244,17 @@ def _servir(args: argparse.Namespace) -> None:
         rotinas.ligar_vigia(cfg)
         rotinas.ligar_correio(cfg)
         rotinas.ligar_fluxos(cfg)
+        if cfg.reiniciar:
+            vivo.vigiar(args.porta, rotinas.dizer)
     uvicorn.run(
         "temis.main:app",
         factory=True,
         host=args.host,
         port=args.porta,
-        limit_concurrency=200,  # além disso, responde 503 na hora em vez de travar todos
+        # contam as conexões paradas do proxy também; quem atende de verdade é limitado na guarita
+        limit_concurrency=600,
+        # o proxy reaproveita conexões por até 2 min. Fechar antes dele perde o pedido que vinha
+        timeout_keep_alive=130,
     )
 
 
@@ -387,6 +399,7 @@ def main(argv: list[str] | None = None) -> int:
     exportar = sub.add_parser("exportar", help="tudo num .zip: planilhas, JSON e o banco")
     exportar.add_argument("--para", type=Path, required=True)
 
+    sub.add_parser("socorrer", help="banco com defeito: conserta, ou volta a última cópia boa")
     sub.add_parser("migrar", help="cria ou atualiza o banco")
     sub.add_parser("equipe", help="lista a equipe")
     sub.add_parser("demo", help="cria uma equipe fictícia com tokens")
@@ -441,7 +454,7 @@ def _rodar(args: argparse.Namespace) -> int:
     if config().escritorios and not args.banco:
         return _de_todos(args)
     banco = _banco(args)
-    if args.comando in ("copiar", "ensaiar", "restaurar", "exportar"):
+    if args.comando in ("copiar", "ensaiar", "restaurar", "exportar", "socorrer"):
         return _copia(banco, args)
     if args.comando == "conferir":
         return _conferir(banco)
@@ -457,6 +470,9 @@ def _rodar(args: argparse.Namespace) -> int:
             "Para ter vários, veja docs/varios-escritorios.md.",
         )
 
+    if args.comando == "servir":  # sobe até com defeito: é de pé que ele se conserta e avisa
+        _servir(args)
+        return 0
     copia.atualizar(banco, config().pasta_copias)
     if args.comando in ("comecar", "convite"):
         return _convite(banco, args)
@@ -482,8 +498,6 @@ def _rodar(args: argparse.Namespace) -> int:
     elif args.comando == "token" and args.acao == "revogar":
         n = pessoas.revogar_token(banco, args.prefixo)
         print("Token revogado." if n else "Nenhum token ativo com esse prefixo.")
-    elif args.comando == "servir":
-        _servir(args)
     return 0
 
 

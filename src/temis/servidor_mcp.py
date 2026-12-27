@@ -64,7 +64,8 @@ from temis import (
 )
 from temis.acesso import Ator
 from temis.config import Config
-from temis.erros import Devagar, ErroTemis, SemEspaco
+from temis.erros import BancoComDefeito, BancoOcupado, Devagar, ErroTemis, SemEspaco
+from temis.falhas import explicar
 from temis.oauth import Porteiro
 
 log = logging.getLogger(__name__)
@@ -281,6 +282,8 @@ class ListaEnxuta(Middleware):
         quem, resultado = self.ator(), uso.FALHOU
         try:
             self.freio.exigir(quem.pessoa_id, limites.plano(self.banco))
+        except (BancoComDefeito, BancoOcupado) as erro:
+            raise Recusa(erro.como_texto(), erro.codigo) from None
         except Devagar as erro:
             if erro.primeira:  # laço: conta uma vez, para a recusa não virar trabalho
                 await anyio.to_thread.run_sync(
@@ -308,8 +311,8 @@ class ListaEnxuta(Middleware):
     def _contar(self, quem: Ator, ferramenta: str, resultado: str, pagina: str = "") -> None:
         try:
             uso.contar(self.banco, quem, ferramenta, resultado, pagina)
-        except (sqlite3.Error, SemEspaco):  # a medida não pode custar o trabalho da pessoa
-            log.exception("a chamada de %s não entrou na contagem", ferramenta)
+        except (sqlite3.Error, SemEspaco) as erro:  # a medida não custa o trabalho da pessoa
+            log.warning("a chamada de %s não entrou na contagem: %s", ferramenta, erro)
 
     async def _chamar(self, quem: Ator, context, call_next):
         try:
@@ -370,6 +373,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             return await anyio.to_thread.run_sync(partial(funcao, banco, quem, *args, **kwargs))
         except ErroTemis as erro:
             raise Recusa(erro.como_texto(), erro.codigo) from None
+        except Exception as erro:
+            dito = explicar(erro, f"mcp {funcao.__name__}")
+            raise Recusa(dito.como_texto(), dito.codigo) from None
 
     def dizer(entendi: str, r: Any) -> Any:
         """Veio um nome no lugar do id: a resposta conta qual nota foi (R-257)."""

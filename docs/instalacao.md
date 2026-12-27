@@ -93,7 +93,7 @@ docker compose exec temis temis conferir
 ```
 
 **A versão.** `teste` é o que acabou de entrar no projeto. Sem `TEMIS_VERSAO`, vale a última [versão publicada](versoes.md). Com
-um número, `2.9.1`, fica parado nele. As versões até a 1.3.0 não têm imagem.
+um número, `2.10.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
 
 **Atualizar.** O Têmis copia o banco antes de mudá-lo. Se a cópia falhar, ele não muda nada e diz por quê.
 
@@ -216,7 +216,9 @@ docker compose exec temis temis conferir
 | "não é o Têmis" | o domínio aponta para outro servidor, ou há um site antigo nele |
 | "O CNJ recusa este servidor" | é o esperado: prepare um computador do escritório, em [O diário](#o-diário) |
 | Perdeu o convite, no Windows | abra o Ubuntu e rode `~/temis/temis convite --pessoa "Seu nome"` |
-| "Não consigo gravar" | volume não montado, ou disco cheio |
+| "Não consigo gravar", "o espaço acabou" | volume não montado, ou disco cheio: abra espaço, e volta sozinho |
+| "o Têmis diz que algo parou" | veja a parte. Banco: `temis socorrer`. Rotinas: `docker compose restart temis` |
+| "TEMIS_… não serve" | o valor está errado no `.env`; a mensagem diz qual e o que pôr |
 
 Fontes: [Sliplane, preços](https://sliplane.io/pricing) e
 [serviços](https://docs.sliplane.io/services/deploying-a-service/) ·

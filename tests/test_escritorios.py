@@ -298,11 +298,13 @@ def test_banco_quebrado_nao_derruba_os_outros(cfg, dois, capsys):
     assert b.codigo in capsys.readouterr().out
     with TestClient(app, base_url=URL) as site:
         r = site.get(dela)
-        assert r.status_code == 503 and "fora do ar" in r.text
+        assert r.status_code == 503 and "apresentou um defeito" in r.text
         assert site.get(dele).status_code == 200 and site.get("/saude").status_code == 200
         d = escritorios.listar(cfg)
         assert d["com_falha"] == 1 and d["itens"][0]["codigo"] == b.codigo
-        assert "não abre" in escritorios.como_texto(d) and "Silva" in escritorios.como_texto(d)
+        assert "apresentou um defeito" in escritorios.como_texto(
+            d
+        ) and "Silva" in escritorios.como_texto(d)
 
 
 def test_quebrou_com_o_servidor_no_ar(cfg, dois):
@@ -704,7 +706,9 @@ def test_conferir_diz_se_da_para_abrir(cfg, dois, monkeypatch):
     cf_ray: dict[str, str] = {"cf-ray": "1"}
 
     def porta(pedido: httpx.Request) -> httpx.Response:
-        return httpx.Response(200 if pedido.url.path == "/saude" else 401, headers=cf_ray)
+        if pedido.url.path == "/saude":
+            return httpx.Response(200, json={"versao": "1"}, headers=cf_ray)
+        return httpx.Response(401, headers=cf_ray)
 
     def conferir(**mais) -> str:
         itens = conferencia.dos_escritorios(

@@ -11,7 +11,7 @@ FROM python:3.13-slim
 LABEL org.opencontainers.image.source=https://github.com/nailtongomes/software-juridico-agentico \
     org.opencontainers.image.licenses=AGPL-3.0-only
 # FORWARDED_ALLOW_IPS: o HTTPS termina no Caddy ou no provedor, em outro endereço
-ENV TEMIS_BANCO=/dados/temis.db PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 FORWARDED_ALLOW_IPS=*
+ENV TEMIS_BANCO=/dados/temis.db PYTHONUNBUFFERED=1 MALLOC_ARENA_MAX=2 FORWARDED_ALLOW_IPS=* TEMIS_REINICIAR=1
 RUN useradd --create-home temis && mkdir -p /dados /copias && chown temis: /dados /copias
 COPY --from=montagem /app/.venv /app/.venv
 COPY --chmod=755 instalar/temis-no-conteiner.sh /usr/local/bin/temis

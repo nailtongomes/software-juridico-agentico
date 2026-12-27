@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block titulo %}Link indisponível{% endblock %}
+{% block titulo %}{{ titulo }}{% endblock %}
 {% block corpo %}
 <div class="pagina">
   <div class="caixa">
-    <h2>Link indisponível</h2>
+    <h2>{{ titulo }}</h2>
     <p>{{ mensagem }}</p>
     <p class="pe">{{ proximo_passo }}</p>
   </div>

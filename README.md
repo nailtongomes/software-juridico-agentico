@@ -16,6 +16,9 @@ E ele não pede para mudar de lugar: **os arquivos continuam no Drive ou OneDriv
 link, de quem é e em que pé está. O que não pode, o servidor
 recusa e explica.
 
+**É ponte, e não canal.** O que o agente já sabe fazer, o Têmis não refaz: ele não manda WhatsApp, não lê e-mail e não guarda arquivo. Entrega o dado
+conferido, e o agente decide com a pessoa como enviar. [Por quê](docs/principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp).
+
 - **Onde estamos e o que falta: [docs/roadmap.md](docs/roadmap.md)**
 - O que há em cada versão: [docs/versoes.md](docs/versoes.md)
 - Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)

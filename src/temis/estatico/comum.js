@@ -27,17 +27,62 @@ window.Tela = (function () {
     relogio = setTimeout(() => (aviso.style.display = "none"), Math.max(desfazer || erro ? 9000 : 4000, texto.length * 80)); // dá tempo de ler
   }
 
+  // A resposta pode se perder depois de o servidor gravar. O mesmo número vai em cada tentativa, e o
+  // servidor não faz duas vezes. Só diz "nada foi enviado" quando nem saiu daqui.
+  const NAO_SEI = "A conexão caiu, e não consegui confirmar se deu certo. Recarregue a página e confira antes de repetir.";
+  async function mandar(url, opcoes) {
+    if (navigator.onLine === false) throw new Error("Sem internet. Nada foi enviado; tente de novo.");
+    const numero = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const headers = { Accept: "application/json", ...opcoes.headers, "X-Pedido": numero };
+    for (const pausa of [1000, 3000, 6000, 0]) {
+      const r = await fetch(url, { method: "POST", ...opcoes, headers }).catch(() => null);
+      const caiu = !r || (r.status >= 502 && r.status <= 530);  // 520 a 530: Cloudflare
+      if (!caiu) return r;
+      if (!pausa) {
+        if (r && (r.headers.get("content-type") || "").includes("json")) return r;  // o Têmis explica
+        throw new Error(NAO_SEI);
+      }
+      avisar("Conexão fraca. Tentando de novo…");
+      await new Promise((ok) => setTimeout(ok, pausa));
+    }
+  }
+
   async function enviar(caminho, corpo) {
     if (P.demo) return { demo: true };
-    let r;
-    try {
-      r = await fetch(P.base + caminho, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo),
-      });
-    } catch { throw new Error("Sem internet. Nada foi salvo; tente de novo."); }
+    const r = await mandar(P.base + caminho, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
     const dados = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(typeof dados.mensagem === "string" ? dados.mensagem : "Não foi possível salvar. Tente de novo.");
+    esquecer(Object.values(corpo || {}));
     return dados;
+  }
+
+  // O que se digitou sobrevive a recarregar a página. Fica só nesta aba, some ao enviar ou em um
+  // dia, e só onde a tela marcou `data-rascunho`: caso sigiloso não é marcado.
+  const RASCUNHO = "temis-rascunho:", DIA = 86400000;
+  const nomeDe = (t) => RASCUNHO + ((t.closest("[data-id]") || { dataset: {} }).dataset.id || "tela") + ":" + (t.name || "texto");
+  const rascunhos = () => Object.keys(sessionStorage).filter((k) => k.startsWith(RASCUNHO));
+  const lerRascunho = (k) => { try { return JSON.parse(sessionStorage.getItem(k)) || {}; } catch { return {}; } };
+  function esquecer(enviados) {
+    const foram = enviados.filter((x) => typeof x === "string").map((x) => x.trim());
+    rascunhos().forEach((k) => { if (foram.includes((lerRascunho(k).texto || "").trim())) sessionStorage.removeItem(k); });
+  }
+  document.addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (P.demo || t.tagName !== "TEXTAREA" || !t.closest("[data-rascunho]")) return;
+    try {
+      if (t.value.trim()) sessionStorage.setItem(nomeDe(t), JSON.stringify({ texto: t.value, quando: Date.now() }));
+      else sessionStorage.removeItem(nomeDe(t));
+    } catch { /* aba sem lugar para guardar: segue sem rascunho */ }
+  });
+  function devolver() {
+    rascunhos().forEach((k) => { if (!(Date.now() - lerRascunho(k).quando < DIA)) sessionStorage.removeItem(k); });
+    const voltou = $$("[data-rascunho] textarea, textarea[data-rascunho]").filter((t) => {
+      const { texto } = lerRascunho(nomeDe(t));
+      if (!texto || t.value !== t.defaultValue || t.value === texto) return false;
+      t.value = texto;
+      return true;
+    });
+    if (voltou.length && aviso.style.display !== "flex") avisar("O que você estava escrevendo continua aqui: toque no mesmo botão.");
   }
 
   // formulário com arquivo: usado no trabalho e no que chegou
@@ -46,10 +91,10 @@ window.Tela = (function () {
     const botao = $("[type=submit]", form), texto = botao.textContent;
     botao.disabled = true; botao.textContent = "Enviando…";
     try {
-      const r = await fetch(P.base + caminho, { method: "POST", body: new FormData(form), headers: { Accept: "application/json" } })
-        .catch(() => { throw new Error("Sem internet. Nada foi enviado; tente de novo."); });
+      const corpo = new FormData(form), r = await mandar(P.base + caminho, { body: corpo });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof d.mensagem === "string" ? d.mensagem : "Não foi possível enviar. Tente de novo.");
+      esquecer([...corpo.values()]);
       if (d.ir) { location.href = d.ir; return; }
       sessionStorage.setItem("temis-alertas", JSON.stringify(d.alertas || []));
       recarregar(d.mensagem);
@@ -79,6 +124,7 @@ window.Tela = (function () {
     if (guardado) { const g = JSON.parse(guardado); avisar(g.texto, { desfazer: g.desfazer }); sessionStorage.removeItem("temis-aviso"); }
     const rol = sessionStorage.getItem("temis-rolagem");
     if (rol) { window.scrollTo(0, Number(rol)); sessionStorage.removeItem("temis-rolagem"); }
+    devolver();
   }
   // mudança grande e "entraram no seu nome": aparecem na lista e em "Para decidir"
   document.addEventListener("click", async (ev) => {
@@ -95,5 +141,5 @@ window.Tela = (function () {
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
   });
-  return { $, $$, avisar, enviar, subir, recarregar, copiar, retomar };
+  return { $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
 })();

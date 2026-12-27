@@ -22,6 +22,8 @@ DE_ACESSO = re.compile(r"/(register|authorize|token|conectar|contas?|entrar/.*|c
 SEM_CONTA = re.compile(r"/(mcp|saude|estatico/.*)")
 ACESSO_POR_MINUTO, POR_MINUTO = 60, 600
 GRANDE = "É grande demais para mandar de uma vez. Nada foi gravado: divida em partes."
+AO_MESMO_TEMPO = 200  # além disso, responde na hora em vez de travar todos
+CHEIO = "Há gente demais usando agora. Tente de novo em um minuto."
 RAPIDO = "São pedidos demais deste endereço. Espere um minuto e tente de novo."
 
 
@@ -49,7 +51,7 @@ class Guarita:
         que o proxy de fora escreve o endereço de quem visita (R-301)."""
         self.visitante = visitante.strip().lower().encode()
         self.app, self.corpo, self.sem_arquivo = app, corpo, arquivo
-        self.freio = Freio()
+        self.freio, self.atendendo = Freio(), 0
 
     def _teto(self, caminho: str) -> int:
         com = not self.sem_arquivo and COM_ARQUIVO.fullmatch(caminho)
@@ -79,9 +81,17 @@ class Guarita:
         if self.visitante and (de := _endereco(scope, self.visitante)):
             scope = {**scope, "client": (de, 0)}
         request = Request(scope)
-        if nao := self._recusa(request):
+        nao = (503, CHEIO) if self.atendendo >= AO_MESMO_TEMPO else self._recusa(request)
+        if nao and request.url.path != "/saude":
             await dizer(request, *nao)(scope, receive, send)
             return
+        self.atendendo += 1
+        try:
+            await self._passar(scope, receive, send, request)
+        finally:
+            self.atendendo -= 1
+
+    async def _passar(self, scope: Any, receive: Any, send: Any, request: Request) -> None:
         teto, veio, passou, comecou = self._teto(request.url.path), 0, False, False
 
         async def receber() -> Any:
@@ -110,7 +120,7 @@ class Guarita:
 
 
 def dizer(request: Request, codigo: int, mensagem: str) -> Any:
-    espera = {"Retry-After": "60"} if codigo == 429 else {}
+    espera = {"Retry-After": "60"} if codigo in (429, 503) else {}
     if "text/html" in request.headers.get("accept", ""):
         return HTMLResponse(f"<p>{mensagem}</p>", status_code=codigo, headers=espera)
     return JSONResponse({"mensagem": mensagem}, status_code=codigo, headers=espera)

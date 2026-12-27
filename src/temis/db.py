@@ -5,8 +5,11 @@ arquivos SQL numerados em `migracoes/`, aplicados em ordem e registrados em `use
 primeiro é o banco inteiro (D-140).
 """
 
+import os
+import shutil
 import sqlite3
 import threading
+from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -15,7 +18,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from temis.erros import Invalido, SemEspaco
+from temis.erros import BancoComDefeito, BancoOcupado, ErroTemis, Invalido, SemEspaco
 
 _um_ensaio = threading.Lock()
 MB = 1_000_000
@@ -36,26 +39,178 @@ _aberta: ContextVar[tuple[Path, _Leitura] | None] = ContextVar("leitura", defaul
 RESERVA = 1.25  # da cota do plano: até aqui ainda entram publicação, prazo e agenda (R-245)
 
 
+ESPERA = 15.0  # segundos na fila de quem grava
+ANOTACAO = 0.3  # anotação interna, de que a pessoa não precisa: não espera a fila
+DISCO_MINIMO = 20 * MB  # abaixo disto ninguém grava: o que resta é para o banco continuar abrindo
+
+
 def conectar(
-    caminho: Path, tipo: type[sqlite3.Connection] = sqlite3.Connection
+    caminho: Path,
+    tipo: type[sqlite3.Connection] = sqlite3.Connection,
+    espera: float = ESPERA,
 ) -> sqlite3.Connection:
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(caminho, timeout=15, isolation_level=None, factory=tipo)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA journal_mode = WAL")
-    con.execute("PRAGMA foreign_keys = ON")
-    con.execute("PRAGMA busy_timeout = 15000")
-    con.execute("PRAGMA journal_size_limit = 32000000")  # o -wal encolhe depois de um pico
+    con = sqlite3.connect(caminho, timeout=espera, isolation_level=None, factory=tipo)
+    try:
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA journal_mode = WAL")
+        con.execute("PRAGMA foreign_keys = ON")
+        con.execute(f"PRAGMA busy_timeout = {int(espera * 1000)}")
+        con.execute("PRAGMA journal_size_limit = 32000000")  # o -wal encolhe depois de um pico
+    except BaseException:
+        con.close()
+        raise
     return con
 
 
+# ---------------------------------------------------------------- quando o arquivo falha (R-413)
+
+# O banco com defeito fecha a porta até o socorro dizer se é defeito mesmo: o que se gravasse nele
+# seria confirmado à pessoa e sumiria na volta da cópia.
+_porta = threading.Condition()
+_em_uso: Counter[Path] = Counter()
+_fechados: set[Path] = set()
+_com_defeito: dict[Path, str] = {}
+socorro_ja = threading.Event()  # acorda quem conserta, sem esperar o minuto seguinte
+
+DEFEITO = "O banco deste escritório apresentou um defeito. Nada foi gravado agora."
+O_QUE_FAZER = (
+    "O Têmis tenta consertar sozinho. Tente de novo em dois minutos. Se continuar, avise quem "
+    "cuida do servidor."
+)
+
+
+def suspeitar(caminho: Path, motivo: str) -> None:
+    with _porta:
+        novo = Path(caminho) not in _com_defeito
+        _com_defeito.setdefault(Path(caminho), motivo)
+    if novo:
+        socorro_ja.set()
+
+
+def com_defeito() -> dict[Path, str]:
+    with _porta:
+        return dict(_com_defeito)
+
+
+def liberar(caminho: Path) -> None:
+    with _porta:
+        _com_defeito.pop(Path(caminho), None)
+
+
 @contextmanager
-def transacao(caminho: Path, sem_teto: bool = False) -> Iterator[sqlite3.Connection]:
+def fechado(caminho: Path, espera: float = 30) -> Iterator[bool]:
+    """Ninguém entra, e espera quem está dentro sair. Falso: alguém não saiu a tempo."""
+    caminho = Path(caminho)
+    with _porta:
+        _fechados.add(caminho)
+        vazio = _porta.wait_for(lambda: not _em_uso[caminho], espera)
+    try:
+        yield vazio
+    finally:
+        with _porta:
+            _fechados.discard(caminho)
+
+
+@contextmanager
+def _dentro(caminho: Path) -> Iterator[None]:
+    """Conta quem usa o banco e põe em português o que o SQLite disser."""
+    caminho = Path(caminho)
+    with _porta:
+        if caminho in _fechados or caminho in _com_defeito:
+            raise BancoComDefeito(DEFEITO, O_QUE_FAZER, regra="R-413")
+        _em_uso[caminho] += 1
+    try:
+        yield
+    except ErroTemis:
+        raise
+    except sqlite3.Error as erro:
+        if dito := _em_portugues(caminho, erro):
+            raise dito from erro
+        raise
+    finally:
+        with _porta:
+            _em_uso[caminho] -= 1
+            if not _em_uso[caminho]:
+                del _em_uso[caminho]
+                _porta.notify_all()
+
+
+def e_defeito(erro: BaseException) -> bool:
+    """O arquivo está estragado: não é falta de espaço, de permissão nem fila."""
+    codigo = (getattr(erro, "sqlite_errorcode", None) or 0) & 0xFF
+    return codigo in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB)
+
+
+def _em_portugues(caminho: Path, erro: sqlite3.Error) -> ErroTemis | None:
+    codigo = (getattr(erro, "sqlite_errorcode", None) or 0) & 0xFF
+    if e_defeito(erro):
+        suspeitar(caminho, str(erro))
+        return BancoComDefeito(DEFEITO, O_QUE_FAZER, regra="R-413")
+    if codigo in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        return BancoOcupado(
+            "Nada foi gravado: outra gravação demorada está na frente.",
+            "Espere um minuto e repita igual.",
+        )
+    if codigo == sqlite3.SQLITE_FULL:
+        return _sem_espaco()
+    if codigo in (sqlite3.SQLITE_IOERR, sqlite3.SQLITE_CANTOPEN) and falta_disco(caminho):
+        return _sem_espaco()
+    return None
+
+
+def _sem_espaco() -> SemEspaco:
+    return SemEspaco(
+        "Nada foi gravado: o espaço do Têmis acabou.",
+        "Avise a pessoa para falar agora com quem cuida do servidor.",
+        regra="R-245",
+    )
+
+
+def como_esta(banco: Path) -> tuple[tuple[int, int] | None, ...]:
+    """Muda quando alguém grava. Olhar o arquivo custa mil vezes menos que abrir o banco."""
+    r = []
+    for x in (str(banco), f"{banco}-wal"):
+        try:
+            s = os.stat(x)
+            r.append((s.st_mtime_ns, s.st_size) if s.st_size else None)
+        except FileNotFoundError:
+            r.append(None)
+    return tuple(r)
+
+
+def livre(caminho: Path) -> int:
+    """Bytes que restam no disco do banco. Disco que não sabe dizer não segura ninguém."""
+    try:
+        return shutil.disk_usage(Path(caminho).parent).free
+    except OSError:
+        return 1 << 60
+
+
+def arquivo(con: sqlite3.Connection) -> Path:
+    return Path(con.execute("PRAGMA database_list").fetchone()["file"])
+
+
+def falta_disco(caminho: Path) -> bool:
+    return livre(caminho) < DISCO_MINIMO
+
+
+@contextmanager
+def transacao(
+    caminho: Path, sem_teto: bool = False, espera: float = ESPERA
+) -> Iterator[sqlite3.Connection]:
     """Transação de escrita (BEGIN IMMEDIATE evita o 'database is locked' no meio).
 
     `sem_teto`: anotação miúda de que a leitura, a saída e o aumento do plano dependem. Com o banco
     cheio, elas têm de funcionar."""
-    con = conectar(caminho)
+    with _dentro(caminho):
+        if not sem_teto and falta_disco(caminho):
+            raise _sem_espaco()
+        yield from _transacao(caminho, sem_teto, espera)
+
+
+def _transacao(caminho: Path, sem_teto: bool, espera: float) -> Iterator[sqlite3.Connection]:
+    con = conectar(caminho, espera=espera)
     try:
         if not sem_teto:
             _teto(con)
@@ -69,12 +224,6 @@ def transacao(caminho: Path, sem_teto: bool = False) -> Iterator[sqlite3.Connect
             con.execute("BEGIN IMMEDIATE")
             registrar(con)
             con.execute("COMMIT")
-        if getattr(erro, "sqlite_errorcode", None) == sqlite3.SQLITE_FULL:
-            raise SemEspaco(
-                "Nada foi gravado: o espaço do Têmis acabou.",
-                "Avise a pessoa para falar agora com quem cuida do servidor.",
-                regra="R-245",
-            ) from None
         raise
     finally:
         con.close()
@@ -99,15 +248,31 @@ def leitura(caminho: Path) -> Iterator[sqlite3.Connection]:
     if fora and fora[0] == caminho and fora[1].fio == threading.get_ident():
         yield fora[1]
         return
-    con = conectar(caminho, _Leitura)
-    assert isinstance(con, _Leitura)
-    con.contas, con.fio = {}, threading.get_ident()
-    marca = _aberta.set((caminho, con))
+    with _dentro(caminho):
+        con = _para_ler(caminho)
+        con.contas, con.fio = {}, threading.get_ident()
+        marca = _aberta.set((caminho, con))
+        try:
+            yield con
+        finally:
+            _aberta.reset(marca)
+            con.close()
+
+
+def _para_ler(caminho: Path) -> _Leitura:
     try:
-        yield con
-    finally:
-        _aberta.reset(marca)
-        con.close()
+        con = conectar(caminho, _Leitura)
+    except sqlite3.OperationalError:
+        # disco cheio: nem o arquivo auxiliar do WAL cabe. Sem gravação pendente, o arquivo sozinho
+        # está inteiro, e dá para consultar (R-414)
+        pendente = Path(f"{caminho}-wal")
+        if not falta_disco(caminho) or (pendente.is_file() and pendente.stat().st_size):
+            raise
+        onde = f"{Path(caminho).absolute().as_uri()}?mode=ro&immutable=1"
+        con = sqlite3.connect(onde, uri=True, isolation_level=None, factory=_Leitura)
+        con.row_factory = sqlite3.Row
+    assert isinstance(con, _Leitura)
+    return con
 
 
 def uma_vez[**P, T](conta: Callable[P, T]) -> Callable[P, T]:

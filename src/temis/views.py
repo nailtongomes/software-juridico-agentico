@@ -5,6 +5,7 @@ preso ao modelo. As ações feitas pelo link valem em nome de quem o gerou, com 
 dela, e ficam registradas com a via "link".
 """
 
+import contextlib
 import hashlib
 import json
 import sqlite3
@@ -15,7 +16,7 @@ from typing import Any
 from temis import chaves, db, diario
 from temis.acesso import Ator, exigir_decisao
 from temis.caderno import achar, nota_visivel
-from temis.erros import Invalido, NaoEncontrado, SemPermissao
+from temis.erros import Invalido, NaoEncontrado, SemEspaco, SemPermissao
 from temis.relogio import agora
 
 MODELOS = {
@@ -272,7 +273,10 @@ def cancelar(banco: Path, ator: Ator) -> dict[str, Any]:
 def anotar_abertura(banco: Path, token: str) -> None:
     """Para a semana dizer quantas pessoas abriram o painel; só a contagem aparece (R-226).
     A entrada fixa ganha mais 30 dias, até 90 desde que a pessoa a ligou (R-282)."""
-    with db.transacao(banco, sem_teto=True) as con:
+    with (
+        contextlib.suppress(sqlite3.Error, SemEspaco),  # abrir a tela importa mais que contar
+        db.transacao(banco, sem_teto=True, espera=db.ANOTACAO) as con,
+    ):
         x = con.execute(
             "UPDATE link SET aberto_em = ? WHERE hash = ? RETURNING criado_em, parametros",
             (agora(), _hash(token)),

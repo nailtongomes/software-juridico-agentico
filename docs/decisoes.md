@@ -919,3 +919,19 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-253 · O banco se atualiza na primeira visita, e não ao subir.** Com 10 mil, conferir todos antes de atender deixava o endereço mudo por 4 minutos. Agora sobe em 5 segundos, e as rotinas atualizam o resto aos poucos, com a cópia de antes (R-300). `temis migrar` faz todos de uma vez. Rever se uma versão mudar tanto o banco que a primeira visita demore.
 
 **D-254 · A rotina olha o arquivo antes de abrir o banco.** Abrir 10 mil bancos por minuto custava mais de um núcleo, com ninguém usando. A data e o tamanho do arquivo dizem se alguém gravou. O aviso que depende só da hora é visto a cada 5 minutos onde há e-mail ligado. Rever se um aviso com hora marcada precisar sair no minuto exato.
+
+## Falhar menos, voltar sozinho e ser só a ponte (2.10.0)
+
+**D-255 · Sem WhatsApp, por essência e não por falta de tempo.** Os agentes já ligam o WhatsApp Web ou o Business. Aqui seriam conta, sessão, senha e bloqueio de número em cada escritório, para fazer pior o que eles fazem. O Têmis entrega o relatório ou a notícia; a IA combina com a pessoa como enviar ([princípios](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp)). Os botões que abrem o WhatsApp da pessoa com o texto pronto continuam: quem envia é ela. Rever só se os agentes perderem esse acesso.
+
+**D-256 · A cópia volta sozinha se tiver menos de 24 horas.** Esperar alguém ler um aviso à noite custa mais que uma hora de trabalho. Acima disso, perder um dia inteiro é decisão de gente. Rever o número com o primeiro caso real.
+
+**D-257 · Cópia de hora em hora no lugar da contínua.** O Litestream perderia segundos, e não uma hora. Mas é outro programa, outra conta de armazenamento e, com um banco por escritório, muitos fluxos. A de hora em hora leva 0,04 segundo num banco de 0,7 MB e não pede nada a ninguém. Rever se uma hora for demais no piloto.
+
+**D-258 · O servidor travado se encerra.** O Docker marca o contêiner como doente e não faz mais nada. Outro contêiner vigiando pediria acesso ao Docker inteiro. Encerrar o próprio processo usa o `restart` que já existe. Rever se ele se reiniciar sem motivo.
+
+**D-259 · O número do envio fica na memória, por dez minutos.** Serve à resposta que se perdeu, que é questão de segundos. Se o servidor reiniciar nesse meio, vale a proteção contra repetido de cada serviço (R-270). Rever se aparecer algo gravado duas vezes.
+
+**D-260 · O rascunho fica na aba, e não no aparelho.** O combinado era guardar no aparelho por até um dia. A aba é mais segura em computador dividido, e resolve o caso comum: recarregar sem querer. Fechou a aba, perdeu. Rever se alguém perder texto assim.
+
+**D-261 · A conexão parada dura 130 segundos.** Com 5, o servidor às vezes fechava no instante em que o proxy reaproveitava a conexão: era a causa das conexões perdidas no teste de carga. Precisa ser mais que o do proxy na frente. O limite de quem é atendido de verdade passou para a portaria, com 200 ao mesmo tempo. Rever com o Caddy e o Cloudflare de verdade (V28).

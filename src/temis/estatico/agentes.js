@@ -1,6 +1,6 @@
 /* Agentes de IA: o sócio cria, muda e corta; a pessoa faz a ponte quando a IA não consegue enviar. */
 (function () {
-  const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
+  const { $, $$, avisar, enviar, mandar, recarregar, copiar, retomar } = window.Tela;
   const P = window.TEMIS;
 
   async function com(botao, fazer) {
@@ -93,8 +93,7 @@
         corpo.append("sistema", dados.sistema.value);
         corpo.append("arquivo", arquivo || new File([texto], "colado.csv", { type: "text/csv" }));
         if (ultimo && dados.trocar.checked) corpo.append("no_lugar_de", ultimo);
-        const r = await fetch(`${P.base}/dados`, { method: "POST", body: corpo })
-          .catch(() => { throw new Error("Sem internet. Nada foi enviado; tente de novo."); });
+        const r = await mandar(`${P.base}/dados`, { body: corpo });
         const d = await r.json().catch(() => ({}));
         const linhas = r.ok
           ? [d.entram === undefined

@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V26 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V28 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -536,4 +536,16 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** uma equipe de duas pessoas ou mais usando o Têmis por cinco dias úteis, cada uma com a sua IA, e o resumo por e-mail ligado em uma delas.
 **Faça:** no segundo dia, peça a um colega que ponha de propósito um compromisso no nome errado. Não avise a quem recebeu. Abra a conversa de cada um de manhã com “bom dia”.
 **Certo quando:** a IA conta o boletim sem ninguém pedir, em até cinco linhas; quem recebeu o compromisso errado percebe no mesmo dia; e segunda-feira traz de sexta a domingo. Anote quantos minutos cada um leva para ler, e se alguém parou de ler até sexta.
+**Resultado:** ainda não verificado.
+
+### V27 · O servidor que se conserta
+**Precisa:** um Têmis de **teste** no servidor, com Docker, `TEMIS_AVISO_URL` ligado, duas pessoas e uma cópia de hoje. Nunca no de verdade.
+**Faça:** 1) Encerre o processo como o vigia faria: `docker compose exec temis python -c "import os; os.kill(1, 15)"`, e conte os segundos até `/saude` responder. 2) Estrague o banco: `docker compose exec temis python -c "f=open('/dados/temis.db','rb+'); f.seek(8192); f.write(b'x'*100000)"`. Abra a tela de uma pessoa a cada 30 segundos.
+**Certo quando:** o servidor volta sozinho em até 1 minuto; o banco, em até 2; o aviso chega fora; as duas pessoas leem a hora da cópia; o arquivo `temis-com-defeito-…` está em `/dados`; e nenhuma mensagem saiu em inglês. Apague o Têmis de teste no fim.
+**Resultado:** ainda não verificado.
+
+### V28 · Conexão ruim de verdade
+**Precisa:** o endereço no ar, com Caddy e Cloudflare, e um celular.
+**Faça:** na tela “Fechar o dia”, escreva por que travou, troque do Wi-Fi para o 4G e toque em enviar no mesmo instante; repita cinco vezes. Depois escreva e recarregue a página antes de enviar. Deixe a tela parada por 3 minutos e conclua uma tarefa.
+**Certo quando:** cada envio aparece uma vez só; a tela nunca diz “nada foi enviado” de algo que foi; o texto volta depois de recarregar; e o primeiro toque depois da pausa funciona.
 **Resultado:** ainda não verificado.

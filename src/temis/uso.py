@@ -57,7 +57,7 @@ def contar(banco: Path, ator: Ator, ferramenta: str, resultado: str, pagina: str
         ferramenta = "(outra)"  # o nome veio de fora: não se guarda
     if pagina:
         ferramenta = f"{ferramenta} {pagina}"
-    with db.transacao(banco) as con:
+    with db.transacao(banco, espera=db.ANOTACAO) as con:
         con.execute(
             "INSERT INTO uso_mcp (dia, programa, ferramenta, resultado, vezes) "
             "VALUES (?, ?, ?, ?, 1) "

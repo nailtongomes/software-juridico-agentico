@@ -76,7 +76,8 @@ senha. Diga à equipe para não encaminhar esse e-mail; quem divide a caixa de e
 
 **Se o servidor inteiro cair**, ele não consegue avisar. Ponha um vigia de fora no endereço
 `https://SEU-ENDERECO/saude`: o [Uptime Kuma](https://github.com/louislam/uptime-kuma) (livre) em outra máquina, ou
-um serviço de monitoramento.
+um serviço de monitoramento. Ele responde 503 se o banco, o disco ou as rotinas pararem, e diz qual em `partes`. `atencao` vem com 200: o disco está
+enchendo, ou o banco de um escritório está em conserto.
 
 ### Banco mestre
 
@@ -144,13 +145,13 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 | Celular perdido ou alguém saiu | Equipe › Tirar acesso: vale na hora. Mexeram em algo antes? “Desfaz o que foi feito no nome da Ana hoje” (R-394) |
 | O Têmis não abre | `docker compose ps` e `docker compose logs --tail 50` |
 | Uma atualização piorou | voltar à versão anterior, abaixo |
-| O banco quebrou | [voltar a cópia](piloto.md#ensaio-de-volta) |
+| “O banco deste escritório apresentou um defeito” | espere dois minutos: ele [se conserta](piloto.md#quando-o-banco-estraga) e avisa. Continua? `docker compose exec temis temis socorrer` |
 
 **Voltar à versão anterior.** Os dados ficam: o banco novo só ganha colunas e tabelas, e a versão anterior
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-TEMIS_VERSAO=2.9.1
+TEMIS_VERSAO=2.10.0
 ```
 
 ```bash

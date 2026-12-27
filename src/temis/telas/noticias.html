@@ -17,7 +17,7 @@
     <h2>Leia e aprove</h2>
     <p class="meta">O cliente só vê depois do ok de um advogado. Pode mudar o texto aqui mesmo.</p>
     {% for x in d.rascunhos %}
-    <article class="item" data-id="{{ x.id }}" data-de="{{ x.de.split()[0] if x.de }}">
+    <article class="item" data-rascunho data-id="{{ x.id }}" data-de="{{ x.de.split()[0] if x.de }}">
       <h3>{{ x.cliente }}</h3>
       {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
       {{ de_quem(x) }}
@@ -45,7 +45,7 @@
   <section>
     <h2>Falta mandar ao cliente</h2>
     {% for x in d.mandar %}
-    <article class="item" data-id="{{ x.id }}">
+    <article class="item" data-rascunho data-id="{{ x.id }}">
       <h3>{{ x.cliente }}</h3>
       {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
       {{ de_quem(x) }}

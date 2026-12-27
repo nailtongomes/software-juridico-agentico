@@ -108,7 +108,7 @@ def soltar_historico(con) -> None:
 def envelhecer_banco(con) -> None:
     """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
     soltar_historico(con)
-    for tabela in ("recado", "espera"):
+    for tabela in ("recado", "espera", "socorro"):
         con.execute(f"DROP TABLE {tabela}")
     base = "".join(sql for n, sql in db._migracoes() if n <= ANTIGA)
     for tabela in ("andamento", "radar", "fotografia", "mes_fechado", "fluxo_item", "fluxo"):
