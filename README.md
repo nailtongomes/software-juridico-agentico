@@ -1,4 +1,4 @@
-# Têmis (codinome)
+# Têmis (codinome; vai se chamar **Seabra**)
 
 **Controladoria jurídica para pessoas e IAs trabalharem juntas.** As IAs adiantam, as pessoas decidem, e fica
 registrado quem fez e quem conferiu.
