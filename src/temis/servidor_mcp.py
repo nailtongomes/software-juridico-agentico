@@ -749,7 +749,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def importar(
         tabela: Annotated[str, Field(description="CSV ou processos")] = "",
         sistema: str = "",
-        levar: Annotated[str, Field(description="cliente, ou tudo")] = "",
+        levar: Annotated[str, Field(description="nome do cliente, ou tudo")] = "",
         id: str = "",
         mapa: dict[str, str] | None = None,
         ajustes: dict[str, Any] | None = None,

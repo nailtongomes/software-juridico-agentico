@@ -45,8 +45,11 @@ jobs:
           docker compose up -d --wait
           curl -fsS localhost:8000/ | grep '100 de 100'
           curl -fsS localhost:8000/termos | grep 'Silva &amp; Ávila'
-          curl -fsS localhost:8000/contas -H 'content-type: application/json' \
-            -d '{"escritorio":"Prado Advocacia","nome":"Íris Prado","oab":"RN 1234","aceita_termos":true}' | grep criada
+          conta='{"escritorio":"Prado Advocacia","nome":"Íris Prado","oab":"RN 1234","aceita_termos":true}'
+          pedir() { curl -fsS localhost:8000/contas -H 'content-type: application/json' -d "$1"; }
+          codigo=$(pedir "$conta" | jq -er .confirmacao)  # a primeira só mostra os termos
+          curl -fsS localhost:8000/ | grep '100 de 100'
+          pedir "$(jq -c --arg c "$codigo" '. + {confirmacao: $c}' <<<"$conta")" | grep criada
           docker compose up -d --wait --force-recreate
           curl -fsS localhost:8000/ | grep '99 de 100'
           docker compose exec -T temis temis escritorios | grep 'Prado Advocacia'
