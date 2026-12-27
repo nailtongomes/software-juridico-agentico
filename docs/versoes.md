@@ -3,6 +3,11 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.9.1: muitos escritórios num servidor
+
+- **Para quem hospeda:** com milhares de escritórios, o servidor sobe em segundos e não gasta nada com quem está parado. `TEMIS_ABERTOS` diz quantos ficam na memória.
+- **Teste de carga** para rodar no seu computador, com [o que cabe hoje](varios-escritorios.md#dez-mil-num-contêiner-só).
+
 ## 2.9.0: o boletim do dia
 
 - **Boletim de atividades.** No dia seguinte ao que houver movimento, cada um vê o que entrou no seu nome, o que saiu e que data mudou, e quem registrou. Também o de todos os colegas, para conferir em

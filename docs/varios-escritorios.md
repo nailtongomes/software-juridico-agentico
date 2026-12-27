@@ -132,6 +132,47 @@ docker compose exec temis temis --em k7pm restaurar
 
 **Papel timbrado:** ponha o `modelo.docx` do escritório dentro da pasta dele.
 
+## Dez mil num contêiner só?
+
+Medido em 27/12/2026 com 10 mil escritórios inventados, um advogado e 40 casos em cada (6,7 GB em disco), num contêiner de 2 núcleos e 4 GB, com `TEMIS_ABERTOS=600`:
+
+| | Antes (2.9.0) | Agora (2.9.1) |
+|---|---|---|
+| Subir e atender | 4 min 10 s | 5 s |
+| Processador, com ninguém usando | mais de um núcleo, sempre | 0,2%, depois de uns 6 minutos se acomodando |
+| Memória | 1 GB com 200 abertos, e subindo | para no teto que você escolher: uns 4 MB por escritório |
+
+**Guardar 10 mil: sim. Atender 10 mil no mesmo dia: ainda não.** O limite é o processador, e não o espaço. Cada advogado que chega e não está na memória custa cerca de um terço de segundo de um núcleo.
+
+| Uso | Primeira resposta (a do meio e a de 5% dos casos) | As seguintes |
+|---|---|---|
+| 1 conversa nova por segundo | 0,4 s e 2 s | 0,03 s e 1,4 s |
+| 2 conversas novas por segundo | 1,6 s e 18 s | 2,8 s e 18 s |
+| 20 chamadas soltas por segundo, entre 100 já abertos | | 0,3 s e 0,6 s |
+
+Uma conversa por segundo são 3.600 por hora. Se cada advogado abrir três por dia, e a hora cheia tiver o triplo da média, isso atende uns **3 a 4 mil advogados** num contêiner. É conta, e não medição: o piloto dirá quantas conversas
+cada um abre. Houve 4 conexões perdidas em 488 chamadas. A causa não foi confirmada: a suspeita é o servidor fechar uma conexão parada no instante em que o teste a reaproveita. O programa que pedia rodava na mesma máquina.
+
+**Até lá:** mais de um contêiner, cada um com o seu endereço e a sua pasta de escritórios. Não foi medido, mas cada um é um servidor completo. O que falta para um só está no [roadmap](roadmap.md#para-dez-mil-num-contêiner-só).
+
+**O que este teste não mede:** a leitura do diário (o CNJ não foi chamado), e-mail de verdade, disco lento e telas abertas por muita gente. A cópia diária dos 10 mil leva uns 21 minutos.
+
+Para repetir, com [uv](https://docs.astral.sh/uv/) e Docker num Linux. A pasta é só do teste:
+
+```bash
+uv run python scripts/carga.py montar carga/e --escritorios 10000 && chmod -R a+rwX carga/e
+```
+
+```bash
+docker build -t temis:carga . && docker run -d --name carga --network host --memory 4g --cpus 2 -v "$PWD/carga/e:/dados/escritorios" -e TEMIS_ESCRITORIOS=/dados/escritorios -e TEMIS_ABERTOS=600 temis:carga
+```
+
+```bash
+uv run python scripts/carga.py dia --escritorios 10000 --conversas 1 --segundos 60
+```
+
+Espere uns 6 minutos depois de subir, até `docker stats` ficar perto de zero. No fim, `docker rm -f carga` e apague a pasta `carga`.
+
 ## Quantos cabem
 
 Medido em 25/12/2026, num processo só, com bancos novos e uma visita e uma chamada de IA em cada:
@@ -143,7 +184,7 @@ Medido em 25/12/2026, num processo só, com bancos novos e uma visita e uma cham
 | 50 | 317 MB | 0,2 s (a pior, 1,3 s) |
 | 100 | 495 MB | 0,2 s (a pior, 2 s) |
 
-Quem ninguém abriu desde o último reinício não ocupa memória. Com o teto padrão do contêiner (1 GB), 100 escritórios cabem com folga. Banco cheio e muita gente
+Quem ninguém abriu desde o último reinício não ocupa memória. Com o teto padrão do contêiner (1,5 GB), 100 escritórios cabem com folga. Banco cheio e muita gente
 ao mesmo tempo ainda não foram medidos com uso real.
 
 **Com 60 IAs de 20 escritórios ao mesmo tempo** (26/12/2026, dois núcleos, uma chamada por segundo cada): cerca de 590 chamadas, nenhum erro. A resposta do meio ficou entre 0,5 e 0,7 s, e a caixa de entrada em 1,5 s; 5% passaram

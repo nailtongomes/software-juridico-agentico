@@ -418,6 +418,11 @@ def vencer(banco: Path) -> int:
     return len(prontas)
 
 
+def contando(banco: Path) -> bool:
+    with db.leitura(banco) as con:
+        return bool(con.execute("SELECT 1 FROM espera WHERE situacao = 'contando'").fetchone())
+
+
 # ---------------------------------------------------------------- atos em série (R-389)
 
 EM_SERIE, NA_HORA = 10, timedelta(hours=1)

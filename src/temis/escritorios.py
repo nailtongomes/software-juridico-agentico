@@ -264,8 +264,20 @@ def mudar_plano(cfg: Config, codigo: str, plano: str, **ajustes: int | None) -> 
 # ---------------------------------------------------------------- acompanhar
 
 
+def estragados(cfg: Config) -> list[str]:
+    """Visto só pelo começo do arquivo: rápido o bastante para toda subida."""
+    ruins = []
+    for codigo in codigos(cfg):
+        try:
+            if db.versao_escrita(cfg.escritorios / codigo / BANCO) is None:
+                ruins.append(codigo)
+        except OSError:
+            ruins.append(codigo)
+    return ruins
+
+
 def preparar(cfg: Config) -> dict[str, str]:
-    """Atualiza o banco de todos, ao subir. O que falhar fica para trás sozinho (R-291)."""
+    """Atualiza o banco de todos (`temis migrar`). O que falhar fica para trás sozinho (R-291)."""
     falhas = {}
     for codigo in codigos(cfg):
         try:

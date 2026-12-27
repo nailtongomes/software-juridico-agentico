@@ -1533,3 +1533,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-410 · Quem responde pelo caso sabe do que os outros marcam nele.** Compromisso posto por um colega aparece nas novidades do responsável, a não ser que seja particular.
 
 **R-411 · Publicação com data de fim de semana, feriado ou recesso pede confirmação.** O diário não sai nesses dias, e a conta parte dessa data. O Têmis avisa e registra; não muda a data.
+
+## Milhares de escritórios num endereço (2.9.1)
+
+**R-412 · O servidor só gasta com quem está usando.** Ficam na memória os `TEMIS_ABERTOS` escritórios usados por último (padrão 150). Sai o que está parado há mais tempo, nunca o que está sendo atendido, e ele volta sozinho na visita seguinte, com a mesma chave. A rotina que não tem o que fazer num escritório dorme até alguém gravar nele. Banco que não abre é dito no registro ao subir.

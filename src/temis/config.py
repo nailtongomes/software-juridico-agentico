@@ -42,6 +42,7 @@ class Config(BaseSettings):
     mestre: Path | None = None
     # vários escritórios neste endereço: a pasta com o banco de cada um (docs/varios-escritorios.md)
     escritorios: Path | None = None
+    abertos: int = Field(default=150, ge=1)  # quantos ficam na memória; uns 4 MB cada (R-412)
     # contas que o público cria sozinho neste endereço; 0: só por convite. Precisa dos dois abaixo
     contas: int = Field(default=0, ge=0)
     responsavel: str = ""  # quem hospeda, como nos termos: nome ou razão social

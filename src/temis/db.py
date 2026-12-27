@@ -10,7 +10,7 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from functools import wraps
+from functools import cache, wraps
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -151,6 +151,7 @@ def _descartavel(caminho: Path) -> Iterator[sqlite3.Connection]:
         copia.close()
 
 
+@cache
 def _migracoes() -> list[tuple[int, str]]:
     pasta = resources.files("temis") / "migracoes"
     itens = []
@@ -162,6 +163,22 @@ def _migracoes() -> list[tuple[int, str]]:
 
 def ultima_versao() -> int:
     return _migracoes()[-1][0]
+
+
+def versao_escrita(caminho: Path) -> int | None:
+    """A do começo do arquivo, sem abrir o banco: são milhares deles ao subir. None: não é banco.
+    Com gravação ainda no `-wal`, pode vir a anterior; nunca uma que ele não tem."""
+    with caminho.open("rb") as f:
+        cabeca = f.read(64)
+    return int.from_bytes(cabeca[60:64]) if cabeca.startswith(b"SQLite format 3") else None
+
+
+def em_dia(caminho: Path) -> bool:
+    return (
+        sqlite3.sqlite_version_info >= SQLITE_MINIMO
+        and caminho.is_file()
+        and versao_escrita(caminho) == ultima_versao()
+    )
 
 
 def de_teste(versao: int) -> bool:

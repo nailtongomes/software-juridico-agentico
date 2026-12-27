@@ -13,6 +13,7 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import threading
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as dia_hora
@@ -28,6 +29,7 @@ DIARIAS, SEMANAIS, MENSAIS = 14, 8, 12
 ATRASO = timedelta(hours=36)
 ATRASO_FORA = timedelta(hours=72)
 MARCA_FORA = ".fora"  # o rclone toca neste arquivo quando termina de enviar
+_ATUALIZANDO = threading.Lock()
 
 
 class CopiaRuim(Exception):
@@ -53,6 +55,13 @@ def fazer(banco: Path, destino: Path) -> dict[str, Any]:
 def atualizar(banco: Path, destino: Path) -> int:
     """Migra o banco, com uma cópia conferida antes (R-300). Sem a cópia, não muda nada: quem
     trocou a imagem volta à versão anterior e encontra o banco como estava."""
+    if db.em_dia(banco):
+        return db.ultima_versao()
+    with _ATUALIZANDO:  # a visita e as rotinas chegam juntas ao mesmo banco
+        return _atualizar(banco, destino)
+
+
+def _atualizar(banco: Path, destino: Path) -> int:
     with contextlib.closing(db.conectar(banco)) as con:
         versao = con.execute("PRAGMA user_version").fetchone()[0]
         velho = 0 < versao < db.ultima_versao() and not db.de_teste(versao)
@@ -175,6 +184,13 @@ def _registrar(banco: Path, arquivo: str | None, tamanho: int | None, erro: str 
         )
 
 
+def _marca(destino: Path) -> float | None:
+    for pasta in (destino, destino.parent):
+        with contextlib.suppress(FileNotFoundError):
+            return (pasta / MARCA_FORA).stat().st_mtime
+    return None
+
+
 def ver_se_saiu(banco: Path, destino: Path) -> None:
     """O rclone deixa uma marca quando termina: assim o Têmis sabe que há cópia fora daqui."""
     # com vários escritórios, a pasta deles sai inteira, e a marca fica nela
@@ -211,10 +227,16 @@ class Robo:
         self.banco, self.destino, self.dizer = banco, destino, dizer
         self.hora = _hora(hora)
         self.apos: datetime | None = None
+        self.saiu: float | None = None  # a última marca de saída que já se anotou
+        self.em_ordem: date | None = None  # o dia em que não falta mais nada
 
     def passo(self, momento: datetime) -> None:
         try:
-            ver_se_saiu(self.banco, self.destino)
+            if (marca := _marca(self.destino)) != self.saiu:
+                ver_se_saiu(self.banco, self.destino)
+                self.saiu = marca
+            if self.em_ordem == hoje():
+                return
             tem = (self.destino / f"temis-{hoje().isoformat()}.db.gz").is_file()
             primeira = not any(NOME.match(x.name) for x in self._pasta())
             if self.apos and momento < self.apos:
@@ -223,11 +245,13 @@ class Robo:
             if primeira and not self._tem_gente():
                 return
             if tem and not self._ultima_falhou():
+                self.em_ordem = hoje()
                 return
             if momento.time() < self.hora and not primeira:
                 return
             self.apos = momento + timedelta(hours=1)
             r = fazer(self.banco, self.destino)
+            self.saiu = None  # a cópia nova ainda não tem a data em que saiu
             self.dizer(f"cópia: {r.get('erro') or r['arquivo']}")
             if "erro" not in r:  # só depois de haver cópia do que vai sair
                 limites.faxina(self.banco)
