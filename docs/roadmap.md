@@ -201,6 +201,9 @@ Passa nos testes, mas ninguém viu funcionar fora daqui.
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
+**Muitos escritórios num servidor.** O teste de carga rodou numa máquina de desenvolvimento, com o programa que pede ao lado do que atende. Falta: repetir no servidor de São Paulo com os comandos do [guia](varios-escritorios.md#dez-mil-num-contêiner-só), que
+não rodaram exatamente como estão escritos; dois contêineres lado a lado; e a causa de 4 conexões perdidas em 488 chamadas.
+
 **Só gente de verdade responde**, no piloto:
 
 - o dia a dia de um escritório com uma IA comercial, e a primeira conversa com a planilha do próprio advogado;
