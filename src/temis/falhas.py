@@ -95,7 +95,7 @@ class UmaVez:
     primeira vez. Fica na memória: depois de reiniciar, vale a proteção de cada serviço."""
 
     NUMERO = re.compile(r"[A-Za-z0-9-]{16,64}")
-    GUARDA, QUANTAS, CORPO = 600.0, 500, 200_000  # segundos, respostas e bytes de cada uma
+    GUARDA, QUANTAS, CORPO = 600.0, 200, 20_000  # segundos, respostas e bytes de cada uma
 
     def __init__(self, app: Any) -> None:
         self.app = app
