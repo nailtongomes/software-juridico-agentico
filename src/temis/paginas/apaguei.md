@@ -6,6 +6,7 @@
 - Tirou o que não devia: a mesma coisa, com o id da lista no fim desta página.
 - Texto que encolheu: `decidir` desfazer traz o inteiro.
 - Importação ou arrumação errada: `decidir` desfazer, com o id dela.
+- Tudo o que alguém fez num período: página `mudanca-grande`.
 
 **A pessoa pediu para excluir?** Pergunte o que aconteceu; quase sempre o certo é outro:
 - foi feito ou acabou: mude a situação (tarefa feita, caso encerrado, contrato encerrado)

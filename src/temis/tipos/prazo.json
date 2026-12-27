@@ -83,6 +83,11 @@
       "type": "string",
       "description": "por que foi dispensado ou perdido (R-05)"
     },
+    "dispensado_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem dispensou no lugar do responsável, até ele confirmar (R-392)"
+    },
     "origem": {
       "type": "string",
       "x-ref": "*",
@@ -165,6 +170,12 @@
       "ferramenta": "encerrar",
       "em_vez": "Prazo que não vai ter protocolo: `encerrar`, com o motivo. Se é o porquê de uma data nova, vai em `motivo_da_data`.",
       "regra": "R-05"
+    },
+    "dispensado_por": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "encerrar / conferir",
+      "regra": "R-392"
     },
     "travou_em": {
       "inicial": null,

@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from temis import avisos, caderno, convites, db, ias, pessoas
+from temis import avisos, caderno, convites, db, espera, ias, pessoas, recados
 from temis.acesso import Ator, clausula_visivel, exigir_decisao
 from temis.agenda import ENCERRADOS_PRAZO, RECEBEM_TRANSFERENCIA
 from temis.erros import ErroTemis, Invalido, NaoEncontrado, SemPermissao
@@ -181,6 +181,9 @@ def ver(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
 # ---------------------------------------------------------------- passar tudo (R-317)
 
 
+SAIU = "A pessoa saiu do escritório? Tire da equipe primeiro: aí tudo passa na hora."
+
+
 def passar_tudo(
     banco: Path, ator: Ator, pessoa: str, para: str | None = None, confirmar: bool = False
 ) -> dict[str, Any]:
@@ -195,10 +198,51 @@ def passar_tudo(
     with db.transacao(banco) as con:
         con.execute("SAVEPOINT ensaio")
         r = passar_em(con, ator, pessoa, para)
-        if not confirmar:
+        if outros := _quem_segura(con, ator, r):
+            con.execute("ROLLBACK TO ensaio")
+            r["alerta"] = (
+                "É mudança grande: só vale em 48 horas ou mais, e quem perde o trabalho pode "
+                f"segurar. Um caso, prazo ou tarefa por vez passa na hora. {SAIU}"
+            )
+            if confirmar:
+                r["espera"] = _esperar(con, ator, "passar", r, outros) + f" {SAIU}"
+                confirmar = False
+        elif not confirmar:
             con.execute("ROLLBACK TO ensaio")
         con.execute("RELEASE ensaio")
     return {**r, "confirmado": confirmar}
+
+
+def _quem_segura(con: sqlite3.Connection, ator: Ator, r: dict[str, Any]) -> list[str]:
+    """Tirar de quem está na equipe tudo o que é dela espera (R-387). Dela mesma, ou de quem já
+    saiu, não."""
+    p = r["pessoa"]
+    if not p["ativo"] or p["id"] == ator.pessoa_id or not r["foram"]:
+        return []
+    return espera.quem_segura(con, ator, p["id"], controladoria=True)
+
+
+def _esperar(
+    con: sqlite3.Connection, ator: Ator, ato: str, r: dict[str, Any], outros: list[str]
+) -> str:
+    de, para = r["pessoa"], r["para"]
+    frase = f"passar tudo o que está com {de['nome']} para {para['nome']}"
+    if ato == "saida":
+        frase = f"tirar {de['nome']} da equipe" + (
+            f" e passar tudo para {para['nome']}" if para else ""
+        )
+    dados = {"para": para["id"] if para else None}
+    return espera.comecar(con, ator, ato, de["id"], frase, outros, dados)
+
+
+@espera.faz("passar")
+def _passar_agora(con: sqlite3.Connection, ator: Ator, pessoa: str, x: dict[str, Any]) -> str:
+    return dizer(passar_em(con, ator, pessoa, x["para"]))
+
+
+@espera.faz("saida")
+def _encerrar_agora(con: sqlite3.Connection, ator: Ator, pessoa: str, x: dict[str, Any]) -> str:
+    return _encerrar_em(con, ator, pessoa, x["para"])["mensagem"]
 
 
 def passar_em(con: sqlite3.Connection, ator: Ator, pessoa: str, para: str) -> dict[str, Any]:
@@ -252,6 +296,13 @@ def passar_em(con: sqlite3.Connection, ator: Ator, pessoa: str, para: str) -> di
             {"id": n["id"], "grupo": "pedidos que fez", "titulo": n["titulo"], "motivo": motivo}
         )
     tarefa = _avisar_quem_recebe(con, ator, sai["nome"], destino, foram)
+    if foram and sai["ativo"]:
+        recados.avisar(
+            con,
+            ator,
+            pessoa,
+            f"{ator.nome} passou para {destino.nome} o que estava com você: {contar(foram)}.",
+        )
     return {
         "pessoa": dict(sai),
         "para": {"id": destino.pessoa_id, "nome": destino.nome},
@@ -384,6 +435,9 @@ def desativar_em(con: sqlite3.Connection, ator: Ator, pessoa: str) -> None:
         convites.derrubar(con, alvo)
     con.execute("UPDATE pessoa SET ativo = 0 WHERE id = ?", (pessoa,))
     caderno.evento(con, ator, "saiu da equipe", None, None, {"pessoa": pessoa})
+    espera.perdeu_o_sentido(con, ator, pessoa)
+    nome = pessoas.nomes(con)[pessoa]
+    recados.aos_socios(con, ator, f"{ator.nome} tirou {nome} da equipe.")
 
 
 def encerrar(banco: Path, ator: Ator, pessoa: str, para: str | None = None) -> dict[str, Any]:
@@ -391,14 +445,28 @@ def encerrar(banco: Path, ator: Ator, pessoa: str, para: str | None = None) -> d
     convites.exigir_socio(ator)
     with db.transacao(banco) as con:
         x = _uma(con, pessoa)
-        if x["papel"] == "socio" and x["ativo"]:
-            outros = [p for p in pessoas.listar(con) if p["papel"] == "socio" and p["id"] != pessoa]
-            if not outros:
-                raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
-        r = passar_em(con, ator, pessoa, para) if para else {"foram": [], "ficaram": []}
-        if x["ativo"]:
-            desativar_em(con, ator, pessoa)
-        restam = o_que_resta(con, ator, pessoa)
+        socio = x["papel"] == "socio" and x["ativo"] and pessoa != ator.pessoa_id
+        if socio and (outros := espera.quem_segura(con, ator, pessoa)):
+            quem = pessoas.resolver(con, para, ator.pessoa_id) if para else None
+            destino = {"id": quem, "nome": pessoas.nomes(con)[quem]} if quem else None
+            r = {"pessoa": dict(x), "para": destino}
+            dito = _esperar(con, ator, "saida", r, outros)
+            return {"foram": [], "ficaram": [], "restam": [], "espera": dito, "mensagem": dito}
+        return _encerrar_em(con, ator, pessoa, para)
+
+
+def _encerrar_em(
+    con: sqlite3.Connection, ator: Ator, pessoa: str, para: str | None
+) -> dict[str, Any]:
+    x = _uma(con, pessoa)
+    if x["papel"] == "socio" and x["ativo"]:
+        outros = [p for p in pessoas.listar(con) if p["papel"] == "socio" and p["id"] != pessoa]
+        if not outros:
+            raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
+    r = passar_em(con, ator, pessoa, para) if para else {"foram": [], "ficaram": []}
+    if x["ativo"]:
+        desativar_em(con, ator, pessoa)
+    restam = o_que_resta(con, ator, pessoa)
     frase = f"{x['nome']} não faz mais parte da equipe."
     if r["foram"]:
         frase += f" {r['para']['nome']} recebeu {contar(r['foram'])}."

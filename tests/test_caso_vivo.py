@@ -166,7 +166,7 @@ async def test_saida_e_documentos_pela_ia(esc, url, parado):
 
         assert "Tudo o que está com Bruno Costa" in await usar("passar", item="Bruno")
         assert "Nada foi gravado" in await usar("passar", item="Bruno", para="Carla")
-        assert "Passou" in await usar("passar", confirmar="Bruno", para="Carla")
+        assert "Mudança grande" in await usar("passar", confirmar="Bruno", para="Carla")
         fora = [{"nome": "Bruno Costa", "saiu": True}]
         assert "sai" in await usar("montar_escritorio", equipe=fora)
         assert "não recebe trabalho" in await usar("montar_escritorio", equipe=fora, confirmar=True)

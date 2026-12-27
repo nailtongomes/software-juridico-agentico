@@ -12,13 +12,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from temis import caderno, chaves, db, ias, pessoas, views
+from temis import caderno, chaves, db, espera, ias, pessoas, recados, views
 from temis.acesso import NIVEIS, Ator, exigir_decisao
-from temis.erros import Invalido, SemPermissao
-from temis.relogio import agora
+from temis.erros import Invalido, NaoEncontrado, SemPermissao
+from temis.relogio import agora, local
 
 VALIDADE_CONVITE = timedelta(days=7)
 VALIDADE_CODIGO = timedelta(minutes=30)
+CONECTOU = "conectou a IA"
 
 
 def sha(texto: str) -> str:
@@ -108,7 +109,8 @@ def guardar(
     aberto: bool = True,
 ) -> None:
     """`email`: por onde o link vai, e só por lá. Fechado, só vale depois de `abrir`."""
-    dados = {"por": ator.nome if ator else ""} | ({"email": email} if email else {})
+    dados = {"por": ator.nome, "por_id": ator.pessoa_id} if ator else {"por": ""}
+    dados |= {"email": email} if email else {}
     con.execute(
         "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
         "expira_em, revogado_em) VALUES (?, ?, 'convite', ?, ?, ?, ?, ?, ?)",
@@ -249,8 +251,8 @@ def trocar_codigo(banco: Path, codigo: str, programa: str = "") -> dict[str, str
         pessoa, escopo = usar_codigo(con, codigo)
         p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (pessoa,)).fetchone()
         ator = Ator(pessoa, p["nome"], p["papel"], escopo, "ia")
-        caderno.evento(con, ator, "conectou a IA", None, None, {"app": programa})
         token = pessoas.criar_token_em(con, pessoa, escopo, programa)
+        entrou(con, ator, programa, sha(token))
     return {"token": token, "pessoa": p["nome"]}
 
 
@@ -272,11 +274,140 @@ def recado_para_ia(url_publica: str, codigo: str) -> str:
 def token_direto(banco: Path, convite: str, nivel: str = "") -> str:
     """Para programa que só aceita token em cabeçalho (Claude Code, integrações)."""
     ator, _ = views.abrir(banco, convite, "convite")
-    token = pessoas.criar_token(banco, ator.pessoa_id, _nivel(ator, nivel), "convite")
     with db.transacao(banco) as con:
+        token = pessoas.criar_token_em(con, ator.pessoa_id, _nivel(ator, nivel), "convite")
         _usar(con, ator.pessoa_id, sha(convite))
-        caderno.evento(con, ator, "conectou a IA", None, None, {"app": "token"})
+        entrou(con, ator, "token", sha(token))
     return token
+
+
+def entrou(con: sqlite3.Connection, ator: Ator, programa: str, acesso: str) -> None:
+    """Quem gera o convite de um colega pode abri-lo no lugar dele: a pessoa fica sabendo do dia, do
+    programa e de quem gerou, e corta só aquele acesso (R-390)."""
+    ja = con.execute(
+        "SELECT 1 FROM evento WHERE acao = :c AND pessoa_id = :eu UNION ALL SELECT 1 FROM token "
+        "WHERE pessoa_id = :eu AND ultimo_uso IS NOT NULL LIMIT 1",
+        {"c": CONECTOU, "eu": ator.pessoa_id},
+    ).fetchone()
+    outros = [x for x in conectados(con).get(ator.pessoa_id, {}).get("apps", []) if x != programa]
+    caderno.evento(con, ator, CONECTOU, None, None, {"app": programa})
+    x = con.execute(
+        "SELECT json_extract(parametros, '$.por') AS por, "
+        "json_extract(parametros, '$.por_id') AS por_id, "
+        "json_extract(parametros, '$.email') AS email FROM link WHERE modelo = 'convite' "
+        "AND pessoa_id = ? AND json_extract(parametros, '$.usado') = 1 "
+        "ORDER BY criado_em DESC, rowid DESC LIMIT 1",
+        (ator.pessoa_id,),
+    ).fetchone()
+    if ator.papel == "agente" or not x or x["por_id"] in (None, ator.pessoa_id):
+        return
+    if not ja and x["email"]:  # o convite só foi ao e-mail dela: foi ela
+        return
+    aqui = local(agora())
+    texto = (
+        f"Entraram no seu nome em {aqui[8:10]}/{aqui[5:7]}, às {aqui[11:16]}, por {programa}, com "
+        f"o convite que {x['por']} gerou."
+    )
+    ligados = f" Já estavam ligados: {', '.join(sorted(set(outros)))}." if outros else ""
+    recados.avisar(
+        con,
+        None,
+        ator.pessoa_id,
+        f"{texto}{ligados} Foi você? Então está tudo certo.",
+        fora=f"{texto} Foi você? Então está tudo certo.",
+        urgente=True,
+        acesso=acesso,
+        para_email=recados.email_de(con, ator.pessoa_id),
+        volta="{}",
+        volta_ate=espera.ate(con),
+        so_email=not ja,  # na primeira vez, a pessoa está ali: a pergunta na conversa confundiria
+    )
+
+
+def nao_fui_eu(banco: Path, ator: Ator, recado: str, menos: str = "") -> dict[str, Any]:
+    """Cai só a conexão que a pessoa não reconheceu, e os links tirados depois dela. `menos`: o link
+    por onde ela está falando agora."""
+    with db.transacao(banco) as con:
+        x = con.execute(
+            "SELECT * FROM recado WHERE id = ? AND pessoa_id = ? AND acesso IS NOT NULL",
+            (recado, ator.pessoa_id),
+        ).fetchone()
+        if not x:
+            raise NaoEncontrado("Não encontrei este aviso.", "Veja `onde_estamos`.")
+        p = {"agora": agora(), "eu": ator.pessoa_id, "a": x["acesso"], "desde": x["quando"]}
+        app = con.execute(
+            "SELECT nome FROM token WHERE pessoa_id = :eu AND :a IN (hash, conexao)", p
+        ).fetchone()
+        con.execute(
+            "UPDATE token SET revogado_em = :agora WHERE pessoa_id = :eu "
+            "AND :a IN (hash, conexao) AND revogado_em IS NULL",
+            p,
+        )
+        con.execute("DELETE FROM renovacao WHERE pessoa_id = :eu AND conexao = :a", p)
+        con.execute(
+            "UPDATE link SET revogado_em = :agora WHERE pessoa_id = :eu AND criado_em >= :desde "
+            "AND revogado_em IS NULL AND modelo NOT IN ('volta', 'cliente', 'envio_documentos') "
+            "AND hash != :menos",
+            {**p, "menos": sha(menos)},
+        )
+        caderno.evento(con, ator, "tirou o acesso", None, None, {"pessoa": ator.pessoa_id})
+        recados.vistos(con, ator, recado)
+        nome = app["nome"] if app else "um programa"
+        recados.aos_socios(
+            con,
+            ator,
+            f"{ator.nome} não reconheceu um acesso no próprio nome, por {nome}, e ele foi cortado.",
+        )
+    return {
+        "mensagem": f"Cortei o acesso de {nome}. Os sócios foram avisados. O que foi feito por ele "
+        "dá para desfazer: diga à sua IA “desfaz o que fizeram no meu nome desde aquele dia”."
+    }
+
+
+def ver_volta(banco: Path, token: str) -> dict[str, Any]:
+    ator, dados = views.abrir(banco, token, "volta")
+    with db.leitura(banco) as con:
+        x = con.execute("SELECT volta FROM recado WHERE id = ?", (dados["recado"],)).fetchone()
+    return {"nome": ator.nome.split()[0], "email": bool(json.loads(x["volta"] or "{}"))}
+
+
+def voltar(
+    banco: Path, token: str, escritorio: str = "O escritório", url_publica: str = ""
+) -> dict[str, Any]:
+    """O "não fui eu" pelo e-mail antigo: param todas as chaves, o e-mail volta ao que era e a
+    pessoa recebe um convite novo (R-391)."""
+    ator, dados = views.abrir(banco, token, "volta")
+    with db.transacao(banco) as con:
+        x = con.execute("SELECT volta FROM recado WHERE id = ?", (dados["recado"],)).fetchone()
+        antes = json.loads(x["volta"] or "{}")
+        _cortar(con, ator, ator.pessoa_id)
+        if email := antes.get("cadastro"):
+            con.execute(
+                "UPDATE pessoa SET email = ? WHERE id = ? AND NOT EXISTS "
+                "(SELECT 1 FROM pessoa WHERE email = ? AND id != ?)",
+                (email, ator.pessoa_id, email, ator.pessoa_id),
+            )
+        if email := antes.get("avisos"):  # o link chegou nele: está confirmado
+            con.execute(
+                "UPDATE canal SET email = ?, confirmado_em = ?, falhas = 0, erro = NULL "
+                "WHERE pessoa_id = ?",
+                (email, agora(), ator.pessoa_id),
+            )
+        # o link mais antigo é o do endereço mais antigo, e continua valendo: quem trocou o e-mail
+        # duas vezes tem um link mais novo, e não pode fechar com ele a volta da pessoa
+        con.execute(
+            "UPDATE link SET revogado_em = :agora WHERE pessoa_id = :eu AND modelo = 'volta' AND "
+            "revogado_em IS NULL AND rowid >= (SELECT rowid FROM link WHERE hash = :este)",
+            {"agora": agora(), "eu": ator.pessoa_id, "este": sha(token)},
+        )
+        c = _convidar_em(con, ator, ator.pessoa_id, "total", escritorio, url_publica)
+        recados.aos_socios(
+            con,
+            ator,
+            f"{ator.nome} voltou pelo próprio e-mail: disse que não foi quem mexeu no acesso. As "
+            "chaves antigas pararam.",
+        )
+    return {"url": c["url"], "nome": ator.nome}
 
 
 # ---------------------------------------------------------------- quem está conectado
@@ -369,6 +500,7 @@ def tirar_acesso(banco: Path, ator: Ator, pessoa: str) -> dict[str, Any]:
             )
         nome = pessoas.nomes(con)[quem]
         juntas = _cortar(con, ator, quem)
+        _avisar_do_corte(con, ator, quem, nome)
     return {
         "mensagem": f"{nome} não entra mais até você convidar de novo. Continua na equipe, com os "
         "casos e prazos no nome." + juntas
@@ -383,8 +515,41 @@ def trocar_a_minha(
     exigir_socio(ator)
     with db.transacao(banco) as con:
         juntas = _cortar(con, ator, ator.pessoa_id)
+        recados.avisar(  # com o celular na mão de outro, é o e-mail que conta
+            con,
+            ator,
+            ator.pessoa_id,
+            "A sua chave do Têmis foi trocada, e as antigas pararam. Foi você? Então está tudo "
+            "certo.",
+            para_email=recados.email_de(con, ator.pessoa_id),
+            volta="{}",
+            volta_ate=espera.ate(con),
+            so_email=True,
+            a_mim=True,
+        )
         c = _convidar_em(con, ator, ator.pessoa_id, "total", escritorio, url_publica)
     return {"url": c["url"], "mensagem": f"As suas chaves antigas pararam.{juntas}"}
+
+
+def _avisar_do_corte(con: sqlite3.Connection, ator: Ator, quem: str, nome: str) -> None:
+    """Um sócio cortado por outro volta pelo próprio e-mail: senão, não teria como segurar o resto.
+    De quem não é sócio, o corte vale e ponto; o aviso espera a pessoa entrar de novo, porque uma
+    conversa difícil não começa por um e-mail do sistema."""
+    socio = con.execute("SELECT papel FROM pessoa WHERE id = ?", (quem,)).fetchone()[0] == "socio"
+    texto = f"{ator.nome} cortou o seu acesso ao Têmis. Você continua na equipe."
+    if socio:
+        email, volta = recados.email_de(con, quem), "{}"
+        ate = espera.ate(con)
+        recados.avisar(con, ator, quem, texto, para_email=email, volta=volta, volta_ate=ate)
+        recados.aos_socios(con, ator, f"{ator.nome} cortou o acesso de {nome}.", (quem,))
+        return
+    con.execute(
+        "UPDATE link SET revogado_em = ? WHERE pessoa_id = ? AND modelo = 'volta' "
+        "AND revogado_em IS NULL",
+        (agora(), quem),
+    )
+    con.execute("UPDATE recado SET volta = NULL WHERE pessoa_id = ?", (quem,))
+    recados.avisar(con, ator, quem, texto)
 
 
 def _cortar(con: sqlite3.Connection, ator: Ator, quem: str) -> str:
@@ -407,8 +572,9 @@ def derrubar(con: sqlite3.Connection, pessoa_id: str) -> None:
         "AND json_extract(parametros, '$.por') = ?",
         (agora(), pessoa_id),
     )
-    for tabela in ("token", "link"):
+    for tabela, menos in (("token", ""), ("link", " AND modelo != 'volta'")):
         con.execute(
-            f"UPDATE {tabela} SET revogado_em = ? WHERE pessoa_id = ? AND revogado_em IS NULL",
+            f"UPDATE {tabela} SET revogado_em = ? WHERE pessoa_id = ? AND revogado_em IS NULL"
+            + menos,  # o de volta chega pelo e-mail antigo: quem cortou não pode fechá-lo (R-391)
             (agora(), pessoa_id),
         )

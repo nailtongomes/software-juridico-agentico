@@ -102,6 +102,12 @@
       {% if c.alem_da_conta %}<p class="atencao">{{ c.alem_da_conta }}</p>{% endif %}
       <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
       {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
+      {% elif c.tipo == 'dispensa' %}
+      <div class="linha"><span>{{ c.de.split()[0] }} dispensou um prazo seu</span></div>
+      <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
+      {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
+      <p>A data fatal era <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Não precisa mesmo?</p>
+      <p class="meta">Motivo: “{{ c.motivo }}”</p>
       {% elif c.tipo == 'risco' %}
       <div class="linha"><span>{{ 'Sua IA sugeriu' if c.meu else c.de.split()[0] ~ ' sugeriu' }} {{ 'como terminou' if c.terminou else 'o risco de' }} um processo</span></div>
       <h3>{{ c.avaliacao[0]|upper }}{{ c.avaliacao[1:] }}</h3>
@@ -118,8 +124,8 @@
       {% endif %}
       {% if pode %}
       <div class="escolhas">
-        <button class="botao forte" data-acao="certo">{{ {'prazo': 'Sim, a data está certa', 'risco': 'Confirmar'}.get(c.tipo, 'Está certo') }}</button>
-        <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="O que está errado?" data-exemplo="{{ {'prazo': 'Ex.: o prazo começou a contar um dia depois', 'risco': 'Ex.: a chance é possível, e não provável'}.get(c.tipo, 'Ex.: falta o pedido de justiça gratuita') }}">{{ {'prazo': 'Tem erro na data', 'risco': 'Não é isso'}.get(c.tipo, 'Precisa corrigir') }}</button>
+        <button class="botao forte" data-acao="certo">{{ {'prazo': 'Sim, a data está certa', 'dispensa': 'Certo, não precisa', 'risco': 'Confirmar'}.get(c.tipo, 'Está certo') }}</button>
+        <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="{{ 'Por que ainda precisa?' if c.tipo == 'dispensa' else 'O que está errado?' }}" data-exemplo="{{ {'prazo': 'Ex.: o prazo começou a contar um dia depois', 'dispensa': 'Ex.: o acordo não foi homologado, o prazo ainda corre', 'risco': 'Ex.: a chance é possível, e não provável'}.get(c.tipo, 'Ex.: falta o pedido de justiça gratuita') }}">{{ {'prazo': 'Tem erro na data', 'dispensa': 'Precisa, sim: volta a correr', 'risco': 'Não é isso'}.get(c.tipo, 'Precisa corrigir') }}</button>
       </div>
       <form hidden>
         <label>O que está errado?<textarea rows="3" maxlength="2000"></textarea></label>
@@ -299,6 +305,7 @@
 </header>
 <main class="caixa-entrada">
   <p class="resumo">{{ resumo }}</p>
+  {% include "cuidado.html" %}
 
   {% if d.passo and d.montagem %}
   <div class="item chamada">

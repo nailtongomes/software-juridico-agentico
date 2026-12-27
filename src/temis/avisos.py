@@ -57,6 +57,10 @@ FRASES = {
     "data_mudou": "{quem} mudou a data fatal deste prazo",
     "mexeu_vencido": "{quem} mexeu num prazo que já tinha vencido",
     "liberada": "Pode começar: acabou o que vinha antes",
+    "dispensou": "{quem} dispensou um prazo seu: está certo?",
+    "reaberto": "{quem} reabriu o prazo que você tinha dispensado",
+    "passaram": "{quem} passou para outra pessoa o que estava com você",
+    "ciencia": "{quem} deu por lida, sem providência, uma publicação de caso seu",
     "contestado": "{quem} viu erro na data do prazo",
     "data_do_diario": "O diário trouxe outra data para a publicação deste prazo: confira a conta",
     "perdido": "{quem} registrou prazo perdido",
@@ -197,8 +201,9 @@ def apos_gravar(
                     f"{nome} não tem acesso ao caso e não verá isto. "
                     "Inclua a pessoa como participante do caso."
                 )
-            if tipo == "compromisso" and velho:
-                avisar(con, ator, velho, "saiu_da_agenda", nota_id)
+            if velho:
+                saiu = "saiu_da_agenda" if tipo == "compromisso" else "passaram"
+                avisar(con, ator, velho, saiu, nota_id)
         elif tipo == "compromisso" and antes and campos["quando"] != antes.get("quando"):
             avisar(con, ator, novo, "remarcado", nota_id)
     # o padrão só pega se cada um souber e puder dizer o que não serve
@@ -240,7 +245,7 @@ def apos_gravar(
     return alertas
 
 
-def _quem_controla(con: sqlite3.Connection, ator: Ator, prazo_id: str, todos: bool) -> set[str]:
+def quem_controla(con: sqlite3.Connection, ator: Ator, prazo_id: str, todos: bool) -> set[str]:
     """Quem controla o caso; se foi quem mudou, ou não há, a controladoria, e sem ela os sócios.
     `todos`: a controladoria e os sócios juntos."""
     caso = con.execute(
@@ -264,7 +269,7 @@ def mexeu_vencido(
     antes: dict[str, Any],
 ) -> list[str]:
     """Mudar é livre; depois de vencer, quem controla sabe na hora, com antes e depois (R-348)."""
-    quem = _quem_controla(con, ator, prazo_id, todos=True)
+    quem = quem_controla(con, ator, prazo_id, todos=True)
     avisados = [p for p in quem if avisar(con, ator, p, "mexeu_vencido", prazo_id)]
     data = campos["data_fatal"] != antes["data_fatal"]
     if data and campos["responsavel"] not in (ator.pessoa_id, *avisados):
@@ -287,7 +292,7 @@ def _data_fatal_mudou(
     antes: dict[str, Any],
 ) -> list[str]:
     """Mudar é livre, calado não: quem controla fica sabendo; sem ninguém, os sócios (R-308)."""
-    quem = _quem_controla(con, ator, prazo_id, todos=False)
+    quem = quem_controla(con, ator, prazo_id, todos=False)
     avisados = [p for p in quem if avisar(con, ator, p, "data_mudou", prazo_id)]
     if campos["responsavel"] not in (ator.pessoa_id, *avisados):
         avisar(con, ator, campos["responsavel"], "data_mudou", prazo_id)
@@ -421,6 +426,10 @@ def ler(
             frase, trecho = DE_FLUXO[x["motivo"]], _do_fluxo(con, ator, x, campos)
         if x["motivo"] == "passagem":
             trecho = _passou_vencido(con, campos["item"])
+        if x["motivo"] in ("dispensou", "reaberto"):
+            trecho = campos.get("justificativa") or ""
+        if x["motivo"] == "ciencia":
+            trecho = campos.get("motivo") or ""
         if x["motivo"] == "devolvida":
             trecho = campos.get("motivo") or ""
         if x["motivo"] in COM_RESPOSTA:

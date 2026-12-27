@@ -221,6 +221,8 @@ def renderizar_caixa(
     esperando = (
         bool(do_cliente)
         + len(d["a_decidir"])
+        + sum(not x["minha"] for x in d["esperas"])
+        + sum(x["nao_fui_eu"] for x in d["recados"])
         + bool(d["contratos"]["pendentes"])
         + len(agora)
         + sum(
@@ -1544,7 +1546,13 @@ def rotas_web(cfg: Config) -> APIRouter:
     ) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         r = a_decidir.responder(
-            banco(request), ator, corpo.id, corpo.resposta, token=cfg.chamados_token, **casa
+            banco(request),
+            ator,
+            corpo.id,
+            corpo.resposta,
+            por_onde=token,
+            token=cfg.chamados_token,
+            **casa,
         )
         if "pedido" not in r:
             return r
@@ -1834,6 +1842,26 @@ def rotas_web(cfg: Config) -> APIRouter:
             nova=nova,
         )
         return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/volta/{token}", response_class=HTMLResponse)
+    def ver_volta(request: Request, token: str) -> HTMLResponse:
+        """Do e-mail antigo. Abrir não faz nada: o leitor de e-mail abre sozinho (R-391)."""
+        try:
+            d = convites.ver_volta(banco(request), token)
+        except ErroTemis as erro:
+            return erro_html(erro)
+        html = telas.get_template("volta.html").render(
+            **d, escritorio=cfg.escritorio, estatico="/estatico"
+        )
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.post("/volta/{token}")
+    def nao_fui_eu(request: Request, token: str) -> Response:
+        try:
+            d = convites.voltar(banco(request), token, cfg.escritorio, cfg.url_publica)
+        except ErroTemis as erro:
+            return erro_html(erro)
+        return RedirectResponse(d["url"], status_code=303, headers=DE_ACESSO)
 
     # só o toque no botão cria o código: a prévia do WhatsApp abre o link sozinha
     @r.post("/convite/{token}/codigo")

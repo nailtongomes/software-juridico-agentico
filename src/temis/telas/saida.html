@@ -23,6 +23,7 @@
     {% endif %}
     {% if pessoa.ativo %}
     <p>{{ pessoa.nome }} deixa de entrar e de receber trabalho. O que fez continua no nome.{% if grupos %} Se ninguém receber agora, os sócios são lembrados todo dia.{% endif %}</p>
+    {% if pessoa.papel == 'socio' %}<p class="meta">É mudança grande: vale em 48 horas ou mais. Os outros sócios são avisados agora e podem segurar.</p>{% endif %}
     <button class="botao forte" type="submit">Encerrar a entrada</button>
     {% else %}
     <button class="botao forte" type="submit">Passar tudo</button>

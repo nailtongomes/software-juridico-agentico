@@ -15,7 +15,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
-from conftest import Escritorio
+from conftest import Escritorio, soltar_historico
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
@@ -408,6 +408,7 @@ def test_copia_atrasada_alerta_e_o_robo_faz(esc: Escritorio, tmp_path, com_peca)
     alertas = lambda quem: " ".join(conexao.onde_estamos(esc.banco, quem)["alertas"])  # noqa: E731
     assert "Cópia de segurança" not in alertas(esc.ana)  # escritório novo: ainda vem
     with db.transacao(esc.banco) as con:
+        soltar_historico(con)
         con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00' WHERE id = 1")
     assert "nenhuma vez" in alertas(esc.ana) and "nenhuma vez" in alertas(esc.dora)
     assert "Cópia de segurança" not in alertas(esc.bruno)

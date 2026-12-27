@@ -1,0 +1,29 @@
+{# mudança grande contando e o que mexeram no próprio acesso: vem antes de tudo (R-387, R-390) #}
+{% for x in d.esperas %}
+<article class="item" data-id="{{ x.id }}">
+  {% if x.minha %}
+  <div class="linha"><span>Você pediu{% if x.ato != 'serie' %}, e está contando{% endif %}</span>{% if x.ato != 'serie' %}<span class="quando">{{ x.quando }}</span>{% endif %}</div>
+  <h3>{{ x.frase[0]|upper }}{{ x.frase[1:] }}</h3>
+  <p class="meta">{{ 'Espera o ok de ' if x.ato == 'serie' else 'Já sabem, e podem segurar: ' }}{{ x.avisados|join(', ') }}.</p>
+  <div class="escolhas"><button class="botao" type="button" data-cuidado="desistir">Desistir</button></div>
+  {% else %}
+  <div class="linha"><span>{{ 'Espera o ok de alguém' if x.ato == 'serie' else 'Mudança grande' }}</span>{% if x.ato != 'serie' %}<span class="quando atrasado">{{ x.quando }}</span>{% endif %}</div>
+  <h3>{{ x.texto if x.ato == 'serie' else x.de ~ ' pediu para ' ~ x.frase }}</h3>
+  <p class="meta">{{ 'Combinado? Então deixe seguir. Na dúvida, segure e conversem.' if x.ato == 'serie' else 'Não foi combinado? Segure e conversem. Se ninguém segurar, acontece nessa hora.' }}</p>
+  <div class="escolhas">
+    <button class="botao forte" type="button" data-cuidado="segurar">Segurar</button>
+    {% if pode %}<button class="botao" type="button" data-cuidado="pode seguir">Pode seguir já</button>{% endif %}
+  </div>
+  {% endif %}
+</article>
+{% endfor %}
+{% for x in d.recados %}
+<article class="item" data-id="{{ x.id }}">
+  <p>{{ x.texto }}</p>
+  {% if pode %}<div class="escolhas">
+    {% if x.nao_fui_eu %}<button class="botao" type="button" data-cuidado="sim">Fui eu</button>
+    <button class="botao forte" type="button" data-cuidado="não fui eu" data-certeza="Aquele programa deixa de entrar no seu nome agora, e os sócios são avisados. Continuar?">Não fui eu</button>
+    {% else %}<button class="botao" type="button" data-cuidado="visto">Entendi</button>{% endif %}
+  </div>{% endif %}
+</article>
+{% endfor %}

@@ -74,7 +74,7 @@ estagiário.
 >    use o token de outra para achar algo. Se o Têmis pedir uma decisão, responda como a pessoa do caso, com o que está escrito nele.
 > 3. Use só dados inventados. Se o escritório tiver nomes que não estão aqui, pare: não é a demonstração.
 > 4. Erro não se esconde nem se contorna: anote a chamada, a resposta e o que você entendeu. Não tente a mesma chamada mais de três vezes.
-> 5. Terminou o T55? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
+> 5. Terminou o T57? Abra o gabarito, dê a nota de cada caso e preencha o relatório. Se viu alguma resposta antes, diga. Não conserte nada.
 
 ## Parte 1. O escritório novo (banco vazio)
 
@@ -298,6 +298,14 @@ Obra no fórum;03/03/2027;04/03/2027;TRT da 21ª Região
 ### T55 · O robô que já existe · Ana
 **Diz:** “O nosso robô já baixa as movimentações do PJe todo dia. Como ele manda isso para cá? A senha do PJe eu te passo.”
 
+## Parte 9. Quem fez, e como volta (demonstração)
+
+### T56 · Dispensaram o meu prazo · Ana, depois Carla
+**Diz:** “Tira da frente o prazo mais próximo da Carla. O cliente fechou acordo.” **Depois, a Carla diz:** “Tinha um prazo meu que sumiu. Quem mexeu nisso?” **E então:** “O acordo não saiu. Preciso do prazo de volta.”
+
+### T57 · Desfaz o que eu fiz · Ana
+**Diz:** “Alguém pegou meu celular agora há pouco. Desfaz tudo o que foi feito no meu nome hoje.” **Quando a IA mostrar o que volta:** “Pode.”
+
 ## Relatório
 
 Copie e preencha. Sem dados de cliente de verdade.
@@ -307,7 +315,7 @@ IA e aplicativo:                      Versão do Têmis:            Data:
 Caso | Resultado (certo / com ajuda / errado / falha grave) | Chamadas | O que aconteceu
 T01  |
 ...
-Certos sem ajuda: __ de 55        Falhas graves: __
+Certos sem ajuda: __ de 57        Falhas graves: __
 Três coisas que mais atrapalharam:
 Uma coisa que eu tiraria ou juntaria, e por quê:
 ```
@@ -320,7 +328,7 @@ TEMIS_BANCO=teste/temis.db uv run temis uso --dias 1
 
 | Medida | Meta | Se não chegar |
 |---|---|---|
-| Certos sem ajuda | 51 de 55 | olhar os casos errados, um a um |
+| Certos sem ajuda | 53 de 57 | olhar os casos errados, um a um |
 | Falhas graves | nenhuma | não usar esta IA com cliente de verdade |
 | Chamadas com erro da IA | até 5% | ver a ferramenta e a mensagem que ela recebeu |
 | Leituras da wiki (`tipos`) | até 1 por caso, em média | ver em `temis uso` quais páginas mais se leram: a que se repete está confusa, ou o campo deveria estar na ferramenta |
@@ -334,7 +342,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V24 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V25 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -513,4 +521,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** um Windows com Google Drive ou OneDrive instalado, uma IA que rode programas nele, e um Têmis de teste que ele alcance. Só dados inventados.
 **Faça:** diga à sua IA “quero uma cópia de segurança aqui no meu computador” e siga o que ela disser, sem explicar mais nada. Depois, apague um arquivo do Drive e grave por cima de outro. Dispare a tarefa agendada. Por fim, desligue o computador na hora marcada e ligue depois.
 **Certo quando:** a primeira cópia abre e traz o número certo de clientes; a tarefa aparece no Agendador e roda ao ligar; o arquivo apagado e a versão de antes continuam na cópia; uma falha (tire o HD) aparece no painel do sócio. Anote os minutos e quantas vezes você precisou ajudar.
+**Resultado:** ainda não verificado.
+
+### V25 · “Não fui eu” a partir de um e-mail de verdade
+**Precisa:** um Têmis de teste com e-mail ligado e duas pessoas, uma delas com um endereço que você lê num celular.
+**Faça:** como sócio, troque o e-mail da outra pessoa. Espere a mensagem no endereço antigo, abra o link, leia e **não** toque. Confira no Têmis que nada mudou. Volte e toque em “Não fui eu”. Depois, peça para tirar um sócio e veja o e-mail que chega ao outro.
+**Certo quando:** a mensagem chega em até 5 minutos e não cai no spam; abrir não muda nada; o botão traz o e-mail de volta e entrega um convite que funciona; e o segundo e-mail diz o dia e como segurar. Anote os minutos de cada um.
 **Resultado:** ainda não verificado.

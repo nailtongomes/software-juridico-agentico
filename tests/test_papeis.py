@@ -2,7 +2,7 @@
 
 import json
 
-from conftest import Escritorio
+from conftest import Escritorio, soltar_historico
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
@@ -130,6 +130,7 @@ def test_escritorio_vazio_ja_pode_gravar_a_importacao(esc: Escritorio):
 def test_historico_antigo_sem_o_programa_continua_legivel(esc: Escritorio):
     _, caso, _ = esc.caso_completo()
     with db.transacao(esc.banco) as con:
+        soltar_historico(con)
         con.execute("UPDATE evento SET agente = NULL")
     t = markdown.linha_do_tempo(contexto.linha_do_tempo(esc.banco, esc.ana, caso["id"]))
     assert "Bruno Costa via ia:" in t and "None" not in t

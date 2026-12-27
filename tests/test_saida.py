@@ -8,6 +8,7 @@ from temis import (
     conexao,
     db,
     escritorio,
+    espera,
     ias,
     markdown,
     saida,
@@ -16,6 +17,12 @@ from temis import (
 from temis.config import Config
 from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from temis.main import criar_app
+
+
+@pytest.fixture(autouse=True)
+def sem_contagem(monkeypatch):
+    """Aqui se vê o que passa e o que fica; a contagem de 48 horas está em test_cuidado."""
+    monkeypatch.setattr(espera, "quem_segura", lambda *_a, **_k: [])
 
 
 def _reg(esc, ator, tipo_, corpo="", **campos):

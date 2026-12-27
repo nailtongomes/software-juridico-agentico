@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 
 import pytest
+from conftest import soltar_historico
 from fastapi.testclient import TestClient
 from test_relatorios import dia, linha, parte, reg, rel
 
@@ -47,6 +48,7 @@ def atrasar(esc, nota_id, dias: int, situacao: str | None = None) -> None:
                 (desloca, nota_id),
             )
             return
+        soltar_historico(con)
         con.execute(
             "UPDATE evento SET quando = strftime('%Y-%m-%dT%H:%M:%S+00:00', quando, ?) "
             "WHERE nota_id = ? AND json_extract(depois_json, '$.situacao') = ?",

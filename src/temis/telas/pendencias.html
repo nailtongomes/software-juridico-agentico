@@ -29,6 +29,7 @@
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
+  {% include "cuidado.html" %}
   {% set n = d.minhas|length %}
   <p class="resumo">{{ 'Nenhuma pergunta esperando você.' if not n else 'Uma pergunta espera a sua decisão.' if n == 1 else n ~ ' perguntas esperam a sua decisão.' }}</p>
   {% if n %}<p class="meta">Enquanto ninguém responde, nada muda: o prazo continua contando.</p>{% endif %}

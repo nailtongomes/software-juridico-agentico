@@ -7,8 +7,10 @@ pedidos a quem faz o Têmis. O que o sistema marca não é copiado: some quando 
 from pathlib import Path
 from typing import Any
 
-from temis import chamados, chegou, db, painel, pendencias
-from temis.acesso import Ator
+from temis import chamados, chegou, convites, db, espera, painel, pendencias, recados
+from temis.acesso import Ator, exigir_decisao
+from temis.erros import Invalido
+from temis.pessoas import normalizar
 
 
 def ver(banco: Path, ator: Ator, **casa: Any) -> dict[str, Any]:
@@ -22,7 +24,10 @@ def ver(banco: Path, ator: Ator, **casa: Any) -> dict[str, Any]:
         ]
         falhas = painel.alertas(con, ator) if ator.papel in painel.PAPEIS else []
         decididas = pendencias.decididas(con, ator)
+        esperas, novos = espera.abertas(con, ator), recados.novos(con, ator)
     return {
+        "esperas": esperas,
+        "recados": novos,
         "minhas": [x for x in abertas if x["minha"]],
         "de_outros": [x for x in abertas if not x["minha"]],
         "duvidas": duvidas,
@@ -58,8 +63,27 @@ def _duvida(x: dict[str, Any]) -> str:
     return ""
 
 
-def responder(banco: Path, ator: Ator, ident: str, resposta: str, **casa: Any) -> dict[str, Any]:
-    """A pendência e o pedido ao Têmis se respondem do mesmo jeito."""
+def responder(
+    banco: Path, ator: Ator, ident: str, resposta: str, por_onde: str = "", **casa: Any
+) -> dict[str, Any]:
+    """A pendência, o pedido ao Têmis e a mudança que está contando se respondem do mesmo jeito.
+    `por_onde`: o link da tela em que a pessoa está."""
     if ident.startswith("cha"):
         return chamados.responder(banco, ator, ident, resposta, **casa)
+    if ident.startswith("esp"):
+        return espera.responder(banco, ator, ident, resposta)
+    if ident.startswith("rec"):
+        return _do_recado(banco, ator, ident, resposta, por_onde)
     return pendencias.resolver(banco, ator, ident, resposta)
+
+
+def _do_recado(banco: Path, ator: Ator, ident: str, resposta: str, por_onde: str) -> dict[str, Any]:
+    exigir_decisao(ator)
+    dito = normalizar(resposta or "")
+    if dito.startswith("nao"):
+        return convites.nao_fui_eu(banco, ator, ident, por_onde)
+    if not dito.startswith(("sim", "fui", "ok", "vi", "certo", "visto")):
+        raise Invalido("Responda “sim” ou “não fui eu”.", "Pergunte à pessoa.", regra="R-390")
+    with db.transacao(banco) as con:
+        recados.vistos(con, ator, ident)
+    return {"id": ident, "mensagem": "Certo: anotado que você viu."}

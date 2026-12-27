@@ -80,6 +80,18 @@ window.Tela = (function () {
     const rol = sessionStorage.getItem("temis-rolagem");
     if (rol) { window.scrollTo(0, Number(rol)); sessionStorage.removeItem("temis-rolagem"); }
   }
+  // mudança grande e "entraram no seu nome": aparecem na lista e em "Para decidir"
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-cuidado]");
+    if (!b || (b.dataset.certeza && !window.confirm(b.dataset.certeza))) return;
+    const cartao = b.closest("article"), botoes = $$("button", cartao);
+    botoes.forEach((x) => (x.disabled = true));
+    try {
+      const r = await enviar("/pendencias", { id: cartao.dataset.id, resposta: b.dataset.cuidado });
+      if (r.demo) { cartao.remove(); return avisar("Demonstração: nada foi salvo."); }
+      recarregar(r.mensagem);
+    } catch (e) { botoes.forEach((x) => (x.disabled = false)); avisar(e.message, { erro: true }); }
+  });
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
   });

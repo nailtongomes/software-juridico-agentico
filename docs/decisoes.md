@@ -885,3 +885,17 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-237 · Sugerir peças por palavras do título, sem busca por significado.** Raiz de seis letras, área do caso e se foi conferida. É de graça, explica-se e não manda peça de cliente a ninguém. Um índice por significado custaria memória e um modelo no servidor. Rever se, no piloto, a peça certa não estiver entre as cinco em mais de 3 de cada 10 trabalhos.
 
 **D-238 · Arquivo segue no Drive de cada um (confirma D-81 e D-98).** Modelos, referências e cópias também. A IA da pessoa já tem as ferramentas dela; o Têmis aceita o link. Não previsto rever.
+
+**D-239 · Contagem e aviso, em vez de senha ou segundo ok para tudo.** Quem está com o celular do sócio também tem a senha salva nele, e pedir ok a cada ato faria todo mundo aprovar sem ler. Só esperam os quatro atos que machucam e custam a voltar. Rever se, no piloto, houver mais de uma parada indevida por escritório por semana, ou um ato grave que passou sem contagem.
+
+**D-240 · O Têmis não mede humor, intenção nem confiança.** Uma IA que lê raiva erra com quem só escreve curto, e nota de confiança vira acusação. A regra olha o ato e quem é atingido. Não previsto rever.
+
+**D-241 · Não existe suspender um sócio.** Seria a arma perfeita para a briga que se quer evitar. Cortar o acesso existe, e o sócio cortado volta pelo próprio e-mail. Rever se um advogado do piloto trouxer um caso real de afastamento.
+
+**D-242 · Dez em uma hora, só no que apaga o trabalho dos outros.** A sondagem mostrou 60 prazos dispensados pela tela sem uma pausa. Triagem ficou de fora para sócio, controladoria e secretaria: dar ciência em trinta publicações é a manhã normal de alguém. Rever o número com o uso do piloto.
+
+**D-243 · A trava do histórico está no banco, e não só no código.** Um defeito nosso também não o altera. Quem hospeda e tem o arquivo na mão ainda consegue: contra isso, só a cópia guardada fora. Por isso não falamos em prova inviolável. Rever se um escritório precisar usá-lo em juízo.
+
+**D-244 · Desfazer em bloco não passa por cima de ninguém.** Voltar o que outro já mexeu apagaria o trabalho dele. Fica na lista, e a pessoa resolve um a um. Rever se a lista do que não volta passar de metade.
+
+**D-245 · Levar tudo pede a contagem uma vez e vale sete dias.** A cópia de segurança do escritório entra na mesma regra, porque o arquivo é o mesmo. Rever se isso atrasar a primeira cópia em mais de um escritório do piloto.

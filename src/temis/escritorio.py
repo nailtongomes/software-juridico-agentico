@@ -4,6 +4,7 @@ A IA conduz, o sócio decide. Este módulo diz o que falta e guarda a equipe; o 
 pessoa é o convite (`convites`), que só a pessoa abre.
 """
 
+import json
 import re
 import sqlite3
 from datetime import datetime, timedelta
@@ -16,14 +17,16 @@ from temis import (
     contratos,
     convites,
     db,
+    espera,
     glossario,
     ias,
     limites,
     pessoas,
+    recados,
     saida,
 )
 from temis.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
-from temis.erros import Invalido
+from temis.erros import Conflito, Invalido
 from temis.ids import novo_id
 from temis.pessoas import normalizar
 from temis.relogio import agora, dizer_passado, local
@@ -141,6 +144,13 @@ def mudar_acesso(banco: Path, ator: Ator, pessoa: str, todos: bool) -> dict[str,
         novo = _acesso("todos" if todos else "dele", x["nome"], x["papel"])
         if novo != x["ve_tudo"]:
             con.execute("UPDATE pessoa SET ve_tudo = ? WHERE id = ?", (novo, x["id"]))
+            recados.avisar(
+                con,
+                ator,
+                x["id"],
+                f"{ator.nome} mudou o que você vê: "
+                + ("todos os casos, menos os sigilosos." if todos else "só os casos em que está."),
+            )
             quem = {"pessoa": x["id"]}
             caderno.evento(
                 con,
@@ -270,8 +280,19 @@ def montar_equipe(
                 del depois[x["id"]]
         if "socio" not in depois.values():
             raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
-        if confirmar:
-            for x in itens:
+        alertas = _alertas(itens, list(depois.values()))
+        for x in itens:
+            if outros := _de_outro_socio(con, ator, x):
+                frase = _dizer_do_socio(x)
+                if confirmar:
+                    x["espera"] = espera.comecar(con, ator, "equipe", x["id"], frase, outros, x)
+                    alertas.append(x["espera"])
+                else:
+                    alertas.append(
+                        f"{frase[0].upper()}{frase[1:]} é mudança grande: só vale em 48 horas ou "
+                        "mais, e os outros sócios podem segurar. Eles são avisados na hora."
+                    )
+            elif confirmar:
                 _guardar(con, ator, x)
         # depois das pessoas: quem responde pela IA pode estar entrando agora
         chegando = {normalizar(x["nome"]): x["papel"] for x in itens if not x["id"]}
@@ -279,9 +300,35 @@ def montar_equipe(
     return {
         "itens": itens,
         "ias": prontas,
-        "alertas": _alertas(itens, list(depois.values())),
+        "alertas": alertas,
         "confirmado": confirmar,
     }
+
+
+def _de_outro_socio(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> list[str]:
+    """Quem pode segurar, se isto tira de outro sócio o lugar que ele tem (R-387)."""
+    if x["situacao"] not in ("sai", "muda") or x["id"] == ator.pessoa_id:
+        return []
+    papel = con.execute("SELECT papel FROM pessoa WHERE id = ?", (x["id"],)).fetchone()["papel"]
+    if papel != "socio" or (x["situacao"] == "muda" and x["papel"] == "socio"):
+        return []
+    return espera.quem_segura(con, ator, x["id"])
+
+
+def _dizer_do_socio(x: dict[str, Any]) -> str:
+    if x["situacao"] == "sai":
+        return f"tirar {x['nome']} da equipe"
+    return f"mudar {x['nome']} de sócio(a) para {PAPEIS[x['papel']]['nome'].lower()}"
+
+
+@espera.faz("equipe")
+def _acabou_a_espera(con: sqlite3.Connection, ator: Ator, alvo: str, x: dict[str, Any]) -> None:
+    socios = [p["id"] for p in pessoas.listar(con) if p["papel"] == "socio"]
+    if alvo not in socios:
+        raise Conflito("Esta pessoa já não é sócia.")
+    if len(socios) < 2:
+        raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
+    _guardar(con, ator, x)
 
 
 def _de_saida(
@@ -337,6 +384,10 @@ def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
             {**dados, "id": x["id"], "agora": agora()},
         )
         caderno.evento(con, ator, "incluiu na equipe", None, None, {"pessoa": x["id"], **dados})
+        if x["papel"] == "socio":
+            recados.aos_socios(
+                con, ator, f"{ator.nome} incluiu {x['nome']} como sócio(a).", (x["id"],)
+            )
         return
     con.execute(
         "UPDATE pessoa SET nome = :nome, papel = :papel, email = :email, oab = :oab, "
@@ -345,6 +396,39 @@ def _guardar(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
     )
     novo = {"pessoa": x["id"], **{k: dados[k] for k in x["antes"]}}
     caderno.evento(con, ator, "mudou na equipe", None, x["antes"], novo)
+    _contar_a_quem_mudou(con, ator, x)
+
+
+NO_CADASTRO = {"nome": "nome", "papel": "papel", "email": "e-mail", "oab": "OAB"}
+
+
+def _contar_a_quem_mudou(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> None:
+    """Ninguém descobre depois que mudaram o próprio cadastro (R-391)."""
+    antes = x["antes"]
+    ditos = [
+        f"{rotulo}, de {antes[k] or 'vazio'} para {x[k] or 'vazio'}"
+        for k, rotulo in NO_CADASTRO.items()
+        if k in antes
+    ]
+    if "ve_tudo" in antes and "papel" not in antes:
+        ditos.append("o que você vê, para " + ("todos os casos" if x["ve_tudo"] else "só os seus"))
+    if ditos:
+        recados.avisar(con, ator, x["id"], f"{ator.nome} mudou o seu cadastro: {'; '.join(ditos)}.")
+    if antes.get("email"):  # quem trocou o endereço não pode calar o antigo
+        recados.avisar(
+            con,
+            ator,
+            x["id"],
+            f"{ator.nome} trocou o seu e-mail no Têmis. Foi combinado? Então está tudo certo.",
+            para_email=antes["email"],
+            volta=json.dumps({"cadastro": antes["email"]}),
+            volta_ate=espera.ate(con),
+            so_email=True,
+            a_mim=True,
+        )
+    if x["papel"] == "socio" and "papel" in antes:
+        texto = f"{x['nome']} agora é sócio(a), por {ator.nome}: vê até os casos sigilosos."
+        recados.aos_socios(con, ator, texto, (x["id"],))
 
 
 def _alertas(itens: list[dict[str, Any]], papeis: list[str]) -> list[str]:

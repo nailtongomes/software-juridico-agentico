@@ -23,7 +23,7 @@ from itertools import chain
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from temis import acompanhar, convites, copia, db
+from temis import acompanhar, convites, copia, db, espera
 from temis.acesso import Ator
 from temis.catalogo import OUTROS
 from temis.erros import Conflito, Invalido
@@ -96,6 +96,10 @@ def pacote(
 def baixar(banco: Path, ator: Ator, escritorio: str, sozinha: bool = False) -> BinaryIO:
     """O pacote para a tela. O arquivo já não tem nome no disco quando começa a descer: se a conexão
     cair no meio, nada fica para trás no servidor."""
+    if not sozinha:
+        convites.exigir_socio(ator)
+        with db.transacao(banco) as con:
+            espera.exigir_dados(con, ator)
     solto = banco.parent / f".levando-{secrets.token_hex(8)}.zip"
     try:
         pacote(banco, solto, ator, escritorio, sozinha)
@@ -165,7 +169,15 @@ def _tirar_particulares(con: sqlite3.Connection, eu: str) -> tuple[dict[str, int
         "UPDATE nota SET titulo = 'Nota particular', corpo_md = '', campos_json = '{}', "
         f"arquivada = 1 WHERE id {dela}"
     )
+    # só nesta cópia, que ainda não é de ninguém: a trava do histórico volta logo em seguida (R-393)
+    travas = con.execute(
+        "SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'evento'"
+    ).fetchall()
+    for x in travas:
+        con.execute(f"DROP TRIGGER {x['name']}")
     con.execute(f"UPDATE evento SET antes_json = NULL, depois_json = NULL WHERE nota_id {dela}")
+    for x in travas:
+        con.execute(x["sql"])
     con.execute(f"DELETE FROM nota_busca WHERE nota_id {dela}")
     con.execute(f"DELETE FROM vinculo WHERE origem_id {dela} OR destino_id {dela}")
     con.execute(f"DELETE FROM ia_nomes WHERE nota_id {dela}")

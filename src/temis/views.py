@@ -34,6 +34,7 @@ MODELOS = {
     "diario": "/diario/{token}",  # ler o DJEN por um aparelho do escritório
     "arrumar": "/arrumar/{token}",  # cadastros repetidos: a pessoa decide na tela
     "equipe": "/equipe/{token}",  # sócio convida e tira acesso; não abre com o link pessoal
+    "volta": "/volta/{token}",  # "não fui eu", pelo e-mail antigo (nasce em `correio`)
     "agente": "/agente/{token}",  # uma IA de fora trabalha por aqui (nasce em `agentes`)
 }
 
@@ -84,6 +85,8 @@ def gerar(
     parametros = dict(parametros or {})
     if modelo == "convite":
         raise Invalido("Convite se cria na tela da equipe.", regra="R-121")
+    if modelo == "volta":
+        raise Invalido("Este link só vai pelo e-mail da pessoa.", regra="R-391")
     if modelo == "agente":
         raise Invalido("Endereço de IA se cria na tela Agentes de IA.", regra="R-227")
     if modelo == "equipe" and ator.papel != "socio":
@@ -243,6 +246,7 @@ def revogar(banco: Path, ator: Ator, prefixo: str) -> int:
         filtro = "" if ator.papel == "socio" else "AND pessoa_id = :eu"
         cur = con.execute(
             f"UPDATE link SET revogado_em = :agora WHERE prefixo = :p AND revogado_em IS NULL "
+            f"AND modelo != 'volta' "
             f"{filtro}",
             {"agora": agora(), "p": prefixo, "eu": ator.pessoa_id},
         )
