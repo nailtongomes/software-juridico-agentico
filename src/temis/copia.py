@@ -14,6 +14,7 @@ import shutil
 import sqlite3
 import tempfile
 import threading
+import time
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as dia_hora
@@ -21,10 +22,12 @@ from pathlib import Path
 from typing import Any
 
 from temis import db, limites
-from temis.erros import Invalido
+from temis.erros import BancoComDefeito, Invalido
 from temis.relogio import agora, dizer_dia, hoje, local
 
 NOME = re.compile(r"^temis-(\d{4}-\d{2}-\d{2})\.db\.gz$")
+DA_HORA = re.compile(r"^hora-(\d{2})\.db\.gz$")  # 24 nomes que se repetem: não enchem o disco
+DE_HORA_EM_HORA = timedelta(hours=1)
 DIARIAS, SEMANAIS, MENSAIS = 14, 8, 12
 ATRASO = timedelta(hours=36)
 ATRASO_FORA = timedelta(hours=72)
@@ -34,6 +37,10 @@ _ATUALIZANDO = threading.Lock()
 
 class CopiaRuim(Exception):
     pass
+
+
+class Corrompida(CopiaRuim):
+    """O defeito pode ser do banco, e não só da cópia."""
 
 
 # ---------------------------------------------------------------- copiar
@@ -62,6 +69,16 @@ def atualizar(banco: Path, destino: Path) -> int:
 
 
 def _atualizar(banco: Path, destino: Path) -> int:
+    try:
+        return _migrar(banco, destino)
+    except sqlite3.Error as erro:  # quem conserta fica sabendo já ao subir, e não na 1ª visita
+        if db.e_defeito(erro):
+            db.suspeitar(banco, str(erro))
+            raise BancoComDefeito(db.DEFEITO, db.O_QUE_FAZER, regra="R-413") from erro
+        raise
+
+
+def _migrar(banco: Path, destino: Path) -> int:
     with contextlib.closing(db.conectar(banco)) as con:
         versao = con.execute("PRAGMA user_version").fetchone()[0]
         velho = 0 < versao < db.ultima_versao() and not db.de_teste(versao)
@@ -98,14 +115,48 @@ def do_mestre(mestre: Path, destino: Path) -> str:
     return final.name
 
 
-def _banco(banco: Path, destino: Path) -> Path:
+def da_hora(banco: Path, destino: Path, momento: datetime) -> Path:
+    """Entre uma diária e outra, para um defeito custar no máximo uma hora (R-415). Não entra na
+    tabela das cópias, que conta os dias: gravar nela a cada hora pediria outra cópia."""
+    destino.mkdir(parents=True, exist_ok=True)
+    return _banco(banco, destino, f"hora-{momento:%H}.db.gz")
+
+
+def a_mais_nova(destino: Path) -> float:
+    """Quando a última cópia boa ficou pronta. 0: nenhuma."""
+    return max((feita_em(x) for x in candidatas(destino)), default=0.0)
+
+
+def feita_em(copia: Path) -> float:
+    """A hora escrita dentro do .gz: a do arquivo muda quando alguém o copia de um lado a outro."""
+    with copia.open("rb") as f:
+        cabeca = f.read(8)
+    return float(int.from_bytes(cabeca[4:8], "little")) or copia.stat().st_mtime
+
+
+def candidatas(destino: Path) -> list[Path]:
+    """Todas, da mais nova para a mais velha."""
+    if not destino.is_dir():
+        return []
+    todas = [x for x in destino.iterdir() if NOME.match(x.name) or DA_HORA.match(x.name)]
+    return sorted(todas, key=feita_em, reverse=True)
+
+
+def _banco(banco: Path, destino: Path, nome: str = "") -> Path:
     solto = destino / ".copiando.db"
-    final = destino / f"temis-{hoje().isoformat()}.db.gz"
+    final = destino / (nome or f"temis-{hoje().isoformat()}.db.gz")
     solto_gz = destino / ".copiando.db.gz"
     apagar_solto(solto)
     try:
-        retratar(banco, solto)
-        conferir(solto)
+        if db.livre(destino) < 2 * banco.stat().st_size + db.DISCO_MINIMO:
+            raise CopiaRuim("Não há espaço no disco para a cópia.")
+        try:
+            retratar(banco, solto)
+            conferir(solto)
+        except (sqlite3.Error, CopiaRuim) as erro:
+            if db.e_defeito(erro) or isinstance(erro, Corrompida):
+                db.suspeitar(banco, str(erro))
+            raise
         digito = _sha(solto)
         with solto.open("rb") as a, gzip.open(solto_gz, "wb", compresslevel=6) as b:
             shutil.copyfileobj(a, b, 1024 * 1024)
@@ -141,7 +192,7 @@ def apagar_solto(solto: Path) -> None:
 def conferir(caminho: Path) -> None:
     with contextlib.closing(sqlite3.connect(caminho)) as con:
         if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise CopiaRuim("A cópia do banco está corrompida.")
+            raise Corrompida("A cópia do banco está corrompida.")
         if con.execute("PRAGMA foreign_key_check").fetchone():
             raise CopiaRuim("A cópia do banco tem ligações quebradas.")
         if not con.execute("SELECT count(*) FROM pessoa").fetchone()[0]:
@@ -191,6 +242,13 @@ def _marca(destino: Path) -> float | None:
     return None
 
 
+DE_NOVO_FORA = timedelta(hours=12)  # a marca muda de hora em hora; anotar meio dia basta
+
+
+def _de_iso(quando: str) -> datetime:
+    return datetime.fromisoformat(quando)
+
+
 def ver_se_saiu(banco: Path, destino: Path) -> None:
     """O rclone deixa uma marca quando termina: assim o Têmis sabe que há cópia fora daqui."""
     # com vários escritórios, a pasta deles sai inteira, e a marca fica nela
@@ -203,7 +261,7 @@ def ver_se_saiu(banco: Path, destino: Path) -> None:
             con.execute(
                 "UPDATE copia SET fora_em = ? WHERE id = (SELECT max(id) FROM copia) "
                 "AND coalesce(fora_em, '') < ?",
-                (quando, quando),
+                (quando, (_de_iso(quando) - DE_NOVO_FORA).isoformat(timespec="seconds")),
             )
 
 
@@ -229,6 +287,9 @@ class Robo:
         self.apos: datetime | None = None
         self.saiu: float | None = None  # a última marca de saída que já se anotou
         self.em_ordem: date | None = None  # o dia em que não falta mais nada
+        self.visto: Any = None  # como o banco estava quando se copiou
+        self.demora = 0.0
+        self.apos_da_hora: datetime | None = None
 
     def passo(self, momento: datetime) -> None:
         try:
@@ -236,6 +297,7 @@ class Robo:
                 ver_se_saiu(self.banco, self.destino)
                 self.saiu = marca
             if self.em_ordem == hoje():
+                self._de_hora_em_hora(momento)
                 return
             tem = (self.destino / f"temis-{hoje().isoformat()}.db.gz").is_file()
             primeira = not any(NOME.match(x.name) for x in self._pasta())
@@ -248,6 +310,7 @@ class Robo:
                 self.em_ordem = hoje()
                 return
             if momento.time() < self.hora and not primeira:
+                self._de_hora_em_hora(momento)
                 return
             self.apos = momento + timedelta(hours=1)
             r = fazer(self.banco, self.destino)
@@ -259,12 +322,37 @@ class Robo:
             self.apos = momento + timedelta(hours=1)
             self.dizer(f"cópia: {erro}")
 
+    def _de_hora_em_hora(self, momento: datetime) -> None:
+        """Só se alguém gravou desde a última, e nunca tomando mais de 1% do tempo da máquina."""
+        esta = db.como_esta(self.banco)
+        if esta == self.visto or (self.apos_da_hora and momento < self.apos_da_hora):
+            return
+        ultima = a_mais_nova(self.destino)
+        idade = time.time() - ultima
+        mexeu = max((x[0] for x in esta if x), default=0) / 1e9
+        if idade < max(DE_HORA_EM_HORA.total_seconds(), 100 * self.demora):
+            return
+        if not ultima or (mexeu < ultima + 60 and not self._alguem_agiu(ultima - 60)):
+            self.visto = esta
+            return
+        comeco = time.monotonic()
+        self.apos_da_hora = momento + DE_HORA_EM_HORA  # se falhar, não insiste a cada minuto
+        da_hora(self.banco, self.destino, momento)
+        self.apos_da_hora = None
+        self.visto, self.demora = esta, time.monotonic() - comeco
+
     def _pasta(self) -> list[Path]:
         return list(self.destino.iterdir()) if self.destino.is_dir() else []
 
     def _tem_gente(self) -> bool:
         with db.leitura(self.banco) as con:
             return con.execute("SELECT 1 FROM pessoa LIMIT 1").fetchone() is not None
+
+    def _alguem_agiu(self, desde: float) -> bool:
+        """Logo depois da cópia do dia, o arquivo muda pelas anotações dela mesma."""
+        quando = datetime.fromtimestamp(desde, UTC).isoformat(timespec="seconds")
+        with db.leitura(self.banco) as con:
+            return bool(con.execute("SELECT 1 FROM evento WHERE quando >= ?", (quando,)).fetchone())
 
     def _ultima_falhou(self) -> bool:
         with db.leitura(self.banco) as con:
@@ -352,25 +440,34 @@ def alerta_fora(con: sqlite3.Connection) -> list[str]:
 
 
 def restaurar(banco: Path, origem: Path, dia: str | None = None) -> dict[str, Any]:
-    """Só num lugar vazio: nunca por cima de um banco que existe."""
+    """Só num lugar vazio: nunca por cima de um banco que existe. Sem o dia, a mais nova, seja a
+    diária ou a da última hora."""
     if banco.exists():
         raise Invalido(
             f"Já existe um banco em {banco}.",
             "Pare o servidor e mova o banco atual para outro nome. Não apague: ele pode ser útil.",
         )
-    escolhida = _abrir(banco, origem, dia)
+    if not dia and (novas := candidatas(origem)):
+        escolhida = abrir(banco, novas[0])
+    else:
+        escolhida = _abrir(banco, origem, dia)
     with db.leitura(banco) as con:
         notas = con.execute("SELECT count(*) AS n FROM nota").fetchone()["n"]
     return {"copia": escolhida.name, "notas": notas}
 
 
 def _abrir(banco: Path, origem: Path, dia: str | None) -> Path:
-    """Descompacta e confere a cópia do dia (ou a mais nova) em `banco`, que não existe ainda."""
+    """A cópia do dia, ou a diária mais nova, em `banco`, que não existe ainda."""
     copias = sorted(x for x in origem.glob("temis-*.db.gz") if NOME.match(x.name))
     escolhida = origem / f"temis-{dia}.db.gz" if dia else (copias[-1] if copias else None)
     if not escolhida or not escolhida.is_file():
         dias = ", ".join(NOME.match(x.name)[1] for x in copias[-10:])
         raise Invalido("Não achei essa cópia.", f"Dias que existem: {dias or 'nenhum'}.")
+    return abrir(banco, escolhida)
+
+
+def abrir(banco: Path, escolhida: Path) -> Path:
+    """Descompacta, confere e atualiza a cópia em `banco`, que não existe ainda."""
     banco.parent.mkdir(parents=True, exist_ok=True)
     solto = banco.with_name(".voltando.db")
     apagar_solto(solto)

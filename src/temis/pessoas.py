@@ -4,6 +4,7 @@ O token só aparece uma vez, na criação. No banco fica o sha256 dele e um pref
 identificar e revogar.
 """
 
+import contextlib
 import hashlib
 import json
 import re
@@ -16,7 +17,7 @@ from typing import Any
 
 from temis import chaves, db, limites
 from temis.acesso import NIVEIS, PAPEIS, PODEM_VER_TUDO, VIAS, Ator
-from temis.erros import Invalido, NaoAutenticado, NaoEncontrado
+from temis.erros import Invalido, NaoAutenticado, NaoEncontrado, SemEspaco
 from temis.ids import novo_id
 from temis.relogio import agora
 
@@ -90,7 +91,11 @@ def _anotar_uso(banco: Path, chave: str, ultimo: str | None) -> None:
     momento = agora()
     if ultimo and ultimo[:16] == momento[:16]:
         return
-    with db.transacao(banco, sem_teto=True) as con:
+    # é só uma anotação: com a fila ou o disco cheios, a pessoa não espera por ela (R-414)
+    with (
+        contextlib.suppress(sqlite3.Error, SemEspaco),
+        db.transacao(banco, sem_teto=True, espera=db.ANOTACAO) as con,
+    ):
         con.execute("UPDATE token SET ultimo_uso = ? WHERE hash = ?", (momento, chave))
 
 

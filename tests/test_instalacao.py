@@ -146,7 +146,11 @@ def test_banco_de_versao_de_teste_e_recusado_sem_ser_tocado(tmp_path, monkeypatc
 
 def conferir(cfg: Config, temis=None, cnj=200) -> str:
     def responder(r: httpx.Request) -> httpx.Response:
-        return httpx.Response(200 if r.url.path == "/saude" else 401)
+        return (
+            httpx.Response(200, json={"versao": "1"})
+            if r.url.path == "/saude"
+            else httpx.Response(401)
+        )
 
     itens = conferencia.conferir(
         cfg,

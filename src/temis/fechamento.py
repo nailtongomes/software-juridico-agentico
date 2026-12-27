@@ -108,6 +108,7 @@ def para_fechar(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
                     "urgente": bool(fatal and fatal <= dia),
                     "pode_adiar": not fatal or fatal >= r["seguinte"],
                     "travou": c.get("travou"),
+                    "sigiloso": bool(n["sigiloso"]),
                     "ordem": fatal or limite,
                 }
             )

@@ -21,9 +21,10 @@ from urllib.parse import parse_qs
 from fastapi import FastAPI, Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from temis import chaves, escritorios, limites, views
+from temis import chaves, db, escritorios, limites, views
 from temis.config import Config
-from temis.erros import ErroTemis
+from temis.erros import BancoComDefeito, ErroTemis
+from temis.falhas import escrever
 from temis.guarita import Guarita, dizer
 from temis.web import ENTRADA as COOKIE
 
@@ -69,6 +70,9 @@ class Portaria:
             aberto = await self.abrir(codigo) if codigo else None
         except ForaDoAr as fora:
             await dizer(request, fora.status, fora.mensagem)(scope, receive, send)
+            return
+        except BancoComDefeito as erro:  # o conserto leva segundos: não guarda a recusa
+            await escrever(request, erro)(scope, receive, send)
             return
         # código que não existe recebe a mesma resposta de chave que não vale
         if not aberto:
@@ -116,6 +120,8 @@ class Portaria:
                 raise ForaDoAr
             try:
                 self.abertos[codigo] = await self._ligar(codigo)
+            except BancoComDefeito:
+                raise
             except (sqlite3.Error, OSError, ErroTemis) as erro:
                 self.falhou[codigo] = time.monotonic()
                 print(f"{codigo}: não abriu: {erro}", flush=True)
@@ -204,6 +210,7 @@ def criar(cfg: Config) -> ASGIApp:
     # cada um se atualiza na primeira visita ou volta das rotinas: ninguém espera por milhares
     for codigo in escritorios.estragados(cfg):
         print(f"{codigo}: não abriu, e os outros seguem: não é um banco", flush=True)
+        db.suspeitar(cfg.escritorios / codigo / escritorios.BANCO, "o arquivo não é um banco")
     da_entrada = cfg.model_copy(
         update={
             "banco": escritorios.preparar_entrada(cfg),

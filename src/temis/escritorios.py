@@ -23,6 +23,7 @@ from temis import (
     mestre,
     pessoas,
     vigia,
+    vivo,
 )
 from temis.config import Config
 from temis.erros import Conflito, ErroTemis, Invalido, NaoEncontrado
@@ -400,6 +401,8 @@ class Zelador:
             frases.append(f"{len(ruins)} de {len(d['itens'])} pedem atenção: {', '.join(ruins)}.")
         if d["copias_so_aqui"]:
             frases.append("As cópias de segurança estão só no servidor.")
+        if vivo.pouco_disco(self.cfg.escritorios / ENTRADA):
+            frases.append("O disco do servidor está no fim.")
         if not frases:
             return  # olha de novo daqui a uma hora
         erro = self.enviar(self.url, f"Têmis, escritórios: {' '.join(frases)}")

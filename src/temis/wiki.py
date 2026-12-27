@@ -49,9 +49,10 @@ ASSUNTOS = (
 # o que o nome sozinho não conta: vai junto dele onde a IA escolhe a página
 DICAS = {
     "publicacoes": "e prazos",
-    "trabalho": "fazer, conferir, protocolar",
+    "trabalho": "fazer, conferir",
     "colegas": "pedir algo, férias, passar caso",
     "autor": "propor e receber",
+    "email": "WhatsApp",
     "reu": "risco, acordo",
     "base": "trazer dados",
     "casa": "regras daqui",
@@ -71,6 +72,7 @@ PALAVRAS = {
     **dict.fromkeys(("regra", "regras"), "automatizar"),
     **dict.fromkeys(("relatorio", "relatorios", "produtividade", "boletim"), "painel"),
     "agenda": "rotina",
+    **dict.fromkeys(("whatsapp", "mensagem", "telegram", "sms"), "email"),
     **dict.fromkeys(("excluir", "exclusao", "lixeira", "desfazer", "backup", "sumiu"), "apaguei"),
     **dict.fromkeys(("briga", "sabotagem", "contagem", "autoria"), "mudanca-grande"),
     **dict.fromkeys(("prescricao", "decadencia", "repasse", "distribuir"), "autor"),

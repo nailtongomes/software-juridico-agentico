@@ -101,7 +101,8 @@ def _endereco(cfg: Config, http: httpx.Client) -> list[Item]:
         ]
     try:
         saude = http.get(f"{url}/saude")
-        vivo = saude.status_code == 200
+        dito = _json(saude)
+        vivo = "versao" in dito
         porta = http.post(f"{url}/mcp", json={}).status_code
     except httpx.HTTPError as erro:
         return [
@@ -114,6 +115,17 @@ def _endereco(cfg: Config, http: httpx.Client) -> list[Item]:
         ]
     if not vivo or porta != 401:  # sem token, a porta da IA tem de recusar
         return [Item("falha", f"{url} responde, mas não é o Têmis", "Confira o domínio.")]
+    if saude.status_code != 200:
+        partes = ", ".join(dito.get("partes", [])) or "sem dizer o quê"
+        return [
+            Item(
+                "falha",
+                f"{url} responde, e o Têmis diz que algo parou: {partes}",
+                "Veja o registro do servidor. Banco: `temis socorrer`. Disco: abra espaço. "
+                "Rotinas: reinicie.",
+                "servidor",
+            )
+        ]
     if local:
         return [
             Item(
@@ -135,6 +147,14 @@ def _endereco(cfg: Config, http: httpx.Client) -> list[Item]:
             )
         )
     return itens
+
+
+def _json(r: httpx.Response) -> dict[str, Any]:
+    try:
+        dito = r.json()
+    except ValueError:
+        return {}
+    return dito if isinstance(dito, dict) else {}
 
 
 def _cnj(cfg: Config, transporte: httpx.BaseTransport | None) -> Item:

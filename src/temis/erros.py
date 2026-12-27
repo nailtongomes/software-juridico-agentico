@@ -4,6 +4,7 @@ O servidor recusa o que viola uma regra e explica em português. A IA não preci
 regras: ela lê o erro e segue o `proximo_passo`.
 """
 
+import sqlite3
 from collections.abc import Callable
 from typing import Any
 
@@ -78,6 +79,23 @@ class Devagar(ErroTemis):
 class SemEspaco(ErroTemis):
     codigo = "sem_espaco"
     status_http = 507
+
+
+class BancoOcupado(ErroTemis, sqlite3.OperationalError):
+    """Continua sendo erro do SQLite: quem já se protegia dele segue protegido."""
+
+    codigo = "ocupado"
+    status_http = 503
+
+
+class BancoComDefeito(ErroTemis, sqlite3.DatabaseError):
+    codigo = "banco_com_defeito"
+    status_http = 503
+
+
+class Inesperado(ErroTemis):
+    codigo = "inesperado"
+    status_http = 500
 
 
 class Invalido(ErroTemis):

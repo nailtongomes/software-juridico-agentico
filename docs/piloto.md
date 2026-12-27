@@ -154,6 +154,22 @@ docker compose --profile fora run --rm --entrypoint rclone fora config
 docker compose --profile fora up -d
 ```
 
+### Quando o banco estraga
+
+O Têmis percebe, fecha a porta para ninguém gravar à toa e se conserta em minutos (R-413):
+
+| O que houve | O que ele faz | O que se perde |
+|---|---|---|
+| só um índice estragou | refaz | nada |
+| o arquivo estragou, com cópia de menos de 24 horas | volta a mais nova que abrir e guarda o estragado | o que se gravou depois da cópia: no máximo cerca de uma hora |
+| cópia mais velha, nenhuma cópia, ou terceira vez no dia | espera você e avisa | depende da sua escolha |
+
+Todos leem por três dias a hora da cópia. Nos dois últimos casos, veja antes o disco e as cópias; depois:
+
+```bash
+docker compose exec temis temis socorrer
+```
+
 ### Ensaio de volta
 
 Não toca no banco em uso: abre a cópia mais nova à parte, confere e apaga o ensaio.
@@ -162,7 +178,7 @@ Não toca no banco em uso: abre a cópia mais nova à parte, confere e apaga o e
 docker compose exec temis temis ensaiar
 ```
 
-Para voltar de verdade, pare os serviços, **mova** o banco
+Para voltar um dia escolhido, pare os serviços, **mova** o banco
 quebrado para outro nome e rode `temis restaurar` com o caminho de sempre. As chaves voltam como estavam no dia da cópia: se alguém trocou a chave ou perdeu
 o acesso depois dela, refaça a troca.
 

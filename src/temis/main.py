@@ -1,5 +1,6 @@
 """Aplicativo: API em /v1, MCP em /mcp, guia da IA em /llms.txt."""
 
+import contextlib
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -22,11 +23,13 @@ from temis import (
     predio,
     registro,
     vitrine,
+    vivo,
     wiki,
 )
 from temis.api import rotas
 from temis.config import Config, config
-from temis.erros import ErroTemis, do_pedido
+from temis.erros import BancoComDefeito, ErroTemis, do_pedido
+from temis.falhas import Falhas, UmaVez
 from temis.guarita import Guarita
 from temis.porta_agente import PortaAberta, rotas_do_agente
 from temis.portas import rotas_da_porta
@@ -69,7 +72,8 @@ def criar_app(
     if cfg.demo:
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
-    copia.atualizar(banco, cfg.pasta_copias)
+    with contextlib.suppress(BancoComDefeito):  # abre assim mesmo: é de pé que ele se explica
+        copia.atualizar(banco, cfg.pasta_copias)
     freio = freio or limites.Freio()
     mcp_app = criar_mcp(banco, cfg, freio).http_app(path="/mcp", stateless_http=True)
 
@@ -93,8 +97,9 @@ def criar_app(
         return JSONResponse(do_pedido(erro.errors()).como_dict(), status_code=422)
 
     @app.get("/saude")
-    def saude() -> dict[str, str]:
-        return {"situacao": "ok", "versao": __version__}
+    def saude() -> JSONResponse:
+        codigo, dito = vivo.saude(banco)
+        return JSONResponse(dito, status_code=codigo)
 
     @app.get("/llms.txt", response_class=PlainTextResponse)
     def llms() -> str:
@@ -126,12 +131,14 @@ def criar_app(
     app.include_router(rotas_da_porta(cfg))
     app.include_router(rotas_do_agente(cfg))
     app.include_router(rotas_web(cfg))
+    app.add_middleware(UmaVez)
     if cfg.demo:
         app.include_router(vitrine.rotas(cfg))
         app.add_middleware(Guarita, corpo=vitrine.CORPO, arquivo=vitrine.SEM_ARQUIVO)
     elif guarita:
         app.add_middleware(Guarita, visitante=cfg.ip_do_visitante)
     app.add_middleware(PortaAberta)
+    app.add_middleware(Falhas)
     montar_estatico(app)
     app.mount("/", mcp_app)
     return app

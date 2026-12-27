@@ -8,15 +8,15 @@ não leva cliente, processo nem link pessoal: passa por serviço de terceiros.
 
 import sqlite3
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
 
-from temis import avisos, conexao, contagem, copia, db, diario, fechamento, limites, pessoas
+from temis import avisos, conexao, contagem, copia, db, diario, fechamento, limites, pessoas, vivo
 from temis.acesso import Ator
-from temis.erros import Invalido
+from temis.erros import BancoComDefeito, BancoOcupado, Invalido
 from temis.relogio import agora, hoje, local
 
 DAS = 9  # antes disso, o computador do escritório ainda pode estar por ligar
@@ -31,7 +31,9 @@ FRASES = {
     "copia_fora": "As cópias de segurança estão só no servidor. Avise quem cuida dele.",
     "protocolo": "Há um protocolo eletrônico sem confirmação. Abra o Têmis e confira no tribunal.",
     "espaco": "O espaço do plano está no fim. Avise quem cuida do servidor (temis plano).",
+    "disco": "O disco do servidor está no fim. Abra espaço antes que o Têmis pare de gravar.",
 }
+SEM_BANCO = "O banco não abre, e o Têmis está fora do ar. Avise quem cuida do servidor."
 RESOLVIDO = {
     "prazo": "Nenhum prazo de hoje está sem comprovante.",
     "diario": "As publicações voltaram a ser lidas.",
@@ -39,6 +41,7 @@ RESOLVIDO = {
     "copia_fora": "As cópias de segurança voltaram a sair do servidor.",
     "protocolo": "Nenhum protocolo eletrônico sem confirmação.",
     "espaco": "Voltou a haver espaço no plano.",
+    "disco": "Voltou a haver espaço no disco do servidor.",
 }
 
 
@@ -88,6 +91,7 @@ def problemas(con: sqlite3.Connection, momento: datetime) -> list[str]:
         "copia_fora": copia.alerta_fora(con),
         "protocolo": protocolo,
         "espaco": limites.no_limite(con),
+        "disco": vivo.pouco_disco(db.arquivo(con)),
     }
     return [chave for chave in FRASES if ha[chave]]
 
@@ -152,6 +156,7 @@ class Vigia:
         self.banco, self.url, self.dizer = banco, conferir_url(url), dizer
         self.escritorio, self.transporte = escritorio, transporte
         self.apos: datetime | None = None
+        self.sem_banco: date | None = None
 
     def _lembrar(self, momento: datetime) -> None:
         """Abrir e fechar o dia, uma vez cada, em dia útil e só se houver o que responder."""
@@ -178,6 +183,16 @@ class Vigia:
         self.dizer(f"lembrete: {erro or chave.strip('_')}")
 
     def passo(self, momento: datetime) -> None:
+        try:
+            self._passo(momento)
+        except sqlite3.Error as erro:  # sem o banco não há onde anotar: o aviso sai assim mesmo
+            dia = momento.date()
+            if self.sem_banco != dia and not isinstance(erro, BancoComDefeito | BancoOcupado):
+                falhou = enviar(self.url, f"Têmis, {self.escritorio}: {SEM_BANCO}", self.transporte)
+                self.sem_banco = None if falhou else dia
+            raise
+
+    def _passo(self, momento: datetime) -> None:
         self._lembrar(momento)
         if not DAS <= momento.hour < ATE or (self.apos and momento < self.apos):
             return

@@ -3,7 +3,6 @@
 É assim no contêiner (`TEMIS_ROTINAS=1`, que o compose já liga) e no computador de alguém.
 """
 
-import os
 import threading
 import time
 from collections.abc import Callable
@@ -25,15 +24,17 @@ from temis import (
     pessoas,
     provisao,
     vigia,
+    vivo,
 )
 from temis.config import Config
+from temis.relogio import FUSO
 
 HORA_DOS_FLUXOS = 5  # antes de alguém abrir o dia
 DE_NOVO = timedelta(hours=1)
 
 
 def dizer(mensagem: str) -> None:
-    print(f"{datetime.now():%d/%m %H:%M} {mensagem}", flush=True)
+    print(f"{datetime.now(FUSO):%d/%m %H:%M} {mensagem}", flush=True)
 
 
 # Quem devolve um tempo diz: enquanto o banco não mudar, só me chame de novo depois disto
@@ -80,18 +81,6 @@ def das_esperas(cfg: Config) -> Passo:
     return passo
 
 
-def _como_esta(banco: Path) -> tuple[tuple[int, int] | None, ...]:
-    """Muda quando alguém grava. Olhar o arquivo custa mil vezes menos que abrir o banco."""
-    r = []
-    for x in (str(banco), f"{banco}-wal"):
-        try:
-            s = os.stat(x)
-            r.append((s.st_mtime_ns, s.st_size) if s.st_size else None)
-        except FileNotFoundError:
-            r.append(None)
-    return tuple(r)
-
-
 class EmCada:
     """O mesmo passo em cada escritório, um por vez. O que falha num não para os outros, e quem
     chegou com o servidor no ar entra na volta seguinte (R-291).
@@ -117,12 +106,13 @@ class EmCada:
             if self.ate_suspensos or not escritorios.suspenso(self.cfg, c)
         ]
         for codigo in quais:
-            esta = _como_esta(self.cfg.escritorios / codigo / escritorios.BANCO)
+            esta = db.como_esta(self.cfg.escritorios / codigo / escritorios.BANCO)
             antes, ate = self.quietos.get(codigo, (None, None))
             if antes == esta and (ate is None or momento < ate):
                 continue
             self.quietos.pop(codigo, None)
             comeco = time.perf_counter()
+            vivo.bater(threading.current_thread().name)
             try:
                 if codigo not in self.passos:
                     dele = escritorios.config_de(self.cfg, codigo)
@@ -153,21 +143,22 @@ def passos_da_copia(cfg: Config) -> list[Passo]:
     passos = [para_todos(cfg, copiador, ate_suspensos=True)]
     if cfg.mestre:
         passos.append(
-            copia.RoboDoMestre(cfg.mestre, pasta_do_mestre(cfg), cfg.copia_hora, dizer).passo
+            copia.RoboDoMestre(cfg.mestre, cfg.pasta_do_mestre, cfg.copia_hora, dizer).passo
         )
     return passos
 
 
-def pasta_do_mestre(cfg: Config) -> Path:
-    return cfg.copias or (cfg.escritorios / "copias" if cfg.escritorios else cfg.pasta_copias)
-
-
 def _repetir(passo: Passo, fuso: ZoneInfo) -> None:
+    dito = ""
     while True:
+        vivo.bater(threading.current_thread().name)
         try:
             passo(datetime.now(fuso))
-        except Exception as erro:  # a rotina não pode morrer calada
-            dizer(f"rotina: {erro}")
+            dito = ""
+        except Exception as erro:  # a rotina não pode morrer calada, nem repetir a cada minuto
+            if dito != str(erro):
+                dizer(f"rotina: {erro}")
+            dito = str(erro)
         time.sleep(60)
 
 

@@ -16,6 +16,25 @@ Os textos originais estão no [histórico do repositório](https://github.com/na
 O Têmis não tem IA dentro. **Quem pensa é a IA da pessoa, quem garante as regras é o servidor, e quem decide é gente.** O trabalho difícil fica com a
 IA de fora; o nosso serviço continua leve.
 
+## Ponte, e não canal: por que o Têmis não manda WhatsApp
+
+Decisão de 27/12/2026, que faz parte da essência do projeto: **o que os agentes de IA já têm como ferramenta, o Têmis não faz.**
+
+O foco é ser um serviço eficiente de controladoria jurídica: prazos, agendas e publicações, com dados padronizados e confiáveis para uma equipe trabalhar com segurança. O resto é ponte. O agente traz o que quiser e pega o que precisa, dentro do que a pessoa dele pode ver.
+
+O WhatsApp é o exemplo mais pedido, e fica de fora por estes motivos:
+
+- **O agente já tem.** Os oficiais e os não oficiais ligam uma sessão do WhatsApp Web ou o WhatsApp Business. Refazer isso aqui seria uma versão pior da mesma coisa.
+- **O número e a conversa são da pessoa.** Ela escolhe a ferramenta, a conta e o custo, e troca quando quiser, sem mexer no Têmis.
+- **Mensagem a cliente é ato do advogado.** Quem decide o que vai, quando e para quem é ele, com a IA dele.
+- **Pesa e arrisca.** Seriam conta comercial, modelos de mensagem aprovados, sessão aberta, senha guardada e um número que pode ser bloqueado, em cada escritório. Um defeito ali tiraria a atenção do que não pode falhar: o prazo.
+
+O que o Têmis entrega: o relatório, a lista do dia ou a notícia aprovada, já conferidos e só com o que a pessoa pode ver. O agente escreve a mensagem e combina com ela a rotina: por onde, a que horas e para quem. A orientação está na página `email` da ajuda.
+
+O que o Têmis manda sozinho é só por e-mail, e quase só para a equipe: convite, resumo, alarme de prazo e aviso de mudança grande. É a rede de segurança de quem está sem IA naquela hora, e não um canal de conversa.
+
+**A pergunta para todo pedido novo:** a IA da pessoa já faz isso, ou outro programa que ela usa? Então o Têmis não faz: entrega o dado certo e ensina o caminho. Mesmo critério de arquivos (D-98), leitura de e-mail e agenda.
+
 ## Tudo é um fio
 
 ```text

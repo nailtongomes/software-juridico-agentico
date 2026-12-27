@@ -51,6 +51,7 @@ from temis import (
     recados,
     remessas,
     saida,
+    socorro,
     trabalho,
     triagem,
     vigia,
@@ -80,7 +81,8 @@ def notas(
     clausula, p = clausula_visivel(ator, dia=dia)
     linhas = con.execute(
         f"SELECT n.id, n.tipo, n.titulo, n.campos_json, n.corpo_md, n.dono_id, n.versao, "
-        f"n.criada_em, n.caso_id, c.titulo AS caso FROM nota n "
+        f"n.criada_em, n.caso_id, c.titulo AS caso, "
+        f"max(n.sigiloso, coalesce(c.sigiloso, 0)) AS sigiloso FROM nota n "
         f"LEFT JOIN nota c ON c.id = n.caso_id "
         f"WHERE {clausula} AND {onde} ORDER BY {ordem} LIMIT {int(limite)}",
         {**p, **(params or {})},
@@ -99,6 +101,7 @@ def _item(n: dict[str, Any], quando: str | None, **extra: Any) -> dict[str, Any]
         "atrasado": bool(quando and quando[:10] < hoje().isoformat()),
         "para_hoje": bool(quando and quando[:10] <= hoje().isoformat()),
         "situacao": n["campos"].get("situacao"),
+        "sigiloso": bool(n["sigiloso"]),
         **extra,
     }
 
@@ -296,7 +299,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *levar.alertas(con, ator),
             *saida.alertas(con, ator),
         ]
-        alertas = [*limites.alertas(con, ator), *alertas]
+        alertas = [*socorro.alertas(con), *limites.alertas(con, ator), *alertas]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]

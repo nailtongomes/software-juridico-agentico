@@ -313,6 +313,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
     clausula, p = clausula_visivel(ator)
     base = (
         "SELECT n.id, n.tipo, n.titulo, n.dono_id, n.campos_json, c.titulo AS caso, "
+        "max(n.sigiloso, coalesce(c.sigiloso, 0)) AS sigiloso, "
         "c.campos_json AS caso_json FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
         f"WHERE {clausula} AND "
     )
@@ -336,6 +337,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "recado": c.get("mensagem"),
                 "link": c.get("link"),
                 "caso": x["caso"],
+                "sigiloso": bool(x["sigiloso"]),
             }
         )
     for x in con.execute(
@@ -361,6 +363,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "alem_da_conta": contagem.alem_da_conta(c),
                 "teor": (_origem(con, ator, x["id"]) or {}).get("texto"),
                 "caso": x["caso"],
+                "sigiloso": bool(x["sigiloso"]),
             }
         )
     itens += _dispensados(con, ator, quem, base, p)

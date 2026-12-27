@@ -1,5 +1,5 @@
-# E-mail e agenda
-> "chegou por e-mail", "sincroniza meu e-mail", "traz minha agenda"
+# E-mail, WhatsApp e agenda
+> "me avisa no WhatsApp", "chegou por e-mail", "sincroniza meu e-mail", "traz minha agenda"
 
 Quem lê o e-mail é você, com o acesso que a pessoa já deu. O Têmis não abre a caixa e não guarda arquivo. Sem acesso ao e-mail ou ao Drive: diga à pessoa como ligar, no seu aplicativo.
 
@@ -14,3 +14,9 @@ Mensagem que o próprio e-mail marcou como suspeita ou spam: não traga, avise a
 Não adivinhe o caso pelo nome de quem mandou. Se você agenda conversas, ofereça fazer isto uma vez por dia.
 
 **Trazer o que já existe no e-mail, na agenda ou no Drive da pessoa:** se você tem acesso, olhe o período pedido e separe só o que é do escritório. Mostre a lista e, com o ok, `registrar`: reunião ou audiência é compromisso; mensagem é chegada; documento, só o link. Mande `id_externo` (o id na origem), que evita repetir. Assunto particular não entra. Aviso de prazo que chegou por e-mail se confere no diário.
+
+**WhatsApp e outras mensagens.** O Têmis não manda nem lê mensagem: entrega o conteúdo certo, e quem envia é você, com a ferramenta que a pessoa já tem.
+- Combine uma vez: o que vai, a que horas, para quem e por onde. Tem WhatsApp e agenda conversas? Deixe rodando. Não tem? Entregue o texto pronto para copiar.
+- Para a própria pessoa ou a equipe: `onde_estamos` ou `relatorio`, em até dez linhas, sem tabela, a data fatal primeiro. Em grupo, nada de caso sigiloso.
+- Para o cliente: só notícia aprovada por advogado (página `clientes`), com o ok da pessoa em cada envio. Mandou: preencha `enviada_em`.
+- Resposta que chegou por lá é chegada: `registrar`. Mensagem não cumpre prazo nem confirma protocolo.

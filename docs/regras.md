@@ -1537,3 +1537,23 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 ## Milhares de escritórios num endereço (2.9.1)
 
 **R-412 · O servidor só gasta com quem está usando.** Ficam na memória os `TEMIS_ABERTOS` escritórios usados por último (padrão 150). Sai o que está parado há mais tempo, nunca o que está sendo atendido, e ele volta sozinho na visita seguinte, com a mesma chave. A rotina que não tem o que fazer num escritório dorme até alguém gravar nele. Banco que não abre é dito no registro ao subir.
+
+## Falhar menos e voltar sozinho (2.10.0)
+
+**R-413 · Banco com defeito fecha a porta e se conserta.** Ao primeiro sinal, ninguém mais grava nele: o que se gravasse seria confirmado e sumiria na volta. O Têmis examina. Era engano, reabre. Só um índice estragou, refaz sem perder nada. O arquivo estragou, volta a cópia mais nova que abrir. O arquivo com defeito fica guardado, com o nome `temis-com-defeito-…`. Ele espera uma pessoa quando a cópia tem mais de 24 horas, quando não há cópia, ou quando já voltou duas vezes no mesmo dia. Aí vale `temis socorrer`.
+
+**R-414 · Quem só lê não para.** Com o disco cheio, consulta funciona e gravação é recusada com o motivo. Com outra pessoa gravando, a leitura não entra na fila. Anotação interna, como a hora do último uso, desiste em 0,3 segundo.
+
+**R-415 · Cópia de hora em hora, se alguém gravou.** São 24 nomes que se repetem, na mesma pasta da diária. O defeito custa no máximo cerca de uma hora de trabalho.
+
+**R-416 · `/saude` olha o que importa.** Banco, disco e rotinas. `parado` responde 503 e diz a parte; `atencao` responde 200. Não traz nome, código nem número. Com `TEMIS_REINICIAR`, que a imagem já liga, o servidor mudo por dois minutos ou com rotina parada há três horas se encerra, e o Docker o liga de novo.
+
+**R-417 · Nenhum erro sai em inglês nem sem próximo passo.** Vale para a tela, a IA e os sistemas ligados. O defeito que ninguém previu recebe um código curto, o mesmo no registro do servidor. O detalhe técnico fica só no registro.
+
+**R-418 · A tela só diz o que sabe.** Se a conexão cai no meio, ela repete o envio com o mesmo número, e o servidor devolve a resposta da primeira vez em vez de gravar outra. Não conseguiu saber? Pede para recarregar e conferir. “Nada foi enviado” só quando o aparelho está sem internet.
+
+**R-419 · O texto digitado sobrevive a recarregar a página.** Fica só naquela aba do aparelho. Some ao enviar, ao fechar a aba ou em um dia. Em item de caso sigiloso não se guarda.
+
+**R-420 · Todos sabem o que voltou.** Depois de uma volta de cópia, cada pessoa vê por três dias a hora da cópia e a do defeito, e que o registrado entre as duas precisa entrar de novo. Protocolo que estava a caminho vira “conferir no tribunal”, para não ir duas vezes. A contagem de 48 horas recomeça inteira. Se o banco com defeito ainda se lê, quem tinha saído da equipe continua fora.
+
+**R-421 · O Têmis não manda nem lê mensagem.** WhatsApp, Telegram e SMS são da IA da pessoa. O Têmis dá o conteúdo, conferido e no limite do que ela pode ver. A cliente, só notícia aprovada. O e-mail do Têmis é para a equipe.

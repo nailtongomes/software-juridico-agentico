@@ -151,7 +151,7 @@ Medido em 27/12/2026 com 10 mil escritórios inventados, um advogado e 40 casos 
 | 20 chamadas soltas por segundo, entre 100 já abertos | | 0,3 s e 0,6 s |
 
 Uma conversa por segundo são 3.600 por hora. Se cada advogado abrir três por dia, e a hora cheia tiver o triplo da média, isso atende uns **3 a 4 mil advogados** num contêiner. É conta, e não medição: o piloto dirá quantas conversas
-cada um abre. Houve 4 conexões perdidas em 488 chamadas. A causa não foi confirmada: a suspeita é o servidor fechar uma conexão parada no instante em que o teste a reaproveita. O programa que pedia rodava na mesma máquina.
+cada um abre. Houve 4 conexões perdidas em 488 chamadas: o servidor fechava a conexão parada no instante em que ela era reaproveitada. Corrigido na 2.10.0 (D-261). O programa que pedia rodava na mesma máquina.
 
 **Até lá:** mais de um contêiner, cada um com o seu endereço e a sua pasta de escritórios. Não foi medido, mas cada um é um servidor completo. O que falta para um só está no [roadmap](roadmap.md#para-dez-mil-num-contêiner-só).
 
