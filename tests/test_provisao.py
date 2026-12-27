@@ -188,7 +188,7 @@ def test_mes_fechado_nao_muda_mais(esc, reu, monkeypatch):
     dez = rel(esc, esc.ana, "2026-12")
     linhas = {x[0].split(" · ")[0]: x for x in parte(dez, "Processo por processo")}
     assert "no mês anterior, provável, menos 40.000,00" in linhas["0801234-56.2025.8.20.0001"]
-    assert "no mês anterior, sem avaliação, mais 20.000,00" in linhas["0801235-60.2025.8.20.0001"]
+    assert "primeira avaliação, mais 20.000,00" in linhas["0801235-60.2025.8.20.0001"]
     assert total(dez)[2:5] == ("30.000,00", "50.000,00", "menos 20.000,00")
     v = caderno.ler(esc.banco, esc.bruno, reu["processo"])["versao"]
     caderno.atualizar(esc.banco, esc.bruno, reu["processo"], v, {"situacao": "encerrado"})

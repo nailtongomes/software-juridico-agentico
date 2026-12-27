@@ -19,8 +19,8 @@ from starlette.datastructures import UploadFile
 from temis import agentes, colunas, convites, db, entrada, leitura_sql, pessoas, planilha, views
 from temis.acesso import Ator
 from temis.config import Config
-from temis.erros import ErroTemis, Invalido
-from temis.web import DE_ACESSO, SEM_CACHE, _corpo, erro_html, telas
+from temis.erros import ErroTemis, Invalido, SemPermissao
+from temis.web import DE_ACESSO, SEM_CACHE, _corpo, erro_html, telas, zip_da_copia
 
 
 class PortaAberta:
@@ -84,6 +84,7 @@ class Visita(BaseModel):
 class Consulta(BaseModel):
     sql: str
     formato: Literal["json", "csv"] = "json"
+    separador: Literal[";", ","] = ";"
 
 
 class Correcao(BaseModel):
@@ -170,6 +171,15 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
         )
         return HTMLResponse(html, headers=DE_ACESSO)
 
+    @r.post("/agente/{token}")
+    def nada_se_envia_aqui(request: Request, token: str) -> None:
+        x = entrar(request, token)
+        raise Invalido(
+            "Este endereço é só de leitura.",
+            f"Dados vão em {x.base}/dados, consulta em {x.base}/sql e entrega em "
+            f"{x.base}/tarefas/ID. GET neste endereço explica cada um.",
+        )
+
     @r.get("/agente/{token}/tarefas/{tarefa_id}")
     def ver_tarefa(request: Request, token: str, tarefa_id: str) -> Response:
         x = entrar(request, token, "tarefas")
@@ -199,7 +209,18 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
         if corpo.formato == "json":
             return JSONResponse(d, headers=SEM_CACHE)
         nome = {**SEM_CACHE, "Content-Disposition": 'attachment; filename="temis.csv"'}
-        return Response(leitura_sql.em_csv(d), media_type="text/csv; charset=utf-8", headers=nome)
+        return Response(
+            leitura_sql.em_csv(d, corpo.separador),
+            media_type="text/csv; charset=utf-8",
+            headers=nome,
+        )
+
+    @r.get("/agente/{token}/copia")
+    def baixar_copia(request: Request, token: str) -> Response:
+        x = entrar(request, token, "copia")
+        if cfg.demo:
+            raise SemPermissao("Isto não funciona na demonstração aberta.", regra="R-150")
+        return zip_da_copia(agentes.baixar_copia(banco(request), x, cfg.escritorio))
 
     @r.post("/agente/{token}/visita")
     def terminar_visita(request: Request, token: str, corpo: Visita) -> dict[str, Any]:

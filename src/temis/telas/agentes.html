@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Agentes de IA · {{ escritorio }}{% endblock %}
 {% macro escolhas(a) %}
-  {% for x, dito in pode.items() %}<label class="marca"><input type="checkbox" name="pode" value="{{ x }}"{{ ' checked' if x in a.pode }}><span>{{ dito }}</span></label>{% endfor %}
+  {% for x, dito in pode.items() if x != 'copia' or x in a.pode %}<label class="marca"><input type="checkbox" name="pode" value="{{ x }}"{{ ' checked' if x in a.pode }}><span>{{ dito }}</span></label>{% endfor %}
   <label class="marca"><input type="checkbox" name="nomes"{{ ' checked' if a.nomes }}><span>Mostrar nomes e números de verdade nas tarefas. Desmarcado, João vira [Cliente 1] e volta ao normal na entrega.</span></label>
   <label>Limite por dia<input type="number" name="por_dia" min="1" max="{{ padrao.teto }}" required value="{{ a.por_dia }}"></label>
 {% endmacro %}

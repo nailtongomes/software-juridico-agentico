@@ -244,10 +244,18 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         resultado["proximos_compromissos"] = _corte(externos)
         resultado["proximos_prazos"] = _corte(
             [
-                {"o_que": p["campos"].get("descricao"), "data": p["campos"].get("data_fatal")}
+                {
+                    "o_que": p["campos"].get("descricao"),
+                    # data que ninguém conferiu não vai ao cliente (R-378)
+                    "data": p["campos"].get("data_fatal") if conferida else None,
+                    "conferida": conferida,
+                }
                 for p in prazos
+                for conferida in [p["campos"].get("situacao") != "cadastrado"]
             ]
         )
+        for m in resultado["movimentacoes"]["itens"]:
+            m.pop("teor")  # texto de fora, em juridiquês: a IA lê, e conta com as palavras dela
         do_caso_faltam = cobrancas.pedidos_a_ele(con, ator, do_caso)
         resultado["documentos_que_faltam"] = [x["arquivo"] for x in do_caso_faltam]
         return resultado

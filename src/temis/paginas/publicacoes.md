@@ -17,7 +17,7 @@
 
 **Recurso:** pergunte se tem preparo e guarde em `preparo`. "exigido" abre as tarefas da guia, contadas do fatal; "dispensado" é gratuidade ou Fazenda Pública. No juizado, o preparo pode ser feito até 48 horas depois de recorrer (Lei 9.099, art. 42, § 1º); na Justiça do Trabalho, custas e depósito vencem com o recurso.
 
-**A data fatal mudou:** `atualizar` com a data nova e `motivo_da_data`. Quem controla o caso é avisado.
+**A data fatal mudou:** `atualizar` com a data nova, `causa_da_data` e `motivo_da_data`. "Não deu tempo" não é causa: a data é do processo. Para se organizar, mude só a `data_interna`. Quem controla o caso é avisado.
 
 **Feriado, suspensão, portaria do tribunal:** `registrar` tipo feriado. Uma lista: `importar`, com nome, data, até e tribunal. A resposta diz que prazos podem mudar.
 

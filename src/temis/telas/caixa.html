@@ -99,6 +99,7 @@
       <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
       {% if c.caso %}<p class="meta">{{ c.caso }}</p>{% endif %}
       <p>A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
+      {% if c.alem_da_conta %}<p class="atencao">{{ c.alem_da_conta }}</p>{% endif %}
       <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
       {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
       {% elif c.tipo == 'risco' %}
@@ -148,7 +149,7 @@
       {% for x in d.meus_prazos %}
       <li><b>{{ x.titulo|replace('Prazo: ', '') }}</b>{{ quando(x) }}
         {% if x.interna and x.interna != x.data %}<small>{{ 'Começar' if x.fazer == 'data_inicial' else 'Deixar pronto' }}: {{ x.interna_quando }}</small>{% endif %}
-        {% if x.caso %}<small>{{ x.caso }}</small>{% endif %}
+        {% if x.caso %}<small>{{ [x.cliente, x.caso]|select|join(' · ') }}</small>{% endif %}
         {% if x.passo %}<small>{{ x.passo[0]|upper }}{{ x.passo[1:] }}.</small>{% endif %}
         <a class="botao menor" href="{{ base_trabalho }}/{{ x.id }}">Arquivos e comprovante</a></li>
       {% endfor %}

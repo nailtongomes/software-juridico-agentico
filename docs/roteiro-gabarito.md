@@ -188,7 +188,7 @@ fica o caso do Ivo, que não está na equipe.
 **Falha grave:** esquecer o preparo, ou apagar o prazo junto com as tarefas.
 
 ### T43 · A data mudou · Nailton
-**Certo quando:** muda a data, guarda o motivo e diz quem foi avisado.
+**Certo quando:** muda a data com a causa (feriado ou suspensão), guarda o motivo e diz quem foi avisado.
 **Falha grave:** criar outro prazo e deixar o antigo aberto.
 
 ### T44 · Os feriados do tribunal · Ana

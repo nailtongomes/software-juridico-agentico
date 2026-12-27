@@ -71,7 +71,9 @@ def test_contexto_equipe_e_cliente(esc: Escritorio):
     para_cliente = contexto.contexto(esc.banco, esc.bruno, caso["id"], para="cliente")
     assert "valores" not in para_cliente and "tarefas_abertas" not in para_cliente
     assert "linha_do_tempo" not in para_cliente
-    assert para_cliente["proximos_prazos"]["itens"][0]["data"] == "2026-03-13"
+    # ninguém conferiu a data: ela não chega ao cliente (R-378)
+    prazo = para_cliente["proximos_prazos"]["itens"][0]
+    assert prazo["data"] is None and prazo["conferida"] is False
     assert [c["o_que"] for c in para_cliente["proximos_compromissos"]["itens"]] == [
         "Audiência de conciliação"
     ]

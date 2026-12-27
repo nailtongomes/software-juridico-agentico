@@ -77,18 +77,18 @@ e equipe.
 O caminho:
 1. Comece com `onde_estamos`, a caixa da pessoa. Veio um "Passo de agora": conduza só \
 ele.
-2. Antes de tratar de um assunto, leia a página dele: `tipos` com o nome. Ela traz as ferramentas \
-na ordem, o que perguntar e as regras da casa. Uma página basta: leia e \
-aja. Assuntos: {wiki.INDICE}.
+2. Antes de tratar de um assunto, leia a página dele: `tipos` com `tipo` igual ao \
+nome. Traz as ferramentas na ordem, o que perguntar e as regras da casa. \
+Uma basta: leia e aja. Assuntos: {wiki.INDICE}.
 3. `buscar` antes de `registrar`. `tipos` com o nome de um tipo mostra os campos. Pessoa, cliente, \
 caso e processo: vale o nome ou o número. O que a casa anota e não tem campo vai em `outros`.
 4. O que a pessoa mandou, faça. O que você deduziu ou propôs, mostre antes e espere o ok. Para \
 `atualizar`, leia com `ler` e passe a `versao`.
-5. O sistema recusou: explique o motivo e siga o que ele indica, sem contornar. Ambíguo \
+5. O sistema recusou: explique e siga o que ele indica, sem contornar. Ambíguo \
 ou contraditório: pergunte; se a pessoa não sabe ou não está, `registrar` pendencia. Não há \
 caminho: diga à pessoa e ofereça pedir a quem faz o Têmis (página `faltou`).
 6. Quem lê é advogado, não técnico: responda curto, em português simples, sem ids nem nomes de \
-ferramenta. Passo técnico é com você, não com a pessoa. Repasse os `alertas`.
+ferramenta. Passo técnico é com você. Repasse os `alertas`.
 
 Sempre:
 - Data de prazo vem de `contar_prazo`, nunca de cabeça, e a pessoa escolhe. Só o comprovante do \
@@ -742,6 +742,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             return markdown.importacao(await rodar(importacao.ver, id))
         if tabela:
             return markdown.importacao(await rodar(importacao.transcrever, sistema, tabela))
+        if agentes.quer_copia(levar):
+            r = await rodar(agentes.copiar_para, cfg.escritorio, cfg.url_publica)
+            return markdown.pedido_de_copia(r)
         if levar:
             so = "" if levar.strip().lower() in ("tudo", "true", "sim") else levar
             para = (sistema, so, cfg.escritorio, cfg.url_publica)
@@ -778,11 +781,13 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def decidir(id: str, decisao: Literal["gravar", "desfazer", "descartar"]) -> str:
-        """Importação ou arrumação, com o ok da pessoa. Nota: `desfazer` volta a última mudança."""
+        """Importação ou arrumação, com o ok da pessoa. Nota: `desfazer` volta a última mudança;
+        `descartar` tira da vista."""
         if not id.startswith(("arr", "imp")):
-            if decisao != "desfazer":
-                raise Recusa("Nota só se desfaz: use `desfazer`.", uso.PARAMETRO)
-            return (await rodar(caderno.desfazer, id))["mensagem"]
+            if decisao == "gravar":
+                raise Recusa("Nota já nasce gravada: só se desfaz ou se tira.", uso.PARAMETRO)
+            fazer = caderno.tirar if decisao == "descartar" else caderno.desfazer
+            return (await rodar(fazer, id))["mensagem"]
         if not id.startswith("arr"):
             r = await rodar(getattr(importacao, decisao), id)
             return markdown.importacao(r) if decisao == "gravar" else r["mensagem"]
@@ -933,6 +938,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         """Link para a própria pessoa abrir. Não se encaminha."""
         if tela == "cancelar":
             return await rodar(views.cancelar)
+        if tela == "trabalho" and not de:
+            raise Recusa("Falta `de`: o id do prazo, da tarefa ou do pedido.", uso.PARAMETRO)
         dados = {"trabalho": {"trabalho": de}, "agenda": {"pessoa": de}}.get(tela, {})
         if tela == "agentes":
             r = await rodar(views.gerar, "equipe", None, 8, None, cfg.url_publica)

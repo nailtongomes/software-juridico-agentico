@@ -57,7 +57,7 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc, monkeypatch):
         with db.transacao(esc.banco) as con:
             con.execute("UPDATE token SET ultimo_uso = ? WHERE pessoa_id = ?", (HOJE, q.pessoa_id))
     a = abertura(esc, esc.ana)
-    assert "(1 de 4): Seus processos" in a and "falta a OAB" in a
+    assert "(1 de 5): Seus processos" in a and "falta a OAB" in a
     assert "faça já a pergunta do passo" in a and "Sugira experimentar" not in a
     assert "Nunca peça senha" not in a  # só o passo de agora
     oab(esc, esc.ana, "RN 2002")
@@ -67,12 +67,16 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc, monkeypatch):
     esc.caso_completo()
     assert passo(esc) == "rotinas"  # a equipe já está conectada
     fluxos.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários", confirmar=True)
+    a = abertura(esc, esc.ana)
+    assert "(5 de 5): Pasta do escritório" in a and "Peças de referência" in a
+    pasta = {"titulo": "Modelos e referências", "categoria": "pasta", "link": "https://d.exemplo/m"}
+    conexao.registrar(esc.banco, esc.ana, "conhecimento", campos=pasta)
     # o essencial acabou: daqui em diante é oferta, sem número nem pressa
     a = abertura(esc, esc.ana)
     assert "## Quando houver tempo: O que você já usa" in a and "Passo de agora" not in a
     assert "Nunca peça senha" in a
     usa(esc, esc.ana)
-    assert "Usa: Gmail" in abertura(esc, esc.ana) and passo(esc) == "modelos"
+    assert "Usa: Gmail" in abertura(esc, esc.ana) and passo(esc) == "pastas"
 
 
 def test_equipe_ja_gravada_so_pede_o_convite(banco):

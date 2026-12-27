@@ -1,6 +1,6 @@
 [project]
 name = "temis"
-version = "2.6.1"
+version = "2.7.0"
 description = "Motor de conhecimento do escritório de advocacia, operado pela IA de cada advogado via MCP"
 readme = "README.md"
 license = "AGPL-3.0-only"

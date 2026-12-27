@@ -251,7 +251,7 @@ async def test_arrumar_pela_conversa_e_pela_tela(esc: Escritorio, no_ar: str):
         assert "Rita Melo" in r and f'juntar=[["{a}", "{b}"]]' in r
         r = texto(await ia.call_tool("arrumar", {"juntar": [[a, b]]}))
         assert "Nada mudou ainda" in r
-        i = re.search(r"`(arr_\w+)`", r)[1]
+        i = re.search(r"(arr_\w+) e decisao gravar", r)[1]
         assert "Pronto" in texto(await ia.call_tool("decidir", {"id": i, "decisao": "gravar"}))
         assert "Desfeito" in texto(await ia.call_tool("decidir", {"id": i, "decisao": "desfazer"}))
         assert "diferentes" in texto(await ia.call_tool("arrumar", {"diferentes": [[a, b]]}))

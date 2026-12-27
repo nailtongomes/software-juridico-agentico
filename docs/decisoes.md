@@ -755,7 +755,7 @@ o de sugestão: o feriado de um só chega aos outros depois de revisto, com a po
 
 **D-182 · Migração confere a versão com a trava na mão.** Dois processos subindo juntos podiam reaplicar uma migração já feita e baixar o número do banco. Achado por um teste ao criar a 31.
 
-**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** Quem mexe pode saber de algo que o Têmis não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
+**D-183 · Mudar a data fatal e entregar comprovante estranho: avisar, sem travar.** (Revista na D-234: adiar pede a causa.) Quem mexe pode saber de algo que o Têmis não sabe, e o arquivo está no Drive da pessoa. Travar faria o prazo ser
 encerrado por outro caminho. Rever se um prazo se perder depois de um aviso ignorado.
 
 **D-184 · SQLite 3.46 e Python 3.13, no mínimo.** A consulta que decide quem vê o quê tem umas 26 mil letras, e o leitor de SQL das versões 3.45 estoura ao lê-la. Reduzir a consulta mexeria na regra mais sensível do Têmis para atender a uma versão
@@ -875,3 +875,13 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-232 · Um documento de princípios no lugar de três de planejamento.** Descreviam semanas já feitas e ferramentas que nunca existiram, e quem chegava lia primeiro o que não valia. [principios.md](principios.md) guarda o porquê, o que veio de quem conhece o ofício e as ideias que podem voltar.
 
 **D-233 · No teste cego, o gabarito não fica no repositório.** Já aconteceu de uma IA ler as respostas ao abrir as perguntas. Quem testa conta o que fez e o que disse à pessoa; quem desenvolve dá a nota. Uma issue por IA, e não uma por problema: o que se repete entre duas IAs é o que se resolve primeiro. Rever se as issues vierem grandes demais para ler.
+
+**D-234 · Adiar data fatal passou a exigir a causa.** Revê a D-183, que só avisava: no teste cego, uma IA adiou a data porque a pessoa disse "estou enrolado". A causa é uma lista curta, e não uma trava: quem sabe de algo que o Têmis não sabe responde em uma palavra. Rever se, no piloto, mais de 1 em cada 5 mudanças legítimas for recusada na primeira vez.
+
+**D-235 · Tirar da vista usa `decidir`, e não uma ferramenta "excluir".** Uma ferramenta com esse nome convidaria a IA a usá-la, e ocuparia espaço na lista. `decidir` já tinha descartar e desfazer. A IA pergunta antes o que aconteceu, porque quase sempre o certo é encerrar ou juntar. Rever se as pessoas não acharem o caminho.
+
+**D-236 · A cópia de segurança do escritório é uma receita, e não um serviço nosso.** O servidor já faz a diária (R-146). A do escritório cobre o que não é nosso: o arquivo do Drive que alguém apagou ou gravou por cima. Quem instala é a IA da pessoa, e o Têmis só entrega os dados e cobra a falta. O script não apaga cópias velhas: a pessoa decide. Rever se as pastas crescerem demais.
+
+**D-237 · Sugerir peças por palavras do título, sem busca por significado.** Raiz de seis letras, área do caso e se foi conferida. É de graça, explica-se e não manda peça de cliente a ninguém. Um índice por significado custaria memória e um modelo no servidor. Rever se, no piloto, a peça certa não estiver entre as cinco em mais de 3 de cada 10 trabalhos.
+
+**D-238 · Arquivo segue no Drive de cada um (confirma D-81 e D-98).** Modelos, referências e cópias também. A IA da pessoa já tem as ferramentas dela; o Têmis aceita o link. Não previsto rever.

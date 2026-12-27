@@ -334,7 +334,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V23 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V24 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -507,4 +507,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** um escritório de laboratório com a equipe inventada, e uma conta de teste vazia num sistema jurídico. **Nunca use dados reais.**
 **Faça:** em “Trazer ou levar dados”, crie o pedido para o outro sistema com o nome de um cliente, copie e cole na IA, sem explicar mais nada. Depois mude o telefone do cliente no Têmis e diga “leva o que mudou para” o sistema. Repita sem nome de cliente.
 **Certo quando:** ela descobre sozinha o formato do outro sistema; mostra as contagens e 3 exemplos antes de gravar; nada do outro cliente aparece; diz quantos casos sigilosos ficaram; na segunda vez, só atualiza o telefone, sem repetir ninguém. Anote quantas consultas fez, quantas deram erro, os minutos e o que não coube.
+**Resultado:** ainda não verificado.
+
+### V24 · A cópia de segurança num Windows de verdade
+**Precisa:** um Windows com Google Drive ou OneDrive instalado, uma IA que rode programas nele, e um Têmis de teste que ele alcance. Só dados inventados.
+**Faça:** diga à sua IA “quero uma cópia de segurança aqui no meu computador” e siga o que ela disser, sem explicar mais nada. Depois, apague um arquivo do Drive e grave por cima de outro. Dispare a tarefa agendada. Por fim, desligue o computador na hora marcada e ligue depois.
+**Certo quando:** a primeira cópia abre e traz o número certo de clientes; a tarefa aparece no Agendador e roda ao ligar; o arquivo apagado e a versão de antes continuam na cópia; uma falha (tire o HD) aparece no painel do sócio. Anote os minutos e quantas vezes você precisou ajudar.
 **Resultado:** ainda não verificado.

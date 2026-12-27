@@ -31,6 +31,7 @@
   }
   pedir($("#pedido"), $("#pronto"), "/pedido");
   pedir($("#levar"), $("#pronto-levar"), "/levar");
+  pedir($("#copia"), $("#pronto-copia"), "/copia");
 
   const lista = $("#lista");
   if (lista) lista.addEventListener("submit", async (ev) => {

@@ -53,6 +53,8 @@ def vencido(esc, monkeypatch) -> dict:
 
 
 def mudar(esc, quem, p, **campos) -> dict:
+    if "data_fatal" in campos:
+        campos.setdefault("causa_da_data", "conta_refeita")
     versao = caderno.ler(esc.banco, quem, p["id"])["versao"]
     return caderno.atualizar(esc.banco, quem, p["id"], versao, campos)
 

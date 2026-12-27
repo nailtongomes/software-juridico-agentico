@@ -607,6 +607,14 @@ def ja_encerrado(texto: str) -> bool | None:
     return None
 
 
+_TEM_HORA_MARCADA = re.compile(r"^(?:\W*)(?:audienci|perici|sessao de julg|sustentacao oral)")
+
+
+def e_compromisso(texto: str) -> bool:
+    """ "Audiência às 10h" na coluna de prazo: é hora marcada, e não peça a protocolar (R-381)."""
+    return bool(_TEM_HORA_MARCADA.match(normalizar(texto)))
+
+
 def tipo_de_compromisso(texto: str) -> str:
     t = normalizar(texto)
     for pista, valor in (

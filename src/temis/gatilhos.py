@@ -39,6 +39,7 @@ _TEMPO = rf"{_N} (dias?|semanas?|mes(?:es)?)"
 _HA = r"(?:ha|faz|por|a) (?:mais de )?"
 _DIA = r"(?:dia )?(\d{1,2})o?"
 _DO_MES = r"(?: (?:do|de cada|de todo) mes)?"
+_CEDO = re.compile(r"\b(?:bem |logo |de |pela |no comeco d[ao] )?(?:cedo|cedinho|manha)\b")
 _UM_DIA = rf"(?:{'|'.join(SEMANA)})s?"
 # parece rotina: se não der para entender, a pessoa precisa saber, em vez de virar busca no diário
 _PARECE = re.compile(
@@ -63,12 +64,14 @@ def entender(quando: str) -> dict[str, Any] | None:
     t = " ".join(re.sub(r"[-–,;.]+", " ", sem_acento(quando or "").lower()).split())
     t = re.sub(r"^(?:quando|ao|se) (?:houver |tiver |entrar |chegar )?", "", t)
     t = t.replace(" feiras", "").replace(" feira", "")
+    t = _CEDO.sub("", t).strip()  # a tarefa já está lá quando o dia começa
     if not _PARECE.match(t):
         return None
     if re.search(r"\b\d{1,2}(?::\d\d| ?h\b| horas?\b)", t):
         raise Invalido(
             "A rotina cria a tarefa do dia, sem hora.",
-            "Tire a hora do `quando`. Compromisso com hora que se repete fica na agenda da pessoa.",
+            "Tire a hora do `quando`: a tarefa já está na lista quando o dia começa. Para a IA "
+            "chamar a pessoa na hora certa, agende a conversa no aplicativo dela.",
         )
     r = _por_data(t) or _por_silencio(t) or _por_caso(t) or _por_prazo(t)
     if not r:

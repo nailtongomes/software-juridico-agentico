@@ -2,13 +2,15 @@
 > "vamos fazer o prazo X", "faz uma inicial para a Maria", "a peça está boa", "protocolei"
 
 **Fazer um prazo, tarefa ou pedido**
-1. `pegar_trabalho` traz o caso, os modelos da casa e onde escrever. A equipe vê que começou.
+1. `pegar_trabalho` traz o caso, os modelos da casa, as peças já escritas sobre o assunto e onde escrever. A equipe vê que começou. Leia as peças antes: do mesmo caso, para não se contradizer; de outro, só a estrutura e o estilo.
 2. Escreva no Drive, na `pasta` do caso. Criou o arquivo: `pegar_trabalho` de novo, com o `link`.
 3. Citação de lei ou julgado: só o que você conferiu na fonte. O resto, marque para a pessoa conferir.
 4. Pronto e lido pela pessoa: `entregar`. Vai para quem confere.
 Não acessa o Drive: mande a peça em `texto`, em Markdown.
 
 **Peça sem nada cadastrado** (inicial, parecer, contrato): escreva e `entregar` com o caso ou o cliente em `id` e, em `nome`, o que é. Cliente novo: `registrar` antes.
+
+**"Já mandei a peça"** é recado, e não a peça: `entregar` com a frase em `texto` anota no prazo, que segue aberto até o comprovante.
 
 **Conferir:** "a data está certa", "a peça está boa" → `conferir`. Só com a palavra da pessoa, e nunca o que ela mesma fez.
 

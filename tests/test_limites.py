@@ -207,6 +207,9 @@ def test_desfazer_volta_uma_mudanca_por_vez(esc):
     assert ler()["corpo_md"] == "um"
 
 
+CONTA_REFEITA = {"causa_da_data": "conta_refeita"}
+
+
 def test_desfazer_nao_devolve_a_conferencia_do_prazo(esc):
     _, _, processo = esc.caso_completo()
     p = caderno.registrar(
@@ -222,7 +225,8 @@ def test_desfazer_nao_devolve_a_conferencia_do_prazo(esc):
     )
     trabalho.conferir(esc.banco, esc.dora, p["id"], True)
     v = caderno.ler(esc.banco, esc.bruno, p["id"])["versao"]
-    caderno.atualizar(esc.banco, esc.bruno, p["id"], v, {"data_fatal": "2027-03-20"})
+    muda = {**CONTA_REFEITA, "data_fatal": "2027-03-20"}
+    caderno.atualizar(esc.banco, esc.bruno, p["id"], v, muda)
     caderno.desfazer(esc.banco, esc.bruno, p["id"])
     campos = caderno.ler(esc.banco, esc.bruno, p["id"])["campos"]
     assert campos["data_fatal"] == "2027-03-10" and campos["situacao"] == "cadastrado"
@@ -413,7 +417,7 @@ async def test_a_ia_recebe_o_limite_em_portugues_e_a_conta_nao_vira_trabalho(esc
             await ia.call_tool("atualizar", {"id": n, "versao": 1, "corpo_md": "errei"})
             dito = texto(await ia.call_tool("decidir", {"id": n, "decisao": "desfazer"}))
             assert "voltou a como estava" in dito
-            with pytest.raises(ToolError, match="só se desfaz"):
+            with pytest.raises(ToolError, match="só se desfaz ou se tira"):
                 await ia.call_tool("decidir", {"id": n, "decisao": "gravar"})
             await ia.call_tool("ler", {"id": n})
             for _ in range(3):

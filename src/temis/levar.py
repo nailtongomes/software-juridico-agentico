@@ -23,7 +23,7 @@ from itertools import chain
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from temis import convites, copia, db
+from temis import acompanhar, convites, copia, db
 from temis.acesso import Ator
 from temis.catalogo import OUTROS
 from temis.erros import Conflito, Invalido
@@ -33,6 +33,7 @@ FORMATO = "temis-pacote/1"
 BANCO = "temis.db"
 FICHA = "pacote.json"
 LEVOU = "levou os dados"
+COPIOU = "baixou a cópia de segurança"
 AVISAR_DIAS = 7
 
 # Chave de acesso não viaja. A ordem respeita as ligações entre as tabelas.
@@ -50,11 +51,16 @@ _FORMULA = re.compile(r"[=@\t\r]|[+-](?![\d\s().,/-]*$)")
 
 
 def pacote(
-    banco: Path, destino: Path, ator: Ator | None = None, escritorio: str = "Escritório"
+    banco: Path,
+    destino: Path,
+    ator: Ator | None = None,
+    escritorio: str = "Escritório",
+    sozinha: bool = False,
 ) -> dict[str, Any]:
     """Grava o pacote em `destino`. `ator` None é quem cuida do servidor, pela linha de comando.
 
-    Pela tela, a nota particular de um colega fica de fora: nem o sócio a vê (R-41)."""
+    Pela tela, a nota particular de um colega fica de fora: nem o sócio a vê (R-41). `sozinha`: a
+    cópia de toda semana, que os sócios já sabem que existe e não avisa a cada vez (R-386)."""
     if ator:
         convites.exigir_socio(ator)
     if destino.exists():
@@ -83,16 +89,16 @@ def pacote(
         raise Invalido(f"O pacote não saiu: {erro}", "Avise quem cuida do servidor.") from None
     finally:
         _um_por_vez.release()
-    _registrar(banco, ator, destino.stat().st_size)
+    _registrar(banco, ator, destino.stat().st_size, COPIOU if sozinha else LEVOU)
     return ficha
 
 
-def baixar(banco: Path, ator: Ator, escritorio: str) -> BinaryIO:
+def baixar(banco: Path, ator: Ator, escritorio: str, sozinha: bool = False) -> BinaryIO:
     """O pacote para a tela. O arquivo já não tem nome no disco quando começa a descer: se a conexão
     cair no meio, nada fica para trás no servidor."""
     solto = banco.parent / f".levando-{secrets.token_hex(8)}.zip"
     try:
-        pacote(banco, solto, ator, escritorio)
+        pacote(banco, solto, ator, escritorio, sozinha)
         return solto.open("rb")
     finally:
         solto.unlink(missing_ok=True)
@@ -312,7 +318,7 @@ def abriu(con: sqlite3.Connection, ator: Ator, para: str) -> None:
     )
 
 
-def _registrar(banco: Path, ator: Ator | None, tamanho: int) -> None:
+def _registrar(banco: Path, ator: Ator | None, tamanho: int, acao: str) -> None:
     with db.transacao(banco, sem_teto=True) as con:
         con.execute(
             "INSERT INTO evento (quando, pessoa_id, via, acao, depois_json) VALUES (?, ?, ?, ?, ?)",
@@ -320,7 +326,7 @@ def _registrar(banco: Path, ator: Ator | None, tamanho: int) -> None:
                 agora(),
                 ator.pessoa_id if ator else None,
                 ator.via if ator else "cli",
-                LEVOU,
+                acao,
                 json.dumps({"tamanho": tamanho}),
             ),
         )
@@ -340,7 +346,9 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     if not x:
         return []
     fez = (
-        f"liberou os dados do escritório para uma IA levar a {x['para']}"
+        "ligou a cópia de segurança num computador, que baixa todos os dados do escritório"
+        if x["para"] == acompanhar.COPIA
+        else f"liberou os dados do escritório para uma IA levar a {x['para']}"
         if x["para"]
         else "baixou todos os dados do escritório"
     )

@@ -1,5 +1,5 @@
 # Levar os dados embora
-> "leva para o Projuris", "o cliente quer no sistema dele", "quero uma cópia de tudo", "trocar de servidor"
+> "leva para o Projuris", "o cliente quer no sistema dele", "trocar de servidor"
 
 Os dados são do escritório. Um sócio leva quando quiser, sem pedir a ninguém.
 
@@ -25,4 +25,4 @@ O arquivo tem casos sigilosos: lugar protegido, nunca por e-mail nem numa conver
 
 **Mudar de servidor ou abrir outro escritório:** é de quem cuida do servidor, com o comando `temis novo`. Peça que siga o guia de instalação. Depois de conferir o novo, desligue o antigo: com os dois ligados, os avisos saem em dobro.
 
-Isto não substitui a cópia de segurança, que é diária e automática.
+Isto não é a cópia de segurança: essa se faz sozinha, e a página `apaguei` diz como ter uma no escritório.

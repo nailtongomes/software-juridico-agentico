@@ -7,8 +7,9 @@ Quem monta é um sócio. `montar_escritorio` diz em que pé está e traz só o p
 2. **Carteira.** Clientes, prazos e o que o diário não mostrou: planilha, outro sistema ou o tribunal.
 3. **Equipe e convites.** Agora já há casos para dividir.
 4. **Rotinas.** O que se repete toda semana ou todo mês.
+5. **Pasta do escritório.** Modelos e peças de referência no Drive dela, para toda peça sair com a cara da casa.
 
-Com os quatro, o escritório já anda. O resto (Drive, modelos, pastas, palavras da casa) aparece um por vez, quando houver tempo.
+Com os cinco, o escritório já anda. O resto (pastas, cópia de segurança, palavras da casa) aparece um por vez, quando houver tempo.
 
 Como conduzir: um passo e uma pergunta por vez. Proponha e deixe a pessoa corrigir. Se ela já deu a resposta de um passo adiante, grave e siga.
 

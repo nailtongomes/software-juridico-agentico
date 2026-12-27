@@ -239,7 +239,7 @@ def _contas(x: "Leitura") -> dict[str, Counter]:
     for n in x.notas("compromisso", f"{marcado} BETWEEN :de AND :ate", de=de, ate=fim):
         com_horas(n, "Compromissos")
     for n in x.notas("documento", "json_extract(n.campos_json, '$.cobrancas') IS NOT NULL"):
-        if vezes := sum(de <= c["em"][:10] <= ate for c in n["campos"]["cobrancas"]):
+        if vezes := sum(de <= local(c["em"])[:10] <= ate for c in n["campos"]["cobrancas"]):
             somar(n, "Documentos cobrados", vezes)
     for n in x.notas("chegada", "json_extract(n.campos_json, '$.situacao') != 'descartada'"):
         if de <= local(n["criada_em"])[:10] <= ate:

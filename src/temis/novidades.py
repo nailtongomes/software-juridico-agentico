@@ -6,6 +6,7 @@ o alarme de fim de dia saem da mesma lista.
 """
 
 import hashlib
+import json
 import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
@@ -173,9 +174,10 @@ def consultar(banco: Path, ator: Ator, desde: str = "") -> dict[str, Any]:
         if desde.strip():
             antes = _entender(con, ator, desde.strip(), fim)
             itens, onde = _prazos_que_mudaram(con, ator, antes), "a.ordem > :de"
+            itens += _das_ias(con, ator, antes[1])
         else:
             antes = (0,)
-            itens = [*prazos(con, ator), *_sem_resposta(con, ator)]
+            itens = [*prazos(con, ator), *_sem_resposta(con, ator), *_das_ias(con, ator)]
             onde = "a.visto_em IS NULL AND a.ordem > :de"
         # do mais antigo ao mais novo: o que não couber vem na próxima
         novos, parou = avisos.ler(
@@ -210,6 +212,42 @@ def _prazos_que_mudaram(
         for x in con.execute("SELECT DISTINCT nota_id FROM evento WHERE id > ?", (evento,))
     }
     return [x for x in itens if x["id"] in mexidos]
+
+
+def _das_ias(con: sqlite3.Connection, ator: Ator, desde: int = 0) -> list[dict[str, Any]]:
+    """O que as IAs de fora trouxeram. Sem `desde`, só o que ainda espera um sócio (R-380)."""
+    if ator.papel != "socio":
+        return []
+    r = []
+    for x in con.execute(
+        "SELECT e.id, e.acao, e.agente, e.depois_json, i.situacao, i.conferencia FROM evento e "
+        "LEFT JOIN importacao i ON i.id = json_extract(e.depois_json, '$.importacao') "
+        "WHERE e.id > ? AND e.acao IN ('trouxe dados', 'trouxe do tribunal') ORDER BY e.id "
+        "DESC LIMIT ?",
+        (desde, LIMITE),
+    ):
+        d, espera = json.loads(x["depois_json"]), x["situacao"] == "espera"
+        if x["acao"] == "trouxe dados":
+            if not espera:  # alguém já gravou ou descartou
+                continue
+            quantos = json.loads(x["conferencia"] or "{}").get("linhas") or ""
+            frase = "trouxe dados, à espera de um sócio: `importar` com o id mostra"
+        elif not desde or not d["novos"]:
+            continue
+        else:
+            quantos, frase = d["novos"], "trouxe do tribunal"
+        titulo = f"{quantos} {d['assunto'].replace('_', ' ')}".strip()
+        r.append(
+            {
+                "chave": f"ia:{x['id']}",
+                "urgente": False,
+                "frase": f"{x['agente'] or 'Uma IA'} {frase}",
+                "id": d.get("importacao", ""),
+                "tipo": "importacao",
+                "titulo": titulo + (f" de {d['de']}" if d["de"] else ""),
+            }
+        )
+    return r[::-1]
 
 
 def _marca(ator: Ator, corpo: str) -> str:

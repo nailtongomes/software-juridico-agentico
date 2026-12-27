@@ -10,7 +10,7 @@ import re
 import sqlite3
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, BinaryIO, NamedTuple
 
 from temis import (
     achados,
@@ -45,6 +45,8 @@ PODE = {
     "direto em “Chegou” e nos casos, sem passar por você.",
     "levar": "Levar para outro sistema: lê clientes, casos, prazos e contratos, com nome e CPF. Só "
     "não lê caso sigiloso nem nota particular, e não muda nada aqui.",
+    "copia": "Guardar a cópia de segurança: baixa tudo, também os casos sigilosos, para um "
+    "computador do escritório.",
 }
 POR_DIA, MAX_POR_DIA = 50, 500
 DIAS, MAX_DIAS = 30, 180
@@ -59,6 +61,7 @@ FEITO = {
     "visitou": "terminou a visita",
     "parou": "não conseguiu",
     "consultou": "consultou os dados",
+    "copiou": "baixou a cópia",
 }
 
 
@@ -81,6 +84,12 @@ def _conferir(pode: Any, por_dia: Any, dias: Any = DIAS) -> tuple[list[str], int
     escolhidos = [x for x in PODE if x in (pode or ())]
     if not escolhidos or set(pode) - set(PODE):
         raise Invalido("Marque o que esta IA pode fazer.", f"Opções: {', '.join(PODE)}.")
+    if "copia" in escolhidos and len(escolhidos) > 1:  # ela abre tudo: não se soma a outra coisa
+        raise Invalido(
+            "A cópia de segurança tem um endereço só dela.",
+            "Crie em “Trazer ou levar dados”.",
+            regra="R-386",
+        )
     if not isinstance(por_dia, int) or not 1 <= por_dia <= MAX_POR_DIA:
         raise Invalido(f"O limite por dia vai de 1 a {MAX_POR_DIA}.")
     if not isinstance(dias, int) or not 1 <= dias <= MAX_DIAS:
@@ -130,6 +139,9 @@ def ligar(
         _cortar(con, ia_id)
         parametros = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
         parametros |= alvo
+        if "copia" in pode:
+            parametros.setdefault("sistema", acompanhar.COPIA)
+            levar.abriu(con, ator, acompanhar.COPIA)
         if "levar" in pode:
             levar.abriu(con, ator, alvo.get("sistema") or "outro sistema")
         con.execute(
@@ -224,6 +236,34 @@ def levar_para(
     return {**r, "sistema": nome, "cliente": dito, "recado": texto}
 
 
+def quer_copia(levar: str | None) -> bool:
+    """ "cópia de segurança", "backup": não é o nome de um cliente."""
+    return bool(re.match(r"(uma )?copia( de seguranca)?$|backup$", pessoas.normalizar(levar or "")))
+
+
+def copiar_para(
+    banco: Path, ator: Ator, escritorio: str = "o escritório", url_publica: str = ""
+) -> dict[str, Any]:
+    """O pedido para uma IA deixar, no computador do escritório, a cópia que se faz sozinha.
+
+    Pedir de novo troca o endereço: a cópia agendada com o antigo para, e o Têmis avisa (R-386)."""
+    convites.exigir_socio(ator)
+    acesso = {"escritorio": escritorio, "url_publica": url_publica, **acompanhar.COPIAR}
+    nome, faz = acompanhar.COPIA, "Guarda a cópia de segurança no computador do escritório."
+    r = _para_o_sistema(banco, ator, nome, faz, {"sistema": nome}, acesso)
+    receita = f"{url_publica.rstrip('/')}/receitas/copia"
+    return {**r, "recado": acompanhar.pedido_de_copia(r["url"], receita, escritorio)}
+
+
+def baixar_copia(banco: Path, x: Acesso, escritorio: str) -> BinaryIO:
+    if x.cliente:  # endereço feito para o sistema de um cliente nunca leva os outros (R-367)
+        raise SemPermissao("Este endereço é só de um cliente.", regra="R-386")
+    _gastar(banco, x, "copiou")
+    with db.leitura(banco) as con:
+        socio = _socio(con, x)
+    return levar.baixar(banco, socio, escritorio, sozinha=True)
+
+
 def _para_o_sistema(
     banco: Path, ator: Ator, dela: str, faz: str, alvo: dict[str, str], acesso: dict[str, Any]
 ) -> dict[str, Any]:
@@ -255,6 +295,9 @@ def mudar(
         novos = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
         antes = json.loads(x["parametros"])
         novos = {**antes, **novos}
+        if "copia" in pode and "copia" not in antes["pode"]:
+            novos.setdefault("sistema", acompanhar.COPIA)
+            levar.abriu(con, ator, acompanhar.COPIA)
         if "levar" in pode and "levar" not in antes["pode"]:
             levar.abriu(con, ator, antes.get("sistema") or "outro sistema")
         con.execute("UPDATE link SET parametros = ? WHERE hash = ?", (json.dumps(novos), x["hash"]))
@@ -281,6 +324,9 @@ def renovar(banco: Path, ator: Ator, ia_id: str, dias: int = DIAS) -> dict[str, 
 def reabrir(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
     """O mesmo endereço volta a valer: a conversa que a pessoa já tem com a IA continua (R-372)."""
     x = _do_sistema(banco, ator, ia_id)
+    if x["copia"]:
+        r = renovar(banco, ator, ia_id, acompanhar.COPIAR["dias"])
+        return {"mensagem": f"{r['mensagem']} Diga à mesma IA: “confere a cópia de segurança”."}
     r = renovar(banco, ator, ia_id, acompanhar.LEVAR["dias"] if x["leva"] else acompanhar.DIAS)
     frase = (
         f"leva o que mudou para {x['sistema']}"
@@ -318,6 +364,8 @@ def _do_sistema(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
 def parar_de_acompanhar(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
     x = _do_sistema(banco, ator, ia_id)
     revogar(banco, ator, ia_id)
+    if x["copia"]:
+        return {"mensagem": "Pronto: a cópia parou. As já feitas continuam na sua pasta."}
     if x["leva"]:
         return {"mensagem": f"Pronto: nada mais vai para {x['sistema']}. O que já foi continua lá."}
     return {"mensagem": f"Pronto: ninguém mais traz notícias de {x['sistema']}. O resto continua."}
@@ -563,6 +611,8 @@ def guia(banco: Path, x: Acesso) -> str:
     ]
     if "tarefas" in x.pode:
         linhas += ["", *_guia_tarefas(banco, x, fila)]
+    if "copia" in x.pode:
+        linhas += ["", *acompanhar.guia_da_copia(x)]
     if "levar" in x.pode:
         linhas += ["", *acompanhar.guia_de_levar(x, ultima, fora)]
     if x.sistema and "tribunal" in x.pode:
@@ -798,6 +848,10 @@ def tarefa(banco: Path, x: Acesso, tarefa_id: str, contar: bool = True) -> str:
         linhas += ["", "## Da casa: parta daqui"]
         for k in d["da_casa"]:
             linhas += [f"### {longo(k['titulo'])}", longo(k["texto"])[:MAX_CONHECIMENTO]]
+    if d["anteriores"]:
+        linhas += ["", "## Já escrito neste caso: siga a mesma linha, sem contradizer"]
+        for k in d["anteriores"]:
+            linhas += [f"### {longo(k['titulo'])}", longo(k["texto"])[:MAX_CONHECIMENTO]]
     linhas += [
         "",
         "## Como entregar",
@@ -844,6 +898,12 @@ def _material(banco: Path, x: Acesso, tarefa_id: str) -> dict[str, Any]:
             k = caderno.nota_visivel(con, ator, m["id"])
             if k["corpo_md"]:
                 da_casa.append({"titulo": m["titulo"], "texto": k["corpo_md"]})
+        # só do mesmo caso, e só o que foi escrito aqui: link ela não abre (R-383)
+        anteriores = []
+        for m in trabalho.pecas_anteriores(con, ator, nota):
+            k = caderno.nota_visivel(con, ator, m["id"])
+            if m["de_onde"] == "do_caso" and k["corpo_md"]:
+                anteriores.append({"titulo": m["trabalho"], "texto": k["corpo_md"]})
         prazos = [
             json.loads(n["campos_json"])
             for n in con.execute(
@@ -859,6 +919,7 @@ def _material(banco: Path, x: Acesso, tarefa_id: str) -> dict[str, Any]:
         "conversa": conversa,
         "prazos": prazos,
         "da_casa": da_casa,
+        "anteriores": anteriores[:2],
     }
 
 
@@ -1087,11 +1148,6 @@ def enviar(
             linhas = entrada.da_tabela(assunto, planilha.abrir(arquivo))
             entrada.recusar_segredo(linhas)
         return _do_tribunal(banco, x, sistema, assunto, linhas or [], ensaio)
-    if ensaio:
-        raise Invalido(
-            "`ensaio` é só do que vem do tribunal.",
-            "Aqui nada entra sem um sócio gravar: mande, e corrija com `no_lugar_de`.",
-        )
     with db.leitura(banco) as con:
         socio = _socio(con, x)
         if no_lugar_de:
@@ -1107,8 +1163,19 @@ def enviar(
         d = importacao.trazer(banco, socio, sistema, arquivo, assunto or None, ia_id=eu)
     else:
         d = importacao.receber(banco, socio, sistema, assunto, linhas or [], eu)
+    if ensaio:  # a conta é a mesma, e nada fica à espera do sócio
+        importacao.descartar(banco, socio, d["id"])
+        return {
+            **_para_a_ia(d),
+            "situacao": "só um ensaio: nada ficou guardado",
+            "proximo_passo": "Corrija o que ficou de fora e mande de novo, sem `ensaio`.",
+        }
     with db.transacao(banco) as con:
         con.execute("UPDATE ia_uso SET importacao_id = ? WHERE id = ?", (d["id"], uso))
+        # em nome do sócio que liberou, mas por um sistema: para ele também é novidade
+        quem = Ator(socio.pessoa_id, socio.nome, socio.papel, "total", "extensao", x.ator.nome)
+        trouxe = {"importacao": d["id"], "assunto": d["assunto"], "de": sistema}
+        caderno.evento(con, quem, "trouxe dados", None, None, trouxe)
     aviso = ""
     if no_lugar_de:  # só depois de o novo entrar na espera
         try:

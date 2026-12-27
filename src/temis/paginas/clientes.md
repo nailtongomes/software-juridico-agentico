@@ -26,6 +26,12 @@ O arquivo vai na `pasta` do caso; `registrar` tipo chegada com `arquivos` [{nome
 **Notícias de tempos em tempos**
 No cliente, `noticias` mensal ou quinzenal. Quando vencer, aparece em `onde_estamos`: `registrar` tipo noticia a partir do contexto para o cliente. Um advogado lê e aprova com `conferir`; volta o recado com o link. Mandou: preencha `enviada_em`.
 
+**Deixar de atender um cliente**
+1. `contexto_do_caso` de cada caso: mostre os prazos abertos, as audiências e o que falta receber.
+2. Processo em andamento? Sair é renunciar: o advogado avisa o cliente por escrito, guarda a prova e, por mais 10 dias, ainda responde se for preciso para evitar prejuízo (CPC, art. 112). Crie a tarefa da comunicação, a da petição de renúncia e um compromisso no 10º dia. Prazo que vence nesse meio continua sendo de vocês. Foi o cliente que trocou de advogado? Anote a revogação e confira nos autos a procuração nova.
+3. Entregue ao cliente a cópia do que é dele, pela `pasta`.
+4. Só depois: `encerrar` cada prazo com o motivo, processo e caso em encerrado, contrato em encerrado, com a data. Não tire o cadastro: o histórico é a defesa do escritório e mostra o conflito de interesses se a parte voltar.
+
 Se a pessoa não disser: o mínimo é o nome e um contato. O resto fica para depois; não trave a conversa pedindo CPF.
 
 Não faça sozinha: aceitar causa, falar de honorários com o cliente ou enviar qualquer mensagem a ele.

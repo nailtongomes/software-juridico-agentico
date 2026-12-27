@@ -18,7 +18,7 @@ from temis.colunas import digitos
 from temis.erros import Conflito, ErroTemis, Invalido, NaoEncontrado, SemPermissao
 from temis.ids import novo_id
 from temis.pessoas import normalizar
-from temis.relogio import agora
+from temis.relogio import agora, local
 
 # na ordem em que se juntam: o caso exige o mesmo cliente, o processo exige o mesmo caso
 JUNTAVEIS = ("cliente", "contato", "caso", "processo")
@@ -202,7 +202,7 @@ def _resumo(n: dict[str, Any], notas: dict[str, dict[str, Any]]) -> dict[str, An
         "id": n["id"],
         "titulo": n["titulo"],
         "detalhe": " · ".join(filter(None, [*detalhes, caso and f"caso {caso['titulo']}"])),
-        "criada_em": n["criada_em"][:10],
+        "criada_em": local(n["criada_em"])[:10],
     }
 
 
@@ -448,7 +448,7 @@ def _legivel(x: sqlite3.Row) -> dict[str, Any]:
         "origem": x["origem"],
         "quem": x["quem"],
         "situacao": x["situacao"],
-        "criada_em": x["criada_em"][:10],
+        "criada_em": local(x["criada_em"])[:10],
         "resumo": dizer(r),
         **r,
     }

@@ -183,7 +183,8 @@ def test_quem_pos_a_data_nao_confere(esc: Escritorio):
     assert situacao(esc, prazo["id"]) == "conferido"
     # mudou a data: a conferência cai, e agora é Bruno quem não pode conferir
     nova = (hoje() + timedelta(days=20)).isoformat()
-    r = caderno.atualizar(esc.banco, esc.bruno, prazo["id"], 2, {"data_fatal": nova})
+    muda = {"data_fatal": nova, "causa_da_data": "conta_refeita"}
+    r = caderno.atualizar(esc.banco, esc.bruno, prazo["id"], 2, muda)
     assert situacao(esc, prazo["id"]) == "cadastrado" and r["alertas"]
     with pytest.raises(SemPermissao):
         trabalho.conferir(esc.banco, esc.bruno, prazo["id"], True)

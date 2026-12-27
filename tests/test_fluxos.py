@@ -39,6 +39,8 @@ def ler(esc: Escritorio, nota_id: str) -> dict:
 
 
 def mudar(esc: Escritorio, quem, nota_id: str, **campos) -> dict:
+    if "data_fatal" in campos:
+        campos.setdefault("causa_da_data", "conta_refeita")
     return caderno.atualizar(esc.banco, quem, nota_id, ler(esc, nota_id)["versao"], campos)
 
 
