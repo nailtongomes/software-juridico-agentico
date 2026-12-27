@@ -1571,3 +1571,17 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-426 · O que saiu e não voltou aparece.** Aberto o trabalho lá fora, a equipe vê que está sendo feito fora e desde quando. Passados 7 dias sem volta, a pessoa é lembrada.
 
 **R-427 · Receita pode ser só passo a passo.** Quatro não têm script: sistema do tribunal fora do ar, audiência, ferramentas gratuitas e que IAs montar. Regra de direito vem com a fonte e o dia em que foi conferida. Ferramenta de fora diz se o arquivo sai do computador, e ninguém paga para estar na lista.
+
+## Advogado acha advogado (2.12.0)
+
+**R-428 · O perfil é escolha da pessoa.** Advogado, sócio e controladoria publicam o próprio; o do escritório ou da equipe, só sócio, e há um por casa. A IA mostra como fica, e só publica com o ok. A conexão que só prepara não publica. Sem o banco de quem hospeda não há rede, e o Têmis diz isso e o que fazer no lugar.
+
+**R-429 · O Têmis não indica, não cobra e não põe preço.** A ordem é sorteada a cada dia, igual para todos. Não há nota, destaque pago, comissão nem pagamento. Valor de honorário no perfil é recusado. A inscrição na OAB não é conferida, e isso está escrito onde se escolhe.
+
+**R-430 · Dado de cliente não passa pela rede.** Número de processo, CPF, senha e nome que está no cadastro do escritório são recusados, no perfil e na mensagem. Eles vão pelo contato direto, depois de conferir conflito. Escreve quem é da equipe, menos o estagiário e o agente; e só sai com o ok da pessoa.
+
+**R-431 · A mensagem cai no que chegou.** Entra no escritório de quem recebe como tudo o que vem de fora: a IA sugere, uma pessoa decide. Vê quem recebeu, os sócios, a controladoria e a secretaria. A resposta volta pelo mesmo caminho; se quem escreveu saiu, vai a um sócio de lá. O texto não fica no banco de quem hospeda. Não entregou, quem mandou sabe na hora.
+
+**R-432 · Ninguém enche a caixa de ninguém.** São 20 mensagens por dia por pessoa e 3 seguidas sem resposta para o mesmo perfil. Pelo link, sem conta, são 10 por dia, sem endereço de site, e o nome vai marcado como não conferido. Quem recebe bloqueia o escritor ou troca o link.
+
+**R-433 · Perfil velho sai da lista.** Vale 90 dias. Uma semana antes, o Têmis pergunta se continua. Sai também quando a pessoa deixa o escritório ou quando ele é suspenso ou apagado. Escritório de laboratório só vê, e só é visto por, outro igual.

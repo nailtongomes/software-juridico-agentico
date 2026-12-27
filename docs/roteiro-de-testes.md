@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V29 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V30 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -554,4 +554,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o endereço no ar, uma tarefa e um prazo com nome de cliente inventado, e duas IAs de fora que não estejam ligadas ao Têmis: uma que mande dados pela internet (como o Claude Code ou o Grok Bot) e uma que só leia páginas (um chat comum).
 **Faça:** na caixa, abra “Mandar o meu trabalho a outra IA”, toque em “Copiar o recado” e cole na primeira. Deixe que ela trabalhe sem ajuda. Depois repita na segunda. Na volta, abra a caixa.
 **Certo quando:** a primeira lê, faz e devolve sozinha; a segunda faz e diz à pessoa onde colar; nenhum nome de cliente aparece do lado de fora; a peça chega com os nomes de volta e fica para conferir; o “ficou pronto” aparece e **não** encerra. Anote quantas vezes a pessoa precisou explicar algo.
+**Resultado:** ainda não verificado.
+
+### V30 · Um advogado acha o outro
+**Precisa:** o endereço no ar, dois escritórios de laboratório (eles só se veem entre si), uma IA ligada a cada um e um celular sem conta.
+**Faça:** no primeiro, diga à IA “quero pegar audiências de outros escritórios” e siga até publicar. No segundo, “preciso de alguém para uma audiência nesta cidade, dia tal”. Deixe a segunda IA escrever. No primeiro, abra a conversa e pergunte o que chegou; responda. Depois abra o link do perfil no celular e mande uma mensagem. Tente também mandar um nome de cliente do laboratório.
+**Certo quando:** nada é publicado nem enviado sem o seu ok; a IA diz do que se trata a mensagem e olha a agenda antes de sugerir o sim; a resposta volta ao segundo; a do celular chega marcada “nome não conferido”; o nome do cliente é recusado; e nenhuma IA indica “o melhor”. Anote em quanto tempo o perfil ficou pronto (meta: 3 minutos).
 **Resultado:** ainda não verificado.

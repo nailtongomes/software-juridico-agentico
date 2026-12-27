@@ -60,7 +60,8 @@ def test_a_pagina_lista_as_receitas_e_as_da_casa(esc: Escritorio):
     conexao.registrar(esc.banco, esc.ana, "orientacao", campos=campos)
     lista = ler(esc, esc.caio, "receitas")
     for nome in wiki.receitas():
-        assert f"**{nome}**: {wiki.quando(nome)}" in lista
+        primeira = wiki.quando(nome).split('", ')[0].strip('"')
+        assert f'**{nome}**: "{primeira}"' in lista  # só as duas primeiras: a página não cresce
     assert "**receita-alvara**" in lista and "Peça o alvará" in ler(esc, esc.eva, "receita-alvara")
     # a lista geral não cresce com elas
     assert "receita-calculo" not in ler(esc, esc.caio)
@@ -73,6 +74,7 @@ def test_as_que_vao_sem_script(esc: Escritorio):
     """Cada tribunal desenha a sua tela. E abrir intimação lá começa o prazo (R-278). As outras são
     passo a passo: quem faz é gente, ou a IA com o que já tem (R-427)."""
     so_passos = {"indisponivel", "audiencia", "ferramentas", "equipe-de-ias"}
+    so_passos |= {"correspondente", "dinheiro-parado"}
     assert set(wiki.receitas()) - set(COM_SCRIPT) == {
         "receita-acervo",
         *(f"receita-{x}" for x in so_passos),

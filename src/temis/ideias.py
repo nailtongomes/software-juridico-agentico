@@ -222,6 +222,32 @@ IDEIAS = (
         CONTROLAM,
         _ha("caso"),
     ),
+    Ideia(
+        "dinheiro-parado",
+        "Dinheiro",
+        "Toda segunda, veja que dinheiro está parado no escritório",
+        "Alvará, repasse, contrato sem assinar e proposta sem resposta, numa lista só.",
+        "receita-dinheiro-parado",
+        ("socio",),
+        _ha("caso"),
+    ),
+    Ideia(
+        "perfil",
+        "Dinheiro",
+        "Publica o meu perfil para eu pegar audiências de outros escritórios",
+        "Outros advogados acham você pela cidade e pelo serviço.",
+        "receita-correspondente",
+        CUIDAM,
+        "EXISTS (SELECT 1 FROM casa WHERE codigo != '')",  # a rede é de quem tem vizinhos
+    ),
+    Ideia(
+        "correspondente",
+        "Equipe",
+        "Acha alguém para fazer uma audiência em outra cidade",
+        "Primeiro quem já trabalhou com vocês; depois, quem se ofereceu na rede.",
+        "receita-correspondente",
+        falta=_ha("caso"),
+    ),
 )
 
 

@@ -47,6 +47,7 @@ from temis import (
     levar,
     limites,
     pessoas,
+    rede,
     rotinas,
     socorro,
     uso,
@@ -327,6 +328,7 @@ def _de_todos(args: argparse.Namespace) -> int:
         print(escritorios.como_texto(escritorios.listar(cfg)))
         if cfg.contas:
             print(f"\n{contas.frase(contas.listar(cfg))}")
+        print(f"\n{rede.frase(cfg.mestre)}")
     elif args.comando == "migrar":
         falhas = escritorios.preparar(cfg)
         print(f"{len(escritorios.codigos(cfg)) - len(falhas)} bancos prontos.")

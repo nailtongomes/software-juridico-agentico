@@ -213,6 +213,7 @@ def renderizar_caixa(
     buscar: str | None = None,
     base_trabalho: str | None = None,
     arrumar: str | None = None,
+    rede: str | None = None,
     entrada: dict[str, Any] | None = None,
     endereco: str = "",
 ) -> str:
@@ -256,6 +257,7 @@ def renderizar_caixa(
         alertas=[*d["alertas"], *do_escritorio],
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
         arrumar=arrumar,
+        rede=rede,
         entrada=entrada,
         endereco=endereco,
         email=email,
@@ -1212,6 +1214,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 _abas(token, ator),
                 buscar=f"/diario/{token}",
                 arrumar=f"/arrumar/{token}",
+                rede=f"/v/{token}/rede" if cfg.mestre else None,
                 entrada=views.entrada(banco(request), token, ator),
                 endereco=cfg.url_publica.rstrip("/").split("://")[-1],
             )

@@ -486,6 +486,7 @@ def _de_outra_pessoa(
     return marca
 
 
+DA_REDE = "rede:"  # no `id_externo` do que outro advogado mandou: por ele a resposta volta (R-431)
 FEITO = {
     "ciencia": "Registrado: só ciência, sem providência.",
     "guardar": "Guardado na ficha.",
@@ -809,6 +810,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "assunto": c.get("assunto"),
                 "conferir": c.get("conferir"),
                 "sugestao": c.get("sugestao"),
+                "da_rede": str(c.get("id_externo") or "").startswith(DA_REDE),
                 "processo_novo": c.get("processo_novo"),
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),

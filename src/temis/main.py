@@ -33,6 +33,7 @@ from temis.falhas import Falhas, UmaVez
 from temis.guarita import Guarita
 from temis.porta_agente import PortaAberta, rotas_do_agente
 from temis.porta_fora import rotas_de_fora
+from temis.porta_rede import rotas_da_rede
 from temis.portas import rotas_da_porta
 from temis.servidor_mcp import INSTRUCOES, criar_mcp
 from temis.web import CODIGO_FONTE, montar_estatico, rotas_web
@@ -132,6 +133,7 @@ def criar_app(
     app.include_router(rotas_da_porta(cfg))
     app.include_router(rotas_do_agente(cfg))
     app.include_router(rotas_de_fora(cfg))
+    app.include_router(rotas_da_rede(cfg))
     app.include_router(rotas_web(cfg))
     app.add_middleware(UmaVez)
     if cfg.demo:

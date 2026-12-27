@@ -18,6 +18,7 @@ from temis import (
     escritorio,
     guia,
     markdown,
+    rede,
     servidor_mcp,
     wiki,
 )
@@ -71,6 +72,7 @@ async def test_paginas_so_citam_o_que_existe(esc: Escritorio):
     for f in await mcp.list_tools(run_middleware=False):
         existe |= set(f.parameters.get("properties", {}))
     existe |= {"cursor", "alertas", "acesso"}  # o que volta na resposta, ou vai dentro de `equipe`
+    existe |= {*rede.CAMPOS, *rede.ORDENS, "resposta_a", "bloquear"}  # perfil e mensagem (R-428)
     todas = {**wiki.paginas(), "instruções": servidor_mcp.INSTRUCOES}
     for nome, dito in todas.items():
         citadas = set(re.findall(r"`([a-z_-]+)`", dito))
@@ -232,7 +234,7 @@ def test_a_ia_nao_se_perde_na_wiki(esc: Escritorio):
     # o índice diz o que o nome sozinho não conta, nas instruções e na abertura
     abertura = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.bruno), "Lima")
     for texto_ in (servidor_mcp.INSTRUCOES, abertura):
-        assert "colegas (pedir algo, férias, passar caso)" in texto_
+        assert "colegas (pedido, férias, correspondente)" in texto_
     # palavra do dia a dia leva à página, e a página do tipo diz como gravar
     assert ler(esc, esc.dora, "ciência") == ler(esc, esc.dora, "publicacoes")
     assert set(wiki.PALAVRAS.values()) <= {*wiki.ASSUNTOS, *wiki.receitas()}

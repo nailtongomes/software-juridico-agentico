@@ -50,7 +50,7 @@ ASSUNTOS = (
 DICAS = {
     "publicacoes": "e prazos",
     "trabalho": "fazer, conferir",
-    "colegas": "pedir algo, férias, passar caso",
+    "colegas": "pedido, férias, correspondente",
     "autor": "propor e receber",
     "email": "WhatsApp",
     "reu": "risco, acordo",
@@ -80,6 +80,11 @@ PALAVRAS = {
     **dict.fromkeys(("ajuda", "exemplos"), "ideias"),
     **dict.fromkeys(("runbook", "runbooks", "passo-a-passo", "como-fazer"), "receitas"),
     **dict.fromkeys(("caiu", "indisponibilidade", "fora-do-ar"), "receita-indisponivel"),
+    **dict.fromkeys(
+        ("rede", "perfil", "correspondentes", "correspondencia", "mural", "substabelecer"),
+        "receita-correspondente",
+    ),
+    **dict.fromkeys(("alvaras", "inadimplencia", "a-receber"), "receita-dinheiro-parado"),
     **dict.fromkeys(("audiencias", "instrucao"), "receita-audiencia"),
     **dict.fromkeys(("gratis", "gratuito", "gratuitas", "transcrever"), "receita-ferramentas"),
     **dict.fromkeys(("perfis", "equipe-de-ia", "funcionarios-de-ia"), "receita-equipe-de-ias"),

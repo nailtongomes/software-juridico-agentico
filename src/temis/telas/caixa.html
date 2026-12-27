@@ -371,6 +371,7 @@
     {% if casa and not demo %}<a class="botao menor" href="{{ base_noticias }}">Notícias para clientes</a>
     <a class="botao menor" href="{{ base_contratos }}">Contratos e modelos</a>
     {% if arrumar %}<a class="botao menor" href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}{% endif %}
+    {% if rede %}<a class="botao menor" href="{{ rede }}">Rede de advogados</a>{% endif %}
     {% if pode and not d.ideia %}<a class="botao menor" href="{{ base_ideias }}">O que dá para pedir à sua IA</a>{% endif %}
   </div>
   {% if not importa and not demo %}<p class="meta">Baixar a cópia completa do escritório é só para sócios. Precisa dela? Peça a um deles.</p>{% endif %}

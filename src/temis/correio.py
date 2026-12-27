@@ -44,7 +44,7 @@ DAS, ATE = 7, 21  # antes e depois disso, o aviso espera a manhã
 # um colega espera: vai mesmo a quem só quer o urgente, sem chamar de urgente
 DIRETOS = (
     *("pedido", "pedido_atendido", "pedido_devolvido", "pedido_recusado"),
-    *("pendencia", "pendencia_decidida"),
+    *("pendencia", "pendencia_decidida", "rede"),
 )
 ENDERECO = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\".]+")
 NO_EMAIL = 8  # itens do boletim

@@ -56,6 +56,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Milhares de escritórios (2.9.1) | sobe em 5 s com 10 mil, não gasta com quem está parado, teto de memória; [teste de carga](varios-escritorios.md#dez-mil-num-contêiner-só) para rodar em casa ([D-253 e D-254](decisoes.md)) | 118 |
 | Falhar menos e voltar sozinho (2.10.0) | banco com defeito volta da cópia em minutos; cópia de hora em hora; servidor travado se reinicia; `/saude` de verdade; envio que se repete sem duplicar; texto digitado que não se perde; nenhum erro em inglês. E a essência escrita: [ponte, e não canal](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp) ([D-255 a D-261](decisoes.md)) | 119 |
 | Só o que a equipe precisa lembrar (2.11.0) | [a régua](principios.md#o-que-entra-e-o-que-fica-de-fora) do que entra, com teste; o trabalho sai para qualquer IA por um link e volta pronto; passo a passo para tribunal fora do ar e audiência; ferramentas gratuitas; perfis de IA para montar; `temis uso` mostra o que ninguém usa ([D-262 a D-268](decisoes.md)) | 120 |
+| Advogado acha advogado (2.12.0) | perfil de quem presta serviço, busca por cidade, link para mandar a quem quiser, e mensagem que cai em “Chegou” para a IA classificar; passo a passo para contratar correspondente e para achar dinheiro parado ([D-269 a D-273](decisoes.md)) | 121 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -65,7 +66,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.11.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.10.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.12.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.11.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -73,7 +74,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V29](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.9.0, com meta de nenhuma falha grave e 13 de 15 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
@@ -106,6 +107,9 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 - [ ] Aviso de falha ligado (`TEMIS_AVISO_URL`).
 
 ## Vale medir no piloto
+
+Da rede: quantos advogados têm perfil (meta: 3 em cada 10 no primeiro mês), quantas mensagens têm resposta (meta: metade, em até um dia útil) e quantas foram propaganda (acima de 1 em cada 5, fechar o link a quem não tem conta).
+`temis escritorios` dá os números. Do dinheiro parado: quanto entrou por causa da lista, por mês.
 
 Do trabalho levado para fora: quantos links saem e quantos voltam (meta: 7 em cada 10 em até uma semana), e quantas vezes a pessoa precisou explicar algo à outra IA (meta: nenhuma). Das receitas: quantas foram
 lidas (`temis uso`) e se alguém guardou uma da casa no primeiro mês.
@@ -202,7 +206,7 @@ A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Têmis n�
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 29 itens (V01 a V29), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 30 itens (V01 a V30), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -253,6 +257,13 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 |---|---|---|---|
 | Mandar ou ler WhatsApp, Telegram e SMS | **descartado por essência**, 2.10.0 (era adiado) | os agentes de IA já têm WhatsApp Web ou Business. O Têmis entrega o relatório ou a notícia, e a IA decide com a pessoa como enviar: [o porquê](principios.md#ponte-e-não-canal-por-que-o-têmis-não-manda-whatsapp) (D-255) | os agentes perderem esse acesso |
 | Cortar já o leitor de planilhas, possíveis clientes, contratos e valores, relatórios e o tipo `ferramenta` | adiado, 2.11.0 | sem ninguém usando, seria palpite. Estão em observação (D-263) | um mês de piloto |
+| Mural: “preciso de alguém em Mossoró dia 14” para todos verem | adiado, 2.12.0 | com poucos perfis, mural vazio afasta; procurar e escrever resolve | houver 20 pedidos por mês e resposta do Tribunal de Ética (D-273) |
+| Anúncio com link, para divulgar fora | adiado, 2.12.0 | o link do perfil já serve | alguém pedir um link de um pedido só |
+| Preço, nota, destaque pago, comissão ou pagamento na rede | descartado, 2.12.0 | a OAB restringe divulgar valor e pagar por posição, e o Têmis viraria intermediário (R-429) | não previsto |
+| Conferir a OAB sozinho | adiado, 2.12.0 | falta estudar se há consulta que um programa possa usar; hoje a pessoa confere no cadastro da OAB | a rede passar de 100 perfis |
+| Botão de denúncia na rede | adiado, 2.12.0 | bloquear e trocar o link resolvem para quem recebe; abuso maior, quem hospeda suspende | três escritórios bloquearem a mesma pessoa |
+| Receita para pesquisar bens do devedor | descartado, 2.12.0 | você pediu para deixar de fora | você pedir |
+| Fazer aqui petição, cálculo complexo ou assinatura, que já se vendem por fora | descartado, 2.12.0 | há serviço pronto e a IA de fora o usa; o Têmis guarda o prazo e o resultado | não previsto |
 | Mandar trabalho a um correspondente humano pelo mesmo link | adiado, 2.11.0 | o link esconde os nomes, e gente precisa deles (D-265) | três pessoas pedirem |
 | Tipo de nota ou tela próprios para passo a passo | descartado, 2.11.0 | a receita já faz isso com texto (D-267) | houver mais de 40 receitas |
 | Servidor para escritórios trocarem receitas entre si | descartado, PR 47 e 2.11.0 | mais um serviço, e um caminho para dado de cliente; a troca é por issue pública, conferida | não previsto |
