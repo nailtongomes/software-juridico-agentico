@@ -52,7 +52,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Pronto para a rodada de testes (2.6.1) | [teste cego](teste-cego.md) de quinze pedidos e modelo de issue; aviso de prazo correndo ao encerrar caso; três consertos achados ao ensaiar o teste | 105 |
 | O que o teste cego mostrou (2.7.0) | adiar data fatal pede a causa; peças anteriores junto do trabalho; pasta de modelos no começo; nada se apaga de vez; cópia de segurança no computador do escritório; e dez atritos menores (issues 106 a 109, [D-234 a D-238](decisoes.md)) | 110 |
 | Gente que se desentende (2.8.0) | contagem de 48 horas com aviso para o que machuca e custa a voltar; prazo dispensado por outro não some; freio em atos em série; “entraram no seu nome”; desfazer tudo de uma pessoa num período; histórico que não se altera ([D-239 a D-245](decisoes.md)) | 111 |
-| Boletim do dia e o que cinco IAs erraram (2.9.0) | no dia seguinte, o que entrou e saiu no nome de cada um e quem registrou; recado nunca vira peça; número errado não derruba o prazo; termos lidos antes da conta; carga da equipe por e-mail na segunda; busca que junta item e caso (issues 112 a 116, [D-246 a D-252](decisoes.md)) | PRNUM |
+| Boletim do dia e o que cinco IAs erraram (2.9.0) | no dia seguinte, o que entrou e saiu no nome de cada um e quem registrou; recado nunca vira peça; número errado não derruba o prazo; termos lidos antes da conta; carga da equipe por e-mail na segunda; busca que junta item e caso (issues 112 a 116, [D-246 a D-252](decisoes.md)) | 117 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -322,7 +322,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Frear também a triagem feita por sócio, controladoria e secretaria | descartado, 2.8.0 | trinta publicações com ciência é a manhã normal de alguém (D-242) | publicação lida em série e prazo perdido por isso |
 | Prova de que nem quem hospeda mexeu no histórico | adiado, 2.8.0 | pediria assinatura guardada por terceiro; a cópia de fora já serve de comparação (D-243) | um escritório precisar do histórico em juízo |
 | Trazer de volta o que já foi baixado, ou segurar quem é sócio único | limite, 2.8.0 | dado copiado não volta, e sozinho não há quem segure: valem o e-mail de aviso e a cópia de segurança | não previsto |
-| Entregar à IA o texto do convite de um colega | descartado, 2.9.0 | o convite dá acesso; fica na tela Equipe, de onde a pessoa copia | não previsto |
-| Cliente trazido de outro sistema aparecer na busca antes do ok | descartado, 2.9.0 | uma IA achou que tinha sumido, mas esperava a conferência; mostrar antes misturaria o que ninguém conferiu | outra IA errar no mesmo ponto na próxima rodada |
-| E-mail só do boletim | descartado, 2.9.0 | entra no resumo que a pessoa já recebe; um a mais seria ignorado (D-248) | o piloto mostrar que quem não abre o painel também não liga o resumo |
-| Boletim com comparação entre pessoas | descartado, 2.9.0 | viraria vigilância, e a equipe deixaria de registrar (R-400) | não previsto |
+| Entregar à IA o texto do convite de um colega | descartado, PR 117 | o convite dá acesso; fica na tela Equipe, de onde a pessoa copia | não previsto |
+| Cliente trazido de outro sistema aparecer na busca antes do ok | descartado, PR 117 | uma IA achou que tinha sumido, mas esperava a conferência; mostrar antes misturaria o que ninguém conferiu | outra IA errar no mesmo ponto na próxima rodada |
+| E-mail só do boletim | descartado, PR 117 | entra no resumo que a pessoa já recebe; um a mais seria ignorado (D-248) | o piloto mostrar que quem não abre o painel também não liga o resumo |
+| Boletim com comparação entre pessoas | descartado, PR 117 | viraria vigilância, e a equipe deixaria de registrar (R-400) | não previsto |
