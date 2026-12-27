@@ -13,7 +13,7 @@ from conftest import Escritorio
 from fastapi.testclient import TestClient
 
 from temis import caderno, cli, conexao, copia, db, falhas, painel, socorro, views, vigia, vivo
-from temis.config import Config
+from temis.config import Config, config
 from temis.erros import BancoComDefeito, BancoOcupado, ErroTemis, SemEspaco
 from temis.main import criar_app
 
@@ -22,11 +22,18 @@ NAVEGADOR = {"accept": "text/html"}
 
 @pytest.fixture(autouse=True)
 def sem_rastro():
+    """Bancos suspeitos, rotinas e configuração valem para o processo todo: cada teste, os seus."""
+
+    def limpar() -> None:
+        for banco in db.com_defeito():
+            db.liberar(banco)
+        db.socorro_ja.clear()
+        vivo._batidas.clear()
+        config.cache_clear()
+
+    limpar()
     yield
-    for banco in db.com_defeito():
-        db.liberar(banco)
-    db.socorro_ja.clear()
-    vivo._batidas.clear()
+    limpar()
 
 
 def juntar(banco: Path) -> None:
@@ -404,9 +411,6 @@ def test_sentinela_reinicia_o_travado_e_poupa_quem_ainda_sobe():
 
 
 def test_configuracao_errada_se_explica_de_uma_vez(monkeypatch, capsys):
-    from temis.config import config
-
-    config.cache_clear()
     monkeypatch.setenv("TEMIS_ABERTOS", "muitos")
     monkeypatch.setenv("TEMIS_FUSO", "Brasil")
     with pytest.raises(ErroTemis) as erro:
