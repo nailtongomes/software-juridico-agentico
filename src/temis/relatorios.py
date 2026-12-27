@@ -343,7 +343,7 @@ def _andamento(x: Leitura) -> list[tuple[str, list[tuple]]]:
     for n in x.notas("publicacao", f"{saiu} BETWEEN :de AND :ate", de=de, ate=ate):
         c, quem = n["campos"], x.do_caso(n, "responsavel")
         if c["destino"] != "descartada" and x.de(quem, x.do_caso(n, "controlador")):
-            data = c.get("data") or c.get("disponibilizada_em") or n["criada_em"][:10]
+            data = c.get("data") or c.get("disponibilizada_em") or local(n["criada_em"])[:10]
             publicacoes.append(
                 x.linha(data, _curto(c["teor"]), n, quem, consultas.rotulo(c["destino"]))
             )

@@ -88,6 +88,11 @@ def _igual(campo: str, a: Any, b: Any) -> bool:
 
 # ---------------------------------------------------------------- a gravação (e o ensaio)
 
+# "15/01/2027 10h30 - audiência": a hora vai para o campo dela
+_HORA_NA_FRENTE = re.compile(
+    r"^(?:às )?\d{1,2}\s*(?::\d\d(?::\d\d)?|h\s*(?:\d\d)?)(?:min)?\W*", re.I
+)
+
 
 class _Carga:
     """Passa as linhas para o caderno, uma a uma. Cada linha entra inteira ou não entra."""
@@ -322,6 +327,9 @@ class _Carga:
             resto.append(f"- {coluna}: {bruto}")
             return
         sobra = bruto[m.end() :].strip(" -–—:;,.()")  # "15/01/2027 - réplica"
+        if re.search(r"\d\s*[:h]", sobra):
+            z["hora"] = sobra
+            sobra = _HORA_NA_FRENTE.sub("", sobra)
         if sobra and re.search(r"[^\W\d_]{3}", sobra):
             z["junto"] = sobra
 
@@ -674,7 +682,7 @@ class _Carga:
     ) -> str | None:
         """O prazo que veio na linha do processo. Sem processo, é tarefa do caso."""
         z = dict(v.get("prazo", {}))
-        junto, dia = z.pop("junto", None), z.get("data_fatal")
+        junto, dia, hora = z.pop("junto", None), z.get("data_fatal"), z.pop("hora", "")
         z["descricao"] = " · ".join(filter(None, (z.get("descricao"), junto)))
         if not dia:
             dito = " · ".join(filter(None, (z.get("ilegivel"), z["descricao"])))
@@ -692,6 +700,14 @@ class _Carga:
             z["descricao"] = SEM_DESCRICAO
             self._alertar("Prazo sem descrição: entrou assim mesmo, para não se perder")
         caso = self.notas[caso_id]["campos"]
+        if marcado := self._hora_marcada(z, hora):
+            if dia < hoje().isoformat():
+                self._prazo_a_mao(dito, "já passou")
+                return None
+            marcado |= {"dono": caso["responsavel"], "caso": caso_id, "processo": processo_id}
+            if self.por_chave.get(self._chave("compromisso", marcado)):
+                return None
+            return self._criar("compromisso", marcado, [])
         if not processo_id:
             t = {
                 "o_que": z["descricao"],
@@ -711,6 +727,25 @@ class _Carga:
         if dia < hoje().isoformat():
             self._alertar("Prazo em aberto com a data fatal já vencida: veja um por um")
         return self._criar("prazo", z, [])
+
+    def _hora_marcada(self, z: dict[str, Any], hora: str = "") -> dict[str, Any] | None:
+        """Audiência ou perícia na coluna de prazo vai para a agenda, com a hora (R-381)."""
+        dito = z["descricao"]
+        if not colunas.e_compromisso(dito):
+            return None
+        try:
+            h = colunas.hora_do_dia(f"{dito} {hora}")
+        except Fora:
+            self._alertar(
+                "Audiência sem a hora: entrou como prazo, para não se perder. Marque na agenda"
+            )
+            return None
+        self._alertar("Audiência ou perícia na coluna de prazo: entrou na agenda, com a hora")
+        return {
+            "o_que": dito,
+            "quando": f"{z['data_fatal']}T{h}",
+            "tipo": colunas.tipo_de_compromisso(dito),
+        }
 
     def _veio_de_la(self) -> str:
         return f"Data trazida do sistema antigo ({self.imp['rotulo']}). A conta não foi refeita."
@@ -769,16 +804,27 @@ class _Carga:
 
     def _prazo(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
         z = dict(v.get("prazo", {}))
+        z.pop("hora", None)
         fechado = z.pop("situacao", None)
         if fechado:
             self._encerrado_la("prazo", v, z)
         if not z.get("data_fatal"):
             raise Fora("Prazo sem data")
         z["processo"] = self._achar_processo(v, resto, True)
-        caso = self.notas[self.notas[z["processo"]]["campos"]["caso"]]["campos"]
+        caso_do = self.notas[z["processo"]]["campos"]["caso"]
+        caso = self.notas[caso_do]["campos"]
         if not z.get("descricao"):
             z["descricao"] = SEM_DESCRICAO
             self._alertar("Prazo sem descrição: entrou assim mesmo, para não se perder")
+        if marcado := self._hora_marcada(z):
+            if z["data_fatal"] < hoje().isoformat():
+                raise Fora("Compromisso que já passou", "Não precisa fazer nada.")
+            marcado["dono"] = self._responsavel(z.get("responsavel"), caso.get("responsavel"))
+            marcado |= {"caso": caso_do, "processo": z["processo"], "codigo": z.get("codigo")}
+            achado = self._por_codigo("compromisso", marcado) or self.por_chave.get(
+                self._chave("compromisso", marcado)
+            )
+            return self._gravar_principal("compromisso", achado, marcado, resto)
         if z.get("data_interna", "") > z["data_fatal"]:
             del z["data_interna"]
         achado = self._por_codigo("prazo", z) or self.por_chave.get(self._chave("prazo", z))

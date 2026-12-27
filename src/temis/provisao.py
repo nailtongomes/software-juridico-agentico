@@ -431,7 +431,8 @@ def relatorio(x: Any) -> list[tuple]:
             partes += ["entrou"] if x.compara else []
         else:
             if era["chance"] != y["chance"]:
-                partes.append(f"no mês anterior, {CHANCES.get(era['chance'], SEM)}")
+                foi = CHANCES.get(era["chance"])
+                partes.append(f"no mês anterior, {foi}" if foi else "primeira avaliação")
             if dif := _diferenca(y["valor"], era["valor"]):
                 partes.append(dif)
         if ja := no_mes.get(y["risco_id"]):

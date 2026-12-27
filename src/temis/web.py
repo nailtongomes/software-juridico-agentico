@@ -10,7 +10,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, BinaryIO, Literal
 from urllib.parse import quote, urlencode
 
 import anyio
@@ -144,6 +144,8 @@ def renderizar_agenda(
         link_semana_seguinte=link(inicio=(ini + timedelta(days=7)).isoformat())
         if links is None
         else "#",
+        link_seguinte=_semana_de(dados["seguinte"], link) if links is None else "#",
+        dia_curto=_dia_curto,
         base_acoes=base,
         estatico=estatico,
         demo=demo,
@@ -151,6 +153,29 @@ def renderizar_agenda(
         abas=abas,
         aba="agenda",
     )
+
+
+def zip_da_copia(arquivo: BinaryIO) -> StreamingResponse:
+    """O pacote desce aos poucos e some do servidor (R-234)."""
+    cabecalhos = {
+        **SEM_CACHE,
+        "Content-Disposition": f'attachment; filename="temis-{hoje().isoformat()}.zip"',
+        "Content-Length": str(os.fstat(arquivo.fileno()).st_size),
+    }
+    partes = iter(partial(arquivo.read, 256 * 1024), b"")
+    return StreamingResponse(
+        partes,
+        media_type="application/zip",
+        headers=cabecalhos,
+        background=BackgroundTask(arquivo.close),
+    )
+
+
+def _semana_de(seguinte: dict[str, str] | None, link: Any) -> str:
+    if not seguinte:
+        return "#"
+    d = date.fromisoformat(seguinte["data"])
+    return link(inicio=(d - timedelta(days=d.weekday())).isoformat())
 
 
 def _detalhe(n: dict[str, Any]) -> str:
@@ -1407,6 +1432,12 @@ def rotas_web(cfg: Config) -> APIRouter:
         )
         return JSONResponse({"recado": d["recado"], "cliente": d["cliente"]}, headers=SEM_CACHE)
 
+    @r.post("/v/{token}/importar/copia")
+    def pedir_a_copia(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        d = agentes.copiar_para(banco(request), ator, cfg.escritorio, cfg.url_publica)
+        return JSONResponse({"recado": d["recado"]}, headers=SEM_CACHE)
+
     @r.post("/v/{token}/importar/parar")
     def parar_de_acompanhar(request: Request, token: str, corpo: Fonte) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
@@ -2055,18 +2086,7 @@ def rotas_web(cfg: Config) -> APIRouter:
             arquivo = levar.baixar(banco(request), ator, cfg.escritorio)
         except ErroTemis as erro:
             return erro_html(erro)
-        cabecalhos = {
-            **SEM_CACHE,
-            "Content-Disposition": f'attachment; filename="temis-{hoje().isoformat()}.zip"',
-            "Content-Length": str(os.fstat(arquivo.fileno()).st_size),
-        }
-        partes = iter(partial(arquivo.read, 256 * 1024), b"")
-        return StreamingResponse(
-            partes,
-            media_type="application/zip",
-            headers=cabecalhos,
-            background=BackgroundTask(arquivo.close),
-        )
+        return zip_da_copia(arquivo)
 
     @r.post("/equipe/{token}/executor")
     def ligar_executor(request: Request, token: str, corpo: Executor) -> JSONResponse:

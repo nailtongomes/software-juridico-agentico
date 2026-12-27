@@ -343,11 +343,12 @@ def sem_sigilo(a: str = "n") -> str:
 
 
 def clausula_visivel(
-    ator: Ator, a: str = "n", dia: date | None = None
+    ator: Ator, a: str = "n", dia: date | None = None, tirada: bool = False
 ) -> tuple[str, dict[str, str]]:
     """Cláusula SQL (com parâmetro :eu) que filtra as notas que o ator pode ver (R-40, R-41).
 
-    `dia`: em que dia, porque a cobertura de uma ausência só vale no período. Padrão: hoje."""
+    `dia`: em que dia, porque a cobertura de uma ausência só vale no período. Padrão: hoje.
+    `tirada`: em vez das que estão à vista, as que alguém tirou (R-385)."""
     if ator.papel == "socio":
         regra_caso = "1"
     elif ator.papel == "agente":
@@ -384,7 +385,7 @@ def clausula_visivel(
     if ator.papel not in ("socio", "controladoria"):  # risco: do responsável pelo caso (R-325)
         regra_caso = f"({regra_caso} AND ({a}.tipo <> 'risco' OR {_RESPONDO.format(a=a)}))"
     sql = (
-        f"({a}.arquivada = 0 AND ({a}.dono_id = :eu OR "
+        f"({a}.arquivada = {int(tirada)} AND ({a}.dono_id = :eu OR "
         f"({a}.visibilidade = 'escritorio' AND {regra_caso})))"
     )
     return sql, {"eu": ator.pessoa_id}

@@ -15,7 +15,7 @@ from typing import Any
 from temis import convites, leitura_sql
 from temis.acesso import Ator, clausula_visivel
 from temis.erros import Invalido
-from temis.relogio import dizer_dia, hoje
+from temis.relogio import dizer_dia, hoje, local
 
 EXEMPLO_DE_CONSULTA = (
     'SELECT p.numero AS "Processo", c.nome AS "Cliente" FROM processo p '
@@ -29,6 +29,11 @@ DIAS = 30  # a contar da última visita: endereço em uso não vence, esquecido 
 ACESSO = {"pode": ["dados", "tribunal"], "por_dia": 200, "dias": DIAS}
 # lê tudo, com nome e CPF: esquecido, fecha mais cedo
 LEVAR = {"pode": ["levar"], "por_dia": 200, "dias": 7}
+# a do escritório, fora do servidor. Vale enquanto alguém a faz (R-386)
+COPIA = "Cópia de segurança"
+COPIAR = {"pode": ["copia"], "por_dia": 20, "dias": 180}
+SEM_COPIA = 10  # dias: a cópia é semanal, e uma semana com feriado não é falha
+NUNCA_FEITA = 2  # dias entre pedir e a primeira cópia
 MAX_PROCESSOS = 1_000
 MAX_RECADO = 300
 FOLGA = 4  # dias: a visita de quinta e a de segunda, com o fim de semana no meio
@@ -85,7 +90,45 @@ def pedido(url: str, sistema: str, onde: str, escritorio: str) -> str:
     )
 
 
+def pedido_de_copia(url: str, receita: str, escritorio: str) -> str:
+    """Serve para a própria IA da pessoa, se ela mexe no computador, ou para outra que mexa."""
+    return "\n".join(
+        [
+            f"Deixe uma cópia de segurança do meu escritório ({escritorio}) neste computador, "
+            "feita sozinha uma vez por semana.",
+            "",
+            f"1. Leia a receita em {receita}.md e use o script que está nela.",
+            f"2. O endereço de onde a cópia sai: {url}",
+            "3. Escolha comigo a pasta: neste computador ou num HD externo, onde só eu entro. Não "
+            "pode ser uma pasta compartilhada: a cópia tem todos os clientes, também os sigilosos.",
+            "4. Pergunte se os documentos do escritório também aparecem numa pasta deste "
+            "computador (Google Drive ou OneDrive instalado). Se sim, inclua-a: arquivo apagado "
+            "sem querer lá continua na cópia.",
+            "5. Rode agora, abra o arquivo que veio e me diga a data e quantos clientes há nele.",
+            "6. Agende para uma vez por semana, num horário em que o computador está ligado, e "
+            "para rodar assim que ligar, se perder a hora. Confira que ficou agendado.",
+            "",
+            "Nunca apague cópia antiga sem me perguntar. O endereço é uma chave: guarde só no "
+            "arquivo que a receita pede e não o passe adiante.",
+        ]
+    )
+
+
+def guia_da_copia(x: Any) -> list[str]:
+    return [
+        "## Cópia de segurança",
+        f"GET {x.base}/copia baixa um .zip com todos os dados do escritório. A receita `copia` "
+        "traz o script que guarda, confere e avisa.",
+        f"No fim, sempre: POST em {x.base}/visita, em JSON: "
+        '`{"situacao": "feita", "recado": "cópia guardada e conferida, 3 MB"}`. Falhou: '
+        '`{"situacao": "parou", "recado": "sem espaço no HD"}`. É assim que o escritório sabe se '
+        "a cópia parou.",
+    ]
+
+
 def validade(pode: Iterable[str]) -> int:
+    if "copia" in pode:
+        return COPIAR["dias"]
     return LEVAR["dias"] if "levar" in pode else DIAS
 
 
@@ -146,7 +189,8 @@ def guia_de_levar(x: Any, ultima: str, sigilosos: int) -> list[str]:
         "FIM",
         "```",
         "Sem `formato`, volta em JSON: `colunas` e `linhas`. O CSV usa ponto e vírgula e abre no "
-        "Excel. Só mexe no navegador? A mesma consulta se faz nesta página, aberta numa aba, com "
+        'Excel; o outro sistema quer vírgula, `"separador": ","`. '
+        "Só mexe no navegador? A mesma consulta se faz nesta página, aberta numa aba, com "
         "“Baixar planilha”.",
         "",
         "Tabelas. Os campos com nome de tabela (`cliente`, `caso`, `processo`) guardam o `id` "
@@ -227,8 +271,9 @@ def fontes(con: sqlite3.Connection) -> list[dict[str, Any]]:
     """Cada sistema acompanhado, a última notícia e se parou."""
     r = []
     for x in con.execute(
-        "SELECT pessoa_id, expira_em, json_extract(parametros, '$.sistema') AS sistema, "
-        "json_extract(parametros, '$.pode') LIKE '%\"levar\"%' AS leva FROM link "
+        "SELECT pessoa_id, expira_em, criado_em, json_extract(parametros, '$.sistema') AS sistema, "
+        "json_extract(parametros, '$.pode') LIKE '%\"levar\"%' AS leva, "
+        "json_extract(parametros, '$.pode') LIKE '%\"copia\"%' AS copia FROM link "
         "WHERE modelo = 'agente' AND revogado_em IS NULL "
         "AND json_extract(parametros, '$.sistema') IS NOT NULL AND expira_em > ? "
         "ORDER BY criado_em DESC, rowid DESC",
@@ -252,15 +297,22 @@ def fontes(con: sqlite3.Connection) -> list[dict[str, Any]]:
                 "ia_id": x["pessoa_id"],
                 "sistema": x["sistema"],
                 "leva": bool(x["leva"]),
+                "copia": bool(x["copia"]),
                 "vencida": convites.venceu(x["expira_em"]),
                 "ultima": dias[0] if dias else "",
                 "dito": dizer_dia(dias[0]) if dias else "",
                 "recado": (fim["recado"] or "") if fim else "",
                 "parou": bool(fim and fim["acao"] == "parou"),
-                "sumiu": _sumiu(dias),
+                "sumiu": _sem_copia(dias, x["criado_em"]) if x["copia"] else _sumiu(dias),
             }
         )
     return r
+
+
+def _sem_copia(dias: list[str], pedida: str) -> bool:
+    """Pedida e nunca feita também é falha, e a mais fácil de ninguém ver."""
+    ultima, folga = (dias[0], SEM_COPIA) if dias else (local(pedida)[:10], NUNCA_FEITA)
+    return hoje() - date.fromisoformat(ultima) > timedelta(days=folga)
 
 
 def _sumiu(dias: list[str]) -> bool:
@@ -276,7 +328,24 @@ def alertas(con: sqlite3.Connection) -> list[str]:
     r = []
     for x in fontes(con):
         nome = x["sistema"]
-        if x["leva"]:  # quem leva só vai quando a pessoa pede: o silêncio dela não é falha
+        if x["copia"]:
+            if x["parou"]:
+                r.append(
+                    f"A cópia de segurança no seu computador falhou ({x['dito']}): "
+                    f"“{x['recado']}”. Diga à IA que a fez: “confere a cópia de segurança”."
+                )
+            elif not x["dito"] and x["sumiu"]:
+                r.append(
+                    "A cópia de segurança no seu computador foi pedida e ainda não foi feita. Diga "
+                    "à IA que mexe no computador: “termina a cópia de segurança”. Desistiu? Pare "
+                    "em “Trazer ou levar dados”."
+                )
+            elif x["sumiu"] or x["vencida"]:
+                r.append(
+                    f"A cópia de segurança no seu computador não é feita desde {x['dito']}. O "
+                    "computador ficou desligado? Diga à IA: “confere a cópia de segurança”."
+                )
+        elif x["leva"]:  # quem leva só vai quando a pessoa pede: o silêncio dela não é falha
             if x["parou"]:
                 r.append(
                     f"A IA não conseguiu levar os dados para {nome} ({x['dito']}): "

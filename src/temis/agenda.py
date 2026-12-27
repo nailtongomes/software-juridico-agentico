@@ -105,8 +105,8 @@ def listar(
         ocupados = _ocupados(con, ator, clausula, params, dono, primeiro, ultimo)
         filtro_resp = "AND json_extract(n.campos_json, '$.responsavel') = :dono" if dono else ""
         prazos = con.execute(
-            f"SELECT n.id, n.titulo, n.campos_json, p.titulo AS processo_numero FROM nota n "
-            f"LEFT JOIN nota p ON p.id = json_extract(n.campos_json, '$.processo') "
+            f"SELECT n.id, n.titulo, n.campos_json, n.caso_id, p.titulo AS processo_numero "
+            f"FROM nota n LEFT JOIN nota p ON p.id = json_extract(n.campos_json, '$.processo') "
             f"WHERE n.tipo = 'prazo' AND {clausula} {filtro_resp} "
             f"AND json_extract(n.campos_json, '$.situacao') NOT IN {ENCERRADOS_PRAZO} "
             f"AND (json_extract(n.campos_json, '$.data_fatal') BETWEEN :ini AND :fim "
@@ -123,6 +123,18 @@ def listar(
         ).fetchall()
 
         datas_do_caso = outras_datas(con, ator, dono, primeiro.isoformat(), ultimo.isoformat())
+        clientes = {
+            x["id"]: caderno.cliente_do_caso(con, ator, x["caso_id"]) or _do_caso(con, x)
+            for x in prazos
+        }
+        seguinte = None
+        if not (comps or prazos or datas_do_caso):  # semana vazia: para onde ir
+            seguinte = con.execute(
+                "SELECT substr(json_extract(n.campos_json, '$.quando'), 1, 10) AS data, n.titulo "
+                f"FROM nota n WHERE n.tipo = 'compromisso' AND {clausula} {filtro_dono} "
+                "AND data > :fim ORDER BY data LIMIT 1",
+                {**params, "dono": dono, "fim": ultimo.isoformat()},
+            ).fetchone()
 
     grade: dict[str, dict[str, Any]] = {}
     for i in range(dias):
@@ -192,6 +204,7 @@ def listar(
                     {
                         "id": linha["id"],
                         "o_que": c.get("descricao"),
+                        "cliente": clientes[linha["id"]],
                         "marca": marca,
                         "processo": linha["processo_numero"],
                         "responsavel": nomes.get(c.get("responsavel"), ""),
@@ -203,7 +216,7 @@ def listar(
         grade[x["data"]]["prazos"].append(
             {
                 **{k: x[k] for k in ("id", "o_que", "marca", "responsavel")},
-                **{"processo": None, "situacao": None, "escolher": False},
+                **{"cliente": "", "processo": None, "situacao": None, "escolher": False},
             }
         )
     return {
@@ -212,8 +225,14 @@ def listar(
         "dono": dono,
         "dono_nome": nomes.get(dono, "Escritório") if dono else "Escritório",
         "dias": list(grade.values()),
+        "seguinte": dict(seguinte) if seguinte else None,
         "equipe": [p for p in equipe if p["papel"] in RECEBEM_TRANSFERENCIA],
     }
+
+
+def _do_caso(con: sqlite3.Connection, linha: sqlite3.Row) -> str:
+    x = con.execute("SELECT titulo FROM nota WHERE id = ?", (linha["caso_id"],)).fetchone()
+    return x["titulo"] if x else ""
 
 
 def outras_datas(

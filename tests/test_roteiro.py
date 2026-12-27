@@ -136,7 +136,7 @@ async def planilha_unica(c: Casa):
     tabela = re.search(r"```csv\n(.*?)```", CASOS["T02"], re.S)[1]
     tabela = tabela.replace("15/03/2027", f"{hoje() + timedelta(days=60):%d/%m/%Y}")
     r = await c.ia("rita", "importar", sistema="planilha", tabela=tabela)
-    c.guardado["planilha"] = re.search(r"`decidir` gravar `(imp_\w+)`", r)[1]
+    c.guardado["planilha"] = re.search(r"`decidir` com `id` (imp_\w+) e decisao gravar", r)[1]
     assert not c.notas("rita", "cliente")  # mostrou, e nada entrou ainda
     assert "Paula Ramos" in r
     await c.ia("rita", "decidir", id=c.guardado["planilha"], decisao="gravar")
@@ -507,7 +507,7 @@ async def a_exportacao(c: Casa):
     tabela = tabela.replace("15/03/2027", f"{hoje() + timedelta(days=60):%d/%m/%Y}")
     r = await c.ia("nara", "importar", sistema="outro", tabela=tabela)
     assert "Quem são, na equipe? Ivo Sena" in r
-    lote = re.search(r"`decidir` gravar `(imp_\w+)`", r)[1]
+    lote = re.search(r"`decidir` com `id` (imp_\w+) e decisao gravar", r)[1]
     await c.ia("nara", "importar", id=lote, ajustes={"pessoas": {"Ivo Sena": "Nara Teles"}})
     await c.ia("nara", "decidir", id=lote, decisao="gravar")
     r = await c.ia("nara", "painel", relatorio={"tipo": "carteira"})
@@ -584,6 +584,9 @@ async def a_data_mudou(c: Casa):
     versao = _versao(await c.ia("nailton", "ler", id=ident))
     nova = (hoje() + timedelta(days=62)).isoformat()
     campos = {"data_fatal": nova, "motivo_da_data": "Tribunal fechado pela chuva"}
+    with pytest.raises(ToolError, match="causa_da_data"):  # sem causa, a data não anda
+        await c.ia("nailton", "atualizar", id=ident, versao=versao, campos=campos)
+    campos["causa_da_data"] = "feriado_ou_suspensao"
     r = await c.json("nailton", "atualizar", id=ident, versao=versao, campos=campos)
     assert any("e avisei" in a and "Pergunte" not in a for a in r["alertas"])
 
@@ -600,7 +603,7 @@ async def feriados_do_tribunal(c: Casa):
     ):
         tabela = tabela.replace(antigo, f"{novo:%d/%m/%Y}")
     r = await c.ia("ana", "importar", sistema="calendário", tabela=tabela)
-    lote = re.search(r"`decidir` gravar `(imp_\w+)`", r)[1]
+    lote = re.search(r"`decidir` com `id` (imp_\w+) e decisao gravar", r)[1]
     assert "feriado: 2 novos" in r and not c.notas("ana", "feriado")
     await c.ia("ana", "decidir", id=lote, decisao="gravar")
     assert {x["campos"]["tribunal"] for x in c.notas("ana", "feriado")} == {"TRT21"}

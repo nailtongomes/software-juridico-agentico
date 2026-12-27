@@ -44,7 +44,7 @@ from temis import (
 from temis.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from temis.caderno import nota_visivel
 from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.relogio import dizer_dia, hoje
+from temis.relogio import dizer_dia, hoje, local
 
 EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
 ENCERRADO = {"prazo": ("cumprido", "dispensado", "perdido"), "tarefa": ("feito",)}
@@ -165,6 +165,82 @@ def modelos_para(
     return [a for _, a in achados[:4]]
 
 
+MAX_ANTERIORES = 5
+OLHAR = 400  # peças de outros casos, das mais novas: as antigas dizem menos do jeito de hoje
+
+
+def _raizes(*textos: str | None) -> set[str]:
+    """ "Contestação" e "contestar" são o mesmo assunto."""
+    ditas = (p for t in textos for p in re.findall(r"[a-z]+", pessoas.normalizar(t or "")))
+    return {p[:6] for p in ditas if len(p) > 3 and p not in COMUNS_DEMAIS and p != "prazo"}
+
+
+def pecas_anteriores(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> list[dict]:
+    """O que o escritório já escreveu e ajuda agora (R-383): as versões deste trabalho, as peças do
+    mesmo caso e, de outros casos que a pessoa vê, as do mesmo assunto. Só a referência."""
+    clausula, p = clausula_visivel(ator)
+    base = (
+        "SELECT n.id, n.titulo, n.caso_id, n.campos_json, n.criada_em, "
+        "t.titulo AS trabalho, json_extract(c.campos_json, '$.area') AS area "
+        "FROM nota n JOIN nota t ON t.id = json_extract(n.campos_json, '$.trabalho') "
+        "LEFT JOIN nota c ON c.id = n.caso_id WHERE n.tipo = 'documento' "
+        "AND json_extract(n.campos_json, '$.papel') = 'entrega' "
+        f"AND {clausula} AND "
+    )
+    r: list[dict[str, Any]] = []
+
+    def junta(x: sqlite3.Row, de_onde: str) -> None:
+        c = json.loads(x["campos_json"])
+        r.append(
+            {
+                "id": x["id"],
+                "titulo": x["titulo"],
+                "trabalho": re.sub(r"^Prazo: ", "", x["trabalho"]),
+                "de_onde": de_onde,
+                "quando": local(x["criada_em"])[:10],
+                "situacao": c["situacao"],
+                "motivo": c.get("motivo") if de_onde == "deste" else None,
+                "link": c.get("link"),
+            }
+        )
+
+    # `ultima`: de cada trabalho, só a versão mais nova que valeu
+    valeu = "coalesce(json_extract(n.campos_json, '$.situacao'), '') != 'recusado' "
+    dele = {**p, "t": linha["id"], "c": linha["caso_id"]}
+    for x in con.execute(
+        base + "json_extract(n.campos_json, '$.trabalho') = :t ORDER BY n.rowid DESC LIMIT 2", dele
+    ):
+        junta(x, "deste")
+    vistos = {linha["id"]}
+    outros = (
+        (base + "n.caso_id = :c AND " + valeu + "ORDER BY n.rowid DESC LIMIT 20", "do_caso"),
+        (
+            base + "n.caso_id IS NOT :c AND coalesce(c.sigiloso, 0) = 0 "
+            f"AND n.visibilidade = 'escritorio' AND {valeu}ORDER BY n.rowid DESC LIMIT {OLHAR}",
+            "de_outro",
+        ),
+    )
+    meu = _raizes(linha["titulo"])
+    area = campos_do_caso(con, linha).get("area")
+    for consulta, de_onde in outros:
+        if de_onde == "do_caso" and not linha["caso_id"]:
+            continue
+        if de_onde == "de_outro" and ator.papel == "agente":
+            continue  # o que é de outro cliente uma IA autônoma não recebe (R-106)
+        achadas = []
+        for n, x in enumerate(con.execute(consulta, dele)):
+            c = json.loads(x["campos_json"])
+            iguais = len(meu & _raizes(x["trabalho"], x["titulo"]))
+            if c["trabalho"] in vistos or (de_onde == "de_outro" and not iguais):
+                continue
+            vistos.add(c["trabalho"])
+            conferida = c["situacao"] == "conferido"
+            achadas.append((-iguais, not (area and x["area"] == area), not conferida, n, x))
+        for *_, x in sorted(achadas, key=lambda a: a[:-1])[: MAX_ANTERIORES - len(r)]:
+            junta(x, de_onde)
+    return r
+
+
 def entregas_de(
     con: sqlite3.Connection, ator: Ator, trabalho_id: str, papel: str | None = None
 ) -> list[dict[str, Any]]:
@@ -281,6 +357,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "data_fatal": c["data_fatal"],
                 "quando": dizer_dia(c["data_fatal"]),
                 "memoria_calculo": c.get("memoria_calculo"),
+                "alem_da_conta": contagem.alem_da_conta(c),
                 "teor": (_origem(con, ator, x["id"]) or {}).get("texto"),
                 "caso": x["caso"],
             }
@@ -333,6 +410,7 @@ def _pegar_pedido(
         "pasta": pasta_de(con, ator, linha["caso_id"], _cliente_de(con, linha, campos)),
         "padrao": None,
         "modelos": modelos_para(con, ator, linha["titulo"], area),
+        "anteriores": pecas_anteriores(con, ator, linha),
     }
 
 
@@ -400,6 +478,7 @@ def _pegar_trabalho(
             1 + len(entregas_de(con, ator, nota_id, "entrega")),
         ),
         "modelos": modelos_para(con, ator, linha["titulo"], campos_do_caso(con, linha).get("area")),
+        "anteriores": pecas_anteriores(con, ator, linha),
     }
     return resultado, linha["caso_id"]
 
@@ -658,6 +737,8 @@ def entregar(
     if so_horas and (alvo["tipo"] == "compromisso" or _ja_entregou(banco, ator, alvo)):
         return _anotar_horas(banco, ator, alvo["id"], horas)
     _exigir_conteudo(d)
+    if not (d.link or comprovante) and _e_recado(d.texto):
+        return _anotar_recado(banco, ator, alvo, d.texto)
     with db.leitura(banco) as con:
         ja = _repetida(con, ator, alvo, d)
     if ja:
@@ -680,6 +761,36 @@ def entregar(
         **({"no_drive": _nome_no_drive(peca.da_casa)} if no_drive else {}),
         **({"alertas": feito["alertas"]} if feito["alertas"] else {}),
         **({"pergunte": feito["pergunte"]} if feito["pergunte"] else {}),
+    }
+
+
+# "já mandei a réplica" conta o que se fez: não é a peça, e virar Word enganaria quem confere
+_CONTA_QUE_FEZ = re.compile(
+    r"\b(?:enviei|mandei|protocolei|peticionei|entreguei|encaminhei|terminei|finalizei)\b|"
+    r"\b(?:foi|esta|ja) (?:enviad|mandad|protocolad|entregue|encaminhad|juntad)"
+)
+
+
+def _e_recado(texto: str) -> bool:
+    curto = 0 < len(texto) <= 300 and "\n\n" not in texto
+    return curto and bool(_CONTA_QUE_FEZ.search(pessoas.normalizar(texto)))
+
+
+def _anotar_recado(banco: Path, ator: Ator, alvo: sqlite3.Row, texto: str) -> dict[str, Any]:
+    """O que a pessoa contou fica no trabalho, como comentário, e ele continua aberto (R-382)."""
+    caderno.registrar(banco, ator, "comentario", {"sobre": alvo["id"]}, corpo_md=texto)
+    falta = {
+        "prazo": "O prazo segue aberto até ter o comprovante: `entregar` com comprovante=true e o "
+        "`link` do recibo do protocolo.",
+        "tarefa": "A tarefa segue aberta. Está pronta? `atualizar` a situacao para feito.",
+    }.get(alvo["tipo"], "")
+    return {
+        "id": alvo["id"],
+        "situacao": json.loads(alvo["campos_json"]).get("situacao") or "",
+        "mensagem": " ".join(
+            f"Anotei em {_sem_prefixo(alvo)}. Nenhum arquivo foi criado. {falta} Se o texto era a "
+            "própria peça, mande-a inteira.".split()
+        ),
     }
 
 
@@ -1184,9 +1295,15 @@ def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: st
 def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: str) -> dict:
     trabalho, t = abrir_trabalho(con, ator, campos["trabalho"])
     if doc["dono_id"] == ator.pessoa_id:
+        outro = pessoas.nomes(con).get(campos.get("revisor"))
         raise SemPermissao(
             "Quem fez não confere o próprio trabalho.",
-            "Se ninguém precisa conferir, envie direto o comprovante do protocolo.",
+            (
+                f"Quem confere é {outro}: já está na lista dessa pessoa. "
+                if outro
+                else "Entregue de novo com o `revisor`, ou peça a um colega. "
+            )
+            + "Já foi protocolado? `entregar` com o comprovante encerra o trabalho.",
             regra="R-04",
         )
     responsavel = _responde(con, trabalho, t)

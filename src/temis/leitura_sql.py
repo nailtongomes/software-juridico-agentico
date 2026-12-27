@@ -242,10 +242,10 @@ def _rodar(solto: sqlite3.Connection, sql: str) -> dict[str, list[Any]]:
     return {"colunas": [c[0] for c in cursor.description], "linhas": linhas}
 
 
-def em_csv(d: dict[str, list[Any]]) -> bytes:
-    """O que o Excel em português e a maioria das importações leem."""
+def em_csv(d: dict[str, list[Any]], separador: str = ";") -> bytes:
+    """Ponto e vírgula é o que o Excel em português lê; vírgula, o que alguns sistemas pedem."""
     saida = io.StringIO()
-    w = csv.writer(saida, delimiter=";", lineterminator="\r\n")
+    w = csv.writer(saida, delimiter=separador, lineterminator="\r\n")
     w.writerow([levar.celula(c) for c in d["colunas"]])
     w.writerows([levar.celula(y) for y in x] for x in d["linhas"])
     return saida.getvalue().encode("utf-8-sig")

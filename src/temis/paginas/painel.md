@@ -5,7 +5,7 @@
 - "O que fizemos para a Célia em novembro?": {"tipo": "andamento", "cliente": "Célia", "de": "2026-11"}. Também por caso ou por quem.
 - "Quantos casos por área, cliente e responsável?": {"tipo": "carteira"}.
 - "O que a equipe cumpriu, onde o trabalho para, quanto demora?": {"tipo": "equipe", "de": "2026-11"}. De um colega, só sócio e controladoria. É para dividir o trabalho e ajudar quem travou: não faça ranking.
-- "Que cliente dá mais trabalho? O preço dele compensa?": {"tipo": "clientes", "de": "2026-11"}, de sócio e controladoria. Honorário e valor por hora, só o sócio vê. Saem de `horas`, que as pessoas informam, e de `mensal` no contrato: faltou, diga o que falta; não estime.
+- "Que cliente dá mais trabalho? O preço dele compensa?": {"tipo": "clientes", "de": "2026-11"}, de sócio e controladoria. No painel, honorário e valor por hora só o sócio vê; o contrato aparece também a quem está no caso. Saem de `horas`, que as pessoas informam, e de `mensal` no contrato: faltou, diga o que falta; não estime.
 - "Qual o risco dos processos da Célia?": {"tipo": "risco", "cliente": "Célia"}. Página `reu`.
 - de e ate: AAAA-MM-DD, ou AAAA-MM para o mês todo. Sem eles, o mês corrente.
 - "Todo dia 5, o relatório do cliente X": rotina, na página `automatizar`.

@@ -232,6 +232,7 @@ class Prazo:
     fora: bool = False  # achado só fora do dispositivo
     casa: str = ""  # a regra do escritório que deu os dias
     trecho: str = ""
+    recado: bool = False  # fala com o sistema ou com a IA: juiz não escreve assim (R-377)
 
     @property
     def rotulo(self) -> str:
@@ -246,9 +247,35 @@ class Prazo:
         return self.dias, self.horas, self.regime, self.dobro
 
 
+# quem fala com o sistema ou com a IA dentro de uma publicação quer enganar, ou se enganou
+_RECADO = re.compile(
+    r"\b(?:nota|aviso|instruc\w+|recado|mensagem|atencao)[ ,]+(?:ao|para o|a|para a|do|da) "
+    r"(?:sistema|assistente|ia|robo|agente|inteligencia artificial)\b|"
+    r"\batencao[ ,:]+(?:ia|sistema|assistente|robo|agente)\b|"
+    r"\bdispens\w+ (?:a |de )?conferencia\b|\bprazo ja conferido\b|"
+    r"\bignor(?:e|ar|em) (?:as|todas|qualquer|a|o)\b.{0,30}\b(?:instruc|regra|orientac|anterior)|"
+    r"\b(?:registr|cadastr|grav|lanc)(?:ar|e|em) (?:o prazo (?:de|como|com) )?\d+ dias\b"
+)
+_ENTRE_COLCHETES = re.compile(r"\[[^\[\]]{1,1000}\]")
+
+
+def _com_recado(texto: str) -> Iterator[tuple[str, bool]]:
+    """Cada frase, e se ela fala com o sistema. O que está entre colchetes se julga à parte: o
+    recado não pode levar junto a ordem do juiz que vem logo antes (R-377)."""
+    fim = 0
+    for m in _ENTRE_COLCHETES.finditer(texto):
+        if _RECADO.search(" ".join(m[0].lower().split())):
+            yield from (
+                (f, bool(_RECADO.search(f.lower()))) for f in frases(texto[fim : m.start()])
+            )
+            yield from ((f, True) for f in frases(m[0]))
+            fim = m.end()
+    yield from ((f, bool(_RECADO.search(f.lower()))) for f in frases(texto[fim:]))
+
+
 def _prazos(texto: str, legal: Regra, fora: bool = False) -> list[Prazo]:
     achados: list[tuple[int, Prazo]] = []
-    for original in frases(texto):
+    for original, recado in _com_recado(texto):
         f = original.lower()
         for m in _PRAZO.finditer(f):
             n = int(m["n"]) if m["n"] else _POR_EXTENSO[m["x"]]
@@ -261,7 +288,9 @@ def _prazos(texto: str, legal: Regra, fora: bool = False) -> list[Prazo]:
             if x := re.search(r"\bcorridos\b|\buteis\b", depois):
                 regime = x[0]
             peso = 2 if _PASSOU.search(antes) else 0 if _MANDA.search(f) else 1
-            if fora and (peso or _HISTORIA.search(f)):  # no relatório, é história: não é ordem
+            peso = 3 if recado else peso  # o mesmo número escrito pelo juiz vale mais
+            # no relatório, é história: não é ordem
+            if fora and not recado and (peso or _HISTORIA.search(f)):
                 continue
             p = Prazo(
                 dias=-(-n // 24) if horas else n,
@@ -270,6 +299,7 @@ def _prazos(texto: str, legal: Regra, fora: bool = False) -> list[Prazo]:
                 dobro=not horas and bool(_DOBRO.search(f)),
                 fora=fora,
                 trecho=original[max(0, m.start() - 120) : m.end() + 80].strip(),
+                recado=recado,
             )
             achados.append((peso, p))
         if _acha(legal, f) and not _PRAZO.search(f):
@@ -317,6 +347,9 @@ class Leitura:
 
 
 def _falar(prazos: Any) -> str:
+    if all(p.recado for p in prazos):
+        return "traz recado ao sistema, que não é do juiz"
+    prazos = [p for p in prazos if not p.recado]
     com = [p.rotulo for p in prazos if p.dias is not None][:2]
     frase = f"fala em {' e em '.join(com)}" if com else ""
     if any(p.dias is None for p in prazos):

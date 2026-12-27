@@ -150,7 +150,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-TEMIS_VERSAO=2.6.1
+TEMIS_VERSAO=2.7.0
 ```
 
 ```bash

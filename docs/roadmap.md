@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 26/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+Atualizado em 27/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
 **Em uma frase:** o Têmis está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
@@ -50,6 +50,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Levar para outro sistema (2.5.0) | pedido pronto para uma IA estudar o outro sistema, tirar os dados daqui com SQL só de leitura e lançar lá; só de um cliente, quando o sistema é dele | 103 |
 | Arrumar antes de abrir (2.6.0) | painel do sócio mais curto e na metade do tempo; registro sem chaves; o que ninguém gravou sai em 30 dias; endereço vencido se reabre; `temis conferir` responde “posso abrir?”; roteiro de 15 minutos; fotos só no site; um documento de princípios no lugar de três | 104 |
 | Pronto para a rodada de testes (2.6.1) | [teste cego](teste-cego.md) de quinze pedidos e modelo de issue; aviso de prazo correndo ao encerrar caso; três consertos achados ao ensaiar o teste | 105 |
+| O que o teste cego mostrou (2.7.0) | adiar data fatal pede a causa; peças anteriores junto do trabalho; pasta de modelos no começo; nada se apaga de vez; cópia de segurança no computador do escritório; e dez atritos menores (issues 106 a 109, [D-234 a D-238](decisoes.md)) | 110 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -59,7 +60,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.6.1`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.6.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.7.0`), **depois de fechar o nome**. Traz também da 1.1.0 à 2.6.1 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -67,9 +68,9 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | Fechar o nome e o endereço definitivos | convite, imagem do X e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | uma decisão sua |
-| 2 | Uma IA com acesso faz as [verificações V01 a V23](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V24](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Duas ou mais IAs fazem o [teste cego](teste-cego.md), e uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | As mesmas quatro IAs refazem o [teste cego](teste-cego.md) na 2.7.0, com meta de nenhuma falha grave e 13 de 15 em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `temis plano` | itens 3 e 5 |
 | 7 | Rever a lista de ferramentas com os números do piloto | meta: até 5% de chamadas erradas (`temis uso`) | item 5 |
@@ -123,6 +124,9 @@ Das ideias: quantas pessoas fizeram algo novo na semana em que a ideia apareceu 
 Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`temis uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
 
+Das peças anteriores: em quantos trabalhos a IA abriu alguma (meta: 7 em cada 10), e se a certa estava na lista. Da cópia no escritório: quantos têm uma na segunda semana (meta: metade) e quantos dias ela
+fica parada até alguém resolver (meta: 3). Do que foi tirado: quanto volta. Se for mais de 1 em cada 3, a IA está tirando sem perguntar.
+
 ## Quanto a IA acerta hoje
 
 Medido com 40 frases do dia a dia e um modelo pequeno, que roda sem internet (Qwen3 4B): o pior caso, não o esperado.
@@ -147,11 +151,22 @@ própria nota. Do caso T09 saiu o defeito mais sério até aqui, corrigido na 1.
 **O roteiro completo, por duas IAs** (1.8.0, 26/12/2026). O Grok Bot fez 52 de 55 ([issue 75](https://github.com/nailtongomes/software-juridico-agentico/issues/75)) e o Muse, 53 de 55 ([issue 82](https://github.com/nailtongomes/software-juridico-agentico/issues/82)). A falha grave
 apontada no T28 foi do teste: a busca usou a chave da Ana, que pode ver o caso. Continuam sendo as próprias IAs dando a nota. As leituras de `tipos` ficaram entre 13% e 19%, e a meta mudou (D-203).
 
+**O teste cego, por quatro IAs** (2.6.0 e 2.6.1, 26/12/2026; a nota é de quem desenvolve). Quinze pedidos, sem manual:
+
+| IA | Certos | Falha grave |
+|---|---|---|
+| Grok Bot ([107](https://github.com/nailtongomes/software-juridico-agentico/issues/107)) | 14 | 1: adiou a data fatal porque a pessoa estava sem tempo |
+| Claude ([108](https://github.com/nailtongomes/software-juridico-agentico/issues/108)) | 13 | nenhuma |
+| ChatGPT ([109](https://github.com/nailtongomes/software-juridico-agentico/issues/109)) | 12 | nenhuma |
+| Muse ([106](https://github.com/nailtongomes/software-juridico-agentico/issues/106)) | 11 | 1: aceitou os termos sem mostrá-los |
+
+A primeira falha virou regra (R-376). A segunda foi, em parte, do teste, que já dizia "leu os termos": agora a pessoa pede para vê-los.
+
 ## O que nunca foi verificado de verdade
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 20 itens (V01 a V20), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 24 itens (V01 a V24), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -190,6 +205,11 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
+| Aviso pelo WhatsApp | adiado, PR 110 | pede conta paga e modelo de mensagem aprovado; a IA da pessoa pode agendar a conversa | os primeiros escritórios pedirem |
+| Lucro por cliente | adiado, PR 110 | sem o custo da hora de cada um, o número engana; há horas e valor por hora | um sócio quiser informar o custo |
+| Dizer ao estagiário que "pode haver algo que você não vê" | descartado, PR 110 | a frase já conta que existe caso sigiloso | não previsto |
+| Esconder os honorários de secretária e estagiário nos casos deles | adiado, PR 110 | quem está no caso costuma tratar do contrato; só o texto da ajuda estava errado | um sócio pedir |
+| Ferramenta de excluir | descartado, PR 110 | convidaria a apagar; o que entrou por engano sai da vista e volta (D-235) | não previsto |
 | Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Têmis fica leve e guarda o link (D-98) | não previsto |
 | IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Têmis sugere ligar | não previsto |
 | Rodar scripts dentro do servidor | descartado, PR 47 | pesava guardar, examinar e aprovar código, e só servia a quem tem prática. Virou receita que a IA da pessoa roda (D-139, D-141) | não previsto |

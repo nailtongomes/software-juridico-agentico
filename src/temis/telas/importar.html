@@ -36,6 +36,19 @@
       <p class="meta">Ela lê nomes, CPF, casos, prazos e contratos, e não muda nada aqui. Caso sigiloso e nota particular não vão. O endereço fecha sozinho depois de 7 dias sem uso. Use uma conta de IA que não treine com as suas conversas.</p>
     </div>
   </section>
+  <section class="item">
+    <h3>Cópia de segurança no seu computador</h3>
+    <p>Para o dia em que alguém apagar sem querer. Uma vez por semana, tudo o que está aqui e os documentos do seu Drive vão para uma pasta sua. Nada antigo é apagado.</p>
+    <form id="copia">
+      <button class="botao forte" type="submit">Criar o pedido</button>
+    </form>
+    <div id="pronto-copia" hidden>
+      <p><b>Pronto. Copie e cole numa IA que mexe no seu computador</b>, como o aplicativo de computador da sua IA. Ela instala, faz a primeira cópia e deixa agendado.</p>
+      <button class="botao primario" type="button">Copiar o pedido</button>
+      <details><summary>Ver o que ele diz</summary><p class="recado"></p></details>
+      <p class="meta">A cópia tem todos os clientes, também os sigilosos: escolha uma pasta que só você abre. Se ela parar de ser feita, avisamos aqui. Criar de novo troca o endereço, e o anterior para.</p>
+    </div>
+  </section>
   {% if prontos > 1 %}
   <section class="item">
     <h3>{{ prontos }} envios sem nenhuma dúvida</h3>
@@ -47,12 +60,12 @@
   <h2>Sistemas ligados pela sua IA</h2>
   <ul class="lista-simples">
     {% for f in fontes %}
-    <li><b>{{ f.sistema }}</b> <span class="meta">{{ 'leva para lá' if f.leva else 'traz de lá' }}</span>
+    <li><b>{{ f.sistema }}</b> <span class="meta">{{ 'no seu computador' if f.copia else 'leva para lá' if f.leva else 'traz de lá' }}</span>
       {% if f.vencida %}<span class="quando atrasado">Venceu</span>{% elif f.parou %}<span class="quando atrasado">Não conseguiu</span>{% elif f.sumiu and not f.leva %}<span class="quando atrasado">Sem notícia</span>{% endif %}
-      <small>{{ 'Última visita: ' ~ f.dito if f.ultima else 'Ainda não foi: cole o pedido na IA' }}{% if f.recado %} · “{{ f.recado }}”{% endif %}</small>
+      <small>{{ ('Última cópia: ' if f.copia else 'Última visita: ') ~ f.dito if f.ultima else 'Ainda não foi: cole o pedido na IA' }}{% if f.recado %} · “{{ f.recado }}”{% endif %}</small>
       {% if f.vencida %}<small>O endereço fechou por falta de uso. Reabra, e a mesma conversa com a IA volta a funcionar. Perdeu a conversa? Crie o pedido de novo.</small>
       <button class="botao menor forte" style="margin-top: 8px" type="button" data-acao="reabrir" data-ia="{{ f.ia_id }}"{% if f.leva %} data-certeza="A IA volta a ler os dados daqui. Reabrir?"{% endif %}>Reabrir</button>{% endif %}
-      <button class="botao menor" style="margin-top: 8px" type="button" data-acao="parar" data-ia="{{ f.ia_id }}" data-certeza="{{ 'A IA deixa de ler os dados daqui. O que já foi continua lá.' if f.leva else 'A IA deixa de trazer notícias de ' ~ f.sistema ~ '. O que já trouxe continua.' }} Parar?">{{ 'Parar de levar' if f.leva else 'Parar de acompanhar' }}</button></li>
+      <button class="botao menor" style="margin-top: 8px" type="button" data-acao="parar" data-ia="{{ f.ia_id }}" data-certeza="{{ 'As cópias já feitas continuam na sua pasta, e nenhuma nova será feita.' if f.copia else 'A IA deixa de ler os dados daqui. O que já foi continua lá.' if f.leva else 'A IA deixa de trazer notícias de ' ~ f.sistema ~ '. O que já trouxe continua.' }} Parar?">{{ 'Parar a cópia' if f.copia else 'Parar de levar' if f.leva else 'Parar de acompanhar' }}</button></li>
     {% endfor %}
   </ul>
   {% endif %}

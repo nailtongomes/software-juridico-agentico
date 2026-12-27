@@ -58,7 +58,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
             "alertas": alertas(con, ator),
             "diario_parado": bool(diario.alertas(con)),
             "atencao": _atencao(con, ator),
-            "carga": _carga(con, ator),
+            "carga": carga(con, ator),
             "semana": _semana(con, ator),
         }
 
@@ -234,7 +234,7 @@ def _publicacao(n: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def _carga(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+def carga(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     """Os próximos 7 dias de cada pessoa. É indicador: ninguém é impedido de nada."""
     dia, fim = hoje().isoformat(), (hoje() + timedelta(days=6)).isoformat()
     clausula, p = clausula_visivel(ator)
@@ -244,7 +244,8 @@ def _carga(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         f"SELECT n.tipo, n.campos_json FROM nota n WHERE {clausula} AND ("
         f"(n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} "
         " AND json_extract(n.campos_json, '$.data_fatal') <= :fim) "
-        "OR (n.tipo = 'tarefa' AND json_extract(n.campos_json, '$.situacao') != 'feito') "
+        "OR (n.tipo = 'tarefa' AND json_extract(n.campos_json, '$.situacao') != 'feito' "
+        " AND json_extract(n.campos_json, '$.ate_quando') <= :fim) "
         "OR (n.tipo = 'compromisso' "
         " AND substr(json_extract(n.campos_json, '$.quando'), 1, 10) BETWEEN :dia AND :fim))",
         {**p, "dia": dia, "fim": fim},

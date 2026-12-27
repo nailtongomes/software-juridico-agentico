@@ -8,6 +8,7 @@ só quando o assunto aparece.
 import json
 import re
 import sqlite3
+from datetime import timedelta
 from functools import lru_cache
 from importlib import resources
 from pathlib import Path
@@ -17,7 +18,7 @@ from temis import catalogo, chamados, db, ideias
 from temis.acesso import Ator, clausula_visivel
 from temis.diario_leitor import sem_acento
 from temis.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
-from temis.relogio import local
+from temis.relogio import dizer_passado, hoje, local
 
 # a ordem em que a IA vê a lista; os passos da montagem (`guia-…`) ficam fora dela
 ASSUNTOS = (
@@ -38,6 +39,7 @@ ASSUNTOS = (
     "receitas",
     "casa",
     "levar",
+    "apaguei",
     "fontes",
     "limites",
     "faltou",
@@ -53,6 +55,7 @@ DICAS = {
     "base": "trazer e arrumar dados",
     "casa": "regras daqui",
     "levar": "sair com os dados",
+    "apaguei": "desfazer, backup",
     "faltou": "dúvida, erro",
     "ideias": "o que pedir",
 }
@@ -66,11 +69,13 @@ PALAVRAS = {
     **dict.fromkeys(("regra", "regras"), "automatizar"),
     **dict.fromkeys(("relatorio", "relatorios", "produtividade"), "painel"),
     "agenda": "rotina",
+    **dict.fromkeys(("excluir", "exclusao", "lixeira", "desfazer", "backup", "sumiu"), "apaguei"),
     **dict.fromkeys(("prescricao", "decadencia", "repasse", "distribuir"), "autor"),
     **dict.fromkeys(("defesa", "auditoria", "polo"), "reu"),
     **dict.fromkeys(("ajuda", "exemplos"), "ideias"),
     **dict.fromkeys(("ambiguo", "confuso", "erro", "chamado"), "faltou"),
 }
+TIROU = "tirou da vista"
 GUIA = "guia-"
 RECEITA = "receita-"  # problema que se repete, com script sugerido: lista na página `receitas`
 SO_NA_FICHA = ("número de processo", "CPF ou telefone", "CNPJ", "senha")
@@ -228,8 +233,25 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
             "casa": casa,
             "sugestoes": sugeridas,
             "receitas": _receitas_da_equipe(con, ator) if nome == "receitas" else [],
+            "tirados": _tirados(con, ator) if nome == "apaguei" else [],
             "pode_mudar": muda,
         }
+
+
+def _tirados(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    """O que saiu da vista e volta com `decidir` desfazer (R-385)."""
+    clausula, p = clausula_visivel(ator, tirada=True)
+    return [
+        {**dict(x), "quando": dizer_passado(x["quando"])}
+        for x in con.execute(
+            "SELECT n.id, n.tipo, n.titulo, e.quando, coalesce(p.nome, 'alguém') AS quem "
+            "FROM evento e JOIN nota n ON n.id = e.nota_id "
+            "LEFT JOIN pessoa p ON p.id = e.pessoa_id "
+            "WHERE e.acao = :tirou AND e.quando >= :desde AND e.id = (SELECT max(id) FROM evento u "
+            f"WHERE u.nota_id = n.id) AND {clausula} ORDER BY e.id DESC LIMIT 20",
+            {**p, "tirou": TIROU, "desde": (hoje() - timedelta(days=60)).isoformat()},
+        )
+    ]
 
 
 # ---------------------------------------------------------------- o que a casa escreve

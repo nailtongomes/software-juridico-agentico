@@ -1,9 +1,9 @@
 # O que o Têmis pode fazer sozinho
-> "toda segunda, me lembra de…", "quando sair sentença, quero…", "cliente sem notícia", "já abre o prazo e pede a minuta para a IA"
+> "toda segunda, me lembra de…", "quando sair sentença, quero…", "cliente sem notícia"
 
 Do mais simples ao mais técnico. Proponha o primeiro que resolve:
 1. **Fluxo: quando acontecer X, abrir Y.** `fluxos`, com `quando` do jeito que a pessoa falou. Sem confirmar, é ensaio: leia o que abre, para quem e até quando.
-   - **Por data:** "toda segunda", "todo dia 5", "último dia útil do mês". Qualquer pessoa cria para si; para um colega, sócio ou controladoria. Com hora marcada, use a agenda dela.
+   - **Por data:** "toda segunda cedo", "todo dia 5", "último dia útil do mês". Qualquer pessoa cria para si; para um colega, sócio ou controladoria. Com hora marcada, use a agenda dela.
    - **Por silêncio:** "cliente sem notícia há 30 dias", "processo parado há 90 dias". Até 3 por dia para cada um.
    - **Caso novo:** "caso novo de família", uma tarefa por linha em `instrucoes`.
    - **Prazo novo:** "prazo novo de recurso", "prazo com preparo". Tarefas contadas para trás do fatal.

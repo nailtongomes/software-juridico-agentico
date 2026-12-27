@@ -192,8 +192,9 @@ def migrar(caminho: Path) -> int:
         raise Invalido(
             f"O Têmis precisa do SQLite 3.46 ou mais novo, e este Python traz o "
             f"{sqlite3.sqlite_version}.",
-            "Rode com `uv run --python 3.13 temis …`, que baixa o Python certo, ou pela imagem "
-            "do Docker. Nada foi mudado no banco.",
+            "Rode com `uv run --managed-python --python 3.13 temis …`: o uv baixa um Python com o "
+            "SQLite novo, em vez de usar o do sistema. Ou use a imagem do Docker. "
+            "Nada foi mudado no banco.",
         )
     con = conectar(caminho)
     try:

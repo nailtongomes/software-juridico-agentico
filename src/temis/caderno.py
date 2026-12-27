@@ -520,7 +520,12 @@ def _regras_do_tipo(
             )
     elif tipo.nome == "prazo":
         if campos.get("data_interna", "") > campos["data_fatal"]:
-            raise Invalido("A data interna não pode ser depois da fatal.", regra="R-02")
+            raise Invalido(
+                "A data interna não pode ser depois da fatal.",
+                f"Escolha um dia até {contagem.dizer(campos['data_fatal'])}. A data interna é "
+                "quando o escritório quer estar pronto; a fatal é a do processo.",
+                regra="R-02",
+            )
         if campos.get("data_inicial", "") > (campos.get("data_interna") or campos["data_fatal"]):
             raise Invalido(
                 "As providências iniciais não podem ficar para depois da data de cumprir.",
@@ -1214,6 +1219,8 @@ def atualizar_em(
         campos = contagem.escolher(con, json.loads(linha["campos_json"]), campos)
         if escolheu := "opcoes" in campos:
             exigir_decisao(ator)
+        else:
+            contagem.exigir_causa(json.loads(linha["campos_json"]), campos)
     reabrir = _data_mudou_depois_de_conferida(linha, campos)
     r = aplicar_mudanca(
         con,
@@ -1286,8 +1293,11 @@ DESFEZ = "desfez a última mudança"
 
 
 def desfazer(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
-    """Volta a nota a como estava antes do último `atualizar`. Chamado de novo, volta mais um."""
+    """Volta a nota a como estava antes do último `atualizar`. Chamado de novo, volta mais um.
+    A que foi tirada da vista volta às listas (R-385)."""
     with db.transacao(banco) as con:
+        if voltou := _devolver(con, ator, nota_id):
+            return voltou
         linha = nota_visivel(con, ator, nota_id)
         _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
         eventos = con.execute(
@@ -1337,6 +1347,175 @@ def desfazer(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             marca={"_ate": x["id"]},
         )
     return {**r, "mensagem": f"{r['titulo']}: voltou a como estava antes da última mudança."}
+
+
+# o que entra por engano. Prazo se encerra com o motivo; publicação, documento e pedido são registro
+# do que houve, e mudam pelas próprias ferramentas
+SE_TIRA = (
+    "tarefa",
+    "compromisso",
+    "nota",
+    "comentario",
+    "conhecimento",
+    "contato",
+    "contrato",
+    "valor",
+    "feriado",
+    "termo",
+    "ferramenta",
+    "lead",
+    "caso",
+    "cliente",
+    "processo",
+)
+JA_VALEU = {
+    "tarefa": ("situacao", ("feito",), "A tarefa já foi feita e conta no histórico."),
+    "valor": ("situacao", ("pago",), "O valor já foi pago e conta no financeiro."),
+    "contrato": ("situacao", ("assinado",), "O contrato está assinado: ponha em encerrado."),
+}
+MAX_TIRAR = 20  # por dia, de cada pessoa: mais que isso é engano ou IA em laço
+
+
+def tirar(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
+    """Sai da vista o que entrou por engano, sem apagar: `desfazer` traz de volta (R-385)."""
+    exigir_decisao(ator)
+    with db.transacao(banco) as con:
+        linha = nota_visivel(con, ator, nota_id)
+        tipo, titulo, campos = linha["tipo"], linha["titulo"], json.loads(linha["campos_json"])
+        if tipo not in SE_TIRA:
+            raise Invalido(
+                f"{catalogo.tipo(tipo).nome.capitalize()} não se tira da lista: é registro do que "
+                "aconteceu.",
+                "Prazo que não corre mais: `encerrar`, com o motivo. O resto: página `apaguei`.",
+                regra="R-385",
+            )
+        exigir_escrita(ator, tipo)
+        dela = (linha["dono_id"], campos.get("dono"))
+        if ator.papel not in ("socio", "controladoria") and (
+            ator.papel == "agente" or tipo == "feriado" or ator.pessoa_id not in dela
+        ):
+            raise SemPermissao(
+                "Quem tira é quem criou, um sócio ou a controladoria.",
+                "Peça a um deles, com o id e o motivo.",
+                regra="R-385",
+            )
+        campo, valores, porque = JA_VALEU.get(tipo, ("", (), ""))
+        if campos.get(campo) in valores:
+            raise Conflito(porque, "Foi engano? Corrija a situação antes.", regra="R-385")
+        _nada_depende(con, ator, linha)
+        hoje_ja = con.execute(
+            "SELECT count(*) FROM evento WHERE acao = ? AND pessoa_id = ? AND quando >= ?",
+            (wiki.TIROU, ator.pessoa_id, _ha_um_dia()),
+        ).fetchone()[0]
+        if hoje_ja >= MAX_TIRAR:
+            raise Conflito(
+                f"Já saíram {MAX_TIRAR} itens em um dia: pare e confira com a pessoa.",
+                "A página `apaguei` mostra o que saiu e como volta. Importação errada se desfaz "
+                "inteira, com o id dela.",
+                regra="R-385",
+            )
+        for outro in {campos.get("quem"), campos.get("dono")} - {None, ator.pessoa_id}:
+            avisos.avisar(con, ator, outro, "saiu", nota_id)
+        arquivar_em(con, ator, nota_id, wiki.TIROU)
+    alertas = (
+        ["Prazo já contado com este feriado não se refaz sozinho: confira os abertos."]
+        if tipo == "feriado"
+        else []
+    )
+    return {
+        "id": nota_id,
+        "titulo": titulo,
+        "alertas": alertas,
+        "mensagem": " ".join(
+            [
+                f"{titulo} saiu da vista. Não foi apagado: `decidir` desfazer com {nota_id} traz "
+                "de volta.",
+                *alertas,
+            ]
+        ),
+    }
+
+
+def _ha_um_dia() -> str:
+    return (datetime.fromisoformat(agora()) - timedelta(days=1)).isoformat()
+
+
+def _nada_depende(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> None:
+    """Tirar o cliente com caso aberto deixaria o caso sem dono: primeiro o que está ligado."""
+    clausula, p = clausula_visivel(ator)
+    ligadas = con.execute(
+        f"SELECT n.titulo, coalesce({clausula}, 0) AS vejo FROM nota n WHERE n.arquivada = 0 "
+        "AND n.id != :id AND n.tipo != 'comentario' AND (n.caso_id = :id OR EXISTS (SELECT 1 "
+        "FROM vinculo v WHERE v.origem_id = n.id AND v.destino_id = :id)) "
+        "ORDER BY n.criada_em LIMIT 50",
+        {**p, "id": linha["id"]},
+    ).fetchall()
+    if not ligadas:
+        return
+    nomes = [x["titulo"] for x in ligadas if x["vejo"]][:5]
+    raise Conflito(
+        f"Não dá para tirar {linha['titulo']}: há o que depende disso"
+        + (f" ({'; '.join(nomes)})." if nomes else "."),
+        "Acabou? Mude a situação para encerrado. Está em dobro? `arrumar` junta os dois. Entrou "
+        "tudo por engano? Tire antes o que está ligado.",
+        regra="R-385",
+    )
+
+
+def _devolver(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, Any] | None:
+    clausula, p = clausula_visivel(ator, tirada=True)
+    linha = con.execute(
+        f"SELECT n.* FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": nota_id}
+    ).fetchone()
+    if not linha:
+        return None
+    foi = con.execute(
+        "SELECT acao FROM evento WHERE nota_id = ? ORDER BY id DESC LIMIT 1", (nota_id,)
+    ).fetchone()
+    if not foi or foi["acao"] != wiki.TIROU:
+        return None  # saiu por outro caminho (juntada, importação desfeita), que tem a sua volta
+    exigir_escrita(ator, linha["tipo"])
+    preso = con.execute(
+        "SELECT d.id, d.titulo FROM vinculo v JOIN nota d ON d.id = v.destino_id "
+        "WHERE v.origem_id = ? AND v.automatico = 1 AND d.arquivada = 1 LIMIT 1",
+        (nota_id,),
+    ).fetchone()
+    if preso:
+        raise Conflito(
+            f"Antes, traga de volta {preso['titulo']}.",
+            f"`decidir` desfazer com {preso['id']}, e depois este.",
+            regra="R-385",
+        )
+    con.execute(
+        "UPDATE nota SET arquivada = 0, versao = versao + 1, atualizada_em = ? WHERE id = ?",
+        (agora(), nota_id),
+    )
+    evento(con, ator, "trouxe de volta", nota_id)
+    campos = json.loads(linha["campos_json"])
+    for outro in {campos.get("quem"), campos.get("dono")} - {None, ator.pessoa_id}:
+        avisos.avisar(con, ator, outro, "voltou", nota_id)
+    return {
+        "id": nota_id,
+        "titulo": linha["titulo"],
+        "mensagem": f"{linha['titulo']} voltou, como estava.",
+    }
+
+
+def cliente_do_caso(con: sqlite3.Connection, ator: Ator, caso_id: str | None) -> str:
+    """O nome do cliente, se a pessoa o vê e o título do caso não o traz: "Guarda" sozinho não diz
+    de quem é."""
+    if not caso_id:
+        return ""
+    clausula, p = clausula_visivel(ator)
+    x = con.execute(
+        "SELECT n.titulo, k.titulo AS caso FROM nota k JOIN nota n "
+        "ON n.id = json_extract(k.campos_json, '$.cliente') "
+        f"WHERE k.id = :caso AND {clausula}",
+        {**p, "caso": caso_id},
+    ).fetchone()
+    if not x or pessoas.normalizar(x["titulo"]) in pessoas.normalizar(x["caso"]):
+        return ""
+    return x["titulo"]
 
 
 def conferir_versao(linha: sqlite3.Row, versao: int | None) -> None:
@@ -1391,18 +1570,17 @@ def aplicar_mudanca(
         if campo not in liberar and novos.get(campo) != antigos.get(campo):
             raise EstadoProtegido(
                 f"O campo '{campo}' de {t.nome} não muda por aqui.",
-                f"Use a ferramenta `{info['ferramenta']}`, que aplica as regras do escritório.",
+                info.get("em_vez")
+                or f"Use a ferramenta `{info['ferramenta']}`, que aplica as regras do escritório.",
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
     _regras_do_tipo(con, ator, t, novos, antigos)
     if t.nome == "tarefa":
         _ligada_a_outra(con, novos, antigos, nota_id)
-    if (
-        t.nome == "prazo"
-        and novos["data_fatal"] != antigos["data_fatal"]
-        and novos.get("motivo_da_data") == antigos.get("motivo_da_data")
-    ):
-        novos.pop("motivo_da_data", None)  # o motivo era da mudança de antes
+    if t.nome == "prazo" and novos["data_fatal"] != antigos["data_fatal"]:
+        for campo in ("motivo_da_data", "causa_da_data"):
+            if campo not in (campos or {}):
+                novos.pop(campo, None)  # era da mudança de antes
     if t.nome in ("prazo", "tarefa"):
         _andamento(novos, antigos)
     caso_id = _caso_de(t, nota_id, alvos)
@@ -1449,6 +1627,14 @@ def aplicar_mudanca(
         avisou = cuidados.da_agenda(con, ator, novos, nota_id)
     if avisou:
         marca["_avisou"] = avisou
+
+    era, ficou = len(linha["corpo_md"]), len(corpo_novo)
+    if acao == "atualizou" and era > 400 and ficou < era / 2:  # IA que manda só o trecho novo
+        avisou = [
+            *avisou,
+            f"O texto encolheu de {era} para {ficou} letras. Era para substituir tudo? Se não, "
+            "`decidir` desfazer traz o de antes; para somar, use `acrescentar_ao_corpo`.",
+        ]
 
     nova_versao = linha["versao"] + 1
     con.execute(

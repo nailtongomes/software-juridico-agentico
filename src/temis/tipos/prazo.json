@@ -122,6 +122,17 @@
       "maxLength": 500,
       "description": "por que a data fatal mudou; vá junto da data nova (R-308)"
     },
+    "causa_da_data": {
+      "type": "string",
+      "enum": [
+        "decisao_do_juiz",
+        "feriado_ou_suspensao",
+        "conta_refeita",
+        "digitacao",
+        "acordo_das_partes"
+      ],
+      "description": "o que adiou a data fatal; obrigatória para pôr data mais longe (R-376)"
+    },
     "opcoes": {
       "type": "array",
       "maxItems": 12,
@@ -152,6 +163,7 @@
       "inicial": null,
       "so_servico": true,
       "ferramenta": "encerrar",
+      "em_vez": "Prazo que não vai ter protocolo: `encerrar`, com o motivo. Se é o porquê de uma data nova, vai em `motivo_da_data`.",
       "regra": "R-05"
     },
     "travou_em": {

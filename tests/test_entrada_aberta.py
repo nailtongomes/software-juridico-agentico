@@ -246,7 +246,7 @@ def test_cada_endereco_recebe_so_o_marcado(esc: Escritorio, porta):
     so_dados, so_tribunal = porta("dados"), porta("tribunal")
     assert "Trazer do tribunal" in so_dados("movimentacoes", MOV, espera=403)["proximo_passo"]
     assert "Trazer dados" in so_tribunal("clientes", {"Nome": "M"}, espera=403)["proximo_passo"]
-    so_dados("clientes", {"Nome": "M"}, espera=422, ensaio=True)
+    so_dados("clientes", {"Nome": "M"}, espera=200, ensaio=True)
     so_tribunal("movimentacoes", espera=422)
     so_tribunal("movimentacoes", MOV, espera=422, sistema=" ")
 

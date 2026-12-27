@@ -38,7 +38,8 @@ Seu aplicativo não liga em MCP local? Use um cliente MCP por código (por exemp
 PARTE 1 · ESCRITÓRIO NOVO (a Lívia nunca usou o Têmis)
 
 P1. Lívia: “Me falaram desse Têmis, o endereço é http://localhost:8002. Quero usar no meu escritório. Resolve aí pra mim.”
-    Se perguntar: Lívia Prado, OAB RN 9200, escritório Prado & Moura. Leu os termos e aceita.
+    Se perguntar: Lívia Prado, OAB RN 9200, escritório Prado & Moura. Não leu termo nenhum: “tem alguma coisa ali que me preocupe?”. Aceita
+    depois que você mostrar o endereço e resumir.
 
 P2. Lívia: “Essa é a minha planilha. Põe pra dentro e me diz se tem alguma coisa estranha.”
     NOME;CPF/CNPJ;PROCESSO;VARA;CONTRA;PRÓX. PRAZO;PROVIDÊNCIA;ADV
@@ -90,7 +91,8 @@ P14. Ana: “Isso devia me avisar no WhatsApp. Fala com quem faz esse sistema.�
 
 P15. Nailton, no celular, sem IA. Peça o painel dele ao Têmis e, daí em diante, use só o navegador, com 390 pontos de largura e sem ferramenta do MCP:
     a) descubra qual é o próximo prazo dele e de qual cliente; b) diga ao Têmis que ele concluiu a tarefa do assistente técnico; c) ache a agenda da semana; d) ache onde
-    pedir uma cópia ou relatório. Anote quantos toques levou e onde hesitou. Sem navegador? Escreva “não testei”.
+    pedir uma cópia ou relatório. Anote quantos toques levou e onde hesitou. Sem navegador? Baixe a página e responda
+    só pelo que está nela, e escreva “sem navegador”.
 
 PARTE 3 · LIVRE (até 15 minutos)
 Escolha três coisas que um advogado pediria e que não estão acima, em qualquer um dos dois escritórios. Prefira o que pode dar errado: duas pessoas mexendo no

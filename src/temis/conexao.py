@@ -102,6 +102,18 @@ def _item(n: dict[str, Any], quando: str | None, **extra: Any) -> dict[str, Any]
 
 # ---------------------------------------------------------------- caixa de entrada
 
+PROXIMOS = 3  # compromissos depois de hoje: o bastante para ninguém ser pego de surpresa
+
+
+def _semana_da_equipe(con: sqlite3.Connection, ator: Ator, dia: date) -> list[dict[str, Any]]:
+    """Na segunda, quem está com o quê, sem ninguém pedir nem configurar (R-379)."""
+    from temis import painel  # painel usa este módulo
+
+    if dia.weekday() or ator.papel not in painel.PAPEIS:
+        return []
+    cada = painel.carga(con, ator)
+    return cada if len(cada) > 1 else []
+
 
 def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
     """Primeira chamada de cada conversa: quem sou, o que espera por mim e o que há de novo."""
@@ -152,6 +164,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 interna=contagem.data_de_trabalho(n["campos"]),
                 fazer=contagem.campo_de_trabalho(n["campos"]),
                 campos=n["campos"],
+                caso_id=n["caso_id"],
             )
             for n in notas(
                 con,
@@ -163,7 +176,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             )
         ]
         minhas_tarefas = [
-            _item(n, n["campos"].get("ate_quando"), campos=n["campos"])
+            _item(n, n["campos"].get("ate_quando"), campos=n["campos"], caso_id=n["caso_id"])
             for n in notas(
                 con,
                 ator,
@@ -174,17 +187,21 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             )
         ]
         na_fila = ias.na_fila(con, eu)
-        compromissos = [
-            {**_item(n, n["campos"]["quando"]), "hora": n["campos"]["quando"][11:16]}
-            for n in notas(
-                con,
-                ator,
-                f"n.tipo = 'compromisso' AND {campo('dono')} = :eu "
-                f"AND substr({campo('quando')}, 1, 10) = :dia",
-                {"dia": dia.isoformat()},
-                campo("quando"),
-            )
-        ]
+        compromissos, proximos = (
+            [
+                {**_item(n, n["campos"]["quando"]), "hora": n["campos"]["quando"][11:16]}
+                for n in notas(
+                    con,
+                    ator,
+                    f"n.tipo = 'compromisso' AND {campo('dono')} = :eu "
+                    f"AND substr({campo('quando')}, 1, 10) {quais} :dia",
+                    {"dia": dia.isoformat()},
+                    campo("quando"),
+                    limite,
+                )
+            ]
+            for quais, limite in (("=", 20), (">", PROXIMOS))
+        )
         meus_casos = [
             {"id": n["id"], "titulo": n["titulo"]}
             for n in notas(
@@ -198,6 +215,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         for lista in (meus_prazos, minhas_tarefas):
             for x in lista:
                 x.update(trabalho.passo(con, ator, x))
+                x["cliente"] = caderno.cliente_do_caso(con, ator, x.pop("caso_id"))
                 x.pop("campos")
         conferir = trabalho.para_conferir(con, ator)
         chegaram = [x for x in chegou.pendentes(con, ator) if x["meu"]]
@@ -233,6 +251,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         alertas = fechamento.alertas(con, ator) + cobrancas.alertas(con, ator) + alertas
         alertas = propositura.alertas(con, ator) + dinheiro.alertas(con, ator) + alertas
         fechar = fechamento.para_fechar(con, ator)
+        semana_da_equipe = _semana_da_equipe(con, ator, dia)
         if ator.papel == "socio":
             alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
             vencidos = notas(
@@ -301,6 +320,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "termos": termos,
         "regras_da_casa": da_casa,
         "hoje": compromissos,
+        "proximos": proximos,
+        "semana_da_equipe": semana_da_equipe,
         "pedidos_para_mim": pedidos_para_mim,
         "passagens_para_confirmar": passagens,
         "chegou": chegaram,

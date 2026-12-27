@@ -31,6 +31,8 @@ FRASES = {
     "agenda": "{quem} colocou na sua agenda",
     "remarcado": "{quem} mudou o horário",
     "saiu_da_agenda": "{quem} tirou da sua agenda e passou para outra pessoa",
+    "saiu": "{quem} tirou da lista: tinha entrado por engano",
+    "voltou": "{quem} trouxe de volta: tinha saído por engano",
     "prazo": "{quem} deixou um prazo com você",
     "tarefa": "{quem} deixou uma tarefa com você",
     "caso": "{quem} deixou um caso com você",
@@ -391,11 +393,13 @@ def ler(
 ) -> tuple[list[dict[str, Any]], int | None]:
     """(avisos, até onde leu). O segundo só vem quando sobrou o que ler."""
     clausula, p = clausula_visivel(ator)
+    tirada, _ = clausula_visivel(ator, tirada=True)  # o que saiu já não está à vista (R-385)
     linhas = con.execute(
         f"SELECT a.id, a.motivo, a.quando, a.por, a.via, a.agente, a.ordem, n.id AS nota, n.tipo, "
         f"n.titulo, n.campos_json, n.corpo_md, n.origem "
         f"FROM aviso a JOIN nota n ON n.id = a.nota_id "
-        f"WHERE a.pessoa_id = :eu AND {onde} AND {clausula} "
+        f"WHERE a.pessoa_id = :eu AND {onde} "
+        f"AND CASE a.motivo WHEN 'saiu' THEN {tirada} ELSE {clausula} END "
         f"ORDER BY {ordem} LIMIT :limite",
         {**p, **params, "limite": limite + 1},
     ).fetchall()

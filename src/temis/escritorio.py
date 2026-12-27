@@ -10,7 +10,18 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from temis import caderno, contratos, convites, db, glossario, ias, limites, pessoas, saida
+from temis import (
+    acompanhar,
+    caderno,
+    contratos,
+    convites,
+    db,
+    glossario,
+    ias,
+    limites,
+    pessoas,
+    saida,
+)
 from temis.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from temis.erros import Invalido
 from temis.ids import novo_id
@@ -74,12 +85,14 @@ ETAPAS = {
     "carteira": "Carteira: clientes, processos e prazos que o diário não mostrou",
     "equipe": "Equipe: quem divide o trabalho, o papel e a OAB de cada um",
     "rotinas": "Rotinas: o que se repete toda semana ou todo mês",
+    "modelos": "Pasta do escritório: modelos e peças de referência, no seu Drive, para toda peça "
+    "sair com a cara da casa",
     "ferramentas": "O que você já usa: e-mail, agenda, Drive e sistema, para a IA aproveitar",
-    "modelos": "Modelos e contratos de honorários: onde ficam no Drive",
     "pastas": "Pastas e nomes: um padrão curto no Drive, igual para todos",
+    "copia": "Cópia de segurança no computador do escritório, feita sozinha toda semana",
     "termos": "Jeito da casa: como o escritório chama as coisas",
 }
-ESSENCIAIS = 4  # com estas o escritório anda; as demais aparecem quando houver tempo
+ESSENCIAIS = 5  # com estas o escritório anda; as demais aparecem quando houver tempo
 VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
 
 
@@ -436,6 +449,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         # os que já vêm com o Têmis não contam: a pergunta é o que a casa montou
         "SELECT count(*) AS n FROM fluxo WHERE ativo = 1 AND criado_por IS NOT NULL"
     ).fetchone()["n"]
+    copia = next((x for x in acompanhar.fontes(con) if x["copia"]), None)
     pronto = {
         "rotinas": (rotinas > 0, f"{rotinas} valendo"),
         "ferramentas": (bool(dele), ", ".join(dele) or "ainda não perguntado"),
@@ -443,6 +457,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         "carteira": (casos > 0, carteira),
         "modelos": (bool(casa["itens"]), ha),
         "pastas": (bool(padrao), padrao or "ainda sem padrão"),
+        "copia": (bool(copia and copia["dito"]), _da_copia(copia)),
         "termos": (termos > 0, f"{termos} guardados"),
         "equipe": (len(gente) > 1 and not fora, equipe),
     }
@@ -461,6 +476,12 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         ],
         "equipe": gente,
     }
+
+
+def _da_copia(copia: dict[str, Any] | None) -> str:
+    if not copia:
+        return "ainda não há"
+    return f"a última, {copia['dito']}" if copia["dito"] else "pedida, e ainda não feita"
 
 
 def etapas(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:

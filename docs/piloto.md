@@ -41,8 +41,9 @@ O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, 
 | 2. Carteira | tem uma planilha? "BANCO X" é cliente ou parte contrária? | o que o diário não mostrou, sem digitar |
 | 3. Equipe | com quem você divide o trabalho? | cada caso com dono, e o convite de cada um |
 | 4. Rotinas | o que se repete e alguém esquece? | a tarefa aparece sozinha no dia |
+| 5. Pasta do escritório | tem uma pasta só com os modelos e as peças de que mais gosta? | toda peça sai com a cara da casa, seja qual for a IA |
 
-Com os quatro, o escritório já anda. Depois, quando houver tempo e um por vez: o que ele já usa, modelos, pastas e as palavras da casa.
+Com os cinco, o escritório já anda. Depois, quando houver tempo e um por vez: o que ele já usa, pastas, cópia de segurança e as palavras da casa.
 
 "Agora não" adia o passo por uma semana. Meta: ver os próprios processos no Têmis em até 15 minutos. O diário é lido por
 um computador do escritório; se ele não estiver pronto, comece pelo passo 2 com uma planilha.
