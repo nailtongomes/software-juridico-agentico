@@ -61,7 +61,7 @@ def abrir(
             if c.get("para")
             else _quem_decide(con, ator, itens, visibilidade == "privado")
         )
-        c.setdefault("ate_quando", _ate_quando(itens))
+        c.setdefault("ate_quando", ate_quando(itens))
         r = caderno.registrar_em(
             con, ator, TIPO, c, corpo_md=corpo_md, visibilidade=visibilidade, servico=False
         )
@@ -145,7 +145,7 @@ def _quem_decide(
     raise Invalido("Não achei quem possa decidir isto.", "Diga `para` quem é a pergunta.")
 
 
-def _ate_quando(itens: dict[str, sqlite3.Row]) -> str:
+def ate_quando(itens: dict[str, sqlite3.Row]) -> str:
     d, faltam = hoje(), DIAS
     while faltam:
         d += timedelta(days=1)

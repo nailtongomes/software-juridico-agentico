@@ -381,8 +381,9 @@ def test_print_transcrito_passa_pela_conferencia(esc: Escritorio):
     d = importacao.transcrever(esc.banco, esc.ana, "print do PJe", tabela)
     assert d["resultado"]["linhas"] == 2 and d["situacao"] == "espera"
     assert any("confira" in a for a in d["avisos"])
-    # dígito trocado na leitura não passa pelo verificador do número
-    assert d["resultado"]["fora"] >= 1
+    # dígito trocado na leitura entra, com o alerta e a pergunta a quem responde (R-403)
+    assert d["resultado"]["entram"] == 2
+    assert any("dígito que não confere" in a["texto"] for a in d["resultado"]["alertas"])
     with pytest.raises(SemPermissao):
         importacao.transcrever(esc.banco, esc.bruno, "print", tabela)
     with pytest.raises(Invalido):

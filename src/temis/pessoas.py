@@ -9,6 +9,7 @@ import json
 import re
 import sqlite3
 import unicodedata
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -147,6 +148,31 @@ def so_os_seus(con: sqlite3.Connection, ator: Ator) -> bool:
     return ator.papel in PODEM_VER_TUDO and not ve_tudo(con, ator.pessoa_id)
 
 
+TRATAMENTO = ("dr", "dra", "doutor", "doutora", "sr", "sra")
+MENOR_APELIDO = 3  # "Edu" é Eduardo; "IA" não é Carla Dias
+
+
+def _por_nome(gente: Iterable[Any], dito: str) -> list[Any]:
+    """Quem tem as palavras ditas no nome. Palavra inteira vale mais que começo de palavra, e meio
+    de palavra não vale: "Ana" não é Juliana, nem "IA" é Dias (R-402)."""
+    ditas = [p for p in re.findall(r"[^\W_]+", normalizar(dito)) if p not in TRATAMENTO]
+    if not ditas:
+        return []
+    gente = [(x, re.findall(r"[^\W_]+", normalizar(x["nome"]))) for x in gente]
+    formas: tuple[Callable[[list[str]], bool], ...] = (
+        lambda nome: nome == ditas,
+        lambda nome: all(p in nome for p in ditas),
+        lambda nome: all(
+            p in nome or (len(p) >= MENOR_APELIDO and any(n.startswith(p) for n in nome))
+            for p in ditas
+        ),
+    )
+    for serve in formas:
+        if achados := [x for x, nome in gente if serve(nome)]:
+            return achados
+    return []
+
+
 def resolver(con: sqlite3.Connection, referencia: str, eu: str = "") -> str:
     """Aceita id, e-mail ou nome (sem acento e sem caixa) e devolve o id da pessoa ativa.
 
@@ -159,21 +185,20 @@ def resolver(con: sqlite3.Connection, referencia: str, eu: str = "") -> str:
     ).fetchone()
     if linha:
         return linha["id"]
-    alvo = normalizar(ref)
-    achados = [p for p in listar(con) if alvo and alvo in normalizar(p["nome"])]
+    achados = _por_nome(listar(con), ref)
     if len(achados) == 1:
         return achados[0]["id"]
     if len(achados) > 1:
         nomes = ", ".join(f"{p['nome']} ({p['id']})" for p in achados)
         raise Invalido(f"'{referencia}' pode ser mais de uma pessoa: {nomes}.", "Use o id.")
-    for x in con.execute("SELECT id, nome FROM pessoa WHERE ativo = 0"):
-        if ref == x["id"] or (alvo and alvo in normalizar(x["nome"])):
-            raise NaoEncontrado(
-                f"{x['nome']} não está mais na equipe: não recebe trabalho.",
-                "Escolha outra pessoa. Voltou ao escritório: um sócio usa `montar_escritorio` com "
-                "`saiu` false.",
-                regra="R-318",
-            )
+    antigas = con.execute("SELECT id, nome FROM pessoa WHERE ativo = 0").fetchall()
+    for x in [x for x in antigas if x["id"] == ref] or _por_nome(antigas, ref):
+        raise NaoEncontrado(
+            f"{x['nome']} não está mais na equipe: não recebe trabalho.",
+            "Escolha outra pessoa. Voltou ao escritório: um sócio usa `montar_escritorio` com "
+            "`saiu` false.",
+            regra="R-318",
+        )
     raise NaoEncontrado(
         f"Não encontrei ninguém da equipe como '{referencia}'.",
         "Use a ferramenta `equipe` para ver os nomes e ids.",

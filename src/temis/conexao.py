@@ -18,6 +18,7 @@ from temis import (
     agentes,
     arrumacao,
     avisos,
+    boletim,
     caderno,
     catalogo,
     chamados,
@@ -257,6 +258,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         alertas = propositura.alertas(con, ator) + dinheiro.alertas(con, ator) + alertas
         fechar = fechamento.para_fechar(con, ator)
         semana_da_equipe = _semana_da_equipe(con, ator, dia)
+        do_boletim = boletim.do_dia(con, ator)
         if ator.papel == "socio":
             alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
             vencidos = notas(
@@ -327,6 +329,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "hoje": compromissos,
         "proximos": proximos,
         "semana_da_equipe": semana_da_equipe,
+        "boletim": do_boletim,
         "pedidos_para_mim": pedidos_para_mim,
         "passagens_para_confirmar": passagens,
         "chegou": chegaram,

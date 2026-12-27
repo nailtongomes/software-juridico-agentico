@@ -29,7 +29,7 @@ def reg(esc, quem, tipo, /, **campos):
 
 
 def rel(esc, quem, tipo="andamento", /, **p) -> dict:
-    p = {"de": dia(-60), "ate": dia(0)} | p
+    p = {"de": dia(-30 if tipo == "boletim" else -60), "ate": dia(0)} | p
     return relatorios.montar(esc.banco, quem, {"tipo": tipo, **p})
 
 

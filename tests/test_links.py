@@ -186,9 +186,9 @@ async def test_um_pedido_e_a_peca_volta_na_conversa(esc: Escritorio):
             )
             assert "/arquivo/" in texto(r)
             with pytest.raises(ToolError) as e:
-                await bruno.call_tool("contexto_do_caso", {"caso": "x"})
+                await bruno.call_tool("contexto_do_caso", {"qual": "x"})
             recusa = str(e.value)
-            assert "falta `id`" in recusa and "`caso` não existe aqui" in recusa
+            assert "falta `id`" in recusa and "`qual` não existe aqui" in recusa
             assert "Aceita: id, para" in recusa and "http" not in recusa
             with pytest.raises(ToolError, match="Arquivo é tipo documento"):
                 await bruno.call_tool("registrar", {"tipo": "procuração", "campos": {}})

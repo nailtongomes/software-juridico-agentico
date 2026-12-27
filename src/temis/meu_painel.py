@@ -8,6 +8,7 @@ blocos e filtros; nunca escreve código de tela.
 import json
 import sqlite3
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from temis.acesso import Ator, exigir_decisao
 from temis.consultas import EU, TODOS, VENCIDOS
 from temis.erros import ErroTemis, Invalido, NaoEncontrado, SemPermissao
 from temis.pessoas import normalizar
-from temis.relogio import agora
+from temis.relogio import agora, hoje
 
 NO_BLOCO = 5  # o bloco mostra o começo e diz quantos são; a lista inteira abre à parte
 MAX_FIXADAS = 8
@@ -32,6 +33,7 @@ class Bloco:
 BLOCOS = {
     "numeros": Bloco("Números"),
     "esperando": Bloco("Esperando você", "é o que os outros esperam da pessoa"),
+    "boletim": Bloco("Boletim do dia anterior"),
     "parado": Bloco("O que parou no escritório", papeis=painel.PAPEIS),
     "prazos": Bloco("Seus prazos", "prazo escondido é prazo perdido"),
     "agenda": Bloco("Agenda"),
@@ -48,15 +50,16 @@ FECHADOS = {"socio": ("carga", "semana", "clientes"), "controladoria": ("semana"
 _FIM = ("cobrindo", "novidades", "pedidos", "tarefas")
 PADRAO = {
     "socio": (
-        *("esperando", "prazos", "parado", "agenda", *_FIM, "numeros"),
+        *("esperando", "prazos", "boletim", "parado", "agenda", *_FIM, "numeros"),
         *("carga", "semana", "clientes"),
     ),
     "controladoria": (
-        *("numeros", "parado", "esperando", "prazos", "agenda", "carga", *_FIM, "semana"),
+        *("numeros", "parado", "esperando", "boletim", "prazos", "agenda", "carga", *_FIM),
+        "semana",
     ),
-    "advogado": ("esperando", "prazos", "agenda", *_FIM, "numeros"),
-    "secretaria": ("esperando", "agenda", "prazos", "numeros", *_FIM),
-    "estagiario": ("esperando", "prazos", "agenda", *_FIM),
+    "advogado": ("esperando", "prazos", "boletim", "agenda", *_FIM, "numeros"),
+    "secretaria": ("esperando", "agenda", "prazos", "boletim", "numeros", *_FIM),
+    "estagiario": ("esperando", "prazos", "boletim", "agenda", *_FIM),
 }
 _DO_ESCRITORIO = [
     ("Prazos até 7 dias, com os vencidos", {"tipo": "prazo", "quando": 7}),
@@ -128,7 +131,16 @@ def _lista(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dict[
     except ErroTemis as erro:
         return {"erro": erro.mensagem, "itens": [], "total": 0, "filtro": filtro, "dito": ""}
     r = consultas.rodar(con, ator, f, por_pagina=NO_BLOCO)
+    vazia = ""
+    if f["tipo"] == "compromisso" and not r["itens"]:
+        vazia = "Nada marcado."
+        if isinstance(ate := f.get("quando"), int):  # vazia, ela diz para onde olhar
+            adiante = consultas.rodar(con, ator, {**f, "quando": 366}, por_pagina=1)["itens"]
+            vazia = f"Nada até {hoje() + timedelta(days=ate):%d/%m}."
+            if adiante:
+                vazia += f" Próximo: {adiante[0]['quando']}, {adiante[0]['titulo']}."
     return {
+        "vazia": vazia,
         "itens": r["itens"],
         "total": r["total"],
         "filtro": f,

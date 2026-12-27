@@ -68,7 +68,7 @@ def salvar(
     r = gatilhos.entender(quando) or {"tipo": "publicacao"}
     _exigir(ator, r)
     lado = _LADO.search(quando) if r["tipo"] == "publicacao" else None
-    nome = " ".join((nome or _nome_de(r, quando, instrucoes, passos)).split())[:80]
+    nome = _ate(80, nome or _nome_de(r, quando, instrucoes, passos))
     if lado:
         quando = " ".join(_LADO.sub("", quando).split())
     if not quando:
@@ -96,7 +96,10 @@ def salvar(
             "tipo": r["tipo"],
             "dito": _dito(r, quando),
             "passos": _legiveis(con, certos),
-            "quem_confere": confere.nome if confere else "o responsável pelo caso",
+            "quem_confere": confere.nome
+            if confere
+            else ("" if r["tipo"] == "data" else "o responsável pelo caso"),
+            "ja_tem": _ja_vem_sozinho(ator, r, instrucoes or nome),
             "muda": bool(antigo),
             "confirmado": confirmar,
             "lado": lado[0].lower() if lado else "",
@@ -157,6 +160,33 @@ def _nome_de(r: dict[str, Any], quando: str, instrucoes: str, passos: Any) -> st
     return _linhas(instrucoes)[0]
 
 
+def _ate(letras: int, texto: str) -> str:
+    """O título inteiro, ou cortado entre palavras: no meio delas, parece defeito."""
+    texto = " ".join(texto.split())
+    if len(texto) <= letras:
+        return texto
+    return texto[: letras - 1].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
+
+_DA_CARGA = re.compile(
+    r"\bcarga\b|quem esta (?:com o que|cheio|atolado|afogado|sobrecarregado)|"
+    r"\b(?:equipe|pessoal|time)\b.*\b(?:cheio|atolad|afogad|sobrecarreg|trabalho)"
+)
+
+
+def _ja_vem_sozinho(ator: Ator, r: dict[str, Any], pedido: str) -> str:
+    """Não abrir tarefa para o que o Têmis já entrega (R-406)."""
+    if r["tipo"] != "data" or ator.papel not in DA_EQUIPE:
+        return ""
+    if not _DA_CARGA.search(pessoas.normalizar(pedido)):
+        return ""
+    return (
+        "Isto já vem pronto, sem fluxo: na segunda, `onde_estamos` e o painel mostram quem está "
+        'com o quê. Por e-mail, só na segunda: `avisos` com resumo "segunda 08:00". O fluxo só '
+        "abriria uma tarefa lembrando de olhar."
+    )
+
+
 def _dito(r: dict[str, Any], quando: str) -> str:
     if r["tipo"] == "publicacao":
         return f"ao chegar, num caso, publicação “{quando}”"
@@ -203,7 +233,7 @@ def _passos(
         p = {k: v for k, v in p.items() if v not in (None, "", False)}
         if not str(p.get("o_que") or "").strip():
             raise Invalido(f"Passo {n}: falta `o_que`.")
-        p["o_que"] = " ".join(str(p["o_que"]).split())[:200]
+        p["o_que"] = _ate(200, str(p["o_que"]))
         if not p.get("prazo") and "antes_do_fatal" not in p:
             p.setdefault("dias", DIAS[r["tipo"]] if dias is None else dias)
         _conferir_passo(n, p, r, certos)

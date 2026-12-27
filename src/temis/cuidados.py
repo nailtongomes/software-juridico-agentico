@@ -83,6 +83,17 @@ def da_data(con: sqlite3.Connection, campos: dict[str, Any], quais: tuple[str, .
     return ditos
 
 
+def da_publicacao(con: sqlite3.Connection, saiu: str) -> list[str]:
+    """O dia em que saiu no diário manda na conta inteira: um dia errado muda o prazo (R-411)."""
+    motivo = sem_expediente(date.fromisoformat(saiu), contagem.feriados_de(con, None))
+    if not motivo:
+        return []
+    return [
+        f"O diário de {contagem.dizer(saiu)} é de dia sem expediente: {motivo}. O prazo é contado "
+        "desse dia: confirme com a pessoa em que dia a publicação saiu."
+    ]
+
+
 # ---------------------------------------------------------------- agenda (R-347)
 
 

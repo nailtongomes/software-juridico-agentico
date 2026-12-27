@@ -58,6 +58,7 @@ from temis.acesso import Ator  # noqa: E402
 from temis.config import Config  # noqa: E402
 from temis.main import criar_app  # noqa: E402
 from temis.porta_agente import renderizar_agentes  # noqa: E402
+from temis.relogio import hoje  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -839,6 +840,11 @@ def main() -> int:
         p.get_by_role("button", name="Mostrar").click()
         p.get_by_text("Tarefas feitas").wait_for()
         foto(p, "68-relatorio", "O que se fez para um cliente no mês, pronto para imprimir", True)
+        ontem = (hoje() - timedelta(days=1)).isoformat()
+        boletim = f"relatorio?tipo=boletim&de={ontem}&ate={ontem}"
+        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/{boletim}")
+        p.get_by_text("Registrou:").first.wait_for()
+        foto(p, "82-boletim", "O boletim de ontem: o que entrou e saiu no nome de cada um", True)
         p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=carteira")
         p.get_by_text("Por responsável").wait_for()
         foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)

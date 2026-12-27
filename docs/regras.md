@@ -1501,3 +1501,35 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-395 · O texto e o dia da publicação não mudam.** São a prova do que saiu. A correção é um comentário ligado a ela, com autor. Só quem a digitou à mão corrige, e só até ela receber destino.
 
 **R-396 · A IA não julga nem acusa.** Diante de um pedido no calor da hora, diz o que muda e quem será avisado, oferece o caminho que volta e, se a pessoa mantiver, faz. As mensagens dizem “mudança grande”. Página `mudanca-grande`.
+
+## Boletim do dia e o que cinco IAs erraram (2.9.0)
+
+**R-397 · Houve atividade, no dia seguinte há boletim.** Diz, por pessoa, o que **entrou** no nome dela, o que **saiu** e que **data mudou**, com quem registrou e se foi pela IA. Conta quem responde, quem revisa, quem participa e quem pediu. Vem na abertura, no painel, no resumo por e-mail e em Relatórios, onde se escolhe outro período, até 31 dias. Sem atividade, não há boletim.
+
+**R-398 · O boletim é de ontem, e nada se perde no fim de semana.** Depois de fim de semana ou feriado, vai desde o último dia útil. Mostra o saldo: o que entrou e saiu da mesma pessoa no mesmo dia aparece uma vez, e o que mudou depois não reescreve o boletim daquele dia. Muitos itens iguais da mesma origem viram uma linha com a conta; prazo e compromisso, nunca.
+
+**R-399 · No boletim, o reservado é só um número.** Quem não vê o caso lê “2 itens que só vê quem é do caso”, sem título, cliente nem o motivo. A nota particular de alguém não conta nem como número. Por e-mail não vai nome de compromisso, que costuma ser o do cliente.
+
+**R-400 · O boletim conta, não compara.** Sem nota, posição nem média entre pessoas (R-299). A IA que trabalha sozinha não o recebe.
+
+**R-401 · Texto curto entregue num prazo é recado.** “A Carla já protocolou a réplica” fica anotado, e o prazo segue aberto até o comprovante. Peça escrita na conversa tem título (`#`) ou mais de um parágrafo. Em tarefa, texto curto pode ser o próprio trabalho, a não ser que diga que alguém já fez.
+
+**R-402 · Nome de pessoa vale por palavra inteira ou pelo começo dela.** “Ana” não acha Juliana, e “IA” não acha Dias. Com menos de três letras, só o nome igual. Na dúvida, o Têmis lista quem é.
+
+**R-403 · Número de processo com dígito errado entra, com uma pergunta.** O prazo dele vale mais que o número certo. O responsável recebe em “Para decidir” qual número conferir, até dez por importação; acima disso, o erro é da planilha, e a conferência diz. Desfazer a importação tira a pergunta.
+
+**R-404 · Campo no lugar errado vai para o lugar certo.** O que a IA mandou solto entra em `campos`; `corpo_md` dentro de `campos` vira o texto; `q` e `caso` são entendidos onde só há um sentido. O que sobra é recusado com o nome do campo, nunca ignorado.
+
+**R-405 · Pela IA, a conta nasce em duas chamadas.** A primeira devolve o resumo dos termos para a pessoa e não cria nada; a segunda leva a confirmação e cria. Na página, o resumo já está na tela.
+
+**R-406 · O resumo por e-mail pode vir só na segunda.** Para sócio e controladoria, traz a carga da equipe nos próximos 7 dias, em números. E o fluxo que pede o que a abertura de segunda já mostra diz isso antes de ser criado.
+
+**R-407 · No fim de semana, a agenda abre de hoje em diante.** Período vazio diz qual é o próximo compromisso. No painel, a tarefa mais próxima fica à vista, mesmo distante, e cada botão diz de que é.
+
+**R-408 · Planilha para outro sistema vai sem a marca do Excel.** Com `separador` vírgula, o arquivo começa no nome da primeira coluna. Com ponto e vírgula, a marca fica, para o acento abrir certo no Excel.
+
+**R-409 · A busca junta a palavra do item com a do caso e a do cliente.** “Quesitos FIES” acha o prazo dos quesitos do caso do FIES. Quem busca o caso vê também o que vence primeiro nele. O contexto do caso diz o que já foi entregue e quem falta conferir.
+
+**R-410 · Quem responde pelo caso sabe do que os outros marcam nele.** Compromisso posto por um colega aparece nas novidades do responsável, a não ser que seja particular.
+
+**R-411 · Publicação com data de fim de semana, feriado ou recesso pede confirmação.** O diário não sai nesses dias, e a conta parte dessa data. O Têmis avisa e registra; não muda a data.

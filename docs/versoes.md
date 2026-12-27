@@ -3,6 +3,18 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Têmis. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.9.0: o boletim do dia
+
+- **Boletim de atividades.** No dia seguinte ao que houver movimento, cada um vê o que entrou no seu nome, o que saiu e que data mudou, e quem registrou. Também o de todos os colegas, para conferir em
+  um minuto. Caso reservado aparece só como número. Dia parado não gera boletim.
+- **"A réplica eu já mandei"** nunca mais vira uma minuta falsa no prazo.
+- **Número de processo com um dígito errado** não derruba mais a linha da planilha: o prazo entra, e o Têmis pergunta o número certo a quem cuida.
+- **Conta nova pela IA** só nasce depois que a pessoa ouve o resumo dos termos.
+- **Resumo por e-mail só na segunda**, com quem está com mais trabalho na semana.
+- **Buscar "quesitos FIES"** acha o prazo, e buscar o caso mostra o que vence primeiro nele.
+- **Marcaram algo num caso seu?** Aparece nas suas novidades.
+- **No celular:** a agenda de domingo começa em domingo, a próxima tarefa fica à vista, e cada "Já fiz" diz do que é.
+
 ## 2.8.0: gente que se desentende
 
 - **Mudança grande espera 48 horas.** Rebaixar ou tirar um sócio, passar todo o trabalho de alguém, abrir caso sigiloso de outro e levar todos os dados: os outros são avisados na hora e

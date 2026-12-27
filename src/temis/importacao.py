@@ -28,6 +28,7 @@ from temis import (
     fluxos,
     leads,
     limites,
+    pendencias,
     pessoas,
     planilha,
 )
@@ -56,6 +57,7 @@ TRANSCRITO = "transcrito-pela-ia.csv"
 LISTA = "lista-colada.txt"
 MAX_LISTA = 2_000  # processos de uma vez
 MAX_PERGUNTAS = 40
+NUMEROS_A_PERGUNTAR = 10  # mais que isso é a coluna que veio ruim, e não o número
 SEM_CLIENTE = "Falta dizer de quem é o processo"
 MAX_CONTEUDO = 40_000  # letras de um texto de conhecimento
 MAX_TRANSCRITO = 60_000  # letras: além disso, a IA erra mais do que ajuda
@@ -106,6 +108,7 @@ class _Carga:
         self.situacao: dict[str, tuple[str, str]] = {}  # nota → (tipo, novos|mudam|iguais)
         self.fora: dict[str, dict[str, Any]] = {}
         self.pessoas_novas: Counter[str] = Counter()
+        self.perguntas = 0  # número de processo com dígito errado
         self.alertas: Counter[str] = Counter()
         self.sem_expediente: Counter[str] = Counter()
         self.diferencas: list[dict[str, str]] = []
@@ -354,13 +357,11 @@ class _Carga:
             return self._numero_da_lista(bruto)
         if campo == "numero":
             numero, confere = colunas.numero_do_processo(bruto)
-            if not confere and self.imp["arquivo"] == TRANSCRITO:
-                raise Fora(
-                    "Número de processo lido errado",
-                    "O dígito verificador não bate. Releia o original e traga de novo.",
+            if not confere:  # o prazo da linha vale mais que o número certo: entra e se pergunta
+                self._alertar(
+                    "Número de processo com um dígito que não confere: entra, e abre uma pergunta "
+                    "a quem responde pelo caso. Dá para reler o original? Corrija e traga de novo"
                 )
-            if not confere:
-                self._alertar("O número do processo tem um dígito que não confere")
             return numero
         if campo == "cpf_cnpj":
             certo = colunas.cpf_cnpj(bruto)
@@ -611,6 +612,44 @@ class _Carga:
         self._contrato(v, self.notas[caso_id]["campos"]["cliente"], caso_id)
         self._proximo_prazo(v, caso_id, i, resto)
         return i
+
+    def _conferir_numero(self, numero: str, caso_id: str, processo_id: str) -> None:
+        """Com o número errado, o processo fica sem publicação: alguém precisa ver (R-403)."""
+        if colunas.numero_do_processo(numero)[1] or self._numero(numero) in self.partes:
+            return  # o que veio do diário é o número oficial
+        if self.perguntas >= NUMEROS_A_PERGUNTAR:
+            self._alertar(
+                f"Só os {NUMEROS_A_PERGUNTAR} primeiros números errados viram pergunta: os outros, "
+                "confira pela lista de processos"
+            )
+            return
+        self._depois(self._contar_pergunta)
+        caso = self.notas[caso_id]
+        campos = {
+            "o_que": f"Qual é o número certo do processo {numero}? O dígito não confere.",
+            "sobre": processo_id,
+            "para": caso["campos"]["responsavel"],
+            "ate_quando": pendencias.ate_quando({}),
+            "sugestao": "Confira nos autos e corrija o número no processo. Até lá, publicação dele "
+            "pode não chegar.",
+        }
+        r = caderno.registrar_em(
+            self.con,
+            self.ator,
+            pendencias.TIPO,
+            campos,
+            origem=self.origem,
+            avisar=False,
+            servico=False,
+        )
+        self.con.execute(
+            "INSERT INTO importacao_item (importacao_id, nota_id, criou, versao) "
+            "VALUES (?, ?, 1, 1)",
+            (self.imp["id"], r["id"]),
+        )
+
+    def _contar_pergunta(self) -> None:
+        self.perguntas += 1
 
     def _titulo(self, nome: str, do_caso: dict[str, Any], numero: str = "") -> str:
         """Como o advogado chama o caso: "Fulano x Beltrano"."""
@@ -983,6 +1022,8 @@ class _Carga:
         self._depois(self._contar, i, tipo, "novos")
         if c.get("codigo"):
             self._depois(self.por_codigo.__setitem__, (tipo, c["codigo"]), i)
+        if tipo == "processo" and campos.get("situacao") not in ("arquivado", "encerrado"):
+            self._conferir_numero(campos["numero"], campos["caso"], i)
         return i
 
     def _lembrar_externo(

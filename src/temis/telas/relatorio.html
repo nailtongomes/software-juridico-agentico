@@ -34,6 +34,29 @@
     </form>
   </section></details>
   {% if r.destaque %}<p class="atencao">{{ r.destaque }}</p>{% endif %}
+  {% if r.tipo == 'boletim' %}
+  {% if not r.pessoas and not r.chegou %}<p class="meta">Sem atividade neste período.</p>{% endif %}
+  {% for p in r.pessoas %}
+  <section class="parte boletim{{ ' meu' if p.eu }}">
+    <h2>{{ 'Você' if p.eu else p.nome }} <span class="conta">{{ p.dito }}</span></h2>
+    {% for m in ['Entrou', 'Saiu', 'Mudou a data'] %}
+    {% set deste = p['itens']|selectattr('movimento', 'equalto', m)|list %}
+    {% if deste or p.reservados[m] %}
+    <h3>{{ m }}</h3>
+    <ul class="lista-simples">
+      {% for i in deste %}<li><b>{{ i.o_que }}</b>
+        {% if i.detalhe %}<span>{{ i.detalhe[0]|upper }}{{ i.detalhe[1:] }}</span>{% endif %}
+        <small>{{ [i.papel, i.caso]|select|join(' · ') }}</small>
+        <small>Registrou: {{ i.por }}</small></li>
+      {% endfor %}
+      {% if p.reservados[m] %}<li><small>{{ reservado(p.reservados[m]) }}</small></li>{% endif %}
+    </ul>
+    {% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% if r.chegou %}<section class="parte"><h2>Chegou ao escritório</h2><p>{{ r.chegou }}</p></section>{% endif %}
+  {% else %}
   {% for p in r.partes %}
   <section class="parte">
     {% if p.titulo %}<h2>{{ p.titulo }}{% if r.tipo == 'andamento' %} <span class="conta">{{ p.linhas|length }}</span>{% endif %}</h2>{% endif %}
@@ -53,6 +76,7 @@
     {% endif %}
   </section>
   {% endfor %}
+  {% endif %}
   <p class="meta">{{ r.nota }}</p>
   {% if r.tipo == 'andamento' %}<p class="meta so-tela">É um texto de trabalho. Para contar ao cliente, peça à sua IA uma notícia em linguagem simples.</p>{% endif %}
 </main>

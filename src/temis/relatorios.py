@@ -12,19 +12,19 @@ import re
 import sqlite3
 from calendar import monthrange
 from collections.abc import Iterable
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 from functools import cached_property
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
-from temis import caderno, consultas, db, esforco, painel, pessoas, provisao
+from temis import boletim, caderno, consultas, db, esforco, painel, pessoas, provisao
 from temis.acesso import Ator, clausula_visivel
 from temis.erros import Invalido, SemPermissao
 from temis.levar import celula
-from temis.relogio import agora, hoje, local
+from temis.relogio import agora, comeco_do_dia, hoje, local
 
 TIPOS = {
+    "boletim": "Boletim de atividades",
     "andamento": "O que foi feito",
     "carteira": "Casos por área, pessoa e cliente",
     "equipe": "Como vai a equipe",
@@ -50,6 +50,7 @@ COLUNAS = {
         *("Tarefas em aberto", "Atrasadas", "Travados"),
     ),
     "risco": provisao.GERAL,
+    "boletim": ("O que houve", "Item", "Como", "Detalhe", "Caso", "Quem registrou", "Quando"),
 }
 
 
@@ -104,7 +105,15 @@ def conferir(con: sqlite3.Connection, ator: Ator, pedido: dict[str, Any]) -> dic
         raise _recusar(
             f"Não há relatório '{str(tipo)[:40]}'.", f"`tipo`: {', '.join(TIPOS)}. {EXEMPLO}"
         )
-    de, ate = _periodo(p)
+    if tipo == "boletim" and not p.get("de") and not p.get("ate"):
+        de, ate = boletim.periodo(con)
+    else:
+        de, ate = _periodo(p)
+    if tipo == "boletim" and (ate - de).days >= boletim.MAX_DIAS:
+        raise _recusar(
+            f"O boletim cobre até {boletim.MAX_DIAS} dias.",
+            "Para mais tempo, peça o que foi feito: tipo `andamento`.",
+        )
     if tipo == "risco":  # um mês por vez: é a fotografia dele, comparada com a do anterior
         provisao.exigir(ator)
         if ate.replace(day=1) > hoje():
@@ -227,7 +236,7 @@ class Leitura:
         o da entrega, se alguém conferiu depois; ou o de quem concluiu."""
         r = []
         onde = "json_extract(n.campos_json, '$.situacao') = :situacao AND n.atualizada_em >= :de"
-        inicio = _utc(date.fromisoformat(self.p["de"]))
+        inicio = comeco_do_dia(date.fromisoformat(self.p["de"]))
         for n in self.notas(tipo, onde, situacao=situacao, de=inicio):
             n["protocolado"] = self._protocolos.get(n["id"])
             entregue = self._entregue(n) if tipo == "tarefa" else None
@@ -278,12 +287,6 @@ class Leitura:
             self.gente.get(quem or "", ""),
             detalhe,
         )
-
-
-def _utc(dia: date) -> str:
-    """O começo do dia do escritório, como os registros guardam."""
-    aqui = datetime.combine(dia, time(), ZoneInfo("America/Sao_Paulo"))
-    return aqui.astimezone(ZoneInfo("UTC")).isoformat(timespec="seconds")
 
 
 def _curto(texto: str) -> str:
@@ -496,6 +499,41 @@ def _equipe(x: Leitura) -> list[tuple]:
     ]
 
 
+def _boletim(x: Leitura) -> dict[str, Any]:
+    """Por pessoa, a começar por quem pede. A página usa `pessoas`; a planilha, `partes`."""
+    r = boletim.ler(x.con, x.ator, *(date.fromisoformat(x.p[c]) for c in ("de", "ate")))
+    filtro = {k: x.p[c] for k, c in (("caso_id", "caso"), ("cliente", "cliente")) if c in x.p}
+    gente = [p for p in r["pessoas"] if x.de(p["id"])]
+    if filtro:  # de um caso só: o que a pessoa não vê não é dele, até onde ela sabe
+        for p in gente:
+            p["itens"] = [i for i in p["itens"] if all(i[k] == v for k, v in filtro.items())]
+            p["reservados"] = {}
+            p["conta"] = {
+                m: sum(i["movimento"] == m for i in p["itens"]) for m in boletim.MOVIMENTOS
+            }
+        gente = [p for p in gente if p["itens"]]
+    chegou = "" if filtro or "quem" in x.p else boletim.do_que_chegou(r["chegou"])
+    for p in gente:
+        p["dito"] = boletim.contar(p["conta"])
+    partes = []
+    for p in gente:
+        linhas = [
+            tuple(i[c] for c in ("movimento", "o_que", "papel", "detalhe", "caso", "por"))
+            + (_dia_e_hora(i["quando"]),)
+            for i in p["itens"]
+        ]
+        linhas += [(m, boletim.dizer_reservado(n), *[""] * 5) for m, n in p["reservados"].items()]
+        partes.append((p["nome"], linhas))
+    if chegou:
+        partes.append(("O escritório", [("Chegou", chegou, *[""] * 5)]))
+    quando = {"periodo": r["titulo"]} if gente or chegou else {}
+    return {"partes": partes, "pessoas": gente, "chegou": chegou, **quando}
+
+
+def _dia_e_hora(quando: str) -> str:
+    return f"{br(quando[:10])} {quando[11:16]}"
+
+
 FEITOS = {
     "andamento": _andamento,
     "carteira": _carteira,
@@ -515,7 +553,8 @@ def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
     with db.leitura(banco) as con:
         p = conferir(con, ator, pedido)
         x = Leitura(con, ator, p)
-        partes = FEITOS[p["tipo"]](x)
+        do_dia = _boletim(x) if p["tipo"] == "boletim" else {}
+        partes = do_dia.pop("partes") if do_dia else FEITOS[p["tipo"]](x)
         do_que = [x.nomes.get(p[c], "") for c in ("cliente", "caso") if c in p]
         if "quem" in p:
             do_que.append(x.gente.get(p["quem"], "quem saiu da equipe"))
@@ -536,6 +575,7 @@ def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
             for t, linhas, *c in partes
         ],
         "nota": _nota(p, ator, nota),
+        **do_dia,
     }
 
 
@@ -549,6 +589,8 @@ def clientes_que_mais_exigem(con: sqlite3.Connection, ator: Ator, quantos: int) 
 def enxuto(r: dict[str, Any]) -> dict[str, Any]:
     """Para caber no celular: sem a coluna só de zeros e sem repetir o que já está no título. A
     planilha segue inteira."""
+    if r["tipo"] == "boletim":
+        return r
     if r["tipo"] in COM_COLUNAS:
         return {**r, "partes": [_sem_colunas_vazias(p, r["colunas"]) for p in r["partes"]]}
     if r["tipo"] == "andamento":
@@ -589,6 +631,11 @@ def opcoes(banco: Path, ator: Ator, tipo: str) -> tuple[list[tuple], list[tuple]
 def _nota(p: dict[str, Any], ator: Ator, propria: str = "") -> str:
     """O que os números não dizem: vai junto, para ninguém ler a mais."""
     partes = [propria] if propria else []
+    if p["tipo"] == "boletim":
+        partes.append(
+            "Estranhou alguma coisa? Pergunte a quem registrou, ou peça à sua IA para corrigir. "
+            "O que é reservado aparece só como número"
+        )
     if p["tipo"] == "andamento":
         partes.append("Só o que foi registrado no Têmis. A última parte é de hoje em diante")
     if p["tipo"] == "carteira":

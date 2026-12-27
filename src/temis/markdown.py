@@ -4,7 +4,18 @@ import json
 import re
 from typing import Any
 
-from temis import catalogo, chamados, cobrancas, contagem, dinheiro, guia, ias, mestre, wiki
+from temis import (
+    boletim,
+    catalogo,
+    chamados,
+    cobrancas,
+    contagem,
+    dinheiro,
+    guia,
+    ias,
+    mestre,
+    wiki,
+)
 from temis import saida as regras_de_saida
 from temis import triagem as regras_de_publicacao
 from temis.acesso import PODEM_VER_TUDO, por_onde
@@ -170,6 +181,11 @@ def busca(resultado: dict[str, Any]) -> str:
             f"usar:\n\n{lista(quase)}"
         )
     texto = lista(resultado["itens"])
+    if vem := resultado.get("proximos_prazos"):
+        texto += "\n\nPróximo prazo aberto de cada caso acima:\n" + "\n".join(
+            f"- {x['caso']}: {x['titulo']}, possível fatal {_data_br(x['data'])} `{x['id']}`"
+            for x in vem
+        )
     if resultado["tem_mais"]:
         texto += f"\n\n_Há mais resultados: peça a página {resultado['pagina'] + 1}._"
     return texto
@@ -225,6 +241,9 @@ PREPARA = (
     "prazo, pedir ou responder a colega e mandar algo para fora: deixe pronto e diga a ela, em uma "
     "lista curta, o que espera a decisão dela."
 )
+
+
+NA_ABERTURA = 6  # itens do boletim: o resto está a uma chamada
 
 
 def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
@@ -284,7 +303,36 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         return f"{x['quando']}: {x['titulo']}{extra}{caso} `{x['id']}`"
 
     _do_cuidado(secao, dados)
-    secao("Atenção", dados["alertas"])
+    na_tela = "abra “Trazer ou levar dados”"
+    aqui = "`importar` sem nada lista; mostre à pessoa e, com o ok, `decidir` gravar"
+    secao("Atenção", [a.replace(na_tela, aqui) for a in dados["alertas"]])
+    if b := dados["boletim"]:
+        meus = b["eu"]["itens"] if b["eu"] else []
+        # o que a própria pessoa fez, ela sabe: na abertura, só o que outro pôs ou tirou
+        de_outros = [i for i in meus if i["de_outro"]]
+        secao(
+            f"Boletim de {b['titulo']}: conte o que outros puseram ou tiraram, e pergunte se está "
+            "certo",
+            [
+                *[_item_do_boletim(i) for i in de_outros[:NA_ABERTURA]],
+                *(
+                    [f"e mais {len(de_outros) - NA_ABERTURA} do nome dela"]
+                    if len(de_outros) > NA_ABERTURA
+                    else []
+                ),
+                "Todos: "
+                + "; ".join(
+                    x
+                    for x in (
+                        f"você, {b['meu']}" if b["meu"] else "",
+                        *(f"{p['nome']}, {p['dito']}" for p in b["equipe"][:12]),
+                        f"chegaram {b['chegou']}" if b["chegou"] else "",
+                    )
+                    if x
+                )
+                + '. Inteiro: `painel` com `relatorio` {"tipo": "boletim"}',
+            ],
+        )
     secao(
         "Pedidos de colegas: `pegar_trabalho`; feito, `entregar` com o link ou um resumo",
         [
@@ -1001,6 +1049,7 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                 f" `{p['id']}`"
                 + (" · **falta escolher a data**" if p["escolher"] else "")
                 + (f" · minuta: {p['minuta']}" if p.get("minuta") else "")
+                + _entregue(p)
             )
         linhas[-1] += _mais(prazos)
         if (fim := c["prazos_encerrados"])["itens"]:
@@ -1044,6 +1093,7 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                     linhas.append(
                         f"- {x['o_que']} · {quem} · até {_data_br(x.get('ate_quando'))} `{x['id']}`"
                         + (f" · minuta: {x['minuta']}" if x.get("minuta") else "")
+                        + _entregue(x)
                     )
                 linhas[-1] += _mais(secao)
         if c["valores"]:
@@ -1137,6 +1187,13 @@ def contexto(dados: dict[str, Any]) -> str:
         partes += [_um_caso(c, para) for c in dados["casos"]] or ["Nenhum caso visível."]
         return "\n\n".join(partes + _ja_leu(dados) + _em_rascunho(dados))
     return "\n\n".join([topo + "\n" + _um_caso(dados, para), *_ja_leu(dados), *_em_rascunho(dados)])
+
+
+def _entregue(x: dict[str, Any]) -> str:
+    """O que alguém já entregou e ninguém conferiu: sem isto, parece que falta fazer (R-409)."""
+    if not (d := x.get("entregue")):
+        return ""
+    return f" · **{d['de']} já entregou {d['titulo']}, falta {d['com']} conferir** `{d['id']}`"
 
 
 def _em_rascunho(dados: dict[str, Any]) -> list[str]:
@@ -1264,8 +1321,10 @@ def agenda(dados: dict[str, Any]) -> str:
             quem = "" if dados["dono"] else f" · {c['dono_nome']}"
             onde = f" · {c['local']}" if c.get("local") else ""
             linhas.append(f"- {c['hora']} {c['o_que']} [{c['tipo']}]{onde}{quem} `{c['id']}`")
-    if len(linhas) == 1:
+    if not any(d["compromissos"] or d["prazos"] for d in dados["dias"]):
         linhas.append("\nNada marcado no período.")
+        if x := dados["seguinte"]:
+            linhas.append(f"Próximo: {_data_br(x['data'])}, {x['titulo']} `{x['id']}`.")
     return "\n".join(linhas)
 
 
@@ -1764,7 +1823,8 @@ def equipe_montada(
     elif d["confirmado"]:
         linhas.append(
             "Falta convidar. Com e-mail no cadastro, ofereça: `convidar` manda o link a cada um. "
-            f"Para mandar pelo WhatsApp, entregue à pessoa este link (só dela, 8 horas): {link}"
+            f"Para mandar pelo WhatsApp, entregue à pessoa este link (só dela, 8 horas; o "
+            f"anterior também abre): {link}"
         )
     else:
         linhas.append("Nada foi gravado. Com o ok da pessoa, repita com confirmar=true.")
@@ -1889,7 +1949,10 @@ def ensaio_do_fluxo(d: dict[str, Any]) -> str:
     acao = ("mudou" if d["muda"] else "criado") if d["confirmado"] else "(ensaio)"
     linhas = [f"# Fluxo “{d['nome']}” {acao}", "", f"Começa {d['dito']}. Abre:"]
     linhas += [_passo_do_fluxo(n, x) for n, x in enumerate(d["passos"], 1)]
-    linhas += [f"Quem confere: {d['quem_confere']}.", "", *_ensaio(d), ""]
+    linhas += [f"Quem confere: {d['quem_confere']}."] if d["quem_confere"] else []
+    linhas += ["", *_ensaio(d), ""]
+    if d["ja_tem"]:
+        linhas.insert(1, f"\n**{d['ja_tem']}**")
     if any(x["prazo"] for x in d["passos"]):
         linhas.append(
             "O prazo entra na agenda pela data mais próxima, marcado para alguém escolher entre "
@@ -2233,6 +2296,11 @@ def importacao(d: dict[str, Any]) -> str:
     if r["pessoas"]:
         nomes = ", ".join(f"{p['nome']} ({p['linhas']})" for p in r["pessoas"])
         linhas += ["", f"Quem são, na equipe? {nomes}"]
+        if not feito:
+            linhas.append(
+                "Com a resposta: `importar` com `id` e `ajustes` "
+                '{"pessoas": {"nome antigo": "nome na equipe"}}.'
+            )
     if r["alertas"]:
         linhas += ["", "Alertas:", *(f"- {a['linhas']} × {a['texto']}" for a in r["alertas"])]
     if r["total_diferencas"]:
@@ -2291,7 +2359,39 @@ def painel(d: dict[str, Any]) -> str:
 MAX_RELATORIO = 25  # linhas de cada parte na conversa; a página e a planilha trazem todas
 
 
+def _item_do_boletim(i: dict[str, Any]) -> str:
+    partes = (i["movimento"], i["o_que"], i["papel"], i["detalhe"], i["caso"])
+    dito = " · ".join(x for x in partes if x)
+    return f"{dito} (registrou: {i['por']})" + (f" `{i['id']}`" if i["id"] else "")
+
+
+def _boletim(r: dict[str, Any], link: str) -> str:
+    """Por pessoa. A de quem pergunta vem primeiro e inteira."""
+    linhas = [f"# {r['titulo']}: {r['periodo']}"]
+    if not r["pessoas"] and not r["chegou"]:
+        linhas += ["", "Sem atividade neste período."]
+    for p in r["pessoas"]:
+        nome = f"{p['nome']}, a pessoa com quem você fala" if p["eu"] else p["nome"]
+        linhas += ["", f"## {nome}: {p['dito']}"]
+        linhas += [f"- {_item_do_boletim(i)}" for i in p["itens"][:MAX_RELATORIO]]
+        if (resto := len(p["itens"]) - MAX_RELATORIO) > 0:
+            linhas.append(f"- e mais {resto}: na página e na planilha")
+        linhas += [f"- {m} · {boletim.dizer_reservado(n)}" for m, n in p["reservados"].items()]
+    if r["chegou"]:
+        linhas += ["", f"Chegou ao escritório: {r['chegou']}."]
+    linhas += [
+        "",
+        "Conte primeiro o que é da pessoa, com quem registrou, e pergunte se está certo. Do "
+        "reservado, só o número: não suponha o que é. Está errado: `atualizar`, `passar` ou "
+        "`decidir` desfazer, com o ok dela.",
+        f"Página para imprimir e baixar a planilha, só da pessoa: {link}",
+    ]
+    return "\n".join(linhas) + "\n"
+
+
 def relatorio(r: dict[str, Any], link: str) -> str:
+    if r["tipo"] == "boletim":
+        return _boletim(r, link)
     linhas = [f"# {r['titulo']}", " · ".join(x for x in (r["sobre"], r["periodo"]) if x)]
     if r["destaque"]:
         linhas += ["", r["destaque"]]

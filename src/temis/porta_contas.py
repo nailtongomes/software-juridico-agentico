@@ -1,6 +1,8 @@
 """A página de lançamento e a conta que a própria pessoa cria (R-293 a R-296). Só no endereço de
 vários escritórios; quem não traz código de nenhum cai aqui."""
 
+import hmac
+import json
 from typing import Any
 from urllib.parse import quote
 
@@ -11,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
-from temis import contas, escritorios, limites, oauth
+from temis import chaves, contas, escritorios, limites, oauth
 from temis.config import Config
 from temis.erros import ErroTemis, Invalido
 from temis.web import DE_ACESSO, ENTRADA, SEM_CACHE, erro_html, telas
@@ -24,12 +26,13 @@ PARA_A_IA = """
 {situacao}
 - Pergunte à pessoa, se ainda não disse: o nome do escritório ou da equipe, o nome completo dela e a
   OAB (estado e número) ou o e-mail. Mais nada.
-- Mostre o endereço {url}/termos e pergunte se ela aceita. Não aceite por ela.
 - A equipe é de dentro de um escritório maior? Diga, antes de criar: os dados dos clientes são do
   escritório, e levá-los para outro sistema depende de autorização dele. Para experimentar sem isso,
   só com dados inventados.
-- Consegue mandar um POST? {url}/contas com JSON escritorio, nome, oab, email e aceita_termos.
-  A resposta traz o convite dela e diz como você se liga com ele.
+- Consegue mandar um POST? {url}/contas com JSON escritorio, nome, oab e email. Na primeira vez
+  nada é criado: volta o resumo dos termos ({url}/termos) para você ler a ela. Só depois do “sim”
+  dela, mande de novo o mesmo JSON com o código `confirmacao` que veio. Não aceite por ela.
+  Aí a resposta traz o convite dela e diz como você se liga com ele.
 - Não consegue? Dê à pessoa este link já preenchido, e ela só confere e toca em criar:
   {url}/conta?escritorio=NOME&nome=NOME&oab=UF+NUMERO&email=EMAIL
 - Quem recebeu convite de um colega já tem escritório: não crie outro.
@@ -42,7 +45,46 @@ class NovaConta(BaseModel):
     nome: str = Field(max_length=200)
     oab: str = Field(default="", max_length=40)
     email: str = Field(default="", max_length=200)
-    aceita_termos: bool = False
+    confirmacao: str = Field(default="", max_length=64)
+
+
+SEGREDO = chaves.para_assinar()  # reiniciou o servidor: a IA lê os termos à pessoa outra vez
+
+
+def _confirmacao(corpo: NovaConta) -> str:
+    """O código só existe para quem recebeu o resumo dos termos, e vale para estes dados (R-405)."""
+    dados = json.dumps(corpo.model_dump(exclude={"confirmacao"}), sort_keys=True)
+    return hmac.new(SEGREDO, dados.encode(), "sha256").hexdigest()[:20]
+
+
+def _antes_de_criar(cfg: Config, corpo: NovaConta, dados: dict[str, Any], vagas: int) -> dict:
+    plano, url = limites.PLANOS["teste"], cfg.url_publica.rstrip("/")
+    quem = " · ".join(x for x in (dados["nome"], dados["oab"], dados["email"]) if x)
+    return {
+        "situacao": "confirmar",
+        "mensagem": "Nada foi criado ainda."
+        + ("" if vagas else " As contas de teste acabaram: seria um lugar na lista de espera."),
+        "leia_para_a_pessoa": [
+            f"Conta do escritório {dados['escritorio']}, em nome de {quem}. Está certo?",
+            f"É um teste grátis, para até {plano.pessoas} pessoas. Se acabar ou virar pago, "
+            "avisamos com 30 dias, e você leva os seus dados antes.",
+            "Prazo se confere no tribunal: o Têmis lembra e mostra contagens possíveis, mas a "
+            "responsabilidade continua com o advogado. A busca no diário pode falhar.",
+            "Os dados são do escritório, e não são vendidos nem usados para treinar IA. O que a "
+            "sua IA lê passa pela empresa que a fornece.",
+            (
+                f"O servidor fica em {cfg.onde.strip()}."
+                if cfg.onde.strip()
+                else "Quem mantém este "
+                "endereço ainda não disse onde fica o servidor: pergunte antes de trazer dado de "
+                "cliente."
+            ),
+            f"O texto inteiro está em {url}/termos. Você aceita?",
+        ],
+        "confirmacao": _confirmacao(corpo),
+        "proximo_passo": "Leia isto à pessoa e espere a resposta. Ela aceitou? Mande de novo o "
+        "mesmo JSON com `confirmacao`. Não aceitou, ou corrigiu algum dado: não mande este código.",
+    }
 
 
 def para_a_ia(cfg: Config) -> str:
@@ -208,7 +250,13 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
 
     @r.post("/contas")
     def criar_pela_ia(request: Request, corpo: NovaConta) -> JSONResponse:
-        feito = criar(request, contas.Pedido(**corpo.model_dump()), "ia")
+        pedido = contas.Pedido(**corpo.model_dump(exclude={"confirmacao"}), aceita_termos=True)
+        if not hmac.compare_digest(corpo.confirmacao.encode(), _confirmacao(corpo).encode()):
+            dados, porta = contas.ler(pedido), contas.porta(cfg)
+            if porta.aberta and not porta.quebrada:  # fechada: a recusa de sempre explica
+                antes = _antes_de_criar(cfg, corpo, dados, porta.vagas)
+                return JSONResponse(antes, headers=SEM_CACHE)
+        feito = criar(request, pedido, "ia")
         dito = {k: v for k, v in feito.items() if k not in ("recado", "erro_no_email")}
         if feito["situacao"] == "criada":
             dito["proximo_passo"] = (

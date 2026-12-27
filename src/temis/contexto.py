@@ -332,6 +332,18 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         f"AND {clausula}",
         {**p, **do_caso},
     ).fetchall()
+    a_conferir = {
+        x["campos"]["trabalho"]: {
+            "id": x["id"],
+            "titulo": x["titulo"],
+            "de": quem.get(x["dono_id"], ""),
+            "com": quem.get(x["campos"].get("revisor"), ""),
+        }
+        for x in arquivos
+        if x["campos"].get("trabalho")
+        and x["campos"].get("situacao") == "recebido"
+        and x["campos"].get("revisor")
+    }
     resultado.update(
         {
             "prazos_abertos": _corte(
@@ -345,6 +357,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "responsavel": quem.get(x["campos"].get("responsavel"), ""),
                         "minuta": x["campos"].get("minuta"),
                         "escolher": bool(x["campos"].get("opcoes")),
+                        "entregue": a_conferir.get(x["id"]),
                     }
                     for x in prazos
                 ]
@@ -357,6 +370,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                         "quem": quem.get(x["campos"].get("quem"), ""),
                         "ate_quando": x["campos"].get("ate_quando"),
                         "situacao": x["campos"].get("situacao"),
+                        "entregue": a_conferir.get(x["id"]),
                         "minuta": x["campos"].get("minuta"),
                     }
                     for x in tarefas
