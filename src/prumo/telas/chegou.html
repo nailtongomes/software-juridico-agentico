@@ -12,26 +12,17 @@
   {% for p in d.processos %}<option value="{{ p.id }}">{{ p.caso }} · {{ p.titulo }}</option>{% endfor %}
 </select></label>
 {% endmacro %}
-{% block corpo %}
-<header class="topo">
-  <h1>Chegou</h1>
-  <div class="sub">{{ escritorio }}</div>
-  {% include "abas.html" %}
-</header>
-<main class="caixa-entrada">
-  <p class="resumo">{% if d['itens']|length == 1 %}1 item espera destino.{% elif d['itens'] %}{{ d['itens']|length }} itens esperam destino.{% else %}Tudo tem destino.{% endif %}</p>
-
-  {% for x in d['itens'] %}
+{% macro cartao(x) %}
   <article class="item" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
     <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
     {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
     {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}
+    {% if x.monte == 'duvida' %}<p class="porque"><b>Por que está em dúvida:</b> {{ x.porque }}.</p>{% endif %}
     {% if x.data_incerta %}<p class="atencao">Só veio pelo aviso do tribunal. A data se confirma quando sair no diário.</p>{% endif %}
     {% if x.fontes|length > 1 %}<p class="meta">O mesmo ato veio por: {{ x.fontes|join(' e ') }}.{% if pode %} <button class="botao menor" type="button" data-direto="separar">São atos diferentes</button>{% endif %}</p>{% endif %}
     {% if x.igual_a_de %}<p class="meta">Saiu igual em {{ dia_curto(x.igual_a_de) }}. São duas publicações: cada uma tem o seu prazo.</p>{% endif %}
-    {% if x.proposto %}<p class="atencao">Já está na agenda, por ora em {{ dia_curto(x.proposto.data_fatal) }}. <a href="{{ base_acoes }}/trabalho/{{ x.proposto.id }}">{{ 'Escolher a data' if x.proposto.opcoes > 1 else 'Confirmar a data' }}</a></p>{% endif %}
     {% if x.outras %}
     <div class="igual">
       <p><b>De qual destas é este aviso?</b> Saíram {{ x.outras|length }} iguais, cada uma com o seu prazo.</p>
@@ -53,6 +44,15 @@
     <p>{{ 'É mesmo de' if x.conferir else 'Parece ser de' }} <b>{{ x.caso_sugerido_titulo }}</b>{{ '?' if x.conferir else '.' }}</p>
     <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar nesse caso</button></div>
     {% endif %}
+    {% if x.monte == 'duvida' and x.opcoes and not x.possivel_igual %}
+    <div class="datas">
+      <p><b>{{ 'Corre prazo? Qual destas datas vale?' if x.opcoes|length > 1 else 'Corre prazo? Esta é a data:' }}</b> {{ x.o_que }}{% if x.responsavel_nome %}, com {{ x.responsavel_nome }}{% endif %}.</p>
+      {% for o in x.opcoes %}<div class="data-possivel">
+        <button class="botao" type="button" data-escolha="{{ loop.index }}" data-vista="{{ o.data_fatal }}" data-dita="{{ dia_curto(o.data_fatal) }}">Usar {{ dia_curto(o.data_fatal) }}</button>
+        <div><p>{{ o.leitura }}</p><details><summary>Como contei</summary><p>{{ o.conta }}</p></details>{% for a in o.avisos %}<p class="meta">{{ a }}</p>{% endfor %}</div>
+      </div>{% endfor %}
+    </div>
+    {% endif %}
     {% if x.processo_novo %}
     <div class="escolhas">
       <button class="botao forte" data-abrir="caso">É nosso: abrir o caso</button>
@@ -67,7 +67,7 @@
     </form>
     {% else %}
     <div class="escolhas">
-      <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
+      <button class="botao {{ 'forte' if x.tipo == 'publicacao' and not x.opcoes }}" data-abrir="prazo">{{ 'É outro prazo' if x.opcoes else 'Tem prazo' }}</button>
       <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
       {% if x.tipo == 'publicacao' %}<button class="botao" data-abrir="ciencia">Só ciência</button>
       <button class="botao" data-abrir="descartar">{{ 'Não é nosso' if x.igual_a_de else 'Não é nosso, ou veio repetida' }}</button>
@@ -115,7 +115,65 @@
     </form>
     {% endif %}
   </article>
-  {% endfor %}
+{% endmacro %}
+{% macro bloco(monte, destino, titulo, explica, botao) %}
+{% set lista = d.montes[monte] %}
+{% if lista %}
+<section class="monte" id="{{ monte }}">
+  <h2>{{ titulo }} <span class="conta-monte">{{ lista|length }}</span></h2>
+  <p class="meta">{{ explica }}</p>
+  <div data-bloco="{{ destino }}">
+    {% for x in lista[:d.por_ok] %}
+    <div class="item validar">
+      <label class="marca"><input type="checkbox" name="id" value="{{ x.id }}" data-vista="{{ x.provavel if destino == 'prazo' }}" checked{{ ' disabled' if not pode }}>
+        <span>{% if destino == 'prazo' %}<b class="fatal">{{ dia_curto(x.provavel) }}</b> <b>{{ x.o_que }}</b>{% else %}<b>{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</b>{% endif %}
+        <small>{{ x.caso }}{% if destino == 'prazo' %} · com {{ x.responsavel_nome }} · {{ x.opcoes[0].leitura }}{% endif %}{% if x.atraso %} · <b class="atrasado">{{ x.atraso }}</b>{% endif %}</small></span></label>
+      <details><summary>Ler ou mudar</summary>
+        {% if destino == 'prazo' %}<p class="meta">{{ x.opcoes[0].conta }}</p>{% for a in x.opcoes[0].avisos %}<p class="meta">{{ a }}</p>{% endfor %}{% endif %}
+        {{ cartao(x) }}
+      </details>
+    </div>
+    {% endfor %}
+    {% if lista|length > d.por_ok %}<p class="meta">Mais {{ lista|length - d.por_ok }} aparecem depois destas.</p>{% endif %}
+    {% if pode %}<button class="botao forte" type="button" data-validar>{{ botao }}</button>{% endif %}
+  </div>
+</section>
+{% endif %}
+{% endmacro %}
+{% block corpo %}
+<header class="topo">
+  <h1>Chegou</h1>
+  <div class="sub">{{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  <p class="resumo">{% if d['itens']|length == 1 %}1 item espera você.{% elif d['itens'] %}{{ d['itens']|length }} itens esperam você.{% else %}Tudo tem destino.{% endif %}</p>
+
+  {% for a in d.alarme %}<p class="atencao">{{ a }}</p>{% endfor %}
+  {{ bloco('com_voce', 'prazo', 'É com você', 'Prazo do nosso cliente, com uma data só. Desmarque o que não for. Nada está na agenda antes do seu ok.', 'Colocar na agenda') }}
+  {% if d.montes.duvida %}
+  <section class="monte" id="duvida">
+    <h2>Dúvida <span class="conta-monte">{{ d.montes.duvida|length }}</span></h2>
+    <p class="meta">Uma a uma. Cada uma diz por que o Prumo não decidiu.</p>
+    {% for x in d.montes.duvida[:50] %}{{ cartao(x) }}{% endfor %}
+    {% if d.montes.duvida|length > 50 %}<p class="meta">Mais {{ d.montes.duvida|length - 50 }} aparecem depois destas.</p>{% endif %}
+  </section>
+  {% endif %}
+  {{ bloco('ciencia', 'ciencia', 'Só ciência', 'Nada a fazer, pelo que o texto diz. Desmarque o que quiser olhar melhor.', 'Registrar ciência') }}
+  {% if d.outros %}
+  <section class="monte" id="outros">
+    {% if d.montes.com_voce or d.montes.duvida or d.montes.ciencia %}<h2>Outras coisas que chegaram <span class="conta-monte">{{ d.outros|length }}</span></h2>{% endif %}
+    {% for x in d.outros %}{{ cartao(x) }}{% endfor %}
+  </section>
+  {% endif %}
+
+  {% if d.conta %}
+  <details class="item conta-do-dia"><summary><b>A conta dos últimos dias</b>: {{ 'há publicação sem explicação' if d.conta|sum(attribute='perdidas') else 'tudo o que chegou tem explicação' }}</summary>
+    <ul class="lista-simples">{% for x in d.conta %}<li{% if x.perdidas %} class="atencao"{% endif %}>{{ x.dita[0]|upper }}{{ x.dita[1:] }}</li>{% endfor %}</ul>
+    {% if d.repetidas %}<p><b>Repetidas, que não entraram de novo</b></p>
+    <ul class="lista-simples">{% for x in d.repetidas %}<li>{{ dia_curto(x.dia) }}: {{ 'igual a ' ~ x.titulo if x.titulo else 'já estava no Prumo' }}<small>Achada por {{ x.achada_por }}</small></li>{% endfor %}</ul>{% endif %}
+  </details>
+  {% endif %}
 
   {% if pode %}
   <section class="item">

@@ -28,6 +28,7 @@ from prumo import (
     pessoas,
     propositura,
     provisao,
+    textos,
     vigiados,
     wiki,
 )
@@ -887,11 +888,13 @@ def registrar_em(
     origem: str | None = None,
     servico: bool = True,
     avisar: bool = True,
+    validado: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Registro dentro de uma transação aberta (outros serviços compõem várias gravações).
 
     `servico=False` é o registro genérico: não informa campos que só um serviço preenche.
     `avisar=False`: carga em massa, em que um aviso por nota só faria barulho.
+    `validado`: o que a esteira assina no prazo que uma pessoa acabou de validar (R-453).
     """
     t = catalogo.tipo(tipo)
     exigir_escrita(ator, t.nome)
@@ -933,6 +936,8 @@ def registrar_em(
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
         campos[campo] = inicial
+    if validado:
+        campos = _na_ordem(t, {**campos, **validado})
 
     if t.nome == "processo" and not servico:
         da_conta = _numero_do_processo(campos)
@@ -942,7 +947,7 @@ def registrar_em(
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
     avisou: list[str] = []
-    if t.nome == "prazo" and not campos.get("opcoes"):
+    if t.nome == "prazo":
         avisou = cuidados.da_data(con, campos, escritas)
     elif t.nome == "compromisso" and avisar:  # na carga em massa, seria a agenda toda por linha
         avisou = cuidados.da_agenda(con, ator, campos)
@@ -957,6 +962,8 @@ def registrar_em(
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
     campos_json = json.dumps(campos, ensure_ascii=False)
     limites.exigir_tamanho(titulo_final, campos_json, corpo_md or "", servico)
+    if t.nome in limites.NUNCA_RECUSA:
+        limites.sem_recusa(con)
     limites.exigir_espaco(con, t.nome, len(campos_json) + len(corpo_md or ""))
     da_conta = list(da_conta)
     ja = None
@@ -1011,7 +1018,11 @@ def registrar_em(
         "registrou",
         nota_id,
         antes={"_avisou": avisou} if avisou else None,
-        depois={"titulo": titulo_final, "campos": campos},  # o texto está na nota (R-252)
+        # o texto está na nota (R-252), e o da publicação também: não muda (R-395)
+        depois={
+            "titulo": titulo_final,
+            "campos": {**campos, "teor": "na nota"} if t.nome == "publicacao" else campos,
+        },
     )
     if t.nome == "processo":
         da_conta = da_conta + propositura.distribuiu(con, ator, caso_id, campos)
@@ -1035,6 +1046,7 @@ def registrar_em(
     }
 
 
+NAO_SE_BUSCA = {"destino", "sugestao", "sugestoes", "possivel_igual", "conferir", "evidencias"}
 QUEM_FAZ = {
     "prazo": "responsavel",
     "tarefa": "quem",
@@ -1182,13 +1194,8 @@ def atualizar_em(
     if linha["tipo"] == "caso":
         campos, espera_ok = _abrir_o_sigilo(con, ator, linha, campos)
         da_casa = [*da_casa, *espera_ok]
-    escolheu = False
     if linha["tipo"] == "prazo":
-        campos = contagem.escolher(con, json.loads(linha["campos_json"]), campos)
-        if escolheu := "opcoes" in campos:
-            exigir_decisao(ator)
-        else:
-            contagem.exigir_causa(json.loads(linha["campos_json"]), campos)
+        contagem.exigir_causa(json.loads(linha["campos_json"]), campos)
     reabrir = _data_mudou_depois_de_conferida(linha, campos)
     r = aplicar_mudanca(
         con,
@@ -1198,15 +1205,8 @@ def atualizar_em(
         titulo,
         corpo_md,
         acrescentar_ao_corpo,
-        liberar=("situacao",) if reabrir else ("opcoes",) if escolheu else (),
+        liberar=("situacao",) if reabrir else (),
     )
-    if escolheu:
-        fluxos.escolhida(con, ator, nota_id)
-        fatal = json.loads(nota_visivel(con, ator, nota_id)["campos_json"])["data_fatal"]
-        r["mensagem"] = (
-            f"{r['titulo']}: escolhida a data, possível fatal {contagem.dizer(fatal)}. Falta outra "
-            "pessoa conferir."
-        )
     if r["mudou"] and linha["tipo"] in ("caso", "processo"):
         nova = (campos or {}).get("situacao")
         if "situacao" in r["mudou"] and nova in ("encerrado", "arquivado"):
@@ -1576,6 +1576,10 @@ def aplicar_mudanca(
     if conferir_papel:
         exigir_escrita(ator, t.nome)
     antigos = json.loads(linha["campos_json"])
+    if t.nome == "publicacao" and textos.inteiro(con, nota_id, antigos) != antigos:
+        textos.devolver(con, nota_id)
+        linha = con.execute("SELECT * FROM nota WHERE id = ?", (nota_id,)).fetchone()
+        antigos = json.loads(linha["campos_json"])
     novos = dict(antigos)
     for campo, valor in (campos or {}).items():
         if valor is None:
@@ -1639,7 +1643,7 @@ def aplicar_mudanca(
     marca, avisou = dict(marca or {}), []
     if t.nome == "prazo":
         escritas = tuple(c for c in ("data_fatal", "data_interna") if c in mudou)
-        if escritas and not antigos.get("opcoes"):  # a opção escolhida já veio contada
+        if escritas:
             avisou = cuidados.da_data(con, novos, escritas)
         vencido = cuidados.venceu(antigos, novos)
         if vencido:
@@ -1677,7 +1681,9 @@ def aplicar_mudanca(
         _participantes(con, nota_id, novos)
     if caso_id != linha["caso_id"]:
         _propagar_caso(con, nota_id, caso_id)
-    _indexar(con, nota_id, titulo_novo, corpo_novo, novos)
+    # dar destino não muda o que se busca, e trocar no índice custa caro num dia de 500 publicações
+    if t.nome != "publicacao" or set(mudou) - NAO_SE_BUSCA:
+        _indexar(con, nota_id, titulo_novo, corpo_novo, novos)
     evento(
         con,
         ator,
@@ -1834,12 +1840,13 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         ).fetchall()
         quem = pessoas.nomes(con)
         origem_campos = _proveniencia(con, nota_id, quem)
+        campos = textos.inteiro(con, nota_id, json.loads(linha["campos_json"]))
         passos = fio.fio(con, ator, nota_id)
         codigo = codigos.de(con, nota_id)
     return {
         **_resumo(linha),
         **({"codigo": codigo} if codigo else {}),
-        "campos": json.loads(linha["campos_json"]),
+        "campos": campos,
         "corpo_md": linha["corpo_md"],
         "visibilidade": linha["visibilidade"],
         "sigiloso": bool(linha["sigiloso"]),

@@ -2,8 +2,8 @@
 
 X é uma data, um silêncio, um caso ou prazo novo, ou uma publicação que chega (`gatilhos`). Cada
 passo é uma tarefa ou um prazo, com quem faz, até quando e, se for o caso, o que vem antes. O
-servidor abre tudo sempre do mesmo jeito e sem IA; quem faz pode ser uma pessoa ou uma IA, e quem
-decide é uma pessoa: o prazo que nasce daqui espera alguém escolher a data.
+servidor abre tudo sempre do mesmo jeito e sem IA; quem faz pode ser uma pessoa ou uma IA. Prazo
+nunca abre sozinho: o fluxo que tem um só roda quando alguém valida a publicação (R-453).
 """
 
 import json
@@ -605,7 +605,8 @@ def _no_silencio(con: sqlite3.Connection, x: sqlite3.Row, r: dict[str, Any]) -> 
 
 
 def disparar(con: sqlite3.Connection, ator: Ator, pub_id: str) -> list[str]:
-    """Abre os passos de cada fluxo que reconhece a publicação. Devolve o que dizer à pessoa."""
+    """Abre os passos de cada fluxo que reconhece a publicação. Devolve o que dizer à pessoa.
+    O que tem prazo espera alguém validar (`validado`)."""
     pub = con.execute("SELECT caso_id, campos_json FROM nota WHERE id = ?", (pub_id,)).fetchone()
     campos = json.loads(pub["campos_json"])
     if not pub["caso_id"]:
@@ -615,9 +616,9 @@ def disparar(con: sqlite3.Connection, ator: Ator, pub_id: str) -> list[str]:
         return []
     ditos, leitura = [], triagem.ativas(con)
     for x, _ in _ativos(con, "publicacao"):
-        if _ja(con, x["id"], pub_id):
+        if _prazo_do(x) or _ja(con, x["id"], pub_id):
             continue
-        onde = {"caso": pub["caso_id"], "origem": pub_id, "publicacao": campos}
+        onde = {"caso": pub["caso_id"], "origem": pub_id}
 
         def pedir(x=x, onde=onde) -> list[str]:
             if not _serve(x["quando"], campos["teor"], leitura):
@@ -706,14 +707,22 @@ def _abrir(
 ) -> list[str]:
     """Abre todos os passos, ou nenhum. Devolve o que abriu, em português.
 
-    `onde`: caso, origem, publicacao, fatal_de (o prazo de que se conta), sobre e obs."""
+    `onde`: caso, origem, fatal_de (o prazo de que se conta), sobre e obs."""
     onde = _do_caso(con, onde)
-    ditos, ultima = [], None
+    ditos, ultima, validado = [], None, onde.get("fatal_de")
     for n, p in enumerate(json.loads(x["passos_json"])):
+        if p.get("prazo") and validado:  # é o que a pessoa acabou de validar
+            _marcar(con, x["id"], chave, n, validado)
+            validado = None
+            continue
         quem, obs = _a_quem(con, p, onde)
-        if p.get("prazo"):
-            nota_id, dito, abriu = _abrir_prazo(con, x, p, onde, quem)
-            onde["fatal_de"] = nota_id if abriu else onde.get("fatal_de")
+        if p.get("prazo"):  # um segundo prazo no mesmo fluxo: alguém valida, não o servidor
+            falta = {
+                "o_que": f"Definir o prazo: {p['o_que']}",
+                "instrucoes": "Este fluxo pede mais um prazo. Leia a publicação e, se ele corre, "
+                "dê a ela outro destino de prazo.",
+            }
+            nota_id, dito = _abrir_tarefa(con, x, falta, onde, quem, "", hoje(), None)
         else:
             nota_id, dito = _abrir_tarefa(con, x, p, onde, quem, obs, dia, ultima)
             ultima = nota_id
@@ -816,117 +825,46 @@ def _abrir_tarefa(
     return t["id"], f"“{campos['o_que']}” para {quem.nome}, {dizer_dia(ate)}"
 
 
-def _abrir_prazo(
-    con: sqlite3.Connection,
-    x: sqlite3.Row,
-    p: dict[str, Any],
-    onde: dict[str, Any],
-    quem: Ator,
-) -> tuple[str, str, bool]:
-    """O prazo entra na agenda pela data mais próxima e espera a pessoa escolher (R-304). Sem saber
-    quantos dias são, não inventa: vira tarefa para hoje."""
-    pub = onde["publicacao"]
-    opcoes = contagem.para_escolher(con, pub, p.get("dias"), p.get("corridos"), p.get("em_dobro"))
-    if ja := _de_outro_fluxo(con, onde["origem"], x["id"]):  # um prazo só, com as datas dos dois
-        juntas = contagem.juntar(json.loads(ja["campos_json"])["opcoes"], opcoes)
-        novos = {**contagem.da_opcao(juntas[0]), "opcoes": juntas}
-        ator = _dono(con, onde, quem)
-        caderno.regravar(con, ator, ja["id"], novos, f"juntou as datas do fluxo {x['nome']}")
-        acompanhar(con, ator, ja["id"])
-        return ja["id"], f"“{p['o_que']}” conta do prazo “{ja['titulo']}”, que já abriu", True
-    if not opcoes or not pub.get("processo"):
-        motivo = "o texto não diz quantos dias são" if pub.get("processo") else "falta o processo"
-        falta = {
-            "o_que": f"Definir o prazo: {p['o_que']}",
-            "instrucoes": f"O fluxo abriria o prazo, mas {motivo}. Leia e dê destino à publicação.",
-        }
-        nota_id, dito = _abrir_tarefa(con, x, falta, onde, quem, "", hoje(), None)
-        return nota_id, dito, False
-    r = caderno.registrar_em(
-        con,
-        _dono(con, onde, quem),
-        "prazo",
-        {
-            "descricao": p["o_que"],
-            "processo": pub["processo"],
-            "publicacao": onde["origem"],
-            "responsavel": quem.pessoa_id,
-            **contagem.da_opcao(opcoes[0]),
-            "opcoes": opcoes,
-        },
-        corpo_md=p.get("instrucoes") or "",
-        origem=f"fluxo {x['nome']}",
-    )
-    quantas = f"{len(opcoes)} datas" if len(opcoes) > 1 else "a data"
-    fatal = _br(opcoes[0]["data_fatal"])
-    dito = f"prazo “{p['o_que']}” para {quem.nome}, por ora {fatal}: falta escolher {quantas}"
-    return r["id"], dito, True
+# ---------------------------------------------------------------- o prazo que alguém valida (R-453)
 
 
-def recontar(con: sqlite3.Connection, ator: Ator, pub_id: str) -> None:
-    """O diário trouxe a data oficial: as opções ainda não escolhidas são contadas de novo."""
-    pub = _campos(con, pub_id)
-    for z in _propostos(con, pub_id):
-        listas = [contagem.para_escolher(con, pub)]
-        for x in con.execute(
-            "SELECT f.passos_json, i.passo FROM fluxo_item i JOIN fluxo f ON f.id = i.fluxo_id "
-            "WHERE i.nota_id = ?",
-            (z["id"],),
-        ).fetchall():
-            passos = json.loads(x["passos_json"])
-            p = passos[x["passo"]] if x["passo"] < len(passos) else {}
-            if p.get("prazo") and p.get("dias"):
-                quais = (p["dias"], p.get("corridos"), p.get("em_dobro"))
-                listas.append(contagem.para_escolher(con, pub, *quais))
-        opcoes = contagem.juntar(*listas)
-        if opcoes:
-            novos = {**contagem.da_opcao(opcoes[0]), "opcoes": opcoes}
-            caderno.regravar(con, ator, z["id"], novos, "contou de novo pela data do diário")
-            acompanhar(con, ator, z["id"])
+def _prazo_do(x: sqlite3.Row) -> dict[str, Any] | None:
+    return next((p for p in json.loads(x["passos_json"]) if p.get("prazo")), None)
 
 
-def escolhida(con: sqlite3.Connection, ator: Ator, prazo_id: str) -> None:
-    """Escolher a data é dar destino à publicação: a pessoa não faz a mesma coisa duas vezes."""
-    pub_id = _campos(con, prazo_id).get("publicacao")
-    if pub_id and _campos(con, pub_id).get("destino") == "nova":
-        novos = {"destino": "virou_prazo", "sugestao": None}
-        caderno.regravar(con, ator, pub_id, novos, "deu destino")
-        avisos.visto(con, ator, pub_id)
+def com_prazo(con: sqlite3.Connection) -> list[tuple[sqlite3.Row, dict[str, Any]]]:
+    """Os fluxos de publicação que têm um prazo, com o passo dele. Quem diz quantos dias são vem
+    antes: é o mais específico."""
+    r = [(x, p) for x, _ in _ativos(con, "publicacao") if (p := _prazo_do(x))]
+    return sorted(r, key=lambda y: not y[1].get("dias"))
 
 
-def _propostos(con: sqlite3.Connection, pub_id: str) -> list[sqlite3.Row]:
-    """Prazos desta publicação que ainda esperam a escolha da data."""
-    return con.execute(
-        "SELECT * FROM nota WHERE tipo = 'prazo' AND arquivada = 0 "
-        "AND json_extract(campos_json, '$.publicacao') = ? "
-        "AND json_extract(campos_json, '$.opcoes') IS NOT NULL ORDER BY criada_em",
-        (pub_id,),
-    ).fetchall()
+def que_servem(
+    todos: list[tuple[sqlite3.Row, dict[str, Any]]], teor: str, leitura: triagem.Regras
+) -> list[tuple[sqlite3.Row, dict[str, Any]]]:
+    return [(x, p) for x, p in todos if _serve(x["quando"], teor, leitura)]
 
 
-def _de_outro_fluxo(con: sqlite3.Connection, pub_id: str, fluxo_id: str) -> sqlite3.Row | None:
-    """O geral e o específico podem pegar a mesma publicação: ela não ganha dois prazos por isso."""
-    for z in _propostos(con, pub_id):
-        if not con.execute(
-            "SELECT 1 FROM fluxo_item WHERE nota_id = ? AND fluxo_id = ?", (z["id"], fluxo_id)
-        ).fetchone():
-            return z
-    return None
+def quem_faria(con: sqlite3.Connection, passo: dict[str, Any], caso_id: str) -> str | None:
+    """Quem o fluxo escolheu para o prazo; se saiu ou não vê o caso, o responsável por ele."""
+    try:
+        return _a_quem(con, passo, _do_caso(con, {"caso": caso_id}))[0].pessoa_id
+    except Invalido:
+        return None
 
 
-def proposto(con: sqlite3.Connection, pub_id: str) -> sqlite3.Row | None:
-    return next(iter(_propostos(con, pub_id)), None)
-
-
-def desistir(con: sqlite3.Connection, ator: Ator, pub_id: str) -> int:
-    """A pessoa disse que não corre prazo, ou que é a mesma de outra: o proposto sai da agenda, e
-    com ele o que contava dele."""
-    achados = _propostos(con, pub_id)
-    for z in achados:
-        for t in _abertas_de(con, z["id"]):
-            caderno.arquivar_em(con, ator, t["id"], "saiu com o prazo proposto")
-        caderno.arquivar_em(con, ator, z["id"], "dispensou o prazo proposto")
-    return len(achados)
+def validado(con: sqlite3.Connection, pub_id: str, prazo_id: str) -> list[str]:
+    """Alguém validou o prazo desta publicação: os outros passos dos fluxos abrem contados dele."""
+    pub = con.execute("SELECT caso_id, campos_json FROM nota WHERE id = ?", (pub_id,)).fetchone()
+    teor, ditos = json.loads(pub["campos_json"])["teor"], []
+    for x, _ in que_servem(com_prazo(con), teor, triagem.ativas(con)):
+        if _ja(con, x["id"], pub_id):
+            continue
+        onde = {"caso": pub["caso_id"], "origem": pub_id, "fatal_de": prazo_id}
+        ditos += _tentar(
+            con, x, lambda x=x, onde=onde: _abrir(con, x, pub_id, onde, hoje()), pub_id
+        )
+    return ditos
 
 
 # ---------------------------------------------------------------- o prazo mudou, e as tarefas dele
@@ -1011,20 +949,16 @@ def ao_cumprir(con: sqlite3.Connection, prazo_id: str, campos: dict[str, Any]) -
 
 
 def dia_sem_expediente(con: sqlite3.Connection, ator: Ator, feriado_id: str) -> list[str]:
-    """Feriado novo: conta de novo as datas ainda não escolhidas e diz quais prazos abertos podem
-    mudar. A data que alguém escolheu, o servidor não mexe (R-310)."""
-    ditos, publicacoes = [], set()
+    """Feriado novo: diz quais prazos abertos podem mudar. O que está na esteira se conta de novo
+    sozinho; a data que alguém validou, o servidor não mexe (R-310)."""
+    ditos = []
     for p in contagem.afetados(con, feriado_id):
         c = json.loads(p["campos_json"])
-        if c.get("opcoes"):
-            publicacoes.add(c["publicacao"])
-        elif avisos.enxerga(con, ator.pessoa_id, p["id"]):
+        if avisos.enxerga(con, ator.pessoa_id, p["id"]):
             ditos.append(
                 f"Pode mudar a conta de {p['titulo']} ({p['id']}), fatal {_br(c['data_fatal'])}: "
                 "confira com `contar_prazo`"
             )
-    for pub_id in publicacoes:
-        recontar(con, ator, pub_id)
     mais = [f"E mais {len(ditos) - 10} prazos podem mudar"] if len(ditos) > 10 else []
     return [*ditos[:10], *mais]
 

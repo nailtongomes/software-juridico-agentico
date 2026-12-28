@@ -14,7 +14,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from prumo import avisos, caderno, contagem, fluxos, triagem
+from prumo import avisos, caderno, contagem, triagem
 from prumo.acesso import Ator
 from prumo.caderno import nota_visivel
 from prumo.erros import Conflito, Invalido
@@ -172,7 +172,6 @@ def juntar(
             f"As duas não falam do mesmo prazo: {de_outra.rotulo}; e {de_uma.rotulo}. Confira."
         )
     if (muda.get("data") or atuais["data"]) != atuais["data"]:
-        fluxos.recontar(con, ator, fica["id"])
         alertas += _data_mudou(con, ator, fica["id"], muda["data"])
     return alertas
 
@@ -182,7 +181,6 @@ def _data_mudou(con: sqlite3.Connection, ator: Ator, pub_id: str, data: str) -> 
     r = []
     for p in con.execute(
         "SELECT id, titulo, campos_json FROM nota WHERE tipo = 'prazo' AND arquivada = 0 "
-        "AND json_extract(campos_json, '$.opcoes') IS NULL "  # estes já foram contados de novo
         "AND json_extract(campos_json, '$.publicacao') = ? AND json_extract(campos_json, "
         "'$.situacao') NOT IN ('cumprido', 'dispensado', 'perdido')",
         (pub_id,),
@@ -221,7 +219,8 @@ def decidir(
         linha, outra, c = outra, linha, dela
     alertas = juntar(con, ator, outra, c)
     con.execute(
-        "UPDATE publicacao_externa SET nota_id = ? WHERE nota_id = ?", (outra["id"], linha["id"])
+        "UPDATE publicacao_externa SET nota_id = ?, porque = 'repetida' WHERE nota_id = ?",
+        (outra["id"], linha["id"]),
     )
     caderno.aplicar_mudanca(
         con,
@@ -235,7 +234,6 @@ def decidir(
         liberar=("destino", "motivo", *SERVICO),
         acao="juntou a outra",
     )
-    fluxos.desistir(con, ator, linha["id"])  # o prazo é um só: o da que fica
     avisos.visto(con, ator, linha["id"])
     r = {"id": outra["id"], "mensagem": "Juntas: agora é uma publicação só, com as duas fontes."}
     return {**r, "alertas": alertas} if alertas else r
@@ -259,4 +257,10 @@ def _separar(
     if c.get("processo"):
         campos["processo"] = c["processo"]
     nova = caderno.registrar_em(con, ator, "publicacao", campos, servico=True)
+    con.execute(  # na conta do dia, deixa de ser repetida (R-457)
+        "UPDATE publicacao_externa SET nota_id = ?, porque = NULL WHERE codigo = (SELECT codigo "
+        "FROM publicacao_externa WHERE nota_id = ? AND porque = 'repetida' ORDER BY lida_em DESC, "
+        "rowid DESC LIMIT 1)",
+        (nova["id"], linha["id"]),
+    )
     return {"id": nova["id"], "mensagem": "Separadas: a outra voltou para a fila, sem destino."}

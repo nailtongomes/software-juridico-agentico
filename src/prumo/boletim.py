@@ -86,7 +86,7 @@ DATAS = {
     "compromisso": (("quando", ""),),
     "pedido": (("ate_quando", "até"),),
 }
-TIRADAS = ("tirou da vista", "arquivou", "dispensou o prazo proposto", "saiu")
+TIRADAS = ("tirou da vista", "arquivou", "saiu")
 VOLTAS = ("trouxe de volta", "voltou do arquivo")
 _CHEGA = ("publicacao", "chegada")
 

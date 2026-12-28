@@ -631,7 +631,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def triar(
-        id: str,
+        id: Annotated[
+            str | list[str], Field(description="lista, até 20: ok em bloco, prazo ou ciencia")
+        ] = "",
         destino: Literal[
             "prazo",
             "tarefa",
@@ -642,19 +644,28 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             "descartar",
             "juntar",
             "separar",
-        ],
+        ]
+        | None = None,
         campos: Annotated[
             dict[str, Any] | None,
             Field(
-                description="prazo: descricao, dias, em_dobro, corridos, "
+                description="prazo: escolha (nº da data) ou dias, descricao, em_dobro, corridos, "
                 "trabalhar_com (inicial, interna ou fatal); "
                 "tarefa: "
                 "o_que, quem, ate_quando; guardar: caso ou cliente"
             ),
         ] = None,
         motivo: str = "",
-    ) -> dict[str, Any]:
-        """Dá destino a publicação ou chegada, com o ok da pessoa."""
+    ) -> dict[str, Any] | str:
+        """Valida publicação ou dá destino ao que chegou, com o ok da pessoa. Sem nada: a esteira,
+        com as datas, e a conta do dia."""
+        if not id:
+            return markdown.ver_esteira(await rodar(chegou.ver_esteira))
+        if not destino:
+            raise ToolError("Falta o `destino`. Sem `id`, `triar` mostra o que espera.")
+        if isinstance(id, list) and len(id) > 1:
+            return markdown.validadas(await rodar(chegou.validar, id, destino, motivo))
+        id = id[0] if isinstance(id, list) else id
         return await rodar(chegou.triar, id, destino, campos, motivo)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)

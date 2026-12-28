@@ -946,10 +946,6 @@ class Fonte(BaseModel):
     ia: str
 
 
-class Escolha(BaseModel):
-    escolha: int
-
-
 class AvisosPorEmail(BaseModel):
     email: str = Field("", max_length=200)
     quando: Literal["urgente", "tudo", "nunca"] = "urgente"
@@ -961,6 +957,16 @@ class Destino(BaseModel):
     destino: str
     campos: dict[str, Any] = {}
     motivo: str = ""
+
+
+class Vista(BaseModel):
+    id: str
+    data: str = ""  # a data que a tela mostrou: se mudou, não entra
+
+
+class EmBloco(BaseModel):
+    itens: list[Vista]
+    destino: str
 
 
 class Contagem(BaseModel):
@@ -1359,6 +1365,13 @@ def rotas_web(cfg: Config) -> APIRouter:
             banco(request), ator, corpo.id, corpo.destino, corpo.campos, corpo.motivo
         )
 
+    @r.post("/v/{token}/validar")
+    def validar(request: Request, token: str, corpo: EmBloco) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        vistas = {x.id: x.data for x in corpo.itens if x.data}
+        ids = [x.id for x in corpo.itens]
+        return chegou.validar(banco(request), ator, ids, corpo.destino, "", vistas)
+
     @r.post("/v/{token}/contar")
     def contar(request: Request, token: str, corpo: Contagem) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
@@ -1716,16 +1729,6 @@ def rotas_web(cfg: Config) -> APIRouter:
     ) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return engano(request, ator, nota_id, corpo.id)
-
-    @r.post("/v/{token}/trabalho/{nota_id}/data")
-    def data_da_caixa(request: Request, token: str, nota_id: str, corpo: Escolha) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        return trabalho.escolher_data(banco(request), ator, nota_id, corpo.escolha)
-
-    @r.post("/trabalho/{token}/data")
-    def data_do_link(request: Request, token: str, corpo: Escolha) -> dict[str, Any]:
-        ator, p = views.abrir(banco(request), token, "trabalho")
-        return trabalho.escolher_data(banco(request), ator, p["trabalho"], corpo.escolha)
 
     @r.get("/v/{token}/arquivo/{doc_id}")
     def baixar_da_caixa(request: Request, token: str, doc_id: str) -> Response:

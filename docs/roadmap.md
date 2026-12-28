@@ -62,6 +62,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Menos erro de chamada, e a prévia que não se pula (2.15.0) | campos de todo dia com lugar próprio ao registrar; código da prévia para protocolar e para prazo perdido; o essencial do assunto junto da nota; FastMCP 4.2.11 ([R-437](regras.md), R-438, D-279 a D-282) | 124 |
 | Uma lista só para o dia (2.16.0) | “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto na aba “Mais”; toda entrada cai na lista de alguém; saiu a ferramenta `novidades` ([R-439 a R-446](regras.md), D-283 a D-287) | 128 |
 | O corte (2.17.0), entrega 1 de 3 | tarefa, prazo e compromisso no centro, cada um com o seu tempo; quem está livre; procuração e contrato lembrados no caso novo; saíram possíveis clientes, contratos, valores, horas, ideia da semana e mensagem da rede; quatro consertos ([R-447 a R-452](regras.md), D-289 a D-293) | 129 |
+| A esteira e a primeira conversa (2.18.0), entrega 2 de 3 | publicação em três montes, validada por uma pessoa, em bloco quando não há dúvida; opinião de mais de uma IA; conta do dia que fecha ou vira alarme; prazo e publicação nunca recusados; a IA se apresenta, tenta o DJEN e oferece trazer do sistema antigo ([R-453 a R-460](regras.md), D-294 a D-300) | este |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -71,7 +72,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.17.0`). O nome está fechado. Traz também da 1.1.0 à 2.16.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.18.0`). O nome está fechado. Traz também da 1.1.0 à 2.17.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -81,10 +82,10 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.17.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
-| 4b | **Entrega 2: a esteira das publicações.** Entram classificadas, e uma pessoa valida em três pilhas (“É com você”, “Só ciência”, “Dúvida”), em bloco quando não há dúvida. Só então vira prazo na agenda. As repetidas aparecem numa lista, com o motivo. A conta do dia fecha ou vira alarme, e prazo e publicação nunca são recusados por falta de espaço | nada se perde, e nenhuma data entra sem alguém olhar. Metas: nenhuma publicação faltando em 30 dias, todas validadas no dia, 100 delas em até 15 minutos | entrega 1 na `main` |
-| 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | entrega 2 |
-| 4d | Um escritório seu, com publicações reais do DJEN. Dado real fica no servidor, nunca aqui | é a prova das metas acima, com quem sabe a resposta | entrega 2 e o endereço no ar |
+| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.18.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
+| 4b | **Base de diretrizes de quem mantém.** Você diz à sua IA “o Projudi do TJMA passou a exigir certificado, desde 01/02/2026”, e ela grava no banco mestre: assunto, texto, data, fonte e até quando vale. A IA de qualquer escritório consulta quando estiver insegura, e também a de quem hospeda o próprio, num endereço público de leitura. Cuidados: é informação datada e assinada, e não ordem; script citado só roda com o ok da pessoa; servidor próprio pode desligar | uma novidade de tribunal chega a todos sem versão nova, e os pedidos que você recebe viram resposta para todos | aprovar o desenho |
+| 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | nada |
+| 4d | Um escritório seu, com publicações reais do DJEN. Dado real fica no servidor, nunca aqui | é a prova das metas acima, com quem sabe a resposta | o endereço no ar |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `prumo plano` | itens 3 e 5 |
 | 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `prumo uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
@@ -245,7 +246,9 @@ não rodaram exatamente como estão escritos; e dois contêineres lado a lado.
 
 - o dia a dia de um escritório com uma IA comercial, e a primeira conversa com a planilha do próprio advogado;
 - a IA perguntando na hora certa: nem demais, nem de menos;
-- fluxos em uso: se as pessoas entendem que o prazo proposto ainda não é a data certa;
+- a esteira com publicações reais: quantas caem em Dúvida, quantas de “É com você” estavam erradas, e quanto tempo leva validar 100;
+- a leitura por OAB do servidor de São Paulo: daqui o CNJ recusa, então ninguém viu a primeira conversa trazer os processos sem o computador da pessoa;
+- a primeira conversa inteira com uma IA comercial, do “coloca meu escritório no Prumo” ao primeiro prazo validado;
 - a saída de alguém com dezenas de casos;
 - um cliente marcando na página o que mandou, e a lista de cobranças usada como prova;
 - mais de um escritório no mesmo endereço, com pedidos no banco mestre;
@@ -280,6 +283,12 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
+| Prazo proposto direto na agenda, à espera da escolha | trocado pela esteira, 2.18.0 | misturava o que alguém olhou com o que ninguém olhou (D-294) | o alarme de um dia útil tocar toda semana |
+| Servidor lendo cadernos e 5 anos de histórico de todos | desligado por padrão, 2.18.0 | não foi feito para essa carga; o computador do escritório lê, ou contrata-se (D-298) | o CNJ abrir acesso oficial para servidor |
+| Guardar arquivos no servidor do Prumo | descartado, 2.18.0 | o padrão é o Drive do escritório; espaço contratado fica fora, e aqui entra o link (D-298) | não previsto |
+| Acionar os servidores de captura de dentro do Prumo | descartado, 2.18.0 | eles usam a mesma porta de entrega de qualquer computador; código especial prenderia o Prumo a um fornecedor | dez escritórios contratarem |
+| Validar tudo de uma vez, sem limite | descartado, 2.18.0 | cem numa tela viram um “ok” sem ler (D-296) | medir no escritório do dono |
+| Sincronizar sozinho nos dois sentidos com outro sistema | descartado, 2.18.0 | a IA da pessoa faz o vaivém, com um dos sistemas mandando em cada tipo de dado | não previsto |
 | Funil de possíveis clientes | retirado, 2.17.0 | é tarefa de retornar, com telefone e data (D-289) | dois escritórios do piloto pedirem |
 | Contratos de honorários, valores, parcelas e repasses | retirado, 2.17.0 | financeiro é outro sistema; o que alguém precisa fazer é tarefa com data (D-289) | dois escritórios pedirem o total a receber: aí, ligar um sistema financeiro |
 | Horas trabalhadas, valor por hora, o que cada cliente exige | retirado, 2.17.0 | ninguém informa hora depois do trabalho feito; o tempo padrão responde (D-290) | um sócio quiser informar horas e custo |

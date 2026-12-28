@@ -23,7 +23,7 @@ from itertools import chain
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from prumo import acompanhar, convites, copia, db, espera
+from prumo import acompanhar, convites, copia, db, espera, textos
 from prumo.acesso import Ator
 from prumo.catalogo import OUTROS
 from prumo.erros import Conflito, Invalido
@@ -131,6 +131,7 @@ def _limpar(retrato: Path, ator: Ator | None) -> tuple[dict[str, int], set[str]]
     with contextlib.closing(db.conectar(retrato)) as con:
         con.execute("PRAGMA journal_mode = DELETE")  # um arquivo só, sem -wal ao lado
         con.execute("BEGIN IMMEDIATE")
+        textos.devolver(con)  # quem leva, leva o texto inteiro
         for tabela in (*CHAVES, *DO_SERVIDOR):
             con.execute(f"DELETE FROM {tabela}")
         con.execute(

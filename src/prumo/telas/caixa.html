@@ -25,7 +25,7 @@
     {% elif f.tipo != 'cobertura' or x.tipo in ('prazo', 'tarefa') %}
     <div class="escolhas" data-id="{{ f.id }}">
       {% if f.tipo == 'tarefa' and pode and not x.esperando and not f.confere %}<button class="botao forte" data-acao="feito">Já fiz esta tarefa</button>{% endif %}
-      <a class="botao" href="{{ base_trabalho }}/{{ f.id }}">{{ 'Escolher a data' if x.escolher else 'Arquivos e comprovante' if f.tipo == 'prazo' else 'Arquivos e entrega' }}</a>
+      <a class="botao" href="{{ base_trabalho }}/{{ f.id }}">{{ 'Arquivos e comprovante' if f.tipo == 'prazo' else 'Arquivos e entrega' }}</a>
     </div>{% endif %}
   </div>
 </details>

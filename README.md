@@ -222,7 +222,9 @@ com MCP entra do mesmo jeito: o convite copia um recado pronto, e ela se conecta
 
 **As publicações do DJEN são lidas por um computador do escritório**, porque o CNJ recusa servidor de hospedagem,
 mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O
-servidor também tenta, uma vez por dia (`PRUMO_DIARIO_HORAS`). Se ninguém conseguir, o Prumo avisa.
+servidor também tenta, uma vez por dia e só por OAB (`PRUMO_DIARIO_HORAS`). Se ninguém conseguir, o Prumo avisa.
+
+**Nada vira prazo sozinho.** A publicação chega classificada em “É com você”, “Só ciência” ou “Dúvida”, e uma pessoa valida, em bloco quando não há dúvida (R-453).
 
 Programas que só aceitam token (o convite também gera um):
 

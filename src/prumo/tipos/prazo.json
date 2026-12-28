@@ -82,6 +82,11 @@
       "x-ref": "pessoa",
       "description": "quem dispensou no lugar do responsável, até ele confirmar (R-392)"
     },
+    "validado_por": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "quem validou a publicação e pôs o prazo na agenda (R-453)"
+    },
     "origem": {
       "type": "string",
       "x-ref": "*",
@@ -132,14 +137,6 @@
       ],
       "description": "o que adiou a data fatal; obrigatória para pôr data mais longe (R-376)"
     },
-    "opcoes": {
-      "type": "array",
-      "maxItems": 12,
-      "items": {
-        "type": "object"
-      },
-      "description": "datas possíveis do prazo que nasceu sozinho; a pessoa escolhe com `escolha`: 1, 2… (R-304)"
-    },
     "fora": {
       "type": "object",
       "additionalProperties": false,
@@ -186,6 +183,12 @@
       "ferramenta": "encerrar / conferir",
       "regra": "R-392"
     },
+    "validado_por": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-453"
+    },
     "travou_em": {
       "inicial": null,
       "so_servico": true,
@@ -197,12 +200,6 @@
       "so_servico": true,
       "ferramenta": "atualizar a data",
       "regra": "R-181"
-    },
-    "opcoes": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "atualizar com `escolha`",
-      "regra": "R-304"
     },
     "fora": {
       "inicial": null,

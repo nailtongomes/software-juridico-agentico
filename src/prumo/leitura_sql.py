@@ -16,7 +16,7 @@ import time
 from collections.abc import Iterator
 from typing import Any
 
-from prumo import catalogo, levar
+from prumo import catalogo, levar, textos
 from prumo.acesso import Ator, clausula_visivel, sem_sigilo
 from prumo.erros import Conflito, Invalido
 from prumo.relogio import local
@@ -173,7 +173,7 @@ def _notas(
             "texto": x["corpo_md"],
             "criada_em": local(x["criada_em"]),
             "mudada_em": local(x["atualizada_em"]),
-            **json.loads(x["campos_json"]),
+            **textos.inteiro(con, x["id"], json.loads(x["campos_json"])),
         }
         yield [_simples(linha.get(c)) for c in cols]
 

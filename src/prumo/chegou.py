@@ -1,7 +1,8 @@
 """O que chegou e ainda precisa de destino: publicações e avulsos (WhatsApp, e-mail, papel).
 
 Nada fica sem destino (R-10, R-11). O destino vira trabalho com nome e data, ou se explica por
-que não vira. Uma IA autônoma só sugere (R-112).
+que não vira. Uma IA autônoma só sugere (R-112). Publicação passa pela `esteira`: uma pessoa
+valida, e só então o prazo entra na agenda (R-453).
 """
 
 import json
@@ -19,17 +20,19 @@ from prumo import (
     cuidados,
     db,
     espera,
+    esteira,
     fio,
     fluxos,
+    limites,
     mesmo_ato,
     pendencias,
     pessoas,
     radar,
     triagem,
 )
-from prumo.acesso import Ator, clausula_visivel, exigir_escrita
+from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from prumo.caderno import nota_visivel
-from prumo.erros import Conflito, EstadoProtegido, Invalido, JaExiste
+from prumo.erros import Conflito, ErroPrumo, EstadoProtegido, Invalido, JaExiste, SemPermissao
 from prumo.relogio import MESES, hoje, local
 
 ESTADO = {"publicacao": "destino", "chegada": "situacao"}
@@ -75,7 +78,7 @@ def registrar_publicacao_em(
     da_equipe = dados.get("visibilidade", "escritorio") == "escritorio"
     _recusar_repetida(con, ator, campos, processo, da_equipe)
     visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
-    for x in (*mesmo_ato.SERVICO, "motivo", "sugestao"):
+    for x in (*mesmo_ato.SERVICO, "motivo", "sugestao", "sugestoes"):
         if x in campos:
             raise EstadoProtegido(
                 f"O campo '{x}' de publicacao é preenchido pelo sistema.",
@@ -221,12 +224,14 @@ def _recusar_repetida(
             if _so_letras(c["teor"]) != novo:
                 continue
             qual = f" ({x['id']})" if avisos.enxerga(con, ator.pessoa_id, x["id"]) else ""
-            raise JaExiste(
+            recusa = JaExiste(
                 f"Esta publicação já foi registrada{qual}, com a data {contagem.dizer(c['data'])}.",
                 "Saiu igual em outro dia? É outra, com o seu prazo: mande `disponibilizada_em` com "
                 "o dia em que esta saiu no diário, sem `data`.",
                 regra="R-110",
             )
+            recusa.nota_id = x["id"]  # a conta do dia diz de qual ela é repetida (R-457)
+            raise recusa
 
 
 def _processo_citado(
@@ -378,83 +383,112 @@ def triar(
     motivo: str = "",
 ) -> dict[str, Any]:
     """Dá destino. `prazo`, `tarefa` e `compromisso` criam o item, já ligado ao que chegou."""
+    with db.transacao(banco) as con:
+        return triar_em(con, ator, nota_id, destino, campos, motivo)
+
+
+def triar_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    nota_id: str,
+    destino: str,
+    campos: dict[str, Any] | None = None,
+    motivo: str = "",
+    so_do_monte: str = "",
+) -> dict[str, Any]:
+    """O mesmo, dentro de uma transação. `so_do_monte`: no ok em bloco, recusa o que mudou de monte
+    desde que a pessoa olhou."""
+    limites.sem_recusa(con)  # validar prazo não espera espaço (R-458)
     campos = {k: v for k, v in (campos or {}).items() if v not in (None, "")}
     motivo = motivo.strip()
     if destino not in (*DESTINOS, *REPETIDA):
         raise Invalido(f"Destino desconhecido. Use: {', '.join(DESTINOS)}.", regra="R-10")
-    with db.transacao(banco) as con:
-        linha = nota_visivel(con, ator, nota_id)
-        if linha["tipo"] not in ESTADO:
-            raise Invalido("Só publicação ou algo que chegou recebe destino.")
-        if ator.sozinha:
-            return _sugerir(con, ator, linha, destino, campos, motivo)
-        exigir_escrita(ator, linha["tipo"])
-        if destino in REPETIDA:
-            if linha["tipo"] != "publicacao":
-                raise Invalido("Juntar e separar são para publicação.")
-            return mesmo_ato.decidir(con, ator, linha, destino == "juntar", campos.get("com"))
-        atuais = json.loads(linha["campos_json"])
-        aberto: dict[str, Any] = {}
-        if destino == "caso":  # o radar achou, ou chegou uma citação: caso, processo e tarefa
-            radar.exigir_chegada(linha["tipo"])
-            aberto = radar.habilitar(con, ator, atuais, campos)
-            campos = {"caso": aberto["id"]}
-        do_que_chegou = _onde_pertence(con, ator, linha, atuais, destino, campos)
-        novo = _estado(linha["tipo"], destino, atuais, motivo, do_que_chegou)
-        marca = _de_outra_pessoa(con, ator, linha, destino)
-        caderno.aplicar_mudanca(
-            con,
-            ator,
-            linha,
-            {
-                **do_que_chegou,
-                **novo,
-                "motivo": motivo or None,
-                "sugestao": None,
-                **({"conferir": None} if atuais.get("conferir") else {}),
-                **({"possivel_igual": None} if atuais.get("possivel_igual") else {}),
-            },
-            liberar=(
-                ESTADO[linha["tipo"]],
-                "motivo",
-                "sugestao",
-                "caso",
-                "cliente",
-                "conferir",
-                "possivel_igual",
-            ),
-            acao="deu destino",
-            marca=marca,
-        )
-        if linha["tipo"] == "chegada" and destino != "descartar":
-            _levar_arquivo(con, ator, atuais, do_que_chegou)
-        # a que chegou sem processo só agora sabe de que caso é
-        pedidos = (
-            fluxos.disparar(con, ator, nota_id)
-            if linha["tipo"] == "publicacao" and not linha["caso_id"] and destino != "descartar"
-            else []
-        )
-        avisos.visto(con, ator, nota_id)
-        if linha["tipo"] == "chegada" and destino != "descartar":
-            pedidos = [*pedidos, *_proximo_vai_direto(con, ator, atuais, do_que_chegou)]
-        if destino in ("ciencia", "descartar") and fluxos.desistir(con, ator, nota_id):
-            pedidos = [*pedidos, "O prazo que tinha aberto sozinho saiu da agenda."]
-        if aberto:
-            alertas = [*aberto["alertas"], *pedidos]
-            return {**aberto, "origem": nota_id, "alertas": alertas}
-        if destino not in CRIA:
-            return {
-                "id": nota_id,
-                "mensagem": FEITO[destino],
-                **({"alertas": pedidos} if pedidos else {}),
-            }
-        criado = _criar(con, ator, linha["tipo"], nota_id, destino, campos)
-        feito = _campos_de(con, criado["id"])
+    linha = nota_visivel(con, ator, nota_id)
+    if linha["tipo"] not in ESTADO:
+        raise Invalido("Só publicação ou algo que chegou recebe destino.")
+    if ator.sozinha:
+        return _sugerir(con, ator, linha, destino, campos, motivo)
+    exigir_escrita(ator, linha["tipo"])
+    if destino in REPETIDA:
+        if linha["tipo"] != "publicacao":
+            raise Invalido("Juntar e separar são para publicação.")
+        return mesmo_ato.decidir(con, ator, linha, destino == "juntar", campos.get("com"))
+    atuais = json.loads(linha["campos_json"])
+    de_publicacao = linha["tipo"] == "publicacao"
+    lida: dict[str, Any] = {}
+    if so_do_monte and atuais[ESTADO[linha["tipo"]]] != "nova":
+        raise Conflito("Já tem destino: alguém passou na frente.")
+    if de_publicacao and (destino == "prazo" or so_do_monte):
+        lida = _classificar(con, ator, linha, atuais)
+        if so_do_monte and lida["monte"] != so_do_monte:
+            porque = f": {lida['porque']}" if lida["porque"] else ""
+            raise Conflito(f"Agora está em “{esteira.NOME[lida['monte']]}”{porque}.")
+    if de_publicacao and destino == "prazo":
+        campos = _com_a_proposta(lida, campos)
+    aberto: dict[str, Any] = {}
+    if destino == "caso":  # o radar achou, ou chegou uma citação: caso, processo e tarefa
+        radar.exigir_chegada(linha["tipo"])
+        aberto = radar.habilitar(con, ator, atuais, campos)
+        campos = {"caso": aberto["id"]}
+    do_que_chegou = _onde_pertence(con, ator, linha, atuais, destino, campos)
+    novo = _estado(linha["tipo"], destino, atuais, motivo, do_que_chegou)
+    marca = _de_outra_pessoa(con, ator, linha, destino)
+    caderno.aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        {
+            **do_que_chegou,
+            **novo,
+            "motivo": motivo or None,
+            "sugestao": None,
+            **({"sugestoes": None} if atuais.get("sugestoes") else {}),
+            **({"conferir": None} if atuais.get("conferir") else {}),
+            **({"possivel_igual": None} if atuais.get("possivel_igual") else {}),
+        },
+        liberar=(
+            ESTADO[linha["tipo"]],
+            "motivo",
+            "sugestao",
+            "sugestoes",
+            "caso",
+            "cliente",
+            "conferir",
+            "possivel_igual",
+        ),
+        acao="deu destino",
+        marca=marca,
+    )
+    if linha["tipo"] == "chegada" and destino != "descartar":
+        _levar_arquivo(con, ator, atuais, do_que_chegou)
+    # a que chegou sem processo só agora sabe de que caso é
+    pedidos = (
+        fluxos.disparar(con, ator, nota_id)
+        if linha["tipo"] == "publicacao" and not linha["caso_id"] and destino != "descartar"
+        else []
+    )
+    avisos.visto(con, ator, nota_id)
+    if linha["tipo"] == "chegada" and destino != "descartar":
+        pedidos = [*pedidos, *_proximo_vai_direto(con, ator, atuais, do_que_chegou)]
+    if aberto:
+        alertas = [*aberto["alertas"], *pedidos]
+        return {**aberto, "origem": nota_id, "alertas": alertas}
+    if destino not in CRIA:
+        return {
+            "id": nota_id,
+            "mensagem": FEITO[destino],
+            **({"alertas": pedidos} if pedidos else {}),
+        }
+    validado = _validar(con, ator, nota_id, lida, campos) if lida and destino == "prazo" else {}
+    criado = _criar(con, ator, linha["tipo"], nota_id, destino, campos, validado)
+    if validado:
+        pedidos = [*pedidos, *fluxos.validado(con, nota_id, criado["id"])]
+    feito = _campos_de(con, criado["id"])
     r = {**criado, "origem": nota_id}
     if pedidos:
         r["alertas"] = [*r.get("alertas", []), *pedidos]
     if destino == "prazo":
-        nomes = _nomes(banco)
+        nomes = pessoas.nomes(con)
         r["data_fatal"], r["conta"] = feito["data_fatal"], feito.get("memoria_calculo")
         for campo in ("data_inicial", "data_interna"):
             if feito.get(campo):
@@ -463,9 +497,123 @@ def triar(
         r["mensagem"] = (
             f"{criado['titulo']}: trabalhar com {contagem.dizer(trabalha)}; possível fatal "
             f"{contagem.dizer(feito['data_fatal'])}. Com {nomes.get(feito['responsavel'])}. "
-            "Falta outra pessoa conferir a data."
+            + (
+                f"Validado por {ator.nome}."
+                if "situacao" in validado
+                else "Falta outra pessoa conferir a data."
+            )
         )
     return r
+
+
+def _classificar(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, c: dict[str, Any]
+) -> dict[str, Any]:
+    """Em que monte a publicação está agora, com as datas contadas pelos feriados de agora."""
+    regras = triagem.ativas(con)
+    classificar = esteira.classificador(con, regras, pessoas.nomes(con))
+    leitura, do_caso = triagem.ler(c["teor"], regras), _campos_de(con, linha["caso_id"])
+    pergunta = linha["id"] in pendencias.por_item(con, ator)
+    return classificar(c, linha["caso_id"], do_caso, leitura, pergunta)
+
+
+def _com_a_proposta(lida: dict[str, Any], campos: dict[str, Any]) -> dict[str, Any]:
+    """O que a pessoa não disse vem da esteira: o que fazer, quem faz e a data, se é uma só."""
+    campos, opcoes = dict(campos), lida["opcoes"]
+    n, vista = campos.pop("escolha", None), campos.pop("vista", None)
+    campos.setdefault("descricao", lida["o_que"])
+    if lida["quem"]:
+        campos.setdefault("responsavel", lida["quem"])
+    if n is None and (campos.get("dias") is not None or campos.get("data_fatal")):
+        return campos
+    if n is None and len(opcoes) == 1:
+        n = 1
+    if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(opcoes):
+        quais = "; ".join(
+            f"{i}) {contagem.dizer(x['data_fatal'])}, {x['leitura']}"
+            for i, x in enumerate(opcoes, 1)
+        )
+        raise Invalido(
+            "Qual data? A pessoa escolhe." if opcoes else "O texto não diz quantos dias são.",
+            f"Mande `escolha` em `campos`: {quais}." if opcoes else "Pergunte e mande `dias`.",
+            regra="R-304",
+        )
+    if vista and opcoes[n - 1]["data_fatal"] != vista:
+        raise Conflito("As datas mudaram desde que esta tela abriu.", "Atualize e escolha de novo.")
+    return {**contagem.da_opcao(opcoes[n - 1]), **campos}
+
+
+def _validar(
+    con: sqlite3.Connection, ator: Ator, pub_id: str, lida: dict[str, Any], campos: dict[str, Any]
+) -> dict[str, str]:
+    """Assina quem validou. Do monte “É com você”, com a data que a máquina contou, já são dois
+    pares de olhos: nasce conferido. O resto espera outra pessoa (R-03, R-455)."""
+    r = {"validado_por": ator.pessoa_id}
+    if lida["monte"] == esteira.COM_VOCE:
+        do_prazo = {k: v for k, v in campos.items() if k != "detalhes"}
+        feito, _ = contagem.preencher_prazo(con, {**do_prazo, "publicacao": pub_id})
+        if feito.get("data_fatal") == lida["opcoes"][0]["data_fatal"]:
+            r["situacao"] = "conferido"
+    return r
+
+
+# ---------------------------------------------------------------- validar em bloco (R-455)
+
+EM_BLOCO = {"prazo": esteira.COM_VOCE, "ciencia": esteira.CIENCIA}
+
+
+def validar(
+    banco: Path,
+    ator: Ator,
+    ids: list[str],
+    destino: str,
+    motivo: str = "",
+    vistas: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Um ok para várias. Cada uma é conferida de novo na hora: a que mudou fica para trás, e a
+    resposta diz qual e por quê. `vistas`: a data que a tela mostrou de cada uma."""
+    ids = list(dict.fromkeys(ids))
+    if destino not in EM_BLOCO:
+        raise Invalido("Em bloco, só prazo ou ciencia.", "O resto é uma a uma.", regra="R-455")
+    if not ids or len(ids) > esteira.MAX_POR_OK:
+        raise Invalido(
+            f"São de 1 a {esteira.MAX_POR_OK} por vez.",
+            "Mostre estas à pessoa, com as datas, e peça o ok; depois, as seguintes.",
+            regra="R-455",
+        )
+    exigir_decisao(ator)
+    if ator.sozinha:
+        raise SemPermissao(
+            "Validar é de uma pessoa.", "Dê a sua opinião, uma a uma, em `triar`.", regra="R-454"
+        )
+    feitas: list[dict[str, Any]] = []
+    ficaram: list[dict[str, Any]] = []
+    with db.transacao(banco) as con:
+        for i in ids:
+            con.execute("SAVEPOINT uma")
+            try:
+                porque = motivo or ("Só andamento, na esteira" if destino == "ciencia" else "")
+                r = triar_em(con, ator, i, destino, {}, porque, EM_BLOCO[destino])
+                vista = (vistas or {}).get(i)
+                if vista and r.get("data_fatal") != vista:
+                    raise Conflito(f"A data mudou: agora é {contagem.dizer(r['data_fatal'])}.")
+                feitas.append(r)
+            except ErroPrumo as erro:
+                con.execute("ROLLBACK TO uma")
+                ficaram.append({"id": i, "porque": erro.mensagem})
+            con.execute("RELEASE uma")
+        for r in feitas:
+            x = _campos_de(con, r["id"])
+            r["responsavel"] = pessoas.nomes(con).get(x.get("responsavel"), "")
+    n = len(feitas)
+    if destino == "prazo":
+        dita = f"{n} {'prazo entrou' if n == 1 else 'prazos entraram'} na agenda"
+    else:
+        dita = f"{n} com ciência registrada"
+    dita += f", validação de {ator.nome}."
+    if ficaram:
+        dita += f" {len(ficaram)} não: {'; '.join(x['porque'].rstrip('.') for x in ficaram[:3])}."
+    return {"feitas": feitas, "ficaram": ficaram, "destino": destino, "mensagem": dita}
 
 
 def _de_outra_pessoa(
@@ -489,11 +637,6 @@ FEITO = {
     "guardar": "Guardado na ficha.",
     "descartar": "Descartado, com o motivo guardado.",
 }
-
-
-def _nomes(banco: Path) -> dict[str, str]:
-    with db.leitura(banco) as con:
-        return pessoas.nomes(con)
 
 
 def _estado(
@@ -597,46 +740,19 @@ def _criar(
     nota_id: str,
     destino: str,
     campos: dict[str, Any],
+    validado: dict[str, str],
 ) -> dict[str, Any]:
     liga = "publicacao" if destino == "prazo" and veio_de == "publicacao" else "origem"
     corpo = str(campos.pop("detalhes", ""))
-    if liga == "publicacao" and (proposto := fluxos.proposto(con, nota_id)):
-        return _assumir(con, ator, proposto, campos, corpo)
     return caderno.registrar_em(
-        con, ator, destino, {**campos, liga: nota_id}, corpo_md=corpo, servico=False
-    )
-
-
-def _assumir(
-    con: sqlite3.Connection,
-    ator: Ator,
-    proposto: sqlite3.Row,
-    campos: dict[str, Any],
-    corpo: str,
-) -> dict[str, Any]:
-    """O fluxo já abriu o prazo desta publicação: a decisão vale nele, sem criar outro (R-304)."""
-    atuais = json.loads(proposto["campos_json"])
-    if "escolha" in campos:
-        novos = contagem.escolher(con, atuais, campos)
-        contou: list[str] = []
-    else:
-        base = {k: atuais[k] for k in ("processo", "publicacao")}
-        novos, contou = contagem.preencher_prazo(con, {**base, **campos})
-        if not novos.get("data_fatal"):
-            raise Invalido("Qual data?", "Mande `escolha`, `dias` ou `data_fatal`.", regra="R-304")
-    novos = {"data_inicial": None, "memoria_calculo": None, **novos, "opcoes": None}
-    r = caderno.aplicar_mudanca(
         con,
         ator,
-        proposto,
-        novos,
-        acrescentar_ao_corpo=corpo or None,
-        liberar=("opcoes", "responsavel"),
-        acao="escolheu a data",
+        destino,
+        {**campos, liga: nota_id},
+        corpo_md=corpo,
+        servico=False,
+        validado=validado,
     )
-    if alertas := [*contou, *r.get("alertas", [])]:
-        r["alertas"] = alertas
-    return r
 
 
 def _levar_arquivo(
@@ -703,10 +819,22 @@ def _sugerir(
     o_que = campos.get("descricao") or campos.get("o_que")
     partes = [ROTULO[destino] + (f": {o_que}" if o_que else ""), motivo]
     novo: dict[str, Any] = {"sugestao": ". ".join(p for p in partes if p)[:500]}
+    if linha["tipo"] == "publicacao":
+        dias = campos.get("dias")
+        dito = {"destino": destino, "o_que": o_que and str(o_que)[:200], "motivo": motivo[:300]}
+        if isinstance(dias, int) and not isinstance(dias, bool) and 0 < dias <= 365:
+            dito["dias"] = dias
+        novo["sugestoes"] = esteira.sugerir(json.loads(linha["campos_json"]), ator.pessoa_id, dito)
     if linha["tipo"] == "chegada" and campos.get("caso"):
         novo["caso_sugerido"] = nota_visivel(con, ator, campos["caso"])["id"]
     caderno.aplicar_mudanca(
-        con, ator, linha, novo, liberar=("sugestao",), acao="sugeriu", conferir_papel=False
+        con,
+        ator,
+        linha,
+        novo,
+        liberar=("sugestao", "sugestoes"),
+        acao="sugeriu",
+        conferir_papel=False,
     )
     return {"id": linha["id"], "mensagem": "Sugestão guardada. Uma pessoa decide."}
 
@@ -747,11 +875,13 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     controladoria = {i for i, papel in papel_de.items() if papel == "controladoria"}
     socios = {i for i, papel in papel_de.items() if papel == "socio"}
     regras, perguntas = triagem.ativas(con), pendencias.por_item(con, ator)
+    nomes = pessoas.nomes(con)
+    classificar = esteira.classificador(con, regras, nomes)
     itens = []
     for x in linhas:
         c, do_caso = json.loads(x["campos_json"]), json.loads(x["caso_json"] or "{}")
         dia = date.fromisoformat(local(x["criada_em"])[:10])
-        atrasada = dia < hoje()
+        atrasada = esteira.atrasada(dia)
         if x["tipo"] == "publicacao":
             controlador = do_caso.get("controlador")
             donos = {controlador} if controlador else set(controladoria)
@@ -775,10 +905,16 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         igual = c.get("possivel_igual")
         if igual and not avisos.enxerga(con, ator.pessoa_id, igual):
             igual = None
+        lida = {"monte": "", "porque": "", "opcoes": [], "o_que": "", "quem": None, "provavel": ""}
+        if leitura:
+            lida = classificar(c, x["caso_id"], do_caso, leitura, x["id"] in perguntas)
+        ditas = c.get("sugestoes") or []
         itens.append(
             {
+                **lida,
                 "id": x["id"],
                 "tipo": x["tipo"],
+                "titulo": x["titulo"],
                 "texto": c.get("teor") or c.get("resumo"),
                 "sinal": leitura.rotulo if leitura else "",
                 "grupo": leitura.grupo if leitura else "",
@@ -808,10 +944,16 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
                 "responsavel": do_caso.get("responsavel"),
-                # a IA da triagem cuida do que ainda não tem sugestão
-                "meu": not c.get("sugestao") if ator.papel == "agente" else ator.pessoa_id in donos,
+                "responsavel_nome": nomes.get(lida["quem"] or do_caso.get("responsavel"), ""),
+                # cada IA da triagem cuida do que ela ainda não olhou: duas valem mais que uma
+                "meu": (
+                    not any(s["por"] == ator.pessoa_id for s in ditas)
+                    if leitura
+                    else not c.get("sugestao")
+                )
+                if ator.papel == "agente"
+                else ator.pessoa_id in donos,
                 "igual_a_de": None,
-                "proposto": _proposto(con, ator, x["id"]) if leitura else None,
                 "pergunta": perguntas.get(x["id"]),
             }
         )
@@ -895,15 +1037,6 @@ def _iguais(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]) ->
             x["igual_a_de"] = max(antes)[0]
 
 
-def _proposto(con: sqlite3.Connection, ator: Ator, pub_id: str) -> dict[str, Any] | None:
-    """O prazo que um fluxo já pôs na agenda e que espera alguém escolher a data."""
-    x = fluxos.proposto(con, pub_id)
-    if not x or not avisos.enxerga(con, ator.pessoa_id, x["id"]):
-        return None
-    c = json.loads(x["campos_json"])
-    return {"id": x["id"], "data_fatal": c["data_fatal"], "opcoes": len(c["opcoes"])}
-
-
 def _links(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[dict[str, str]]:
     r = [{"nome": "o arquivo", "url": c["link"]}] if c.get("link") else []
     for i in _arquivos(c):
@@ -922,6 +1055,37 @@ def _desde(d: date) -> str:
 def _titulo(con: sqlite3.Connection, nota_id: str | None) -> str | None:
     x = con.execute("SELECT titulo FROM nota WHERE id = ?", (nota_id,)).fetchone()
     return x["titulo"] if x else None
+
+
+DIAS_A_VISTA = 7
+VE_A_CONTA = ("controladoria", "socio")
+
+
+def conta(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
+    if ator.papel not in VE_A_CONTA:
+        return {"conta": [], "repetidas": []}
+    desde = (hoje() - timedelta(days=DIAS_A_VISTA)).isoformat()
+    dias = esteira.conta(con, desde)
+    return {
+        "conta": [{**x, "dita": esteira.dizer_conta(x)} for x in dias],
+        "repetidas": esteira.repetidas(con, ator, desde),
+    }
+
+
+def ver_esteira(banco: Path, ator: Ator) -> dict[str, Any]:
+    """Os três montes, com as datas, e a conta dos últimos dias."""
+    with db.leitura(banco) as con:
+        itens = pendentes(con, ator)
+        if ator.papel == "agente":  # a que ela já olhou não volta para ela
+            itens = [x for x in itens if x["meu"]]
+        return {
+            "montes": esteira.por_monte(itens),
+            "outros": sum(x["tipo"] != "publicacao" for x in itens),
+            "alarme": esteira.alarme(itens),
+            "alertas": esteira.alertas(con) if ator.papel in VE_A_CONTA else [],
+            "sozinha": ator.sozinha,
+            **conta(con, ator),
+        }
 
 
 def painel(banco: Path, ator: Ator) -> dict[str, Any]:
@@ -976,8 +1140,14 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
             for x in pessoas.listar(con)
             if x["papel"] != "agente"
         ]
+        da_conta = conta(con, ator)
     return {
         "itens": itens,
+        "montes": esteira.por_monte(itens),
+        "outros": [x for x in itens if x["tipo"] != "publicacao"],
+        "por_ok": esteira.MAX_POR_OK,
+        "alarme": esteira.alarme(itens),
+        **da_conta,
         "casos": [dict(x) for x in casos],
         "processos": [dict(x) for x in processos],
         "tratadas": deu,

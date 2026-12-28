@@ -294,3 +294,15 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
   .lista-simples li { padding: 5px 0; break-inside: avoid; } h2 { break-after: avoid; }
   .tabela table { font-size: 8.5pt; } .tabela th, .tabela td { padding: 4px 5px; min-width: 0 !important; position: static !important; }
 }
+
+/* a esteira das publicações: três montes, e um ok para vários */
+.monte { margin-top: 26px; } .monte > h2 { margin-bottom: 2px; }
+.conta-monte { font-weight: 600; color: var(--suave); margin-left: 4px; }
+.validar { padding: 10px 14px; } .validar > .marca { margin: 0; align-items: flex-start; }
+.validar > .marca small { display: block; font-weight: 400; color: var(--suave); overflow-wrap: anywhere; }
+.validar .fatal { color: var(--marca); white-space: nowrap; }
+.validar > details { margin: 2px 0 0; } .validar article.item { border: 0; padding: 0; margin: 0; background: none; }
+.monte [data-validar] { display: block; width: 100%; margin-top: 12px; text-align: center; font-size: 17px; min-height: 52px; }
+.porque { margin: 8px 0; } .datas { margin: 12px 0; }
+.data-possivel:has(> .botao) { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; padding: 10px 0; }
+.data-possivel > div p { margin: 0; }

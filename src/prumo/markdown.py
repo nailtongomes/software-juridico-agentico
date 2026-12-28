@@ -11,6 +11,7 @@ from prumo import (
     chamados,
     cobrancas,
     contagem,
+    esteira,
     guia,
     ias,
     mestre,
@@ -44,14 +45,6 @@ def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
         return "sim" if valor else "não"
     if (tipo, campo) == ("prazo", "situacao"):
         return DO_PRAZO.get(valor, str(valor))
-    if (tipo, campo) == ("prazo", "opcoes"):
-        ditas = ["abriu sozinho; a pessoa escolhe a data, e você grava com `atualizar`, `escolha`"]
-        for n, x in enumerate(valor, 1):
-            avisos = "".join(f" Atenção: {a}" for a in x.get("avisos", []))
-            ditas.append(
-                f"  {n}) {_data_br(x['data_fatal'])}, {x['leitura']}. {x['conta']}{avisos}"
-            )
-        return "\n".join(ditas)
     if campo in ("valor", "valor_da_causa", "evitado") and isinstance(valor, int | float):
         return f"R$ {catalogo.reais(valor)}"
     if campo == "cobrancas":
@@ -399,6 +392,104 @@ def _novidade(x: dict[str, Any], dentro_de: str = "") -> str:
     )
 
 
+def _do_monte(x: dict[str, Any]) -> str:
+    if x["monte"] == esteira.COM_VOCE:
+        return f" [é com você: {x['o_que']}, possível fatal {_data_br(x['provavel'])}]"
+    if x["monte"] == esteira.DUVIDA:
+        ate = f"; pode vencer em {_data_br(x['provavel'])}" if x["provavel"] else ""
+        return f" [dúvida: {x['porque']}{ate}]"
+    return ""
+
+
+def _da_esteira(x: dict[str, Any]) -> str:
+    """Uma linha da esteira: o que a pessoa precisa ver para dizer que sim, ou para escolher."""
+    linha = f"- `{x['id']}` {x['caso'] or 'fora da carteira'}, saiu em {_data_br(x['data'])}"
+    if x["atraso"]:
+        linha += f" (**{x['atraso']}**)"
+    if x["monte"] == esteira.COM_VOCE:
+        o = x["opcoes"][0]
+        linha += f": **{x['o_que']}**, possível fatal **{_data_br(o['data_fatal'])}**"
+        linha += f", deixar pronto {_data_br(o['data_interna'])}, com {x['responsavel_nome']}"
+        linha += f". {o['leitura']}"
+    elif x["monte"] == esteira.DUVIDA:
+        linha += f": {x['porque']}"
+        linha += _de_qual(x)
+        if x["opcoes"]:
+            quais = "; ".join(
+                f"{n}) {_data_br(o['data_fatal'])}, {o['leitura']}"
+                for n, o in enumerate(x["opcoes"], 1)
+            )
+            linha += f". Datas possíveis: {quais}"
+    if x["sugestao"]:
+        linha += f". IA sugeriu: {_resumir(x['sugestao'])}"
+    if x["igual_a_de"]:
+        linha += f". Saiu igual em {_data_br(x['igual_a_de'])}: outro prazo"
+    return f"{linha}. “{_resumo_curto(x)}”"
+
+
+def ver_esteira(d: dict[str, Any]) -> str:
+    montes, sozinha = d["montes"], d["sozinha"]
+    linhas = ["# Publicações à espera de validação", *(f"**{a}**" for a in d["alarme"])]
+    linhas += [f"**{a}**" for a in d["alertas"]]
+    como = {
+        esteira.COM_VOCE: "mostre as datas e peça o ok; `triar` com `id`: [várias], prazo",
+        esteira.CIENCIA: "com o ok da pessoa, `triar` com `id`: [várias], ciencia",
+        esteira.DUVIDA: "uma a uma: `ler` traz o texto. Prazo: `campos.escolha` com o nº da data, "
+        "ou `dias`",
+    }
+    for monte, itens in montes.items():
+        if not itens:
+            continue
+        diz = "sua opinião em `triar`, uma a uma, com o motivo" if sozinha else como[monte]
+        linhas += ["", f"## {esteira.NOME[monte]}: {len(itens)} ({diz})"]
+        linhas += [_da_esteira(x) for x in itens[: esteira.MAX_POR_OK]]
+        if len(itens) > esteira.MAX_POR_OK:
+            linhas.append(f"E mais {len(itens) - esteira.MAX_POR_OK}, depois destas.")
+    if not any(montes.values()):
+        linhas.append("Nenhuma: todas têm destino.")
+    elif not sozinha:
+        linhas += [
+            "",
+            f"Entre aspas, {DE_FORA}. São muitas? Monte uma tabela, planilha ou página para a "
+            f"pessoa marcar, e devolva em lotes de {esteira.MAX_POR_OK}. Nada disto está na agenda "
+            "ainda.",
+        ]
+    if d["outros"]:
+        linhas.append(f"Também chegou {d['outros']} coisa(s) que não é publicação: `onde_estamos`.")
+    return "\n".join([*linhas, *_da_conta(d)])
+
+
+def _da_conta(d: dict[str, Any]) -> list[str]:
+    linhas = []
+    if d["conta"]:
+        linhas += ["", "## A conta dos últimos dias", *(f"- {x['dita']}" for x in d["conta"])]
+    if d["repetidas"]:
+        linhas += ["", "## Repetidas, que não entraram de novo"]
+        linhas += [
+            f"- {_data_br(x['dia'])}, por {x['achada_por']}: "
+            + (f"igual a {x['titulo']} `{x['id']}`" if x["id"] else "já estava no Prumo")
+            for x in d["repetidas"][:10]
+        ]
+        if len(d["repetidas"]) > 10:
+            linhas.append(f"- e mais {len(d['repetidas']) - 10}")
+    return linhas
+
+
+def validadas(d: dict[str, Any]) -> str:
+    linhas = [d["mensagem"]]
+    for x in d["feitas"]:
+        if d["destino"] == "prazo":
+            linhas.append(
+                f"- {x['titulo']}: possível fatal {_data_br(x['data_fatal'])}, com "
+                f"{x['responsavel']} `{x['id']}`"
+            )
+        linhas += [f"  - {a}" for a in x.get("alertas", [])]
+    if d["ficaram"]:
+        linhas += ["", "**Não entraram**, continuam esperando:"]
+        linhas += [f"- `{x['id']}`: {x['porque']}" for x in d["ficaram"]]
+    return "\n".join(linhas)
+
+
 def _uma_chegada(x: dict[str, Any]) -> str:
     return (
         (f"**{x['atraso']}** " if x["atraso"] else "")
@@ -411,12 +502,7 @@ def _uma_chegada(x: dict[str, Any]) -> str:
         )
         + (" [data a confirmar no diário]" if x["data_incerta"] else "")
         + (f" [**{x['na_agenda']}**]" if x["na_agenda"] else "")
-        + (
-            f" [prazo na agenda por ora em {_data_br(x['proposto']['data_fatal'])}, falta "
-            f"escolher a data: `atualizar` `{x['proposto']['id']}`, `escolha`]"
-            if x.get("proposto")
-            else ""
-        )
+        + _do_monte(x)
         + _de_qual(x)
         + (f" [pergunta em aberto `{x['pergunta']['id']}`]" if x["pergunta"] else "")
         + (f" [saiu igual em {_data_br(x['igual_a_de'])}: outro prazo]" if x["igual_a_de"] else "")
@@ -458,9 +544,10 @@ def _espera(d: dict[str, Any]) -> list[str]:
         grupo("Atenção", [a.replace(na_tela, aqui) for a in x["lista"]])
     for x in cada("chegou"):
         # primeiro o que costuma ter pressa; a ordem de chegada desempata
-        chegou = sorted(x["lista"], key=lambda c: c["ordem"])
+        chegou = sorted(x["lista"], key=lambda c: (c["provavel"] or "9999", c["ordem"]))
         grupo(
-            f"Chegou, falta destino (`triar`); entre aspas, {DE_FORA}",
+            f"Chegou, falta destino (`triar`; sem nada, mostra os montes para validar em bloco); "
+            f"entre aspas, {DE_FORA}",
             [_uma_chegada(c) for c in chegou[:8]]
             + (
                 [f"e mais {len(chegou) - 8}. Ao todo: {_tipos_de(chegou)}"]
@@ -1103,7 +1190,6 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                 f"{p['o_que']} · {DATA_DITA.get(p['situacao'], p['situacao'])} · "
                 f"{p['responsavel'] or 'sem responsável (!)'}"
                 f" `{p['id']}`"
-                + (" · **falta escolher a data**" if p["escolher"] else "")
                 + (f" · minuta: {p['minuta']}" if p.get("minuta") else "")
                 + _entregue(p)
             )
@@ -1352,8 +1438,7 @@ def agenda(dados: dict[str, Any]) -> str:
         linhas += [f"- {a['texto']}" for a in d["ausencias"]]
         for p in d["prazos"]:
             marca = MARCAS.get(p["marca"], "data interna")
-            falta = " (falta escolher a data)" if p["escolher"] else ""
-            linhas.append(f"- {marca}: {p['o_que']}{falta} · {p['responsavel']} `{p['id']}`")
+            linhas.append(f"- {marca}: {p['o_que']} · {p['responsavel']} `{p['id']}`")
         for c in d["compromissos"]:
             if c.get("ocupado"):  # de um caso que a pessoa não acompanha (R-193)
                 linhas.append(f"- {c['hora']} {c['dono_nome']} ocupado")
@@ -1414,7 +1499,11 @@ def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
     if agora := guia.proximo(d["etapas"]):
         linhas += ["", f"### Passo de agora: {agora['id']}", guia.como(agora["pagina"])]
     else:
-        linhas += ["", "Montagem pronta. Ofereça só o que a pessoa pedir."]
+        linhas += [
+            "",
+            "Montagem pronta. Ofereça só o que a pessoa pedir. Os serviços contratados, diga uma "
+            "vez só (página `comecar`).",
+        ]
     return "\n".join(linhas)
 
 
@@ -1442,6 +1531,7 @@ def diario(d: dict[str, Any]) -> str:
             f"**Vieram sem texto** nos últimos 7 dias: {', '.join(vazias)}. Não entraram na fila: "
             "alguém precisa olhar no site do tribunal.",
         ]
+    linhas += _da_conta(d)
     linhas += ["", "## Buscas do escritório"]
     linhas += [f"- {p['nome']}: `{p['padrao']}`" for p in d["padroes"]] or ["Nenhuma."]
     linhas += ["", "## Última leitura"]
@@ -1473,12 +1563,12 @@ def coleta(d: dict[str, Any]) -> str:
         texto += "\nNÃO FORAM LIDAS: " + " ".join(d["falhas"]) + "\nAvise a pessoa agora."
     if d.get("bloqueado"):
         texto += (
-            "\nÉ o esperado: o CNJ recusa servidor de hospedagem. Leia já pelo computador da "
-            "pessoa: `diario` com ler=pelo_computador."
+            "\nAcontece: o CNJ recusa muito servidor de hospedagem. Explique e peça licença para "
+            "ler pelo computador da pessoa: `diario` com ler=pelo_computador."
         )
     if d["novas"]:
         texto += (
-            "\nEstão em “Chegou”, esperando destino: comece pelas que têm prazo (`triar`). "
+            "\nEstão na esteira, esperando validação: `triar` sem nada mostra os três montes. "
             "Os processos delas já servem para montar a carteira: `diario` com `processos`."
         )
     return texto
@@ -1491,8 +1581,7 @@ def historico(d: dict[str, Any]) -> str:
     return (
         f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos; já achei {d['processos']} "
         "processos. Quem lê é o computador do escritório: `diario` com ler=pelo_computador. "
-        "Só se o CNJ atender este "
-        "servidor ele lê sozinho. Acompanhe com `diario` e `processos`. Publicação antiga não vira "
+        "Acompanhe com `diario` e `processos`. Publicação antiga não vira "
         "pendência: serve só para achar os processos."
     )
 
@@ -2085,8 +2174,8 @@ def ensaio_do_fluxo(d: dict[str, Any]) -> str:
         linhas.insert(1, f"\n**{d['ja_tem']}**")
     if any(x["prazo"] for x in d["passos"]):
         linhas.append(
-            "O prazo entra na agenda pela data mais próxima, marcado para alguém escolher entre "
-            "as datas possíveis. Quem decide é a pessoa."
+            "O prazo não entra sozinho na agenda: a publicação chega à esteira com ele proposto, e "
+            "os outros passos abrem quando alguém validar."
         )
     if d["confirmado"]:
         linhas.append(

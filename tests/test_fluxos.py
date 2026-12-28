@@ -1,12 +1,10 @@
-"""Fluxos: passos, prazo que espera escolha, preparo, ordem e aviso (R-302 a R-309)."""
+"""Fluxos: passos, prazo que espera validação, preparo, ordem e aviso (R-302 a R-309)."""
 
 import sqlite3
-from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
 from conftest import Escritorio, envelhecer_banco
-from fastapi.testclient import TestClient
 
 from prumo import (
     agenda,
@@ -14,7 +12,6 @@ from prumo import (
     caderno,
     chegou,
     colunas,
-    conexao,
     contagem,
     db,
     fluxos,
@@ -23,14 +20,10 @@ from prumo import (
     importacao,
     markdown,
     trabalho,
-    views,
 )
-from prumo.config import Config
-from prumo.erros import Conflito, Invalido, SemPermissao
-from prumo.main import criar_app
+from prumo.erros import Invalido
 from prumo.relogio import hoje
 
-MODELO = "Prazo da publicação"
 TEOR = "DESPACHO. Intime-se a parte autora para, no prazo de 15 dias, apresentar réplica."
 
 
@@ -109,7 +102,7 @@ def test_regras_e_rotinas_de_antes_viram_fluxos(esc: Escritorio, tmp_path):
     lista = {x["nome"]: x for x in fluxos.listar(esc.banco, esc.ana)["fluxos"]}
     assert set(lista) == {
         *("Penhora", "PENHORA (2)", "Penhora (rotina)", "Lista"),
-        *("Preparo do recurso", MODELO),
+        "Preparo do recurso",
     }
     s = lista["Penhora"]
     assert (s["quem_confere"], s["vezes"]) == ("Carla Dias", 1)
@@ -118,136 +111,38 @@ def test_regras_e_rotinas_de_antes_viram_fluxos(esc: Escritorio, tmp_path):
     assert (
         lista["Lista"]["vezes"] == 1 and lista["Penhora (rotina)"]["passos"][0]["instrucoes"] == ""
     )
-    assert not lista[MODELO]["ativo"] and lista["Preparo do recurso"]["ativo"]
-
-
-# ---------------------------------------------------------------- o prazo que abre sozinho
-
-
-def test_prazo_abre_pela_data_mais_proxima_e_espera_a_escolha(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
-    r = publicar(esc, processo)
-    assert any("falta escolher" in a for a in r["alertas"])
-    (p,) = do_tipo(esc, "prazo")
-    opcoes = p["campos"]["opcoes"]
-    assert p["campos"]["data_fatal"] == min(x["data_fatal"] for x in opcoes)
-    assert p["campos"]["situacao"] == "cadastrado"
-    # está na agenda e na entrada de quem responde; a publicação continua à espera
-    (meu,) = conexao.onde_estamos(esc.banco, esc.bruno)["meus_prazos"]
-    inicio = conexao.onde_estamos(esc.banco, esc.dora)
-    assert "a pessoa escolhe a data: 1) " in meu["passo"]
-    assert inicio["chegou"][0]["proposto"]["id"] == p["id"]
-    # ninguém confere uma data que ninguém escolheu
-    with pytest.raises(Conflito, match="não foi escolhida"):
-        trabalho.conferir(esc.banco, esc.dora, p["id"], True)
-    with pytest.raises(SemPermissao):
-        mudar(esc, replace(esc.bruno, escopo="prepara"), p["id"], escolha=1)
-    with pytest.raises(Invalido, match="vai de 1 a"):
-        mudar(esc, esc.bruno, p["id"], escolha=99)
-    n = len(opcoes)
-    r = mudar(esc, esc.bruno, p["id"], escolha=n)
-    assert "Falta outra pessoa conferir" in r["mensagem"]
-    c = ler(esc, p["id"])["campos"]
-    assert "opcoes" not in c and c["data_fatal"] == opcoes[-1]["data_fatal"]
-    assert ler(esc, inicio["chegou"][0]["id"])["campos"]["destino"] == "virou_prazo"
-    # quem escolheu não confere a própria escolha
-    with pytest.raises(SemPermissao):
-        trabalho.conferir(esc.banco, esc.bruno, p["id"], True)
-    trabalho.conferir(esc.banco, esc.dora, p["id"], True)
-    # escolher não é "mudar a data": ninguém é avisado de mudança
-    assert "data_mudou" not in motivos(esc, esc.dora) + motivos(esc, esc.ana)
-
-
-def test_escolher_a_que_ja_estava_na_agenda_tambem_e_por_a_data(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
-    publicar(esc, processo)
-    (p,) = do_tipo(esc, "prazo")
-    mudar(esc, esc.dora, p["id"], escolha=1)
-    with pytest.raises(SemPermissao):
-        trabalho.conferir(esc.banco, esc.dora, p["id"], True)
-    trabalho.conferir(esc.banco, esc.bruno, p["id"], True)
-
-
-def test_dar_destino_a_publicacao_usa_o_mesmo_prazo(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
-    pub = publicar(esc, processo)
-    (p,) = do_tipo(esc, "prazo")
-    r = chegou.triar(esc.banco, esc.bruno, pub["id"], "prazo", {"descricao": "Réplica", "dias": 15})
-    (unico,) = do_tipo(esc, "prazo")
-    assert r["id"] == p["id"] == unico["id"] and "Réplica" in unico["titulo"]
-    assert "opcoes" not in unico["campos"]
-
-
-@pytest.mark.parametrize("destino", ["ciencia", "descartar"])
-def test_sem_prazo_a_correr_o_proposto_sai(esc: Escritorio, destino):
-    _, _, processo = esc.caso_completo()
-    passos = [
-        {"o_que": "Contestar", "prazo": True},
-        {"o_que": "Minutar", "quem": "Agente do Escritório", "antes_do_fatal": 3},
-    ]
-    fluxos.salvar(esc.banco, esc.dora, "réplica", passos=passos, confirmar=True)
-    pub = publicar(esc, processo)
-    t = tarefas(esc)["Minutar"]
-    (p,) = do_tipo(esc, "prazo")
-    assert t["ate_quando"] < p["campos"]["data_fatal"] and t["origem"] == p["id"]
-    chegou.triar(esc.banco, esc.dora, pub["id"], destino, {}, "Nada a fazer.")
-    assert do_tipo(esc, "prazo") == [] and tarefas(esc) == {}
-
-
-def test_sem_dias_no_texto_nao_inventa_prazo(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.salvar(
-        esc.banco,
-        esc.dora,
-        "réplica",
-        passos=[{"o_que": "Réplica", "prazo": True}, {"o_que": "Minutar", "antes_do_fatal": 2}],
-        confirmar=True,
-    )
-    publicar(esc, processo, "Diga a parte autora em réplica.")
-    if not do_tipo(esc, "prazo"):
-        nomes = tarefas(esc)
-        assert nomes["Definir o prazo: Réplica"]["ate_quando"] >= str(hoje())
-        assert nomes["Minutar"]["ate_quando"] >= str(hoje())  # o passo seguinte não some
-
-
-def test_dias_do_fluxo_entram_entre_as_opcoes_sem_esconder_as_do_texto(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.salvar(
-        esc.banco,
-        esc.dora,
-        "réplica",
-        passos=[{"o_que": "Réplica", "prazo": True, "dias": 5}],
-        confirmar=True,
-    )
-    publicar(esc, processo)
-    (p,) = do_tipo(esc, "prazo")
-    ditas = [x["leitura"] for x in p["campos"]["opcoes"]]
-    assert "pelo fluxo do escritório" in ditas[0] and any("15" in x for x in ditas)
+    assert lista["Preparo do recurso"]["ativo"]
 
 
 # ---------------------------------------------------------------- passos
 
 
 def test_dois_fluxos_na_mesma_publicacao_dividem_um_prazo(esc: Escritorio):
-    """O geral e o específico ligados: um prazo só, com as datas dos dois, e as tarefas dele."""
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
-    passos = [
-        {"o_que": "Replicar", "prazo": True, "dias": 10},
-        {"o_que": "Minuta", "antes_do_fatal": 3},
-    ]
-    fluxos.salvar(esc.banco, esc.dora, "réplica", passos=passos, confirmar=True)
-    r = publicar(esc, processo)
+    """O geral e o específico ligados: um prazo só, e as tarefas dos dois presas a ele."""
+    _, _, processo = esc.caso_completo(polo="ativo")
+    for quando, nome, minuta in (
+        ("com prazo no texto", "Cumprir", "Avisar o cliente"),
+        ("réplica", "Replicar", "Minuta"),
+    ):
+        passos = [{"o_que": nome, "prazo": True}, {"o_que": minuta, "antes_do_fatal": 3}]
+        fluxos.salvar(esc.banco, esc.dora, quando, passos=passos, confirmar=True)
+    pub = publicar(esc, processo)
+    assert do_tipo(esc, "prazo") == [] and tarefas(esc) == {}
+    chegou.triar(esc.banco, esc.dora, pub["id"], "prazo", {"escolha": 1})
     (p,) = do_tipo(esc, "prazo")
-    assert [x["dias"] for x in p["campos"]["opcoes"]] == [10, 15]
-    assert p["campos"]["data_fatal"] == p["campos"]["opcoes"][0]["data_fatal"]
-    assert tarefas(esc)["Minuta"]["origem"] == p["id"]
-    with db.transacao(esc.banco) as con:
-        fluxos.recontar(con, esc.dora, r["id"])
-    assert [x["dias"] for x in ler(esc, p["id"])["campos"]["opcoes"]] == [10, 15]
+    feitas = tarefas(esc)
+    assert {feitas["Avisar o cliente"]["origem"], feitas["Minuta"]["origem"]} == {p["id"]}
+
+
+def test_fluxo_diz_os_dias_quando_o_texto_nao_diz(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    passos = [{"o_que": "Réplica", "prazo": True, "dias": 5}]
+    fluxos.salvar(esc.banco, esc.dora, "réplica", passos=passos, confirmar=True)
+    pub = publicar(esc, processo)
+    (x,) = [x for m in chegou.ver_esteira(esc.banco, esc.dora)["montes"].values() for x in m]
+    ditas = [o["leitura"] for o in x["opcoes"]]  # as do texto não somem
+    assert x["id"] == pub["id"] and x["monte"] == "duvida"
+    assert any("fluxo do escritório" in d for d in ditas) and any("15" in d for d in ditas)
 
 
 def test_passo_que_nao_faz_sentido_e_recusado(esc: Escritorio):
@@ -460,33 +355,6 @@ def test_dois_processos_nao_reaplicam_a_migracao(tmp_path):
     con.close()
 
 
-def test_agenda_mostra_o_que_espera_escolha(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
-    publicar(esc, processo)
-    (p,) = do_tipo(esc, "prazo")
-    dia = p["campos"]["data_fatal"]
-    r = agenda.listar(esc.banco, esc.bruno, None, dia, 1)
-    assert "falta escolher a data" in markdown.agenda(r)
-
-
-def test_escolher_pela_tela(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
-    publicar(esc, processo)
-    (p,) = do_tipo(esc, "prazo")
-    site = TestClient(criar_app(Config(banco=esc.banco, _env_file=None)))
-    raiz = views.gerar(esc.banco, esc.bruno, "caixa", {})["caminho"].removesuffix("/caixa")
-    assert f"{raiz}/trabalho/{p['id']}" in site.get(f"{raiz}/chegou").text
-    pagina = site.get(f"{raiz}/trabalho/{p['id']}").text
-    assert "Usar esta data" in pagina and "Como contei" in pagina
-    r = site.post(f"{raiz}/trabalho/{p['id']}/data", json={"escolha": 1})
-    assert r.status_code == 200 and "escolhida a data" in r.json()["mensagem"]
-    assert "Usar esta data" not in site.get(f"{raiz}/trabalho/{p['id']}").text
-    link = views.gerar(esc.banco, esc.bruno, "trabalho", {"trabalho": p["id"]})["caminho"]
-    assert site.post(f"{link}/data", json={"escolha": 1}).status_code == 422
-
-
 def test_volta_do_recesso_aparece_na_agenda(esc: Escritorio):
     dias = {d: contagem.voltam_a_correr(date(2027, 1, d)) for d in range(1, 32)}
     assert {d for d, x in dias.items() if x} == {21, 25}
@@ -499,12 +367,11 @@ def test_volta_do_recesso_aparece_na_agenda(esc: Escritorio):
 
 
 def test_feriados_por_planilha_sem_repetir_e_com_os_prazos_que_mudam(esc: Escritorio):
-    _, _, processo = esc.caso_completo()
-    fluxos.ligar(esc.banco, esc.dora, MODELO, True)
+    _, _, processo = esc.caso_completo(polo="ativo")
     ano = hoje().year + 1
-    pub = publicar(esc, processo)
-    (proposto,) = do_tipo(esc, "prazo")
-    fatal = proposto["campos"]["data_fatal"]
+    publicar(esc, processo)
+    provavel = lambda: chegou.ver_esteira(esc.banco, esc.dora)["montes"]["com_voce"][0]["provavel"]  # noqa: E731, E501
+    fatal = provavel()
     p = prazo(esc, processo, "Réplica")
     dia = date(ano, 6, 7)
     while contagem.nao_util(dia, []):
@@ -525,10 +392,9 @@ def test_feriados_por_planilha_sem_repetir_e_com_os_prazos_que_mudam(esc: Escrit
     assert do_tipo(esc, "feriado") == []  # ainda é prévia
     importacao.gravar(esc.banco, esc.ana, r["id"])
     assert len(do_tipo(esc, "feriado")) == 3
-    # a data ainda não escolhida foi contada de novo; a escolhida, ninguém mexeu
-    assert ler(esc, proposto["id"])["campos"]["data_fatal"] > fatal
+    # a que espera validação é contada de novo a cada vez; na escolhida, ninguém mexeu
+    assert provavel() > fatal
     assert ler(esc, p["id"])["campos"]["data_fatal"] == f"{ano}-06-15"
-    assert pub["id"]
     # a mesma lista outra vez não repete
     r = importacao.transcrever(esc.banco, esc.ana, "calendário", tabela)
     assert r["resultado"]["tipos"]["feriado"]["novos"] == 0

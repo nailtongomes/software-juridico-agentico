@@ -3,6 +3,18 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.18.0: a esteira das publicações
+
+- **Publicação só vira prazo quando você valida.** Ela chega em três montes: “É com você”, “Só ciência” e “Dúvida”, esta sempre com o motivo. Nada entra na agenda sozinho.
+- **Validar em bloco.** Até 20 por vez, com o que fazer, a data e quem cuida à vista. As duvidosas, uma a uma, com as datas possíveis.
+- **Mais de uma IA pode opinar.** Se discordam, a publicação vai para “Dúvida”, com o que cada uma disse.
+- **A conta do dia.** Lidas = viraram trabalho + ciência + repetidas + sem texto + esperando você. Se não fecha, vira alarme. As repetidas têm lista própria.
+- **Um dia útil sem validação avisa,** com a data provável.
+- **Prazo e publicação entram sempre,** mesmo com o espaço cheio. Texto antigo passa a ser guardado comprimido.
+- **A primeira conversa:** a IA diz o que é o Prumo, tenta o DJEN pelo servidor e, se o CNJ recusar, pede licença para ler pelo seu computador. Pergunta se você já usa um sistema e propõe os ajustes de uma vez.
+- **Quem já usava:** os prazos que esperavam a escolha da data voltam para a esteira. Os escolhidos ficam como estão. O fluxo pronto “Prazo da publicação” saiu.
+- **Para quem hospeda:** o servidor lê o diário só por OAB. Quem tem servidor próprio e quer os cadernos liga `PRUMO_DIARIO_TRIBUNAIS=carteira`.
+
 ## 2.17.0: menos coisas, e o tempo de cada uma
 
 - **No centro, tarefa, prazo e compromisso.** Cada um mostra quanto leva: 30 minutos a tarefa, 60 o prazo, ou o que você disser. A lista do dia soma.

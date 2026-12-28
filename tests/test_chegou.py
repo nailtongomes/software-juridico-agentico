@@ -270,7 +270,7 @@ def test_tela_chegou(esc: Escritorio, web):
     link = views.gerar(esc.banco, esc.dora, "chegou")["url"]
     base = link.removesuffix("/chegou")
     html = web.get(link).text
-    assert "1 item espera destino" in html and "<script>alert" not in html
+    assert "1 item espera você" in html and "<script>alert" not in html
     assert "Dar destino ao que chegou: 1" in web.get(base + "/caixa").text
 
     campos_prazo = {"descricao": "Contestação", "dias": 15}

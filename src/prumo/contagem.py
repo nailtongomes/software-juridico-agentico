@@ -499,7 +499,7 @@ def opcoes(
     }
 
 
-# ---------------------------------------------------------------- o prazo que espera a escolha
+# ---------------------------------------------------------------- as datas que a pessoa valida
 
 
 def para_escolher(
@@ -508,16 +508,17 @@ def para_escolher(
     dias: int | None = None,
     corridos: bool | None = None,
     em_dobro: bool | None = None,
+    quem_disse: str = "pelo fluxo do escritório",
 ) -> list[dict[str, Any]]:
-    """As datas possíveis de um prazo que nasceu sozinho, da mais próxima à mais distante (R-304).
+    """As datas possíveis do prazo de uma publicação, da mais próxima à mais distante (R-304).
 
-    `dias`: o que o escritório disse que este ato tem. O que o texto traz de diferente continua
-    entre as opções: quem decide é a pessoa."""
+    `dias`: o que o escritório, ou uma IA, disse que este ato tem. O que o texto traz de diferente
+    continua entre as opções: quem decide é a pessoa."""
     processo = _campos(con, pub.get("processo"))
     leituras = []
     if dias:
         dele = {"dias": dias, "corridos": bool(corridos), "em_dobro": bool(em_dobro)}
-        leituras.append({**dele, "rotulo": f"{_rotulo(dele)}, pelo fluxo do escritório"})
+        leituras.append({**dele, "rotulo": f"{_rotulo(dele)}, {quem_disse}"})
     chaves = {(x["dias"], x["corridos"], x["em_dobro"]) for x in leituras}
     leituras += [
         x
@@ -546,31 +547,6 @@ def da_opcao(x: dict[str, Any]) -> dict[str, Any]:
     incerta = f"{INCERTA} " if INCERTA in x["avisos"] else ""
     datas = {k: x[k] for k in ("data_inicial", "data_interna", "data_fatal")}
     return {**datas, "memoria_calculo": f"{incerta}{x['conta']}"}
-
-
-def escolher(
-    con: sqlite3.Connection, antigos: dict[str, Any], campos: dict[str, Any]
-) -> dict[str, Any]:
-    """A pessoa disse qual das opções vale (`escolha`), ou deu outra data. Aí ele vira um prazo
-    como os outros, à espera da conferência."""
-    campos, lista = dict(campos), antigos.get("opcoes") or []
-    n = campos.pop("escolha", None)
-    if n is not None:
-        if not lista:
-            raise Invalido("Este prazo não está esperando escolha.", "A data já foi escolhida.")
-        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(lista):
-            raise Invalido(f"`escolha` vai de 1 a {len(lista)}.", "Veja as opções com `ler`.")
-        return {**da_opcao(lista[n - 1]), **campos, "opcoes": None}
-    if not lista or not campos.get("data_fatal"):
-        return campos
-    fatal = _data(campos["data_fatal"], "data_fatal")
-    feriados = feriados_de(con, _campos(con, antigos["processo"]))
-    outra = {
-        "data_interna": interna(fatal, feriados).isoformat(),
-        "data_inicial": None,
-        "memoria_calculo": None,
-    }
-    return {**outra, **campos, "opcoes": None}
 
 
 CAUSAS = {

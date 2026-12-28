@@ -30,6 +30,7 @@ from prumo import (
     db,
     diario,
     espera,
+    esteira,
     novidades,
     pessoas,
     recados,
@@ -434,6 +435,16 @@ def escrever_resumo(
             partes.extend([titulo, *linhas, ""])
 
     lista = d["dia"]
+    secao(  # quem só lê o e-mail também precisa saber (R-456, R-457)
+        "ATENÇÃO",
+        [
+            f"- {a}"
+            for a in (
+                *esteira.alarme(d["chegou"], fora=True),
+                *(x for x in esteira.alertas(con) if x in d["alertas"]),
+            )
+        ],
+    )
     secao(  # os mesmos três blocos da conversa e da tela (R-439)
         "VENCE, até daqui a 7 dias",
         [

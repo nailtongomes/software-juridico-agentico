@@ -74,7 +74,15 @@ A frase que guia: **“Nada pode ficar sem gravar ou informações se perderem. 
 | Entrega | O quê | Situação |
 |---|---|---|
 | 1. O corte | sai o que não serve a tarefa, prazo e compromisso; tempo de cada item; quem está livre; quatro consertos | feita na 2.17.0 |
-| 2. A esteira e a conta do dia | publicação classificada, validada em bloco por uma pessoa, e só então prazo; nada recusado por falta de espaço | a seguir |
-| 3. O batimento da carteira | a cada 30 dias, processos parados e clientes sem notícia | depois |
+| 2. A esteira e a conta do dia | publicação classificada, validada em bloco por uma pessoa, e só então prazo; nada recusado por falta de espaço | feita na 2.18.0 |
+| 3. O batimento da carteira | a cada 30 dias, processos parados e clientes sem notícia | a seguir |
 
 O corte tirou código, telas e regras, e achou um defeito calado: tarefa registrada sem dizer de quem era não aparecia na lista de ninguém.
+
+### A primeira conversa
+
+O dono descreveu como quer que comece: a pessoa diz à IA dela “coloca meu escritório no Prumo”, e a IA faz o resto. Foi nesta entrega, com três escolhas dele:
+
+- **Captura pesada e guarda de arquivos são serviço contratado.** O servidor não foi feito para essa carga (D-298).
+- **A autoria é dele, a oferta é da empresa** (D-300).
+- **Uma base de diretrizes que ele alimenta pela IA dele**, para as outras IAs consultarem quando estiverem inseguras. Fica para o passo seguinte: ver o [roadmap](roadmap.md#o-que-falta-na-ordem).

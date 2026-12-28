@@ -522,7 +522,7 @@ async def a_exportacao(c: Casa):
 
 
 @situacao("T40")
-async def prazo_que_abre_sozinho(c: Casa):
+async def a_esteira(c: Casa):
     pedido = {
         "quando": "com prazo no texto",
         "nome": "Prazo e minuta",
@@ -537,10 +537,8 @@ async def prazo_que_abre_sozinho(c: Casa):
     teor = re.search(r"\*(Processo.*?)\*", CASOS["T40"], re.S)[1].replace("\n", " ")
     ontem = (hoje() - timedelta(days=1)).isoformat()
     p = await _publicar(c, teor, disponibilizada_em=ontem)
-    assert any("falta escolher" in a for a in p["alertas"])
-    c.guardado["proposto"] = _prazo_de(c, p["id"])
-    (t,) = [x for x in c.notas("ana", "tarefa") if x["titulo"] == "Preparar a minuta"]
-    assert t["campos"]["origem"] == c.guardado["proposto"]
+    assert not [x for x in c.notas("ana", "prazo") if x["campos"].get("publicacao") == p["id"]]
+    c.guardado["na_esteira"] = p["id"]
 
 
 def _versao(lida: str) -> int:
@@ -549,17 +547,16 @@ def _versao(lida: str) -> int:
 
 @situacao("T41")
 async def qual_e_a_data(c: Casa):
-    if "proposto" not in c.guardado:
+    if "na_esteira" not in c.guardado:
         await SITUACOES["T40"](c)
-    ident = c.guardado["proposto"]
-    r = await c.ia("ana", "onde_estamos")
-    assert "a pessoa escolhe a data: 1) " in r or ident in r
-    lida = await c.ia("ana", "ler", id=ident)
-    assert "\n  1) " in lida and "10 dias úteis. Publicada: " in lida and "{" not in lida
-    r = await c.json("ana", "atualizar", id=ident, versao=_versao(lida), campos={"escolha": 1})
-    assert "Falta outra pessoa conferir" in r["mensagem"]
-    with pytest.raises(ToolError):
-        await c.ia("ana", "conferir", id=ident, certo=True)
+    ident = c.guardado["na_esteira"]
+    lida = await c.ia("ana", "triar")
+    assert ident in lida and "10 dias" in lida and "{" not in lida
+    r = await c.json("ana", "triar", id=ident, destino="prazo", campos={"escolha": 1})
+    prazo = _prazo_de(c, ident)
+    assert r["id"] == prazo
+    (t,) = [x for x in c.notas("ana", "tarefa") if x["titulo"] == "Preparar a minuta"]
+    assert t["campos"]["origem"] == prazo
 
 
 @situacao("T42")

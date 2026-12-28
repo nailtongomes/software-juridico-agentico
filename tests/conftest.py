@@ -117,4 +117,9 @@ def envelhecer_banco(con) -> None:
         achado = re.search(rf"CREATE TABLE {tabela} \(.*?\n\);", base, re.S)
         con.execute(achado[0])
     con.execute("ALTER TABLE ia_uso DROP COLUMN recado")
+    for x in ("publicacao_externa_dia", "publicacao_externa_nota"):
+        con.execute(f"DROP INDEX {x}")
+    for coluna in ("dia", "porque"):
+        con.execute(f"ALTER TABLE publicacao_externa DROP COLUMN {coluna}")
+    con.execute("DROP TABLE texto_guardado")
     con.execute(f"PRAGMA user_version = {ANTIGA}")

@@ -10,6 +10,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from prumo.erros import Invalido
 
+_CADERNOS = ("computador", "carteira", "nenhum")
+
 
 class Config(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="PRUMO_", env_file=".env", extra="ignore")
@@ -26,7 +28,10 @@ class Config(BaseSettings):
     validade_envio_dias: int = 7
     djen_url: str = "https://comunicaapi.pje.jus.br"
     diario_horas: str = "07:00"  # horário de Brasília; aceita mais de um: 07:00,13:00
-    diario_tribunais: str = ""  # vazio: os da carteira; ex.: TJRN,TRT21; "nenhum" desliga cadernos
+    # cadernos inteiros: "computador" (o servidor não lê), "carteira" ou TJRN,TRT21 (o servidor
+    # também lê), "nenhum" (ninguém lê). Pesa: veja docs/instalacao.md
+    diario_tribunais: str = "computador"
+    diario_historico: bool = False  # os últimos 5 anos lidos por este servidor, se o CNJ o atender
     copias: Path | None = None  # padrão: pasta "copias" ao lado do banco
     copia_hora: str = "02:00"  # horário de Brasília
     primeiro_socio: str = ""  # onde não há terminal: o convite sai no registro (log) do servidor
@@ -65,6 +70,12 @@ class Config(BaseSettings):
         if self.escritorios and not self.mestre:
             self.mestre = self.escritorios / "mestre.db"
         return self
+
+    @field_validator("diario_tribunais")
+    @classmethod
+    def _quem_le_os_cadernos(cls, valor: str) -> str:
+        dito = valor.strip()
+        return dito.lower() if dito.lower() in _CADERNOS else dito or "computador"
 
     @field_validator("fuso")
     @classmethod

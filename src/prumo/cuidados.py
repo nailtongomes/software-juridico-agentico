@@ -169,7 +169,7 @@ def venceu(antes: dict[str, Any], depois: dict[str, Any]) -> bool:
     """Mudou o que importa num prazo que já tinha passado da data e não estava resolvido.
 
     Registrar como perdido não conta: é o que se espera, e os sócios já são avisados."""
-    if antes.get("opcoes") or antes["data_fatal"] >= hoje().isoformat():
+    if antes["data_fatal"] >= hoje().isoformat():
         return False
     era, ficou = antes["situacao"], depois["situacao"]
     if era in ("cumprido", "dispensado") or ficou == "perdido":

@@ -1012,3 +1012,21 @@ Primeira de três entregas aprovadas em 28/12/2026, depois da [entrevista](progr
 **D-292 · A rede só mostra o contato.** A mensagem dentro do Prumo pedia fila entre escritórios, limites, bloqueio e uma entrada sem conta aberta a propaganda. Advogado já sabe mandar WhatsApp para outro. Revê D-270 a D-272. O custo: o telefone fica à vista de quem tem conta, e quem publica é avisado disso. Rever se menos de 3 em 10 advogados publicarem perfil em três meses: sai a rede.
 
 **D-293 · Esconder o nome do cliente sigiloso, mesmo com um risco.** Quem não o vê pode cadastrar o mesmo nome de novo, ou aceitar causa contra ele. Dizer “há algo que você não pode ver” já contaria o segredo. Conflito de interesse se pergunta a um sócio, que vê tudo. Rever se acontecer uma vez no piloto.
+
+## A esteira (2.18.0)
+
+Segunda das três entregas, com a primeira conversa junto.
+
+**D-294 · O prazo deixou de entrar sozinho na agenda.** Revê a R-304. Prazo proposto parecia prazo de verdade, e a agenda misturava o que alguém olhou com o que ninguém olhou. O custo: o que ninguém valida não aparece no dia. Por isso o alarme de um dia útil (R-456). Os propostos que existiam voltaram para a esteira; os que alguém já tinha escolhido ficaram. Rever se o alarme tocar toda semana no mesmo escritório: aí falta gente, ou falta regra.
+
+**D-295 · O que sai de “É com você” nasce conferido.** Pedir um segundo humano para uma data que a máquina contou e uma pessoa viu dobrava o trabalho de quem está só. Rever no primeiro prazo errado que tenha passado por esse monte: a regra que o pôs lá sai no mesmo dia.
+
+**D-296 · Vinte por vez.** Cem numa tela viram um “ok” sem ler. Vinte cabem na tela e deixam 100 publicações em cinco cliques. Com 500 esperando, a tela monta em 0,2 s nesta máquina. Rever com o tempo medido no escritório do dono.
+
+**D-297 · A classificação não gasta IA do servidor.** São regras escritas, iguais todo dia, e as IAs das pessoas opinam por cima. Rever se mais de 3 em 10 caírem em Dúvida depois de um mês: olhar quais motivos se repetem e escrever regra para eles.
+
+**D-298 · Captura pesada e guarda de arquivos são serviço à parte.** O servidor não foi feito para varrer cadernos de tribunal nem para guardar PDF. Ler por OAB fica nele; o resto é do computador do escritório, de graça, ou contratado: captura por servidores próprios de quem mantém o Prumo e arquivos num espaço separado. O que é contratado entra pelas mesmas portas que qualquer programa usa, sem código especial aqui. Rever se o CNJ abrir um acesso oficial para servidor.
+
+**D-299 · Comprimir o texto antigo, em vez de aumentar o espaço ou apagar.** Quinhentas publicações por dia enchem 200 MB em cerca de um mês. A busca continua no texto inteiro. Rever com o banco do primeiro escritório que passar de 100 publicações por dia.
+
+**D-300 · A IA se apresenta uma vez, e a oferta também.** Quem chega ouve o que é o Prumo, que é gratuito, quem criou, onde está o código e que os arquivos ficam no Drive. Que existe serviço contratado, uma vez, no fim, em nome da empresa e não do advogado. Rever se alguém reclamar de propaganda, ou depois da consulta ao Tribunal de Ética.
