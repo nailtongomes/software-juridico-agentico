@@ -12,6 +12,7 @@ O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escri
 - **O Prumo diz o que não fez:** “nada foi enviado”, “só abre a tarefa”, “fica só no escritório”.
 - **Menos idas e vindas com a IA.** Título e texto fora do lugar são aproveitados, e a recusa traz o exemplo pronto.
 - **A agenda mostra o caso** ao lado do compromisso.
+- **Desfazer funciona no primeiro segundo do minuto.** Antes, nesse instante exato, o Prumo recusava o período.
 
 ## 2.13.0: agora é Prumo
 

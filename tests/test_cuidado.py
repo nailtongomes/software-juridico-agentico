@@ -591,9 +591,12 @@ def test_desfaz_o_que_uma_pessoa_fez(esc: Escritorio):
     assert "Dora Melo voltou a como estavam 5" in texto
 
 
-def test_o_bloco_tambem_se_desfaz(esc: Escritorio):
+def test_o_bloco_tambem_se_desfaz(esc: Escritorio, monkeypatch):
     [a] = prazos(esc, 1)
-    inicio = _local(agora())
+    instante = f"{agora()[:17]}00+00:00"  # tudo no segundo zero do minuto: período não é vazio
+    monkeypatch.setattr(voltar, "agora", lambda: instante)
+    monkeypatch.setattr(caderno, "agora", lambda: instante)
+    inicio = _local(instante)
     trabalho.encerrar(esc.banco, esc.ana, a, "dispensado", "x")
     voltar.desfazer(esc.banco, esc.dora, f"Ana desde {inicio}", gravar=True)
     assert campos(esc, a)["situacao"] == "cadastrado"
