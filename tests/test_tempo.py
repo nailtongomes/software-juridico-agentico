@@ -101,3 +101,13 @@ def test_o_que_saiu_vira_nota_sem_perder_nada(tmp_path, monkeypatch):
     assert "Ligou ontem." in nota["corpo_md"]
     assert "Era lead" in nota["corpo_md"] and "84 99999-1111" in nota["corpo_md"]
     assert json.loads(feita["campos_json"]) == {"o_que": "Minuta", "situacao": "feito"}
+
+
+def test_a_lista_e_a_equipe_dizem_o_mesmo_tempo(esc: Escritorio):
+    """Prazo que vence depois, mas precisa ficar pronto hoje, é trabalho de hoje nas duas contas."""
+    _, _, processo = esc.caso_completo()
+    dados = {"processo": processo["id"], "descricao": "Recorrer", "responsavel": "Bruno"}
+    datas = {"data_fatal": dia(3), "data_interna": dia(0)}
+    reg(esc, esc.bruno, "prazo", **dados, **datas)
+    assert conexao.onde_estamos(esc.banco, esc.bruno)["dia"]["tempo_de_hoje"] == "1h"
+    assert equipe(esc, esc.bruno)["Bruno"]["hoje"] == "1h"

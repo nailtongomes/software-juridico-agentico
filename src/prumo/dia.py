@@ -44,7 +44,9 @@ def montar(d: dict[str, Any]) -> dict[str, Any]:
     dos_fios |= {f["id"]: f for f in espera}
     mudou = _mudou(d, dos_fios)
     na_frente, depois = _dobrar(vence)
-    de_hoje = sum(f["minutos"] for f in vence if f["data"] and f["data"][:10] <= str(hoje()))
+    # prazo ocupa o dia em que precisa ficar pronto, e não só o da data fatal
+    quando = [(f["x"].get("interna") or f["data"] or "9999", f["minutos"]) for f in vence]
+    de_hoje = sum(quanto for dia, quanto in quando if dia[:10] <= str(hoje()))
     return {
         "vence": na_frente,
         "tempo_de_hoje": tempo.dizer(de_hoje) if de_hoje else "",

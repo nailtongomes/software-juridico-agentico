@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 from typing import Any
 
-from prumo import pessoas
+from prumo import contagem, pessoas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.relogio import dizer_dia, hoje
 
@@ -45,8 +45,7 @@ def equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         f"WHERE n.arquivada = 0 AND ({clausula} OR (n.visibilidade = 'escritorio' "
         "AND coalesce(c.sigiloso, 0) = 0 "
         "AND coalesce(c.visibilidade, 'escritorio') = 'escritorio')) AND ("
-        f"(n.tipo = 'prazo' AND {_c('situacao')} NOT IN ('cumprido', 'dispensado', 'perdido') "
-        f" AND coalesce({_c('data_interna')}, {_c('data_fatal')}) <= :fim) "
+        f"(n.tipo = 'prazo' AND {_c('situacao')} NOT IN ('cumprido', 'dispensado', 'perdido')) "
         f"OR (n.tipo = 'tarefa' AND {_c('situacao')} != 'feito' AND {_c('ate_quando')} <= :fim) "
         f"OR (n.tipo = 'compromisso' AND substr({_c('quando')}, 1, 10) BETWEEN :dia AND :fim))",
         {**p, "dia": dia, "fim": fim},
@@ -54,10 +53,12 @@ def equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         campos = json.loads(x["campos_json"])
         quem, quanto = campos.get(DE_QUEM[x["tipo"]]), minutos(x["tipo"], campos)
         quando = (
-            campos.get("data_interna") or campos.get("data_fatal")
+            contagem.data_de_trabalho(campos)
             if x["tipo"] == "prazo"
             else campos.get("ate_quando") or campos.get("quando")
         )
+        if quando[:10] > fim:
+            continue
         tempo[quem][x["tipo"]] += 1
         tempo[quem]["semana"] += quanto
         tempo[quem]["hoje"] += quanto * (quando[:10] <= dia)  # o atrasado também é de hoje

@@ -1590,7 +1590,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 ## Tarefa, prazo e compromisso no centro (2.17.0)
 
-**R-447 · Todo item tem um tempo.** Tarefa, 30 minutos; prazo, 60; compromisso, a duração dele, ou 60. Quem sabe melhor diz, em `duracao_min`. O tempo aparece na linha do item, e o do dia, somado, no alto da lista. É estimativa para organizar o dia: ninguém informa quanto levou.
+**R-447 · Todo item tem um tempo.** Tarefa, 30 minutos; prazo, 60; compromisso, a duração dele, ou 60. Quem sabe melhor diz, em `duracao_min`. O tempo aparece na linha do item, e o do dia, somado, no alto da lista: conta o prazo que precisa ficar pronto hoje, mesmo que vença depois. É estimativa para organizar o dia: ninguém informa quanto levou.
 
 **R-448 · Quem está livre vem primeiro.** `equipe` mostra o tempo marcado de cada pessoa, hoje e nos próximos 7 dias, com o atrasado contado hoje. Quem está de ausência vai para o fim, com as datas. Do caso que quem pergunta não acompanha entra só o tempo, como o “ocupado” da agenda (R-193); do sigiloso e do particular, nem isso. É carga, e não nota (R-148).
 
