@@ -4,9 +4,12 @@ Num endereço de vários escritórios, a chave leva na frente o código de um de
 saber qual banco abrir. O código não dá acesso a nada: quem confere a chave é o banco.
 """
 
+import hashlib
+import hmac
 import re
 import secrets
 import sqlite3
+from typing import Any
 
 LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I: a pessoa vai digitar
 TAMANHO, SORTEADAS = 4, 10
@@ -26,6 +29,16 @@ def novo_escritorio() -> str:
 def para_assinar() -> bytes:
     """Segredo só deste processo: some quando o servidor reinicia."""
     return secrets.token_bytes(32)
+
+
+_DA_PREVIA = para_assinar()
+
+
+def da_previa(*o_que: Any) -> str:
+    """O código que só a prévia mostra, para o que não tem volta (R-437). É do que foi mostrado:
+    mudou a peça, o prazo ou a pessoa, o código é outro."""
+    x = hmac.new(_DA_PREVIA, repr(o_que).encode(), hashlib.sha256).digest()
+    return "".join(LETRAS[b % len(LETRAS)] for b in x[:6])
 
 
 def do_banco(con: sqlite3.Connection) -> str:

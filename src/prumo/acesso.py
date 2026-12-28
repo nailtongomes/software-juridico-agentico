@@ -12,6 +12,7 @@ from prumo.erros import SemPermissao
 from prumo.relogio import hoje
 
 PAPEIS = ("socio", "advogado", "controladoria", "secretaria", "estagiario", "agente")
+VIAS_DA_IA = ("ia", "api")
 VIAS = ("ia", "tela", "api", "cli", "extensao", "link")
 
 TODOS = "*"
@@ -145,6 +146,13 @@ class Ator:
     @property
     def rotulo(self) -> str:
         return f"{self.nome}, via {por_onde(self.via, self.agente)}"
+
+
+def confirmou(ator: Ator, veio: bool | str, codigo: str) -> bool:
+    """Na tela, o botão é o ok de quem leu. A IA precisa do código que a prévia trouxe (R-437)."""
+    if ator.via not in VIAS_DA_IA:
+        return veio is True
+    return str(veio).strip().upper() == codigo
 
 
 def por_onde(via: str, agente: str | None) -> str:

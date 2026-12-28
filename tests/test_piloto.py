@@ -72,8 +72,17 @@ def pronto(esc: Escritorio):
     return caso, prazo, {"Authorization": f"Bearer {token}"}
 
 
+def codigo(dito: str) -> str:
+    return dito.split("confirmar='")[1].split("'")[0]
+
+
 def pedir(esc, prazo, quem=None, **kw):
-    return protocolos.pedir(esc.banco, quem or esc.bruno, prazo["id"], **{"confirmar": True, **kw})
+    """Como a IA: vê a prévia e repete com o código dela."""
+    quem = quem or esc.bruno
+    previa = protocolos.pedir(esc.banco, quem, prazo["id"], **kw)
+    return protocolos.pedir(
+        esc.banco, quem, prazo["id"], **{"confirmar": codigo(previa["mensagem"]), **kw}
+    )
 
 
 def comprovar(web, chave, pedido, dizeres: str, onde="recibo-do-robo", quando=None):
@@ -615,7 +624,8 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
         async with ia("bruno") as bruno:
             r = await bruno.call_tool("protocolar", {"id": prazo})
             assert r.structured_content["arquivos"] == ["Réplica"]
-            await bruno.call_tool("protocolar", {"id": prazo, "confirmar": True})
+            sim = codigo(r.structured_content["mensagem"])
+            await bruno.call_tool("protocolar", {"id": prazo, "confirmar": sim})
         p = web.post(f"{PORTA}/reservar", headers=chave).json()
         assert (
             comprovar(web, chave, p["id"], f"Recibo {NUMERO}").json()["situacao"] == "protocolado"

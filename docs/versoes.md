@@ -3,6 +3,13 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.15.0: a IA erra menos, e não pula a prévia
+
+- **Protocolar e dar um prazo como perdido pedem um código que só a prévia mostra.** A IA não consegue mais mandar o “ok” na primeira chamada. Na tela, nada muda.
+- **Registrar ficou mais simples para a IA:** quem, até quando, de qual caso e os outros campos de todo dia têm lugar próprio. O jeito antigo continua valendo.
+- **O que não se pode errar vem junto de cada nota lida,** em até três linhas, e avisa se o escritório tem regra própria.
+- **Para quem hospeda:** biblioteca do MCP atualizada, com correções de segurança.
+
 ## 2.14.0: a resposta não engana
 
 - **Prazo conferido não parece prazo cumprido.** A resposta diz que só a data foi conferida, e que ele segue aberto até o comprovante.
