@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from prumo import db
-from prumo.acesso import Ator
+from prumo.acesso import VIAS_DA_IA, Ator
 from prumo.erros import Devagar, Invalido, SemEspaco
 from prumo.relogio import agora, hoje
 
@@ -230,7 +230,7 @@ SEGUIDAS, JANELA = 40, timedelta(minutes=10)
 
 def exigir_calma(con: sqlite3.Connection, ator: Ator) -> None:
     """Uma IA que entendeu errado muda o escritório inteiro em minutos. Aqui ela para e pergunta."""
-    if ator.via not in ("ia", "api"):
+    if ator.via not in VIAS_DA_IA:
         return
     desde = (datetime.fromisoformat(agora()) - JANELA).isoformat(timespec="seconds")
     n = con.execute(

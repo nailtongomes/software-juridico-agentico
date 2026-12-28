@@ -563,7 +563,9 @@ def test_desfaz_o_que_uma_pessoa_fez(esc: Escritorio):
     antes = {x: campos(esc, x) for x in (a, b, c, caso["id"])}
     ontem = agora()
     trabalho.encerrar(esc.banco, esc.ana, a, "dispensado", "x")
-    trabalho.encerrar(esc.banco, esc.ana, b, "perdido", "x", confirmar=True)
+    r = trabalho.encerrar(esc.banco, esc.ana, b, "perdido", "x")
+    sim = r["mensagem"].split("confirmar='")[1][:6]
+    trabalho.encerrar(esc.banco, esc.ana, b, "perdido", "x", confirmar=sim)
     caderno.atualizar(esc.banco, esc.ana, caso["id"], None, {"area": "outra"}, corpo_md="apagado")
     caderno.atualizar(esc.banco, esc.ana, caso["id"], None, {"area": "mais outra"})
     caderno.tirar(esc.banco, esc.ana, tarefa)

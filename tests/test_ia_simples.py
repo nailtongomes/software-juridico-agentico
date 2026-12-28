@@ -60,7 +60,17 @@ def test_perdido_so_depois_de_perguntar(esc: Escritorio):
     assert r["situacao"] == "cadastrado" and r["mensagem"].startswith("Nada foi gravado")
     assert "foi cumprido e falta o comprovante?" in r["mensagem"]
     assert caderno.ler(esc.banco, esc.bruno, p)["campos"]["situacao"] == "cadastrado"
-    trabalho.encerrar(esc.banco, esc.bruno, p, "perdido", "Não vi.", confirmar=True)
+    sim = r["mensagem"].split("confirmar='")[1][:6]
+    # adivinhar não vale, nem o código de outra pessoa
+    for quem, veio in ((esc.bruno, "true"), (esc.bruno, "SIM"), (esc.ana, sim)):
+        r = trabalho.encerrar(esc.banco, quem, p, "perdido", "venceu", confirmar=veio)
+        assert r["mensagem"].startswith("Nada foi gravado")
+    # mudou depois da prévia: o ok era para outra coisa
+    caderno.atualizar(esc.banco, esc.bruno, p, None, {"descricao": "Tréplica"})
+    r = trabalho.encerrar(esc.banco, esc.bruno, p, "perdido", "Não vi.", confirmar=sim)
+    assert "Tréplica" in r["mensagem"]
+    sim = r["mensagem"].split("confirmar='")[1][:6]
+    trabalho.encerrar(esc.banco, esc.bruno, p, "perdido", "Não vi.", confirmar=sim)
     assert caderno.ler(esc.banco, esc.bruno, p)["campos"]["situacao"] == "perdido"
     with pytest.raises(Conflito):  # já encerrado: a pergunta não faz sentido
         trabalho.encerrar(esc.banco, esc.bruno, p, "perdido", "x")
@@ -234,3 +244,84 @@ async def test_pelo_mcp_o_titulo_solto_basta(esc: Escritorio):
                 await c.call_tool(
                     "registrar", {"tipo": "tarefa", "campos": {"quem": "Bruno Costa"}}
                 )
+
+
+# ---------------------------------------------------------------- da pesquisa sobre MCP (2.15.0)
+
+
+async def test_os_campos_de_todo_dia_tem_lugar_proprio(esc: Escritorio):
+    _, caso, processo = esc.caso_completo()
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as c:
+            [f] = [x for x in await c.list_tools() if x.name == "registrar"]
+            campos = f.input_schema["properties"]
+            assert (
+                campos["ate_quando"] == {"type": "string"} and campos["dias"]["type"] == "integer"
+            )
+
+            async def criar(**dados) -> dict:
+                r = await c.call_tool("registrar", dados)
+                return caderno.ler(esc.banco, esc.bruno, r.structured_content["id"])["campos"]
+
+            ate = {"ate_quando": dia(5), "caso": caso["id"]}
+            t = await criar(tipo="tarefa", titulo="Ligar ao perito", quem="Bruno Costa", **ate)
+            assert t["o_que"] == "Ligar ao perito" and t["ate_quando"] == dia(5)
+            assert t["quem"] == esc.bruno.pessoa_id and t["caso"] == caso["id"]
+            # como antes, tudo em `campos`: dá na mesma
+            c2 = {"o_que": "Ligar ao juiz", "quem": "Bruno Costa", **ate}
+            assert {**(await criar(tipo="tarefa", campos=c2)), "o_que": ""} == {**t, "o_que": ""}
+            p = await criar(
+                tipo="prazo", titulo="Réplica", processo=processo["id"], dias=15, a_partir_de=dia(0)
+            )
+            assert p["descricao"] == "Réplica" and p["data_fatal"] > dia(15)
+            # `pessoa` da ausência não vira `quem`
+            a = await criar(tipo="ausencia", pessoa="Bruno Costa", inicio=dia(1), fim=dia(3))
+            assert a["pessoa"] == esc.bruno.pessoa_id
+            with pytest.raises(ToolError, match="Mande `dias` e `a_partir_de`: o Prumo conta"):
+                await criar(tipo="prazo", titulo="Réplica", processo=processo["id"])
+            r = await c.call_tool(
+                "registrar", {"tipo": "pendencia", "para": "prumo", "titulo": "Falta aviso"}
+            )
+            assert "Falta aviso" in r.structured_content["mensagem"]
+            with pytest.raises(ToolError, match="`caso` veio duas vezes"):
+                await criar(tipo="tarefa", titulo="X", caso=caso["id"], campos={"caso": "outro"})
+
+
+async def test_true_nao_e_codigo(esc: Escritorio):
+    _, _, processo = esc.caso_completo()
+    p = novo_prazo(esc, processo)
+    pedido = {"id": p, "situacao": "perdido", "motivo": "venceu"}
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as c:
+            for veio in (True, False, "sim", ""):
+                r = await c.call_tool("encerrar", {**pedido, "confirmar": veio})
+                assert "Nada foi gravado" in r.structured_content["mensagem"]
+
+
+async def test_o_essencial_vem_com_a_nota(esc: Escritorio):
+    cliente, _, processo = esc.caso_completo()
+    p = novo_prazo(esc, processo)
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as c:
+
+            async def dito(ferramenta: str, **dados) -> str:
+                return (await c.call_tool(ferramenta, dados)).content[0].text
+
+            lida = await dito("ler", id=p)
+            assert "**Antes de agir:**" in lida and "`tipos` com publicacoes" in lida
+            assert "o prazo segue aberto até `entregar` com o comprovante" in lida
+            assert "`tipos` com clientes" in await dito("buscar", tipo="cliente")
+            # assuntos misturados, ou nada achado: sem regra
+            assert "Antes de agir" not in await dito("buscar", texto="Silva 0801234 Réplica FIES")
+            assert "Antes de agir" not in await dito("buscar", tipo="lead")
+            assert "regra da casa" not in lida
+            regra = {"assunto": "publicacoes", "texto": "Trabalhista vai para a Carla."}
+            caderno.registrar(esc.banco, esc.ana, "orientacao", regra)
+            assert "e a regra da casa: `tipos` com publicacoes" in await dito("ler", id=p)
+
+
+def test_o_essencial_e_curto_e_existe_para_cada_assunto():
+    assert set(wiki.ESSENCIAL) == set(wiki.DO_TIPO.values())
+    for assunto, linhas in wiki.ESSENCIAL.items():
+        assert assunto in wiki.paginas() and 1 <= len(linhas) <= 3
+        assert sum(map(len, linhas)) <= 260, assunto

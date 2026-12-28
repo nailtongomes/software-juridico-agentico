@@ -18,11 +18,11 @@ Não acessa o Drive: mande a peça em `texto`, em Markdown.
 1. O prazo só se encerra com o comprovante. Salve-o na pasta do caso.
 2. `entregar` com comprovante=true, `link` e, em `texto`, o que está escrito nele.
 3. Não acessa o arquivo: `link_da_tela` "trabalho", e a pessoa envia por lá.
-Se você tem `protocolar`: sem confirmar, ele mostra o que iria. Só envie com a ordem expressa da pessoa.
+Se você tem `protocolar`: a primeira chamada só mostra o que iria e traz um código. Mostre à pessoa; com a ordem expressa dela, repita com o código em `confirmar`.
 
 **Quanto tempo levou:** a resposta pediu? Pergunte uma vez. "Umas duas horas": `entregar` só com `id` e `horas` (o total). Quer prever antes: `atualizar`, `estimativa`. Nunca calcule nem chute.
 
-**Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar`, com o motivo que a pessoa der. Perdido pede duas vezes: a primeira só traz a pergunta a fazer. Vencido e aberto costuma ser prazo cumprido sem comprovante.
+**Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar`, com o motivo que a pessoa der. Perdido pede duas vezes: a primeira traz a pergunta a fazer e o código para `confirmar`. Vencido e aberto costuma ser prazo cumprido sem comprovante.
 
 **"Não vai dar tempo":** a data fatal vem da publicação e não muda por isso. Ofereça passar a um colega (`passar`), dividir o trabalho ou mudar só a data de deixar pronto. Prorrogar é pedir ao juiz.
 

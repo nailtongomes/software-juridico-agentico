@@ -967,8 +967,18 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 
 **D-275 · Um modelo pequeno serve para achar defeito, não para dizer quem pode usar.** Um modelo de 9 bilhões de parâmetros fez 18 pedidos do teste cego: 2 certos. Consertamos só o que ajuda qualquer IA. Adaptar o Prumo a modelo fraco encheria a conversa de todos; para IA simples já existe a conexão que só prepara. Rever se uma IA que os advogados usam de fato ficar abaixo de 14 de 19.
 
-**D-276 · Tolerar o título e o texto soltos, em vez de mudar o formato da ferramenta.** Foi o erro que mais se repetiu depois do `acesso`. Aceitar custa poucas linhas e não pesa na lista. Pesquisa de fora indica que declarar os campos comuns, com tipo, rende mais do que tolerar: fica proposto, porque muda a ferramenta mais usada. Rever com o resultado do próximo teste cego: acima de 5% de chamadas com erro, declarar os campos.
+**D-276 · Tolerar o título e o texto soltos, em vez de mudar o formato da ferramenta.** Foi o erro que mais se repetiu depois do `acesso`. Aceitar custa poucas linhas e não pesa na lista. Pesquisa de fora indica que declarar os campos comuns, com tipo, rende mais do que tolerar: feito na versão seguinte (D-279). Rever se a tolerância guardar algo no lugar errado.
 
 **D-277 · A página inicial só vira guia para quem pede texto.** Quem manda `*/*` pode ser a rede social montando a prévia do link, e perderia o título e a imagem. Para os demais há o endereço do guia no código da página e no menu. Rever se alguma IA do teste ainda mandar o advogado preencher o formulário.
 
 **D-278 · Frases no lugar de busca de página.** Procurar a página pelas palavras do pedido acertou 5 de 15. Entraram as frases que as IAs não ligaram à página certa, só na abertura. Rever se `prumo uso` mostrar que essas páginas continuam sem leitura.
+
+## Menos erro de chamada, e a prévia que não se pula (2.15.0)
+
+**D-279 · Dez campos com lugar próprio em `registrar`.** Quem, para quem, até quando, quando, caso, cliente, processo, data fatal, dias e o dia de partida passam a ter nome e tipo na ferramenta; o que é, ou o nome, vai em `titulo`. O resto continua em `campos`, e mandar tudo em `campos` segue valendo. Coube no teto porque outras descrições encolheram: “traz X, vazio a lista” e exemplos repetidos. Rever com o próximo teste cego: se o erro de chamada passar de 5%, fazer o mesmo em `triar`.
+
+**D-280 · Código da prévia sem guardar nada.** O código sai de uma conta sobre o que foi mostrado, com um segredo que vive só enquanto o servidor está de pé. Reiniciou: a prévia aparece de novo, e ninguém perde trabalho. Só nas duas ações mais graves; nas outras, `confirmar` continua simples, porque têm volta. Rever se houver mais de um processo atendendo o mesmo escritório (o segredo teria de ser comum), ou se uma IA fizer as duas chamadas sem falar com a pessoa: aí, protocolar só pela tela.
+
+**D-281 · O essencial fica no código, e não na página.** São linhas curtas, com teto de 260 letras por assunto, conferido em teste. Pôr a página inteira em cada resposta pesaria em toda conversa. Rever se `prumo uso` mostrar as páginas ainda menos lidas e os erros iguais.
+
+**D-282 · FastMCP 4.2.11.** Das correções de segurança de 22/12/2026, serve para nós o limite de tamanho nos pedidos de login. As de tarefas, cache e modelos de endereço tratam de partes que o Prumo não usa. Rever a cada versão com aviso de segurança.

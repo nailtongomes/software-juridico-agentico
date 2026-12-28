@@ -87,7 +87,10 @@ class Tipo:
         if not faltam:
             return ""
         dito = json.dumps({c: _modelo(self.schema["properties"][c]) for c in faltam})
-        return f" O que falta vai dentro de `campos`: {dito}."
+        # sem isto, a IA contaria a data de cabeça para preencher o campo
+        conta = self.nome == "prazo" and "data_fatal" in faltam
+        ou = " Não sabe a data? Mande `dias` e `a_partir_de`: o Prumo conta." if conta else ""
+        return f" O que falta vai dentro de `campos`: {dito}.{ou}"
 
     def titulo(self, campos: dict[str, Any]) -> str:
         valores = {k: ("" if v is None else v) for k, v in campos.items()}

@@ -18,7 +18,7 @@ from fastmcp.exceptions import NotFoundError, ToolError, ValidationError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import Middleware
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 from pydantic import ValidationError as ErroDeParametro
 
 from prumo import (
@@ -110,6 +110,13 @@ ESCRITA = ToolAnnotations(destructiveHint=False, openWorldHint=False)
 
 T = TypeVar("T")
 
+# o que só vale com o código da prévia: `true` não é código, e volta a prévia em vez de um erro
+Codigo = Annotated[
+    str,
+    BeforeValidator(lambda x: x if isinstance(x, str) else "true" if x else ""),
+    Field(description="o código da prévia, com o ok"),
+]
+
 
 RUIDO = ("", "relacionado")  # padrão que não ajuda ninguém a decidir
 
@@ -139,16 +146,14 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
 
 # os tipos de todo dia, para não gastar uma chamada só para descobrir os campos (R-283)
 COMUNS = (
-    "* obrigatório. tarefa: o_que*, quem, ate_quando, caso; "
-    "pedido (a colega): o_que*, para*, ate_quando, caso; "
-    "compromisso: o_que*, quando*, local, caso; "
-    "cliente: nome*, cpf_cnpj, telefone, email; caso: titulo*, cliente*, area, "
-    "polo (ativo, passivo), parte_contraria; "
-    "processo: numero*, caso*, orgao; prazo: descricao*, processo*, data_fatal ou dias e "
-    "a_partir_de; publicacao: teor*, fonte, disponibilizada_em (quando saiu no diário); "
-    "ausencia (férias): inicio*, fim*, cobre; lead: nome*, contato, interesse; "
-    "noticia: texto*, cliente ou caso, falta; pendencia (dúvida, conflito): o_que*, sobre, "
-    "opcoes, sugestao; para 'prumo': erro ou falta no Prumo. Outros: `tipos`"
+    "tarefa; pedido (a colega: `para`); compromisso (`quando`); cliente; caso (`cliente`); "
+    "processo (`titulo`: número; `caso`); prazo (`processo`; `data_fatal`, ou `dias` e "
+    "`a_partir_de`); publicacao (teor em `corpo_md`); noticia; ausencia; lead; pendencia (dúvida; "
+    "para 'prumo': falta no Prumo); conhecimento (tese, modelo)…"
+)
+RESTO = (
+    "cliente: cpf_cnpj, telefone, email; caso: area, polo (ativo, passivo), "
+    "parte_contraria; ausencia: inicio, fim, cobre; pendencia: sobre, opcoes. Outros: `tipos`"
 )
 SO_DE = {
     "importar": ("socio",),
@@ -218,12 +223,13 @@ def _erro_de_parametro(ferramenta: str, erro: ErroDeParametro, aceita: list[str]
 
 
 # A IA troca o nome entre ferramentas parecidas: quando só há um lugar para o valor, ele vai para lá
+DE_PESSOA = ("pessoa", "quem")
 SINONIMOS = (
     ("id", "item", "nota", "item_id", "nota_id"),
     ("certo", "aprovado", "aprovada"),
     ("texto", "q", "query", "busca", "termo", "consulta", "conteudo"),
     ("corpo_md", "corpo", "texto", "conteudo", "detalhes"),
-    ("pessoa", "quem"),
+    DE_PESSOA,
 )
 DE_UMA_SO = {"contexto_do_caso": {"caso": "id", "caso_id": "id"}}
 FORA_DE_CAMPOS = ("corpo_md", "visibilidade")
@@ -250,6 +256,8 @@ def _no_nome_certo(dados: dict[str, Any], aceita: set[str], nome: str = "") -> d
 def _trocar_nomes(dados: dict[str, Any], aceita: set[str]) -> dict[str, Any]:
     r = dict(dados)
     for grupo in SINONIMOS:
+        if grupo == DE_PESSOA and "campos" in aceita:
+            continue  # numa nota, `pessoa` e `quem` são campos diferentes
         certos, trocados = aceita & set(grupo), (set(r) - aceita) & set(grupo)
         if len(certos) == len(trocados) == 1 and not certos & set(r):
             r[certos.pop()] = r.pop(trocados.pop())
@@ -265,6 +273,22 @@ def _uma_coisa_so(**pedidos: Any) -> None:
             "Próximo passo: chame de novo só com o que a pessoa pediu.",
             uso.PARAMETRO,
         )
+
+
+def _juntar(campos: dict[str, Any] | None, **soltos: Any) -> dict[str, Any] | None:
+    """Os campos de lugar próprio e os de `campos` são os mesmos da nota (R-435)."""
+    r = dict(campos or {})
+    for nome, valor in soltos.items():
+        if valor in (None, ""):
+            continue
+        if r.get(nome) not in (None, "", valor):
+            raise Recusa(
+                f"`{nome}` veio duas vezes, com valores diferentes: nada foi gravado. "
+                "Próximo passo: mande uma vez só.",
+                uso.PARAMETRO,
+            )
+        r[nome] = valor
+    return r or campos
 
 
 class ListaEnxuta(Middleware):
@@ -396,9 +420,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def tipos(
-        tipo: Annotated[
-            str | None, Field(description="assunto ou tipo de nota; vazio: a lista")
-        ] = None,
+        tipo: Annotated[str | None, Field(description="assunto ou tipo de nota")] = None,
     ) -> str:
         """Wiki: como conduzir cada assunto. E os campos dos tipos."""
         return markdown.pagina(await rodar(wiki.ler, tipo), cfg.url_publica)
@@ -441,30 +463,55 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             limite=limite,
             pagina=pagina,
         )
-        return markdown.busca(resultado)
+        vieram = {x["tipo"] for x in resultado["itens"]}
+        return markdown.busca(resultado) + await rodar(wiki.essencial, vieram)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def ler(id: str, pagina: int = 1) -> str:
         """Uma nota completa, com vínculos, histórico e versão."""
         # várias servem e só uma é caso: é dele que se fala, e ler não estraga nada
         id, entendi = await rodar(caderno.qual_nota, id, ("caso",))
-        return dizer(entendi, markdown.nota(await rodar(caderno.ler, id), pagina))
+        nota = await rodar(caderno.ler, id)
+        regras = await rodar(wiki.essencial, {nota["tipo"]})
+        return dizer(entendi, markdown.nota(nota, pagina) + regras)
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def registrar(
         tipo: Annotated[
             str,
-            Field(description="os de `campos`, conhecimento (tese, modelo)…"),
+            Field(description=COMUNS),
         ],
-        campos: Annotated[dict[str, Any] | None, Field(description=COMUNS)] = None,
-        titulo: str | None = None,
+        titulo: Annotated[str | None, Field(description="o que é, ou o nome")] = None,
+        quem: str | None = None,
+        para: str | None = None,
+        ate_quando: str | None = None,
+        quando: str | None = None,
+        caso: str | None = None,
+        cliente: str | None = None,
+        processo: str | None = None,
+        data_fatal: str | None = None,
+        dias: int | None = None,
+        a_partir_de: str | None = None,
+        campos: Annotated[dict[str, Any] | None, Field(description=RESTO)] = None,
         corpo_md: str = "",
-        visibilidade: Annotated[
-            str, Field(description="ou 'privado' (só a pessoa vê)")
-        ] = "escritorio",
+        visibilidade: Annotated[str, Field(description="ou 'privado'")] = "escritorio",
     ) -> dict[str, Any]:
         """Registra uma nota. Busque antes."""
+        campos = _juntar(
+            campos,
+            quem=quem,
+            para=para,
+            ate_quando=ate_quando,
+            quando=quando,
+            caso=caso,
+            cliente=cliente,
+            processo=processo,
+            data_fatal=data_fatal,
+            dias=dias,
+            a_partir_de=a_partir_de,
+        )
         if pendencias.ao_prumo(tipo, campos):
+            campos = campos if not titulo else {"o_que": titulo, **campos}
             d = await rodar(chamados.pedir, campos, corpo_md, **casa)
             return {"id": d["id"], "mensagem": markdown.ao_prumo(d)}
         if catalogo.igual(tipo) in rede.PERFIL:
@@ -496,9 +543,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         titulo: str | None = None,
         corpo_md: Annotated[str | None, Field(description="troca tudo")] = None,
         acrescentar_ao_corpo: str | None = None,
-        ligar_a: Annotated[
-            str, Field(description="outra nota com relação: id, ou nome do caso")
-        ] = "",
+        ligar_a: Annotated[str, Field(description="outra nota: id, ou nome do caso")] = "",
         rotulo: Annotated[str, Field(description="da ligação; ex.: fundamenta")] = "relacionado",
     ) -> dict[str, Any]:
         """Altera uma nota, ou a liga a outra (ex.: tese e caso)."""
@@ -518,7 +563,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contexto_do_caso(
-        id: Annotated[str, Field(description="caso ou cliente (nome serve), ou nota do caso")],
+        id: Annotated[str, Field(description="caso, cliente ou nota do caso")],
         para: Annotated[
             str,
             Field(description="ou 'cliente' (só o que pode ir a ele)"),
@@ -534,9 +579,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             str, Field(description="`cursor` da última vez; no histórico, a data")
         ] = "",
         vistas: Annotated[bool, Field(description="já contou: limpa a caixa")] = False,
-        historico: Annotated[
-            str, Field(description="nome do caso, id de nota ou 'escritorio'")
-        ] = "",
+        historico: Annotated[str, Field(description="caso, id de nota ou 'escritorio'")] = "",
         pessoa: Annotated[str, Field(description="só o que ela fez")] = "",
         limite: int = 30,
     ) -> dict[str, Any] | str:
@@ -604,13 +647,12 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
                 description="prazo: descricao, dias, em_dobro, corridos, "
                 "trabalhar_com (inicial, interna ou fatal); "
                 "tarefa: "
-                "o_que, quem, ate_quando; guardar: caso ou cliente; caso: abre um. O "
-                "resto vem do caso"
+                "o_que, quem, ate_quando; guardar: caso ou cliente"
             ),
         ] = None,
         motivo: str = "",
     ) -> dict[str, Any]:
-        """Dá destino a publicação ou chegada, com o ok da pessoa. Pode criar mais de um item."""
+        """Dá destino a publicação ou chegada, com o ok da pessoa."""
         return await rodar(chegou.triar, id, destino, campos, motivo)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
@@ -710,9 +752,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     @mcp.tool(name="pendencias", annotations=ESCRITA, output_schema=None)
     async def das_pendencias(
         id: str = "",
-        resposta: Annotated[
-            str, Field(description="o que a pessoa decidiu, ou o nº da opção")
-        ] = "",
+        resposta: Annotated[str, Field(description="a decisão, ou o nº da opção")] = "",
     ) -> str:
         """Dúvidas, conflitos e falhas à espera de decisão. Sem nada, lista."""
         if not id:
@@ -724,7 +764,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def dos_fluxos(
         quando: Annotated[
             str,
-            Field(description="'todo dia 5', 'caso novo', 'prazo novo de recurso', 'sentença…'"),
+            Field(description="'toda sexta', 'caso novo', 'prazo novo', 'sentença…'"),
         ] = "",
         instrucoes: str = "",
         quem: Annotated[str, Field(description="pessoa ou IA")] = "",
@@ -849,9 +889,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def entregar(
-        id: Annotated[
-            str, Field(description="prazo, tarefa ou pedido; sem um, caso ou cliente (nome serve)")
-        ],
+        id: Annotated[str, Field(description="prazo, tarefa ou pedido; sem um, caso ou cliente")],
         link: Annotated[str, Field(description="no Drive; vazio: o da minuta")] = "",
         texto: Annotated[
             str,
@@ -886,7 +924,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def protocolar(
         id: Annotated[str, Field(description="prazo ou tarefa, com o PDF final aprovado")],
         anexos: Annotated[list[str] | None, Field(description="ids de PDFs do caso")] = None,
-        confirmar: Annotated[bool, Field(description="só com a ordem expressa da pessoa")] = False,
+        confirmar: Codigo = "",
         desistir: Annotated[
             bool, Field(description="cancela o que está na fila, ou conferiu e não saiu")
         ] = False,
@@ -930,7 +968,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             Field(description="pedido: os dois últimos"),
         ],
         motivo: str = "",
-        confirmar: bool = False,
+        confirmar: Codigo = "",
     ) -> dict[str, Any]:
         """Encerra o que não será feito, ou reabre prazo. Feito: `entregar`."""
         return await rodar(trabalho.encerrar, id, situacao, motivo, confirmar)

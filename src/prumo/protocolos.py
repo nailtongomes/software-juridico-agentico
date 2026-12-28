@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from prumo import avisos, caderno, chaves, contagem, convites, db, pessoas, trabalho
-from prumo.acesso import Ator, clausula_visivel, exigir_decisao
+from prumo.acesso import VIAS_DA_IA, Ator, clausula_visivel, confirmou, exigir_decisao
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoAutenticado, NaoEncontrado, SemPermissao
 from prumo.ids import novo_id
 from prumo.relogio import agora, hoje
@@ -103,7 +103,7 @@ def pedir(
     ator: Ator,
     trabalho_id: str,
     anexos: list[str] | None = None,
-    confirmar: bool = False,
+    confirmar: bool | str = "",
 ) -> dict[str, Any]:
     """Sem `confirmar`, mostra o que iria ao tribunal. Protocolar não tem desfazer."""
     if ator.papel not in PAPEIS:
@@ -138,16 +138,26 @@ def pedir(
         alertas = _alertas_do_pedido(linha, campos)
         if _do_trabalho(con, trabalho_id, ("protocolado",)):
             alertas.insert(0, "Este trabalho já foi protocolado uma vez. Confira antes de repetir.")
+        versoes = [(d["id"], d["versao"]) for d in docs]
+        codigo = chaves.da_previa("protocolar", ator.pessoa_id, trabalho_id, processo, versoes)
+        vale = confirmou(ator, confirmar, codigo)
         r = {
             "processo": processo["numero"],
             "orgao": processo.get("orgao"),
             "arquivos": [d["arquivo"] for d in docs],
             "assina": f"{ator.nome} (OAB {oab['oab']})",
             "por": x["nome"],
-            "confirmado": confirmar,
+            "confirmado": vale,
             "alertas": alertas,
         }
-        if not confirmar:
+        if not vale and ator.via in VIAS_DA_IA:
+            if confirmar:
+                alertas.insert(0, "O `confirmar` que veio não é o desta prévia: leia de novo.")
+            r["mensagem"] = (
+                "Nada foi enviado. Mostre isto à pessoa. Só com a ordem expressa dela, repita a "
+                f"chamada com confirmar='{codigo}'."
+            )
+        if not vale:
             return r
         pedido_id = novo_id("ptc")
         con.execute(
@@ -208,7 +218,7 @@ def _pdf(con: sqlite3.Connection, ator: Ator, doc_id: str, linha: sqlite3.Row) -
             "recebe o que a pessoa viu.",
             regra="R-141",
         )
-    return {"id": doc_id, "arquivo": c["arquivo"]}
+    return {"id": doc_id, "arquivo": c["arquivo"], "versao": doc["versao"]}
 
 
 def _editavel(campos: dict[str, Any]) -> bool:

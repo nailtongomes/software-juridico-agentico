@@ -21,6 +21,7 @@ from typing import Any, NamedTuple
 from prumo import (
     avisos,
     caderno,
+    chaves,
     cobrancas,
     contagem,
     contexto,
@@ -42,7 +43,7 @@ from prumo import (
     provisao,
     views,
 )
-from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
+from prumo.acesso import Ator, clausula_visivel, confirmou, exigir_decisao, exigir_escrita
 from prumo.caderno import nota_visivel
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from prumo.relogio import dizer_dia, hoje, local
@@ -1522,7 +1523,7 @@ def encerrar(
     item_id: str,
     situacao: str,
     motivo: str = "",
-    confirmar: bool = False,
+    confirmar: str = "",
 ) -> dict[str, Any]:
     """O que não vai ser feito: prazo, pedido ou documento que o cliente não precisa mais mandar,
     cada um com as suas saídas (R-239)."""
@@ -1550,12 +1551,14 @@ def encerrar(
         raise Invalido(
             f"Só pedido fica '{situacao}'.", "Prazo: dispensado, perdido ou reaberto.", regra="R-05"
         )
-    if situacao == "perdido" and not confirmar and tipo == "prazo":
-        return _antes_de_perder(linha)
+    if situacao == "perdido" and tipo == "prazo":
+        codigo = chaves.da_previa("perdido", ator.pessoa_id, item_id, linha["versao"])
+        if not confirmou(ator, confirmar, codigo):
+            return _antes_de_perder(linha, codigo)
     return encerrar_prazo(banco, ator, item_id, situacao, motivo)
 
 
-def _antes_de_perder(linha: sqlite3.Row) -> dict[str, Any]:
+def _antes_de_perder(linha: sqlite3.Row, codigo: str) -> dict[str, Any]:
     """Um "pode" solto não registra prazo perdido: vencido e aberto costuma ser prazo cumprido sem
     comprovante (R-434)."""
     campos = json.loads(linha["campos_json"])
@@ -1566,7 +1569,8 @@ def _antes_de_perder(linha: sqlite3.Row) -> dict[str, Any]:
         "mensagem": f"Nada foi gravado. Pergunte à pessoa, com estas palavras: “{linha['titulo']}, "
         f"com data fatal em {contagem.dizer(campos['data_fatal'])}, foi perdido, ou foi cumprido e "
         "falta o comprovante?” Cumprido: `entregar` com o comprovante. Não corre mais: situacao "
-        "dispensado. Perdido mesmo: repita com confirmar=true, e os sócios são avisados.",
+        "dispensado. Perdido mesmo, dito por ela: repita com o motivo e "
+        f"confirmar='{codigo}'. Os sócios são avisados.",
     }
 
 

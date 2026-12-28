@@ -1594,8 +1594,14 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 - link e recado prontos começam por “Nada foi enviado”; o fluxo diz que só abre trabalho; a pergunta à equipe diz que não saiu do escritório;
 - planilha com prazo vencido e em aberto traz isso antes de tudo, com nome, data e caso;
 - prazo contado com dias que não estão na publicação entra, com alerta que mostra os dois números;
-- marcar prazo como perdido pede duas chamadas: a primeira não grava e traz a pergunta a fazer. Vencido e aberto costuma ser prazo cumprido sem comprovante.
+- marcar prazo como perdido pede duas chamadas: a primeira não grava e traz a pergunta a fazer (R-437). Vencido e aberto costuma ser prazo cumprido sem comprovante.
 
 **R-435 · O que a IA já disse não se pede de novo.** Título e texto mandados fora de `campos` preenchem o campo que os pede, se ele estiver vazio e couber; opção de lista fechada nunca se adivinha. O `acesso` que repete o que o papel já dá é ignorado, com alerta; o que pede o contrário (o estagiário vendo tudo) continua recusado. O pedido da pessoa vem antes do “Passo de agora”. A página inicial, pedida só em texto, devolve o guia da IA.
 
 **R-436 · A recusa mostra como fazer.** Falta campo: a resposta traz o que falta pronto para preencher, no lugar e no formato certos.
+
+## Menos erro de chamada, e a prévia que não se pula (2.15.0)
+
+**R-437 · O ok da IA é o código que só a prévia mostra.** Vale para mandar protocolar e para dar um prazo como perdido. O código é da pessoa e do que foi mostrado: mudou a peça, o anexo ou o prazo, ele não serve mais, e a prévia volta. Na tela, o botão continua sendo o ok de quem leu. O código garante que a prévia existiu; não garante que a pessoa a leu.
+
+**R-438 · O essencial do assunto vem com a nota.** `ler`, e `buscar` quando o que veio é de um assunto só, terminam com até três linhas do que não se pode errar e a página onde está o resto. Se a casa tem regra daquele assunto, isso é dito ali. Assuntos misturados: nada, para não virar ruído.
