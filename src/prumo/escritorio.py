@@ -14,7 +14,6 @@ from typing import Any
 from prumo import (
     acompanhar,
     caderno,
-    contratos,
     convites,
     db,
     espera,
@@ -97,6 +96,11 @@ ETAPAS = {
 }
 ESSENCIAIS = 5  # com estas o escritório anda; as demais aparecem quando houver tempo
 VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
+MODELOS = {  # os três que todo escritório usa: palavra que aparece no título do modelo
+    "contrato de honorários": "honorarios",
+    "procuração": "procuracao",
+    "petição inicial": "inicial",
+}
 
 
 def guia(papel: str, ve_tudo: bool = False) -> dict[str, Any]:
@@ -528,7 +532,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     else:
         diario = f"diário lido; histórico: {h['lidas']} de {h['total']} períodos"
     dele = usa(con, ator)
-    casa = contratos.modelos(con, ator)
+    casa = modelos(con, ator)
     ha = f"{len(casa['itens'])} guardados"
     if casa["faltam"]:
         ha += f"; falta: {', '.join(casa['faltam'])}"
@@ -587,6 +591,26 @@ def _da_copia(copia: dict[str, Any] | None) -> str:
 
 def etapas(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     return _situacao(con, ator)["etapas"]
+
+
+def modelos(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
+    """Os modelos e as pastas da casa, e quais dos três básicos ainda faltam."""
+    clausula, p = clausula_visivel(ator)
+    itens = [
+        {"id": x["id"], "titulo": x["titulo"], **json.loads(x["campos_json"])}
+        for x in con.execute(
+            f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE {clausula} "
+            "AND n.tipo = 'conhecimento' "
+            "AND json_extract(n.campos_json, '$.categoria') IN ('modelo', 'pasta') "
+            "ORDER BY n.titulo",
+            p,
+        )
+    ]
+    titulos = [pessoas.normalizar(x["titulo"]) for x in itens]
+    return {
+        "itens": itens,
+        "faltam": [n for n, palavra in MODELOS.items() if not any(palavra in t for t in titulos)],
+    }
 
 
 def usa(con: sqlite3.Connection, ator: Ator) -> list[str]:

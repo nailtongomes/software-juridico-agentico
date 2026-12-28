@@ -43,16 +43,7 @@ LISTAS = {
     ),
     "pedido": Lista("Pedidos", ("para",), "ate_quando", abertas=("aberto", "aceito")),
     "compromisso": Lista("Agenda", ("dono",), "quando", situacao=""),
-    "lead": Lista(
-        "Possíveis clientes",
-        ("responsavel", "participantes"),
-        situacao="etapa",
-        abertas=("novo", "em_conversa", "proposta_enviada"),
-    ),
     "caso": Lista("Casos", ("responsavel", "controlador", "participantes"), abertas=("ativo",)),
-    "contrato": Lista(
-        "Contratos de honorários", ("responsavel",), abertas=("a_assinar", "assinado")
-    ),
     "publicacao": Lista(
         "Publicações",
         ("caso.responsavel", "caso.controlador"),
@@ -299,7 +290,7 @@ def _item(x: dict[str, Any], lista: Lista, quem: dict[str, str]) -> dict[str, An
         "para_hoje": bool(data and aberto and data[:10] == dia),
         "situacao": rotulo(situacao) if situacao else "",
         "detalhe": " · ".join(detalhes),
-        "abrir": c.get("pasta") if x["tipo"] in ("caso", "lead") else c.get("link"),
+        "abrir": c.get("pasta") if x["tipo"] == "caso" else c.get("link"),
     }
 
 

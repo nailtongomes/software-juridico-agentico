@@ -1,4 +1,4 @@
-"""Autor e réu: a ação antes do processo, o acordo em parcelas e o repasse (R-320 a R-324)."""
+"""Autor e réu: a ação antes do processo e os números como cada um escreve (R-320 a R-322)."""
 
 import io
 from datetime import date
@@ -14,13 +14,12 @@ from prumo import (
     catalogo,
     conexao,
     contexto,
-    dinheiro,
     importacao,
     markdown,
     trabalho,
     wiki,
 )
-from prumo.erros import Conflito, Invalido
+from prumo.erros import Invalido
 from prumo.planilha import Planilha
 
 HOJE = "2026-11-10"  # terça
@@ -156,146 +155,6 @@ def test_contexto_diz_o_que_falta_antes_de_propor(esc, novo):
     assert "Ainda sem processo" not in dossie(esc, esc.bruno, novo["id"])
 
 
-# ---------------------------------------------------------------- acordo em parcelas
-
-
-def acordo(esc, processo, **mais) -> dict:
-    base = {"descricao": "Acordo com o banco", "natureza": "acordo", "processo": processo}
-    return reg(esc, esc.bruno, "valor", **{**base, "valor": 1000, **mais})
-
-
-def test_parcelas_somam_o_total_no_centavo():
-    p = dinheiro.dividir(1000, 3, "2026-01-31")
-    assert [x["valor"] for x in p] == [333.33, 333.33, 333.34]
-    assert [x["vence"] for x in p] == ["2026-01-31", "2026-02-28", "2026-03-31"]
-    for total, vezes in ((0.29, 2), (4999.99, 7), (100000.01, 120)):
-        assert round(sum(x["valor"] for x in dinheiro.dividir(total, vezes, "2026-01-05")), 2) == (
-            total
-        )
-    for ruim in ((1000, 1, HOJE), (1000, True, HOJE), (None, 3, HOJE), (1000, 3, None)):
-        with pytest.raises(Invalido):
-            dinheiro.dividir(*ruim)
-
-
-def test_acordo_do_registro_ao_ultimo_repasse(esc, monkeypatch):
-    _, caso, processo = esc.caso_completo(polo="ativo")
-    v = acordo(esc, processo["id"], vezes=2, data_prevista="2026-11-05", repassar=350)
-    c = campos(esc, v["id"])
-    assert (c["paga"], c["recebe"], c["situacao"]) == ("parte_contraria", "cliente", "devido")
-    assert "vezes" not in c and [x["valor"] for x in c["parcelas"]] == [500, 500]
-    assert "não consta pago" in alertas(esc, esc.bruno) and "05/11" in dossie(
-        esc, esc.bruno, caso["id"]
-    )
-    assert "Acordo com o banco" not in alertas(esc, esc.ana)  # 5 dias: ainda é só do Bruno
-    monkeypatch.setenv("PRUMO_HOJE", "2026-11-20")
-    assert "com Bruno" in alertas(esc, esc.ana)
-
-    mudar(esc, esc.bruno, v["id"], pagou=1, pago_em="2026-11-19")
-    c = campos(esc, v["id"])
-    assert c["parcelas"][0]["pago_em"] == "2026-11-19" and "pagou" not in c and "pago_em" not in c
-    assert (c["situacao"], c["data_prevista"]) == ("devido", "2026-12-05")
-    dito = alertas(esc, esc.bruno)
-    assert "Falta repassar R$ 350,00 a João da Silva" in dito and "não consta pago" not in dito
-    with pytest.raises(Conflito, match="já constava paga"):
-        mudar(esc, esc.bruno, v["id"], pagou=1)
-    mudar(esc, esc.bruno, v["id"], repassou="2026-11-20")
-    assert "repassar" not in alertas(esc, esc.bruno)
-    with pytest.raises(Conflito, match="Não há o que repassar"):
-        mudar(esc, esc.bruno, v["id"], repassou="2026-11-20")
-
-    monkeypatch.setenv("PRUMO_HOJE", "2026-12-05")
-    dia = markdown.agenda(agenda.listar(esc.banco, esc.bruno, "eu", "2026-12-05", 1))
-    assert "a receber" in dia and "(2 de 2): R$ 500,00" in dia
-    mudar(esc, esc.bruno, v["id"], pagou=2, repassou="2026-12-05")
-    c = campos(esc, v["id"])
-    assert (c["situacao"], c["pago_em"]) == ("pago", "2026-12-05") and "data_prevista" not in c
-    assert "Acordo" not in alertas(esc, esc.bruno)
-    mudar(esc, esc.bruno, v["id"], descricao="Acordo quitado")  # mexer depois de pago não reabre
-    assert campos(esc, v["id"])["situacao"] == "pago"
-
-
-def test_do_lado_do_reu_lembra_tres_dias_antes(esc, monkeypatch):
-    _, caso, processo = esc.caso_completo(polo="passivo")
-    v = acordo(esc, processo["id"], vezes=2, data_prevista="2026-11-14")
-    assert campos(esc, v["id"])["paga"] == "cliente"
-    assert "Acordo" not in alertas(esc, esc.bruno)
-    monkeypatch.setenv("PRUMO_HOJE", "2026-11-11")
-    assert "Lembrar quem paga?" in alertas(esc, esc.bruno)
-    mudar(esc, esc.bruno, v["id"], pagou=1)
-    assert "Acordo" not in alertas(esc, esc.bruno)  # sem repasse: o dinheiro não passou aqui
-    assert "a pagar" in markdown.agenda(agenda.listar(esc.banco, esc.bruno, "eu", "2026-12-14", 1))
-    r = mudar(esc, esc.bruno, caso["id"], situacao="encerrado")
-    assert "dinheiro em aberto: Acordo com o banco" in str(r["alertas"])
-
-
-def test_alvara_que_entrou_pergunta_quanto_e_do_cliente(esc):
-    _, caso, _ = esc.caso_completo(polo="ativo")
-    v = reg(
-        *(esc, esc.bruno, "valor"),
-        **{"descricao": "Alvará do depósito", "natureza": "alvara", "caso": caso["id"]},
-        valor="R$ 12.345,60",
-        situacao="pago",
-    )
-    c = campos(esc, v["id"])
-    assert c["valor"] == 12345.6 and c["pago_em"] == HOJE
-    assert "Quanto é do cliente" in alertas(esc, esc.bruno)
-    with pytest.raises(Invalido, match="mais do que entra"):
-        mudar(esc, esc.bruno, v["id"], repassar=20000)
-    mudar(esc, esc.bruno, v["id"], repassar=8641.92)
-    assert "Falta repassar R$ 8.641,92" in alertas(esc, esc.bruno)
-    mudar(esc, esc.bruno, v["id"], repassar=0)  # foi direto a ele
-    assert "Alvará" not in alertas(esc, esc.bruno)
-    mudar(esc, esc.bruno, v["id"], situacao="devido")  # não tinha entrado
-    assert "pago_em" not in campos(esc, v["id"])
-
-
-def test_honorario_nao_pede_repasse(esc):
-    _, caso, _ = esc.caso_completo()
-    reg(
-        *(esc, esc.bruno, "valor"),
-        **{"descricao": "Êxito", "natureza": "honorario_exito", "caso": caso["id"]},
-        **{"valor": 900, "situacao": "pago", "recebe": "escritorio"},
-    )
-    assert "Êxito" not in alertas(esc, esc.bruno)
-
-
-def test_parcelas_recusam_o_que_confunde(esc):
-    _, caso, processo = esc.caso_completo(polo="ativo")
-    with pytest.raises(Invalido, match="De qual caso"):
-        reg(esc, esc.bruno, "valor", descricao="Solto", natureza="acordo", valor=10)
-    with pytest.raises(Invalido, match="faltam o total"):
-        acordo(esc, processo["id"], vezes=3)
-    v = acordo(esc, processo["id"], vezes=4, data_prevista="2026-10-10")
-    for ruim, diz in (
-        ({"pagou": 5}, "de 1 a 4"),
-        ({"pagou": 1, "pago_em": "2026-11-11"}, "futuro"),
-        ({"situacao": "pago"}, "Qual parcela"),
-        ({"valor": 900}, "somam"),
-        ({"data_prevista": "2026-12-25"}, "de cada parcela"),
-    ):
-        with pytest.raises(Invalido, match=diz):
-            mudar(esc, esc.bruno, v["id"], **ruim)
-    mudar(esc, esc.bruno, v["id"], pagou=1, repassar=0)
-    with pytest.raises(Conflito, match="apagaria o pagamento"):
-        mudar(esc, esc.bruno, v["id"], vezes=2)
-    # renegociou: a lista inteira, e o total sai dela
-    antes = campos(esc, v["id"])["parcelas"]
-    mudar(esc, esc.bruno, v["id"], parcelas=[antes[0], {"vence": "2027-01-10", "valor": 600}])
-    c = campos(esc, v["id"])
-    assert c["valor"] == 850 and c["data_prevista"] == "2027-01-10"
-    mudar(esc, esc.bruno, v["id"], situacao="perdido")
-    assert "Acordo" not in alertas(esc, esc.bruno)
-
-
-def test_valor_de_caso_alheio_nao_aparece(esc):
-    _, _, processo = esc.caso_completo(sigiloso=True, polo="ativo")
-    acordo(esc, processo["id"], data_prevista="2026-11-01")
-    for quem in (esc.carla, esc.eva, esc.caio, esc.robo):
-        assert "Acordo" not in alertas(esc, quem)
-        for dono in ("eu", "escritorio"):
-            assert "Acordo" not in str(agenda.listar(esc.banco, quem, dono, "2026-11-01", 5))
-
-
 # ---------------------------------------------------------------- como os dados chegam
 
 
@@ -337,19 +196,13 @@ async def test_pela_ia_do_inicio_ao_fim(esc, novo):
             dito = texto(await ia.call_tool("tipos", {"tipo": "prescrição"}))
             assert "Prumo não calcula prescrição" in dito
             assert "Do que tratar" in dito or "propor_ate" in dito
-            assert "parcelas" in texto(await ia.call_tool("tipos", {"tipo": "acordo"}))
-            dados = {"descricao": "Acordo", "natureza": "acordo", "caso": novo["id"], "vezes": 10}
-            dados |= {"valor": 5000, "data_prevista": "2026-11-01", "repassar": 350}
-            r = await ia.call_tool("registrar", {"tipo": "valor", "campos": dados})
-            lida = texto(await ia.call_tool("ler", {"id": r.structured_content["id"]}))
-            assert "1) 01/11/2026, R$ 500,00" in lida
-            assert "não consta pago" in texto(await ia.call_tool("onde_estamos"))
-            visto = texto(await ia.call_tool("contexto_do_caso", {"id": novo["id"]}))
-            assert "0 de 10 pagas, a próxima em 01/11/2026" in visto
+            dados = {"o_que": "Levantar o alvará", "caso": novo["id"], "ate_quando": "2026-11-10"}
+            await ia.call_tool("registrar", {"tipo": "alvará", "campos": dados})
+            assert "Levantar o alvará" in texto(await ia.call_tool("onde_estamos"))
 
 
 def test_paginas_novas_e_quem_leva_a_elas(esc):
-    for palavra, pagina in (("prescrição", "autor"), ("repasse", "autor"), ("defesa", "reu")):
+    for palavra, pagina in (("prescrição", "autor"), ("alvarás", "autor"), ("defesa", "reu")):
         assert wiki.ler(esc.banco, esc.bruno, palavra)["pagina"] == pagina
     assert wiki.ler(esc.banco, esc.bruno, "provisão") == {"tipo": "risco", "assunto": "reu"}
     assert date.fromisoformat(HOJE).weekday() == 1

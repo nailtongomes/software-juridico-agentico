@@ -3,13 +3,12 @@
 
 **Alguém procurou o escritório**
 1. `buscar` o nome: pode já ser cliente ou parte contrária. Se for parte contrária, pare e diga à pessoa: pode haver conflito de interesses.
-2. Ainda não fechou: `registrar` tipo lead (`nome`, `contato`, `canal`, `etapa`, `responsavel`).
-3. Precisa de documento: `link_para_cliente` serve também para lead.
+2. Ainda não contratou: `registrar` tarefa “Retornar a Fulano”, com quem cuida e até quando; o contato e o que a pessoa quer vão em `corpo_md`.
 
-**Fechou**
-1. `registrar` cliente com `lead_origem`; depois o caso, também com `lead_origem`. O histórico vem junto.
-2. Contrato de honorários assinado: no Drive, e aqui `registrar` tipo contrato com `link` e `casos` ou `abrange`. Valor fixo por mês: também em `mensal`.
-3. Diga o que falta: procuração, documentos, quem controla os prazos.
+**Contratou**
+1. `registrar` o cliente e depois o caso. Conclua a tarefa de retornar.
+2. `registrar` tarefa “Enviar procuração e contrato”, com quem manda e até quando. O arquivo fica no Drive; na tarefa vão os links dos anteriores e dos modelos, que o Prumo mostra ao cadastrar o caso.
+3. Voltaram assinados: `registrar` tipo documento, um para cada, com o `link` e o cliente. Diga o que ainda falta e quem controla os prazos.
 
 **Falta documento**
 1. `link_para_cliente` com o caso (ou o prazo que depende dele) e, em `pedido`, os documentos separados por ponto e vírgula. Cada um entra na lista do que falta, com quem pediu e quando.
@@ -30,7 +29,7 @@ No cliente, `noticias` mensal ou quinzenal. Quando vencer, aparece em `onde_esta
 1. `contexto_do_caso` de cada caso: mostre os prazos abertos, as audiências e o que falta receber.
 2. Processo em andamento? Sair é renunciar: o advogado avisa o cliente por escrito, guarda a prova e, por mais 10 dias, ainda responde se for preciso para evitar prejuízo (CPC, art. 112). Crie a tarefa da comunicação, a da petição de renúncia e um compromisso no 10º dia. Prazo que vence nesse meio continua sendo de vocês. Foi o cliente que trocou de advogado? Anote a revogação e confira nos autos a procuração nova.
 3. Entregue ao cliente a cópia do que é dele, pela `pasta`.
-4. Só depois: `encerrar` cada prazo com o motivo, processo e caso em encerrado, contrato em encerrado, com a data. Não tire o cadastro: o histórico é a defesa do escritório e mostra o conflito de interesses se a parte voltar.
+4. Só depois: `encerrar` cada prazo com o motivo, processo e caso em encerrado, com a data. Não tire o cadastro: o histórico é a defesa do escritório e mostra o conflito de interesses se a parte voltar.
 
 Se a pessoa não disser: o mínimo é o nome e um contato. O resto fica para depois; não trave a conversa pedindo CPF.
 

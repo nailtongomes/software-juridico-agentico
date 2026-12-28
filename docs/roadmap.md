@@ -14,7 +14,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Publicações | leitura do DJEN pelo computador do escritório, triagem, opções de prazo, repetidas juntas | 4, 6, 12, 35 |
 | Trabalho | tarefa, minuta no Drive, conferência por outra pessoa, comprovante que encerra | 3, 8 |
 | Cliente | notícias aprovadas pelo advogado, página do cliente, documentos por e-mail | 14, 38 |
-| Contratos de honorários e modelos | organizados aqui, guardados no Drive | 15 |
+| Modelos | organizados aqui, guardados no Drive | 15 |
 | Começar | guia passo a passo, carteira tirada do diário, planilha, convites, demonstração | 5, 17, 38 |
 | Rotina | fechar o dia, painel por papel, avisos por e-mail, alarme das 17h | 16, 20, 36, 40 |
 | IA | ferramentas por papel, wiki sob demanda, agentes de fora por um endereço | 13, 39, 41, 43 |
@@ -61,6 +61,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | O que uma IA simples errou (2.14.0) | dez correções que ajudam qualquer IA: a resposta diz o que não aconteceu, prazo vencido em primeiro lugar, título solto aceito, recusa com exemplo ([R-434](regras.md) a R-436, D-275 a D-278) | 123 |
 | Menos erro de chamada, e a prévia que não se pula (2.15.0) | campos de todo dia com lugar próprio ao registrar; código da prévia para protocolar e para prazo perdido; o essencial do assunto junto da nota; FastMCP 4.2.11 ([R-437](regras.md), R-438, D-279 a D-282) | 124 |
 | Uma lista só para o dia (2.16.0) | “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto na aba “Mais”; toda entrada cai na lista de alguém; saiu a ferramenta `novidades` ([R-439 a R-446](regras.md), D-283 a D-287) | 128 |
+| O corte (2.17.0), entrega 1 de 3 | tarefa, prazo e compromisso no centro, cada um com o seu tempo; quem está livre; procuração e contrato lembrados no caso novo; saíram possíveis clientes, contratos, valores, horas, ideia da semana e mensagem da rede; quatro consertos ([R-447 a R-452](regras.md), D-289 a D-293) | a abrir |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -70,7 +71,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.16.0`). O nome está fechado. Traz também da 1.1.0 à 2.15.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.17.0`). O nome está fechado. Traz também da 1.1.0 à 2.16.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -80,8 +81,10 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.16.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
-| 4b | Entrevista sobre o seu dia a dia, e um escritório seu com publicações reais do DJEN. [As duas rodadas](progressao.md#28122026-a-entrevista) foram feitas; a proposta de enxugar espera aprovação | o que falta decidir sai do uso, e não de dado inventado. Dado real fica no servidor, nunca aqui | você |
+| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.17.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
+| 4b | **Entrega 2: a esteira das publicações.** Entram classificadas, e uma pessoa valida em três pilhas (“É com você”, “Só ciência”, “Dúvida”), em bloco quando não há dúvida. Só então vira prazo na agenda. As repetidas aparecem numa lista, com o motivo. A conta do dia fecha ou vira alarme, e prazo e publicação nunca são recusados por falta de espaço | nada se perde, e nenhuma data entra sem alguém olhar. Metas: nenhuma publicação faltando em 30 dias, todas validadas no dia, 100 delas em até 15 minutos | entrega 1 na `main` |
+| 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | entrega 2 |
+| 4d | Um escritório seu, com publicações reais do DJEN. Dado real fica no servidor, nunca aqui | é a prova das metas acima, com quem sabe a resposta | entrega 2 e o endereço no ar |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `prumo plano` | itens 3 e 5 |
 | 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `prumo uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
@@ -113,8 +116,9 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 
 ## Vale medir no piloto
 
-Da rede: quantos advogados têm perfil (meta: 3 em cada 10 no primeiro mês), quantas mensagens têm resposta (meta: metade, em até um dia útil) e quantas foram propaganda (acima de 1 em cada 5, fechar o link a quem não tem conta).
-`prumo escritorios` dá os números. Do dinheiro parado: quanto entrou por causa da lista, por mês.
+Do corte: quantas vezes alguém pede algo que saiu (acima de 2 escritórios, rever), e quantos itens têm o tempo mudado pela pessoa (acima de metade, o padrão está errado).
+
+Da rede: quantos advogados têm perfil (meta: 3 em cada 10 no primeiro mês).
 
 Do trabalho levado para fora: quantos links saem e quantos voltam (meta: 7 em cada 10 em até uma semana), e quantas vezes a pessoa precisou explicar algo à outra IA (meta: nenhuma). Das receitas: quantas foram
 lidas (`prumo uso`) e se alguém guardou uma da casa no primeiro mês.
@@ -132,7 +136,7 @@ tarefas automáticas alguém apagou sem fazer. Se passar de uma em cada cinco, o
 Da etapa 2: quantas consultas a IA faz até responder “onde parou este caso?” (meta: 1 ou 2; eram de 6 a 8), quantas cobranças ficam sem canal (meta: até 2 em cada 10), e
 quantos dias o trabalho de quem saiu fica sem dono (meta: 1).
 
-Da etapa 3: quantos casos sem processo têm a data limite anotada (meta: todos em que o cliente é autor), quantos dias entre o dinheiro entrar e o repasse sair (meta: até 5), quantos processos de réu têm
+Da etapa 3: quantos casos sem processo têm a data limite anotada (meta: todos em que o cliente é autor), quantos processos de réu têm
 risco confirmado no fim do mês (meta: 9 em cada 10), e em quantos o advogado mudou o que a IA sugeriu. Se nunca muda, ninguém está lendo.
 
 Da etapa 4: quantos dias entre a ação sair no diário e alguém dizer se é nossa (meta: 1), quantos achados do radar eram homônimos (meta: até 2 em cada 10; acima disso, o nome está curto), quantas ações o cliente soube antes do radar, e
@@ -145,8 +149,6 @@ De acompanhar: em quantos dias úteis a IA voltou sozinha (meta: 4 em cada 5), q
 De levar: quantas consultas a IA fez até a planilha certa (meta: até 5), quantos itens o outro sistema recusou (meta: 1 em cada 20) e quantos ficaram repetidos lá (meta: nenhum).
 
 Do painel do sócio: quantas vezes ele abre os blocos dobrados. Se é todo dia, o bloco deveria vir aberto; se nunca, pode sair.
-
-Das ideias: quantas pessoas fizeram algo novo na semana em que a ideia apareceu (meta: 1 em cada 4). Abaixo disso em um mês, o problema é a ideia ou o lugar dela.
 
 Das perguntas: quanto demoram, quantas foram decididas como a IA sugeriu e sobre o que mais se pergunta (`prumo uso`). Quase todas iguais à sugestão: a IA
 pergunta demais, e falta uma regra da casa. Muitas sem resposta: a pergunta não está chegando a quem decide.
@@ -278,6 +280,14 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
+| Funil de possíveis clientes | retirado, 2.17.0 | é tarefa de retornar, com telefone e data (D-289) | dois escritórios do piloto pedirem |
+| Contratos de honorários, valores, parcelas e repasses | retirado, 2.17.0 | financeiro é outro sistema; o que alguém precisa fazer é tarefa com data (D-289) | dois escritórios pedirem o total a receber: aí, ligar um sistema financeiro |
+| Horas trabalhadas, valor por hora, o que cada cliente exige | retirado, 2.17.0 | ninguém informa hora depois do trabalho feito; o tempo padrão responde (D-290) | um sócio quiser informar horas e custo |
+| “Onde o trabalho espera” e “quanto tempo leva” | retirado, 2.17.0 | saiu junto com as horas; o que parou segue em “Mais” (D-290) | um sócio perguntar em que etapa o trabalho para |
+| Ideia da semana e receita `dinheiro-parado` | retirado, 2.17.0 | a lista de frases fica; a receita lia os valores (D-291) | não previsto |
+| Mensagem dentro da rede, com limite e bloqueio | retirado, 2.17.0 | advogado já sabe chamar outro no WhatsApp (D-292) | quem publica reclamar de propaganda |
+| Soltar sozinha a tarefa de IA que sumiu | adiado, 2.17.0 | já há alerta em um dia (R-136); só importa com duas IAs na mesma fila | acontecer no piloto |
+| Interface formal para programadores (OpenAPI) | adiado, 2.17.0 | nenhum pedido; o MCP e a entrada aberta atendem | alguém pedir |
 | Tirar, pôr e reordenar blocos da página inicial | descartado, 2.16.0 | cada um via uma tela diferente da que a IA lia, e dava para esconder o que tem data (D-285) | alguém do piloto pedir |
 | Casos ativos, ideia da semana e “quando houver tempo” na lista do dia | descartado, 2.16.0 | não pedem nada da pessoa; a ideia está em “Mais”, os casos em `buscar` | não previsto |
 | Dez consertos soltos, um para cada erro do teste | trocado pela lista única, 2.16.0 | cada conserto punha mais texto no caminho da IA; você preferiu simplificar | Muse e Hermes errarem o mesmo |
@@ -285,9 +295,9 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Impedir data interna em dia sem expediente | descartado, 2.16.0 | há quem trabalhe no sábado; o aviso basta | não previsto |
 | Mais uma confirmação ao gravar | descartado, 2.16.0 | tudo se desfaz, e confirmação demais deixa de ser lida | não previsto |
 | Marca do Excel nas planilhas, apontada como defeito por uma IA | descartado, 2.16.0 | já sai sem a marca no formato para outro sistema (R-408) | não previsto |
-| Esconder da controladoria o nome do cliente de caso sigiloso | a decidir, 2.16.0 | hoje o nome aparece, com “0 casos” | a entrevista |
+| Avisar que o cliente cadastrado já existe em caso sigiloso | descartado, 2.17.0 | o aviso conta o segredo; conflito se pergunta a um sócio (D-293) | acontecer uma vez no piloto |
 | Mandar ou ler WhatsApp, Telegram e SMS | **descartado por essência**, 2.10.0 (era adiado) | os agentes de IA já têm WhatsApp Web ou Business. O Prumo entrega o relatório ou a notícia, e a IA decide com a pessoa como enviar: [o porquê](principios.md#ponte-e-não-canal-por-que-o-prumo-não-manda-whatsapp) (D-255) | os agentes perderem esse acesso |
-| Cortar já o leitor de planilhas, possíveis clientes, contratos e valores, relatórios e o tipo `ferramenta` | adiado, 2.11.0 | sem ninguém usando, seria palpite. Estão em observação (D-263) | um mês de piloto |
+| Cortar já o leitor de planilhas, os relatórios prontos e o tipo `ferramenta` | adiado, 2.11.0 | sem ninguém usando, seria palpite. Estão em observação (D-263) | um mês de piloto |
 | Mural: “preciso de alguém em Mossoró dia 14” para todos verem | adiado, 2.12.0 | com poucos perfis, mural vazio afasta; procurar e escrever resolve | houver 20 pedidos por mês e resposta do Tribunal de Ética (D-273) |
 | Anúncio com link, para divulgar fora | adiado, 2.12.0 | o link do perfil já serve | alguém pedir um link de um pedido só |
 | Preço, nota, destaque pago, comissão ou pagamento na rede | descartado, 2.12.0 | a OAB restringe divulgar valor e pagar por posição, e o Prumo viraria intermediário (R-429) | não previsto |
@@ -302,9 +312,7 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Cópia contínua do banco (Litestream) | adiado, 2.10.0 | outro programa e outra conta; a cópia de hora em hora já limita a perda (D-257) | uma hora de trabalho for perda demais no piloto |
 | Trazer do banco com defeito as notas mais novas que a cópia | adiado, 2.10.0 | arquivo estragado pode devolver texto trocado, e prazo errado é pior que prazo a digitar de novo. O arquivo fica guardado | alguém perder mais do que consegue refazer |
 | Outro contêiner só para vigiar e reiniciar | descartado, 2.10.0 | precisaria mandar no Docker inteiro (D-258) | não previsto |
-| Lucro ou prejuízo por cliente | adiado, PR 110 e 2.9.0 | sem o custo da hora de cada um, o número engana; há horas e valor por hora | um sócio quiser informar o custo |
 | Dizer que um nome "pode ser sigiloso" | descartado, PR 110 e 2.9.0 | a frase já conta que existe caso sigiloso | não previsto |
-| Esconder os honorários de secretária e estagiário nos casos deles | adiado, PR 110 | quem está no caso costuma tratar do contrato; só o texto da ajuda estava errado | um sócio pedir |
 | Ferramenta de excluir | descartado, PR 110 | convidaria a apagar; o que entrou por engano sai da vista e volta (D-235) | não previsto |
 | Guardar arquivos (GED) | descartado, PR 20 | os arquivos já moram no Drive de cada um; o Prumo fica leve e guarda o link (D-98) | não previsto |
 | IA embutida, chat, e-mail e agenda próprios | descartado | cada pessoa já tem os seus; o Prumo sugere ligar | não previsto |
@@ -347,7 +355,6 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | Calcular a prescrição | descartado, etapa 3 | para, recomeça e muda com o pedido; data errada custa a ação (D-190) | não previsto |
 | Mais de uma data limite por caso | adiado, etapa 3 | um campo resolve a maioria (D-191) | um escritório precisar de duas ao mesmo tempo |
 | Mandar o relatório de risco sozinho ao cliente | descartado, etapa 3 | é avaliação interna; quem manda é uma pessoa, depois de ler (R-325) | não previsto |
-| Cobrar a parcela de quem deve, com multa e execução | descartado, etapa 3 | o Prumo pergunta se foi pago; o que fazer é do advogado (R-323) | não previsto |
 | Refazer o risco de um mês já fechado | adiado, etapa 3 | o erro aparece como diferença no mês seguinte (D-193) | uma auditoria exigir |
 | Passar um caso de um Prumo para outro | adiado | falta decidir o sigilo e quem fica com o original | dois escritórios usarem juntos |
 | Consultar CNPJ em cada tribunal pelo servidor | descartado, etapa 4 | exigiria login ou serviço pago (D-150, D-197). Quem tem essa fonte entrega pela porta aberta | não previsto |

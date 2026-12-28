@@ -314,17 +314,6 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     )
     reg(
         nailton,
-        "valor",
-        {
-            "descricao": "Honorários contratuais",
-            "natureza": "honorario_contratual",
-            "caso": fies["id"],
-            "valor": 4500.0,
-            "situacao": "previsto",
-        },
-    )
-    reg(
-        nailton,
         "conhecimento",
         {
             "titulo": "FIES: juros acima de 3,4% a.a. após a Lei 12.202",
@@ -393,7 +382,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         for nome in ("Gmail", "Google Agenda", "Google Drive"):
             reg(pessoa, "ferramenta", {"nome": nome})
 
-    # ---- contratos de honorários e modelos: o arquivo fica no Drive, aqui só o link
+    # ---- modelos: o arquivo fica no Drive, aqui só o link
     drive = "https://example.com/drive/"
     for titulo, categoria in (
         ("Contrato de honorários", "modelo"),
@@ -404,28 +393,11 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         reg(nailton, "conhecimento", {"titulo": titulo, "categoria": categoria, "link": link})
     reg(
         nailton,
-        "contrato",
+        "documento",
         {
-            "o_que": "Cuidar da carteira de processos",
+            "arquivo": "Contrato de honorários",
             "cliente": constr["id"],
-            "abrange": "carteira",
-            "honorarios": "R$ 4.500 por mês",
-            "mensal": 4500,
             "link": drive + "honorarios-construtora",
-            "situacao": "assinado",
-            "reajuste_em": (h + timedelta(days=9)).isoformat(),
-            "indice": "IPCA",
-        },
-    )
-    reg(
-        nailton,
-        "contrato",
-        {
-            "o_que": "Propor a revisional do FIES",
-            "casos": [fies["id"]],
-            "responsavel": nailton.pessoa_id,
-            "honorarios": "R$ 1.500 de entrada e 20% do êxito",
-            "link": drive + "honorarios-joao",
         },
     )
 
@@ -491,15 +463,15 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         )
     trabalho.conferir(banco, carla, replica["id"], True)
     # o que já se fez: sem isto, o relatório do mês nasce vazio
-    for quem, o_que, caso, previa, levou in (
-        (nailton, "Conferir os extratos do contrato", fies, 2, 3),
-        (eva, "Pedir ao banco a planilha do saldo devedor", fies, None, 0.5),
-        (carla, "Ouvir a testemunha do turno da noite", trab, 1, 1.5),
-        (nailton, "Responder à consulta sobre o distrato", obra, 4, 6),
-        (ana, "Revisar a proposta de acordo da obra", obra, 3, 2.5),
+    for quem, o_que, caso, minutos in (
+        (nailton, "Conferir os extratos do contrato", fies, 120),
+        (eva, "Pedir ao banco a planilha do saldo devedor", fies, 30),
+        (carla, "Ouvir a testemunha do turno da noite", trab, 60),
+        (nailton, "Responder à consulta sobre o distrato", obra, 240),
+        (ana, "Revisar a proposta de acordo da obra", obra, 180),
     ):
         campos = {"o_que": o_que, "quem": quem.pessoa_id, "caso": caso["id"], "situacao": "feito"}
-        campos |= {"horas": levou} | ({"estimativa": previa} if previa else {})
+        campos["duracao_min"] = minutos
         with registrando_em(ontem if quem in (eva, carla) else hoje()):
             reg(quem, "tarefa", campos)
     quesitos = reg(
@@ -637,18 +609,28 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     with db.transacao(banco) as con:
         robo = diario.quem_registra(con)
         radar.descobrir(con, robo, constr["id"], [com], "diário (DJEN)")
-    # quem ainda não fechou, e um documento por e-mail que alguém precisa conferir
+    # quem ainda não contratou, e um documento por e-mail que alguém precisa conferir
     reg(
         eva,
-        "lead",
+        "tarefa",
         {
-            "nome": "Rita Alves",
-            "contato": "84 99999-1111, rita@exemplo.com",
-            "canal": "indicacao",
-            "interesse": "Divórcio com partilha",
-            "etapa": "proposta_enviada",
-            "responsavel": nailton.pessoa_id,
+            "o_que": "Retornar a Rita Alves: divórcio com partilha",
+            "quem": nailton.pessoa_id,
+            "ate_quando": (h + timedelta(days=2)).isoformat(),
+            "duracao_min": 15,
         },
+    )
+    reg(
+        nailton,
+        "tarefa",
+        {
+            "o_que": "Enviar procuração e contrato",
+            "quem": eva.pessoa_id,
+            "ate_quando": (h + timedelta(days=1)).isoformat(),
+            "caso": fies["id"],
+        },
+        corpo_md=f"Contrato anterior: {drive}honorarios-construtora. "
+        f"Modelo: {drive}contrato-de-honorarios.",
     )
     remessas.guardar_email(banco, ana, "documentos@limaecosta.example")
     codigo = caderno.ler(banco, ana, fies["id"])["codigo"]

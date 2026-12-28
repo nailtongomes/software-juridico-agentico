@@ -33,7 +33,7 @@ serviço leve cresce; um serviço que faz de tudo só engorda.
 | 6 | Nenhuma das anteriores | não entra. Fica anotado no [roadmap](roadmap.md#o-que-foi-descartado-ou-adiado-e-por-quê), com o motivo |
 
 Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-xx que diga **o que saiu no lugar**. O teste `tests/test_regua.py` conta: hoje são
-29 ferramentas, 27 tipos e 14 dependências, e o número só muda com a decisão escrita.
+29 ferramentas, 24 tipos e 14 dependências, e o número só muda com a decisão escrita.
 
 **As três camadas**
 
@@ -43,7 +43,7 @@ Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-
 | Saber fazer | receitas, regras da casa, teses, modelos por link, ferramentas indicadas | o escritório e a comunidade | à vontade: é só texto |
 | Fazer | ler, escrever, calcular, transcrever, navegar, enviar | as IAs de cada um | não é nosso |
 
-**A exceção.** A [rede de advogados](decisoes.md) (D-269) não passa nesta régua: um perfil não é memória do escritório. Entrou por decisão de quem faz o Prumo, porque a IA de fora não teria onde achar outro advogado. Fica pequena: sem
+**A exceção.** A [rede de advogados](decisoes.md) (D-269) não passa nesta régua: um perfil não é memória do escritório. Entrou por decisão de quem faz o Prumo, porque a IA de fora não teria onde achar outro advogado. Fica pequena: perfil, busca e contato direto, sem
 preço, sem nota, sem pagamento, sem ferramenta nem tipo de nota novos, e longe dos dados dos casos.
 
 ### Várias IAs, um escritório só
@@ -69,7 +69,7 @@ Problema que se repete na advocacia tem [receita](receitas.md): nasce com quem r
 
 ### O que há hoje, passado na régua
 
-Auditoria de 27/12/2026. **Nada foi retirado**: a última coluna é o sinal que decide, no piloto.
+Auditoria de 27/12/2026. Em 28/12, depois da entrevista, saíram possíveis clientes, contratos, valores, horas e a mensagem da rede ([D-289 a D-292](decisoes.md)). Nas outras, a última coluna é o sinal que decide, no piloto.
 
 | O que há | Situação | O que decide |
 |---|---|---|
@@ -79,9 +79,7 @@ Auditoria de 27/12/2026. **Nada foi retirado**: a última coluna é o sinal que 
 | Pedidos, dúvidas e boletim do dia | núcleo: é a harmonia entre as pessoas | o boletim sai se ninguém o ler |
 | Arquivos, WhatsApp, leitura de e-mail, minuta, script, transcrição, navegar em site | já são da IA de fora | não voltam |
 | Ler planilha de outro sistema (`importacao.py`, `colunas.py`, cerca de 2.600 linhas) | em observação: a IA de fora já lê a planilha e manda linha a linha | menos de 1 em 5 escritórios enviar uma planilha |
-| Possíveis clientes (`lead`) | em observação: é da equipe, mas não é controladoria | menos de 1 em 5 escritórios registrar um no primeiro mês |
-| Contratos, valores e lançamentos | em observação: servem ao “quem deve”, não a um financeiro | o escritório usar outro sistema para isso |
-| Rede de advogados: perfil e mensagem | em observação: é a exceção (D-269) | menos de 3 em 10 advogados com perfil em três meses |
+| Rede de advogados: perfil e busca | em observação: é a exceção (D-269) | menos de 3 em 10 advogados com perfil em três meses |
 | Relatórios prontos em planilha e Word | em observação: a IA monta com os mesmos dados | os sócios do piloto dizerem que não abrem. `prumo uso` não separa relatório de painel |
 | Ferramentas ligadas de cada pessoa (tipo `ferramenta`) | em observação: talvez baste uma regra da casa | ninguém consultar |
 
@@ -101,8 +99,6 @@ O WhatsApp é o exemplo mais pedido, e fica de fora por estes motivos:
 - **O número e a conversa são da pessoa.** Ela escolhe a ferramenta, a conta e o custo, e troca quando quiser, sem mexer no Prumo.
 - **Mensagem a cliente é ato do advogado.** Quem decide o que vai, quando e para quem é ele, com a IA dele.
 - **Pesa e arrisca.** Seriam conta comercial, modelos de mensagem aprovados, sessão aberta, senha guardada e um número que pode ser bloqueado, em cada escritório. Um defeito ali tiraria a atenção do que não pode falhar: o prazo.
-
-A mensagem da rede de advogados não contraria isto: vai de um escritório a outro **dentro** do Prumo, sem número, sessão nem conta de ninguém.
 
 O que o Prumo entrega: o relatório, a lista do dia ou a notícia aprovada, já conferidos e só com o que a pessoa pode ver. O agente escreve a mensagem e combina com ela a rotina: por onde, a que horas e para quem. A orientação está na página `email` da ajuda.
 

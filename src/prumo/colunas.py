@@ -27,7 +27,7 @@ class Destino(NamedTuple):
 
 ENDERECO = re.compile(r"https?://[^\s<>\"']+")
 # onde só cabe endereço de internet: "pasta" pode ser um número ou o link do Drive (R-214)
-DE_LINK = ("cliente.pasta", "caso.pasta", "contrato.link", "lead.pasta", "conhecimento.link")
+DE_LINK = ("cliente.pasta", "caso.pasta", "conhecimento.link")
 CATEGORIAS = ("tese", "estrategia", "modelo", "aprendizado", "pasta")  # de conhecimento
 
 # é a parte contrária só quando outra coluna já diz quem é o cliente
@@ -54,12 +54,6 @@ _LINK_DO_CLIENTE = {
     "cliente.pasta": Destino(
         "Link da pasta do cliente",
         ("pasta do cliente", "link da pasta do cliente", "drive do cliente"),
-    ),
-}
-_LINK_DO_CONTRATO = {
-    "contrato.link": Destino(
-        "Link do contrato de honorários",
-        ("contrato de honorarios", "link do contrato", "contrato", "honorarios"),
     ),
 }
 _PROCESSO = {
@@ -106,33 +100,6 @@ DESTINOS: dict[str, dict[str, Destino]] = {
             "Link da pasta do cliente",
             (*_LINK_DO_CLIENTE["cliente.pasta"].nomes, "link da pasta", "pasta", "drive", "link"),
         ),
-        **_LINK_DO_CONTRATO,
-    },
-    "leads": {
-        "lead.nome": Destino(
-            "Nome do possível cliente",
-            ("nome", "possivel cliente", "nome do cliente", "cliente", "lead", "interessado"),
-        ),
-        "lead.contato": Destino("Telefone", ("telefone", "celular", "whatsapp", "contato", "fone")),
-        "lead.email": Destino("E-mail", ("e mail", "email", "emails")),
-        "lead.canal": Destino(
-            "Por onde chegou",
-            ("origem", "canal", "por onde chegou", "como chegou", "como conheceu", "indicacao"),
-        ),
-        "lead.interesse": Destino(
-            "O que procura",
-            ("interesse", "o que procura", "assunto", "demanda", "area", "servico", "caso"),
-        ),
-        "lead.etapa": Destino("Em que pé está", ("etapa", "fase", "situacao", "status")),
-        "lead.responsavel": Destino(
-            "Quem conduz a conversa",
-            ("responsavel", "advogado responsavel", "advogado", "atendente"),
-        ),
-        "lead.participantes": Destino(
-            "Quem mais acompanha", ("participantes", "quem acompanha", "outros advogados")
-        ),
-        "lead.pasta": Destino("Link da pasta", ("pasta", "link da pasta", "drive", "link")),
-        "lead.codigo": Destino("Código no sistema antigo", ("id", "codigo", "cod")),
     },
     "processos": {
         **_PROCESSO,
@@ -143,7 +110,6 @@ DESTINOS: dict[str, dict[str, Destino]] = {
             "Link da pasta do caso",
             ("pasta do caso", "link da pasta", "pasta", "link do drive", "drive", "link"),
         ),
-        **_LINK_DO_CONTRATO,
         "caso.titulo": Destino(
             "Nome do caso", ("titulo", "nome do caso", "caso", "titulo do caso")
         ),
@@ -270,7 +236,8 @@ DESTINOS: dict[str, dict[str, Destino]] = {
     },
     "tarefas": {
         "tarefa.o_que": Destino(
-            "O que fazer", ("tarefa", "descricao", "atividade", "titulo", "assunto")
+            "O que fazer",
+            ("tarefa", "descricao", "atividade", "titulo", "assunto", "interessado", "nome"),
         ),
         "tarefa.quem": Destino("Quem faz", ("responsavel", "executor", "advogado", "quem")),
         "tarefa.ate_quando": Destino(
@@ -324,7 +291,6 @@ DESTINOS: dict[str, dict[str, Destino]] = {
 }
 PRINCIPAL = {
     "clientes": "cliente",
-    "leads": "lead",
     "processos": "processo",
     "prazos": "prazo",
     "tarefas": "tarefa",
@@ -334,10 +300,9 @@ PRINCIPAL = {
 }
 # sem estas colunas, nenhuma linha entra
 # como a pessoa lê
-ASSUNTOS = {**{a: a for a in PRINCIPAL}, "leads": "possíveis clientes"}
+ASSUNTOS = {a: a for a in PRINCIPAL}
 EXIGE = {
     "clientes": ("cliente.nome",),
-    "leads": ("lead.nome",),
     "processos": ("processo.numero",),  # sem o cliente, completa o que já está aqui (R-261)
     "prazos": ("prazo.data_fatal", "processo.numero"),
     "tarefas": ("tarefa.o_que",),
@@ -446,10 +411,10 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
         ("conhecimento", "conhecimento"),
         ("feriados", "feriado"),
         ("feriados", "suspens"),
-        ("leads", "lead"),
-        ("leads", "possive"),
-        ("leads", "prospec"),
-        ("leads", "proposta"),
+        ("tarefas", "lead"),  # quem ainda não contratou vira tarefa (D-289)
+        ("tarefas", "possive"),
+        ("tarefas", "prospec"),
+        ("tarefas", "proposta"),
         ("prazos", "prazo"),
         ("compromissos", "compromisso"),
         ("compromissos", "agenda"),
@@ -472,7 +437,7 @@ def adivinhar_assunto(colunas: list[str], arquivo: str) -> str:
     if re.search(r"processo|cnj", todas):
         return "processos"
     if re.search(r"\blead|possivel cliente|interess|prospec|\bfunil\b|proposta", todas):
-        return "leads"
+        return "tarefas"
     if re.search(r"\b(?:vara|acao|contrari[oa]|advers[oa])\b", todas):
         return "processos"  # sem número ainda: entra o caso (R-273)
     return "tarefas" if "tarefa" in todas else "clientes"
@@ -640,51 +605,3 @@ def tribunal(texto: str) -> str | None:
 def endereco(texto: str) -> str | None:
     m = ENDERECO.search(texto)
     return m[0].rstrip(".,;)") if m else None
-
-
-def canal(texto: str) -> str:
-    t = normalizar(texto)
-    for pista, valor in (
-        ("indica", "indicacao"),
-        ("site", "site"),
-        ("google", "site"),
-        ("formulario", "site"),
-        ("insta", "redes_sociais"),
-        ("face", "redes_sociais"),
-        ("rede", "redes_sociais"),
-        ("linkedin", "redes_sociais"),
-        ("tiktok", "redes_sociais"),
-    ):
-        if pista in t:
-            return valor
-    return "outro"
-
-
-def etapa(texto: str) -> str | None:
-    """Em que pé está a conversa. None: não entendi (e a dúvida conta como novo)."""
-    t = normalizar(texto)
-    for pista, valor in (
-        ("nao fech", "perdido"),
-        ("perd", "perdido"),
-        ("desist", "perdido"),
-        ("recus", "perdido"),
-        ("sem interesse", "perdido"),
-        ("propost", "proposta_enviada"),
-        ("orcamento", "proposta_enviada"),
-        ("aguardando", "proposta_enviada"),
-        ("fech", "virou_cliente"),
-        ("ganh", "virou_cliente"),
-        ("contratad", "virou_cliente"),
-        ("virou", "virou_cliente"),
-        ("conversa", "em_conversa"),
-        ("contat", "em_conversa"),
-        ("atend", "em_conversa"),
-        ("negoci", "em_conversa"),
-        ("reuni", "em_conversa"),
-        ("andamento", "em_conversa"),
-        ("nov", "novo"),
-        ("abert", "novo"),
-    ):
-        if pista in t:
-            return valor
-    return None

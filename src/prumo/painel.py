@@ -4,9 +4,7 @@ Sai do que aconteceu, não do que alguém declarou. Carga é só indicador (R-80
 respeitam o que a pessoa pode ver (R-95). Não mede ninguém por horas nem por uso.
 """
 
-import json
 import sqlite3
-from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
@@ -17,7 +15,6 @@ from prumo import (
     arrumacao,
     conexao,
     contagem,
-    contratos,
     copia,
     cuidados,
     db,
@@ -31,6 +28,7 @@ from prumo import (
     pessoas,
     protocolos,
     socorro,
+    tempo,
     trabalho,
     triagem,
     vigia,
@@ -60,7 +58,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
             "alertas": alertas(con, ator),
             "diario_parado": bool(diario.alertas(con)),
             "atencao": atencao(con, ator),
-            "carga": carga(con, ator),
+            "carga": tempo.equipe(con, ator),
             "semana": _semana(con, ator),
         }
 
@@ -182,7 +180,6 @@ def atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         ("Outros itens há mais de um dia sem destino", [_chegada(n) for n in chegadas]),
         ("Pedido sem resposta", grupo(pedidos, "para", "ate_quando")),
         ("Dúvida esperando decisão", _duvidas(con, ator)),
-        ("Contrato de honorários pendente", _contratos(con, ator)),
     ]
     return [{"titulo": t, "itens": i} for t, i in grupos if i]
 
@@ -199,14 +196,6 @@ def _duvidas(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
         }
         for x in pendencias.abertas(con, ator)
         if x["atrasada"]
-    ]
-
-
-def _contratos(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:
-    return [
-        {**{c: x[c] for c in ("id", "titulo", "quem", "quando")}, "caso": x["cliente"]}
-        | {"falta": x["frase"]}
-        for x in contratos.situacao(con, ator)["pendentes"]
     ]
 
 
@@ -237,47 +226,6 @@ def _publicacao(n: dict[str, Any]) -> dict[str, str]:
         "quando": f"chegou há {dias} dias" if dias > 1 else "chegou ontem",
         "falta": "",
     }
-
-
-def carga(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
-    """Os próximos 7 dias de cada pessoa. É indicador: ninguém é impedido de nada."""
-    dia, fim = hoje().isoformat(), (hoje() + timedelta(days=6)).isoformat()
-    clausula, p = clausula_visivel(ator)
-    contas: dict[str, Counter] = {}
-    fatais: dict[str, Counter] = {}
-    for x in con.execute(
-        f"SELECT n.tipo, n.campos_json FROM nota n WHERE {clausula} AND ("
-        f"(n.tipo = 'prazo' AND {conexao.PRAZO_ABERTO} "
-        " AND json_extract(n.campos_json, '$.data_fatal') <= :fim) "
-        "OR (n.tipo = 'tarefa' AND json_extract(n.campos_json, '$.situacao') != 'feito' "
-        " AND json_extract(n.campos_json, '$.ate_quando') <= :fim) "
-        "OR (n.tipo = 'compromisso' "
-        " AND substr(json_extract(n.campos_json, '$.quando'), 1, 10) BETWEEN :dia AND :fim))",
-        {**p, "dia": dia, "fim": fim},
-    ):
-        c = json.loads(x["campos_json"])
-        pessoa = c.get({"prazo": "responsavel", "tarefa": "quem", "compromisso": "dono"}[x["tipo"]])
-        contas.setdefault(pessoa, Counter())[x["tipo"]] += 1
-        if x["tipo"] == "prazo":
-            fatais.setdefault(pessoa, Counter())[c["data_fatal"]] += 1
-    r = []
-    for q in pessoas.listar(con):
-        n = contas.get(q["id"], Counter())
-        if q["papel"] == "agente" or not (n or q["papel"] in ("socio", "advogado")):
-            continue
-        cheios = [d for d, v in fatais.get(q["id"], Counter()).items() if v >= MESMO_DIA]
-        r.append(
-            {
-                "nome": q["nome"],
-                "prazos": n["prazo"],
-                "tarefas": n["tarefa"],
-                "compromissos": n["compromisso"],
-                "aviso": f"{fatais[q['id']][min(cheios)]} prazos para {dizer_dia(min(cheios))}"
-                if cheios
-                else "",
-            }
-        )
-    return sorted(r, key=lambda x: (-x["prazos"], -x["tarefas"], x["nome"]))
 
 
 def _semana(con: sqlite3.Connection, ator: Ator) -> list[dict[str, str]]:

@@ -44,7 +44,6 @@ from prumo import (
     conexao,
     consultas,
     contas,
-    contratos,
     convite_email,
     convites,
     correio,
@@ -55,7 +54,6 @@ from prumo import (
     fechamento,
     fora,
     ias,
-    ideias,
     importacao,
     levar,
     meu_painel,
@@ -227,8 +225,6 @@ def renderizar_caixa(
         base_trabalho=base_trabalho or f"{base}/trabalho",
         base_arquivo="#" if demo else f"{base}/arquivo",
         buscar=buscar,
-        contratos=contratos.dizer(d["contratos"]),
-        base_contratos="contratos.html" if demo else f"{base}/contratos",
         base_fechar="fechar.html" if demo else f"{base}/fechar",
         noticias=noticias.dizer(d["noticias"]),
         relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
@@ -278,35 +274,14 @@ def renderizar_mais(
         base_acoes=base,
         base_trabalho=base_trabalho or f"{base}/trabalho",
         dia_curto=_dia_curto,
-        base_contratos=demo_ou("contratos"),
         base_relatorio=demo_ou("relatorio"),
         base_noticias=demo_ou("noticias"),
-        base_ideias=demo_ou("ideias"),
         abas=abas,
         aba="mais",
         estatico=estatico,
         demo=demo,
         pode=ator.escopo == "total",
         importa=ator.escopo == "total" and ator.papel == "socio",
-    )
-
-
-def renderizar_ideias(
-    ator: Ator,
-    escritorio: str,
-    voltar: str,
-    importar: str = "",
-    estatico: str = "/estatico",
-    demo: bool = False,
-) -> str:
-    """O que dá para pedir, por dor, com a frase pronta para copiar (R-363)."""
-    return telas.get_template("ideias.html").render(
-        grupos=ideias.por_dor(ator.papel),
-        escritorio=escritorio,
-        voltar=voltar,
-        importar=importar if ator.papel == "socio" else "",
-        estatico=estatico,
-        demo=demo,
     )
 
 
@@ -576,7 +551,6 @@ def renderizar_relatorio(
         "boletim": "Boletim",
         "carteira": "Casos",
         "equipe": "Equipe",
-        "clientes": "Clientes",
         "risco": "Risco",
     }
     return telas.get_template("relatorio.html").render(
@@ -794,28 +768,6 @@ def renderizar_pendencias(
     )
 
 
-def renderizar_contratos(
-    banco: Path,
-    ator: Ator,
-    escritorio: str,
-    base: str,
-    abas: dict[str, str],
-    estatico: str = "/estatico",
-    demo: bool = False,
-) -> str:
-    return telas.get_template("contratos.html").render(
-        d=contratos.ver(banco, ator),
-        escritorio=escritorio,
-        base=base,
-        abas=abas,
-        aba="caixa",
-        pode=pode_escrever(ator, "contrato"),
-        dia_curto=_dia_curto,
-        estatico=estatico,
-        demo=demo,
-    )
-
-
 def renderizar_cliente(
     pagina: dict[str, Any],
     escritorio: str,
@@ -925,15 +877,6 @@ class RespostaDaPendencia(BaseModel):
 class PedidoAoPrumo(BaseModel):
     tipo: Literal["erro", "ideia"]
     texto: str = Field(max_length=3000)
-
-
-class AcaoNoContrato(BaseModel):
-    acao: Literal["assinado", "nova_data", "reajustei", "encerrar", "ligar"]
-    id: str = ""
-    data: str = ""
-    casos: list[str] = []
-    link: str = ""
-    motivo: str = ""
 
 
 class Noticia(BaseModel):
@@ -1421,16 +1364,6 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chegou.contar(banco(request), ator, corpo.id, corpo.campos)
 
-    @r.get("/v/{token}/ideias", response_class=HTMLResponse)
-    def ver_ideias(request: Request, token: str) -> HTMLResponse:
-        try:
-            ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        except ErroPrumo as erro:
-            return erro_html(erro)
-        v = f"/v/{token}"
-        html = renderizar_ideias(ator, cfg.escritorio, f"{v}/caixa", f"{v}/importar")
-        return HTMLResponse(html, headers=SEM_CACHE)
-
     # ---- importação de outro sistema (só sócio; quem confere é o serviço)
 
     @r.get("/v/{token}/importar", response_class=HTMLResponse)
@@ -1618,24 +1551,6 @@ def rotas_web(cfg: Config) -> APIRouter:
     def pedir_ao_prumo(request: Request, token: str, corpo: PedidoAoPrumo) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chamados.pedir(banco(request), ator, {"tipo": corpo.tipo}, corpo.texto, **casa)
-
-    @r.get("/v/{token}/contratos", response_class=HTMLResponse)
-    def ver_contratos(request: Request, token: str) -> HTMLResponse:
-        try:
-            ator, _ = views.abrir(banco(request), token, *PESSOAL)
-            html = renderizar_contratos(
-                banco(request), ator, cfg.escritorio, f"/v/{token}", _abas(token, ator)
-            )
-        except ErroPrumo as erro:
-            return erro_html(erro)
-        return HTMLResponse(html, headers=SEM_CACHE)
-
-    @r.post("/v/{token}/contrato")
-    def contrato(request: Request, token: str, corpo: AcaoNoContrato) -> dict[str, Any]:
-        ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        if corpo.acao == "ligar":
-            return contratos.ligar(banco(request), ator, corpo.casos, corpo.link, corpo.motivo)
-        return contratos.agir(banco(request), ator, corpo.id, corpo.acao, corpo.data)
 
     # ---- avisos por e-mail: liga na lista e confirma pelo link que chegou
 

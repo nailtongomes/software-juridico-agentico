@@ -30,7 +30,7 @@ MAX_TITULO, MAX_TEXTO = 100, 3_000
 MESTRE = "mestre"
 ENVIANDO = timedelta(minutes=5)
 GITHUB = "https://api.github.com"
-NOMES = ("cliente", "contato", "lead", "caso")
+NOMES = ("cliente", "contato", "caso")
 SEGREDOS = (
     (re.compile(r"\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}"), "número de processo"),
     (re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b"), "CPF ou telefone"),

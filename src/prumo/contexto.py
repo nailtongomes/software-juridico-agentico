@@ -18,10 +18,7 @@ from prumo import (
     avisos,
     cobrancas,
     codigos,
-    contratos,
     db,
-    dinheiro,
-    leads,
     noticias,
     pendencias,
     pessoas,
@@ -317,12 +314,8 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     resultado["documentos_pendentes"] = _corte(cobrancas.do_lugar(con, ator, do_caso))
     if cliente:
         resultado["ultimas_noticias"] = _ultimas_noticias(con, ator, cliente["id"], caso_id)
-        resultado["contratos"] = _contratos(con, ator, cliente["id"], caso_id)
-    contrato = next((x["situacao"] for x in resultado.get("contratos", {}).get("itens", [])), None)
-    resultado["antes_de_propor"] = propositura.antes_de_propor(con, ator, caso_id, contrato)
+    resultado["antes_de_propor"] = propositura.antes_de_propor(con, ator, caso_id)
     resultado["codigo"] = codigos.de(con, caso_id)
-    do_cliente = cliente["campos"].get("lead_origem") if cliente else None
-    resultado["veio_de"] = _veio_de(con, ator, campos.get("lead_origem") or do_cliente)
     resultado["pasta"] = campos.get("pasta") or (cliente and cliente["campos"].get("pasta"))
     clausula, p = clausula_visivel(ator)
     conhecimento = con.execute(
@@ -388,14 +381,6 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                     for x in pedidos
                 ]
             ),
-            "valores": [
-                {
-                    "id": x["id"],
-                    "descricao": x["descricao"],
-                    "como_esta": dinheiro.dizer(x["campos"]),
-                }
-                for x in dinheiro.do_caso(con, ator, caso_id)
-            ],
             "riscos": [
                 {**{k: x[k] for k in ("id", "numero", "situacao", "por_que")}}
                 | {"avaliacao": provisao.dizer(x), "confirmado_em": x.get("confirmado_em")}
@@ -436,25 +421,8 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
     return resultado
 
 
-def _contratos(
-    con: sqlite3.Connection, ator: Ator, cliente_id: str, caso_id: str | None = None
-) -> dict[str, Any]:
-    """Contratos de honorários em vigor: os do cliente ou só os que cobrem o caso (R-176)."""
-    dele = (
-        "n.tipo = 'contrato' AND json_extract(n.campos_json, '$.cliente') = :c "
-        "AND json_extract(n.campos_json, '$.situacao') != 'encerrado'"
-    )
-    return _corte(
-        [
-            {"id": x["id"], **_so(x, "o_que", "abrange", "situacao", "honorarios", "link")}
-            for x in _notas(con, ator, dele, {"c": cliente_id}, "n.rowid DESC")
-            if caso_id is None or contratos.cobre(x["campos"], caso_id)
-        ]
-    )
-
-
 def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict[str, Any]:
-    """O que é do cliente e não de um caso: pasta, contratos, pareceres, consultas."""
+    """O que é do cliente e não de um caso: pasta, pareceres, consultas."""
     quem = pessoas.nomes(con)
     dele = "n.caso_id IS NULL AND json_extract(n.campos_json, '$.cliente') = :c AND n.tipo = "
     p = {"c": cliente["id"]}
@@ -465,8 +433,6 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
     tarefas = _notas(con, ator, f"{dele}'tarefa' {abertas}", p, "n.rowid DESC")
     return {
         "pasta": json.loads(cliente["campos_json"]).get("pasta"),
-        "veio_de": _veio_de(con, ator, json.loads(cliente["campos_json"]).get("lead_origem")),
-        "contratos": _contratos(con, ator, cliente["id"]),
         "documentos_pendentes": _corte([x for x in faltam if not x["caso_id"]]),
         "arquivos": _corte(
             [
@@ -485,12 +451,6 @@ def _sem_caso(con: sqlite3.Connection, ator: Ator, cliente: sqlite3.Row) -> dict
             ]
         ),
     }
-
-
-def _veio_de(con: sqlite3.Connection, ator: Ator, lead_id: str | None) -> dict[str, Any] | None:
-    """De onde veio este cliente, para quem pode ver a conversa que o trouxe (R-213)."""
-    x = leads.origem(con, ator, lead_id)
-    return x and {c: x.get(c) for c in ("id", "titulo", "canal", "interesse")}
 
 
 def _so(nota: dict[str, Any], *campos: str) -> dict[str, Any]:

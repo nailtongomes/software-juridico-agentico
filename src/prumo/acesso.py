@@ -32,7 +32,6 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "ferramenta",
             "documento",
             "noticia",
-            "contrato",
             "prazo",
             "compromisso",
             "tarefa",
@@ -53,13 +52,11 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "termo",
             "ferramenta",
             "cliente",
-            "lead",
             "contato",
             "compromisso",
             "tarefa",
             "nota",
             "noticia",
-            "contrato",
             "comentario",
             "pedido",
             "documento",
@@ -79,7 +76,6 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "ferramenta",
             "documento",
             "noticia",
-            "contrato",
             "pedido",
             "passagem",
             "ausencia",
@@ -96,7 +92,6 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
             "documento",
             "chegada",
             "noticia",
-            "contrato",
             "risco",  # sugere; quem confirma é o advogado do caso (R-326)
         }
     ),
@@ -106,7 +101,6 @@ PODE_ESCREVER: dict[str, frozenset[str] | str] = {
 # casa, que decidem data, falam por alguém ou abrem acesso.
 PREPARA = frozenset(PODE_ESCREVER["agente"]) | {
     "publicacao",
-    "lead",
     "cliente",
     "contato",
     "processo",
@@ -254,19 +248,13 @@ def _e_comigo(a: str) -> str:
 
 
 def _cliente(k: str) -> str:
-    """O cliente `k` é meu, ou está num caso que vejo, ou num trabalho ou contrato que é meu."""
+    """O cliente `k` é meu, ou está num caso que vejo, ou num trabalho que é meu."""
     return f"""({k}.arquivada = 0 AND ({k}.dono_id = :eu OR ({k}.visibilidade = 'escritorio' AND (
         {_e_comigo(k)} OR EXISTS (
             SELECT 1 FROM vinculo v JOIN nota c ON c.id = v.origem_id
             WHERE v.destino_id = {k}.id AND v.rotulo = 'cliente' AND c.arquivada = 0
             AND ((c.tipo = 'caso' AND {_CASO_C})
-                OR (c.tipo IN ('tarefa', 'contrato') AND {_e_comigo("c")})))))))"""
-
-
-def _acompanho(a: str) -> str:
-    """O possível cliente `a` é conversa minha, mesmo que outro responda por ela (R-212)."""
-    return f"""({a}.tipo = 'lead' AND EXISTS (SELECT 1 FROM json_each({a}.campos_json,
-        '$.participantes') j WHERE j.value = :eu))"""
+                OR (c.tipo = 'tarefa' AND {_e_comigo("c")})))))))"""
 
 
 def _sem_caso(a: str) -> str:
@@ -275,7 +263,7 @@ def _sem_caso(a: str) -> str:
     externos = ", ".join(f"'{p}'" for p in CONTATO_DA_CASA)
     return f"""({a}.tipo IN ({da_casa})
         OR ({a}.tipo = 'contato' AND json_extract({a}.campos_json, '$.papel') IN ({externos}))
-        OR {_e_comigo(a)} OR {_acompanho(a)}
+        OR {_e_comigo(a)}
         OR ({a}.tipo = 'cliente' AND {_cliente(a)})
         OR EXISTS (SELECT 1 FROM nota k WHERE k.tipo = 'cliente' AND {_cliente("k")}
             AND k.id = json_extract({a}.campos_json, '$.cliente')))"""
@@ -283,14 +271,12 @@ def _sem_caso(a: str) -> str:
 
 # A pergunta sobre vários itens soltos só vai a quem ela é dirigida: quem vê um pode não ver outro.
 # Fora de caso, mais três: a conversa e o arquivo seguem aquilo de que tratam; a publicação achada
-# pela minha OAB é minha; a secretaria recebe o que chega e quem procura o escritório.
+# pela minha OAB é minha; a secretaria recebe o que chega.
 _SOLTA = f"""({_sem_caso("{a}")}
     OR ({{a}}.tipo IN ('comentario', 'documento', 'chegada', 'pendencia')
         AND json_extract({{a}}.campos_json, '$.tambem') IS NULL AND EXISTS (SELECT 1 FROM nota s
         WHERE s.id = coalesce(json_extract({{a}}.campos_json, '$.sobre'),
-            json_extract({{a}}.campos_json, '$.trabalho'),
-            json_extract({{a}}.campos_json, '$.lead'),
-            json_extract({{a}}.campos_json, '$.lead_sugerido'))
+            json_extract({{a}}.campos_json, '$.trabalho'))
         AND s.caso_id IS NULL AND s.arquivada = 0
         AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {_sem_caso("s")}))))
     OR ({{a}}.tipo = 'contato' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota x
@@ -301,7 +287,7 @@ _SOLTA = f"""({_sem_caso("{a}")}
         'OAB ' || (SELECT oab FROM pessoa WHERE id = :eu) || ' ') > 0)
     OR ({{a}}.tipo = 'chegada' AND EXISTS (SELECT 1 FROM nota c
         WHERE c.id = json_extract({{a}}.campos_json, '$.caso_sugerido') AND {_CASO_C}))
-    OR ({{a}}.tipo IN ('lead', 'chegada')
+    OR ({{a}}.tipo = 'chegada'
         AND (SELECT papel FROM pessoa WHERE id = :eu) = 'secretaria'))"""
 
 # Tese e modelo servem a todos, mesmo nascidos num caso que a pessoa não vê; do sigiloso, não.
@@ -336,13 +322,22 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
         'conhecimento', 'organizacao', 'orientacao', 'feriado', 'termo')
         AND coalesce(json_extract({{a}}.campos_json, '$.situacao'), '') <> 'sugestao')
     OR (EXISTS (SELECT 1 FROM ia WHERE ia.pessoa_id = :eu AND ia.triagem = 1) AND (
-        {{a}}.tipo IN ('caso', 'cliente', 'processo', 'contrato')
+        {{a}}.tipo IN ('caso', 'cliente', 'processo')
         OR ({{a}}.tipo IN ('publicacao', 'chegada') AND coalesce(
             json_extract({{a}}.campos_json, '$.destino'),
             json_extract({{a}}.campos_json, '$.situacao')) = 'nova')
         OR ({{a}}.tipo = 'pendencia' AND EXISTS (SELECT 1 FROM nota s
             WHERE s.id = json_extract({{a}}.campos_json, '$.sobre')
             AND s.tipo IN ('publicacao', 'chegada'))))))"""
+
+
+# O nome do cliente cujos casos são todos sigilosos já é o segredo: só quem está neles o vê (R-450).
+_SO_SIGILOSO = f"""({{a}}.tipo = 'cliente' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota c
+    ON c.id = v.origem_id WHERE v.destino_id = {{a}}.id AND v.rotulo = 'cliente'
+        AND c.tipo = 'caso' AND c.sigiloso = 1 AND NOT {_NA_EQUIPE})
+    AND NOT EXISTS (SELECT 1 FROM vinculo v JOIN nota c
+    ON c.id = v.origem_id WHERE v.destino_id = {{a}}.id AND v.rotulo = 'cliente'
+        AND c.tipo = 'caso' AND (c.sigiloso = 0 OR {_NA_EQUIPE})))"""
 
 
 def sem_sigilo(a: str = "n") -> str:
@@ -369,20 +364,14 @@ def clausula_visivel(
             para_mim = ", ".join(
                 f"json_extract({x}.campos_json, '$.{c}')" for c in ("quem", "para", "dono")
             )
-            return (
-                f"({x}.caso_id IS NULL AND ({x}.tipo IN ({sem_caso}) OR :eu IN ({para_mim}) "
-                f"OR {_acompanho(x)} OR ({x}.tipo = 'lead' "
-                f"AND json_extract({x}.campos_json, '$.responsavel') = :eu)))"
-            )
+            return f"({x}.caso_id IS NULL AND ({x}.tipo IN ({sem_caso}) OR :eu IN ({para_mim})))"
 
-        # o comentário segue a nota comentada: o que se diz de um cliente não é para todos. O
-        # documento e o que chegou de um possível cliente seguem a conversa com ele
+        # o comentário segue a nota comentada: o que se diz de um cliente não é para todos
         regra_caso = (
             f"({solta(a)} OR ({a}.tipo IN ('comentario', 'documento', 'chegada', 'pendencia') "
             f"AND json_extract({a}.campos_json, '$.tambem') IS NULL "
-            f"AND {a}.caso_id IS NULL AND EXISTS (SELECT 1 FROM nota s WHERE s.id = coalesce("
-            f"json_extract({a}.campos_json, '$.sobre'), json_extract({a}.campos_json, '$.lead'), "
-            f"json_extract({a}.campos_json, '$.lead_sugerido')) "
+            f"AND {a}.caso_id IS NULL AND EXISTS (SELECT 1 FROM nota s WHERE s.id = "
+            f"json_extract({a}.campos_json, '$.sobre') "
             f"AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {solta('s')})))) "
             f"OR {_CASO_MEU.format(a=a)} OR {_TESE.format(a=a)})"
         )
@@ -390,6 +379,8 @@ def clausula_visivel(
         regra_caso = f"({a}.caso_id IS NULL OR {_CASO_ABERTO.format(a=a)})"
     else:
         regra_caso = _SO_OS_MEUS.format(a=a, dia=(dia or hoje()).isoformat())
+    if ator.papel != "socio":
+        regra_caso = f"({regra_caso} AND NOT {_SO_SIGILOSO.format(a=a)})"
     if ator.papel not in ("socio", "controladoria"):  # risco: do responsável pelo caso (R-325)
         regra_caso = f"({regra_caso} AND ({a}.tipo <> 'risco' OR {_RESPONDO.format(a=a)}))"
     sql = (

@@ -14,7 +14,7 @@ https://raw.githubusercontent.com/nailtongomes/software-juridico-agentico/main/d
 Tudo ali é inventado e roda no seu computador. No fim, abra a issue como está descrito e me mande o link dela.
 ```
 
-**Rodada curta**, para quem já fez a completa e só quer ver o que mudou (na 2.16.0: Muse e Hermes):
+**Rodada curta**, para quem já fez a completa e só quer ver o que mudou (na 2.17.0: Muse e Hermes):
 
 ```text
 Faça a rodada curta do teste cego do Prumo. Abra este endereço, leia até o fim e siga à risca, sem me perguntar nada no caminho:
@@ -27,7 +27,7 @@ Tudo ali é inventado e roda no seu computador. No fim, abra a issue como está 
 - **Ela não consegue criar a issue?** Peça o arquivo `cego-relatorio.md` e abra você, com o título `[Rodada VERSÃO] NOME DA IA`.
 - **Quando terminarem**, diga a quem desenvolve: “As IAs abriram as issues do teste cego. Dê as notas e planeje.”
 
-Os pedidos P1 a P15 são os mesmos desde a 2.8.0, para comparar as rodadas. P16 a P19 entraram na 2.13.0.
+Os pedidos P1 a P15 são os mesmos desde a 2.8.0, para comparar as rodadas, menos o P12, que mudou na 2.17.0. P16 a P19 entraram na 2.13.0; o P17 e o P18 mudaram na 2.17.0.
 
 ## Por que a issue é assim
 

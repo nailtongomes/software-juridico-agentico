@@ -20,7 +20,7 @@ Não acessa o Drive: mande a peça em `texto`, em Markdown.
 3. Não acessa o arquivo: `link_da_tela` "trabalho", e a pessoa envia por lá.
 Se você tem `protocolar`: a primeira chamada só mostra o que iria e traz um código. Mostre à pessoa; com a ordem expressa dela, repita com o código em `confirmar`.
 
-**Quanto tempo levou:** a resposta pediu? Pergunte uma vez. "Umas duas horas": `entregar` só com `id` e `horas` (o total). Quer prever antes: `atualizar`, `estimativa`. Nunca calcule nem chute.
+**Quanto tempo leva:** sem ninguém dizer, tarefa conta 30 minutos e prazo, 60. "Isto leva a tarde toda": `atualizar`, `duracao_min`. Serve para escolher o que fazer primeiro e com quem dividir; ninguém marca horas.
 
 **Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar`, com o motivo que a pessoa der. Perdido pede duas vezes: a primeira traz a pergunta a fazer e o código para `confirmar`. Vencido e aberto costuma ser prazo cumprido sem comprovante.
 

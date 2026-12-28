@@ -227,7 +227,7 @@ def test_como_terminou_perda_consolidada_e_perda_evitada(esc, reu, monkeypatch):
         esc, sugerir(esc, esc.robo, reu, "consolidada", 20000, "Trânsito", evitado=30000)
     )
     assert "perda consolidada, R$ 20.000,00, R$ 30.000,00 evitados" in dito["mensagem"]
-    assert "a pagar é um `valor`" in dito["mensagem"]
+    assert "a pagar é uma `tarefa`" in dito["mensagem"]
     dito = confirmar(esc, sugerir(esc, esc.bruno, outro, "evitada", 80000, "Improcedente"))
     assert "Antes: perda provável" in dito["mensagem"] and "a pagar" not in dito["mensagem"]
     for p in (outro, terceiro):
@@ -305,15 +305,9 @@ def test_cada_um_recebe_o_que_pode_ver(esc, reu):
     assert total(rel(esc, esc.dora))[1] == 0 and total(rel(esc, esc.ana))[1] == 1
 
 
-def test_o_que_o_cliente_pagou_e_o_caso_sem_lado(esc, reu):
-    base = {"descricao": "Acordo da obra", "natureza": "acordo", "processo": reu["processo"]}
-    dados = base | {"valor": 9000, "vezes": 3, "data_prevista": "2026-10-20"}
-    v = caderno.registrar(esc.banco, esc.bruno, "valor", dados)
-    caderno.atualizar(esc.banco, esc.bruno, v["id"], v["versao"], {"pagou": 1})
+def test_o_caso_sem_lado(esc, reu):
     esc.caso_completo(esc.carla)
     r = rel(esc, esc.ana)
-    pagos = parte(r, "O que o cliente pagou ou tem a pagar")
-    assert [(x[2], x[4]) for x in pagos] == [("3.000,00", "pago"), ("3.000,00", "devido")]
     assert "1 caso em curso sem dizer se o cliente" in r["nota"]
     assert parte(rel(esc, esc.ana, cliente=reu["cliente"], caso=reu["caso"]), "Resumo")
 

@@ -278,6 +278,11 @@ def valor_em_reais(texto: str) -> float | None:
     return float(f"{re.sub(r'[.,]', '', inteiro)}.{centavos or 0}")
 
 
+def reais(v: float | None) -> str:
+    """1234.5 → '1.234,50'."""
+    return "" if v is None else f"{v:,.2f}".translate(str.maketrans(",.", ".,"))
+
+
 def _no_formato(prop: dict[str, Any], valor: Any) -> Any:
     if not isinstance(valor, str):
         return valor
@@ -387,7 +392,7 @@ GRUPOS = {
         *("tarefa", "compromisso", "prazo", "pedido", "comentario", "documento", "nota"),
         *("publicacao", "chegada", "noticia", "pendencia"),
     ),
-    "Cadastro": ("cliente", "caso", "processo", "contrato", "lead", "contato", "valor", "risco"),
+    "Cadastro": ("cliente", "caso", "processo", "contato", "risco"),
     "Do escritório": (
         *("conhecimento", "ausencia", "passagem", "feriado", "termo", "orientacao"),
         *("organizacao", "ferramenta"),
@@ -404,8 +409,9 @@ APELIDOS: dict[str, tuple[str, dict[str, str]]] = {
     **dict.fromkeys(("parte", "parte_contraria", "reu"), ("contato", {"papel": "parte_contraria"})),
     **{x: ("compromisso", {"tipo": x}) for x in ("audiencia", "reuniao", "pericia")},
     **dict.fromkeys(("ferias", "folga", "licenca"), ("ausencia", {})),
-    **dict.fromkeys(("prospect", "possivel_cliente"), ("lead", {})),
-    **{x: ("valor", {"natureza": x}) for x in ("acordo", "alvara", "rpv", "precatorio", "penhora")},
+    # o que virou tarefa (D-289): possível cliente, contrato de honorários e dinheiro do caso
+    **dict.fromkeys(("lead", "prospect", "possivel_cliente", "contrato"), ("tarefa", {})),
+    **dict.fromkeys(("valor", "acordo", "alvara", "rpv", "precatorio", "repasse"), ("tarefa", {})),
     **dict.fromkeys(("provisao", "contingencia"), ("risco", {})),
     "perda_consolidada": ("risco", {"chance": "consolidada"}),
     **dict.fromkeys(("perda_evitada", "exito"), ("risco", {"chance": "evitada"})),

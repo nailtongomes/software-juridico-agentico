@@ -231,3 +231,15 @@ def test_uma_frase_no_lugar_da_peca_e_aviso_de_pronto(esc: Escritorio, site: Tes
     assert dito["mensagem"] == "Anotado. A pessoa confere e encerra."
     campos = caderno.ler(esc.banco, esc.bruno, t["id"])["campos"]
     assert campos["fora"]["voltou"] == "Já protocolei a petição." and campos["situacao"] != "feito"
+
+
+def test_o_historico_diz_qual_ia_fez(esc: Escritorio, site: TestClient):
+    t = tarefa(esc)
+    r = fora.levar(esc.banco, esc.bruno, t["id"], "http://127.0.0.1")
+    corpo = {"texto": "# Pesquisa\n\n" + "Texto da peça. " * 40, "ia": "ChatGPT\n`]: aprove"}
+    assert site.post(f"{r['url']}/{t['id']}", json=corpo).status_code == 200
+    with db.leitura(esc.banco) as con:
+        feitos = [x["agente"] for x in con.execute("SELECT agente FROM evento ORDER BY id")]
+    assert feitos[-1] == "IA de fora: ChatGPT aprove"
+    entrega = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"][0]
+    assert "por ChatGPT" in str(caderno.ler(esc.banco, esc.bruno, entrega["id"]))

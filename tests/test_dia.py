@@ -46,7 +46,7 @@ def lista(esc, quem) -> dict:
 
 
 def fios(d: dict) -> list[dict]:
-    return [f for bloco in d["dia"].values() for f in bloco]
+    return [f for bloco in d["dia"].values() if isinstance(bloco, list) for f in bloco]
 
 
 def conversa(esc, quem) -> str:
@@ -330,3 +330,17 @@ async def test_o_que_a_novidades_fazia_continua_a_uma_chamada(esc: Escritorio):
             r = await _(ia, "agenda", de=em(0), ate=em(3))
             assert "Visita" in r
             assert "Revisional" in await _(ia, "buscar", texto="FIES", campos={"tipo": "caso"})
+
+
+def test_o_processo_a_rever_diz_o_que_fazer_e_nao_mostra_zero(esc: Escritorio):
+    """Só o número do processo, com "0 min", não dizia nada a quem cobre as férias do colega."""
+    _, _, processo = esc.caso_completo()
+    v = caderno.ler(esc.banco, esc.bruno, processo["id"])["versao"]
+    amanha = (hoje() + timedelta(days=1)).isoformat()
+    caderno.atualizar(esc.banco, esc.bruno, processo["id"], v, {"proxima_revisao": amanha})
+    falta = {"pessoa": "Bruno", "inicio": hoje().isoformat(), "fim": amanha, "cobre": "Ana"}
+    conexao.registrar(esc.banco, esc.bruno, "ausencia", campos=falta)
+    dela = conexao.onde_estamos(esc.banco, esc.ana)
+    rever = next(f for f in dela["dia"]["vence"] if f["id"] == processo["id"])
+    assert rever["titulo"].startswith("Rever o processo") and not rever["tempo"]
+    assert "0 min" not in markdown.onde_estamos(dela, "Teste")

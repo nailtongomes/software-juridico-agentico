@@ -1,6 +1,6 @@
-/* Rede de advogados: publicar o perfil, escrever e responder. Serve também ao link, sem conta. */
+/* Rede de advogados: publicar o perfil, renovar e tirar do ar. */
 (function () {
-  const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
+  const { $, $$, avisar, enviar, recarregar, copiar } = window.Tela;
 
   async function com(botao, fazer) {
     botao.disabled = true;
@@ -29,28 +29,8 @@
     com(b, async () => recarregar((await enviar("/perfil", { campos: { tipo, [b.dataset.rede]: true } })).mensagem));
   }));
 
-  $$("form[data-mensagem]").forEach((f) => aoEnviar(f, async () => {
-    const texto = f.texto.value;
-    const r = await enviar("/mensagem", { campos: { [f.dataset.mensagem]: f.dataset.valor, texto, confirmar: true } });
-    limpar(f); recarregar(r.mensagem);
-  }));
-  $$("[data-bloquear]").forEach((b) => b.addEventListener("click", () => {
-    if (!window.confirm("Esta pessoa não vai mais conseguir escrever ao escritório pela rede. Continuar?")) return;
-    com(b, async () => recarregar((await enviar("/mensagem", { campos: { bloquear: b.dataset.bloquear } })).mensagem));
-  }));
-  // o texto foi: não pode voltar como rascunho
-  function limpar(f) { f.texto.value = ""; f.texto.dispatchEvent(new Event("input", { bubbles: true })); }
-
-  const fora = $("#de-fora");
-  if (fora) aoEnviar(fora, async () => {
-    const r = await enviar("", { nome: fora.nome.value, contato: fora.contato.value, texto: fora.texto.value, site: fora.site.value });
-    limpar(fora); fora.hidden = true;
-    const p = $("#foi"); p.textContent = r.mensagem; p.hidden = false; p.scrollIntoView({ block: "center" });
-  });
-
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-copiar]");
     if (b) copiar(b.dataset.copiar);
   });
-  retomar();
 })();

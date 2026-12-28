@@ -18,7 +18,7 @@ Como usar: a cada rodada de opinião, teste ou entrevista, entra uma seção no 
 | 27/12 | “só entra o que precisa ser memorizado e compartilhado” | a régua, com teste que conta ferramentas, tipos e dependências | D-262 |
 | 27/12 | advogado quer aumentar a receita | rede de advogados, declarada exceção à régua | D-269 |
 | 28/12 | “ainda não estou convencido, quero simplificar” | dez consertos viram uma lista só: Vence, Espera você, Mudou | D-283 |
-| 28/12 | entrevista com o dono do projeto | tarefa, prazo e compromisso no centro; publicação passa por validação; contratos e financeiro saem: [abaixo](#28122026-a-entrevista) | em aprovação |
+| 28/12 | entrevista com o dono do projeto | tarefa, prazo e compromisso no centro; publicação passa por validação; contratos e financeiro saem: [abaixo](#28122026-a-entrevista) | D-289 a D-293 |
 
 O desenho que se repete: a cada rodada entrou função, e o que resolveu foi tirar.
 
@@ -68,3 +68,13 @@ A frase que guia: **“Nada pode ficar sem gravar ou informações se perderem. 
 | IA que some segura a tarefa | confirmado; há alerta em um dia (R-136) | adiar: só importa com duas IAs na mesma fila |
 | Interface formal para programadores (OpenAPI) | não há | adiar até alguém pedir |
 | Carnaval conta como dia útil, com aviso | confirmado | manter: varia por tribunal |
+
+### O que foi aprovado, em três entregas
+
+| Entrega | O quê | Situação |
+|---|---|---|
+| 1. O corte | sai o que não serve a tarefa, prazo e compromisso; tempo de cada item; quem está livre; quatro consertos | feita na 2.17.0 |
+| 2. A esteira e a conta do dia | publicação classificada, validada em bloco por uma pessoa, e só então prazo; nada recusado por falta de espaço | a seguir |
+| 3. O batimento da carteira | a cada 30 dias, processos parados e clientes sem notícia | depois |
+
+O corte tirou código, telas e regras, e achou um defeito calado: tarefa registrada sem dizer de quem era não aparecia na lista de ninguém.

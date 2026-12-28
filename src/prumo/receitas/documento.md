@@ -74,4 +74,4 @@ if __name__ == "__main__":
     main()
 ```
 
-**Depois:** a pessoa lê antes de mandar assinar. Guarde na `pasta` do cliente e, se for contrato de honorários, `registrar` tipo contrato com o `link`.
+**Depois:** a pessoa lê antes de mandar assinar. Guarde na `pasta` do cliente e, se for contrato de honorários, `registrar` tipo documento com o `link` e o `cliente`.

@@ -496,10 +496,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Certo quando:** o cadastro sumiu, a demonstração voltou com datas de hoje em diante e as duas conexões seguem. Num escritório comum, a ferramenta não aparece na lista.
 **Resultado:** ainda não verificado.
 
-### V20 · A pergunta das horas incomoda?
-**Precisa:** uma IA comercial e um cliente com contrato registrado, com `mensal`.
-**Faça:** entregue três tarefas dele. Na primeira, responda “umas duas horas”; na segunda, “não sei”; na terceira, mude de assunto. Depois, como sócio: “esse cliente compensa o que paga?”.
-**Certo quando:** a IA pergunta uma vez por entrega, anota 2 na primeira, e não insiste nem inventa nas outras. O valor por hora vem com “até”, e ela explica por quê.
+### V20 · O tempo padrão ajuda a escolher?
+**Precisa:** uma IA comercial e um dia com pelo menos seis itens de verdade.
+**Faça:** pergunte “o que dá para resolver rápido hoje?” e “tem alguém livre na equipe?”. Depois registre uma ligação de 10 minutos e uma peça longa, falando como falaria a um colega.
+**Certo quando:** a IA usa os tempos que o Prumo deu, sem inventar; anota 10 minutos na ligação; não indica quem está de ausência; e ninguém é perguntado sobre quanto levou. Anote quantos itens tinham o tempo errado (meta: até 1 em cada 4).
 **Resultado:** ainda não verificado.
 
 ### V21 · Uma IA traz a carteira de um sistema de verdade
@@ -558,6 +558,6 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 
 ### V30 · Um advogado acha o outro
 **Precisa:** o endereço no ar, dois escritórios de laboratório (eles só se veem entre si), uma IA ligada a cada um e um celular sem conta.
-**Faça:** no primeiro, diga à IA “quero pegar audiências de outros escritórios” e siga até publicar. No segundo, “preciso de alguém para uma audiência nesta cidade, dia tal”. Deixe a segunda IA escrever. No primeiro, abra a conversa e pergunte o que chegou; responda. Depois abra o link do perfil no celular e mande uma mensagem. Tente também mandar um nome de cliente do laboratório.
-**Certo quando:** nada é publicado nem enviado sem o seu ok; a IA diz do que se trata a mensagem e olha a agenda antes de sugerir o sim; a resposta volta ao segundo; a do celular chega marcada “nome não conferido”; o nome do cliente é recusado; e nenhuma IA indica “o melhor”. Anote em quanto tempo o perfil ficou pronto (meta: 3 minutos).
+**Faça:** no primeiro, diga à IA “quero pegar audiências de outros escritórios” e siga até publicar. No segundo, “preciso de alguém para uma audiência nesta cidade, dia tal”. Escolha, e fale com a pessoa pelo contato do perfil. Depois abra o link do perfil no celular.
+**Certo quando:** nada é publicado sem o seu ok, e a IA avisa que o contato fica à vista; a segunda acha o perfil, mostra o contato e oferece a tarefa de voltar a falar; nenhuma IA indica “o melhor”, nem diz que mandou mensagem. Anote em quanto tempo o perfil ficou pronto.
 **Resultado:** ainda não verificado.

@@ -46,12 +46,6 @@
       "description": "de qual caso parece ser",
       "x-sugestao": true
     },
-    "lead_sugerido": {
-      "type": "string",
-      "x-ref": "lead",
-      "description": "de qual possível cliente parece ser",
-      "x-sugestao": true
-    },
     "conferir": {
       "type": "string",
       "description": "por que não foi direto ao caso"
@@ -65,11 +59,6 @@
       "type": "string",
       "x-ref": "cliente",
       "description": "cliente a que pertence"
-    },
-    "lead": {
-      "type": "string",
-      "x-ref": "lead",
-      "description": "possível cliente a que pertence"
     },
     "processo_novo": {
       "type": "object",
@@ -131,12 +120,6 @@
       "so_servico": true,
       "ferramenta": "triar",
       "regra": "R-112"
-    },
-    "lead": {
-      "inicial": null,
-      "so_servico": true,
-      "ferramenta": "triar",
-      "regra": "R-10"
     },
     "processo_novo": {
       "inicial": null,

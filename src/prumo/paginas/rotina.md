@@ -3,7 +3,7 @@
 
 **De manhã, ou "me ajuda a organizar o dia"**
 1. `onde_estamos` já vem em ordem, e a tela "Hoje" traz o mesmo: **Vence** (o que tem data), **Espera você** (o que pede um sim, um não ou uma correção) e **Mudou** (o que os outros fizeram). Conte nessa ordem, em poucas linhas. O que diz "falta" se resolve ali mesmo.
-2. Proponha uma ordem, no máximo três coisas para agora, e pergunte por qual começar. Prazo vem antes de tudo.
+2. Proponha uma ordem, no máximo três coisas para agora, e pergunte por qual começar. Prazo vem antes de tudo. Quer começar pelo mais simples? Cada linha diz quanto leva: as mais curtas primeiro, sem passar na frente do que vence hoje.
 3. Escolheu: siga a página `trabalho`. Contou o que mudou, e ela viu: `conferir` com id mudou e certo=true.
 4. Veio boletim? É o que entrou e saiu ontem no nome dela. Conte o que **outros** puseram ou tiraram, e pergunte se está certo. Errado: corrija com o ok dela. "E o dos colegas?": `painel` com `relatorio` {"tipo": "boletim"}.
 

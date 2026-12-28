@@ -34,8 +34,6 @@ GENTE: dict[str, dict[str, str]] = {
         "participantes": "participa do caso",
     },
     "cliente": {"responsavel": "responsável"},
-    "lead": {"responsavel": "responsável", "participantes": "acompanha"},
-    "contrato": {"responsavel": "responsável"},
     "documento": {"revisor": "revisor"},
     "pedido": {"para": ""},
     "pendencia": {"para": ""},
@@ -48,8 +46,6 @@ NOMES = {
     "compromisso": "Compromisso",
     "caso": "Caso",
     "cliente": "Cliente",
-    "lead": "Possível cliente",
-    "contrato": "Contrato",
     "documento": "Entrega para conferir",
     "pedido": "Pedido",
     "pendencia": "Pergunta",
@@ -60,8 +56,6 @@ PLURAIS = {
     "tarefa": "tarefas",
     "caso": "casos",
     "cliente": "clientes",
-    "lead": "possíveis clientes",
-    "contrato": "contratos",
     "documento": "entregas para conferir",
     "pedido": "pedidos",
     "pendencia": "perguntas",
@@ -70,7 +64,7 @@ PLURAIS = {
 }
 PRIMEIRO = (  # o que tem data vem antes
     *("prazo", "compromisso", "tarefa", "documento", "pedido", "pendencia", "passagem"),
-    *("ausencia", "caso", "contrato", "lead", "cliente"),
+    *("ausencia", "caso", "cliente"),
 )
 SAIDAS = {
     "prazo": {
@@ -81,12 +75,10 @@ SAIDAS = {
     },
     "tarefa": {"aguardando": "entregue, falta conferir", "feito": "feita"},
     "caso": {"suspenso": "suspenso", "encerrado": "encerrado"},
-    "contrato": {"dispensado": "dispensado", "encerrado": "encerrado"},
     "documento": {"conferido": "conferido", "recusado": "voltou para corrigir"},
     "pedido": {"atendido": "atendido", "recusado": "recusado", "cancelado": "cancelado"},
     "pendencia": {"resolvida": "decidida"},
     "passagem": {"cancelada": "cancelada"},
-    "lead": {"virou_cliente": "virou cliente", "perdido": "não fechou"},
 }
 DATAS = {
     "prazo": (("data_fatal", "possível fatal"), ("data_interna", "deixar pronto")),
@@ -266,10 +258,9 @@ class _Boletim:
         nasceu = next((x for x in eventos if x["acao"] == "registrou"), None)
         marcos = [x for x in eventos if x["acao"].startswith((*TIRADAS, *VOLTAS))]
         saidas = SAIDAS.get(tipo, {})
-        campo_situacao = "etapa" if tipo == "lead" else "situacao"
-        situacao, antes_disso = agora.get(campo_situacao), era.get(campo_situacao)
-        terminou = situacao in saidas and situacao != antes_disso and campo_situacao in ultimo
-        reabriu = antes_disso in saidas and campo_situacao in ultimo and situacao not in saidas
+        situacao, antes_disso = agora.get("situacao"), era.get("situacao")
+        terminou = situacao in saidas and situacao != antes_disso and "situacao" in ultimo
+        reabriu = antes_disso in saidas and "situacao" in ultimo and situacao not in saidas
 
         for ordem, (campo, papel) in enumerate(GENTE[tipo].items()):
             depois = _lista(agora.get(campo))
@@ -286,10 +277,10 @@ class _Boletim:
                 continue  # o que acontece com o caso conta para quem responde por ele
             for p in depois:
                 if terminou:
-                    self._por_algo(n, p, SAIU, ultimo[campo_situacao], papel, saidas[situacao])
+                    self._por_algo(n, p, SAIU, ultimo["situacao"], papel, saidas[situacao])
                 elif reabriu and p in tinha:
                     self._por_algo(
-                        n, p, ENTROU, ultimo[campo_situacao], papel, f"reaberto; {self._data_de(n)}"
+                        n, p, ENTROU, ultimo["situacao"], papel, f"reaberto; {self._data_de(n)}"
                     )
                 if marcos:
                     fora = marcos[-1]["acao"].startswith(TIRADAS)

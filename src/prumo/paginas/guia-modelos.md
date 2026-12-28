@@ -5,5 +5,5 @@ O objetivo é toda peça sair com a cara do escritório, seja qual for a IA. Os 
 4. Você não acessa o Drive dela: diga como ligar nas configurações do aplicativo, ou peça que ela crie a pasta e mande o link.
 5. Com o ok, `registrar` tipo conhecimento: a pasta com categoria pasta e o título "Modelos e referências", que passa a ir junto de todo trabalho; e cada modelo com categoria modelo e a área.
 6. Leia duas ou três peças, proponha o jeito da casa em até dez linhas (tratamento, títulos, como cita julgado, fecho) e, com o ok, `registrar` tipo orientacao, assunto "trabalho". Toda IA da equipe segue.
-Contratos de honorários dos clientes: `registrar` tipo contrato, com `casos` ou `abrange`. Pasta de cada cliente ou caso: `atualizar` o campo `pasta`.
+Contratos de honorários já assinados: `registrar` tipo documento, com `link` e `cliente`; servem de base para o próximo. Pasta de cada cliente ou caso: `atualizar` o campo `pasta`.
 A equipe não consegue abrir? Peça à pessoa que compartilhe: não mude você.

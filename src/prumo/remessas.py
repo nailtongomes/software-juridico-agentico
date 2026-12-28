@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from prumo import avisos, caderno, cobrancas, codigos, db, ias, leads, organizacao
+from prumo import avisos, caderno, cobrancas, codigos, db, ias, organizacao, pessoas
 from prumo.acesso import Ator, exigir_decisao, exigir_escrita
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.relogio import agora, hoje
@@ -42,7 +42,7 @@ def guardar_email(banco: Path, ator: Ator, email: str) -> dict[str, Any]:
         raise SemPermissao("Quem decide este e-mail é um sócio.", regra="R-195")
     exigir_decisao(ator)
     email = email.strip().lower()
-    if email and leads.emails(email) != [email]:
+    if email and pessoas.emails(email) != [email]:
         raise Invalido("Este e-mail não parece certo.", "Ex.: documentos@escritorio.com.br.")
     with db.transacao(banco) as con:
         casa = con.execute("SELECT * FROM nota WHERE tipo = 'organizacao' AND arquivada = 0")
@@ -75,47 +75,32 @@ def _casos_ativos(con: sqlite3.Connection, cliente: str) -> list[str]:
     ]
 
 
-def _depois_de_fechar(con: sqlite3.Connection, lead: str) -> str:
-    """O código de quem era possível cliente continua valendo depois que ele fecha."""
-    for tipo in ("caso", "cliente"):
-        achados = con.execute(
-            "SELECT id FROM nota WHERE tipo = ? AND arquivada = 0 "
-            "AND json_extract(campos_json, '$.lead_origem') = ? LIMIT 2",
-            (tipo, lead),
-        ).fetchall()
-        if len(achados) == 1:
-            return achados[0]["id"]
-    return lead
-
-
 def _tipo(con: sqlite3.Connection, nota_id: str) -> str:
     return con.execute("SELECT tipo FROM nota WHERE id = ?", (nota_id,)).fetchone()["tipo"]
 
 
 def _emails_de(con: sqlite3.Connection, alvo: str) -> list[str]:
-    """Os endereços cadastrados de quem é dono do caso, ou do possível cliente."""
+    """Os endereços cadastrados de quem é dono do caso."""
     c = _campos(con, alvo)
     if _tipo(con, alvo) == "caso":
         c = _campos(con, c.get("cliente"))
-    return leads.emails(c.get("email") or c.get("contato"))
+    return pessoas.emails(c.get("email"))
 
 
 def resolver(con: sqlite3.Connection, assunto: str, remetente: str) -> dict[str, Any]:
     """De quem parece ser, se é certo e, na dúvida, por quê. Olha o escritório inteiro: quem
     chama não mostra à pessoa o que ela não pode ver."""
     citados, perdidos = codigos.no_texto(con, assunto)
-    endereco = leads.remetente(remetente)
+    endereco = pessoas.remetente(remetente)
     quem = endereco or "quem mandou (sem endereço)"
     if len(citados) > 1:
         return {"alvo": None, "certo": False, "porque": "O assunto traz mais de um código."}
     if citados:
         codigo = codigos.de(con, citados[0])
         alvo = citados[0]
-        if _tipo(con, alvo) == "lead":
-            alvo = _depois_de_fechar(con, alvo)
         dele = _emails_de(con, alvo)
-        situacao = _campos(con, alvo).get("situacao") or _campos(con, alvo).get("etapa")
-        if situacao in ("encerrado", "perdido"):
+        situacao = _campos(con, alvo).get("situacao")
+        if situacao == "encerrado":
             porque = f"O assunto traz {codigo}, que já foi encerrado."
         elif not dele:
             porque = f"O assunto traz {codigo}, mas não há e-mail no cadastro para comparar."
@@ -148,13 +133,11 @@ def _donos_do_endereco(con: sqlite3.Connection, endereco: str) -> list[str]:
     return [
         x["id"]
         for x in con.execute(
-            "SELECT id, coalesce(json_extract(campos_json, '$.email'), "
-            "json_extract(campos_json, '$.contato')) AS onde FROM nota WHERE arquivada = 0 AND "
-            "(tipo = 'cliente' OR (tipo = 'lead' AND json_extract(campos_json, '$.etapa') NOT IN "
-            "('virou_cliente', 'perdido'))) AND instr(lower(campos_json), ?) > 0",
+            "SELECT id, json_extract(campos_json, '$.email') AS onde FROM nota "
+            "WHERE arquivada = 0 AND tipo = 'cliente' AND instr(lower(campos_json), ?) > 0",
             (endereco,),
         )
-        if endereco in leads.emails(x["onde"])
+        if endereco in pessoas.emails(x["onde"])
     ]
 
 
@@ -342,8 +325,8 @@ def _na_triagem(
 ) -> dict[str, Any]:
     novo: dict[str, Any] = {"conferir": porque}
     tipo = _tipo(con, alvo) if alvo else ""
-    if tipo in ("caso", "lead"):
-        novo[f"{tipo}_sugerido"] = alvo
+    if tipo == "caso":
+        novo["caso_sugerido"] = alvo
     caderno.aplicar_mudanca(
         con,
         ator,
@@ -353,14 +336,14 @@ def _na_triagem(
         acao="pôs para conferir",
         conferir_papel=False,
     )
-    quem = _responsavel(con, alvo) if tipo in ("caso", "lead") else None
+    quem = _responsavel(con, alvo) if tipo == "caso" else None
     if quem:
         avisos.avisar(con, ator, quem, "documento", chegada["id"])
     return {
         "id": chegada["id"],
         "situacao": "nova",
         "mensagem": f"Ficou em “Chegou”, para uma pessoa dizer de quem é. {porque}",
-        **({f"{tipo}_sugerido": alvo} if tipo in ("caso", "lead") else {}),
+        **({"caso_sugerido": alvo} if tipo == "caso" else {}),
     }
 
 
@@ -377,8 +360,8 @@ def _a_quem_cuida(
     caso = alvo if tipo == "caso" else None
     quem = _responsavel(con, alvo) or _um_socio(con)
     novo = {"conferir": porque, "situacao": "nova"}
-    if tipo in ("caso", "lead"):
-        novo[f"{tipo}_sugerido"] = alvo
+    if tipo == "caso":
+        novo["caso_sugerido"] = alvo
     caderno.regravar(con, ator, chegada["id"], novo, "encaminhou a quem cuida")
     for i in (chegada["id"], *campos.get("arquivos", [])):
         con.execute(

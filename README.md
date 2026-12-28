@@ -95,7 +95,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O João quer saber como está o caso" | `contexto_do_caso(id, para="cliente")` | resumo sem dado interno |
 | "Manda notícia todo mês para o João" | `atualizar` o cliente; quando vence, `registrar` tipo noticia e `conferir` | recado pronto, com o link da página dele |
 | "Fecha meu dia" | `onde_estamos`, `atualizar` | só o que era para hoje: feito, fica para depois ou travou; o que travou sobe para quem controla o caso |
-| "Organiza nosso Drive" | `registrar` tipo conhecimento (modelo) e contrato, com `link` | os modelos e os contratos de honorários achados, e que cliente está sem contrato |
+| "Organiza nosso Drive" | `registrar` tipo conhecimento e documento, com `link` | os modelos da casa e os documentos de cada cliente, por link |
 | "Manda um link pro João mandar os documentos" | `link_para_cliente(id)` | página de 7 dias que abre a pasta dele no Drive e avisa o escritório |
 | "O que tem para mim?" | `onde_estamos` | o que vence, o que espera a pessoa e o que mudou, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
@@ -118,7 +118,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Traz meus dados do Astrea e acompanha o que mudar" | `importar(sistema=…)`, `decidir` | um pedido pronto para uma IA com navegador entrar lá, trazer tudo e voltar para o que mudar; você confere os cadastros e é avisado se ela parar |
 | "Leva os casos da Construtora Sol para o sistema dela" | `importar(sistema=…, levar=…)` | um pedido pronto para uma IA estudar o outro sistema, tirar daqui no formato dele e lançar lá com o seu ok |
-| "O que você sabe fazer?" | `tipos ideias` | uma ideia para o problema de hoje, já com um caso seu |
+| "O que você sabe fazer?" | `tipos ideias` | frases prontas para pedir, por problema |
 | "Tenho uma planilha do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
 | "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |
@@ -126,7 +126,9 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail; o RG entra na lista do que falta, com cada cobrança anotada |
 | "Onde parou o caso do João?" | `contexto_do_caso` | última ação, o que travou, o que o cliente deve, prazos encerrados e o que ele já soube, numa consulta só |
 | "Até quando dá para propor a ação da Maria?" | `atualizar` o caso | guarda a data e a conta que o advogado fez, e lembra até o processo ser registrado |
-| "Fechamos acordo: 12 mil em seis vezes, 70% da cliente" | `registrar` tipo valor | divide, lembra a parcela que venceu e o repasse que ainda não saiu |
+| "Fechamos acordo: 12 mil em seis vezes, cobra a primeira" | `registrar` tarefa | a cobrança e o repasse viram tarefas com dia e dono; o dinheiro fica no sistema financeiro |
+| "Tem alguém livre na equipe?" | `equipe` | quem tem menos tempo marcado hoje e na semana, com quem está fora por último |
+| "O que dá para resolver rápido?" | `onde_estamos` | cada item diz quanto leva: 30 minutos a tarefa, 60 o prazo, ou o que você disse |
 | "Qual o risco dos processos da construtora?" | `registrar` tipo risco, `conferir`, `painel` | a IA sugere a chance e o valor, você confirma, e o mês sai somado para a contabilidade |
 | "Ganhamos o caso da construtora" | `registrar` tipo risco, `conferir` | perda evitada, com o valor: o relatório do mês mostra o que a defesa poupou |
 | "Me avisa se processarem a construtora" | `atualizar` o cliente | procura o nome no diário todo dia; achou, pergunta se é nosso e abre o caso com um ok. Só vê o que saiu no diário |
@@ -150,7 +152,6 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Guarda isso como receita para os colegas" | `registrar` orientacao | sugestão à vista de todos; sócio ou controladoria consolida ([como a wiki cresce](docs/receitas.md)) |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
-| "Tira a agenda e põe os prazos primeiro" | `painel(mudar=…)` | a página da pessoa muda na hora; "volta ao padrão" desfaz |
 | "Deixa no painel as propostas sem retorno há 7 dias" | `painel(mudar=…)` | um bloco que se refaz a cada abertura, só com o que a pessoa pode ver |
 | "Perdi o celular, cancela meus links" | `link_da_tela("cancelar")` | nenhum link de tela dela abre mais |
 | "Quero a agenda no meu celular" | `link_da_tela("calendario")` | página para assinar no iPhone, no Google ou no Outlook |

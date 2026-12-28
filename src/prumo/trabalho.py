@@ -27,7 +27,6 @@ from prumo import (
     contexto,
     cuidados,
     db,
-    esforco,
     espera,
     fio,
     fluxos,
@@ -762,7 +761,6 @@ class _Pedido(NamedTuple):
     recado: str
     revisor: str | None
     protocolado: str
-    horas: float
     de_fora: bool
 
 
@@ -791,7 +789,6 @@ def entregar(
     recado: str = "",
     revisor: str | None = None,
     protocolado_em: str | None = None,
-    horas: float = 0,
     modelo_peca: Path | None = None,
     url_publica: str = "",
     de_fora: bool = False,
@@ -801,29 +798,25 @@ def entregar(
     `trabalho_id` pode ser o caso ou o cliente (id ou nome): vale para o que ninguém tinha
     cadastrado, e o Prumo cria a tarefa já com a entrega (R-169). Sem link nem texto, vale o link
     da minuta que já está no trabalho. No comprovante, `texto` é o que está escrito nele: serve
-    para conferir o número do processo e não fica guardado. `horas` é o total que a pessoa disse; no
-    que já foi entregue, pode vir sozinha (R-352)."""
+    para conferir o número do processo e não fica guardado."""
     if comprovante:
         exigir_decisao(ator)  # antes de pedir o link: quem só prepara não encerra (R-271)
     protocolado = protocolado_em or hoje().isoformat()
     d = _Pedido(
-        *(comprovante, texto.strip(), link.strip(), nome, recado, revisor, protocolado, horas),
+        *(comprovante, texto.strip(), link.strip(), nome, recado, revisor, protocolado),
         de_fora,
     )
     with db.leitura(banco) as con:
         alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
     if alvo["tipo"] == "pedido":  # feito por fora: volta o link ou um resumo
-        return pedidos.entregar(banco, ator, alvo, d.link, d.texto or recado, comprovante, horas)
-    so_horas = horas and not (d.link or d.texto or comprovante)
-    if so_horas and (alvo["tipo"] == "compromisso" or _ja_entregou(banco, ator, alvo)):
-        return _anotar_horas(banco, ator, alvo["id"], horas)
+        return pedidos.entregar(banco, ator, alvo, d.link, d.texto or recado, comprovante)
     _exigir_conteudo(d)
     if not (d.link or comprovante) and e_recado(d.texto, alvo["tipo"]):
         return _anotar_recado(banco, ator, alvo, d.texto)
     with db.leitura(banco) as con:
         ja = _repetida(con, ator, alvo, d)
     if ja:
-        return {**ja, **(_anotar_horas(banco, ator, ja["trabalho"], horas) if horas else {})}
+        return ja
     with db.leitura(banco) as con:
         peca = _resolver_peca(con, ator, alvo, d)
     arquivo, corpo = _arquivo_da_entrega(d, peca, modelo_peca)
@@ -841,7 +834,6 @@ def entregar(
         "mensagem": feito["mensagem"],
         **({"no_drive": _nome_no_drive(peca.da_casa)} if no_drive else {}),
         **({"alertas": feito["alertas"]} if feito["alertas"] else {}),
-        **({"pergunte": feito["pergunte"]} if feito["pergunte"] else {}),
     }
 
 
@@ -976,21 +968,14 @@ def _gravar_entrega(
     mudou = {"situacao": situacao} if situacao and situacao != campos["situacao"] else {}
     if campos.get("fora"):
         mudou["fora"] = None  # voltou (R-425)
-    if d.horas:
-        mudou["horas"] = d.horas
     do_vencido = _mover_trabalho(con, ator, linha, campos, mudou, d)
     _avisar_da_entrega(con, ator, linha, doc["id"], revisor, d.comprovante and do_vencido is None)
-    pergunte = ""
-    if d.comprovante or situacao in ("feito", "aguardando"):
-        do_cliente = _cliente_de(con, linha, campos)
-        pergunte = esforco.perguntar(con, ator, do_cliente, linha["caso_id"], campos | mudou)
     return {
         "id": doc["id"],
         "trabalho": trabalho_id,
         "situacao": situacao or campos["situacao"],
         "mensagem": mensagem,
         "alertas": [*(do_vencido or []), *alertas],
-        "pergunte": pergunte,
     }
 
 
@@ -1076,37 +1061,6 @@ def _avisar_da_entrega(
     controlador = campos_do_caso(con, linha).get("controlador")
     if cumprido and linha["tipo"] == "prazo" and controlador:
         avisos.avisar(con, ator, controlador, "cumprido", linha["id"])
-
-
-def _ja_entregou(banco: Path, ator: Ator, alvo: sqlite3.Row) -> bool:
-    if alvo["tipo"] not in EXECUTOR:
-        return False
-    if json.loads(alvo["campos_json"])["situacao"] in ENCERRADO[alvo["tipo"]]:
-        return True
-    with db.leitura(banco) as con:
-        ultima = entregas_de(con, ator, alvo["id"], "entrega")[:1]
-    return bool(ultima) and ultima[0]["campos"]["situacao"] != "recusado"
-
-
-def _anotar_horas(banco: Path, ator: Ator, nota_id: str, horas: float) -> dict[str, Any]:
-    """O total de horas depois da entrega: de quem fez, ou da controladoria e dos sócios."""
-    with db.transacao(banco) as con:
-        linha = nota_visivel(con, ator, nota_id)
-        campos = json.loads(linha["campos_json"])
-        fez = campos.get("quem") or campos.get("responsavel") or campos.get("dono")
-        if fez not in (None, ator.pessoa_id) and ator.papel not in ("socio", "controladoria"):
-            raise SemPermissao(
-                f"Quem diz quanto tempo levou é {pessoas.nomes(con).get(fez)}, que fez.",
-                regra="R-351",
-            )
-        antes = campos.get("horas")
-        caderno.aplicar_mudanca(con, ator, linha, {"horas": horas}, conferir_papel=False)
-    era = f" (antes, {esforco.horas(antes)})" if antes and antes != horas else ""
-    return {
-        "id": nota_id,
-        "situacao": campos.get("situacao", ""),
-        "mensagem": f"Anotado: {esforco.horas(horas)} em {sem_prefixo(linha)}{era}.",
-    }
 
 
 def _ja_entregue(

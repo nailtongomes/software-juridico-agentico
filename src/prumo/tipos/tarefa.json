@@ -21,17 +21,11 @@
       "format": "date",
       "description": "data limite"
     },
-    "estimativa": {
-      "type": "number",
-      "exclusiveMinimum": 0,
-      "maximum": 2000,
-      "description": "horas que deve levar, se a pessoa quiser prever"
-    },
-    "horas": {
-      "type": "number",
-      "exclusiveMinimum": 0,
-      "maximum": 2000,
-      "description": "horas que levou, ao todo; só o que a pessoa disser (R-351)"
+    "duracao_min": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1440,
+      "description": "minutos que deve levar; sem dizer, conta 30"
     },
     "situacao": {
       "type": "string",

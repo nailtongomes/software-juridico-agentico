@@ -21,8 +21,6 @@ DESTINATARIO = {
     "tarefa": ("quem", "tarefa"),
     "caso": ("responsavel", "caso"),
     "ausencia": ("cobre", "cobertura"),
-    "contrato": ("responsavel", "contrato"),
-    "lead": ("responsavel", "lead"),
     "pedido": ("para", "pedido"),
     "pendencia": ("para", "pendencia"),
 }
@@ -37,9 +35,6 @@ FRASES = {
     "prazo": "{quem} deixou um prazo com você",
     "tarefa": "{quem} deixou uma tarefa com você",
     "caso": "{quem} deixou um caso com você",
-    "contrato": "{quem} deixou um contrato de honorários com você",
-    "lead": "{quem} deixou um possível cliente com você",
-    "acompanha": "{quem} incluiu você na conversa com um possível cliente",
     "documento": "Chegou documento por e-mail",
     "andamento": "Andamento novo no tribunal",
     "padrao": "{quem} definiu como nomear pastas e arquivos",
@@ -53,7 +48,6 @@ FRASES = {
     "passagem": "{quem} passou para você",
     "chegou": "Publicação de um caso seu",
     "radar": "Pode haver processo novo contra um cliente seu",
-    "rede": "Mensagem de outro advogado, pela rede",
     "aprovada": "{quem} conferiu e aprovou",
     "devolvida": "{quem} devolveu para você corrigir",
     "cumprido": "{quem} cumpriu o prazo",
@@ -241,10 +235,9 @@ def apos_gravar(
         alertas += _data_fatal_mudou(con, ator, nota_id, campos, antes)
     if antes and tipo in ("tarefa", "prazo") and _acabou_agora(campos, antes):
         _liberar(con, ator, nota_id)
-    if tipo in ("caso", "lead"):
-        motivo = "participa" if tipo == "caso" else "acompanha"
+    if tipo == "caso":
         for p in set(campos.get("participantes", [])) - set(antes.get("participantes", [])):
-            avisar(con, ator, p, motivo, nota_id)
+            avisar(con, ator, p, "participa", nota_id)
     if "@" in corpo and corpo != corpo_antigo:
         agora_citados, ambiguas = mencoes(con, corpo)
         ja_citados, _ = mencoes(con, corpo_antigo)

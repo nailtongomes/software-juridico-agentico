@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, contagem, cuidados, db, dinheiro, pessoas, propositura
+from prumo import caderno, contagem, cuidados, db, pessoas, propositura
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.caderno import AGENDA_DE_OUTROS, nota_visivel
 from prumo.erros import Invalido, SemPermissao
@@ -244,12 +244,8 @@ def _do_caso(con: sqlite3.Connection, linha: sqlite3.Row) -> str:
 def outras_datas(
     con: sqlite3.Connection, ator: Ator, dono: str | None, ini: str, fim: str
 ) -> list[dict[str, Any]]:
-    """O que não é prazo de processo e custa caro perder: até quando propor a ação, parcela a pagar
-    e dinheiro a receber (R-320 e R-323)."""
-    return [
-        *propositura.na_agenda(con, ator, dono, ini, fim),
-        *dinheiro.na_agenda(con, ator, dono, ini, fim),
-    ]
+    """O que não é prazo de processo e custa caro perder: até quando propor a ação (R-320)."""
+    return propositura.na_agenda(con, ator, dono, ini, fim)
 
 
 def _datas(c: dict[str, Any]) -> list[tuple[str, str]]:

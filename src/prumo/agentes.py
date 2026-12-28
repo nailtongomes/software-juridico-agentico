@@ -44,7 +44,7 @@ PODE = {
     "dados": "Trazer dados: envia clientes, processos, prazos, teses e modelos para você conferir.",
     "tribunal": "Trazer do tribunal: envia publicações, movimentações e processos novos. Caem "
     "direto em “Chegou” ou em “Mudou”, sem passar por você.",
-    "levar": "Levar para outro sistema: lê clientes, casos, prazos e contratos, com nome e CPF. Só "
+    "levar": "Levar para outro sistema: lê clientes, casos e prazos, com nome e CPF. Só "
     "não lê caso sigiloso nem nota particular, e não muda nada aqui.",
     "copia": "Guardar a cópia de segurança: baixa tudo, também os casos sigilosos, para um "
     "computador do escritório.",
@@ -1053,7 +1053,7 @@ def _guia_dados(x: Acesso) -> list[str]:
         "",
         "1. Olhe o que existe e diga à pessoa, em português simples, o que achou. Espere o ok.",
         "2. Mande um assunto por vez: clientes, processos e depois prazos, tarefas, compromissos. "
-        "`leads` (quem ainda não contratou) e `conhecimento` (teses, modelos), quando quiser.",
+        "`conhecimento` (teses, modelos), quando quiser. Quem ainda não contratou vai em tarefas.",
         "3. Comece com 5 itens e veja a resposta. Deu certo: mande todos, com o `id` dela em "
         "`no_lugar_de`.",
         "4. Leia `fora` e `falta`: corrija e envie de novo do mesmo jeito. Assim não sobra envio "
