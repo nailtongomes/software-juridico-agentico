@@ -57,6 +57,11 @@
       "type": "string",
       "description": "o que a IA do escritório sugeriu"
     },
+    "sugestoes": {
+      "type": "array",
+      "items": {"type": "object"},
+      "description": "o que cada IA sugeriu: destino, o que fazer, dias (R-454)"
+    },
     "evidencias": {
       "type": "array",
       "items": {"type": "object"},
@@ -92,6 +97,12 @@
       "so_servico": true,
       "ferramenta": "triar",
       "regra": "R-112"
+    },
+    "sugestoes": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "triar",
+      "regra": "R-454"
     },
     "evidencias": {
       "inicial": null,

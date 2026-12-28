@@ -33,6 +33,7 @@ from prumo import (
     diario,
     escritorio,
     espera,
+    esteira,
     fechamento,
     fluxos,
     guia,
@@ -264,6 +265,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             do_diario = diario.alertas(con)
             alertas = [
                 *do_diario,
+                *esteira.alertas(con),
                 *vigia.alertas(con),
                 *triagem.alertas(con, ator),
                 *copia.alertas_da_casa(con),
@@ -280,6 +282,8 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *levar.alertas(con, ator),
             *saida.alertas(con, ator),
         ]
+        if ator.papel != "agente":
+            alertas = [*esteira.alarme(chegaram), *alertas]
         alertas = [*socorro.alertas(con), *limites.alertas(con, ator), *alertas]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         parado, da_equipe = _do_escritorio(con, ator)

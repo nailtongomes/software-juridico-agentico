@@ -132,8 +132,7 @@ def feed(banco: Path, ator: Ator) -> str:
         ):
             c = json.loads(x["campos_json"])
             o_que = "sigiloso" if x["sigiloso"] else c["descricao"]
-            duvida = " (escolha a data)" if c.get("opcoes") else ""
-            duvida = duvida or " (data a conferir)" if c["situacao"] == "cadastrado" else ""
+            duvida = " (data a conferir)" if c["situacao"] == "cadastrado" else ""
             linhas += _evento(
                 x["id"], x, f"PRAZO FATAL: {o_que}{duvida}", _dia_inteiro(c["data_fatal"])
             )

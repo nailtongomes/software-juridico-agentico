@@ -40,6 +40,7 @@ from prumo import (
     propositura,
     protocolos,
     provisao,
+    textos,
     views,
 )
 from prumo.acesso import Ator, clausula_visivel, confirmou, exigir_decisao, exigir_escrita
@@ -73,7 +74,7 @@ def _origem(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, str]
     comeco = fio.raiz(con, ator, nota_id)
     if not comeco or comeco["tipo"] not in ("publicacao", "chegada"):
         return None
-    c = comeco["campos"]
+    c = textos.inteiro(con, comeco["id"], comeco["campos"])
     return {
         "id": comeco["id"],
         "frase": fio.frase(comeco, pessoas.nomes(con)),
@@ -282,8 +283,7 @@ def _quem_pos_a_data(con: sqlite3.Connection, prazo_id: str) -> str | None:
     linha = con.execute(
         "SELECT pessoa_id FROM evento WHERE nota_id = ? AND (json_extract(depois_json, "
         "'$.campos.data_fatal') IS NOT NULL OR json_extract(depois_json, '$.data_fatal') "
-        # escolher uma opção também é pôr a data, mesmo a que já estava na agenda (R-304)
-        "IS NOT NULL OR json_type(depois_json, '$.opcoes') = 'null') ORDER BY id DESC LIMIT 1",
+        "IS NOT NULL) ORDER BY id DESC LIMIT 1",
         (prazo_id,),
     ).fetchone()
     return linha["pessoa_id"] if linha else None
@@ -294,12 +294,7 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
     campos, tipo = nota["campos"], nota["tipo"]
     quem = pessoas.nomes(con)
     frases = []
-    if opcoes := campos.get("opcoes"):
-        quais = "; ".join(
-            f"{n}) {_br(x['data_fatal'])}, {x['leitura']}" for n, x in enumerate(opcoes, 1)
-        )
-        frases.append(f"abriu sozinho, a pessoa escolhe a data: {quais}")
-    elif tipo == "prazo" and campos["situacao"] == "cadastrado":
+    if tipo == "prazo" and campos["situacao"] == "cadastrado":
         frases.append("data ainda sem conferência")
     ultimas = entregas_de(con, ator, nota["id"], "entrega")
     esperando = False
@@ -335,7 +330,6 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
         "passo": "; ".join(frases),
         "esperando": esperando,
         "voltou": voltou,
-        "escolher": bool(opcoes),
     }
 
 
@@ -377,7 +371,6 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
         )
     for x in con.execute(
         base + "n.tipo = 'prazo' AND json_extract(n.campos_json, '$.situacao') = 'cadastrado' "
-        "AND json_extract(n.campos_json, '$.opcoes') IS NULL "  # antes, alguém escolhe a data
         "ORDER BY json_extract(n.campos_json, '$.data_fatal')",
         p,
     ).fetchall():
@@ -1293,12 +1286,6 @@ def _marcar_documento(
 def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if campos["situacao"] != "cadastrado":
         raise Conflito(f"A data deste prazo já foi conferida ({campos['situacao']}).")
-    if campos.get("opcoes"):
-        raise Conflito(
-            "Este prazo abriu sozinho, e a data ainda não foi escolhida.",
-            "Mostre as opções com `ler`; a pessoa escolhe com `atualizar`, `escolha`.",
-            regra="R-304",
-        )
     if ator.papel not in ("socio", "controladoria") and ator.pessoa_id != campos["responsavel"]:
         raise SemPermissao(
             "Quem confere a data é o responsável, a controladoria ou um sócio.", regra="R-03"
@@ -1657,13 +1644,6 @@ def _conferir_dispensa(con, ator: Ator, linha, campos: dict, certo: bool, motivo
 # ---------------------------------------------------------------- a página do trabalho
 
 
-def escolher_data(banco: Path, ator: Ator, nota_id: str, escolha: int) -> dict[str, Any]:
-    """O toque na tela: vale a versão que está gravada agora."""
-    with db.leitura(banco) as con:
-        versao = nota_visivel(con, ator, nota_id)["versao"]
-    return caderno.atualizar(banco, ator, nota_id, versao, {"escolha": escolha})
-
-
 def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
     """O que a tela do trabalho mostra: em que pé está, versões e arquivos do caso."""
     with db.leitura(banco) as con:
@@ -1710,8 +1690,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "situacao": campos["situacao"],
             "fatal": campos.get("data_fatal"),
             "ate": ate(campos),
-            "passo": "" if campos.get("opcoes") else passo(con, ator, nota)["passo"],
-            "opcoes": campos.get("opcoes") or [],
+            "passo": passo(con, ator, nota)["passo"],
             "origem": _origem(con, ator, nota_id),
             "entregas": entregas,
             "minuta": campos.get("minuta"),

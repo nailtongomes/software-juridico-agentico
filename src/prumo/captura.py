@@ -21,10 +21,12 @@ from typing import Any
 from prumo import (
     achados,
     caderno,
+    chegou,
     contagem,
     db,
     diario,
     diario_leitor,
+    esteira,
     importacao,
     pessoas,
     planilha,
@@ -153,7 +155,13 @@ def _historico(con: sqlite3.Connection) -> dict[str, Any]:
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
     d = diario.situacao(banco, ator, tribunais)
     with db.leitura(banco) as con:
-        return {**d, "historico": _historico(con), "sem_texto": diario.sem_texto(con)}
+        return {
+            **d,
+            "alertas": [*esteira.alertas(con), *d["alertas"]],
+            "historico": _historico(con),
+            "sem_texto": diario.sem_texto(con),
+            **chegou.conta(con, ator),
+        }
 
 
 # ---------------------------------------------------------------- receber uma janela lida
@@ -323,8 +331,9 @@ def _guardar_historico(banco: Path, oab: str, de: str, itens: list[Any]) -> dict
                 estranhas += 1
                 continue
             inserida = con.execute(
-                "INSERT OR IGNORE INTO publicacao_externa VALUES (?, NULL, ?, ?)",
-                (codigo, f"histórico OAB {oab}", agora()),
+                "INSERT OR IGNORE INTO publicacao_externa (codigo, achada_por, lida_em, dia, "
+                "porque) VALUES (?, ?, ?, ?, 'historico')",
+                (codigo, f"histórico OAB {oab}", agora(), p["dia"]),
             ).rowcount
             if not inserida:
                 continue
@@ -478,8 +487,10 @@ class Robo:
         horas: str,
         tribunais: str,
         dizer: Callable[[str], None] = print,
+        historico: bool = True,
     ) -> None:
         self.banco, self.cnj, self.tribunais, self.dizer = banco, cnj, tribunais, dizer
+        self.historico = historico
         try:
             self.horas = [datetime.strptime(h.strip(), "%H:%M").time() for h in horas.split(",")]
         except ValueError:
@@ -512,7 +523,7 @@ class Robo:
                 # recusado: insistir de hora em hora não adianta; tenta no próximo horário
                 if not r["falhas"] or r["bloqueado"]:
                     self.lido, self.diario_apos = momento, None
-        if self.historico_apos is None or momento >= self.historico_apos:
+        if self.historico and (self.historico_apos is None or momento >= self.historico_apos):
             try:
                 if n := coletar_historico(self.banco, self.cnj):
                     self.dizer(f"histórico: {n} períodos lidos")

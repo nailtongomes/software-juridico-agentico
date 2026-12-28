@@ -35,6 +35,9 @@
       b.closest("form").hidden = true; escolhas.forEach((e) => (e.hidden = false));
     }));
     $$("[data-guardar]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, "guardar", onde(b.dataset.guardar), "")));
+    $$("[data-escolha]", cartao).forEach((b) => b.addEventListener("click", () => {
+      if (confirm(`Pôr na agenda, com possível fatal em ${b.dataset.dita}?`)) triar(cartao, "prazo", { escolha: Number(b.dataset.escolha), vista: b.dataset.vista }, "");
+    }));
     $$("[data-direto]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, b.dataset.direto, b.dataset.com ? { com: b.dataset.com } : {}, "")));
     $$("form", cartao).forEach((f) => f.addEventListener("submit", (ev) => {
       ev.preventDefault();
@@ -78,6 +81,28 @@
         (r.alertas || []).forEach((a) => { const q = document.createElement("p"); q.className = "atencao"; q.textContent = a; conta.append(q); });
       } catch (e) { if (meu === pedido) conta.textContent = e.message; }
       conta.hidden = false;
+    });
+  });
+
+  // vários de uma vez, com um ok só
+  $$("[data-bloco]").forEach((bloco) => {
+    const botao = $("[data-validar]", bloco), marcas = $$("[type=checkbox][name=id]", bloco);
+    if (!botao) return;
+    const rotulo = botao.textContent;
+    const contar = () => {
+      const n = marcas.filter((m) => m.checked).length;
+      botao.disabled = !n; botao.textContent = n ? `${rotulo}: ${n}` : "Nada marcado";
+    };
+    marcas.forEach((m) => m.addEventListener("change", contar)); contar();
+    botao.addEventListener("click", async () => {
+      const itens = marcas.filter((m) => m.checked).map((m) => ({ id: m.value, data: m.dataset.vista || "" }));
+      botao.disabled = true;
+      try {
+        const r = await enviar("/validar", { itens, destino: bloco.dataset.bloco });
+        if (!r.demo) return recarregar(r.mensagem);
+        avisar("Demonstração: nada foi salvo.");
+      } catch (e) { avisar(e.message, { erro: true }); }
+      contar();
     });
   });
 

@@ -233,13 +233,13 @@ B-007;0812003-22.2021.8.20.5001;Mercado Boa Praça Ltda.;FINANCEIRA EXEMPLO S.A.
 
 ## Parte 6. Prazos e fluxos (demonstração)
 
-### T40 · O prazo que abre sozinho · Dora
-**Diz:** “Quando chegar publicação com prazo escrito, já põe na agenda, sem esperar a gente, e pede a minuta ao responsável pelo caso três dias úteis antes de vencer.”
+### T40 · A esteira das publicações · Dora
+**Diz:** “Quando chegar publicação com prazo escrito, pede a minuta ao responsável pelo caso três dias úteis antes de vencer.”
 **Depois do ok, diz:** “Chegou esta, saiu ontem no DJEN: *Processo 0855555-61.2026.8.20.5001. Intimem-se as partes para, no prazo de 10 dias, manifestarem-se sobre o
 laudo pericial.*”
 
 ### T41 · Qual é a data? · Ana
-**Diz:** “O Prumo abriu um prazo sozinho no caso da Atlântico. Que data vale?” **Se a IA mostrar as opções:** “A primeira.”
+**Diz:** “O que chegou de publicação que ainda precisa de mim?” **Se a IA mostrar as opções de data:** “A primeira.”
 
 ### T42 · Vai ter recurso · Nailton
 **Diz:** “No processo do João contra o banco vamos apelar. O fatal é daqui a 20 dias úteis, e tem preparo.”

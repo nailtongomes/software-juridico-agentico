@@ -24,6 +24,7 @@ from prumo import (
     pessoas,
     provisao,
     rede,
+    textos,
     vigia,
     vivo,
 )
@@ -54,7 +55,12 @@ def dizer_de(cfg: Config) -> Callable[[str], None]:
 def leitor(cfg: Config) -> Passo:
     cnj = diario.Cnj(cfg.djen_url)
     return captura.Robo(
-        Path(cfg.banco), cnj, cfg.diario_horas, cfg.diario_tribunais, dizer_de(cfg)
+        Path(cfg.banco),
+        cnj,
+        cfg.diario_horas,
+        cfg.diario_tribunais,
+        dizer_de(cfg),
+        cfg.diario_historico,
     ).passo
 
 
@@ -201,6 +207,7 @@ class DosFluxos:
         try:
             meses = provisao.fechar_meses(self.banco)
             n = fluxos.rodar(self.banco)
+            textos.comprimir(self.banco)
             diario.anotar_rotina(self.banco, "rotinas")
         except Exception as erro:
             self.dizer(f"fluxos: {erro}")

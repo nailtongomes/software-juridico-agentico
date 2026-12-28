@@ -15,6 +15,7 @@ import json
 import re
 import sqlite3
 import tempfile
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -25,7 +26,18 @@ from typing import Any
 import httpx
 import re2
 
-from prumo import achados, caderno, chegou, contagem, db, diario_leitor, pessoas, radar, vigiados
+from prumo import (
+    achados,
+    caderno,
+    chegou,
+    contagem,
+    db,
+    diario_leitor,
+    limites,
+    pessoas,
+    radar,
+    vigiados,
+)
 from prumo.acesso import Ator, exigir_decisao
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from prumo.leitura import isolado
@@ -83,6 +95,8 @@ class Cnj:
         self.esperar = esperar
         self.primeira = True
 
+    _vez = threading.Lock()  # do servidor inteiro: um pedido ao CNJ por vez, de quem quer que seja
+
     def _pedir(self, caminho: str, params: dict[str, Any] | None = None) -> httpx.Response:
         if not self.ligado:
             raise Falhou("A leitura do diário está desligada aqui")
@@ -91,7 +105,8 @@ class Cnj:
         self.primeira = False
         for tentativa in range(3):
             try:
-                r = self.http.get(caminho, params=params)
+                with self._vez:
+                    r = self.http.get(caminho, params=params)
             except httpx.HTTPError:
                 r = None
             if r is not None and r.status_code == 403:
@@ -196,6 +211,11 @@ def _json(r: httpx.Response) -> dict[str, Any]:
 # ---------------------------------------------------------------- o que procurar
 
 
+# o caderno inteiro de um tribunal pesa: por padrão, quem lê é o computador do escritório, ou quem
+# ele contratar, e o servidor só busca pela OAB e pelos nomes do radar (R-460)
+NO_COMPUTADOR = "computador"
+
+
 def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
     oabs = sorted(
         {
@@ -221,7 +241,7 @@ def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
     lista = [t.strip().upper() for t in escolhidos.split(",") if t.strip()]
     if lista == ["NENHUM"]:
         lista = []
-    elif not lista:
+    elif not lista or lista[0] in ("CARTEIRA", NO_COMPUTADOR.upper()):
         lista = [t for t, _ in tribunais.most_common(MAX_TRIBUNAIS)]
     return {
         "oabs": oabs,
@@ -287,6 +307,8 @@ def coletar(
         )
 
     _esquecer_antigas(banco, procura, com_cadernos)
+    if tribunais == NO_COMPUTADOR:
+        procura["tribunais"] = []
 
     def fonte(chave: str, ler: Callable[[], str]) -> None:
         r["fontes"].append(chave)
@@ -422,6 +444,7 @@ def guardar_radar(banco: Path, ator: Ator, nome: str, itens: list[Any]) -> int:
 
 def cobrir(banco: Path, chave: str, dia: date) -> None:
     with db.transacao(banco) as con:
+        limites.sem_recusa(con)
         con.execute(
             "INSERT INTO diario_fonte (chave, coberta_ate) VALUES (:c, :d) ON CONFLICT (chave) "
             "DO UPDATE SET coberta_ate = max(coalesce(coberta_ate, ''), :d)",
@@ -431,6 +454,7 @@ def cobrir(banco: Path, chave: str, dia: date) -> None:
 
 def marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
     with db.transacao(banco) as con:
+        limites.sem_recusa(con)
         con.execute(
             "INSERT INTO diario_fonte (chave, lida_em, aviso, erro) VALUES (:c, :q, :a, :e) "
             "ON CONFLICT (chave) DO UPDATE SET aviso = :a, erro = :e, "
@@ -445,7 +469,13 @@ def guardar(
     """Uma publicação estranha não esconde as outras nem prende a leitura: vai para “Chegou”, com
     o que deu para ler, e alguém confere (R-279). Quase todas estranhas: o formato é que mudou, e
     a fonte falha."""
-    estranhas = [x for x in itens if not _guardar_uma(banco, ator, *x, r)]
+    estranhas, lidas = [], set()
+    for x in itens:
+        if _guardar_uma(banco, ator, *x, r):
+            lidas.add(str(x[0]["id"]))
+        else:
+            estranhas.append(x)
+    _bater(banco, lidas)
     if len(estranhas) > POUCAS and len(estranhas) * 2 > len(itens):
         raise Falhou(f"{len(estranhas)} publicações num formato que não conheço")
     for item, motivo in estranhas:
@@ -453,6 +483,22 @@ def guardar(
 
 
 POUCAS = 3
+
+
+def _bater(banco: Path, vieram: set[str]) -> None:
+    """O que o CNJ entregou contra o que ficou gravado. Faltou uma: a fonte falha, a marca não
+    anda, e a próxima leitura tenta de novo (R-457)."""
+    with db.leitura(banco) as con:
+        estao = {
+            x["codigo"]
+            for x in con.execute(
+                "SELECT codigo FROM publicacao_externa WHERE codigo IN "
+                "(SELECT value FROM json_each(?))",
+                (json.dumps(sorted(vieram)),),
+            )
+        }
+    if faltam := vieram - estao:
+        raise Falhou(f"{len(faltam)} publicações vieram e não ficaram gravadas")
 
 
 def _por_para_conferir(banco: Path, ator: Ator, item: Any, motivo: str, r: dict[str, Any]) -> None:
@@ -471,8 +517,9 @@ def _por_para_conferir(banco: Path, ator: Ator, item: Any, motivo: str, r: dict[
     )
     with db.transacao(banco) as con:
         nova = con.execute(
-            "INSERT OR IGNORE INTO publicacao_externa VALUES (?, NULL, ?, ?)",
-            (f"ilegível:{codigo}", motivo, agora()),
+            "INSERT OR IGNORE INTO publicacao_externa (codigo, achada_por, lida_em, dia, porque) "
+            "VALUES (?, ?, ?, ?, 'ilegivel')",
+            (f"ilegível:{codigo}", motivo, agora(), hoje().isoformat()),
         ).rowcount
         if nova:
             numero = diario_leitor.numero_do_item(dados)
@@ -500,8 +547,16 @@ def _guardar_uma(
         "link": link if link.startswith(("https://", "http://")) else None,
         "achada_por": motivo,
     }
-    anotar = "INSERT OR IGNORE INTO publicacao_externa VALUES (?, ?, ?, ?)"
     ja = "SELECT 1 FROM publicacao_externa WHERE codigo = ?"
+
+    def anotar(con: sqlite3.Connection, nota_id: str | None, porque: str | None, por: str) -> None:
+        limites.sem_recusa(con)
+        con.execute(
+            "INSERT OR IGNORE INTO publicacao_externa (codigo, nota_id, achada_por, lida_em, dia, "
+            "porque) VALUES (?, ?, ?, ?, ?, ?)",
+            (codigo, nota_id, por, agora(), dia.isoformat(), porque),
+        )
+
     with db.leitura(banco) as con:  # o comum é já estar: não segura o banco por isso
         if con.execute(ja, (codigo,)).fetchone():
             r["repetidas"] += 1
@@ -510,7 +565,7 @@ def _guardar_uma(
         # "h", "...": não há o que triar. O processo aparece em `diario`, para alguém olhar no site
         quem = f"{SEM_TEXTO}{item.get('numeroprocessocommascara') or 'sem número'}"
         with db.transacao(banco) as con:
-            con.execute(anotar, (codigo, None, quem, agora()))
+            anotar(con, None, "vazia", quem)
             _anotar_processo(con, item)
         r["vazias"] = r.get("vazias", 0) + 1
         return True
@@ -523,12 +578,12 @@ def _guardar_uma(
             nota = chegou.registrar_publicacao_em(
                 con, ator, campos, diario_leitor.numero_do_item(item)
             )
-            con.execute(anotar, (codigo, nota["id"], motivo, agora()))
+            anotar(con, nota["id"], "repetida" if nota.get("juntou") else None, motivo)
             _anotar_processo(con, item)
         r["repetidas" if nota.get("juntou") else "novas"] += 1
-    except Conflito:  # alguém já lançou à mão
+    except Conflito as erro:  # alguém já lançou à mão
         with db.transacao(banco) as con:
-            con.execute(anotar, (codigo, None, motivo, agora()))
+            anotar(con, getattr(erro, "nota_id", None), "repetida", motivo)
         r["repetidas"] += 1
     return True
 

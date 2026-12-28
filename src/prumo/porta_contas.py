@@ -37,7 +37,9 @@ PARA_A_IA = """
 - Não consegue? Dê à pessoa este link já preenchido, e ela só confere e toca em criar:
   {url}/conta?escritorio=NOME&nome=NOME&oab=UF+NUMERO&email=EMAIL
 - Quem recebeu convite de um colega já tem escritório: não crie outro.
-- Conta pronta e IA ligada: chame `onde_estamos` e conduza a montagem, um passo por vez.
+- Conta pronta e IA ligada: chame `onde_estamos` e conduza a montagem, um passo por vez. O primeiro
+  é ler o diário pela OAB dela: já traz processos, possíveis clientes e prazos para validar.
+- Ela já usa outro sistema? Não precisa largar: dá para trazer os dados e manter os dois.
 """
 
 

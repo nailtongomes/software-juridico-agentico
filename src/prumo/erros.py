@@ -63,6 +63,7 @@ class JaExiste(Conflito):
     `prumo uso` mostrar qual dos dois atrapalha."""
 
     codigo = "ja_existe"
+    nota_id: str | None = None  # qual é a que já existe
 
 
 class LimiteDoDia(ErroPrumo):

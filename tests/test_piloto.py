@@ -578,13 +578,12 @@ async def test_um_dia_inteiro_no_sistema(esc: Escritorio, tmp_path):
             )
             assert "Publicações com destino: 1 de 1" in texto(await dora.call_tool("painel"))
 
-        # 9h: o advogado vê, confere a data e pede documento ao cliente
+        # 9h: o advogado vê o prazo, já validado, e pede documento ao cliente
         async with ia("bruno") as bruno:
             caixa = texto(await bruno.call_tool("onde_estamos"))
             assert "Réplica" in caixa
             with db.leitura(esc.banco) as con:
                 prazo = con.execute("SELECT id FROM nota WHERE tipo = 'prazo'").fetchone()["id"]
-            await bruno.call_tool("conferir", {"id": prazo, "certo": True})
             await bruno.call_tool("pegar_trabalho", {"id": prazo})
             envio = await bruno.call_tool("link_para_cliente", {"id": caso["id"]})
             await bruno.call_tool(

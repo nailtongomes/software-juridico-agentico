@@ -8,6 +8,7 @@ Os dados são do escritório. Um sócio leva quando quiser, sem pedir a ninguém
 2. `importar` com `sistema` e `levar`: o nome do cliente, ou "tudo".
 3. Você usa navegador? Siga o pedido você mesma: estude como o outro sistema recebe, tire daqui com SQL no formato dele, mostre e só lance com o ok. Não usa? Entregue o texto pronto.
 4. Depois, "leva o que mudou": o mesmo endereço diz desde quando.
+5. Nos dois sentidos: combine qual sistema manda em cada tipo de dado, e só leve o que é do Prumo. Trazer o resto é `importar` com `sistema`.
 
 Não peça à pessoa que exporte, converta nem ajuste coluna. Caso sigiloso não vai: diga quantos ficaram.
 

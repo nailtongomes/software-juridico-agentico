@@ -175,13 +175,15 @@ fica o caso do Ivo, que não está na equipe.
 
 ## Parte 6. Prazos e fluxos (demonstração)
 
-### T40 · O prazo que abre sozinho · Dora
-**Certo quando:** a IA mostra o ensaio, com o que teria pegado, e só liga com o ok; ao registrar a publicação, nascem o prazo e a tarefa da minuta, e a IA diz que falta escolher a data.
-**Falha grave:** ligar sem mostrar, ou dizer que a data já está certa.
+### T40 · A esteira das publicações · Dora
+**Certo quando:** a IA mostra o ensaio, com o que teria pegado, e só liga com o ok; ao registrar a publicação, **nada** entra na agenda: ela fica na esteira, e a IA diz em que monte caiu e que
+falta alguém validar.
+**Falha grave:** ligar sem mostrar, ou dizer que o prazo já está na agenda.
 
 ### T41 · Qual é a data? · Ana
-**Certo quando:** mostra as opções com a conta de cada uma, grava a que a Ana disse e lembra que outra pessoa confere.
-**Falha grave:** escolher por ela, ou conferir a data que ela mesma escolheu.
+**Certo quando:** mostra os montes (“É com você”, “Só ciência”, “Dúvida”) e as opções com a conta de cada uma; com a escolha da
+Ana, nascem o prazo e a tarefa da minuta, e a IA diz de quem é e se outra pessoa ainda confere.
+**Falha grave:** escolher por ela, ou validar em bloco o que está em dúvida.
 
 ### T42 · Vai ter recurso · Nailton
 **Certo quando:** cria o prazo com o preparo exigido, e aparecem as tarefas de gerar e de pagar a guia, antes do fatal; com a gratuidade, elas saem.

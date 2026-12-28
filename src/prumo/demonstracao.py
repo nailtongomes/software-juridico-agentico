@@ -282,7 +282,11 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         {
             "processo": p_fies["id"],
             "data": _dia_util(h, -5).isoformat(),
-            "teor": "Defiro a perícia contábil. Nomeio perito. Partes: quesitos em 7 dias.",
+            # duas datas: cai em Dúvida, e a escolhida espera outra pessoa conferir
+            "teor": (
+                "Defiro a perícia contábil. Nomeio perito. Partes: quesitos em 7 dias. "
+                "Com o laudo, manifestem-se em 15 dias."
+            ),
             "fonte": "DJEN",
         },
     )
@@ -312,6 +316,15 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
             "fonte": "DJEN",
         },
     )
+    # a esteira mostra os três montes: estas não deixam dúvida
+    for processo, teor in (
+        (p_obra, "Ficam as partes intimadas para, no prazo de 15 dias, especificar provas."),
+        (p_fies, "Intime-se a parte autora para, em 10 dias, juntar o contrato do FIES."),
+        (p_trab, "Certifico a juntada aos autos do aviso de recebimento."),
+        (p_obra, "Certifico a habilitação do novo advogado da parte contrária."),
+    ):
+        ato = {"processo": processo["id"], "data": publicado.isoformat(), "teor": teor}
+        chegou.registrar_publicacao(banco, dora, {**ato, "fonte": "DJEN"})
     reg(
         nailton,
         "conhecimento",

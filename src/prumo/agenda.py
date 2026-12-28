@@ -215,14 +215,13 @@ def listar(
                         "processo": linha["processo_numero"],
                         "responsavel": nomes.get(c.get("responsavel"), ""),
                         "situacao": c.get("situacao"),
-                        "escolher": bool(c.get("opcoes")),
                     }
                 )
     for x in datas_do_caso:
         grade[x["data"]]["prazos"].append(
             {
                 **{k: x[k] for k in ("id", "o_que", "marca", "responsavel")},
-                **{"cliente": "", "processo": None, "situacao": None, "escolher": False},
+                **{"cliente": "", "processo": None, "situacao": None},
             }
         )
     return {

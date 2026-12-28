@@ -354,10 +354,14 @@ def main() -> int:
 
         ctx, p = nova_pagina()
         p.goto(base + link_chegou)
-        foto(p, "20-chegou", "Chegou: cada publicação e recado precisa de um destino", True)
+        foto(p, "20-chegou", "Chegou: três montes, e nada vira prazo sem alguém validar", True)
+        with p.expect_navigation():  # as sem dúvida, de uma vez
+            p.locator("#com_voce [data-validar]").click()
+        if p.locator("#com_voce").count():
+            raise SystemExit("validar em bloco falhou")
         sentenca = p.locator("article", has_text="Julgo parcialmente")
         pub = sentenca.get_attribute("data-id")
-        sentenca.get_by_role("button", name="Tem prazo").click()
+        sentenca.get_by_role("button", name="É outro prazo").click()
         sentenca.locator("[name=descricao]:visible").fill("Recurso ordinário")
         sentenca.get_by_role("button", name="8 dias úteis").click()
         sentenca.locator(".conta b").wait_for()
@@ -514,7 +518,19 @@ def main() -> int:
         fluxos.salvar(cfg.banco, dora, **FLUXO_DEMO, confirmar=True)
         processo = caderno.buscar(cfg.banco, ana, tipo="processo", caso=fies)["itens"][0]["id"]
         sentenca = {"processo": processo, "data": os.environ["PRUMO_HOJE"], "teor": SENTENCA}
-        chegou.registrar_publicacao(cfg.banco, dora, sentenca)
+        nova = chegou.registrar_publicacao(cfg.banco, dora, sentenca)["id"]
+        # nada entra na agenda antes: a pessoa escolhe a data, e só aí o fluxo abre os passos
+        ctx, p = nova_pagina()
+        p.goto(base + link_chegou)
+        cartao = p.locator(f"article[data-id={nova}]")
+        cartao.scroll_into_view_if_needed()
+        foto(p, "70-escolher-a-data", "Dúvida: o motivo, as datas possíveis e a pessoa escolhe")
+        p.once("dialog", lambda d: d.accept())
+        with p.expect_navigation():
+            cartao.locator("[data-escolha]").first.click()
+        if caderno.ler(cfg.banco, ana, nova)["campos"]["destino"] != "virou_prazo":
+            raise SystemExit("a data escolhida na tela não foi gravada")
+        ctx.close()
         tarefa = caderno.buscar(
             cfg.banco, analista, tipo="tarefa", filtros={"quem": analista.pessoa_id}
         )["itens"][0]["id"]
@@ -530,8 +546,8 @@ def main() -> int:
         regra_html.write_text(
             pagina_conversa(
                 base + "/estatico",
-                "Quando sair sentença improcedente, já põe o recurso na agenda e pede à IA a "
-                "análise e uma mensagem pronta para o cliente.",
+                "Quando sair sentença improcedente, pede à IA a análise para o "
+                "recurso e uma mensagem pronta para o cliente.",
                 "fluxos(…)",
                 ensaio,
                 "Fluxo: primeiro o ensaio, depois o ok",
@@ -541,18 +557,6 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(regra_html.as_uri())
         foto(p, "30-regra", "Fluxo: a IA mostra o que ele abriria antes de valer", True)
-        (proposto,) = [
-            x
-            for x in caderno.buscar(cfg.banco, ana, tipo="prazo", caso=fies)["itens"]
-            if x["campos"].get("opcoes")
-        ]
-        p.goto(base + link_caixa.removesuffix("/caixa") + f"/trabalho/{proposto['id']}")
-        foto(p, "70-escolher-a-data", "O prazo abriu sozinho: a pessoa escolhe a data", True)
-        p.once("dialog", lambda d: d.accept())
-        with p.expect_navigation():
-            p.locator("[data-escolha]").first.click()
-        if caderno.ler(cfg.banco, ana, proposto["id"])["campos"].get("opcoes"):
-            raise SystemExit("a data escolhida na tela não foi gravada")
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
         cartao = p.locator(".pessoa", has_text=IA_DEMO["nome"])
         cartao.locator("summary").click()

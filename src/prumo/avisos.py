@@ -230,8 +230,7 @@ def apos_gravar(
         avisar(con, ator, dono["dono_id"], "feita", nota_id)
     mudou = tipo == "prazo" and antes and campos["data_fatal"] != antes["data_fatal"]
     passou = mudou and cuidados.venceu(antes, campos)  # tem aviso próprio, mais forte
-    # escolher a data de um prazo proposto não é mudá-la
-    if mudou and not passou and not antes.get("opcoes"):
+    if mudou and not passou:
         alertas += _data_fatal_mudou(con, ator, nota_id, campos, antes)
     if antes and tipo in ("tarefa", "prazo") and _acabou_agora(campos, antes):
         _liberar(con, ator, nota_id)

@@ -68,9 +68,18 @@ def definir(banco: Path, nome: str, **ajustes: int | None) -> Plano:
 # ---------------------------------------------------------------- espaço (R-245)
 
 AVISAR = 0.8  # da cota: hora de falar com quem cuida do servidor
-# publicação, prazo e agenda ainda entram com a cota estourada; o fim da reserva está em db.RESERVA
+# agenda, tarefa e pedido ainda entram com a cota estourada, até o fim da reserva (db.RESERVA)
 ESSENCIAIS = ("publicacao", "prazo", "compromisso", "tarefa", "pedido", "ausencia")
 CURTO = 5_000  # letras: um texto deste tamanho ainda entra na reserva, se for do essencial
+
+
+# estes não param nunca: passam da reserva, e só a falta de disco no servidor os segura (R-458)
+NUNCA_RECUSA = ("publicacao", "prazo")
+
+
+def sem_recusa(con: sqlite3.Connection) -> None:
+    """Tira o teto desta gravação, e só dela."""
+    con.execute("PRAGMA max_page_count = 4294967294")
 
 
 def usado(con: sqlite3.Connection) -> int:
@@ -86,7 +95,7 @@ def _parte(con: sqlite3.Connection) -> tuple[float, int, int]:
 
 
 def exigir_espaco(con: sqlite3.Connection, tipo: str = "", letras: int = 0) -> None:
-    if tipo == "publicacao" or (tipo in ESSENCIAIS and letras <= CURTO):
+    if tipo in NUNCA_RECUSA or (tipo in ESSENCIAIS and letras <= CURTO):
         return
     parte, tem, cota = _parte(con)
     if parte >= 1:
@@ -111,8 +120,8 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     # uma gravação pede vários pedaços de uma vez: ela já falha pouco antes do fim
     if cota and usado(con) + MB >= cota * MB * db.RESERVA:
         return [
-            f"PAROU: o espaço do Prumo acabou ({tem} de {cota} MB). Publicação e prazo podem não "
-            f"ser gravados. Fale agora {quem}."
+            f"PAROU: o espaço do Prumo acabou ({tem} de {cota} MB). Só publicação e prazo ainda "
+            f"entram; agenda, tarefa e o resto, não. Fale agora {quem}."
         ]
     if parte >= 1:
         return [

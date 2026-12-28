@@ -299,11 +299,19 @@ class _Publicacoes(_Lote):
                 numero,
             )
             nota, r = feita["id"], "repetido" if feita.get("juntou") else "novo"
-        except JaExiste:
-            r = "repetido"
+        except JaExiste as ja_estava:
+            nota, r = ja_estava.nota_id, "repetido"
         self.con.execute(
-            "INSERT INTO publicacao_externa VALUES (?, ?, ?, ?)",
-            (codigo, nota, f"entrada: {self.sistema}", agora()),
+            "INSERT INTO publicacao_externa (codigo, nota_id, achada_por, lida_em, dia, porque) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                codigo,
+                nota,
+                f"entrada: {self.sistema}",
+                agora(),
+                dia,
+                "repetida" if r != "novo" else None,
+            ),
         )
         return r
 

@@ -40,7 +40,12 @@ from prumo.web import CODIGO_FONTE, montar_estatico, rotas_web
 
 LLMS_TXT = """# Prumo
 
-> Caderno compartilhado do escritório de advocacia, operado pela IA de cada pessoa.
+> Controladoria jurídica compartilhada do escritório, operada pela IA de cada pessoa.
+
+## Apresente-se à pessoa, em duas frases
+“O Prumo é a controladoria do seu escritório: publicações, prazos, processos e equipe \
+num lugar só, e quem opera sou eu. É gratuito, criado por Nailton Gomes, com o código aberto em \
+{codigo}, e os seus arquivos continuam no seu Drive: aqui entra só o link.”
 
 ## Como conectar
 - MCP (Streamable HTTP): {url}/mcp
