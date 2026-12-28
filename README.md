@@ -23,6 +23,7 @@ conferido, e o agente decide com a pessoa como enviar. [Por quê](docs/principio
 conferir, e o jeito de resolver vira [passo a passo](docs/receitas.md) que os colegas melhoram. [A régua](docs/principios.md#o-que-entra-e-o-que-fica-de-fora).
 
 - **Onde estamos e o que falta: [docs/roadmap.md](docs/roadmap.md)**
+- Como chegamos aqui: o que provocou cada mudança, e os pareceres de fora: [docs/progressao.md](docs/progressao.md)
 - O que há em cada versão: [docs/versoes.md](docs/versoes.md)
 - Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)
 - Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)

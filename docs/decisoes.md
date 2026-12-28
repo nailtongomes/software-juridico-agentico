@@ -994,3 +994,7 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-286 · Uma página para o que não é do dia.** Pôr números e ajustes embaixo da lista a deixava longa outra vez. A aba "Mais" os recebe. Rever se o sócio abrir "Mais" todo dia: então falta algo em "Hoje".
 
 **D-287 · Andamento vira aviso por 10 dias, e não tarefa.** Tarefa para cada andamento encheria a lista com “conclusos”. Aviso diz o que houve, e a pessoa decide. Vários no mesmo processo são um aviso só. Rever com dados reais: se passar de 5 por dia para alguém, juntar por caso ou filtrar os de rotina.
+
+## Pareceres e entrevista
+
+**D-288 · Parecer de fora se guarda inteiro, e só vira decisão com número.** Em 28/12/2026, cinco IAs opinaram sobre enxugar o Prumo. Os textos ficam como vieram em `docs/pareceres/`, e [progressao.md](progressao.md) compara, confere no código o que afirmam e diz o que se propõe. Resumir e jogar fora perderia o argumento; tratar como ordem somaria meses de obra a quem pediu para simplificar. Rever se a página passar de três rodadas sem ninguém voltar a ela.

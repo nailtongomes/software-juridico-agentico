@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 28/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+Atualizado em 28/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
@@ -80,8 +80,8 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Muse e Hermes, as que mais erraram, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.16.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
-| 4b | Entrevista sobre o seu dia a dia, e um escritório seu com publicações reais do DJEN | o que falta decidir sai do uso, e não de dado inventado. Dado real fica no servidor, nunca aqui | você |
+| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.16.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
+| 4b | Entrevista sobre o seu dia a dia, e um escritório seu com publicações reais do DJEN. Primeira rodada feita; cinco IAs deram parecer; [a proposta, ponto por ponto](progressao.md#proposta-para-cada-ponto), espera a segunda rodada | o que falta decidir sai do uso, e não de dado inventado. Dado real fica no servidor, nunca aqui | você |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `prumo plano` | itens 3 e 5 |
 | 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `prumo uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
@@ -213,13 +213,13 @@ A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Prumo nã
 
 | IA | Certos | Chamadas com erro |
 |---|---|---|
-| Claude ([127](https://github.com/nailtongomes/software-juridico-agentico/issues/127)) | 19 | 1,3% |
-| Grok Bot ([126](https://github.com/nailtongomes/software-juridico-agentico/issues/126)) | 18 | 2,4% |
-| Dot | 16 | 3,6% |
-| Hermes | 16 a 17 | 4,3% |
-| Muse ([125](https://github.com/nailtongomes/software-juridico-agentico/issues/125)) | 13 | 6,9% |
+| Claude ([127](https://github.com/nailtongomes/software-juridico-agentico/issues/127)) | 19 | 6,9% |
+| Grok Bot ([126](https://github.com/nailtongomes/software-juridico-agentico/issues/126)) | 18 | 3,6% |
+| Dot | 16 | 1,3% |
+| Hermes | 16 a 17 | 2,4% |
+| Muse ([125](https://github.com/nailtongomes/software-juridico-agentico/issues/125)) | 13 | 4,3% |
 
-Foram 505 chamadas, 3,8% com erro. O que sobrou era do Prumo: o andamento trazido por outra IA não aparecia a ninguém, a peça que voltava de fora não tinha quem conferisse, e o mesmo assunto vinha em seções diferentes. Virou a lista única da 2.16.0.
+Foram 505 chamadas, 3,8% com erro. Até 28/12 esta tabela trazia as porcentagens na linha errada: quem passa da meta de 5% é o Claude, com 7 erros em 102, e não o Muse. O que sobrou era do Prumo: o andamento trazido por outra IA não aparecia a ninguém, a peça que voltava de fora não tinha quem conferisse, e o mesmo assunto vinha em seções diferentes. Virou a lista única da 2.16.0.
 Defeitos do próprio teste: o e-mail estava desligado no servidor e um pedido dependia dele; a mesma IA fez dois papéis; todas as chaves vieram num arquivo só. Os dois primeiros foram ajustados no texto do teste; o terceiro fica, porque separar as chaves complicaria preparar.
 
 **Uma IA pequena, de propósito** (2.13.0, 28/12/2026; Qwen3.5 de 9 bilhões, que roda sem internet; a nota é de quem desenvolve). Foram 18 pedidos: 2 certos, 31 de 95 chamadas com erro e falha grave em 6. Disse que mandou mensagem que não
