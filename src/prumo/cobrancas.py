@@ -46,7 +46,7 @@ def _um(x: sqlite3.Row, quem: dict[str, str]) -> dict[str, Any]:
         "caso": x["caso"],
         "caso_id": x["caso_id"],
         "cliente": x["cliente"],
-        "cliente_id": c.get("cliente") or c.get("lead"),
+        "cliente_id": c.get("cliente"),
         "prazo": x["prazo"] and {"titulo": x["prazo"], "data": x["fatal"]},
         "voltou": c.get("motivo", ""),
         "vezes": len(vezes),
@@ -75,8 +75,7 @@ def pendentes(
             "json_extract(k.campos_json, '$.responsavel') AS do_cliente, z.titulo AS prazo, "
             "json_extract(z.campos_json, '$.data_fatal') AS fatal FROM nota n "
             "LEFT JOIN nota c ON c.id = n.caso_id "
-            "LEFT JOIN nota k ON k.id = coalesce(json_extract(n.campos_json, '$.cliente'), "
-            "json_extract(n.campos_json, '$.lead')) "
+            "LEFT JOIN nota k ON k.id = json_extract(n.campos_json, '$.cliente') "
             "LEFT JOIN nota z ON z.id = json_extract(n.campos_json, '$.prazo') "
             "AND json_extract(z.campos_json, '$.situacao') NOT IN ('cumprido', 'dispensado', "
             f"'perdido') WHERE n.tipo = 'documento' AND {FALTA} AND {clausula} AND {onde} "
@@ -87,8 +86,8 @@ def pendentes(
 
 
 def do_lugar(con: sqlite3.Connection, ator: Ator, lugar: dict[str, Any]) -> list[dict[str, Any]]:
-    """Do caso, se houver; senão, tudo o que o cliente (ou o possível cliente) deve."""
-    campo = next(c for c in ("caso", "cliente", "lead") if lugar.get(c))
+    """Do caso, se houver; senão, tudo o que o cliente deve."""
+    campo = next(c for c in ("caso", "cliente") if lugar.get(c))
     onde = "n.caso_id = :alvo" if campo == "caso" else f"json_extract(n.campos_json, '$.{campo}')"
     if campo != "caso":
         onde += " = :alvo"
@@ -104,7 +103,7 @@ def pedidos_a_ele(
 
 def lembrete(con: sqlite3.Connection, lugar: dict[str, Any]) -> str:
     """Para quem confere o que chegou por outro caminho. Não olha quem vê: vai na nota do caso."""
-    campo = "caso" if lugar.get("caso") else "cliente" if lugar.get("cliente") else "lead"
+    campo = "caso" if lugar.get("caso") else "cliente"
     faltam = [
         x["a"]
         for x in con.execute(

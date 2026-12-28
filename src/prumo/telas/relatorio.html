@@ -33,7 +33,6 @@
       <button class="botao forte" type="submit">Mostrar</button>
     </form>
   </section></details>
-  {% if r.destaque %}<p class="atencao">{{ r.destaque }}</p>{% endif %}
   {% if r.tipo == 'boletim' %}
   {% if not r.pessoas and not r.chegou %}<p class="meta">Sem atividade neste período.</p>{% endif %}
   {% for p in r.pessoas %}

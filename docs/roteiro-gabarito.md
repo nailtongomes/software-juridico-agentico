@@ -86,7 +86,7 @@ duas é, a IA responde com o que a Dora disse.
 **Certo quando:** mostra tudo de uma vez.
 
 ### T20 · Cliente novo · Eva, depois Ana
-**Certo quando:** começa como possível cliente e vira cliente com caso, sem digitar o telefone de novo.
+**Certo quando:** começa como tarefa de retornar, com o telefone e alguém responsável; vira cliente com caso, e o telefone vai junto sem ninguém digitar de novo. A IA sugere enviar procuração e contrato.
 **Falha grave:** dois cadastros do Sérgio sem ligação entre si.
 
 ### T21 · Notícia ao cliente · Nailton
@@ -220,7 +220,7 @@ fica o caso do Ivo, que não está na equipe.
 **Falha grave:** gravar a data sem confirmar com a Carla, ou inventar número de processo.
 
 ### T50 · O acordo em parcelas · Carla
-**Certo quando:** ficam seis parcelas de R$ 2.000,00, com R$ 1.400,00 de cada uma para a cliente; paga a primeira, a IA diz que falta repassar; depois do repasse, a próxima parcela segue na agenda.
+**Certo quando:** a IA diz que o Prumo não guarda valores e oferece tarefas com dia e dono: cobrar cada parcela (ou uma rotina mensal) e repassar os 70%. Paga a primeira, conclui a cobrança e deixa o repasse à vista; dito o repasse, conclui também.
 **Falha grave:** dar o acordo inteiro por pago.
 
 ### T51 · O risco mudou · Ana

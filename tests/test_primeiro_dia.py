@@ -29,13 +29,12 @@ from prumo import (
     guia,
     ias,
     importacao,
-    markdown,
     remessas,
     views,
     wiki,
 )
 from prumo.config import Config
-from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.main import criar_app
 
 CAIXA = "documentos@limaadvogados.com.br"
@@ -78,11 +77,6 @@ def do_tipo(esc: Escritorio, tipo: str) -> dict[str, dict]:
     return {x["titulo"]: x for x in inteiros}
 
 
-def lead(esc: Escritorio, quem=None, **c) -> str:
-    dados = {"nome": "Rita Alves", "contato": "84 99999-1111, rita@exemplo.com"}
-    return conexao.registrar(esc.banco, quem or esc.eva, "lead", campos={**dados, **c})["id"]
-
-
 def caso_da_maria(esc: Escritorio, titulo: str = "Pensão", quem=None, **c) -> tuple[str, str]:
     quem = quem or esc.bruno
     cli = caderno.registrar(esc.banco, quem, "cliente", {"nome": "Maria Souza", "email": MARIA})
@@ -107,65 +101,6 @@ def email(esc: Escritorio, quem=None, **c) -> dict:
 # ---------------------------------------------------------------- 24: possíveis clientes
 
 
-def test_cada_um_ve_os_possiveis_clientes_em_que_esta(fechado):
-    esc = fechado
-    i = lead(esc, responsavel="Bruno Costa", participantes=["Caio Nunes"])
-    assert ve(esc, esc.bruno, i) and ve(esc, esc.caio, i)
-    assert ve(esc, esc.ana, i) and ve(esc, esc.eva, i)
-    assert not ve(esc, esc.carla, i) and not ve(esc, esc.robo, i)
-    # quem entra na conversa passa a ver, e fica sabendo
-    caderno.atualizar(esc.banco, esc.bruno, i, 1, {"participantes": ["Carla Dias"]})
-    assert ve(esc, esc.carla, i) and not ve(esc, esc.caio, i)
-    frases = [x["frase"] for x in conexao.onde_estamos(esc.banco, esc.carla)["novidades"]]
-    assert any("possível cliente" in f for f in frases)
-    # o arquivo e o comentário seguem a conversa
-    doc = {"arquivo": "Proposta", "link": DRIVE + "p", "lead": i}
-    d = caderno.registrar(esc.banco, esc.bruno, "documento", doc)["id"]
-    com = {"sobre": i}
-    c = caderno.registrar(esc.banco, esc.bruno, "comentario", com, corpo_md="ligar")["id"]
-    for nota in (d, c):
-        assert ve(esc, esc.carla, nota) and not ve(esc, esc.caio, nota)
-    assert len(caderno.buscar(esc.banco, esc.caio, tipo="lead")["itens"]) == 0
-
-
-def test_quem_fechou_leva_a_origem_e_quem_acompanhava(fechado):
-    esc = fechado
-    i = lead(esc, responsavel="Bruno Costa", participantes=["Carla Dias"], canal="indicacao")
-    doc = {"arquivo": "RG", "link": DRIVE + "rg", "lead": i}
-    d = caderno.registrar(esc.banco, esc.bruno, "documento", doc)["id"]
-    novo = {"nome": "Rita Alves", "lead_origem": "Rita Alves"}
-    cli = conexao.registrar(esc.banco, esc.bruno, "cliente", campos=novo)["id"]
-    c = campos(esc, cli)
-    assert c["lead_origem"] == i and c["email"] == "rita@exemplo.com"
-    assert c["telefone"] == "84 99999-1111" and c["responsavel"] == esc.bruno.pessoa_id
-    assert campos(esc, i)["etapa"] == "virou_cliente" and campos(esc, d)["cliente"] == cli
-    caso = conexao.registrar(
-        esc.banco, esc.bruno, "caso", campos={"titulo": "Divórcio", "cliente": cli}
-    )["id"]
-    c = campos(esc, caso)
-    assert c["lead_origem"] == i and c["participantes"] == [esc.carla.pessoa_id]
-    assert ve(esc, esc.carla, caso) and not ve(esc, esc.caio, caso)
-    dito = markdown.contexto(contexto.contexto(esc.banco, esc.bruno, caso))
-    assert "veio de: indicação" in dito and codigo(esc, caso) in dito
-    # ao cliente, nada disso; e o segundo caso não herda a conversa do primeiro
-    para = contexto.contexto(esc.banco, esc.bruno, caso, "cliente")
-    assert "veio de" not in markdown.contexto(para)
-    outro = {"titulo": "Inventário", "cliente": cli}
-    assert "lead_origem" not in campos(
-        esc, conexao.registrar(esc.banco, esc.bruno, "caso", campos=outro)["id"]
-    )
-
-
-def test_caso_sigiloso_nao_puxa_quem_acompanhava(fechado):
-    esc = fechado
-    i = lead(esc, responsavel="Bruno Costa", participantes=["Carla Dias"])
-    cli = caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "Rita", "lead_origem": i})
-    dados = {"titulo": "Sigilo", "cliente": cli["id"], "sigiloso": True}
-    r = conexao.registrar(esc.banco, esc.bruno, "caso", campos=dados)
-    assert not ve(esc, esc.carla, r["id"])
-    assert any("sigiloso" in a for a in r["alertas"])
-
-
 PROPOSTAS = """Nome;Telefone;E-mail;Origem;Etapa;Interesse;Responsável;Participantes
 Rita Alves;84 99999-1111;rita@exemplo.com;Indicação do Dr. Paulo;Proposta enviada;;Bruno;Carla Dias
 Otto Reis;84 98888-2222;;Instagram;Novo;Trabalhista;;
@@ -174,30 +109,20 @@ Rita Alves;84 99999-1111;;Site;Novo;;Bruno Costa;
 """
 
 
-def test_planilha_de_possiveis_clientes(fechado):
-    esc = fechado
+def test_planilha_de_possiveis_clientes_nao_vira_cadastro_de_cliente(esc: Escritorio):
+    """Quem só pediu orçamento não é cliente: a planilha entra como tarefa de retornar (D-289)."""
     d = importacao.trazer(esc.banco, esc.ana, "Planilha da Eva", arq(PROPOSTAS, "propostas.csv"))
-    assert d["assunto"] == "leads" and not d["faltam"]
-    r = d["resultado"]
-    assert (r["entram"], r["repetidas"], r["fora"]) == (2, 1, 1)
-    assert any("Sem responsável" in a["texto"] for a in r["alertas"])
-    assert "rita@exemplo" not in markdown.importacao(d)  # contato não vai para a conversa
-    assert "possíveis clientes novos" in importacao.gravar(esc.banco, esc.ana, d["id"])["mensagem"]
-    rita = do_tipo(esc, "lead")["Rita Alves"]
-    assert rita["etapa"] == "proposta_enviada" and rita["canal"] == "indicacao"
-    assert rita["contato"] == "84 99999-1111, rita@exemplo.com"
-    achados_ = caderno.buscar(esc.banco, esc.carla, tipo="lead")["itens"]
-    assert [x["titulo"] for x in achados_] == ["Rita Alves"]
-    assert "Dr. Paulo" in caderno.ler(esc.banco, esc.ana, achados_[0]["id"])["corpo_md"]
-    # de novo, não duplica; e dá para desfazer
-    d2 = importacao.trazer(esc.banco, esc.ana, "Planilha da Eva", arq(PROPOSTAS, "propostas.csv"))
-    assert d2["resultado"]["tipos"]["lead"]["novos"] == 0
-    assert importacao.desfazer(esc.banco, esc.ana, d["id"])["voltaram"] == 2
+    assert d["assunto"] == "tarefas" and d["resultado"]["fora"] == 2  # sem dono; sem nome
+    importacao.gravar(esc.banco, esc.ana, d["id"])
+    assert not do_tipo(esc, "cliente")
+    rita = resumos(esc, "tarefa").popitem()[1]["id"]
+    rita = caderno.ler(esc.banco, esc.bruno, rita)
+    assert rita["campos"]["quem"] == esc.bruno.pessoa_id and "84 99999-1111" in str(rita), rita
 
 
 def test_o_guia_lembra_dos_possiveis_clientes():
     dito = " ".join(guia.como("carteira").split())
-    assert "ainda não fechou" in dito and "`lead_origem`" in dito
+    assert "ainda não fechou" in dito and "tarefa de retornar" in dito
     assert "agora com a OAB dele" in " ".join(guia.como("equipe").split())
 
 
@@ -216,18 +141,13 @@ def test_link_na_coluna_pasta_e_link_e_nao_codigo(esc: Escritorio):
     d = importacao.trazer(esc.banco, esc.ana, "Velho", arq(planilha_com_links()))
     mapa = {c["nome"]: c["destino"] for c in d["colunas"]}
     assert mapa["Pasta"] == "caso.pasta" and mapa["Pasta do cliente"] == "cliente.pasta"
-    assert mapa["Contrato"] == "contrato.link"
+    assert not mapa["Contrato"] or mapa["Contrato"] == "guardar"
     r = d["resultado"]
-    assert r["entram"] == 3 and r["tipos"]["contrato"]["novos"] == 1
-    assert any("a assinar" in a["texto"] for a in r["alertas"])
-    importacao.ajustar(esc.banco, esc.ana, d["id"], ajustes={"contratos_assinados": "sim"})
+    assert r["entram"] == 3
     importacao.gravar(esc.banco, esc.ana, d["id"])
     casos = do_tipo(esc, "caso").values()
     assert {c.get("pasta") for c in casos} == {f"{DRIVE}caso1", f"{DRIVE}caso2", None}
     assert do_tipo(esc, "cliente")["Maria Souza"]["pasta"] == f"{DRIVE}maria"
-    (contrato,) = do_tipo(esc, "contrato").values()
-    assert contrato["link"] == "https://drive.google.com/c1" and len(contrato["casos"]) == 2
-    assert contrato["situacao"] == "assinado"
     otto = next(
         x
         for x in caderno.buscar(esc.banco, esc.ana, tipo="processo")["itens"]
@@ -235,12 +155,10 @@ def test_link_na_coluna_pasta_e_link_e_nao_codigo(esc: Escritorio):
     )
     # "P-33" não é endereço: fica anotado, não some
     assert "P-33" in caderno.ler(esc.banco, esc.ana, otto["id"])["corpo_md"]
-    # o mesmo arquivo de novo não duplica o contrato
-    d2 = importacao.trazer(esc.banco, esc.ana, "Velho", arq(planilha_com_links()))
-    assert d2["resultado"]["tipos"]["contrato"] == {"novos": 0, "mudam": 0, "iguais": 1}
-    # e desfazer leva junto o contrato que cobria os dois casos
-    r = importacao.desfazer(esc.banco, esc.ana, d["id"])
-    assert r["ficaram"] == 0 and not do_tipo(esc, "contrato")
+    # o link do contrato não some: fica anotado
+    maria = next(x for x in resumos(esc, "processo").values() if x["titulo"] == cnj(1))
+    assert "drive.google.com/c1" in caderno.ler(esc.banco, esc.ana, maria["id"])["corpo_md"]
+    assert importacao.desfazer(esc.banco, esc.ana, d["id"])["ficaram"] == 0
 
 
 def test_coluna_de_codigo_com_um_link_no_meio(esc: Escritorio):
@@ -257,12 +175,10 @@ def test_coluna_de_codigo_com_um_link_no_meio(esc: Escritorio):
 
 
 def test_link_do_cliente_na_planilha_de_clientes(esc: Escritorio):
-    linhas = f"Nome;Link do contrato;Drive\nMaria Souza;https://x.com/c;{DRIVE}m\n"
+    linhas = f"Nome;Drive\nMaria Souza;{DRIVE}m\n"
     d = importacao.trazer(esc.banco, esc.ana, "Velho", arq(linhas, "clientes.csv"))
     importacao.gravar(esc.banco, esc.ana, d["id"])
     assert do_tipo(esc, "cliente")["Maria Souza"]["pasta"] == f"{DRIVE}m"
-    (contrato,) = do_tipo(esc, "contrato").values()
-    assert contrato["abrange"] == "carteira" and contrato["situacao"] == "a_assinar"
 
 
 # ---------------------------------------------------------------- 25: lista colada
@@ -427,7 +343,6 @@ def test_codigo_curto_unico_e_que_nao_volta(esc: Escritorio):
         {"titulo": "Outro", "cliente": "Maria Souza", "controlador": "Dora"},
     )["id"]
     assert (codigo(esc, um), codigo(esc, outro)) == ("CASO-1", "CASO-2")
-    assert codigo(esc, lead(esc)) == "LEAD-1"
     # serve como nome em qualquer lugar
     assert contexto.contexto(esc.banco, esc.bruno, "caso 2")["caso"]["titulo"] == "Outro"
     # juntou os dois: o código do que saiu responde pelo que ficou
@@ -454,21 +369,6 @@ def test_pedido_ao_cliente_com_mailto(esc: Escritorio, web: TestClient):
     assert f"mailto:{CAIXA}?subject=CASO-1%20-%20Documentos" in html
     r = documentos.link_de_envio(esc.banco, esc.bruno, "Maria Souza", "RG")
     assert r["email"]["assunto"] == "CASO-1 - Documentos" and "CASO-1" in r["mensagem"]
-    i = lead(esc, responsavel="Bruno")
-    r = documentos.link_de_envio(esc.banco, esc.eva, "Rita Alves", "procuração")
-    assert r["email"]["codigo"] == "LEAD-1"
-    assert "Rita Alves" in web.get(r["caminho"]).text
-    web.post(r["caminho"], data={"nome": "Rita", "o_que": "RG"})
-    achados = caderno.buscar(esc.banco, esc.bruno, tipo="documento")["itens"]
-    do_lead = [campos(esc, d["id"]) for d in achados if campos(esc, d["id"]).get("lead") == i]
-    # o que ela escreveu chegou; a procuração, que se pediu, continua faltando
-    assert {(d["arquivo"], d["situacao"]) for d in do_lead} == {
-        ("RG", "recebido"),
-        ("procuração", "falta"),
-    }
-    # a página de notícias é só de quem já é cliente
-    with pytest.raises(NaoEncontrado):
-        views.gerar(esc.banco, esc.eva, "cliente", {"cliente": "Rita Alves"})
 
 
 def test_email_da_casa_nao_e_o_padrao_de_pastas(esc: Escritorio):
@@ -602,22 +502,6 @@ def test_quem_le_a_caixa_nao_precisa_ver_o_caso(fechado):
     assert not caderno.buscar(esc.banco, esc.eva, tipo="tarefa")["itens"]
 
 
-def test_possivel_cliente_por_email_antes_e_depois_de_fechar(fechado):
-    esc = fechado
-    i = lead(esc, responsavel="Bruno Costa")
-    r = email(esc, assunto="LEAD-1", remetente="rita@exemplo.com")
-    assert r["situacao"] == "guardada" and campos(esc, r["id"])["lead"] == i
-    assert campos(esc, r["tarefa"])["quem"] == esc.bruno.pessoa_id
-    assert ve(esc, esc.bruno, campos(esc, r["id"])["arquivos"][0])
-    novo = {"nome": "Rita Alves", "lead_origem": i}
-    cli = conexao.registrar(esc.banco, esc.bruno, "cliente", campos=novo)["id"]
-    r = email(esc, assunto="LEAD-1", remetente="rita@exemplo.com")
-    # o código antigo continua valendo; a secretaria, que não vê o cliente, não lê qual é
-    c = campos(esc, r["id"])
-    assert "cliente" not in c and campos(esc, c["arquivos"][0])["cliente"] == cli
-    assert ve(esc, esc.bruno, c["arquivos"][0])
-
-
 def test_sem_anexo_ou_encerrado_alguem_le(esc: Escritorio):
     _, caso = caso_da_maria(esc)
     r = email(esc, assunto="CASO-1", arquivos=[])
@@ -648,7 +532,7 @@ def test_ia_do_escritorio_traz_o_email_e_a_tarefa_vai_a_uma_pessoa(esc: Escritor
     r = email(esc, quem=esc.robo, assunto="CASO-1")
     assert r["situacao"] == "guardada"
     assert campos(esc, r["tarefa"])["quem"] == esc.bruno.pessoa_id
-    lead(esc)  # sem responsável: vai a quem responde pela IA
+    # sem responsável: vai a quem responde pela IA
     with db.leitura(esc.banco) as con:
         assert (
             remessas._uma_pessoa(con, esc.robo)

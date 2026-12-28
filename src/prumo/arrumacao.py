@@ -22,7 +22,7 @@ from prumo.relogio import agora, local
 
 # na ordem em que se juntam: o caso exige o mesmo cliente, o processo exige o mesmo caso
 JUNTAVEIS = ("cliente", "contato", "caso", "processo")
-CADASTRO = (*JUNTAVEIS, "lead")
+CADASTRO = JUNTAVEIS
 MAX_ITENS = 1_000
 MAX_GRUPOS = 50
 MAX_VALORES = 12
@@ -49,7 +49,6 @@ NOMES = {
     "responsavel": "responsável",
     "numero": "número",
     "titulo": "título",
-    "lead_origem": "contato de origem",
     "proxima_revisao": "próxima revisão",
     "com_quem": "com quem está",
     "qualificacao": "qualificação",

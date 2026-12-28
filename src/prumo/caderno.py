@@ -19,12 +19,9 @@ from prumo import (
     contagem,
     cuidados,
     db,
-    dinheiro,
-    esforco,
     espera,
     fio,
     fluxos,
-    leads,
     limites,
     organizacao,
     pedidos,
@@ -192,7 +189,6 @@ def _do_caso(con: sqlite3.Connection, ator: Ator, caso_id: str | None) -> list[s
 
 PARECE_ID = re.compile(r"[a-z]+_[0-9a-f]{8}")
 TEM_NOME = ("cliente", "caso", "processo")
-COM_NOME = (*TEM_NOME, "lead")  # possível cliente só pelo nome quando é ele que se espera
 
 
 # palavras de quem fala de um caso, sem dizer qual
@@ -219,7 +215,7 @@ def achar(
     ).fetchone()
     if linha:
         return linha
-    com_nome = [t for t in tipos if t in COM_NOME]
+    com_nome = [t for t in tipos if t in TEM_NOME]
     alvo, digitos = pessoas.normalizar(ref), re.sub(r"\D", "", ref)
     if not com_nome or not alvo or PARECE_ID.fullmatch(ref):
         return nota_visivel(con, ator, ref)
@@ -303,6 +299,20 @@ def _de_quem_e(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str,
             return []
         campos[campo] = ator.pessoa_id
         return [f"Ficou no nome de {ator.nome}, porque não foi dito de quem é."]
+    if tipo == "tarefa" and not campos.get("quem"):  # sem dono, não aparece para ninguém
+        quem = ator.pessoa_id
+        if ator.papel in ("agente", "secretaria") and (caso := campos.get("caso")):
+            try:
+                quem = _campos_da(con, achar(con, ator, str(caso), ("caso",))["id"]).get(
+                    "responsavel", quem
+                )
+            except ErroPrumo:
+                return []  # a validação explica
+        elif ator.papel == "agente":
+            return ["Ninguém vai ver esta tarefa: diga de quem é, em `quem`."]
+        campos["quem"] = quem
+        nome = pessoas.nomes(con).get(quem, quem)
+        return [f"Ficou com {nome}, porque não foi dito de quem é. Outra pessoa: `passar`."]
     if tipo == "prazo" and not campos.get("responsavel") and campos.get("processo"):
         try:
             processo = achar(con, ator, str(campos["processo"]), ("processo",))
@@ -507,7 +517,6 @@ def _regras_do_tipo(
     campos: dict[str, Any],
     antigos: dict[str, Any] | None,
 ) -> None:
-    esforco.conferir(ator, campos, antigos or {})
     if tipo.nome == "compromisso":
         dono = (antigos or campos).get("dono")
         if dono != ator.pessoa_id:
@@ -568,14 +577,10 @@ def _regras_do_tipo(
         _regras_da_noticia(con, ator, campos, antigos)
     elif tipo.nome == "caso":
         propositura.conferir(campos, antigos)
-    elif tipo.nome == "valor":
-        dinheiro.conferir(con, campos)
     elif tipo.nome == "cliente":
         vigiados.conferir(con, campos, antigos)
     elif tipo.nome == "risco":
         provisao.conferir(con, campos, antigos)
-    elif tipo.nome == "contrato":
-        _regras_do_contrato(con, ator, campos, antigos)
     elif tipo.nome == "ausencia":
         # a de antes e a de agora: trocar a pessoa não é um jeito de registrar a dos outros
         donos = {(antigos or campos).get("pessoa"), campos["pessoa"]}
@@ -767,77 +772,6 @@ def _regras_da_noticia(
             raise Invalido("`enviada_em` é o dia em que foi mandada, não um dia futuro.")
 
 
-def _regras_do_contrato(
-    con: sqlite3.Connection,
-    ator: Ator,
-    campos: dict[str, Any],
-    antigos: dict[str, Any] | None,
-) -> None:
-    """Contrato de honorários: de um cliente só, dizendo que casos cobre (R-175, R-176)."""
-    casos = [nota_visivel(con, ator, c) for c in campos.get("casos", [])]
-    donos = {json.loads(x["campos_json"])["cliente"] for x in casos}
-    if len(donos | {campos.get("cliente") or next(iter(donos), None)}) > 1:
-        raise Invalido("Há casos de outro cliente.", "Um contrato para cada cliente.")
-    if donos:
-        campos["cliente"] = donos.pop()
-    if not campos.get("cliente"):
-        raise Invalido("De qual cliente é o contrato?", "Mande `cliente` ou `casos`.")
-    if casos:
-        campos.setdefault("abrange", "casos")
-    if "abrange" not in campos or (campos["abrange"] == "casos") != bool(casos):
-        raise Invalido(
-            "Diga o que o contrato cobre.",
-            "Os casos dele em `casos`, ou `abrange`: carteira (todos os casos do cliente) ou "
-            "consultivo.",
-            regra="R-176",
-        )
-    sigiloso = any(x["sigiloso"] for x in casos)
-    if sigiloso and len(casos) > 1:
-        raise Invalido("Caso sigiloso fica em contrato separado.", "Registre um só para ele.")
-    antes = antigos or {}
-    if (
-        ator.sozinha
-        and campos["situacao"] != antes.get("situacao")
-        and campos["situacao"] in ("dispensado", "encerrado")
-    ):
-        raise SemPermissao("Dispensar ou encerrar contrato é decisão de gente.", regra="R-178")
-    if campos.get("assinado_em", "") > hoje().isoformat():
-        raise Invalido("`assinado_em` é o dia da assinatura, não um dia futuro.")
-    if antigos is None and not casos and ator.papel in ("socio", "advogado"):
-        cliente = json.loads(nota_visivel(con, ator, campos["cliente"])["campos_json"])
-        if not cliente.get("responsavel"):  # senão ninguém seria lembrado dele
-            campos.setdefault("responsavel", ator.pessoa_id)
-    if campos["situacao"] != "encerrado":
-        _recusar_contrato_repetido(con, ator, campos, antigos, sigiloso)
-
-
-def _recusar_contrato_repetido(
-    con: sqlite3.Connection,
-    ator: Ator,
-    campos: dict[str, Any],
-    antigos: dict[str, Any] | None,
-    sigiloso: bool,
-) -> None:
-    """A IA que lê a mesma pasta de novo não duplica (R-175)."""
-    if antigos is not None:
-        return
-    clausula, p = clausula_visivel(ator)
-    for x in con.execute(
-        f"SELECT n.id, n.titulo, n.campos_json FROM nota n WHERE {clausula} "
-        "AND n.tipo = 'contrato' AND json_extract(n.campos_json, '$.situacao') != 'encerrado' "
-        "AND json_extract(n.campos_json, '$.cliente') = :cliente",
-        {**p, "cliente": campos["cliente"]},
-    ):
-        c = json.loads(x["campos_json"])
-        mesmo_link = campos.get("link") and c.get("link") == campos["link"] and not sigiloso
-        if mesmo_link or pessoas.normalizar(c["o_que"]) == pessoas.normalizar(campos["o_que"]):
-            raise JaExiste(
-                f"Este contrato já está no Prumo: {x['titulo']} ({x['id']}).",
-                "Cobre mais um caso ou mudou algo? `atualizar`. É outro? Use outro nome e link.",
-                regra="R-175",
-            )
-
-
 # ---------------------------------------------------------------- escrita
 
 
@@ -963,7 +897,7 @@ def registrar_em(
     exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
-    da_equipe = ("noticia", "contrato", "organizacao", "orientacao", "risco")
+    da_equipe = ("noticia", "organizacao", "orientacao", "risco")
     if t.nome in da_equipe and visibilidade == "privado":
         raise Invalido("Privado, ninguém mais acompanha.", "Registre sem `visibilidade`.")
     # em branco é o mesmo que não dizer: há IA que manda o formulário inteiro
@@ -971,8 +905,6 @@ def registrar_em(
     da_casa: list[str] = []
     if not servico:
         informados, da_casa = catalogo.acomodar(t, informados)
-    if t.nome == "valor":
-        informados = dinheiro.preparar(informados, {})
     campos = _na_ordem(t, {**t.padroes, **{k: v for k, v in informados.items() if v is not None}})
 
     da_conta: list[str] = []
@@ -1019,11 +951,7 @@ def registrar_em(
         _ligada_a_outra(con, campos, {})
     if t.nome in ("prazo", "tarefa"):
         _andamento(campos, {})
-    if t.nome in ("cliente", "caso"):
-        da_conta = da_conta + leads.herdar(con, ator, t.nome, campos)
     _recusar_ja_trazida(con, ator, t.nome, campos)
-    if t.nome == "contrato" and campos["situacao"] == "assinado" and not campos.get("link"):
-        da_conta = ["Falta o `link` do contrato assinado no Drive."]
     titulo_final = catalogo.uma_linha(titulo or "") or _titulo(con, t, campos)
     if not titulo_final:
         raise Invalido("A nota precisa de um título.", "Informe `titulo`.")
@@ -1075,7 +1003,6 @@ def registrar_em(
     _vinculos_automaticos(con, ator, t, nota_id, campos)
     if t.nome == "caso":
         _participantes(con, nota_id, campos)
-    _fechou(con, ator, t.nome, nota_id, campos)
     da_conta = da_conta + _quem_faz_enxerga(con, ator, t.nome, nota_id, caso_id, campos)
     _indexar(con, nota_id, titulo_final, nota["corpo_md"], campos, nova=True)
     evento(
@@ -1106,22 +1033,6 @@ def registrar_em(
         "mensagem": f"Registrado ({t.nome}): {titulo_final}.",
         **({"alertas": alertas} if alertas else {}),
     }
-
-
-def _fechou(
-    con: sqlite3.Connection, ator: Ator, tipo: str, nota_id: str, campos: dict[str, Any]
-) -> None:
-    """O possível cliente que virou cliente ou caso muda de etapa, e os documentos dele vão junto
-    (R-213)."""
-    if tipo not in ("cliente", "caso") or not (lead := campos.get("lead_origem")):
-        return
-    atual = con.execute("SELECT campos_json FROM nota WHERE id = ?", (lead,)).fetchone()
-    if json.loads(atual["campos_json"])["etapa"] != "virou_cliente":
-        fechou = {"etapa": "virou_cliente", "motivo_perda": None}
-        regravar(con, ator, lead, fechou, "virou cliente")
-    dono = nota_id if tipo == "cliente" else campos["cliente"]
-    for doc in leads.documentos_soltos(con, lead):
-        regravar(con, ator, doc, {"cliente": dono}, "passou ao cliente")
 
 
 QUEM_FAZ = {
@@ -1268,8 +1179,6 @@ def atualizar_em(
     )
     if linha["tipo"] == "processo" and campos.get("numero"):
         da_casa = [*da_casa, *_numero_do_processo(campos)]
-    if linha["tipo"] == "valor":
-        campos = dinheiro.preparar(campos, json.loads(linha["campos_json"]))
     if linha["tipo"] == "caso":
         campos, espera_ok = _abrir_o_sigilo(con, ator, linha, campos)
         da_casa = [*da_casa, *espera_ok]
@@ -1301,10 +1210,7 @@ def atualizar_em(
     if r["mudou"] and linha["tipo"] in ("caso", "processo"):
         nova = (campos or {}).get("situacao")
         if "situacao" in r["mudou"] and nova in ("encerrado", "arquivado"):
-            abertos = cuidados.ao_encerrar(con, ator, linha) + dinheiro.ao_encerrar(
-                con, ator, linha
-            )
-            r["alertas"] = [*r.get("alertas", []), *abertos]
+            r["alertas"] = [*r.get("alertas", []), *cuidados.ao_encerrar(con, ator, linha)]
     if da_casa:
         r["alertas"] = [*da_casa, *r.get("alertas", [])]
     if reabrir:
@@ -1460,20 +1366,15 @@ SE_TIRA = (
     "comentario",
     "conhecimento",
     "contato",
-    "contrato",
-    "valor",
     "feriado",
     "termo",
     "ferramenta",
-    "lead",
     "caso",
     "cliente",
     "processo",
 )
 JA_VALEU = {
     "tarefa": ("situacao", ("feito",), "A tarefa já foi feita e conta no histórico."),
-    "valor": ("situacao", ("pago",), "O valor já foi pago e conta no financeiro."),
-    "contrato": ("situacao", ("assinado",), "O contrato está assinado: ponha em encerrado."),
 }
 MAX_TIRAR = 20  # por dia, de cada pessoa: mais que isso é engano ou IA em laço
 
@@ -1776,8 +1677,6 @@ def aplicar_mudanca(
         _participantes(con, nota_id, novos)
     if caso_id != linha["caso_id"]:
         _propagar_caso(con, nota_id, caso_id)
-    if novos.get("lead_origem") != antigos.get("lead_origem"):
-        _fechou(con, ator, t.nome, nota_id, novos)
     _indexar(con, nota_id, titulo_novo, corpo_novo, novos)
     evento(
         con,

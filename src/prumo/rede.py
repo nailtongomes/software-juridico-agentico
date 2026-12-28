@@ -1,8 +1,8 @@
-"""A rede: advogado acha advogado, e a mensagem cai no que chegou (R-428 a R-433).
+"""A rede: advogado acha advogado e fala direto com ele (R-428 a R-433).
 
-O perfil é o que a pessoa quis publicar, e mora no banco de quem hospeda, longe dos casos. A
-mensagem não fica lá: entra no escritório de quem a recebe como tudo o que chega por fora, e a IA
-de lá sugere o destino. O Prumo não indica, não ordena por mérito, não cobra e não põe preço.
+O perfil é o que a pessoa quis publicar, e mora no banco de quem hospeda, longe dos casos. Traz o
+contato: a conversa segue por lá, fora do Prumo. O Prumo não indica, não ordena por mérito, não
+cobra e não põe preço.
 """
 
 import hashlib
@@ -18,8 +18,6 @@ from typing import Any
 
 from prumo import avisos, caderno, chamados, chaves, db, laboratorio, mestre, pessoas
 from prumo.acesso import Ator, exigir_decisao
-from prumo.caderno import nota_visivel
-from prumo.chegou import DA_REDE
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 from prumo.escritorio import UFS, ler_oab
 from prumo.escritorios import SUSPENSO
@@ -28,17 +26,12 @@ from prumo.relogio import agora, hoje
 
 VALE = timedelta(days=90)
 LEMBRAR = timedelta(days=7)  # antes de sair da lista
-GUARDAR = timedelta(days=365)  # o rastro das mensagens e o perfil que ninguém renovou
+GUARDAR = timedelta(days=365)  # o perfil que ninguém renovou
 HORA = 9  # do lembrete: horário de escritório
 POR_PAGINA = 10
-MAX_TEXTO = 1500
-POR_DIA, SEM_RESPOSTA, DE_FORA_POR_DIA = 20, 3, 10
 CASA = "casa"
-SEM_CONTA = "pelo link do perfil, sem conta"
-PERFIL, MENSAGEM = ("perfil", "perfis"), ("mensagem", "mensagens")  # como a IA os chama
+PERFIL = ("perfil", "perfis")  # como a IA o chama
 PUBLICAM = ("socio", "advogado", "controladoria")
-FALAM = (*PUBLICAM, "secretaria")
-RECEBEM = ("socio", "controladoria", "secretaria")
 TIPOS = {"advogado": "Advogado(a)", "escritorio": "Escritório", "equipe": "Equipe"}
 # o que se contrata de um colega; a pessoa pode escrever outro
 SERVICOS = (
@@ -62,7 +55,6 @@ _PRECO = re.compile(r"(?i)r\$|\b\d[\d.,]*\s*reais\b")
 _CPF = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
 _SENHA = next(padrao for padrao, o_que in chamados.SEGREDOS if o_que == "senha")
 _PROCESSO = next(padrao for padrao, o_que in chamados.SEGREDOS if o_que == "número de processo")
-_NOME = re.compile(r"[^\W\d_][\w .'’&-]{2,79}")
 _LINK = re.compile(r"(?i)https?://|\bwww\.")
 _VAZIAS = frozenset(
     re.findall(
@@ -88,7 +80,7 @@ def _central(caminho: Path | None, escrever: bool = False) -> Iterator[sqlite3.C
             yield con
     except (sqlite3.Error, OSError) as erro:
         raise Conflito(
-            "A rede está fora do ar, e nada foi enviado.",
+            "A rede está fora do ar, e nada mudou.",
             "O resto do Prumo funciona. Tente de novo mais tarde.",
         ) from erro
 
@@ -163,7 +155,7 @@ def _limpar(campos: dict[str, Any], atual: dict[str, Any]) -> dict[str, Any]:
 
 
 def _conferir(con: sqlite3.Connection, ator: Ator, texto: str, onde: str) -> None:
-    """Nem perfil nem mensagem leva o que é do cliente (R-430)."""
+    """O perfil não leva o que é do cliente (R-430)."""
     for padrao, o_que in ((_PROCESSO, "número de processo"), (_CPF, "CPF"), (_SENHA, "senha")):
         if achado := padrao.search(texto):
             raise Invalido(
@@ -224,7 +216,7 @@ def perfil(
         linha = con.execute(
             "SELECT * FROM perfil WHERE banco = ? AND dono = ?", (meu, dono)
         ).fetchone()
-        no_ar = linha and _mostrar(con, linha, url, dele=True)
+        no_ar = linha and _mostrar(linha, url)
     mexe = [c for c in ("retirar", "trocar_link", "confirmar") if campos.get(c)]
     if mexe or campos.keys() - {"tipo"}:
         if ator.papel not in PUBLICAM:
@@ -298,16 +290,14 @@ def perfil(
         linha = con.execute(
             "SELECT * FROM perfil WHERE banco = ? AND dono = ?", (meu, dono)
         ).fetchone()
-        return {**_mostrar(con, linha, url, dele=True), "estado": "publicado"}
+        return {**_mostrar(linha, url), "estado": "publicado"}
 
 
 def _link(url: str, codigo: str) -> str:
     return f"{url.rstrip('/')}/rede/{codigo}"
 
 
-def _mostrar(
-    con: sqlite3.Connection, linha: sqlite3.Row, url: str, dele: bool = False
-) -> dict[str, Any]:
+def _mostrar(linha: sqlite3.Row, url: str) -> dict[str, Any]:
     d = json.loads(linha["dados"])
     r = {
         **d,
@@ -317,10 +307,6 @@ def _mostrar(
         "ate": _ate(linha["vale_desde"]),
         "link": _link(url, linha["codigo"]),
     }
-    if dele:  # quantas chegaram é conta só de quem recebe
-        r["recebidas"] = con.execute(
-            "SELECT count(*) FROM recado WHERE perfil = ?", (linha["id"],)
-        ).fetchone()[0]
     return r
 
 
@@ -416,8 +402,7 @@ def procurar(
     pagina = max(1, pagina)
     fatia = todos[(pagina - 1) * POR_PAGINA : pagina * POR_PAGINA]
     meu = _de(banco)
-    with _central(central) as con:
-        itens = [{**_mostrar(con, x, url), "daqui": x["banco"] == meu} for x in fatia if _vivo(x)]
+    itens = [{**_mostrar(x, url), "daqui": x["banco"] == meu} for x in fatia if _vivo(x)]
     return {
         "itens": itens,
         "exato": achou,
@@ -427,72 +412,7 @@ def procurar(
     }
 
 
-# ---------------------------------------------------------------- a mensagem
-
-
-def _texto(valor: Any) -> str:
-    texto = re.sub(r"\n{3,}", "\n\n", str(valor or "").strip())
-    if len(texto) < 10:
-        raise Invalido("Falta o texto da mensagem.", "Diga o serviço, a cidade e a data.")
-    if len(texto) > MAX_TEXTO:
-        raise Invalido(f"A mensagem vai até {MAX_TEXTO} letras.")
-    return texto
-
-
-def _quem_recebe(con: sqlite3.Connection, pessoa: str) -> Ator:
-    """A pessoa; se ela saiu, um sócio de lá: resposta não se perde."""
-    dela = avisos.como_ator(con, pessoa)
-    if not dela:
-        x = con.execute(
-            "SELECT id FROM pessoa WHERE papel = 'socio' AND ativo = 1 ORDER BY rowid"
-        ).fetchone()
-        dela = avisos.como_ator(con, x["id"]) if x else None
-    if not dela:
-        raise NaoEncontrado("Não há mais ninguém nesse escritório.")
-    return replace(dela, via="extensao", agente="Rede")
-
-
-def _entregar(banco: str, pessoa: str, resumo: str, de: str, marca: str, casa: bool) -> None:
-    """Entra no que chegou do outro escritório, à espera de destino. Não entregou, quem mandou
-    fica sabendo na hora (R-431)."""
-    nao_foi = Conflito(
-        "A mensagem não chegou: o escritório está fora do ar.",
-        "Nada foi enviado. Use o contato que está no perfil, ou tente mais tarde.",
-        regra="R-431",
-    )
-    if not _no_ar(banco):
-        raise nao_foi
-    try:
-        with db.transacao(Path(banco), sem_teto=True) as con:
-            quem = _quem_recebe(con, pessoa)
-            campos = {"resumo": resumo, "de": de[:300]}
-            if marca:
-                campos["id_externo"] = f"{DA_REDE}{marca}"
-            nota = caderno.registrar_em(con, quem, "chegada", campos, origem=f"Rede: {de}"[:300])
-            for p in pessoas.listar(con):
-                if p["id"] == quem.pessoa_id or (casa and p["papel"] in RECEBEM):
-                    avisos.avisar(con, quem, p["id"], "rede", nota["id"])
-    except (sqlite3.Error, OSError, ErroPrumo) as erro:
-        raise nao_foi from erro
-
-
-def _mandar(
-    central: Path, linha: dict[str, Any], resumo: str, de: str, pessoa: str, casa: bool = False
-) -> None:
-    """O rastro primeiro, para a resposta saber voltar; se a entrega falha, ele sai."""
-    linha = {"perfil": None, "responde": None, **linha, "id": novo_id("rec"), "em": agora()}
-    with _central(central, escrever=True) as con:
-        con.execute(
-            "INSERT INTO recado (id, perfil, de_banco, de_pessoa, para_banco, responde, em) "
-            "VALUES (:id, :perfil, :de_banco, :de_pessoa, :para_banco, :responde, :em)",
-            linha,
-        )
-    try:
-        _entregar(linha["para_banco"], pessoa, resumo, de, linha["id"], casa)
-    except ErroPrumo:
-        with _central(central, escrever=True) as con:
-            con.execute("DELETE FROM recado WHERE id = ?", (linha["id"],))
-        raise
+# ---------------------------------------------------------------- pelo link, sem conta
 
 
 def _um_perfil(con: sqlite3.Connection, onde: str, valor: str) -> sqlite3.Row:
@@ -504,205 +424,16 @@ def _um_perfil(con: sqlite3.Connection, onde: str, valor: str) -> sqlite3.Row:
     return x
 
 
-def _recado_de(con: sqlite3.Connection, banco: str, chegada: dict[str, Any]) -> sqlite3.Row:
-    marca = str(chegada.get("id_externo") or "").removeprefix(DA_REDE)
-    x = con.execute(
-        "SELECT * FROM recado WHERE para_banco = ? AND id = ?", (banco, marca)
-    ).fetchone()
-    if not x:
-        raise Invalido(
-            "Isto não chegou pela rede.", "Responda por onde veio: e-mail, WhatsApp ou telefone."
-        )
-    return x
-
-
-def mensagem(
-    banco: Path,
-    ator: Ator,
-    campos: dict[str, Any] | None = None,
-    corpo_md: str = "",
-    *,
-    central: Path | None,
-    escritorio: str,
-) -> dict[str, Any]:
-    """Escreve a quem tem perfil, ou responde a quem escreveu. Só sai com o ok da pessoa."""
-    c = dict(campos or {})
-    if outros := c.keys() - {"para", "resposta_a", "texto", "confirmar", "bloquear", "contato"}:
-        raise Invalido(
-            f"A mensagem não tem {', '.join(sorted(outros))}.",
-            "Campos: para (id do perfil) ou resposta_a (id do que chegou), texto, confirmar.",
-        )
-    if ator.papel not in FALAM:
-        raise SemPermissao("Escrever a outro escritório é com a equipe.", regra="R-430")
-    if c.get("bloquear"):
-        return _bloquear(banco, ator, str(c["bloquear"]), central)
-    if not c.get("para") and not c.get("resposta_a"):
-        raise Invalido(
-            "Para quem é a mensagem?",
-            "Pela rede vai só a quem tem perfil: `buscar` tipo perfil dá o `para`; a quem "
-            'escreveu, `resposta_a`. Ex.: `campos` {"para": "perf_…", "texto": "…"}. O que '
-            "chegou por WhatsApp ou e-mail é tipo chegada.",
-        )
-    texto, meu, linha = _texto(c.get("texto") or corpo_md), _de(banco), {}
-    with db.leitura(banco) as con:
-        _conferir(con, ator, texto, "A mensagem sai do escritório.")
-        oab = con.execute("SELECT oab FROM pessoa WHERE id = ?", (ator.pessoa_id,)).fetchone()[0]
-        original = (
-            json.loads(nota_visivel(con, ator, str(c["resposta_a"]))["campos_json"])
-            if c.get("resposta_a")
-            else {}
-        )
-    de = f"{ator.nome}{f', OAB {oab}' if oab else ''}, {escritorio}, pela rede"
-    with _central(central) as con:
-        if original:
-            veio = _recado_de(con, meu, original)
-            if not veio["de_banco"]:
-                raise Invalido(
-                    "Quem escreveu não tem conta aqui.",
-                    "Responda pelo contato que está no fim da mensagem.",
-                )
-            destino, pessoa, casa = veio["de_banco"], veio["de_pessoa"], False
-            linha, para = {"responde": veio["id"]}, original["de"].split(",")[0]
-        else:
-            alvo = _um_perfil(con, "id", str(c["para"]))
-            if bool(alvo["laboratorio"]) != bool(laboratorio.equipe(banco)):
-                raise NaoEncontrado("Este perfil não está mais no ar.", "Procure de novo na rede.")
-            destino, pessoa, casa = alvo["banco"], alvo["pessoa"], alvo["dono"] == CASA
-            linha, para = {"perfil": alvo["id"]}, json.loads(alvo["dados"])["nome"]
-            if destino == meu:
-                raise Invalido(
-                    f"{para} é do seu escritório.", "Entre colegas, use `registrar` tipo pedido."
-                )
-        _ha_vez(con, meu, ator.pessoa_id, destino, linha.get("perfil"))
-    if contato := " ".join(str(c.get("contato") or "").split())[:200]:
-        texto_todo = f"{texto}\n\nContato: {contato}"
-    else:
-        texto_todo = texto
-    pronto = {"para": para, "texto": texto_todo, "de": de}
-    if not c.get("confirmar"):
-        return {**pronto, "estado": "rascunho"}
-    exigir_decisao(ator)
-    if original:
-        antes = " ".join(original["resumo"].split())
-        antes = antes if len(antes) <= 160 else antes[:160].rsplit(" ", 1)[0] + "…"
-        texto_todo = f"{texto_todo}\n\nEm resposta a: “{antes}”"
-    linha |= {"de_banco": meu, "de_pessoa": ator.pessoa_id, "para_banco": destino}
-    _mandar(central, linha, texto_todo, de, pessoa, casa)
-    return {**pronto, "estado": "enviada", "resposta": bool(original)}
-
-
-def _ha_vez(
-    con: sqlite3.Connection, banco: str, pessoa: str, destino: str, perfil_id: str | None
-) -> None:
-    """Uma IA em laço, ou alguém insistente, para aqui (R-432)."""
-    if con.execute(
-        "SELECT 1 FROM bloqueio WHERE banco = ? AND de_banco = ? AND de_pessoa = ?",
-        (destino, banco, pessoa),
-    ).fetchone():
-        raise Conflito("Este escritório preferiu não receber mais mensagens suas.", regra="R-432")
-    dia = _desde(timedelta(days=1))
-    n = con.execute(
-        "SELECT count(*) FROM recado WHERE de_banco = ? AND de_pessoa = ? AND em > ?",
-        (banco, pessoa, dia),
-    ).fetchone()[0]
-    if n >= POR_DIA:
-        raise Conflito(f"São {POR_DIA} mensagens por dia.", "Continue amanhã.", regra="R-432")
-    if not perfil_id:
-        return
-    ultima = con.execute(
-        "SELECT coalesce(max(em), '') FROM recado WHERE de_banco = ? AND para_banco = ? "
-        "AND de_pessoa != ''",
-        (destino, banco),
-    ).fetchone()[0]
-    n = con.execute(
-        "SELECT count(*) FROM recado WHERE de_banco = ? AND de_pessoa = ? AND perfil = ? "
-        "AND em > ? AND em > ?",
-        (banco, pessoa, perfil_id, ultima, _desde(timedelta(days=30))),
-    ).fetchone()[0]
-    if n >= SEM_RESPOSTA:
-        raise Conflito(
-            f"Já foram {SEM_RESPOSTA} mensagens sem resposta.",
-            "Use o contato do perfil, ou procure outra pessoa.",
-            regra="R-432",
-        )
-
-
-def o_que_chegou(nota: sqlite3.Row) -> dict[str, Any]:
-    """A mensagem que a tela mostra acima da resposta."""
-    c = json.loads(nota["campos_json"])
-    if not str(c.get("id_externo") or "").startswith(DA_REDE):
-        raise Invalido("Isto não chegou pela rede.", "Responda por onde veio.")
-    return {"id": nota["id"], **c, "sem_conta": SEM_CONTA in c["de"]}
-
-
-def _bloquear(banco: Path, ator: Ator, nota_id: str, central: Path | None) -> dict[str, Any]:
-    exigir_decisao(ator)
-    with db.leitura(banco) as con:
-        chegada = json.loads(nota_visivel(con, ator, nota_id)["campos_json"])
-    with _central(central, escrever=True) as con:
-        x = _recado_de(con, _de(banco), chegada)
-        if not x["de_banco"]:
-            raise Invalido(
-                "Veio pelo link público, sem conta.",
-                "Para parar, troque o link do perfil: `registrar` perfil com trocar_link.",
-            )
-        con.execute(
-            "INSERT OR IGNORE INTO bloqueio VALUES (?, ?, ?)",
-            (_de(banco), x["de_banco"], x["de_pessoa"]),
-        )
-    return {"estado": "bloqueada", "de": chegada["de"].split(",")[0]}
-
-
-# ---------------------------------------------------------------- pelo link, sem conta
-
-
 def pelo_link(central: Path | None, codigo: str, url: str = "") -> dict[str, Any]:
     with _central(central) as con:
-        return _mostrar(con, _um_perfil(con, "codigo", codigo), url)
-
-
-def mensagem_de_fora(
-    central: Path | None, codigo: str, nome: str, contato: str, texto: str
-) -> dict[str, str]:
-    """Quem recebeu o link escreve sem ter conta. O nome é o que a pessoa disse, e assim vai."""
-    nome, contato, texto = " ".join(nome.split()), " ".join(contato.split()), _texto(texto)
-    if len(nome) < 3 or len(contato) < 5:
-        raise Invalido("Faltam o seu nome e um contato para a resposta.")
-    if not _NOME.fullmatch(nome):  # aparece na caixa de quem recebe, onde a IA lê
-        raise Invalido("Escreva só o seu nome.", "Até 80 letras, sem símbolos.")
-    if _LINK.search(f"{nome} {texto}"):
-        raise Invalido("Sem conta, a mensagem não leva endereço de site.", "Escreva sem ele.")
-    if achado := _PROCESSO.search(texto) or _CPF.search(texto):
-        raise Invalido(
-            f"Não mande dado de cliente por aqui: “{achado.group()}”.",
-            "Diga o serviço, a cidade e a data.",
-            regra="R-430",
-        )
-    with _central(central) as con:
-        x = _um_perfil(con, "codigo", codigo)
-        n = con.execute(
-            "SELECT count(*) FROM recado WHERE perfil = ? AND de_banco = '' AND em > ?",
-            (x["id"], _desde(timedelta(days=1))),
-        ).fetchone()[0]
-    d = json.loads(x["dados"])
-    if n >= DE_FORA_POR_DIA:
-        raise Conflito(
-            "Este perfil já recebeu muitas mensagens hoje.",
-            f"Use o contato direto: {d['contato']}.",
-            regra="R-432",
-        )
-    linha = {"perfil": x["id"], "de_banco": "", "de_pessoa": "", "para_banco": x["banco"]}
-    resumo = f"{texto}\n\nContato: {contato[:200]}"
-    de = f"{nome}, {SEM_CONTA}: nome não conferido"
-    _mandar(central, linha, resumo, de, x["pessoa"], x["dono"] == CASA)
-    return {"mensagem": f"Enviada a {d['nome']}. A resposta vem pelo contato que você deixou."}
+        return _mostrar(_um_perfil(con, "codigo", codigo), url)
 
 
 # ---------------------------------------------------------------- todo dia
 
 
 class Robo:
-    """Pergunta se o perfil ainda vale e tira o rastro antigo (R-433)."""
+    """Pergunta se o perfil ainda vale e tira o que ninguém renovou (R-433)."""
 
     def __init__(self, central: Path, dizer: Callable[[str], None] = print) -> None:
         self.central, self.dizer = central, dizer
@@ -718,7 +449,6 @@ class Robo:
 
 def lembrar(central: Path) -> int:
     with _central(central, escrever=True) as con:
-        con.execute("DELETE FROM recado WHERE em < ?", (_desde(GUARDAR),))
         con.execute("DELETE FROM perfil WHERE vale_desde < ?", (_desde(GUARDAR),))
         todos = con.execute("SELECT * FROM perfil").fetchall()
     # quem deixou o escritório não fica no cadastro de quem hospeda
@@ -734,11 +464,21 @@ def lembrar(central: Path) -> int:
         texto = (
             f"O perfil de {d['nome']} sai da lista de advogados em "
             f"{_ate_dito(x['vale_desde'])}. Continua valendo? Diga à sua IA “meu perfil na "
-            "rede continua valendo”, ou abra Rede de advogados. Se não, não precisa fazer nada."
+            "rede continua valendo”, ou abra Rede de advogados. Se não, é só dar por feita."
         )
+        campos = {
+            "o_que": "Confirmar se o seu perfil na rede continua valendo",
+            "quem": x["pessoa"],
+            "ate_quando": _ate(x["vale_desde"]),
+            "duracao_min": 5,
+        }
         try:
-            _entregar(x["banco"], x["pessoa"], texto, "Prumo, sobre a rede", "", False)
-        except ErroPrumo:
+            with db.transacao(Path(x["banco"]), sem_teto=True) as con:
+                if not (dela := avisos.como_ator(con, x["pessoa"])):
+                    continue
+                quem = replace(dela, via="extensao", agente="Rede")
+                caderno.registrar_em(con, quem, "tarefa", campos, corpo_md=texto, origem="Rede")
+        except (sqlite3.Error, OSError, ErroPrumo):
             continue  # fora do ar agora: amanhã tenta de novo
         with _central(central, escrever=True) as con:
             con.execute("UPDATE perfil SET lembrado_em = ? WHERE id = ?", (agora(), x["id"]))
@@ -746,25 +486,10 @@ def lembrar(central: Path) -> int:
     return feitos
 
 
-def medir(central: Path) -> dict[str, int]:
-    """Para quem hospeda saber se a rede serve: números, sem nome nem texto."""
-    with _central(central) as con:
-        um = lambda sql, *p: con.execute(sql, p).fetchone()[0]  # noqa: E731
-        mes = _desde(timedelta(days=30))
-        return {
-            "perfis": um("SELECT count(*) FROM perfil WHERE vale_desde > ?", _desde(VALE)),
-            "mensagens": um("SELECT count(*) FROM recado WHERE perfil IS NOT NULL AND em > ?", mes),
-            "respondidas": um(
-                "SELECT count(DISTINCT r.id) FROM recado r JOIN recado v ON v.responde = r.id "
-                "WHERE r.perfil IS NOT NULL AND r.em > ?",
-                mes,
-            ),
-        }
-
-
 def frase(central: Path) -> str:
-    n = medir(central)
-    return (
-        f"Rede de advogados: {n['perfis']} perfil(is) no ar; em 30 dias, {n['mensagens']} "
-        f"mensagem(ns), {n['respondidas']} com resposta."
-    )
+    """Para quem hospeda saber se a rede serve: um número, sem nome."""
+    with _central(central) as con:
+        n = con.execute(
+            "SELECT count(*) FROM perfil WHERE vale_desde > ?", (_desde(VALE),)
+        ).fetchone()[0]
+    return f"Rede de advogados: {n} perfil(is) no ar."

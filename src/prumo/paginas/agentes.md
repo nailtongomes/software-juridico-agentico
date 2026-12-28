@@ -23,7 +23,7 @@
 
 **Trazer dados de uma pasta** (de outro sistema: `importar` só com `sistema` já dá o pedido pronto)
 1. No recado, a pessoa escreve onde estão os dados. No computador, serve um agente que abre pastas, como o Claude Code.
-2. O agente manda um assunto por vez: clientes, processos, prazos, tarefas, compromissos, possíveis clientes, conhecimento. O Prumo responde o que não entra e por quê, e ele corrige.
+2. O agente manda um assunto por vez: clientes, processos, prazos, tarefas, compromissos, conhecimento. O Prumo responde o que não entra e por quê, e ele corrige.
 3. Nada entra sozinho. `importar` mostra o que chegou; com o ok do sócio, `decidir` gravar. Saiu errado: `decidir` desfazer.
 4. Mandar de novo atualiza, não repete.
 

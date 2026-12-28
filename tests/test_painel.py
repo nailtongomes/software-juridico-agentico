@@ -28,10 +28,10 @@ from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 from prumo.main import criar_app
 from prumo.relogio import hoje
 
-PROPOSTAS = {
-    "titulo": "Propostas sem retorno",
-    "tipo": "lead",
-    "situacao": "proposta_enviada",
+PARADAS = {
+    "titulo": "Tarefas paradas",
+    "tipo": "tarefa",
+    "situacao": "a_fazer",
     "parado_ha": 7,
 }
 
@@ -70,8 +70,8 @@ def prazo(esc, processo, quem: Ator, n: int, descricao="Contestação") -> str:
     )
 
 
-def lead(esc, quem: Ator, nome: str, ha: int = 0, etapa="proposta_enviada") -> str:
-    nota = reg(esc, quem, "lead", nome=nome, etapa=etapa, responsavel=quem.pessoa_id)
+def parada_ha(esc, quem: Ator, o_que: str, ha: int = 0, situacao="a_fazer") -> str:
+    nota = reg(esc, quem, "tarefa", o_que=o_que, situacao=situacao, quem=quem.pessoa_id)
     envelhecer(esc, nota, ha)
     return nota
 
@@ -115,11 +115,11 @@ def test_cada_papel_abre_pronto(esc: Escritorio, web):
         ordem = [hoje_.index(f">{b}<") for b in ("Vence", "Mudou")]
         assert ordem[0] < hoje_.index(">Espera você") < ordem[1]
         # números, equipe e ajustes não pedem nada: ficam a um toque
-        for t in ("Números", "Quem está com o quê, nos", "Ajustes", "Clientes que mais exigem"):
+        for t in ("Números", "Quem está mais livre", "Ajustes"):
             assert t not in hoje_
         assert "Números" in mais and "Ajustes" in mais
         # o que é do escritório só aparece para quem cuida dele
-        assert ("Quem está com o quê, nos" in mais) == (quem in (esc.ana, esc.dora))
+        assert ("Quem está mais livre" in mais) == (quem in (esc.ana, esc.dora))
     with pytest.raises(SemPermissao):
         meu_painel.ver(esc.banco, esc.robo)
     with pytest.raises(SemPermissao):
@@ -170,7 +170,7 @@ def test_a_lista_do_dia_nao_se_arruma(esc: Escritorio):
 
 def test_tudo_ou_nada(esc: Escritorio):
     with pytest.raises(NaoEncontrado, match="Nenhuma lista"):
-        mudar(esc, esc.bruno, fixar=PROPOSTAS, tirar=["financeiro"])
+        mudar(esc, esc.bruno, fixar=PARADAS, tirar=["financeiro"])
     assert fixas(esc, esc.bruno) == []
 
 
@@ -184,7 +184,7 @@ def test_pedido_que_nao_existe_explica(esc: Escritorio, pedido):
 def test_conexao_so_de_leitura_nao_muda(esc: Escritorio, web):
     leitor = Ator(esc.bruno.pessoa_id, "Bruno Costa", "advogado", "leitura")
     with pytest.raises(SemPermissao):
-        mudar(esc, leitor, fixar=PROPOSTAS)
+        mudar(esc, leitor, fixar=PARADAS)
     pagina = web.get(raiz(esc, leitor) + "/caixa").text
     assert "Olá, Bruno" in pagina
 
@@ -192,31 +192,31 @@ def test_conexao_so_de_leitura_nao_muda(esc: Escritorio, web):
 # ---------------------------------------------------------------- consulta fixada
 
 
-def test_propostas_sem_retorno(esc: Escritorio, web):
-    parada = lead(esc, esc.bruno, "Padaria do Zé", ha=9)
-    lead(esc, esc.bruno, "Mercado Novo", ha=2)
-    lead(esc, esc.bruno, "Oficina", ha=30, etapa="em_conversa")
-    conversada = lead(esc, esc.bruno, "Farmácia", ha=20)
+def test_tarefas_paradas(esc: Escritorio, web):
+    parada = parada_ha(esc, esc.bruno, "Padaria do Zé", ha=9)
+    parada_ha(esc, esc.bruno, "Mercado Novo", ha=2)
+    parada_ha(esc, esc.bruno, "Oficina", ha=30, situacao="fazendo")
+    conversada = parada_ha(esc, esc.bruno, "Farmácia", ha=20)
     # comentar é andar: o cliente respondeu ontem
     caderno.registrar(
         esc.banco, esc.bruno, "comentario", {"sobre": conversada}, corpo_md="Pediu desconto"
     )
     envelhecer(esc, conversada, 20)
 
-    mudar(esc, esc.bruno, fixar=PROPOSTAS)
-    b = fixa(esc, esc.bruno, "Propostas sem retorno")
+    mudar(esc, esc.bruno, fixar=PARADAS)
+    b = fixa(esc, esc.bruno, "Tarefas paradas")
     assert [i["id"] for i in b["itens"]] == [parada]
-    assert b["dito"] == "proposta enviada, sem mexer há 7 dias"
+    assert b["dito"] == "a fazer, sem mexer há 7 dias"
     pagina = web.get(raiz(esc, esc.bruno) + "/caixa").text
-    assert "Propostas sem retorno" in pagina and "sem mexer há 9 dias" in pagina
+    assert "Tarefas paradas (1)" in pagina and "sem mexer há 7 dias" in pagina
 
     # o mesmo título troca; não cria outra lista igual
-    mudar(esc, esc.bruno, fixar=PROPOSTAS | {"parado_ha": 1})
-    assert fixa(esc, esc.bruno, "Propostas sem retorno")["total"] == 2
-    r = mudar(esc, esc.bruno, ajustar={"propostas": {"parado_ha": 7}})
-    assert "sem mexer há 7 dias" in r["mensagem"] and r["fixas"] == ["Propostas sem retorno"]
+    mudar(esc, esc.bruno, fixar=PARADAS | {"parado_ha": 1})
+    assert fixa(esc, esc.bruno, "Tarefas paradas")["total"] == 2
+    r = mudar(esc, esc.bruno, ajustar={"tarefas": {"parado_ha": 7}})
+    assert "sem mexer há 7 dias" in r["mensagem"] and r["fixas"] == ["Tarefas paradas"]
     assert fixas(esc, esc.carla) == []  # é de cada um: ninguém mais muda junto
-    r = web.post(raiz(esc, esc.bruno) + "/painel", json={"mudar": {"tirar": "propostas"}})
+    r = web.post(raiz(esc, esc.bruno) + "/painel", json={"mudar": {"tirar": "tarefas"}})
     assert r.status_code == 200 and fixas(esc, esc.bruno) == []
 
 
@@ -242,10 +242,10 @@ def test_prazos_fatais_da_minha_carteira(esc: Escritorio):
         {"tipo": "prazo", "quando": 9999},
         {"tipo": "prazo", "situacao": "x') OR 1=1 --"},
         {"tipo": "prazo", "situacao": {"a": 1}},
-        {"tipo": "lead", "quando": 7},
+        {"tipo": "caso", "quando": 7},
         {"tipo": "compromisso", "situacao": "aberto"},
         {"tipo": "compromisso", "quando": "vencidos"},
-        {"tipo": "lead", "parado_ha": True},
+        {"tipo": "caso", "parado_ha": True},
         {"tipo": "prazo", "quem": "Fulano"},
     ],
 )
@@ -288,13 +288,12 @@ def test_nenhuma_lista_mostra_o_que_a_pessoa_nao_le(fechado: Escritorio, tipo):
     esc = fechado
     cliente, caso, processo = esc.caso_completo()
     prazo(esc, processo, esc.bruno, 3)
-    lead(esc, esc.bruno, "Padaria do Zé", ha=9)
+    parada_ha(esc, esc.bruno, "Padaria do Zé", ha=9)
     b = esc.bruno.pessoa_id
     reg(esc, esc.bruno, "tarefa", o_que="Minutar", quem=b, caso=caso["id"])
     reg(esc, esc.dora, "pedido", o_que="Revisar", para=b, caso=caso["id"])
     quando = f"{dia(2)}T10:00"
     reg(esc, esc.bruno, "compromisso", o_que="Reunião", quando=quando, dono=b, caso=caso["id"])
-    reg(esc, esc.bruno, "contrato", o_que="Êxito", cliente=cliente["id"], abrange="carteira")
     reg(esc, esc.dora, "publicacao", data=dia(0), teor="Intime-se.", processo=processo["id"])
     assert lista(esc, esc.bruno, tipo=tipo), "o dono precisa ver, senão o teste não prova nada"
     for quem in (esc.ana, esc.dora, esc.carla, esc.eva, esc.caio):
@@ -316,14 +315,14 @@ def test_fixar_nao_abre_o_caso_dos_outros(fechado: Escritorio, web):
     esc = fechado
     _, _, processo = esc.caso_completo()
     prazo(esc, processo, esc.bruno, 3)
-    lead(esc, esc.bruno, "Padaria do Zé", ha=9)
+    parada_ha(esc, esc.bruno, "Padaria do Zé", ha=9)
     for quem in (esc.carla, esc.caio):
         mudar(
             esc,
             quem,
             fixar=[
                 {"titulo": "Prazos do Bruno", "tipo": "prazo", "quem": "Bruno"},
-                {"titulo": "Contatos", "tipo": "lead", "quem": "todos"},
+                {"titulo": "Tarefas", "tipo": "tarefa", "quem": "todos"},
                 {"titulo": "FIES", "tipo": "caso", "texto": "FIES"},
             ],
         )
@@ -372,9 +371,9 @@ def test_lista_com_filtros_e_paginas(esc: Escritorio, web):
 
 def test_deixar_a_lista_no_painel_pela_tela(esc: Escritorio, web):
     v = raiz(esc, esc.eva)
-    r = web.post(v + "/painel", json={"mudar": {"fixar": {"tipo": "contrato", "quem": "eu"}}})
+    r = web.post(v + "/painel", json={"mudar": {"fixar": {"tipo": "tarefa", "quem": "eu"}}})
     assert r.status_code == 200
-    assert "Contratos de honorários: só o que é seu" in web.get(v + "/caixa").text
+    assert "Tarefas: só o que é seu" in web.get(v + "/caixa").text
 
 
 # ---------------------------------------------------------------- o link
@@ -408,7 +407,7 @@ def test_a_semana_conta_quem_abriu_sem_dizer_quem(esc: Escritorio, web):
     v = raiz(esc, esc.bruno)
     web.get(v + "/caixa")
     web.get(v + "/caixa")
-    mudar(esc, esc.bruno, fixar=PROPOSTAS)
+    mudar(esc, esc.bruno, fixar=PARADAS)
     assert conta()["valor"] == "1 de 6" and conta()["nota"] == "1 mudou o seu"
     assert "Bruno" not in json.dumps(conta(), ensure_ascii=False)
 
@@ -437,7 +436,7 @@ async def test_pela_ia(esc: Escritorio, web):
             r = json.loads(texto(await bruno.call_tool("link_da_tela", {"tela": "cancelar"})))
             assert r["cancelados"] == 1 and web.get(link["caminho"]).status_code == 404
         async with Client(url, auth=esc.tokens["ana"]) as ana:
-            assert "Próximos 7 dias, por pessoa" in texto(await ana.call_tool("painel"))
+            assert "do mais livre ao mais cheio" in texto(await ana.call_tool("painel"))
         async with Client(url, auth=esc.tokens["robo"]) as robo:
             assert "painel" not in {f.name for f in await robo.list_tools()}
 

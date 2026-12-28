@@ -14,7 +14,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from prumo import catalogo, chamados, db, ideias
+from prumo import catalogo, chamados, db
 from prumo.acesso import Ator, clausula_visivel
 from prumo.diario_leitor import sem_acento
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -68,7 +68,7 @@ FRASES = (
     "“pega audiência para outros” ou “acha alguém para ir” → correspondente; “passa para o "
     "ChatGPT” → agentes; “uso o Astrea” → base; “lança no sistema do cliente” → levar; “fala com "
     "quem faz isto” → faltou; “não vai dar tempo” ou “já mandei” → trabalho; “apaga tudo” → "
-    "apaguei; “dá prejuízo” ou “quem está afogado” → painel"
+    "apaguei; “quem está livre” ou “quem está afogado” → painel"
 )
 # palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
 PALAVRAS = {
@@ -82,7 +82,7 @@ PALAVRAS = {
     **dict.fromkeys(("whatsapp", "mensagem", "telegram", "sms"), "email"),
     **dict.fromkeys(("excluir", "exclusao", "lixeira", "desfazer", "backup", "sumiu"), "apaguei"),
     **dict.fromkeys(("briga", "sabotagem", "contagem", "autoria"), "mudanca-grande"),
-    **dict.fromkeys(("prescricao", "decadencia", "repasse", "distribuir"), "autor"),
+    **dict.fromkeys(("prescricao", "decadencia", "distribuir", "alvaras", "honorarios"), "autor"),
     **dict.fromkeys(("defesa", "auditoria", "polo"), "reu"),
     **dict.fromkeys(("ajuda", "exemplos"), "ideias"),
     **dict.fromkeys(("runbook", "runbooks", "passo-a-passo", "como-fazer"), "receitas"),
@@ -91,7 +91,6 @@ PALAVRAS = {
         ("rede", "perfil", "correspondentes", "correspondencia", "mural", "substabelecer"),
         "receita-correspondente",
     ),
-    **dict.fromkeys(("alvaras", "inadimplencia", "a-receber"), "receita-dinheiro-parado"),
     **dict.fromkeys(("audiencias", "instrucao"), "receita-audiencia"),
     **dict.fromkeys(("gratis", "gratuito", "gratuitas", "transcrever"), "receita-ferramentas"),
     **dict.fromkeys(("perfis", "equipe-de-ia", "funcionarios-de-ia"), "receita-equipe-de-ias"),
@@ -114,14 +113,11 @@ DO_TIPO = {
     "pedido": "colegas",
     "passagem": "colegas",
     "ausencia": "colegas",
-    "lead": "clientes",
     "cliente": "clientes",
     "caso": "clientes",
     "noticia": "clientes",
-    "valor": "autor",
     "risco": "reu",
     "chegada": "email",
-    "contrato": "drive",
     "conhecimento": "drive",
     "organizacao": "drive",
     "termo": "casa",
@@ -151,10 +147,6 @@ ESSENCIAL = {
         "Pessoa nova: `buscar` o nome. É parte contrária de alguém? Pare e avise.",
         "Ao cliente, nada sai daqui: entregue o texto ou o link, e a pessoa manda.",
         "Não prometa resultado nem fale de honorários.",
-    ),
-    "autor": (
-        "Se o direito prescreveu, quem diz é o advogado. Não calcule juros nem correção.",
-        "Pagou: `atualizar` com `pagou`. Dinheiro do cliente na conta do escritório: `repassar`.",
     ),
     "reu": (
         "O risco é sugestão até o advogado do caso ou um sócio confirmar, com `conferir`.",
@@ -311,7 +303,7 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
         muda = ator.papel in QUEM_ESCREVE and ator.escopo == "total"
         return {
             "pagina": nome,
-            "texto": paginas().get(nome, "").replace("{ideias}", ideias.dizer(ator.papel)),
+            "texto": paginas().get(nome, ""),
             "casa": casa,
             "sugestoes": sugeridas,
             "receitas": _receitas_da_equipe(con, ator) if nome == "receitas" else [],

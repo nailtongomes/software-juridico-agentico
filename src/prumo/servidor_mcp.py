@@ -149,7 +149,7 @@ def _enxugar(esquema: dict[str, Any]) -> dict[str, Any]:
 COMUNS = (
     "tarefa; pedido (a colega: `para`); compromisso (`quando`); cliente; caso (`cliente`); "
     "processo (`titulo`: número; `caso`); prazo (`processo`; `data_fatal`, ou `dias` e "
-    "`a_partir_de`); publicacao (teor em `corpo_md`); noticia; ausencia; lead; pendencia (dúvida; "
+    "`a_partir_de`); publicacao (teor em `corpo_md`); noticia; ausencia; pendencia (dúvida; "
     "para 'prumo': falta no Prumo); conhecimento (tese, modelo)…"
 )
 RESTO = (
@@ -456,10 +456,10 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def equipe(
         assunto: str = "",
     ) -> str:
-        """Pessoas do escritório; com `assunto`, quem entende dele. Fora: `buscar` tipo perfil."""
+        """A equipe e quem está livre; `assunto`: quem entende. Fora: `buscar` tipo perfil."""
         if assunto:
             return markdown.quem_sabe(await rodar(conexao.quem_sabe, assunto))
-        return markdown.equipe(await rodar(caderno.equipe))
+        return markdown.equipe(*await rodar(conexao.equipe))
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def buscar(
@@ -544,10 +544,6 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if catalogo.igual(tipo) in rede.PERFIL:
             d = await rodar(rede.perfil, campos, escritorio=cfg.escritorio, **na_rede)
             return {"mensagem": markdown.meu_perfil(d)}
-        if catalogo.igual(tipo) in rede.MENSAGEM:
-            onde = {"central": cfg.mestre, "escritorio": cfg.escritorio}
-            d = await rodar(rede.mensagem, campos, corpo_md, **onde)
-            return {"mensagem": markdown.mensagem_da_rede(d)}
         return await rodar(
             conexao.registrar,
             tipo,
@@ -908,7 +904,6 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         recado: str = "",
         revisor: str | None = None,
         protocolado_em: str | None = None,
-        horas: Annotated[float, Field(description="só se a pessoa disser")] = 0,
     ) -> dict[str, Any]:
         """Entrega o que ficou pronto. Repasse `abrir` à pessoa."""
         return await rodar(
@@ -921,7 +916,6 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             recado=recado,
             revisor=revisor,
             protocolado_em=protocolado_em,
-            horas=horas,
             modelo_peca=cfg.modelo_peca,
             url_publica=cfg.url_publica,
         )
@@ -1056,7 +1050,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def link_para_cliente(
-        id: Annotated[str, Field(description="cliente, caso, lead ou prazo")],
+        id: Annotated[str, Field(description="cliente, caso ou prazo")],
         para: Annotated[
             Literal["documentos", "noticias"], Field(description="noticias: a página dele")
         ] = "documentos",

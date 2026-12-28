@@ -108,23 +108,19 @@ Detalhes em R-190 a R-194. (Até o PR 17, todo advogado via todos os casos não 
 **R-41 · A IA vê o que a pessoa vê.** As regras R-40 valem igualmente para a IA de cada
 pessoa, inclusive nos resultados de busca e nas exportações.
 
-## Leads
+## Quem procura o escritório
 
-**R-50 · Canais iniciais.** Os leads entram pelo formulário do site (API de entrada), por
-indicação (cadastro pela IA ou pela secretaria) e pelas redes sociais (cadastro manual ou
-integração). Todo lead registra o canal de origem.
+**R-50 · Quem procura o escritório vira tarefa.** “Retornar para Sérgio Tavares, (84) 98888-1111”, com dono e data. Fechou, a IA cadastra cliente e caso com o que está na tarefa. O funil saiu na 2.17.0 (D-289).
 
-**R-51 · Funil mínimo.** As etapas são `novo` → `em_conversa` → `proposta_enviada` →
-`virou_cliente` | `perdido` (com motivo). Ao virar cliente, o lead gera o `cliente` e o
-primeiro `caso`, ligados ao lead de origem (R-213). Quem vê cada um: R-212.
+**R-51 · Funil mínimo.** *Saiu na 2.17.0:* ver R-50.
 
 ## Integrações (dia 1)
 
 **R-60 · Google e Microsoft.** A agenda de cada advogado sai como feed `.ics`, compatível com
 Google Calendar e Outlook. Anexos são referências a arquivos do Drive ou do OneDrive.
 
-**R-61 · Convivência com outros softwares jurídicos.** Há importação da carteira (clientes, possíveis
-clientes, casos, processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Prumo
+**R-61 · Convivência com outros softwares jurídicos.** Há importação da carteira (clientes,
+casos, processos, prazos, tarefas e compromissos) por Excel ou CSV, com as regras R-114 a R-119. O Prumo
 reconhece as colunas pelo nome, e a pessoa ou a IA dela corrige; não depende de formato de um
 sistema específico. Exportação completa a qualquer momento é parte do piloto: o escritório nunca
 fica preso.
@@ -170,9 +166,7 @@ aprovação de um advogado (R-171). Casos sigilosos nunca aparecem (R-172).
 responsável do caso. O documento sai de "recebido" como "conferido" ou "recusado" (com motivo,
 que o cliente vê).
 
-**R-83 · Valores são sugeridos, não lançados.** Eventos do processo (alvará, sentença com
-sucumbência, acordo) geram sugestões de `valor`. Só uma pessoa muda um valor para "devido" ou
-"pago".
+**R-83 · Valores são sugeridos, não lançados.** *Saiu na 2.17.0:* dinheiro é de outro sistema; a cobrança que alguém precisa fazer é tarefa com data (D-289).
 
 **R-84 · Citação em diário vira publicação.** Toda ocorrência de termo monitorado encontrada
 por rotina vira `publicacao` com trecho e link e segue R-10 e R-11. Homônimo é descartado
@@ -601,24 +595,15 @@ encerrados ou suspensos não entra na conta, e o painel diz quantos têm caso at
 documento ou dúvida, que viram tarefa para quem cuida do cliente. Vale 120 dias e 20 envios, e cada notícia leva um
 link novo. O sócio ou quem gerou pode cortar. Quem tem o link lê a página: por isso nada de sigiloso ali.
 
-## Contratos de honorários e modelos
+## Procuração, contrato e modelos
 
-**R-175 · Contrato é o de honorários, do escritório com o cliente.** Cada cliente tem um ou mais. O arquivo fica no
-Drive; o Prumo guarda o link, o que foi contratado, os honorários e se foi assinado. Contrato com fornecedor não entra.
-Revisar ou redigir contrato para o cliente é trabalho: tarefa e entrega, como um parecer. O mesmo link, ou o mesmo
-nome, não entra duas vezes para o mesmo cliente.
+**R-175 · Contrato é o de honorários.** *Saiu na 2.17.0:* no lugar, R-449.
 
-**R-176 · O contrato diz o que cobre.** Um caso, vários casos, a carteira inteira do cliente ou o consultivo. Caso ativo
-que nenhum contrato cobre aparece como "sem contrato" para quem cuida dele. A pessoa cola o link ou diz por que não
-terá (dativo, pro bono). O aviso também vem na hora de cadastrar o caso. Caso sigiloso fica em contrato separado, que
-só a equipe do caso vê. Consultivo não cobre processo.
+**R-176 · O contrato diz o que cobre.** *Saiu na 2.17.0:* no lugar, R-449.
 
-**R-177 · Contrato pendente não some.** Sem assinatura, com o fim em até 30 dias ou com reajuste em até 15, aparece na
-caixa de quem cuida: o responsável do contrato, do caso ou do cliente, nesta ordem; sem ninguém, o sócio. O que é de
-outra pessoa aparece ao sócio com 7 dias sem assinatura ou depois da data. Casos todos encerrados, nada a cobrar.
+**R-177 · Contrato pendente não some.** *Saiu na 2.17.0:* no lugar, R-449.
 
-**R-178 · Dispensar ou encerrar contrato é decisão de gente.** A IA cadastrada como agente registra e organiza. Com a
-triagem liberada, ela vê os casos, os clientes e os contratos que não são sigilosos.
+**R-178 · Encerrar contrato é decisão de gente.** *Saiu na 2.17.0:* no lugar, R-449.
 
 **R-179 · Modelos são links.** Contrato de honorários, procuração e petição inicial são os três básicos: a tela e a
 montagem do escritório dizem qual falta. A IA com acesso ao Drive procura, mostra a lista e grava com o ok da pessoa.
@@ -812,18 +797,13 @@ Ato curto de verdade, como "Cite-se.", entra. Advogado listado como destinatári
 
 ## O primeiro dia
 
-**R-212 · Possível cliente é de quem está na conversa.** Veem: quem responde por ele, os participantes, os sócios, a
-controladoria e a secretaria, que recebe quem procura o escritório. Os outros advogados e o estagiário só veem quando entram na
-conversa. Quem entra é avisado. Arquivo, comentário e e-mail desse contato seguem a mesma regra.
+**R-212 · Possível cliente é de quem está na conversa.** *Saiu na 2.17.0:* ver R-50.
 
-**R-213 · Fechou: nada se digita de novo.** Cliente ou caso com `lead_origem` leva o que já se sabia: e-mail, telefone,
-responsável, pasta e quem acompanhava. O que a pessoa informar vale mais. O possível cliente passa a `virou_cliente` e continua
-guardado; o dossiê do caso diz de onde ele veio. Os documentos soltos vão para o cadastro do cliente. Só o primeiro caso herda a
-origem. Caso sigiloso não puxa ninguém: avisa quem acompanhava, e a pessoa decide.
+**R-213 · Fechou: nada se digita de novo.** *Saiu na 2.17.0:* a tarefa já traz nome e telefone, e a IA os usa no cadastro (R-50).
 
 **R-214 · Link é link, e lista é lista.** Na planilha, célula com endereço vai para a pasta do cliente ou do caso, mesmo que a
-coluna se chame "Pasta" e traga códigos em outras linhas. O link do contrato de honorários vira um contrato do cliente, um só para
-todos os casos que o citam, "a assinar" até alguém dizer que já assinaram. Caso sigiloso tem contrato à parte (R-176). Colar só os
+coluna se chame "Pasta" e traga códigos em outras linhas. O link do contrato de
+honorários fica na observação do caso. Colar só os
 números dos processos também serve: um por linha, com ou sem pontuação. Número errado e repetido aparecem com a linha, e processo
 sem cliente vira pergunta. Nada entra sem o ok (R-115).
 
@@ -831,12 +811,11 @@ sem cliente vira pergunta. Nada entra sem o ok (R-115).
 responde quem teve a publicação mais recente, e os outros acompanham. A tela Equipe prepara todos os convites que faltam, um link
 para cada pessoa, com o papel dela. Quem já ligou a IA ou tem convite valendo fica de fora.
 
-**R-216 · Código curto para falar do caso.** Todo caso tem um (`CASO-104`), e todo possível cliente também (`LEAD-22`). Não muda,
-não volta a ser usado e serve como nome em qualquer pedido à IA. Dois casos que se juntam respondem pelos dois códigos, e o código
-do possível cliente continua valendo depois que ele fecha. O código não é segredo nem senha.
+**R-216 · Código curto para falar do caso.** Todo caso tem um (`CASO-104`). Não muda, não volta a ser usado e serve como nome em
+qualquer pedido à IA. Dois casos que se juntam respondem pelos dois códigos. O código não é segredo nem senha.
 
 **R-217 · Documento por e-mail vai direto só com duas provas.** O código no assunto e o endereço de quem mandou precisam apontar
-para o mesmo caso ou possível cliente. Aí o link entra no caso, e quem cuida recebe a tarefa de conferir (R-82). Só um confere, há
+para o mesmo caso. Aí o link entra no caso, e quem cuida recebe a tarefa de conferir (R-82). Só um confere, há
 mais de um código, ou o caso já encerrou: fica em "Chegou", com o motivo e a sugestão, e o responsável é avisado. O nome escrito
 antes do endereço não conta. Quem lê a caixa pode não ver o caso: o documento vai a quem cuida, sem dizer a quem leu de quem é. O
 mesmo e-mail não entra duas vezes. O Prumo não lê e-mail nem guarda arquivo (R-198): o roteiro está em
@@ -1136,10 +1115,9 @@ a caixa dela.
 - Vale o nível da conexão que abriu a tela (R-271) e a situação da pessoa: quem sai da equipe perde a entrada.
 
 **R-283 · O que dá para saber não se pergunta; o que se completou se diz.**
-- Compromisso ou ausência sem nome é de quem fala; prazo sem responsável é de quem responde pelo caso. Secretaria e IA do escritório marcam para os
-  outros: aí o Prumo pergunta.
+- Compromisso, ausência ou tarefa sem nome é de quem fala; prazo sem responsável é de quem responde pelo caso. Secretaria e IA do escritório marcam para os
+  outros: a tarefa vai para o responsável pelo caso; sem caso, o Prumo pergunta. **Tarefa sem dono nunca fica calada** (até a 2.16.0, ninguém a via).
 - Número de processo com dígito trocado entra, com o aviso de conferir. Recusar deixaria a pessoa sem registrar nada.
-- Cliente com o nome inteiro de uma conversa aberta traz o contato dela e a dá por fechada, se é uma só. Sendo outra pessoa, desfaz-se.
 - Passou do limite: a recusa diz qual é.
 
 ## Pendências
@@ -1281,7 +1259,7 @@ nem apaga cobrança à mão: a lista serve de prova.
 **R-316 · O contexto do caso começa por onde parou.** Última ação do responsável, o que travou e desde quando, o que falta decidir e os documentos pendentes vêm antes do cadastro. Depois, os últimos prazos
 encerrados e como, os comentários com o começo do texto, e as notícias, com “aprovada, mas não consta que foi mandada” quando for o caso. Cada um lê só o que já podia ver (R-40), e nada disso vai no contexto para o cliente (R-97).
 
-**R-317 · Tudo o que está com uma pessoa, numa vista, e passa de uma vez.** Casos, prazos, tarefas, compromissos, pedidos, decisões, conferências, contratos, possíveis clientes, ausências, IAs e fluxos, nos casos
+**R-317 · Tudo o que está com uma pessoa, numa vista, e passa de uma vez.** Casos, prazos, tarefas, compromissos, pedidos, decisões, conferências, ausências, IAs e fluxos, nos casos
 dela e nos dos outros. Vê e passa um sócio, ou a própria pessoa.
 - A prévia faz a transferência de verdade e desfaz: não promete o que a gravação recusaria.
 - O que não pôde ir volta numa lista, com o motivo. Exemplos: prazo não vai para secretária; quem pediu não recebe o próprio pedido; quem fez não confere.
@@ -1302,15 +1280,11 @@ calendário do celular, e lembra quem responde e quem controla o caso: todo dia 
 **R-321 · Registrar o processo tira a data limite da agenda, dizendo que tirou.** Na dúvida, ela fica: número que não é do Judiciário, desdobramento ou registro feito por uma IA que trabalha sozinha. Ajuizamento depois da data
 limite é avisado na hora. Comprovante num caso ainda sem processo pede o número, porque sem ele nenhuma publicação chega.
 
-**R-322 · Caso sem processo mostra o que falta para propor.** Contrato de honorários, procuração, documentos pendentes e a data limite, no começo do contexto. Nada disso vai no contexto para o cliente.
+**R-322 · Caso sem processo mostra o que falta para propor.** Procuração e contrato (R-449), documentos pendentes e a data limite, no começo do contexto. Nada disso vai no contexto para o cliente.
 
-**R-323 · Acordo em parcelas.** Iguais e mensais, a partir do total (o centavo que sobra vai na última), ou uma lista, se forem diferentes. Cada pagamento é dito por uma pessoa, com o dia. O total é sempre a soma das parcelas.
-- Vencida sem pagamento: lembra quem cuida do caso; depois de 7 dias, os sócios. É pergunta, e não conclusão: pode ter sido pago e ninguém ter dito.
-- Do lado de quem paga, lembra 3 dias antes.
-- Parcela paga não se apaga ao dividir de novo.
+**R-323 · Acordo em parcelas.** *Saiu na 2.17.0:* cada parcela que alguém precisa cobrar é uma tarefa com data (D-289).
 
-**R-324 · Dinheiro do cliente que entrou no escritório é cobrado até sair.** Quem registra diz quanto de cada recebimento é do cliente; sem isso, o Prumo pergunta. O repasse não passa do que entrou. Encerrar o caso ou o processo com
-dinheiro em aberto não trava, mas avisa, e os lembretes continuam.
+**R-324 · Dinheiro do cliente é cobrado até sair.** *Saiu na 2.17.0:* “Repassar à cliente” é tarefa com data, e segue na lista até alguém concluir (D-289).
 
 **R-325 · O risco de perda é visto por poucos.** O advogado responsável pelo caso, os sócios e a controladoria (que não vê caso sigiloso alheio). Quem só participa do caso não vê, nem na busca, no histórico ou nas novidades. Quem sugeriu continua
 vendo a própria sugestão. Não vai para o contexto nem para a página do cliente.
@@ -1387,19 +1361,15 @@ venceu. O painel do sócio mostra tudo isso ao lado dos perdidos. O andamento do
 
 ## Tempo e esforço
 
-**R-351 · Hora trabalhada é a que a pessoa disse.** `horas` é o total, em tarefa, prazo, pedido e compromisso, e nunca sai da conta de datas. Quem informa é quem fez, a controladoria ou um sócio. IA que trabalha sozinha não informa.
-`estimativa` é opcional e também é da pessoa.
+**R-351 · Hora trabalhada é a que a pessoa disse.** *Saiu na 2.17.0:* no lugar, o tempo de cada item (R-447).
 
-**R-352 · A pergunta vem uma vez, e só onde serve.** Ao concluir trabalho de cliente com contrato de honorários vivo que cubra o caso, a IA pergunta quanto levou. A resposta entra com `entregar`, só `id` e `horas`. Sem resposta, nada trava e ninguém cobra.
+**R-352 · A pergunta vem uma vez, e só onde serve.** *Saiu na 2.17.0:* ninguém mais pergunta quanto levou.
 
-**R-353 · O relatório da equipe diz onde o trabalho espera.** Seis etapas: data por conferir, ninguém começou, fazendo, esperando conferência, aprovado e falta protocolar, travado. O tempo é de calendário e sai do histórico; o típico é a mediana.
-“Onde mais se espera” soma os dias de cada etapa, menos os de quem está fazendo e os do que pode esperar mais de 7 dias. Trabalho que se repete três vezes no período ganha linha própria. As linhas de tempo não trazem nomes: para ver uma pessoa, filtra-se por ela (R-299).
+**R-353 · O relatório da equipe diz onde o trabalho espera.** *Saiu na 2.17.0:* saiu com o relatório de esforço; o que parou aparece em “Mais” (D-290).
 
-**R-354 · O que um cliente exige se conta pelo que ficou registrado.** Tarefas, prazos, minutas prontas, pedidos, cobranças de documento, chegadas e compromissos do período. Entregue e à espera de conferência conta como feito, marcado. A ordem é por horas quando a maioria
-dos trabalhos as tem; antes disso, por quantidade, e o relatório diz qual valeu. O que não tem cliente aparece por último, para não sumir.
+**R-354 · O que um cliente exige.** *Saiu na 2.17.0:* saiu com o relatório de esforço (D-290).
 
-**R-355 · Valor por hora é só do sócio, e só com horas informadas.** O relatório por cliente é de sócios e controladoria; honorário e valor por hora, só do sócio. Conta a mensalidade do contrato (`mensal`), pelos dias do período em que ele vigorou. Sem ela, as parcelas de
-honorário contratual que vencem no período. Êxito e sucumbência ficam fora. Falta a hora de algum trabalho: o valor aparece como “até”, porque o certo é menos. Contrato sem valor registrado não vira número: o texto dele aparece ao lado.
+**R-355 · Valor por hora é só do sócio.** *Saiu na 2.17.0:* saiu com as horas (D-290).
 
 ## Acompanhar outro sistema com uma IA (2.3.0 e 2.4.0)
 
@@ -1420,9 +1390,9 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 ## Ideias, e não tarefas (2.4.0)
 
-**R-363 · Uma ideia por semana, com a frase pronta.** Do papel da pessoa, e só do que o escritório ainda não faz. A lista inteira fica na tela “O que dá para pedir” e na página `ideias`, com o mesmo texto.
+**R-363 · O que dá para pedir, com a frase pronta.** Uma lista só, na página `ideias` da ajuda. A ideia escolhida por semana saiu na 2.17.0 (D-291).
 
-**R-364 · Na conversa, uma vez, às segundas e quintas.** No fim, sem insistir. Enquanto o escritório é montado, nenhuma: um passo por vez.
+**R-364 · Na conversa, às segundas e quintas.** *Saiu na 2.17.0:* a IA só mostra ideias a quem pergunta (D-291).
 
 **R-365 · A pessoa não recebe o que não sabe resolver.** Em Prumo hospedado por outro, falha de servidor aparece para quem hospeda; o escritório lê só o que lhe diz respeito. Passo técnico (exportar, configurar, instalar) é da IA. À pessoa cabe decidir, conferir e digitar a própria senha.
 
@@ -1444,7 +1414,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 **R-372 · Endereço vencido se reabre num toque, e continua o mesmo.** A IA que volta ouve que venceu, em que dia e o que dizer à pessoa. O cartão mostra “Venceu” e “Reabrir” por 90 dias. Enquanto isso, ela sai da Equipe, a não ser que tenha trabalho no nome. Fechado de propósito não se reabre.
 
-**R-373 · O que só informa vem dobrado, na página "Mais".** O que parou no escritório abre à vista. Carga da equipe, últimos 7 dias e clientes abrem com um toque, e o resumo diz se há alguém com aviso.
+**R-373 · O que só informa vem dobrado, na página "Mais".** O que parou no escritório abre à vista. Quem está livre e os últimos 7 dias abrem com um toque, e o resumo diz se há alguém com aviso.
 
 **R-374 · Um comando diz se dá para abrir.** `prumo conferir` olha endereço, cópia fora do servidor, ensaio de volta, aviso de falha, e-mail, o que os termos dizem e o Cloudflare. Termina com uma frase: tudo pronto, ou quantos pontos faltam e se algum impede.
 
@@ -1572,11 +1542,11 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 **R-429 · O Prumo não indica, não cobra e não põe preço.** A ordem é sorteada a cada dia, igual para todos. Não há nota, destaque pago, comissão nem pagamento. Valor de honorário no perfil é recusado. A inscrição na OAB não é conferida, e isso está escrito onde se escolhe.
 
-**R-430 · Dado de cliente não passa pela rede.** Número de processo, CPF, senha e nome que está no cadastro do escritório são recusados, no perfil e na mensagem. Eles vão pelo contato direto, depois de conferir conflito. Escreve quem é da equipe, menos o estagiário e o agente; e só sai com o ok da pessoa.
+**R-430 · Dado de cliente não passa pela rede.** Número de processo, CPF, senha e nome que está no cadastro do escritório são recusados no perfil. O caso se combina direto, depois de conferir conflito.
 
-**R-431 · A mensagem cai no que chegou.** Entra no escritório de quem recebe como tudo o que vem de fora: a IA sugere, uma pessoa decide. Vê quem recebeu, os sócios, a controladoria e a secretaria. A resposta volta pelo mesmo caminho; se quem escreveu saiu, vai a um sócio de lá. O texto não fica no banco de quem hospeda. Não entregou, quem mandou sabe na hora.
+**R-431 · O contato é direto.** O perfil traz telefone, e-mail ou link, e quem achou escreve por fora, do jeito que já usa. O Prumo não leva mensagem; oferece criar a tarefa de voltar a falar, com a data. Até a 2.16.0 havia mensagem dentro do Prumo (D-292).
 
-**R-432 · Ninguém enche a caixa de ninguém.** São 20 mensagens por dia por pessoa e 3 seguidas sem resposta para o mesmo perfil. Pelo link, sem conta, são 10 por dia, sem endereço de site, e o nome vai marcado como não conferido. Quem recebe bloqueia o escritor ou troca o link.
+**R-432 · Ninguém enche a caixa de ninguém.** *Saiu na 2.17.0:* não há mais caixa na rede (D-292).
 
 **R-433 · Perfil velho sai da lista.** Vale 90 dias. Uma semana antes, o Prumo pergunta se continua. Sai também quando a pessoa deixa o escritório ou quando ele é suspenso ou apagado. Escritório de laboratório só vê, e só é visto por, outro igual.
 
@@ -1616,4 +1586,18 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 **R-445 · Nome trocado que não deixa dúvida é aceito.** `agenda` entende `de` e `ate`; `buscar` leva campo solto para os filtros. Servidor sem e-mail não é erro de quem pediu: a resposta diz que não ligou e para não tentar de novo.
 
-**R-446 · O que não é do dia fica em "Mais".** Números, o que parou, carga da equipe, semana, clientes, pedidos que a pessoa fez, ideia da semana, relatórios e ajustes. Na conversa, `painel` traz o mesmo quando a pessoa pergunta.
+**R-446 · O que não é do dia fica em "Mais".** Números, o que parou, carga da equipe, semana, pedidos que a pessoa fez, relatórios e ajustes. Na conversa, `painel` traz o mesmo quando a pessoa pergunta.
+
+## Tarefa, prazo e compromisso no centro (2.17.0)
+
+**R-447 · Todo item tem um tempo.** Tarefa, 30 minutos; prazo, 60; compromisso, a duração dele, ou 60. Quem sabe melhor diz, em `duracao_min`. O tempo aparece na linha do item, e o do dia, somado, no alto da lista: conta o prazo que precisa ficar pronto hoje, mesmo que vença depois. É estimativa para organizar o dia: ninguém informa quanto levou.
+
+**R-448 · Quem está livre vem primeiro.** `equipe` mostra o tempo marcado de cada pessoa, hoje e nos próximos 7 dias, com o atrasado contado hoje. Quem está de ausência vai para o fim, com as datas. Do caso que quem pergunta não acompanha entra só o tempo, como o “ocupado” da agenda (R-193); do sigiloso e do particular, nem isso. É carga, e não nota (R-148).
+
+**R-449 · Caso novo lembra procuração e contrato.** Falta um deles entre os documentos do caso ou do cliente: a resposta sugere a tarefa “Enviar procuração e contrato”, com os links dos modelos da casa e dos anteriores do cliente. Não cria sozinho nem trava.
+
+**R-450 · O nome do cliente só de caso sigiloso também é sigiloso.** Se todos os casos dele são sigilosos, só os sócios, quem o cadastrou e quem está num deles o acham, na busca ou em lista. Com um caso aberto, ele aparece a todos, sem menção ao sigiloso.
+
+**R-451 · O histórico diz que IA de fora fez a peça.** Ela diz o nome ao devolver, e ele fica no histórico e no recado de quem confere. Não disse, fica “IA de fora”. É o que ela declara: serve para achar, não é prova.
+
+**R-452 · “Data conferida”, e não “conferido”.** Nas listas, o prazo aberto diz “aberto, data a conferir” ou “aberto, data conferida”.

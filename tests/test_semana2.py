@@ -40,12 +40,6 @@ def preparar_caso(esc: Escritorio, sigiloso=False):
             "data_interna": "2026-03-11",
         },
     )
-    caderno.registrar(
-        esc.banco,
-        esc.bruno,
-        "valor",
-        {"descricao": "Honorários de êxito", "natureza": "honorario_exito", "caso": caso["id"]},
-    )
     compromisso(
         esc,
         esc.bruno,
@@ -66,10 +60,10 @@ def test_contexto_equipe_e_cliente(esc: Escritorio):
     equipe = contexto.contexto(esc.banco, esc.bruno, caso["id"])
     assert equipe["caso"]["responsavel"] == "Bruno Costa"
     assert equipe["prazos_abertos"]["itens"][0]["o_que"] == "Contestação"
-    assert equipe["valores"] and equipe["linha_do_tempo"]
+    assert equipe["linha_do_tempo"]
 
     para_cliente = contexto.contexto(esc.banco, esc.bruno, caso["id"], para="cliente")
-    assert "valores" not in para_cliente and "tarefas_abertas" not in para_cliente
+    assert "tarefas_abertas" not in para_cliente
     assert "linha_do_tempo" not in para_cliente
     # ninguém conferiu a data: ela não chega ao cliente (R-378)
     prazo = para_cliente["proximos_prazos"]["itens"][0]
@@ -90,8 +84,13 @@ def test_contexto_respeita_sigilo(esc: Escritorio):
     cliente, caso, _ = preparar_caso(esc, sigiloso=True)
     with pytest.raises(NaoEncontrado):
         contexto.contexto(esc.banco, esc.carla, caso["id"])
-    # R-95: pelo cliente, o caso sigiloso não aparece nem como contagem
-    assert contexto.contexto(esc.banco, esc.carla, cliente["id"])["casos"] == []
+    with pytest.raises(NaoEncontrado):  # cliente só de caso sigiloso: nem o nome (R-450)
+        contexto.contexto(esc.banco, esc.carla, cliente["id"])
+    # R-95: com outro caso aberto, o sigiloso não aparece nem como contagem
+    aberto = {"titulo": "Aluguel", "cliente": cliente["id"], "responsavel": "Carla"}
+    caderno.registrar(esc.banco, esc.bruno, "caso", aberto)
+    vistos = contexto.contexto(esc.banco, esc.carla, cliente["id"])["casos"]
+    assert len(vistos) == 1 and "Aluguel" in str(vistos)
     assert contexto.contexto(esc.banco, esc.ana, caso["id"])["caso"]["sigiloso"] is True
 
 

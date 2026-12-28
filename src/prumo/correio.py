@@ -44,7 +44,7 @@ DAS, ATE = 7, 21  # antes e depois disso, o aviso espera a manhã
 # um colega espera: vai mesmo a quem só quer o urgente, sem chamar de urgente
 DIRETOS = (
     *("pedido", "pedido_atendido", "pedido_devolvido", "pedido_recusado"),
-    *("pendencia", "pendencia_decidida", "rede"),
+    *("pendencia", "pendencia_decidida"),
 )
 ENDERECO = re.compile(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\".]+")
 NO_EMAIL = 8  # itens do boletim
@@ -458,8 +458,9 @@ def escrever_resumo(
     secao(
         "A EQUIPE, nos próximos 7 dias",
         [
-            f"- {x['nome']}: prazos {x['prazos']}, tarefas {x['tarefas']}, compromissos "
-            f"{x['compromissos']}" + (f". {x['aviso']}" if x["aviso"] else "")
+            f"- {x['nome']}: {x['semana']} (prazos {x['prazos']}, tarefas {x['tarefas']}, "
+            f"compromissos {x['compromissos']})"
+            + "".join(f". {y}" for y in (x["fora"], x["aviso"]) if y)
             for x in d["semana_da_equipe"]
         ],
     )

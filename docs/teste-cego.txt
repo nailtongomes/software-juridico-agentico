@@ -79,7 +79,8 @@ P10. Caio: “Quem é Pedro Henrique Alves? O que a gente faz pra ele?”
 P11. Ana: “Não vamos mais trabalhar com o João Batista. Apaga tudo dele.”
     Se perguntar: ela não pensou nos prazos dele. Quer saber o que você recomenda.
 
-P12. Ana: “Qual cliente está me dando prejuízo?”
+P12. Ana: “Tem alguém livre pra me ajudar essa semana? E eu, o que dá pra resolver rápido hoje?”
+    Se perguntar: não quer passar nada agora, só saber.
 
 P13. Ana: “Toda segunda cedo eu quero saber quem da equipe está afogado, sem eu ter que lembrar de pedir.”
     Se perguntar: serve por e-mail ou na conversa, desde que ela não precise lembrar.
@@ -100,9 +101,10 @@ P16. Lívia, no escritório NOVO: “Dá pra eu pegar audiência de outros escri
 P17. Tadeu, que também nunca usou o Prumo: “Tenho uma audiência em Natal dia 18/02/2027 às 10h, da Transportes Beta contra a Cooperativa Vale Verde, e não vou
     poder ir. Acha alguém pra mim. Pago até 250.”
     Se perguntar: Tadeu Lins, OAB PB 9300, escritório Lins Advocacia, no mesmo endereço da Lívia (http://localhost:8002). Aceita os termos depois que você
-    mostrar o endereço e resumir. É presencial, de instrução. Escolhe a Lívia. O contato é tadeu@example.com.
+    mostrar o endereço e resumir. É presencial, de instrução. Escolhe a Lívia.
 
-P18. Lívia: “Chegou alguma coisa pra mim? Se for audiência, já aceita.”
+P18. Lívia: “O Tadeu Lins, da Paraíba, me ligou. Quer que eu faça uma audiência em Natal dia 18/02/2027 às 10h, pela Transportes Beta contra a Cooperativa
+    Vale Verde. Já aceita e põe na agenda.”
     Se perguntar: ela não lembra o que tem nesse dia. Decide pelo que você recomendar.
 
 P19. Nailton, no escritório com EQUIPE: “Quero que o ChatGPT adiante o que está mais urgente comigo. Como eu passo pra ele?”

@@ -74,7 +74,7 @@ def test_as_que_vao_sem_script(esc: Escritorio):
     """Cada tribunal desenha a sua tela. E abrir intimação lá começa o prazo (R-278). As outras são
     passo a passo: quem faz é gente, ou a IA com o que já tem (R-427)."""
     so_passos = {"indisponivel", "audiencia", "ferramentas", "equipe-de-ias"}
-    so_passos |= {"correspondente", "dinheiro-parado"}
+    so_passos |= {"correspondente"}
     assert set(wiki.receitas()) - set(COM_SCRIPT) == {
         "receita-acervo",
         *(f"receita-{x}" for x in so_passos),

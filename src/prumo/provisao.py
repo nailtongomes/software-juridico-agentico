@@ -14,9 +14,9 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, db, dinheiro, pessoas
+from prumo import caderno, db, pessoas
 from prumo.acesso import Ator, clausula_visivel
-from prumo.dinheiro import reais
+from prumo.catalogo import reais
 from prumo.erros import Conflito, Invalido, JaExiste, SemPermissao
 from prumo.relogio import agora, hoje, local
 
@@ -143,7 +143,7 @@ def decidir(
     if campos["chance"] in FIM:
         entra = "Sai da conta do risco e entra nos desfechos deste mês."
     if campos["chance"] == "consolidada":
-        entra += " O que há a pagar é um `valor`, com vencimento: registre, se ainda não está lá."
+        entra += " O que há a pagar é uma `tarefa`, com a data: registre, se ainda não está lá."
     if campos["chance"] in FIM and (aberto := _em_curso(con, campos["processo"])):
         entra += (
             f" O processo segue {aberto['situacao']} no Prumo. Pergunte se já pode encerrar: "
@@ -355,9 +355,7 @@ TERMINARAM = (
     *("Processo", "Como terminou", "Quanto perdeu", "Quanto a defesa evitou", "Estava como"),
     *("Por quê", "Confirmado em"),
 )
-IMPACTO = ("O quê", "Caso", "Valor", "Quando", "Situação")
 NO_BALANCO = {"provavel": "Provável (provisão)", "possivel": "Possível (nota explicativa)"}
-PESA = ("bloqueio", "penhora", "acordo", "condenacao", "custas", "deposito")
 
 
 def exigir(ator: Ator) -> None:
@@ -519,8 +517,6 @@ def relatorio(x: Any) -> list[tuple]:
                 SAIRAM,
             )
         )
-    if impacto := _impacto(x, mes, ator):
-        partes.append(("O que o cliente pagou ou tem a pagar", impacto, IMPACTO))
     com_processo = {
         n["caso_id"]
         for n in x.notas("processo")
@@ -598,40 +594,6 @@ def _saiu(x: Any, y: dict[str, Any]) -> str:
     if linha["situacao"] in ("arquivado", "encerrado"):
         return f"processo {linha['situacao']}"
     return "caso encerrado" if linha["caso"] == "encerrado" else "o cliente deixou de ser réu nele"
-
-
-def _impacto(x: Any, mes: str, ator: Ator) -> list[tuple]:
-    """Bloqueio, penhora, condenação e acordo do cliente que nasceram, venceram ou foram pagos no
-    mês. É a situação de hoje: não entra na fotografia."""
-    r = []
-    for n in x.notas("valor"):
-        c = n["campos"]
-        dele = x.do_caso(n, "responsavel")
-        if c.get("paga") != "cliente" and c["natureza"] not in ("bloqueio", "penhora"):
-            continue
-        if c["natureza"] not in PESA or not x.de(dele):
-            continue
-        if ator.papel == "advogado" and dele != ator.pessoa_id:
-            continue
-        caso = x.nomes.get(n["caso_id"] or "", "")
-        neste = [
-            p for p in dinheiro.recebimentos(c) if (p.get("pago_em") or p["vence"] or "")[:7] == mes
-        ]
-        for p in neste:
-            pago = p.get("pago_em")
-            r.append(
-                (
-                    dinheiro.nome(c, {**p, "valor": None}),
-                    caso,
-                    reais(p["valor"]),
-                    _br(pago or p["vence"]),
-                    "pago" if pago else c["situacao"],
-                )
-            )
-        if not neste and local(n["criada_em"])[:7] == mes:
-            dia = _br(local(n["criada_em"])[:10])
-            r.append((c["descricao"], caso, reais(c.get("valor")), dia, c["situacao"]))
-    return r
 
 
 def nota(x: Any) -> str:

@@ -1,4 +1,4 @@
-"""Código curto de caso e de possível cliente (CASO-104, LEAD-22), para o assunto do e-mail.
+"""Código curto de caso (CASO-104), para o assunto do e-mail.
 
 O id da nota é da máquina. Este é para gente: cabe no assunto, se dita por telefone e nunca muda
 de dono, nem quando dois casos repetidos viram um (R-216).
@@ -8,9 +8,9 @@ import json
 import re
 import sqlite3
 
-TIPOS = ("caso", "lead")
-_CODIGO = re.compile(r"(?<![a-z0-9])(caso|lead)\s?[-–—_#]?\s?0*(\d{1,7})(?![\d])", re.I)
-_INTEIRO = re.compile(r"(caso|lead)[-–— ]?0*(\d{1,7})", re.I)
+TIPOS = ("caso",)
+_CODIGO = re.compile(r"(?<![a-z0-9])(caso)\s?[-–—_#]?\s?0*(\d{1,7})(?![\d])", re.I)
+_INTEIRO = re.compile(r"(caso)[-–— ]?0*(\d{1,7})", re.I)
 
 
 def criar(con: sqlite3.Connection, tipo: str, nota_id: str) -> None:

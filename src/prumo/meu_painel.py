@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from prumo import consultas, db, painel, relatorios
+from prumo import consultas, db, painel
 from prumo.acesso import Ator, exigir_decisao
 from prumo.consultas import EU, VENCIDOS
 from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
@@ -28,7 +28,6 @@ _DO_ESCRITORIO = [
 NUMEROS: dict[str, list[tuple[str, dict[str, Any]]]] = {
     "socio": [
         *_DO_ESCRITORIO,
-        ("Possíveis clientes parados há 7 dias", {"tipo": "lead", "parado_ha": 7}),
     ],
     "controladoria": [
         *_DO_ESCRITORIO,
@@ -38,12 +37,9 @@ NUMEROS: dict[str, list[tuple[str, dict[str, Any]]]] = {
         ("Seus prazos em aberto", {"tipo": "prazo", "quem": EU}),
         ("Suas tarefas em aberto", {"tipo": "tarefa", "quem": EU}),
         ("Seus casos ativos", {"tipo": "caso", "quem": EU}),
-        ("Seus possíveis clientes", {"tipo": "lead", "quem": EU}),
     ],
     "secretaria": [
         ("Compromissos até 7 dias", {"tipo": "compromisso", "quando": 7}),
-        ("Possíveis clientes em conversa", {"tipo": "lead"}),
-        ("Contratos a assinar", {"tipo": "contrato", "situacao": "a_assinar"}),
         ("Suas tarefas em aberto", {"tipo": "tarefa", "quem": EU}),
     ],
 }
@@ -89,9 +85,6 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
                 for nome, f in NUMEROS.get(ator.papel, NUMEROS["advogado"])
             ],
             "fixadas": fixadas(con, ator),
-            "clientes": relatorios.clientes_que_mais_exigem(con, ator, NO_BLOCO)
-            if ator.papel == "socio"
-            else {"itens": []},
             "escritorio": painel.ver(banco, ator) if ator.papel in painel.PAPEIS else None,
         }
 
@@ -125,8 +118,7 @@ def _fixar(con: sqlite3.Connection, ator: Ator, g: dict[str, Any], pedido: Any) 
     if not isinstance(pedido, dict):
         raise Invalido(
             "Para fixar, diga o que procurar.",
-            'Ex.: {"titulo": "Propostas sem retorno", "tipo": "lead", '
-            '"situacao": "proposta_enviada", "parado_ha": 7}.',
+            'Ex.: {"titulo": "Tarefas paradas", "tipo": "tarefa", "parado_ha": 7}.',
             regra="R-223",
         )
     filtro = consultas.conferir(con, ator, {k: v for k, v in pedido.items() if k != "titulo"})

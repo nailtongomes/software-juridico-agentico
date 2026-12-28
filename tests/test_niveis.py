@@ -19,7 +19,6 @@ from prumo import (
     chamados,
     chegou,
     conexao,
-    contratos,
     convites,
     correio,
     db,
@@ -60,7 +59,6 @@ class Mesa:
     passagem: str
     tarefa: str
     entrega: str
-    contrato: str
 
     @property
     def banco(self):
@@ -102,9 +100,6 @@ def mesa(esc: Escritorio) -> Mesa:
         conexao.passar(b, esc.bruno, caso, "Carla", "bem", "nada", "nenhum", "ler")["id"],
         tarefa,
         trabalho.entregar(b, esc.carla, tarefa, texto="Minuta pronta.")["id"],
-        caderno.registrar(
-            b, esc.bruno, "contrato", {"o_que": "Honorários", "casos": [caso], "link": DRIVE + "c"}
-        )["id"],
     )
 
 
@@ -170,8 +165,6 @@ DECISOES = [
     ),
     ("limpar as novidades", B, lambda m, a: conexao.marcar_visto(m.banco, a)),
     ("fechar o dia", B, lambda m, a: fechamento.responder(m.banco, a, m.prazo, "travou", "falta")),
-    ("contrato assinado", B, lambda m, a: contratos.agir(m.banco, a, m.contrato, "assinado")),
-    ("contrato do caso", B, lambda m, a: contratos.ligar(m.banco, a, [m.caso], "", "parente")),
     (
         "equipe",
         S,

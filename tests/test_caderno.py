@@ -210,7 +210,7 @@ def test_papel_limita_o_que_se_registra(esc: Escritorio):
         )
     with pytest.raises(SemPermissao):
         caderno.registrar(esc.banco, esc.robo, "caso", {"titulo": "x"})
-    assert caderno.registrar(esc.banco, esc.eva, "lead", {"nome": "Pedro", "canal": "site"})
+    assert caderno.registrar(esc.banco, esc.eva, "cliente", {"nome": "Pedro"})
 
 
 def test_token_de_leitura_nao_escreve(esc: Escritorio):
@@ -311,11 +311,11 @@ def test_processo_que_muda_de_caso_leva_os_prazos(esc: Escritorio):
 
 def test_busca_sem_acento_por_campo_e_paginada(esc: Escritorio):
     for i in range(5):
-        caderno.registrar(esc.banco, esc.eva, "lead", {"nome": f"Lúcia {i}", "canal": "site"})
-    caderno.registrar(esc.banco, esc.eva, "lead", {"nome": "Lúcia X", "canal": "indicacao"})
+        caderno.registrar(esc.banco, esc.eva, "contato", {"nome": f"Lúcia {i}", "papel": "perito"})
+    caderno.registrar(esc.banco, esc.eva, "contato", {"nome": "Lúcia X", "papel": "testemunha"})
     assert len(ids(caderno.buscar(esc.banco, esc.ana, texto="lucia"))) == 6
-    assert len(ids(caderno.buscar(esc.banco, esc.ana, filtros={"canal": "indicacao"}))) == 1
-    pagina = caderno.buscar(esc.banco, esc.ana, tipo="lead", limite=4)
+    assert len(ids(caderno.buscar(esc.banco, esc.ana, filtros={"papel": "testemunha"}))) == 1
+    pagina = caderno.buscar(esc.banco, esc.ana, tipo="contato", limite=4)
     assert len(pagina["itens"]) == 4 and pagina["tem_mais"]
     with pytest.raises(Invalido):
         caderno.buscar(esc.banco, esc.ana, filtros={"x') OR 1=1 --": 1})
@@ -367,3 +367,16 @@ def test_banco_recusa_papel_inexistente(banco):
         con.execute(
             "INSERT INTO pessoa (id, nome, papel, criada_em) VALUES ('x', 'x', 'rei', 'agora')"
         )
+
+
+def test_tarefa_sem_dono_fica_com_alguem(esc: Escritorio):
+    """Sem `quem`, a tarefa não aparecia na lista de ninguém (R-283)."""
+    _, caso, _ = esc.caso_completo()
+    r = caderno.registrar(esc.banco, esc.carla, "tarefa", {"o_que": "Levantar o alvará"})
+    assert "Ficou com Carla Dias" in str(r["alertas"])
+    # quem cadastra pelos outros não fica com o trabalho: vai a quem responde pelo caso
+    dados = {"o_que": "Pedir a certidão", "caso": caso["id"]}
+    r = caderno.registrar(esc.banco, esc.eva, "tarefa", dados)
+    assert "Ficou com Bruno Costa" in str(r["alertas"])
+    r = caderno.registrar(esc.banco, esc.robo, "tarefa", {"o_que": "Solta"})
+    assert "Ninguém vai ver" in str(r["alertas"])

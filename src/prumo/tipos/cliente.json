@@ -37,11 +37,6 @@
       "x-ref": "pessoa",
       "description": "pessoa do escritório que cuida do relacionamento"
     },
-    "lead_origem": {
-      "type": "string",
-      "x-ref": "lead",
-      "description": "lead que virou este cliente"
-    },
     "pasta": {
       "type": "string",
       "pattern": "^https?://[^\\s<>\\\"']+$",

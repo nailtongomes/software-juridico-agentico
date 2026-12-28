@@ -8,6 +8,7 @@ novidade sobre um prazo ficam no fio dele, e não em outra lista (R-440).
 from datetime import timedelta
 from typing import Any
 
+from prumo import tempo
 from prumo.relogio import hoje
 
 PERTO = 7  # dias: o que vence até aqui não se dobra
@@ -43,8 +44,12 @@ def montar(d: dict[str, Any]) -> dict[str, Any]:
     dos_fios |= {f["id"]: f for f in espera}
     mudou = _mudou(d, dos_fios)
     na_frente, depois = _dobrar(vence)
+    # prazo ocupa o dia em que precisa ficar pronto, e não só o da data fatal
+    quando = [(f["x"].get("interna") or f["data"] or "9999", f["minutos"]) for f in vence]
+    de_hoje = sum(quanto for dia, quanto in quando if dia[:10] <= str(hoje()))
     return {
         "vence": na_frente,
+        "tempo_de_hoje": tempo.dizer(de_hoje) if de_hoje else "",
         "vence_depois": depois,
         "espera": espera,
         "mudou": mudou[:MUDANCAS],
@@ -78,7 +83,7 @@ def _com_data(d: dict[str, Any]) -> list[dict[str, Any]]:
     fios += [_fio("compromisso", x, x["titulo"]) for x in (*d["hoje"], *d["proximos"])]
     ja = {f["id"] for f in fios}
     fios += [
-        _fio("cobertura", x, x["titulo"], de=c["pessoa"])
+        _fio("cobertura", x, _coberto(x), de=c["pessoa"])
         for c in d["cobrindo"]
         for x in c["itens"]
         if x["id"] not in ja
@@ -86,6 +91,8 @@ def _com_data(d: dict[str, Any]) -> list[dict[str, Any]]:
     ate = (hoje() + timedelta(days=PERTO)).isoformat()
     for f in fios:
         f["perto"] = bool(f["data"]) and f["data"][:10] <= ate
+        f["minutos"] = tempo.minutos(f["x"].get("tipo") or f["tipo"], f["x"])
+        f["tempo"] = tempo.dizer(f["minutos"]) if f["minutos"] else ""
         if f["x"].get("voltou"):
             f["pede"] = "voltou pronto: falta você conferir"
         elif f["x"].get("escolher"):
@@ -97,6 +104,11 @@ def _com_data(d: dict[str, Any]) -> list[dict[str, Any]]:
         fios.remove(proximo)
         fios.insert(0, proximo)
     return fios
+
+
+def _coberto(x: dict[str, Any]) -> str:
+    """O processo entra pela data de revisão: só o número não diz o que fazer com ele."""
+    return f"Rever o processo {x['titulo']}" if x.get("tipo") == "processo" else x["titulo"]
 
 
 def _dobrar(fios: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -132,9 +144,6 @@ def _esperando(
     fios += [_fio("cobrar", x, x["titulo"]) for x in d["pedidos_que_fiz"] if x["atrasado"]]
     if any(d["noticias"].values()):
         fios.append(_fio("noticia", {"lista": d["noticias"]}, "Notícias para clientes"))
-    if d["contratos"]["pendentes"]:
-        x = {"lista": d["contratos"]["pendentes"]}
-        fios.append(_fio("contrato", x, "Contratos de honorários"))
     if d["fechar"]["itens"]:
         fios.append(_fio("fechar", {"lista": d["fechar"]["itens"]}, "Fechar o dia"))
     if parado := _parado(d):
@@ -149,7 +158,7 @@ def _parado(d: dict[str, Any]) -> list[dict[str, Any]]:
         for k in ("meus_prazos", "minhas_tarefas", "chegou", "para_conferir", "a_decidir")
         for x in d[k]
     }
-    meus |= {x["id"] for x in (*d["pedidos_para_mim"], *d["contratos"]["pendentes"])}
+    meus |= {x["id"] for x in d["pedidos_para_mim"]}
     meus |= {x["id"] for x in d["pedidos_que_fiz"]}
     grupos = [
         {"titulo": g["titulo"], "itens": [i for i in g["itens"] if i["id"] not in meus]}

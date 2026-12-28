@@ -21,7 +21,6 @@ from prumo import (
     espera,
     fio,
     fluxos,
-    leads,
     mesmo_ato,
     pendencias,
     pessoas,
@@ -421,7 +420,6 @@ def triar(
                 "sugestao",
                 "caso",
                 "cliente",
-                "lead",
                 "conferir",
                 "possivel_igual",
             ),
@@ -486,7 +484,6 @@ def _de_outra_pessoa(
     return marca
 
 
-DA_REDE = "rede:"  # no `id_externo` do que outro advogado mandou: por ele a resposta volta (R-431)
 FEITO = {
     "ciencia": "Registrado: só ciência, sem providência.",
     "guardar": "Guardado na ficha.",
@@ -528,10 +525,8 @@ def _estado(
         return {"destino": ja if ja == "virou_prazo" and destino in CRIA else novo}
     if destino == "ciencia":
         raise Invalido("Ciência é para publicação.", "Use guardar, com o caso ou o cliente.")
-    if destino == "guardar" and not (onde.keys() & {"caso", "cliente", "lead"}):
-        raise Invalido(
-            "Guardar onde?", "Informe `caso`, `cliente` ou `lead` (possível cliente) em `campos`."
-        )
+    if destino == "guardar" and not (onde.keys() & {"caso", "cliente"}):
+        raise Invalido("Guardar onde?", "Informe `caso` ou `cliente` em `campos`.")
     return {
         "situacao": {"guardar": "guardada", "descartar": "descartada"}.get(
             destino, "virou_trabalho"
@@ -571,9 +566,6 @@ def _onde_pertence(
             cliente = cliente or _campos_de(con, caso_id).get("cliente")
         if cliente and avisos.enxerga(con, ator.pessoa_id, cliente):
             onde["cliente"] = cliente
-        lead = campos.pop("lead", None) or atuais.get("lead")
-        if lead and not caso_id:
-            onde["lead"] = caderno.achar(con, ator, lead, ("lead",))["id"]
         if destino == "prazo" and caso_id and not campos.get("processo"):
             campos["processo"] = _unico_processo(con, ator, caso_id)
     if destino in CRIA:
@@ -685,16 +677,15 @@ def _proximo_vai_direto(
     con: sqlite3.Connection, ator: Ator, atuais: dict[str, Any], onde: dict[str, Any]
 ) -> list[str]:
     """Uma pessoa disse de quem era: com o endereço no cadastro, o próximo não para aqui."""
-    endereco = leads.remetente(atuais.get("remetente"))
-    dono = onde.get("lead") or onde.get("cliente")
+    endereco = pessoas.remetente(atuais.get("remetente"))
+    dono = onde.get("cliente")
     if not endereco or not dono:
         return []
     c = _campos_de(con, dono)
-    if endereco in leads.emails(c.get("email") or c.get("contato")):
+    if endereco in pessoas.emails(c.get("email")):
         return []
-    campo = "contato" if onde.get("lead") else "email"
     return [
-        f"Se {endereco} é mesmo de {_titulo(con, dono)}, inclua no cadastro (`{campo}`): o "
+        f"Se {endereco} é mesmo de {_titulo(con, dono)}, inclua no cadastro (`email`): o "
         "próximo e-mail com o código vai direto."
     ]
 
@@ -773,7 +764,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
             donos = {x["dono_id"]} | {
                 i for i, papel in papel_de.items() if papel in ("controladoria", "secretaria")
             }
-        sugerido = c.get("caso_sugerido") or c.get("lead_sugerido")
+        sugerido = c.get("caso_sugerido")
         if sugerido:
             quem_cuida = _campos_de(con, sugerido).get("responsavel")
             if quem_cuida and avisos.enxerga(con, quem_cuida, x["id"]):
@@ -813,7 +804,6 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "na_agenda": _na_agenda(con, ator, c.get("resumo") or "")
                 if x["tipo"] == "chegada"
                 else "",
-                "da_rede": str(c.get("id_externo") or "").startswith(DA_REDE),
                 "processo_novo": c.get("processo_novo"),
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
@@ -955,12 +945,6 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
             "AND json_extract(n.campos_json, '$.situacao') = 'ativo' ORDER BY n.titulo",
             p,
         ).fetchall()
-        possiveis = con.execute(
-            f"SELECT n.id, n.titulo FROM nota n WHERE n.tipo = 'lead' AND {clausula} "
-            "AND json_extract(n.campos_json, '$.etapa') NOT IN ('virou_cliente', 'perdido') "
-            "ORDER BY n.titulo",
-            p,
-        ).fetchall()
         processos = con.execute(
             "SELECT n.id, n.titulo, c.titulo AS caso FROM nota n JOIN nota c ON c.id = n.caso_id "
             f"WHERE n.tipo = 'processo' AND {clausula} ORDER BY c.titulo, n.titulo",
@@ -995,7 +979,6 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
     return {
         "itens": itens,
         "casos": [dict(x) for x in casos],
-        "possiveis": [dict(x) for x in possiveis],
         "processos": [dict(x) for x in processos],
         "tratadas": deu,
         "equipe": equipe,

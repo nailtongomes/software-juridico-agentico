@@ -12,7 +12,7 @@
   };
 
   // a lista junta casos e possíveis clientes
-  const onde = (id) => (id.startsWith("lead_") ? { lead: id } : { caso: id });
+  const onde = (id) => ({ caso: id });
 
   async function triar(cartao, destino, campos, motivo) {
     const botoes = $$("button", cartao); botoes.forEach((b) => (b.disabled = true));

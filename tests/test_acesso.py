@@ -74,17 +74,6 @@ def tudo_no_caso(esc) -> dict[str, str]:
     ids["parecer"] = reg(
         b, "tarefa", {"o_que": "Parecer", "cliente": cliente["id"], "quem": b.pessoa_id}
     )
-    ids["contrato"] = reg(
-        b,
-        "contrato",
-        {
-            "cliente": cliente["id"],
-            "o_que": "Consultivo mensal",
-            "abrange": "consultivo",
-            "responsavel": "Bruno",
-        },
-    )
-    ids["comentario"] = reg(b, "comentario", {"sobre": cliente["id"]}, corpo_md="Pagou")
     return ids
 
 
@@ -346,12 +335,10 @@ def test_publicacao_sem_caso_e_de_quem_tem_a_oab(fechado):
     assert not ve(esc, esc.eva, p["id"])
 
 
-def test_o_que_chega_e_quem_procura_o_escritorio_a_secretaria_ve(fechado):
+def test_o_que_chega_a_secretaria_ve(fechado):
     esc = fechado
     c = caderno.registrar(esc.banco, esc.ana, "chegada", {"resumo": "Recado de um cliente"})
-    lead = caderno.registrar(esc.banco, esc.ana, "lead", {"nome": "Rita", "canal": "site"})
-    for n in (c, lead):
-        assert ve(esc, esc.eva, n["id"]) and not ve(esc, esc.carla, n["id"])
+    assert ve(esc, esc.eva, c["id"]) and not ve(esc, esc.carla, c["id"])
 
 
 def test_painel_e_precedentes_so_do_que_se_ve(fechado):
@@ -381,3 +368,21 @@ def test_em_escritorio_todo_aberto_quem_chega_ve_como_os_outros(tmp_path):
     with db.leitura(banco) as con:
         x = con.execute("SELECT ve_tudo FROM pessoa WHERE id = ?", (p["id"],)).fetchone()
     assert x["ve_tudo"] == 1
+
+
+def test_o_nome_do_cliente_so_de_caso_sigiloso_nao_aparece(esc):
+    """Achar "Célia" na busca já conta que ela procurou o escritório (R-450)."""
+    c = caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "Célia Prado"})
+    dados = {"titulo": "Divórcio", "cliente": c["id"], "sigiloso": True, "responsavel": "Bruno"}
+    caderno.registrar(esc.banco, esc.bruno, "caso", dados)
+
+    def acha(quem):
+        return bool(caderno.buscar(esc.banco, quem, texto="Célia")["itens"])
+
+    assert acha(esc.bruno) and acha(esc.ana)
+    for quem in (esc.dora, esc.eva, esc.carla, esc.caio):
+        assert not acha(quem) and not ve(esc, quem, c["id"]), quem.nome
+    # com um caso aberto, o cliente volta a ser de todos; o sigiloso, não
+    aberto = {"titulo": "Aluguel", "cliente": c["id"], "responsavel": "Bruno"}
+    caderno.registrar(esc.banco, esc.bruno, "caso", aberto)
+    assert acha(esc.dora) and "Divórcio" not in str(caderno.buscar(esc.banco, esc.dora, "Divórcio"))

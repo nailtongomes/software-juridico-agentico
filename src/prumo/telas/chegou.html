@@ -46,13 +46,12 @@
     {% endif %}
     {% if x.assunto and x.assunto != x.texto %}<p class="meta">Assunto: {{ x.assunto }}</p>{% endif %}
     {% for l in x.links %}<a class="botao menor" href="{{ l.url }}" rel="noopener noreferrer" target="_blank">Abrir {{ l.nome }}</a> {% endfor %}
-    {% if x.da_rede and pode %}<div class="escolhas"><a class="botao forte" href="{{ base_acoes }}/rede?responder={{ x.id }}">Ver e responder</a></div>{% endif %}
     {% if x.conferir %}<p class="atencao">{{ x.conferir }}</p>{% endif %}
     {% if x.sugestao %}<p class="de-ia">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
     {% if pode %}
     {% if x.caso_sugerido %}
     <p>{{ 'É mesmo de' if x.conferir else 'Parece ser de' }} <b>{{ x.caso_sugerido_titulo }}</b>{{ '?' if x.conferir else '.' }}</p>
-    <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar {{ 'com ele' if x.caso_sugerido.startswith('lead_') else 'nesse caso' }}</button></div>
+    <div class="escolhas"><button class="botao forte" data-guardar="{{ x.caso_sugerido }}">Sim, guardar nesse caso</button></div>
     {% endif %}
     {% if x.processo_novo %}
     <div class="escolhas">
@@ -68,8 +67,8 @@
     </form>
     {% else %}
     <div class="escolhas">
-      {% if not x.da_rede %}<button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
-      {% endif %}      <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
+      <button class="botao {{ 'forte' if x.tipo == 'publicacao' }}" data-abrir="prazo">Tem prazo</button>
+      <button class="botao" data-abrir="tarefa">Alguém precisa fazer algo</button>
       {% if x.tipo == 'publicacao' %}<button class="botao" data-abrir="ciencia">Só ciência</button>
       <button class="botao" data-abrir="descartar">{{ 'Não é nosso' if x.igual_a_de else 'Não é nosso, ou veio repetida' }}</button>
       {% else %}<button class="botao" data-abrir="guardar">{{ 'Guardar em outro caso' if x.caso_sugerido else 'Guardar em um caso' }}</button>
@@ -101,7 +100,7 @@
     <form data-destino="guardar" hidden>
       <label>Em qual caso?<select name="caso" required><option value="">Escolha</option>
         {% for c in d.casos %}<option value="{{ c.id }}">{{ c.titulo }}{% if c.cliente %} · {{ c.cliente }}{% endif %}</option>{% endfor %}
-        {% if d.possiveis %}<optgroup label="Possíveis clientes">{% for c in d.possiveis %}<option value="{{ c.id }}">{{ c.titulo }}</option>{% endfor %}</optgroup>{% endif %}</select></label>
+        </select></label>
       <div class="escolhas"><button class="botao forte" type="submit">Guardar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     {% else %}

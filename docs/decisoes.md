@@ -994,3 +994,21 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-286 · Uma página para o que não é do dia.** Pôr números e ajustes embaixo da lista a deixava longa outra vez. A aba "Mais" os recebe. Rever se o sócio abrir "Mais" todo dia: então falta algo em "Hoje".
 
 **D-287 · Andamento vira aviso por 10 dias, e não tarefa.** Tarefa para cada andamento encheria a lista com “conclusos”. Aviso diz o que houve, e a pessoa decide. Vários no mesmo processo são um aviso só. Rever com dados reais: se passar de 5 por dia para alguém, juntar por caso ou filtrar os de rotina.
+
+## A entrevista
+
+**D-288 · Opinião de fora não mora no repositório.** Em 28/12/2026, cinco IAs opinaram sobre enxugar o Prumo. Os textos chegaram a entrar e saíram no mesmo dia, a pedido do dono do projeto, que os guarda. Em [progressao.md](progressao.md) fica só o que se conferiu no código e o que se propõe. Rever se uma decisão futura depender de um argumento que só está lá.
+
+## O corte (2.17.0)
+
+Primeira de três entregas aprovadas em 28/12/2026, depois da [entrevista](progressao.md#28122026-a-entrevista): no centro, tarefa, prazo e compromisso; o resto alimenta ou protege esses três.
+
+**D-289 · Possível cliente, contrato e dinheiro viram tarefa com data.** Eram três tipos de nota, com telas, avisos e relatórios próprios, para dizer “alguém precisa fazer isto até tal dia”. É o que a tarefa já diz. O que existia virou nota comum, com todos os campos no texto. Perde-se a soma de valores e o funil. Rever se dois escritórios do piloto pedirem para ver quanto têm a receber: aí o caminho é ligar um sistema financeiro, e não refazer um.
+
+**D-290 · Tempo padrão no lugar de horas informadas.** Ninguém informa hora depois do trabalho feito; um tempo por item, igual para todos, já responde “cabe no meu dia?” e “quem está livre?”. Revê D-214 a D-217. Saíram o relatório por cliente, o valor por hora e, junto, “onde o trabalho espera” e “quanto tempo leva”. Rever o 30 e o 60 depois de um mês de uso; e se um sócio quiser saber em que etapa o trabalho para.
+
+**D-291 · Uma lista de frases, sem ideia da semana.** Escolher a ideia certa para cada um pedia código que olhava o banco inteiro. A lista fica, para quem pergunta. Sai também a receita `dinheiro-parado`, que lia os valores. Revê D-223. Rever se `prumo uso` mostrar que ninguém abre a página.
+
+**D-292 · A rede só mostra o contato.** A mensagem dentro do Prumo pedia fila entre escritórios, limites, bloqueio e uma entrada sem conta aberta a propaganda. Advogado já sabe mandar WhatsApp para outro. Revê D-270 a D-272. O custo: o telefone fica à vista de quem tem conta, e quem publica é avisado disso. Rever se menos de 3 em 10 advogados publicarem perfil em três meses: sai a rede.
+
+**D-293 · Esconder o nome do cliente sigiloso, mesmo com um risco.** Quem não o vê pode cadastrar o mesmo nome de novo, ou aceitar causa contra ele. Dizer “há algo que você não pode ver” já contaria o segredo. Conflito de interesse se pergunta a um sócio, que vê tudo. Rever se acontecer uma vez no piloto.

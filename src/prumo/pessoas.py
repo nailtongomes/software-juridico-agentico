@@ -210,6 +210,22 @@ def resolver(con: sqlite3.Connection, referencia: str, eu: str = "") -> str:
     )
 
 
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def emails(texto: str | None) -> list[str]:
+    return [e.lower().rstrip(".") for e in _EMAIL.findall(texto or "")]
+
+
+def remetente(texto: str | None) -> str:
+    """O endereço de quem mandou. O nome antes dele é livre: "ana@x.com" <golpe@y.com> é golpe."""
+    texto = (texto or "").strip()
+    if m := re.search(r"<([^<>]*)>\s*$", texto):
+        texto = m[1]
+    achados = emails(texto)
+    return achados[0] if len(achados) == 1 else ""
+
+
 def whatsapp(telefone: str | None) -> str:
     """Número no formato do WhatsApp; na dúvida, vazio: a pessoa escolhe o contato."""
     n = re.sub(r"\D", "", telefone or "").lstrip("0")

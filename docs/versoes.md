@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.17.0: menos coisas, e o tempo de cada uma
+
+- **No centro, tarefa, prazo e compromisso.** Cada um mostra quanto leva: 30 minutos a tarefa, 60 o prazo, ou o que você disser. A lista do dia soma.
+- **“Quem está livre?”** A equipe vem da pessoa com menos tempo marcado para a mais cheia. Quem está de férias vai para o fim.
+- **Caso novo lembra a procuração e o contrato,** com os links dos modelos e dos anteriores.
+- **Saíram:** possíveis clientes, contratos de honorários, valores e repasses, horas trabalhadas, relatório por cliente, ideia da semana e a mensagem dentro da rede de advogados. O que alguém precisa fazer a respeito é tarefa com data. O que já estava gravado virou nota, com tudo no texto.
+- **A rede de advogados mostra o contato,** e a conversa segue pelo WhatsApp ou e-mail de cada um.
+- **Consertos:** tarefa registrada sem dono não aparecia a ninguém, e agora sempre tem dono ou avisa; o nome do cliente que só tem caso sigiloso não aparece a quem não vê o caso; o histórico diz qual IA de fora fez a peça; “data conferida” no lugar de “conferido”.
+
 ## 2.16.0: uma lista só para o dia
 
 - **O dia em três blocos: “Vence”, “Espera você” e “Mudou”.** São os mesmos na conversa, na tela e no e-mail da manhã. Cada assunto aparece uma vez, com o que falta fazer nele.

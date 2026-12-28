@@ -9,6 +9,7 @@ a pessoa, e no prazo só o comprovante.
 import json
 import re
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -201,8 +202,8 @@ COMO = (
     "- `texto`: a peça ou a pesquisa inteira, em Markdown (vira Word);\n"
     "- `link`: o endereço do arquivo, se você escreveu no Drive da pessoa;\n"
     "- `pronto`: uma frase com o que foi feito, quando não há arquivo.\n"
-    "Pode ir junto `recado`, para quem vai conferir. Falta informação? Pergunte à pessoa, na "
-    "conversa."
+    "Junto, `ia`: o seu nome (ChatGPT, Gemini…). E, se precisar, `recado`, para quem vai "
+    "conferir. Falta informação? Pergunte à pessoa, na conversa."
 )
 
 
@@ -250,9 +251,12 @@ def devolver(
     link: str = "",
     pronto: str = "",
     recado: str = "",
+    ia: str = "",
     modelo_peca: Path | None = None,
 ) -> dict[str, Any]:
     """Voltou: a peça segue para conferência; o aviso de pronto espera o ok da pessoa (R-425)."""
+    ia = " ".join(re.sub(r"[^\w .()-]", "", ia).split())[:40]
+    ator = replace(ator, agente=f"IA de fora{f': {ia}' if ia else ''}")
     linha = _um(banco, ator, itens, nota_id)
     texto, link, pronto = texto.strip(), link.strip(), " ".join(pronto.split())
     if sum(map(bool, (texto, link, pronto))) != 1:
@@ -277,7 +281,9 @@ def devolver(
         nota_id,
         texto=texto,
         link=link,
-        recado=" ".join(["Feito fora do Prumo.", *aviso, recado.strip()]).strip(),
+        recado=" ".join(
+            [f"Feito fora do Prumo{f', por {ia}' if ia else ''}.", *aviso, recado.strip()]
+        ).strip(),
         modelo_peca=modelo_peca,
         de_fora=True,
     )

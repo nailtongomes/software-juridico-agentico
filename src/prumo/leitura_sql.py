@@ -29,13 +29,10 @@ TIPOS = (
     "prazo",
     "tarefa",
     "compromisso",
-    "contrato",
-    "valor",
     "risco",
     "publicacao",
     "documento",
     "noticia",
-    "lead",
     "conhecimento",
     "nota",
 )

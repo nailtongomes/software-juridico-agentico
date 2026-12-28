@@ -18,6 +18,7 @@ class Volta(BaseModel):
     link: str = Field("", max_length=2000)
     pronto: str = Field("", max_length=2000)
     recado: str = Field("", max_length=1500)
+    ia: str = Field("", max_length=200)  # como ela se chama: vai para o histórico (R-425)
 
 
 def rotas_de_fora(cfg: Config) -> APIRouter:

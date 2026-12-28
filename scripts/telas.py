@@ -603,16 +603,15 @@ def main() -> int:
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "mais"))
         foto(p, "33-mais", "Mais: o que parou, os números, a equipe e os ajustes", True)
         # o advogado pede à IA uma lista fixa
-        parada = {"nome": "Padaria do Zé", "etapa": "proposta_enviada", "contato": "84 90000-0000"}
-        parada = caderno.registrar(cfg.banco, nailton, "lead", parada)["id"]
+        parada = {"o_que": "Retornar à Padaria do Zé sobre a proposta", "quem": "Nailton"}
+        parada = caderno.registrar(cfg.banco, nailton, "tarefa", parada)["id"]
         with db.transacao(cfg.banco) as con:
             con.execute(
                 "UPDATE nota SET atualizada_em = datetime(atualizada_em, '-9 days') || '+00:00' "
                 "WHERE id = ?",
                 (parada,),
             )
-        fixar = {"titulo": "Propostas sem retorno", "tipo": "lead", "parado_ha": 7}
-        fixar["situacao"] = "proposta_enviada"
+        fixar = {"titulo": "Propostas sem retorno", "tipo": "tarefa", "parado_ha": 7}
         meu_painel.mudar(cfg.banco, nailton, {"fixar": fixar})
         dele = base + views.gerar(cfg.banco, nailton, "caixa")["caminho"]
         p.goto(dele)
@@ -763,28 +762,6 @@ def main() -> int:
         p.get_by_text("Pronto. Os avisos vão para").wait_for()
         ctx.close()
 
-        # contratos de honorários: assinar, reajustar e ligar o que falta; modelos no Drive
-        ctx, p = nova_pagina()
-        p.goto(base + link_caixa)
-        abrir(p, "Contratos de honorários").click()
-        p.get_by_role("button", name="Já foi assinado").wait_for()
-        foto(
-            p,
-            "42-contratos",
-            "Contrato de honorários de cada cliente e modelos no Drive",
-            True,
-        )
-        with p.expect_navigation():
-            p.get_by_role("button", name="Já foi assinado").click()
-        with p.expect_navigation():
-            p.get_by_role("button", name="Reajuste combinado").click()
-        p.get_by_role("heading", name="Para resolver").wait_for(state="detached")
-        p.get_by_role("button", name="Já tem: colar o link").first.click()
-        p.get_by_label("Link do contrato assinado").first.fill("https://example.com/drive/c1")
-        with p.expect_navigation():
-            p.get_by_role("button", name="Guardar o link").first.click()
-        ctx.close()
-
         # para decidir: a pergunta que a IA não resolveu, e o que falta no Prumo
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
@@ -864,9 +841,6 @@ def main() -> int:
         p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=carteira")
         p.get_by_text("Por responsável").wait_for()
         foto(p, "69-carteira", "A carteira por área, responsável e cliente", True)
-        p.goto(f"{base}{caixa_ana.removesuffix('/caixa')}/relatorio?tipo=clientes")
-        p.get_by_text("Em ordem de").wait_for()
-        foto(p, "75-clientes", "Quanto cada cliente exige, e quanto rende a hora dele", True)
 
         # o risco dos processos: a IA do Nailton sugere, a Ana confirma, e entra no relatório do mês
         obra = dados["casos"]["obra"]["id"]
@@ -986,8 +960,6 @@ def main() -> int:
         p.get_by_role("button", name="Ver", exact=True).click()
         p.locator("#linhas td").first.wait_for()
         foto(p, "81-consulta", "A IA de fora monta a planilha que o outro sistema pede")
-        p.goto(base + importar.replace("/importar", "/ideias"))
-        foto(p, "79-ideias", "O que dá para pedir: a frase pronta, por problema")
         ctx.close()
 
         # a primeira conversa: o que o diário mostrou e as poucas perguntas (partes inventadas)
@@ -1156,12 +1128,6 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    (site / "demo" / "ideias.html").write_text(
-        web.renderizar_ideias(
-            g["ana"], cfg.escritorio, "para-voce.html", estatico="../estatico", demo=True
-        ),
-        encoding="utf-8",
-    )
     copia.fazer(demo_db, demo_db.parent / "copias")
     (site / "demo" / "painel.html").write_text(
         web.renderizar_caixa(
@@ -1325,12 +1291,6 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    (site / "demo" / "contratos.html").write_text(
-        web.renderizar_contratos(
-            demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
-        ),
-        encoding="utf-8",
-    )
     from prumo import noticias
 
     (site / "demo" / "cliente.html").write_text(
@@ -1405,12 +1365,10 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/para-voce.html">Hoje (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer ou levar dados</a>
-<a href="demo/ideias.html">O que dá para pedir</a>
 <a href="demo/agenda-escritorio.html">Agenda do escritório</a>
 <a href="demo/noticias.html">Notícias para clientes</a>
 <a href="demo/fechar.html">Fechar o dia</a>
 <a href="demo/pendencias.html">Para decidir</a>
-<a href="demo/contratos.html">Contratos e modelos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
 <a href="demo/painel.html">Hoje (Ana, sócia)</a>

@@ -17,12 +17,12 @@ COMUNS = (
     ("prazo interno, data de segurança", "prazo.data_interna"),
     ("providência, atividade, pendência, to-do, workflow", "tarefa"),
     ("prumo de audiências, perícia, reunião", "compromisso"),
-    ("cliente em prospecção, consulta", "lead"),
+    ("cliente em prospecção, consulta", "tarefa: retornar, com o contato"),
     ("parte contrária, testemunha, perito, correspondente", "contato, com o `papel`"),
     ("baixar, dar baixa, cumprir prazo", "entregar o comprovante; é ele que encerra"),
     ("substabelecer, redistribuir", "passar"),
     ("GED, procuração, peça, anexo", "documento com o `link` do Drive"),
-    ("honorários, contrato com o cliente, proposta aceita", "contrato, com o `link` do Drive"),
+    ("honorários, contrato com o cliente, proposta aceita", "documento, com o `link` do Drive"),
     ("tese, modelo, banco de petições, minutário", "conhecimento, com `link`"),
 )
 MAX_TERMOS = 15  # vão na abertura da conversa de todos: cada um custa

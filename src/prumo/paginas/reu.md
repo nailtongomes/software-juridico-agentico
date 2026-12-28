@@ -19,12 +19,12 @@
 5. Só o advogado do caso, os sócios e a controladoria veem. Não vai na página nem na mensagem ao cliente, a menos que a pessoa peça e leia antes.
 
 **Relatório do mês**
-`painel` com `relatorio` {"tipo": "risco", "cliente": "Construtora", "de": "2026-11"}. Traz a soma por chance, o que mudou desde o mês anterior, o que terminou em perda ou sem perda, e o que o cliente pagou. No fim de cada mês o Prumo guarda os números, e o relatório daquele mês não muda mais.
+`painel` com `relatorio` {"tipo": "risco", "cliente": "Construtora", "de": "2026-11"}. Traz a soma por chance, o que mudou desde o mês anterior, e o que terminou em perda ou sem perda. No fim de cada mês o Prumo guarda os números, e o relatório daquele mês não muda mais.
 - Pela regra contábil (CPC 25), perda provável pede provisão, possível vai em nota explicativa e remota não se divulga. Quem lança é a contabilidade do cliente.
 - Diga antes o que falta: processos sem avaliação e casos sem `polo`.
 - "Todo dia 1, revisar o risco": um fluxo, na página `automatizar`.
 
 **Acordo ou condenação a pagar**
-`registrar` tipo valor, com `natureza`, `valor`, `vezes` e `data_prevista`, como na página `autor`. O vencimento entra na agenda e no lembrete de três dias antes, para avisar quem paga. Pagou: `pagou`. Bloqueio e penhora: a mesma nota, com a `natureza` certa.
+Uma `tarefa` por vencimento, para avisar quem paga, com o valor no texto: página `autor`. Bloqueio e penhora: tarefa de avaliar a resposta, no mesmo dia.
 
 Não faça sozinha: confirmar risco, oferecer ou aceitar acordo, mandar o relatório ao cliente ou à auditoria.

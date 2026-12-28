@@ -17,7 +17,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
-from prumo import boletim, caderno, consultas, db, esforco, painel, pessoas, provisao
+from prumo import boletim, caderno, consultas, db, painel, pessoas, provisao
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Invalido, SemPermissao
 from prumo.levar import celula
@@ -28,14 +28,13 @@ TIPOS = {
     "andamento": "O que foi feito",
     "carteira": "Casos por área, pessoa e cliente",
     "equipe": "Como vai a equipe",
-    "clientes": "Quanto cada cliente exige",
     "risco": "Risco dos processos",
 }
 CAMPOS = ("tipo", "cliente", "caso", "quem", "de", "ate")
 EXEMPLO = 'Ex.: {"tipo": "andamento", "cliente": "Célia Prado", "de": "2026-11"}.'
 MAX_DIAS = 366
 PARADO = 30  # dias sem ninguém mexer num caso ativo
-COM_COLUNAS = ("risco", "equipe")  # cada parte com as suas
+COM_COLUNAS = ("risco",)  # cada parte com as suas
 CORTE = 200  # do teor da publicação e da notícia, na linha
 
 COLUNAS = {
@@ -156,7 +155,6 @@ class Leitura:
     def __init__(self, con: sqlite3.Connection, ator: Ator, p: dict[str, Any]) -> None:
         self.con, self.ator, self.p = con, ator, p
         self.gente = pessoas.nomes(con)
-        self.destaque = ""  # a frase que resume o relatório, quando há uma
         self.nomes: dict[str, str] = {}
         self.casos: dict[str, dict[str, Any]] = {}
         clausula, q = clausula_visivel(ator)
@@ -213,7 +211,19 @@ class Leitura:
 
     @cached_property
     def entregas(self) -> dict[str, list[dict[str, Any]]]:
-        return esforco.entregas(self)
+        """As versões entregues de cada trabalho, da primeira à última."""
+        clausula, q = clausula_visivel(self.ator)
+        r: dict[str, list[dict[str, Any]]] = {}
+        for e in self.con.execute(
+            "SELECT n.criada_em, json_extract(n.campos_json, '$.trabalho') AS trabalho, "
+            "json_extract(n.campos_json, '$.situacao') AS situacao, "
+            "json_extract(n.campos_json, '$.revisor') AS revisor FROM nota n "
+            "WHERE n.tipo = 'documento' AND json_extract(n.campos_json, '$.papel') = 'entrega' "
+            f"AND {clausula} ORDER BY n.rowid",
+            q,
+        ):
+            r.setdefault(e["trabalho"], []).append(dict(e))
+        return r
 
     @cached_property
     def _protocolos(self) -> dict[str, str]:
@@ -487,16 +497,7 @@ def _equipe(x: Leitura) -> list[tuple]:
     resto = [v for k, v in conta.items() if x.de(k)]
     if resto and not x.p.get("quem"):
         linhas.append(("Sem ninguém da equipe", *map(sum, zip(*resto, strict=True))))
-    dela = {"prazo": "responsavel", "tarefa": "quem"}
-    em_aberto = [n for t, c in dela.items() for n in abertos[t] if x.de(n["campos"].get(c))]
-    prontos = [n for n in cumpridos + feitas if x.de(n["campos"].get(dela[n["tipo"]]))]
-    etapas, x.destaque = esforco.onde_espera(x, em_aberto)
-    tempos = esforco.quanto_leva(x, [n for n in prontos if not n.get("a_conferir")])
-    return [
-        ("Por pessoa", linhas),
-        ("Onde o trabalho espera agora", etapas, esforco.ONDE_ESPERA),
-        ("Quanto tempo leva, no período", tempos, esforco.QUANTO_LEVA),
-    ]
+    return [("Por pessoa", linhas)]
 
 
 def _boletim(x: Leitura) -> dict[str, Any]:
@@ -538,15 +539,13 @@ FEITOS = {
     "andamento": _andamento,
     "carteira": _carteira,
     "equipe": _equipe,
-    "clientes": esforco.por_cliente,
     "risco": provisao.relatorio,
 }
 
 
 def disponiveis(ator: Ator) -> dict[str, str]:
-    """Os que a pessoa pode abrir: o de risco e o de clientes não são de todos (R-325, R-355)."""
-    so_de = {"risco": provisao.PAPEIS, "clientes": painel.PAPEIS}
-    return {t: n for t, n in TIPOS.items() if t not in so_de or ator.papel in so_de[t]}
+    """Os que a pessoa pode abrir: o de risco não é de todos (R-325)."""
+    return {t: n for t, n in TIPOS.items() if t != "risco" or ator.papel in provisao.PAPEIS}
 
 
 def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
@@ -567,8 +566,7 @@ def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
         "titulo": TIPOS[p["tipo"]],
         "sobre": " · ".join(do_que),
         "periodo": f"{br(p['de'])} a {br(p['ate'])}",
-        "destaque": x.destaque,
-        "colunas": esforco.colunas(ator) if p["tipo"] == "clientes" else COLUNAS[p["tipo"]],
+        "colunas": COLUNAS[p["tipo"]],
         # a parte com colunas próprias as traz por último
         "partes": [
             {"titulo": t, "linhas": linhas, **({"colunas": c[0]} if c else {})}
@@ -577,13 +575,6 @@ def montar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
         "nota": _nota(p, ator, nota),
         **do_dia,
     }
-
-
-def clientes_que_mais_exigem(con: sqlite3.Connection, ator: Ator, quantos: int) -> dict[str, Any]:
-    """Os do último mês, para o painel, e o pedido que abre o relatório inteiro."""
-    p = {"tipo": "clientes", "de": (hoje() - timedelta(days=29)).isoformat()}
-    p["ate"] = hoje().isoformat()
-    return {"pedido": p, "itens": esforco.os_que_mais_exigem(Leitura(con, ator, p), quantos)}
 
 
 def enxuto(r: dict[str, Any]) -> dict[str, Any]:
@@ -622,9 +613,7 @@ def opcoes(banco: Path, ator: Ator, tipo: str) -> tuple[list[tuple], list[tuple]
             q,
         )
         gente = [(p["id"], p["nome"]) for p in pessoas.listar(con) if p["papel"] != "agente"]
-        sem_gente = tipo == "clientes" or (
-            tipo == "equipe" and ator.papel not in painel.PAPEIS  # os seus, e só
-        )
+        sem_gente = tipo == "equipe" and ator.papel not in painel.PAPEIS  # os seus, e só
         return [tuple(x) for x in clientes], [] if sem_gente else gente
 
 
@@ -645,22 +634,9 @@ def _nota(p: dict[str, Any], ator: Ator, propria: str = "") -> str:
     if p["tipo"] == "equipe":
         partes.append(
             "Por pessoa: até “compromissos”, o que aconteceu no período; dali em diante, a "
-            "situação de hoje. Os dias são de calendário, não de trabalho: típico é o do meio, "
-            "nem o mais rápido nem o mais lento. Tarefa entregue e à espera de conferência conta "
-            "como feita. Serve para dividir o trabalho e ajudar quem travou, não para comparar "
-            "pessoas"
+            "situação de hoje. Tarefa entregue e à espera de conferência conta como feita. Serve "
+            "para dividir o trabalho e ajudar quem travou, não para comparar pessoas"
         )
-    if p["tipo"] == "clientes":
-        partes.append(
-            "Horas são só as que alguém informou, "
-            "e entram quando o trabalho termina; “sem horas” diz quantos ficaram de fora"
-        )
-        if ator.papel == "socio":
-            partes.append(
-                "Honorários: a mensalidade do contrato pelos dias do período ou, sem ela, as "
-                "parcelas de honorário contratual que vencem nele, sem êxito nem sucumbência. "
-                "“Até” um valor por hora: falta a hora de algum trabalho, e o certo é menos"
-            )
     if ator.papel != "socio":
         partes.append("Entra só o que você pode ver")
     return ". ".join(partes) + "."

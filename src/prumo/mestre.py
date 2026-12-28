@@ -73,12 +73,11 @@ CREATE TABLE conta (
 )
 """
 
-# quem oferece serviço a outros advogados, e o rastro das mensagens (R-428, R-431): o texto da
-# mensagem não fica aqui, só no escritório que a recebeu
+# quem oferece serviço a outros advogados (R-428)
 REDE = """
 CREATE TABLE perfil (
     id          TEXT PRIMARY KEY,
-    banco       TEXT NOT NULL,              -- o arquivo do escritório, para onde vai a mensagem
+    banco       TEXT NOT NULL,              -- o arquivo do escritório de quem publicou
     dono        TEXT NOT NULL,              -- a pessoa, ou "casa"
     pessoa      TEXT NOT NULL,              -- quem publicou
     dados       TEXT NOT NULL,              -- o que aparece
@@ -89,26 +88,10 @@ CREATE TABLE perfil (
     vale_desde  TEXT NOT NULL,              -- a última vez que a pessoa disse que ainda vale
     lembrado_em TEXT,
     UNIQUE (banco, dono)
-);
-CREATE TABLE recado (
-    id          TEXT PRIMARY KEY,
-    perfil      TEXT,                       -- vazio na resposta
-    de_banco    TEXT NOT NULL DEFAULT '',   -- vazio: veio pelo link, sem conta
-    de_pessoa   TEXT NOT NULL DEFAULT '',
-    para_banco  TEXT NOT NULL,
-    responde    TEXT,                       -- o recado de que este é a resposta
-    em          TEXT NOT NULL
-);
-CREATE INDEX recado_de ON recado (de_banco, de_pessoa, em);
-CREATE TABLE bloqueio (
-    banco       TEXT NOT NULL,              -- quem não quer mais receber
-    de_banco    TEXT NOT NULL,
-    de_pessoa   TEXT NOT NULL,
-    PRIMARY KEY (banco, de_banco, de_pessoa)
 )
 """
-ESQUEMAS = (ESQUEMA, CONTAS, REDE)
-OUTRO = {"recado": "para_banco", "bloqueio": "banco"}
+SEM_RECADO = "DROP TABLE IF EXISTS recado; DROP TABLE IF EXISTS bloqueio"  # D-292
+ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO)
 
 
 def migrar(caminho: Path) -> None:
@@ -194,10 +177,6 @@ def esquecer(caminho: Path, codigo: str, banco: Path) -> None:
     with db.transacao(caminho, sem_teto=True) as con:
         con.execute("DELETE FROM conta WHERE codigo = ?", (codigo,))
         con.execute("DELETE FROM perfil WHERE banco = ?", (str(banco),))
-        for tabela in ("recado", "bloqueio"):
-            con.execute(
-                f"DELETE FROM {tabela} WHERE :b IN (de_banco, {OUTRO[tabela]})", {"b": str(banco)}
-            )
         con.execute(
             "UPDATE pedido SET pessoa = '', escritorio = 'Escritório encerrado', entregue = 1 "
             "WHERE banco = ?",

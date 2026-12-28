@@ -34,7 +34,7 @@ def quem_cuida(con: sqlite3.Connection, ator: Ator, cliente_id: str) -> str | No
 
 def onde_mandar(con: sqlite3.Connection, ator: Ator, parametros: dict[str, Any]) -> str | None:
     """A pasta em que o cliente deposita: a do caso; sem ela, a do cliente."""
-    cliente = parametros.get("cliente") or parametros.get("lead")
+    cliente = parametros.get("cliente")
     if caso := parametros.get("caso"):
         c = json.loads(caderno.nota_visivel(con, ator, caso)["campos_json"])
         if c.get("pasta_envio"):
@@ -121,7 +121,7 @@ def pagina(banco: Path, ator: Ator, parametros: dict[str, Any]) -> dict[str, Any
     """O que a página de envio mostra. A pasta é lida na hora: trocou no cadastro, vale já."""
     with db.leitura(banco) as con:
         pasta = onde_mandar(con, ator, parametros)
-        alvo = parametros.get("caso") or parametros.get("lead") or parametros.get("cliente")
+        alvo = parametros.get("caso") or parametros.get("cliente")
         email = _por_email(con, alvo)
         faltam = cobrancas.pedidos_a_ele(con, ator, parametros)
     return {
@@ -150,7 +150,6 @@ def receber(
     if not o_que and not marcados:
         raise Invalido("Escreva o que você mandou.", "Ex.: RG e comprovante de residência.")
     cliente_id, caso_id = parametros.get("cliente"), parametros.get("caso")
-    lead_id = parametros.get("lead")
 
     with db.transacao(banco) as con:
         faltavam = cobrancas.do_lugar(con, ator, parametros)
@@ -166,9 +165,6 @@ def receber(
         elif cliente_id:
             caderno.nota_visivel(con, ator, cliente_id)
             responsavel = quem_cuida(con, ator, cliente_id) or responsavel
-        elif lead_id:
-            lead = caderno.nota_visivel(con, ator, lead_id)
-            responsavel = json.loads(lead["campos_json"]).get("responsavel") or responsavel
         pasta = onde_mandar(con, ator, parametros)
         origem = f"{ator.pessoa_id} via link (enviado por: {remetente})"
         veio = {"link": link or pasta, "enviado_por": remetente, "mensagem": o_que or None}
@@ -184,7 +180,7 @@ def receber(
             )
         docs = [{"id": x["id"], "titulo": x["arquivo"]} for x in vieram]
         if not docs:
-            campos = {"arquivo": curto, "cliente": cliente_id, "caso": caso_id, "lead": lead_id}
+            campos = {"arquivo": curto, "cliente": cliente_id, "caso": caso_id}
             docs = [caderno.registrar_em(con, ator, "documento", {**campos, **veio}, origem=origem)]
         falta = "; ".join(x["arquivo"] for x in faltavam if x not in vieram)
         onde = link or pasta or "por WhatsApp ou e-mail: não há pasta de envio anotada"

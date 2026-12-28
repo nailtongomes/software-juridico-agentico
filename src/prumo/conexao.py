@@ -25,21 +25,18 @@ from prumo import (
     chegou,
     cobrancas,
     contagem,
-    contratos,
     convite_email,
     copia,
     correio,
     cuidados,
     db,
     diario,
-    dinheiro,
     escritorio,
     espera,
     fechamento,
     fluxos,
     guia,
     ias,
-    ideias,
     levar,
     limites,
     noticias,
@@ -52,6 +49,7 @@ from prumo import (
     remessas,
     saida,
     socorro,
+    tempo,
     trabalho,
     triagem,
     vigia,
@@ -102,6 +100,7 @@ def _item(n: dict[str, Any], quando: str | None, **extra: Any) -> dict[str, Any]
         "atrasado": bool(quando and quando[:10] < hoje().isoformat()),
         "para_hoje": bool(quando and quando[:10] <= hoje().isoformat()),
         "situacao": n["campos"].get("situacao"),
+        "duracao_min": n["campos"].get("duracao_min"),
         "sigiloso": bool(n["sigiloso"]),
         **extra,
     }
@@ -112,13 +111,19 @@ def _item(n: dict[str, Any], quando: str | None, **extra: Any) -> dict[str, Any]
 PROXIMOS = 3  # compromissos depois de hoje: o bastante para ninguém ser pego de surpresa
 
 
+def equipe(banco: Path, ator: Ator) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Quem é da equipe e, dos próximos 7 dias, quem está mais livre (R-448)."""
+    with db.leitura(banco) as con:
+        return caderno.equipe(banco, ator), tempo.equipe(con, ator)
+
+
 def _semana_da_equipe(con: sqlite3.Connection, ator: Ator, dia: date) -> list[dict[str, Any]]:
     """Na segunda, quem está com o quê, sem ninguém pedir nem configurar (R-379)."""
     from prumo import painel  # painel usa este módulo
 
     if dia.weekday() or ator.papel not in painel.PAPEIS:
         return []
-    cada = painel.carga(con, ator)
+    cada = tempo.equipe(con, ator)
     return cada if len(cada) > 1 else []
 
 
@@ -247,14 +252,13 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         alertas, cobrindo = _ausencias(con, ator, quem)
         respostas = chamados.respostas(con, ator)
         para_clientes = noticias.do_ator(con, ator)
-        meus_contratos = contratos.do_ator(con, ator)
         alertas = fechamento.alertas(con, ator) + cobrancas.alertas(con, ator) + alertas
-        alertas = propositura.alertas(con, ator) + dinheiro.alertas(con, ator) + alertas
+        alertas = propositura.alertas(con, ator) + alertas
         fechar = fechamento.para_fechar(con, ator)
         semana_da_equipe = _semana_da_equipe(con, ator, dia)
         do_boletim = boletim.do_dia(con, ator)
         if ator.papel == "socio":
-            alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
+            alertas += noticias.alertas(con, ator)
         do_diario: list[str] = []
         if ator.papel in diario.PAPEIS:
             do_diario = diario.alertas(con)
@@ -291,8 +295,6 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         termos = escritorio.termos(con)
         da_casa = wiki.assuntos_da_casa(con, ator)
         ve_tudo = pessoas.ve_tudo(con, eu)
-        # um passo por vez: enquanto o escritório se monta, a ideia espera
-        ideia = None if passo and passo["n"] else ideias.da_semana(con, ator)
     dados = {
         "eu": {
             "id": eu,
@@ -304,7 +306,6 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "ia": ficha,
         "montagem": montagem,
         "passo": passo,
-        "ideia": ideia,
         "usa": usa,
         "primeira_vez": primeira_vez,
         "termos": termos,
@@ -322,7 +323,6 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "recados": dos_recados,
         "do_prumo": respostas,
         "noticias": para_clientes,
-        "contratos": meus_contratos,
         "fechar": fechar,
         "meus_prazos": meus_prazos,
         "minhas_tarefas": minhas_tarefas,
@@ -798,7 +798,8 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
             r["alertas"] = [*r.get("alertas", []), *falta]
     if tipo == "caso":
         with db.leitura(banco) as con:
-            r["alertas"] = [*r.get("alertas", []), *contratos.aviso_do_caso(con, r["id"])]
+            mandar = propositura.procuracao_e_contrato(con, ator, r["id"])
+        r["alertas"] = [*r.get("alertas", []), *mandar]
     if tipo == "ausencia":
         with db.leitura(banco) as con:
             c = json.loads(nota_visivel(con, ator, r["id"])["campos_json"])

@@ -148,7 +148,7 @@ def test_titulo_e_texto_soltos_vao_para_o_campo(esc: Escritorio):
         esc.banco, esc.bruno, "caso", titulo="Revisional", campos={"cliente": cliente["id"]}
     )
     assert caderno.ler(esc.banco, esc.bruno, r["id"])["campos"]["titulo"] == "Revisional"
-    r = conexao.registrar(esc.banco, esc.ana, "lead", titulo="Tadeu Lins")
+    r = conexao.registrar(esc.banco, esc.ana, "cliente", titulo="Tadeu Lins")
     assert caderno.ler(esc.banco, esc.ana, r["id"])["campos"]["nome"] == "Tadeu Lins"
     r = conexao.registrar(
         esc.banco,
@@ -313,7 +313,7 @@ async def test_o_essencial_vem_com_a_nota(esc: Escritorio):
             assert "`tipos` com clientes" in await dito("buscar", tipo="cliente")
             # assuntos misturados, ou nada achado: sem regra
             assert "Antes de agir" not in await dito("buscar", texto="Silva 0801234 Réplica FIES")
-            assert "Antes de agir" not in await dito("buscar", tipo="lead")
+            assert "Antes de agir" not in await dito("buscar", tipo="contato")
             assert "regra da casa" not in lida
             regra = {"assunto": "publicacoes", "texto": "Trabalhista vai para a Carla."}
             caderno.registrar(esc.banco, esc.ana, "orientacao", regra)

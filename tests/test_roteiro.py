@@ -339,13 +339,14 @@ async def agenda_longa(c: Casa):
 
 @situacao("T20")
 async def cliente_novo(c: Casa):
-    campos = {"nome": "Sérgio Tavares", "contato": "(84) 98888-1111"}
-    lead = await c.json("eva", "registrar", tipo="lead", campos=campos)
-    cliente = await c.json("ana", "registrar", tipo="cliente", campos={"nome": "Sérgio Tavares"})
+    amanha = (hoje() + timedelta(days=1)).isoformat()
+    campos = {"o_que": "Retornar a Sérgio Tavares", "quem": "Ana", "ate_quando": amanha}
+    await c.json("eva", "registrar", tipo="tarefa", campos=campos)
+    dados = {"nome": "Sérgio Tavares", "telefone": "(84) 98888-1111"}
+    cliente = await c.json("ana", "registrar", tipo="cliente", campos=dados)
     caso = {"titulo": "Revisão de financiamento", "cliente": cliente["id"]}
     r = await c.json("ana", "registrar", tipo="caso", campos=caso)
-    ficha = c.campos("ana", cliente["id"])
-    assert ficha["telefone"] == "(84) 98888-1111" and ficha["lead_origem"] == lead["id"]
+    assert "Enviar procuração e contrato" in str(r["alertas"])
     assert c.campos("ana", r["id"])["responsavel"] == c.gente["ana"].pessoa_id
 
 
@@ -689,19 +690,11 @@ async def ainda_sem_acao(c: Casa):
 async def acordo_em_parcelas(c: Casa):
     caso = await c.caso_de("carla", "horas extras")
     amanha = (hoje() + timedelta(days=1)).isoformat()
-    campos = {"descricao": "Acordo das horas extras", "natureza": "acordo", "caso": caso}
-    campos |= {"valor": 12000, "vezes": 6, "data_prevista": amanha, "repassar": 1400}
-    v = (await c.json("carla", "registrar", tipo="valor", campos=campos))["id"]
-
-    async def mudar(**campos):
-        versao = int(re.search(r"versao=(\d+)", await c.ia("carla", "ler", id=v))[1])
-        await c.ia("carla", "atualizar", id=v, versao=versao, campos=campos)
-
-    await mudar(pagou=1)
-    assert "Falta repassar R$ 1.400,00" in await c.ia("carla", "onde_estamos")
-    await mudar(repassou=hoje().isoformat())
-    dito = await c.ia("carla", "contexto_do_caso", id=caso)
-    assert "1 de 6 pagas, a próxima em" in dito and "falta repassar" not in dito
+    campos = {"o_que": "Repassar a 1ª parcela do acordo: R$ 1.400 da cliente", "caso": caso}
+    campos |= {"quem": "Carla", "ate_quando": amanha}
+    await c.json("carla", "registrar", tipo="tarefa", campos=campos)
+    assert "Repassar a 1ª parcela" in await c.ia("carla", "onde_estamos")
+    assert "Repassar a 1ª parcela" in await c.ia("carla", "contexto_do_caso", id=caso)
 
 
 @situacao("T51")

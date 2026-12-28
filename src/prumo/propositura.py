@@ -152,11 +152,8 @@ def falta_numero(con: sqlite3.Connection, caso_id: str | None, texto: str) -> li
     ]
 
 
-def antes_de_propor(
-    con: sqlite3.Connection, ator: Ator, caso_id: str, contrato: str | None
-) -> dict[str, Any] | None:
-    """O que já há e o que falta num caso sem processo (R-322). Com processo, nada. `contrato`: como
-    está o de honorários que cobre o caso."""
+def antes_de_propor(con: sqlite3.Connection, ator: Ator, caso_id: str) -> dict[str, Any] | None:
+    """O que já há e o que falta num caso sem processo (R-322). Com processo, nada."""
     if _tem_processo(con, caso_id):
         return None
     caso = json.loads(caderno.nota_visivel(con, ator, caso_id)["campos_json"])
@@ -172,14 +169,39 @@ def antes_de_propor(
             {**p, "caso": caso_id, "cliente": caso.get("cliente")},
         )
     ]
-    procuracoes = [d["situacao"] for d in documentos if "procuracao" in normalizar(d["arquivo"])]
+
+    def como_esta(palavra: str) -> str | None:
+        tem = [d["situacao"] for d in documentos if palavra in normalizar(d["arquivo"])]
+        return next((s for s in ("conferido", "recebido", "falta") if s in tem), None)
+
     return {
-        "contrato": contrato,
-        "procuracao": next(
-            (s for s in ("conferido", "recebido", "falta") if s in procuracoes), None
-        ),
+        "contrato": como_esta("honorarios"),
+        "procuracao": como_esta("procuracao"),
         "faltam": sum(d["situacao"] == "falta" for d in documentos),
         "polo": caso.get("polo"),
         "propor_ate": caso.get("propor_ate"),
         "porque": caso.get("propor_porque"),
     }
+
+
+def procuracao_e_contrato(con: sqlite3.Connection, ator: Ator, caso_id: str) -> list[str]:
+    """Ao cadastrar um caso: a tarefa de mandar os dois ao cliente, com os que servem de base
+    (R-449). O arquivo mora no Drive; aqui fica quem manda, até quando e os links."""
+    caso = json.loads(caderno.nota_visivel(con, ator, caso_id)["campos_json"])
+    clausula, p = clausula_visivel(ator)
+    base = []
+    for x in con.execute(
+        f"SELECT n.titulo, n.campos_json FROM nota n WHERE {clausula} AND ("
+        "(n.tipo = 'documento' AND json_extract(n.campos_json, '$.cliente') = :cliente) OR "
+        "(n.tipo = 'conhecimento' AND json_extract(n.campos_json, '$.categoria') = 'modelo')) "
+        "AND json_extract(n.campos_json, '$.link') IS NOT NULL ORDER BY n.tipo DESC, n.rowid DESC",
+        {**p, "cliente": caso.get("cliente")},
+    ):
+        titulo = normalizar(x["titulo"])
+        if "procuracao" in titulo or "honorarios" in titulo:
+            base.append(f"{x['titulo']}: {json.loads(x['campos_json'])['link']}")
+    anteriores = f" Anteriores e modelos: {'; '.join(base[:4])}." if base else ""
+    return [
+        "Procuração e contrato já foram? Se não, ofereça `registrar` a tarefa “Enviar procuração e "
+        f"contrato”, com quem manda e até quando.{anteriores}"
+    ]

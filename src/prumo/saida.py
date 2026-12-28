@@ -34,13 +34,6 @@ COM_ELA: tuple[tuple[str, str, str, str], ...] = (
     ("pedido", "para", "pedidos recebidos", f"{_c('situacao')} IN ('aberto', 'aceito')"),
     ("pendencia", "para", "decisões pendentes", f"{_c('situacao')} = 'aberta'"),
     ("documento", "revisor", "entregas a conferir", f"{_c('situacao')} = 'recebido'"),
-    ("contrato", "responsavel", "contratos", f"{_c('situacao')} != 'encerrado'"),
-    (
-        "lead",
-        "responsavel",
-        "possíveis clientes",
-        f"{_c('etapa')} NOT IN ('virou_cliente', 'perdido')",
-    ),
     ("ausencia", "cobre", "ausências que cobriria", f"{_c('fim')} >= :dia"),
 )
 SO_ADVOGADO = ("caso:responsavel", "prazo:responsavel", "compromisso:dono")
