@@ -772,6 +772,9 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
     tipo, pelo_nome = catalogo.qual(tipo)
     if pelo_nome:
         dados["campos"] = {**pelo_nome, **(dados.get("campos") or {})}
+    dados["campos"], dados["titulo"], dados["corpo_md"] = catalogo.aproveitar(
+        tipo, dados.get("campos"), dados.get("titulo"), dados.get("corpo_md") or ""
+    )
     if tipo == "pendencia":
         return pendencias.abrir(banco, ator, **dados)
     if tipo == "publicacao":

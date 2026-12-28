@@ -540,7 +540,8 @@ def mensagem(
         raise Invalido(
             "Para quem é a mensagem?",
             "Pela rede vai só a quem tem perfil: `buscar` tipo perfil dá o `para`; a quem "
-            "escreveu, `resposta_a`. O que chegou por WhatsApp ou e-mail é tipo chegada.",
+            'escreveu, `resposta_a`. Ex.: `campos` {"para": "perf_…", "texto": "…"}. O que '
+            "chegou por WhatsApp ou e-mail é tipo chegada.",
         )
     texto, meu, linha = _texto(c.get("texto") or corpo_md), _de(banco), {}
     with db.leitura(banco) as con:

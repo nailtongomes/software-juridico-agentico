@@ -111,6 +111,7 @@ class _Carga:
         self.perguntas = 0  # número de processo com dígito errado
         self.alertas: Counter[str] = Counter()
         self.sem_expediente: Counter[str] = Counter()
+        self.vencidos: list[str] = []  # entraram abertos, com a data fatal já passada
         self.diferencas: list[dict[str, str]] = []
         self.amostra: list[str] = []
         self.entraram: list[int] = []
@@ -257,6 +258,25 @@ class _Carga:
     def _ver_a_data(self, campos: dict[str, Any]) -> None:
         if cuidados.da_data(self.con, campos, ("data_fatal",)):
             self._depois(lambda: self.sem_expediente.update([campos["data_fatal"]]))
+
+    def _ver_se_venceu(self, z: dict[str, Any], caso: dict[str, Any]) -> None:
+        if z["data_fatal"] < hoje().isoformat():
+            dito = f"{z['descricao']}, {contagem.dizer(z['data_fatal'])}"
+            dito += f" ({caso['titulo']})" if caso.get("titulo") else ""
+            self._depois(lambda: self.vencidos.append(dito))
+
+    def _dizer_os_vencidos(self) -> list[dict[str, Any]]:
+        """Pelo nome e em primeiro lugar: numa linha genérica no fim, ninguém repassa (R-434)."""
+        if not self.vencidos:
+            return []
+        n, quais = len(self.vencidos), self.vencidos[:MAX_EXEMPLOS]
+        if n > MAX_EXEMPLOS:
+            quais.append(f"e mais {n - MAX_EXEMPLOS}")
+        texto = (
+            f"{n} prazo{'s' * (n > 1)} com a data fatal já vencida, e em aberto: "
+            f"{'; '.join(quais)}. Pergunte se foi cumprido, e veja um por um"
+        )
+        return [{"texto": texto, "linhas": n, "urgente": True}]
 
     def _dizer_as_datas(self) -> list[dict[str, Any]]:
         """Um alerta só, com cada data: numa planilha velha seriam dezenas de linhas (R-346)."""
@@ -763,8 +783,7 @@ class _Carga:
             return None
         z["responsavel"] = caso["responsavel"]
         z["memoria_calculo"] = self._veio_de_la()
-        if dia < hoje().isoformat():
-            self._alertar("Prazo em aberto com a data fatal já vencida: veja um por um")
+        self._ver_se_venceu(z, caso)
         return self._criar("prazo", z, [])
 
     def _hora_marcada(self, z: dict[str, Any], hora: str = "") -> dict[str, Any] | None:
@@ -870,8 +889,7 @@ class _Carga:
         if not achado:
             z["responsavel"] = self._responsavel(z.get("responsavel"), caso.get("responsavel"))
             z["memoria_calculo"] = self._veio_de_la()
-            if z["data_fatal"] < hoje().isoformat():
-                self._alertar("Prazo em aberto com a data fatal já vencida: veja um por um")
+            self._ver_se_venceu(z, caso)
         return self._gravar_principal("prazo", achado, z, resto)
 
     def _tarefa(self, v: dict[str, dict[str, Any]], resto: list[str]) -> str | None:
@@ -1180,6 +1198,7 @@ class _Carga:
             "tipos": {t: tipos[t] for t in _ORDEM if t in tipos},
             "pessoas": [{"nome": n, "linhas": q} for n, q in self.pessoas_novas.most_common(40)],
             "alertas": [
+                *self._dizer_os_vencidos(),
                 *self._dizer_as_datas(),
                 *({"texto": t, "linhas": q} for t, q in self.alertas.most_common(MAX_EXEMPLOS)),
             ],

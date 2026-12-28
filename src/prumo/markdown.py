@@ -24,6 +24,13 @@ from prumo.escritorio import guia as guia_do_papel
 from prumo.gatilhos import EXEMPLOS
 from prumo.relogio import dizer_dia, local
 
+# "conferido" sozinho soa como prazo cumprido (R-434)
+DO_PRAZO = {
+    "cadastrado": "cadastrado: a data ainda não foi conferida, e o prazo está aberto",
+    "conferido": "conferido: só a data foi conferida. O prazo segue ABERTO até o comprovante",
+    "cumprido": "cumprido: o comprovante está guardado",
+}
+
 
 def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
     refs = {r.campo: r for r in catalogo.tipo(tipo).refs}
@@ -33,6 +40,8 @@ def _valor(campo: str, valor: Any, tipo: str, nomes: dict[str, str]) -> str:
         return ", ".join(f"{nomes.get(v, v)} ({v})" for v in valores)
     if isinstance(valor, bool):
         return "sim" if valor else "não"
+    if (tipo, campo) == ("prazo", "situacao"):
+        return DO_PRAZO.get(valor, str(valor))
     if (tipo, campo) == ("prazo", "opcoes"):
         ditas = ["abriu sozinho; a pessoa escolhe a data, e você grava com `atualizar`, `escolha`"]
         for n, x in enumerate(valor, 1):
@@ -281,7 +290,8 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         linhas += [
             "",
             f"## {agora}: {p['titulo']}",
-            f"Prazo, pedido ou alerta abaixo vem antes. Depois, conduza só este passo.{hoje_}"
+            "A pessoa pediu outra coisa? Faça primeiro o que ela pediu. Prazo, pedido ou alerta "
+            f"abaixo também vem antes. Depois, conduza só este passo.{hoje_}"
             if p["n"]
             else f"O escritório já anda. Ofereça no fim da conversa, sem insistir.{hoje_}",
             guia.como(p["pagina"]),
@@ -548,6 +558,7 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         ]
     # há aplicativo que não mostra à IA as instruções do servidor: o caminho vai também aqui
     linhas += ["", f"Como conduzir cada assunto: `tipos` com {wiki.INDICE}."]
+    linhas.append(f"Quando ela diz, leia antes de responder: {wiki.FRASES}.")
     if regras := dados["regras_da_casa"]:
         linhas.append(
             f"**A casa tem regra sobre: {', '.join(regras)}.** Leia antes de tratar disso."
@@ -1325,7 +1336,9 @@ def agenda(dados: dict[str, Any]) -> str:
                 continue
             quem = "" if dados["dono"] else f" · {c['dono_nome']}"
             onde = f" · {c['local']}" if c.get("local") else ""
-            linhas.append(f"- {c['hora']} {c['o_que']} [{c['tipo']}]{onde}{quem} `{c['id']}`")
+            # o caso traz as partes: sem ele, "Audiência às 10h" não mostra que são as mesmas
+            caso = f" · {c['caso']}" if c.get("caso") else ""
+            linhas.append(f"- {c['hora']} {c['o_que']} [{c['tipo']}]{caso}{onde}{quem} `{c['id']}`")
     if not any(d["compromissos"] or d["prazos"] for d in dados["dias"]):
         linhas.append("\nNada marcado no período.")
         if x := dados["seguinte"]:
@@ -2072,7 +2085,10 @@ def ensaio_do_fluxo(d: dict[str, Any]) -> str:
             "as datas possíveis. Quem decide é a pessoa."
         )
     if d["confirmado"]:
-        linhas.append("Está valendo, a partir de agora.")
+        linhas.append(
+            "Está valendo, a partir de agora. O fluxo abre este trabalho para quem está escrito "
+            "acima: não manda e-mail nem mensagem, e não faz o relatório sozinho."
+        )
     else:
         linhas.append(
             "Nada foi gravado. Explique em português, pergunte se faltou ou sobrou algo e, com o "
@@ -2342,6 +2358,8 @@ def importacao(d: dict[str, Any]) -> str:
         *([d["mensagem"]] if d.get("mensagem") else []),
         *d["avisos"],
     ]
+    if vencidos := [a for a in (d["resultado"] or {}).get("alertas", ()) if a.get("urgente")]:
+        linhas += ["", *(f"**Diga à pessoa antes de tudo:** {a['texto']}" for a in vencidos)]
     if d["situacao"] == "espera":
         linhas += ["", "## Colunas", f"> Exemplos do arquivo, {DE_FORA}."]
         for c in d["colunas"]:
@@ -2414,8 +2432,8 @@ def importacao(d: dict[str, Any]) -> str:
                 "Com a resposta: `importar` com `id` e `ajustes` "
                 '{"pessoas": {"nome antigo": "nome na equipe"}}.'
             )
-    if r["alertas"]:
-        linhas += ["", "Alertas:", *(f"- {a['linhas']} × {a['texto']}" for a in r["alertas"])]
+    if comuns := [a for a in r["alertas"] if not a.get("urgente")]:
+        linhas += ["", "Alertas:", *(f"- {a['linhas']} × {a['texto']}" for a in comuns)]
     if r["total_diferencas"]:
         linhas += ["", f"{r['total_diferencas']} diferenças (o Prumo fica como está):"]
         linhas += [

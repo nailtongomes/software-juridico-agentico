@@ -114,6 +114,8 @@ def criar_app(
             fontes=wiki.texto("fontes").replace("# ", "## ", 1),
         )
 
+    app.state.guia_da_ia = llms  # a página inicial entrega o mesmo a quem pede texto
+
     # públicas de propósito: vêm com o código e não têm dado do escritório (R-264)
     @app.get("/receitas", response_class=PlainTextResponse)
     def receitas() -> str:

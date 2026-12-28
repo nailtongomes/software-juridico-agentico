@@ -115,6 +115,15 @@ def alcance(papel: str, ve_tudo: bool) -> str:
     return "Vê só os casos em que está, e os clientes deles."
 
 
+def _ja_e_do_papel(texto: Any, papel: str) -> bool:
+    """Repete o que o papel já dá, ou não diz nada. Pedir o contrário (o estagiário vendo tudo) é
+    decisão de verdade, e continua recusado."""
+    if papel in PODEM_VER_TUDO:
+        return False
+    contrario = "todos" if papel in ("estagiario", "agente") else "dele"
+    return normalizar(str(texto)) != contrario
+
+
 def _acesso(texto: Any, nome: str, papel: str) -> int:
     """'todos' ou 'dele' → 1 ou 0. Só existe para advogado e secretaria."""
     t = normalizar(str(texto))
@@ -218,6 +227,7 @@ def montar_equipe(
     equipe = [x for x in equipe if not ias.e_ia(x)]
     with db.transacao(banco) as con:
         vistos: set[str] = set()
+        do_papel: list[str] = []
         for bruto in equipe:
             sobra = set(bruto) - {"id", "nome", "papel", "email", "oab", "acesso", "saiu"}
             if sobra:
@@ -250,7 +260,14 @@ def montar_equipe(
             }
             if novo["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", novo["email"]):
                 raise Invalido(f"O e-mail de {nome} parece errado: {novo['email']}.")
-            if bruto.get("acesso"):
+            if bruto.get("acesso") and _ja_e_do_papel(bruto["acesso"], novo["papel"]):
+                # o papel já decide: recusar custava uma volta por pessoa (R-435)
+                do_papel.append(
+                    f"O acesso de {nome} vem do papel, e o que veio em `acesso` não muda nada: "
+                    f"{PAPEIS[novo['papel']]['pode']}"
+                )
+                novo["ve_tudo"] = 0
+            elif bruto.get("acesso"):
                 novo["ve_tudo"] = _acesso(bruto["acesso"], nome, novo["papel"])
             elif novo["papel"] not in PODEM_VER_TUDO:
                 novo["ve_tudo"] = 0  # mudou de papel: se voltar a ser advogado, começa fechado
@@ -280,7 +297,7 @@ def montar_equipe(
                 del depois[x["id"]]
         if "socio" not in depois.values():
             raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
-        alertas = _alertas(itens, list(depois.values()))
+        alertas = [*do_papel, *_alertas(itens, list(depois.values()))]
         for x in itens:
             if outros := _de_outro_socio(con, ator, x):
                 frase = _dizer_do_socio(x)

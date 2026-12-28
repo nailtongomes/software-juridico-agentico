@@ -962,3 +962,13 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-273 · Sem mural, sem anúncio, sem intermediar.** O advogado é achado; o Prumo não aproxima, não recomenda e não ganha por contratação. Há decisão da OAB/SP contra plataforma que aproxima **cliente** e advogado; entre advogados não achamos nenhuma, e convém consultar o Tribunal de Ética antes de divulgar a rede. Rever com a resposta dele.
 
 **D-274 · O pedido do teste cego mora num arquivo só de texto.** `docs/teste-cego.txt` é o que a IA lê, e o que se cola é uma frase com o endereço dele: ninguém copia cem linhas, e todas leem a mesma versão. O gabarito continua fora do repositório (D-233). Rever se alguma IA do teste não conseguir abrir endereço: aí se cola o arquivo inteiro.
+
+## O que uma IA simples errou, e era do Prumo (2.14.0)
+
+**D-275 · Um modelo pequeno serve para achar defeito, não para dizer quem pode usar.** Um modelo de 9 bilhões de parâmetros fez 18 pedidos do teste cego: 2 certos. Consertamos só o que ajuda qualquer IA. Adaptar o Prumo a modelo fraco encheria a conversa de todos; para IA simples já existe a conexão que só prepara. Rever se uma IA que os advogados usam de fato ficar abaixo de 14 de 19.
+
+**D-276 · Tolerar o título e o texto soltos, em vez de mudar o formato da ferramenta.** Foi o erro que mais se repetiu depois do `acesso`. Aceitar custa poucas linhas e não pesa na lista. Pesquisa de fora indica que declarar os campos comuns, com tipo, rende mais do que tolerar: fica proposto, porque muda a ferramenta mais usada. Rever com o resultado do próximo teste cego: acima de 5% de chamadas com erro, declarar os campos.
+
+**D-277 · A página inicial só vira guia para quem pede texto.** Quem manda `*/*` pode ser a rede social montando a prévia do link, e perderia o título e a imagem. Para os demais há o endereço do guia no código da página e no menu. Rever se alguma IA do teste ainda mandar o advogado preencher o formulário.
+
+**D-278 · Frases no lugar de busca de página.** Procurar a página pelas palavras do pedido acertou 5 de 15. Entraram as frases que as IAs não ligaram à página certa, só na abertura. Rever se `prumo uso` mostrar que essas páginas continuam sem leitura.

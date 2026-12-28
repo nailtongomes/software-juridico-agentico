@@ -40,6 +40,13 @@ def explicar(erro: BaseException, onde: str) -> ErroPrumo:
     )
 
 
+def so_le_texto(request: Request) -> bool:
+    """Pede texto, e não página: é programa (R-435). `*/*` sozinho não conta: é como as redes
+    sociais pedem a página para montar a prévia do link."""
+    aceita = request.headers.get("accept", "").lower()
+    return "text/html" not in aceita and ("text/plain" in aceita or "text/markdown" in aceita)
+
+
 class Falhas:
     def __init__(self, app: Any) -> None:
         self.app = app
