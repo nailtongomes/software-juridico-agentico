@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from prumo import (
+    avisos,
     chegou,
     colunas,
     contagem,
@@ -153,11 +154,32 @@ def receber(
         "novos": conta["novo"],
         "repetidos": conta["repetido"],
         "para_conferir": conta["pergunta"],
+        "onde": _onde_caiu(assunto, conta),
         "fora": [
             {"quantos": len(ns), "motivo": m, "como": como, "linhas": ns[:20]}
             for (m, como), ns in fora.items()
         ],
     }
+
+
+def _onde_caiu(assunto: str, conta: Counter[str]) -> str:
+    """Onde a pessoa vai achar: só o que aconteceu de verdade (R-441)."""
+    if not conta["novo"]:
+        ja = "Nada de novo: o que veio já estava no Prumo."
+        return ja if conta["repetido"] else "Nada entrou: veja o motivo em `fora`."
+    if assunto == "publicacoes":
+        return "Está em “Chegou”, à espera de destino."
+    if assunto == "processos_novos":
+        return "Virou pergunta em “Chegou”: é nosso?"
+    partes = []
+    if n := conta["avisado"]:
+        dito = "de 1 processo está" if n == 1 else f"de {n} processos está"
+        partes.append(f"O andamento {dito} em “Mudou”, na lista de quem responde pelo caso.")
+    if conta["pergunta"]:
+        partes.append("Citação ou intimação virou pergunta em “Chegou”.")
+    if not partes:
+        partes.append(f"São de mais de {RECENTE} dias: ficaram só no histórico de cada caso.")
+    return " ".join(partes)
 
 
 def _limpar(assunto: str, bruto: dict[str, Any]) -> dict[str, Any]:
@@ -302,6 +324,7 @@ class _Movimentacoes(_Lote):
             )
         }
         self.atos: dict[str, list[tuple[str, str]]] = {}
+        self.recentes: set[str] = set()
 
     def um(self, x: dict[str, Any]) -> str:
         processo = self.processos.get(_numero(x["processo"]))
@@ -337,12 +360,18 @@ class _Movimentacoes(_Lote):
             return "repetido"
         dito = pessoas.normalizar(texto)
         recente = data[:10] >= (hoje() - timedelta(days=RECENTE)).isoformat()
+        if recente:
+            self.recentes.add(processo["id"])
         if recente and _ATO.search(dito) and not _NO_DIARIO.search(dito):
             self.atos.setdefault(processo["id"], []).append((data, texto))
         return "novo"
 
     def no_fim(self) -> None:
-        """Citação ou intimação que não veio pelo diário: alguém precisa olhar no tribunal."""
+        """Andamento recente vai à lista de quem responde pelo caso (R-441). Citação ou intimação
+        que não veio pelo diário: alguém precisa olhar no tribunal."""
+        for processo_id in sorted(self.recentes - set(self.atos)):
+            if self._avisar(processo_id):
+                self.conta["avisado"] += 1
         for processo_id, atos in self.atos.items():
             processo = next(x for x in self.processos.values() if x["id"] == processo_id)
             linhas = "\n".join(f"{contagem.dizer(d[:10])}: {t}" for d, t in sorted(atos)[-10:])
@@ -352,6 +381,25 @@ class _Movimentacoes(_Lote):
             )
             chegou.registrar_do_caso(self.con, self.ator, resumo, self.sistema, processo)
             self.conta["pergunta"] += 1
+
+    def _avisar(self, processo_id: str) -> bool:
+        """O responsável; se não há, ou não vê, quem controla; por fim, os sócios."""
+        c = self.con.execute(
+            "SELECT json_extract(c.campos_json, '$.responsavel') AS r, "
+            "json_extract(c.campos_json, '$.controlador') AS k FROM nota n "
+            "JOIN nota c ON c.id = n.caso_id WHERE n.id = ?",
+            (processo_id,),
+        ).fetchone()
+        socios = [p["id"] for p in pessoas.listar(self.con) if p["papel"] == "socio"]
+        for grupo in ([c["r"]] if c else [], [c["k"]] if c else [], socios):
+            foi = [
+                avisos.avisar(self.con, self.ator, p, "andamento", processo_id)
+                for p in grupo
+                if p and avisos.como_ator(self.con, p)
+            ]
+            if any(foi):
+                return True
+        return False
 
 
 # ---------------------------------------------------------------- processos novos

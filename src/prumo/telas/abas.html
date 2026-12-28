@@ -1,8 +1,9 @@
 {% if abas %}
 <nav class="abas">
-  <a href="{{ abas.caixa }}" class="{{ 'ativo' if aba == 'caixa' }}">Meu painel</a>
+  <a href="{{ abas.caixa }}" class="{{ 'ativo' if aba == 'caixa' }}">Hoje</a>
   <a href="{{ abas.chegou }}" class="{{ 'ativo' if aba == 'chegou' }}">Chegou</a>
   <a href="{{ abas.agenda }}" class="{{ 'ativo' if aba == 'agenda' }}">Agenda</a>
+  <a href="{{ abas.mais }}" class="{{ 'ativo' if aba == 'mais' }}">Mais</a>
 </nav>
 {% if abas.so_mostra %}<p class="meta so-mostra">Este link só mostra, porque veio de uma IA que não decide. Para decidir, use o link do e-mail da manhã ou a IA com que você conversa.</p>{% endif %}
 {% endif %}

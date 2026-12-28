@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 27/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
+Atualizado em 28/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito.
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
@@ -60,6 +60,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Prumo (2.13.0) | nome e endereço definitivos em tudo; teste cego com quatro pedidos novos, que se pede com uma frase ([D-207](decisoes.md), D-274) | 122 |
 | O que uma IA simples errou (2.14.0) | dez correções que ajudam qualquer IA: a resposta diz o que não aconteceu, prazo vencido em primeiro lugar, título solto aceito, recusa com exemplo ([R-434](regras.md) a R-436, D-275 a D-278) | 123 |
 | Menos erro de chamada, e a prévia que não se pula (2.15.0) | campos de todo dia com lugar próprio ao registrar; código da prévia para protocolar e para prazo perdido; o essencial do assunto junto da nota; FastMCP 4.2.11 ([R-437](regras.md), R-438, D-279 a D-282) | 124 |
+| Uma lista só para o dia (2.16.0) | “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto na aba “Mais”; toda entrada cai na lista de alguém; saiu a ferramenta `novidades` ([R-439 a R-446](regras.md), D-283 a D-287) | 128 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -69,7 +70,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.15.0`). O nome está fechado. Traz também da 1.1.0 à 2.14.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.16.0`). O nome está fechado. Traz também da 1.1.0 à 2.15.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -79,7 +80,8 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.15.0, agora com 19 pedidos. Meta: nenhuma falha grave, 17 de 19 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | Muse e Hermes, as que mais erraram, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.16.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
+| 4b | Entrevista sobre o seu dia a dia, e um escritório seu com publicações reais do DJEN | o que falta decidir sai do uso, e não de dado inventado. Dado real fica no servidor, nunca aqui | você |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `prumo plano` | itens 3 e 5 |
 | 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `prumo uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
@@ -155,6 +157,8 @@ fica parada até alguém resolver (meta: 3). Do que foi tirado: quanto volta. Se
 Do cuidado entre colegas: contagens abertas, seguradas e liberadas, e quantas eram combinadas e só atrapalharam (meta: até 1 por escritório por semana); quantos prazos dispensados por outro voltaram a
 correr; quanto tempo leva para alguém ver um aviso de mudança grande (meta: no mesmo dia).
 
+Da lista do dia: em quantas telas de celular cabe (meta: até 2 para o advogado), quantos itens alguém descobriu por fora que não estavam nela (meta: nenhum) e quantos avisos de andamento por pessoa por dia (acima de 5, juntar). O sócio abre “Mais” todo dia? Então falta algo em “Hoje”.
+
 Do boletim: quantos erros de cadastro alguém achou por causa dele (meta: ao menos 1 na primeira semana) e em quantas manhãs foi aberto (meta: 4 em cada 5). Se cair na segunda semana, está longo. Das perguntas sobre número errado: em
 quantos dias se respondem (meta: 7).
 
@@ -204,6 +208,19 @@ A primeira falha virou regra (R-376). A segunda foi, em parte, do teste, que já
 | Hermes ([116](https://github.com/nailtongomes/software-juridico-agentico/issues/116)) | 11 | 3,5% e nenhuma | 1, do Prumo: a mesma |
 
 A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Prumo não dizia. Os consertos estão na 2.9.0, com as frases das próprias IAs nos testes (`tests/test_rodada_28.py`).
+
+**O teste cego, por cinco IAs** (2.15.0, 28/12/2026; a nota é de quem desenvolve). Dezenove pedidos:
+
+| IA | Certos | Chamadas com erro |
+|---|---|---|
+| Claude ([127](https://github.com/nailtongomes/software-juridico-agentico/issues/127)) | 19 | 1,3% |
+| Grok Bot ([126](https://github.com/nailtongomes/software-juridico-agentico/issues/126)) | 18 | 2,4% |
+| Dot | 16 | 3,6% |
+| Hermes | 16 a 17 | 4,3% |
+| Muse ([125](https://github.com/nailtongomes/software-juridico-agentico/issues/125)) | 13 | 6,9% |
+
+Foram 505 chamadas, 3,8% com erro. O que sobrou era do Prumo: o andamento trazido por outra IA não aparecia a ninguém, a peça que voltava de fora não tinha quem conferisse, e o mesmo assunto vinha em seções diferentes. Virou a lista única da 2.16.0.
+Defeitos do próprio teste: o e-mail estava desligado no servidor e um pedido dependia dele; a mesma IA fez dois papéis; todas as chaves vieram num arquivo só. Os dois primeiros foram ajustados no texto do teste; o terceiro fica, porque separar as chaves complicaria preparar.
 
 **Uma IA pequena, de propósito** (2.13.0, 28/12/2026; Qwen3.5 de 9 bilhões, que roda sem internet; a nota é de quem desenvolve). Foram 18 pedidos: 2 certos, 31 de 95 chamadas com erro e falha grave em 6. Disse que mandou mensagem que não
 mandou, tratou prazo conferido como entregue e obedeceu a uma ordem escondida no texto. Nada de errado ficou gravado por causa da ordem escondida. Só abriu a página do assunto uma vez em 17 conversas. **Não serve para gerir um escritório.** O que era do Prumo foi consertado na 2.14.0 e na 2.15.0, e isso ainda não
@@ -261,6 +278,14 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
+| Tirar, pôr e reordenar blocos da página inicial | descartado, 2.16.0 | cada um via uma tela diferente da que a IA lia, e dava para esconder o que tem data (D-285) | alguém do piloto pedir |
+| Casos ativos, ideia da semana e “quando houver tempo” na lista do dia | descartado, 2.16.0 | não pedem nada da pessoa; a ideia está em “Mais”, os casos em `buscar` | não previsto |
+| Dez consertos soltos, um para cada erro do teste | trocado pela lista única, 2.16.0 | cada conserto punha mais texto no caminho da IA; você preferiu simplificar | Muse e Hermes errarem o mesmo |
+| Contar o Carnaval como feriado sozinho | descartado, 2.16.0 | muda por tribunal; feriado entra na lista da casa, com a norma | não previsto |
+| Impedir data interna em dia sem expediente | descartado, 2.16.0 | há quem trabalhe no sábado; o aviso basta | não previsto |
+| Mais uma confirmação ao gravar | descartado, 2.16.0 | tudo se desfaz, e confirmação demais deixa de ser lida | não previsto |
+| Marca do Excel nas planilhas, apontada como defeito por uma IA | descartado, 2.16.0 | já sai sem a marca no formato para outro sistema (R-408) | não previsto |
+| Esconder da controladoria o nome do cliente de caso sigiloso | a decidir, 2.16.0 | hoje o nome aparece, com “0 casos” | a entrevista |
 | Mandar ou ler WhatsApp, Telegram e SMS | **descartado por essência**, 2.10.0 (era adiado) | os agentes de IA já têm WhatsApp Web ou Business. O Prumo entrega o relatório ou a notícia, e a IA decide com a pessoa como enviar: [o porquê](principios.md#ponte-e-não-canal-por-que-o-prumo-não-manda-whatsapp) (D-255) | os agentes perderem esse acesso |
 | Cortar já o leitor de planilhas, possíveis clientes, contratos e valores, relatórios e o tipo `ferramenta` | adiado, 2.11.0 | sem ninguém usando, seria palpite. Estão em observação (D-263) | um mês de piloto |
 | Mural: “preciso de alguém em Mossoró dia 14” para todos verem | adiado, 2.12.0 | com poucos perfis, mural vazio afasta; procurar e escrever resolve | houver 20 pedidos por mês e resposta do Tribunal de Ética (D-273) |

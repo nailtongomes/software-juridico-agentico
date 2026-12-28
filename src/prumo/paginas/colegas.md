@@ -9,7 +9,7 @@
 - **Férias ou licença:** `registrar` tipo ausencia (`pessoa`, `inicio`, `fim`, `cobre`). Quem cobre vê os casos naqueles dias.
 - **Ninguém daqui pode, ou é em outra cidade:** `buscar` tipo perfil acha advogado de fora. Passo a passo em receita-correspondente.
 - **Quem entende de…:** `equipe` com `assunto`.
-- **O que o pessoal fez:** `novidades` com `historico` "escritorio" e a data em `desde`; `pessoa` filtra. **Quem mexeu neste caso:** `historico` com o id.
+- **O que o pessoal fez:** `painel` com `relatorio` {"tipo": "historico", "de": "2026-12-01"}; `quem` filtra. **Quem mexeu neste caso:** o mesmo, com `caso`.
 - **Comentar:** `registrar` tipo comentario; "@Nome" avisa a pessoa.
 
 Se a pessoa não disser: para quem, sugira por `equipe` com `assunto`; até quando, proponha uma data antes do prazo que depende do pedido.

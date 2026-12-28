@@ -20,11 +20,9 @@ from prumo import (
     importacao,
     leitura_sql,
     markdown,
-    meu_painel,
     pendencias,
     pessoas,
     trabalho,
-    web,
 )
 from prumo.config import Config
 from prumo.erros import Invalido, NaoEncontrado
@@ -173,7 +171,7 @@ PEDIDO = (
 def test_o_fluxo_diz_que_a_segunda_ja_traz_a_carga(esc: Escritorio):
     d = fluxos.salvar(esc.banco, esc.ana, "toda segunda cedo", PEDIDO)
     dito = markdown.ensaio_do_fluxo(d)
-    assert "sem fluxo" in dito and "segunda 08:00" in dito
+    assert "sem fluxo" in dito and "avisos" not in dito  # e-mail pode nem estar ligado
     assert "Quem confere" not in dito  # não há caso
     assert d["nome"].endswith("…") and d["nome"][:-1] in PEDIDO
     assert PEDIDO[len(d["nome"]) - 1] in " ,.:"  # cortou entre palavras
@@ -213,21 +211,6 @@ def test_agenda_vazia_diz_qual_e_o_proximo(esc: Escritorio, monkeypatch):
     c = caderno.registrar(esc.banco, esc.bruno, "compromisso", campos)
     dito = markdown.agenda(agenda.listar(esc.banco, esc.bruno))
     assert "Próximo: 25/01/2027, Reunião" in dito and c["id"] in dito
-    bloco = next(
-        b for b in meu_painel.ver(esc.banco, esc.bruno)["blocos"] if b["chave"] == "agenda"
-    )
-    assert bloco["lista"]["vazia"].startswith("Nada até 03/01. Próximo: segunda")
-    assert "Reunião" in bloco["lista"]["vazia"]
-
-
-def test_a_tarefa_mais_proxima_sai_de_para_depois(esc: Escritorio):
-    def t(n, dias):
-        return {"titulo": n, "data": dia(dias), "esperando": False}
-
-    lista = [t("a", 29), t("b", 29), t("c", 60)]
-    assert [x["titulo"] for x in web._as_proximas(lista)] == ["a", "b"]
-    assert [x["titulo"] for x in web._as_proximas([t("a", 2), t("b", 6), t("c", 9)])] == ["a", "b"]
-    assert web._as_proximas([{**t("a", 3), "esperando": True}]) == []
 
 
 # ---------------------------------------------------------------- busca, contexto e aviso

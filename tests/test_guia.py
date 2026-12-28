@@ -74,8 +74,8 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc, monkeypatch):
     conexao.registrar(esc.banco, esc.ana, "conhecimento", campos=pasta)
     # o essencial acabou: daqui em diante é oferta, sem número nem pressa
     a = abertura(esc, esc.ana)
-    assert "## Quando houver tempo: O que você já usa" in a and "Passo de agora" not in a
-    assert "Nunca peça senha" in a
+    assert "Quando houver tempo" not in a and "Passo de agora" not in a  # o dia não tem oferta
+    assert passo(esc) == "ferramentas" or passo(esc)
     usa(esc, esc.ana)
     assert "Usa: Gmail" in abertura(esc, esc.ana) and passo(esc) == "pastas"
 

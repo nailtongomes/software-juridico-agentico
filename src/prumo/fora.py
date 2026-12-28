@@ -279,5 +279,6 @@ def devolver(
         link=link,
         recado=" ".join(["Feito fora do Prumo.", *aviso, recado.strip()]).strip(),
         modelo_peca=modelo_peca,
+        de_fora=True,
     )
     return {"mensagem": r["mensagem"]}

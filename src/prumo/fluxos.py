@@ -182,7 +182,7 @@ def _ja_vem_sozinho(ator: Ator, r: dict[str, Any], pedido: str) -> str:
         return ""
     return (
         "Isto já vem pronto, sem fluxo: na segunda, `onde_estamos` e o painel mostram quem está "
-        'com o quê. Por e-mail, só na segunda: `avisos` com resumo "segunda 08:00". O fluxo só '
+        "com o quê. O fluxo só "
         "abriria uma tarefa lembrando de olhar."
     )
 

@@ -283,17 +283,13 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
         linhas += ["", _para_a_ia(dados["ia"])]
     if dados["usa"] and dados["usa"] != [guia.NENHUMA]:
         linhas += ["", f"Usa: {', '.join(dados['usa'])}. O que você também acessa, aproveite."]
-    ideia = dados["ideia"] if dados["ideia"] and dados["ideia"]["na_conversa"] else None
-    if (p := dados["passo"]) and (p["n"] or not ideia):
+    if (p := dados["passo"]) and p["n"]:
         hoje_ = f" Hoje: {p['detalhe']}." if p["detalhe"] else ""
-        agora = f"Passo de agora ({p['n']} de {p['de']})" if p["n"] else "Quando houver tempo"
         linhas += [
             "",
-            f"## {agora}: {p['titulo']}",
-            "A pessoa pediu outra coisa? Faça primeiro o que ela pediu. Prazo, pedido ou alerta "
-            f"abaixo também vem antes. Depois, conduza só este passo.{hoje_}"
-            if p["n"]
-            else f"O escritório já anda. Ofereça no fim da conversa, sem insistir.{hoje_}",
+            f"## Passo de agora ({p['n']} de {p['de']}): {p['titulo']}",
+            "A pessoa pediu outra coisa? Faça primeiro o que ela pediu. O que vence ou espera por "
+            f"ela, abaixo, também vem antes. Depois, conduza só este passo.{hoje_}",
             guia.como(p["pagina"]),
         ]
         if eu["papel"] == "socio":
@@ -301,261 +297,10 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
                 f'"Agora não": `montar_escritorio` com pular="{p["id"]}"; volta em 7 dias. Outro '
                 "passo ou visão geral: `montar_escritorio`."
             )
+    if dados["termos"]:
+        linhas += ["", f"Aqui se diz: {'; '.join(dados['termos'])}."]
 
-    def secao(titulo: str, itens: list[str]) -> None:
-        if itens:
-            linhas.extend(["", f"## {titulo}", *(f"- {i}" for i in itens)])
-
-    secao("Aqui se diz", dados["termos"])
-
-    def item(x: dict[str, Any], extra: str = "") -> str:
-        caso = "".join(f" · {y}" for y in (x.get("cliente"), x.get("caso")) if y)
-        return f"{x['quando']}: {x['titulo']}{extra}{caso} `{x['id']}`"
-
-    _do_cuidado(secao, dados)
-    na_tela = "abra “Trazer ou levar dados”"
-    aqui = "`importar` sem nada lista; mostre à pessoa e, com o ok, `decidir` gravar"
-    secao("Atenção", [a.replace(na_tela, aqui) for a in dados["alertas"]])
-    if b := dados["boletim"]:
-        meus = b["eu"]["itens"] if b["eu"] else []
-        # o que a própria pessoa fez, ela sabe: na abertura, só o que outro pôs ou tirou
-        de_outros = [i for i in meus if i["de_outro"]]
-        secao(
-            f"Boletim de {b['titulo']}: conte o que outros puseram ou tiraram, e pergunte se está "
-            "certo",
-            [
-                *[_item_do_boletim(i) for i in de_outros[:NA_ABERTURA]],
-                *(
-                    [f"e mais {len(de_outros) - NA_ABERTURA} do nome dela"]
-                    if len(de_outros) > NA_ABERTURA
-                    else []
-                ),
-                "Todos: "
-                + "; ".join(
-                    x
-                    for x in (
-                        f"você, {b['meu']}" if b["meu"] else "",
-                        *(f"{p['nome']}, {p['dito']}" for p in b["equipe"][:12]),
-                        f"chegaram {b['chegou']}" if b["chegou"] else "",
-                    )
-                    if x
-                )
-                + '. Inteiro: `painel` com `relatorio` {"tipo": "boletim"}',
-            ],
-        )
-    secao(
-        "Pedidos de colegas: `pegar_trabalho`; feito, `entregar` com o link ou um resumo",
-        [
-            item(x, f" — de {x['de']}" + (" (já aceito)" if x["situacao"] == "aceito" else ""))
-            + (f" · voltou para corrigir: “{x['devolvido']}”" if x["devolvido"] else "")
-            + _sobre(x)
-            + (f" · {x['link']}" if x.get("link") else "")
-            for x in dados["pedidos_para_mim"]
-        ],
-    )
-    como_decidir = (
-        "investigue e deixe a resposta pronta"
-        if eu["papel"] == "agente"
-        else "pergunte à pessoa, uma por vez"
-    )
-    secao(
-        f"Falta uma decisão: {como_decidir}, com `pendencias` (id, resposta)",
-        [
-            f"{_pergunta(x)} · de {x['de']}" + ("" if x["atrasada"] else f", até {x['quando']}")
-            for x in dados["a_decidir"][:8]
-        ]
-        + ([f"e mais {len(dados['a_decidir']) - 8}"] if len(dados["a_decidir"]) > 8 else []),
-    )
-    secao(
-        "Passagens esperando o seu ok",
-        [
-            f"{x['item']['titulo']} para {x['para']} `{x['id']}`"
-            for x in dados["passagens_para_confirmar"]
-        ],
-    )
-    # primeiro o que costuma ter pressa; a ordem de chegada desempata
-    chegou = sorted(dados["chegou"], key=lambda x: x["ordem"])
-    secao(
-        f"Chegou, falta destino (`triar`); entre aspas, {DE_FORA}",
-        [
-            (f"**{x['atraso']}** " if x["atraso"] else "")
-            + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
-            + (f" [{x['sinal']}]" if x["sinal"] else "")
-            + (
-                " [processo novo? `triar`: caso abre tudo; descartar, com o motivo]"
-                if x["processo_novo"]
-                else ""
-            )
-            + (" [data a confirmar no diário]" if x["data_incerta"] else "")
-            + (f" [de “{x['de']}”: `tipos` correspondente]" if x["da_rede"] else "")
-            + (
-                f" [prazo na agenda por ora em {_data_br(x['proposto']['data_fatal'])}, falta "
-                f"escolher a data: `atualizar` `{x['proposto']['id']}`, `escolha`]"
-                if x.get("proposto")
-                else ""
-            )
-            + _de_qual(x)
-            + (f" [pergunta em aberto `{x['pergunta']['id']}`]" if x["pergunta"] else "")
-            + (
-                f" [saiu igual em {_data_br(x['igual_a_de'])}: outro prazo]"
-                if x["igual_a_de"]
-                else ""
-            )
-            + f": “{_resumo_curto(x)}” `{x['id']}`"
-            for x in chegou[:8]
-        ]
-        + ([f"e mais {len(chegou) - 8}. Ao todo: {_tipos_de(chegou)}"] if len(chegou) > 8 else []),
-    )
-    secao(
-        "Para você conferir",
-        [
-            f"data do prazo: {x['titulo']}, possível fatal {x['quando']} "
-            f"({_data_br(x['data_fatal'])}), "
-            f"cadastrado por {x['de']} `{x['id']}`. "
-            + (f"**{x['alem_da_conta']}** " if x["alem_da_conta"] else "")
-            + (x["memoria_calculo"] or "Sem a conta.")
-            if x["tipo"] == "prazo"
-            else f"{x['titulo']}: {x['de']} dispensou no lugar do responsável, com possível fatal "
-            f"em {_data_br(x['data_fatal'])}. Motivo: “{_resumir(x['motivo'])}”. Está certo? "
-            f"`conferir`: certo encerra, errado faz voltar a correr `{x['id']}`"
-            if x["tipo"] == "dispensa"
-            else f"{x['titulo']}, sugerido por {x['de']}: {x['avaliacao']} ({x['caso']}). Por quê: "
-            f"{_resumir(x['por_que'])} Mostre à pessoa: é ela quem diz se está certo `{x['id']}`"
-            if x["tipo"] == "risco"
-            else f"{x['titulo']}, feito por {x['de']}, para {x['trabalho']} `{x['id']}`"
-            + (f" “{x['recado']}”" if x["recado"] else "")
-            for x in dados["para_conferir"]
-        ],
-    )
-    n = dados["noticias"]
-    secao(
-        "Notícias para clientes: leia para a pessoa e, com o ok, `conferir`",
-        [f"{x['cliente']}, por {x['de']} `{x['id']}`: “{x['texto']}”" for x in n["rascunhos"]],
-    )
-    secao(
-        'Notícias aprovadas, falta mandar (`link_para_cliente` "noticias"; mandou: `enviada_em`)',
-        [f"{x['cliente']} `{x['id']}`" for x in n["mandar"]],
-    )
-    secao(
-        "Notícias a escrever: ofereça rascunhar todas",
-        [
-            f"{x['cliente']} `{x['cliente_id']}`, {x['desde']}"
-            + (f", corrigir `{x['rascunho']}`: {x['motivo']}" if x.get("rascunho") else "")
-            for x in n["escrever"][:15]
-        ]
-        + ([f"e mais {len(n['escrever']) - 15}"] if len(n["escrever"]) > 15 else []),
-    )
-    sem = dados["contratos"]["sem_contrato"]
-    secao(
-        "Contratos de honorários (assinou, renovou, reajustou ou encerrou: `atualizar`)",
-        [
-            f"{x['titulo']} · {x['cliente']} `{x['id']}`: {x['frase']}"
-            + (f" {x['quando']}" if x["atrasado"] else "")
-            for x in dados["contratos"]["pendentes"][:10]
-        ]
-        + [
-            f"{x['cliente']} sem contrato: "
-            + ", ".join(f"{k['titulo']} `{k['id']}`" for k in x["casos"][:5])
-            for x in sem[:5]
-        ]
-        + ([f"e mais {len(sem) - 5} clientes sem contrato"] if len(sem) > 5 else []),
-    )
-    secao("Agenda de hoje", [f"{x['hora']} {x['titulo']} `{x['id']}`" for x in dados["hoje"]])
-    secao(
-        "Próximos compromissos",
-        [
-            f"{_data_br(x['data'][:10])}, {x['quando']}, {x['hora']}: {x['titulo']}"
-            + (f" · {x['caso']}" if x["caso"] else "")
-            + f" `{x['id']}`"
-            for x in dados["proximos"]
-        ],
-    )
-    secao(
-        "A equipe nesta semana: conte quem está cheio e ofereça dividir",
-        _por_pessoa(dados["semana_da_equipe"]),
-    )
-    secao(
-        "Prazos",
-        [
-            item(
-                x,
-                (
-                    f" ({'começar' if x['fazer'] == 'data_inicial' else 'deixar pronto'}: "
-                    f"{dizer_dia(x['interna'])})"
-                    if x.get("interna") not in (None, x["data"])
-                    else ""
-                )
-                + (f" [{x['passo']}]" if x["passo"] else ""),
-            )
-            for x in dados["meus_prazos"]
-        ],
-    )
-    secao(
-        "Tarefas",
-        [
-            item(
-                x,
-                (f" ({x['frase']})" if x["frase"] else "")
-                + (f" [{x['passo']}]" if x["passo"] else ""),
-            )
-            for x in dados["minhas_tarefas"]
-        ],
-    )
-    f = dados["fechar"]
-    if f["itens"]:
-        linhas += [
-            "",
-            "## Fechar o dia",
-            "No fim da tarde, ou quando a pessoa pedir, pergunte só destes, todos de uma vez:",
-            "- feito: tarefa, `atualizar` situacao feito; prazo, o comprovante (`entregar`, ou "
-            '`link_da_tela` "trabalho")',
-            f"- fica para depois: `atualizar` ate_quando (tarefa) ou, no prazo, a data de trabalho "
-            f"(data_inicial ou data_interna) para "
-            f"{f['seguinte']}, o próximo dia útil",
-            "- travou: `atualizar` travou com o motivo; quem controla o caso fica sabendo",
-            "",
-        ]
-        linhas += [
-            f"- {x['titulo']}, {x['quando']}"
-            + (f" · {x['caso']}" if x["caso"] else "")
-            + (f" · de {x['de']}, que você cobre" if x["de"] else "")
-            + (f" · travado: {x['travou']}" if x["travou"] else "")
-            + ("" if x["pode_adiar"] else " · não dá para adiar")
-            + f" `{x['id']}`"
-            for x in f["itens"][:15]
-        ]
-        if len(f["itens"]) > 15:
-            linhas.append(f"- e mais {len(f['itens']) - 15}: `link_da_tela` caixa mostra todos")
-    secao(
-        "Respostas de quem faz o Prumo: conte à pessoa",
-        [_resposta_do_prumo(x) for x in dados["do_prumo"]],
-    )
-    secao(
-        "Novidades",
-        [
-            f"{x['frase']}: {x['titulo']} `{x['id']}`"
-            + (f" “{x['trecho']}”" if x["trecho"] else "")
-            + (f" · {x['link']}" if x["link"] else "")
-            for x in dados["novidades"]
-        ],
-    )
-    secao(
-        "Você espera resposta",
-        [item(x, f" — de {x['para']}") + _sobre(x) for x in dados["pedidos_que_fiz"]],
-    )
-    for c in dados["cobrindo"]:
-        secao(f"Você cobre {c['pessoa']} ({c['periodo']})", [item(x) for x in c["itens"]] or ["—"])
-    secao("Casos ativos", [f"{x['titulo']} `{x['id']}`" for x in dados["meus_casos"]])
-    if len(linhas) == 1:
-        linhas += ["", "Nada pendente."]
-    if ideia and not (p and p["n"]):
-        linhas += [
-            "",
-            "## Uma ideia para oferecer",
-            f"No fim da conversa, uma vez, se não houver pressa: “{ideia['frase']}”. "
-            f"{ideia['ganho']} Quis: faça já, pela página `{ideia['pagina']}`. Não quis: não "
-            "insista. Outras: página `ideias`.",
-        ]
+    linhas += _vence(dados) + _espera(dados) + _mudou_no_dia(dados)
     # há aplicativo que não mostra à IA as instruções do servidor: o caminho vai também aqui
     linhas += ["", f"Como conduzir cada assunto: `tipos` com {wiki.INDICE}."]
     linhas.append(f"Quando ela diz, leia antes de responder: {wiki.FRASES}.")
@@ -564,6 +309,326 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
             f"**A casa tem regra sobre: {', '.join(regras)}.** Leia antes de tratar disso."
         )
     return "\n".join(linhas)
+
+
+def _item_do_dia(x: dict[str, Any], extra: str = "") -> str:
+    caso = "".join(f" · {y}" for y in (x.get("cliente"), x.get("caso")) if y)
+    return f"{x['quando']}: {x['titulo']}{extra}{caso} `{x['id']}`"
+
+
+def _vence(d: dict[str, Any]) -> list[str]:
+    """Prazo, tarefa e compromisso por data, cada um com o que falta nele (R-440)."""
+    dia = d["dia"]
+    linhas = ["", "## Vence"]
+    for f in dia["vence"]:
+        linhas.append(f"- {_com_data(f)}")
+        linhas += [f"  - falta conferir (`conferir`): {_no_proprio(c)}" for c in f["confere"]]
+        linhas += [f"  - novo: {_novidade(n, f['id'])}" for n in f["novas"]]
+    if not dia["vence"]:
+        linhas.append("Nada com data no nome desta pessoa.")
+    if depois := dia["vence_depois"]:
+        linhas.append(
+            "- mais adiante: "
+            + "; ".join(f"{_data_br(f['data'][:10])} {f['titulo']} `{f['id']}`" for f in depois)
+        )
+    for tipo, nome in (("prazo", "prazos"), ("tarefa", "tarefas")):
+        aqui = sum(f["tipo"] == tipo for f in (*dia["vence"], *depois, *dia["espera"]))
+        if (faltam := d["totais"].get(tipo, 0) - aqui) > 0:
+            linhas.append(f"- e mais {faltam} {nome} fora desta lista: `painel` conta e abre")
+    return linhas
+
+
+def _com_data(f: dict[str, Any]) -> str:
+    x = f["x"]
+    if f["tipo"] == "compromisso":
+        quando = f"{x['quando']}, {x['hora']}"
+        return (
+            f"{quando}: {x['titulo']}"
+            + (f" · {x['caso']}" if x["caso"] else "")
+            + (f" `{x['id']}`")
+        )
+    if f["tipo"] == "cobertura":
+        return f"{_item_do_dia(x)} (é de {f['de']}, que você cobre)"
+    antes = ""
+    if x.get("interna") not in (None, x["data"]):
+        fazer = "começar" if x["fazer"] == "data_inicial" else "deixar pronto"
+        antes = f" ({fazer}: {dizer_dia(x['interna'])})"
+    if x.get("frase"):
+        antes = f" ({x['frase']})"
+    if x["passo"] and not f["confere"]:  # o que falta conferir vem logo abaixo, com a conta
+        antes += f" [{x['passo']}]"
+    return f"{f['tipo']}, {_item_do_dia({**x, 'titulo': f['titulo']}, antes)}"
+
+
+def _no_proprio(c: dict[str, Any]) -> str:
+    """O que falta conferir, dito dentro do prazo a que pertence: sem repetir o nome dele."""
+    if c["tipo"] != "prazo":
+        return _a_conferir(c)
+    aviso = f"**{c['alem_da_conta']}** " if c["alem_da_conta"] else ""
+    return f"a data, que {c['de']} cadastrou. {aviso}{c['memoria_calculo'] or 'Sem a conta.'}"
+
+
+def _a_conferir(x: dict[str, Any]) -> str:
+    if x["tipo"] == "prazo":
+        return (
+            f"data do prazo: {x['titulo']}, possível fatal {x['quando']} "
+            f"({_data_br(x['data_fatal'])}), cadastrado por {x['de']} `{x['id']}`. "
+            + (f"**{x['alem_da_conta']}** " if x["alem_da_conta"] else "")
+            + (x["memoria_calculo"] or "Sem a conta.")
+        )
+    if x["tipo"] == "dispensa":
+        return (
+            f"{x['titulo']}: {x['de']} dispensou no lugar do responsável, com possível fatal em "
+            f"{_data_br(x['data_fatal'])}. Motivo: “{_resumir(x['motivo'])}”. Está certo? "
+            f"certo encerra, errado faz voltar a correr `{x['id']}`"
+        )
+    if x["tipo"] == "risco":
+        return (
+            f"{x['titulo']}, sugerido por {x['de']}: {x['avaliacao']} ({x['caso']}). Por quê: "
+            f"{_resumir(x['por_que'])} Mostre à pessoa: é ela quem diz se está certo `{x['id']}`"
+        )
+    de = "voltou de outra IA: a pessoa lê antes de usar" if x["de_fora"] else f"feito por {x['de']}"
+    return f"{x['titulo']}, {de}, para {x['trabalho']} `{x['id']}`" + (
+        f" “{x['recado']}”" if x["recado"] else ""
+    )
+
+
+def _novidade(x: dict[str, Any], dentro_de: str = "") -> str:
+    """Dentro do assunto a que pertence, não repete o nome nem o id dele."""
+    return (
+        x["frase"]
+        + (f": {x['titulo']} `{x['id']}`" if x["id"] != dentro_de else "")
+        + (f" “{x['trecho']}”" if x["trecho"] else "")
+        + (f" · {x['link']}" if x["link"] else "")
+    )
+
+
+def _uma_chegada(x: dict[str, Any]) -> str:
+    return (
+        (f"**{x['atraso']}** " if x["atraso"] else "")
+        + f"{_data_br(x['data'])} {x['caso'] or 'sem caso'}"
+        + (f" [{x['sinal']}]" if x["sinal"] else "")
+        + (
+            " [processo novo? `triar`: caso abre tudo; descartar, com o motivo]"
+            if x["processo_novo"]
+            else ""
+        )
+        + (" [data a confirmar no diário]" if x["data_incerta"] else "")
+        + (f" [de “{x['de']}”: `tipos` correspondente]" if x["da_rede"] else "")
+        + (f" [**{x['na_agenda']}**]" if x["na_agenda"] else "")
+        + (
+            f" [prazo na agenda por ora em {_data_br(x['proposto']['data_fatal'])}, falta "
+            f"escolher a data: `atualizar` `{x['proposto']['id']}`, `escolha`]"
+            if x.get("proposto")
+            else ""
+        )
+        + _de_qual(x)
+        + (f" [pergunta em aberto `{x['pergunta']['id']}`]" if x["pergunta"] else "")
+        + (f" [saiu igual em {_data_br(x['igual_a_de'])}: outro prazo]" if x["igual_a_de"] else "")
+        + f": “{_resumo_curto(x)}” `{x['id']}`"
+    )
+
+
+def _cortar(itens: list[str], limite: int) -> list[str]:
+    resto = len(itens) - limite
+    return itens[:limite] + ([f"e mais {resto}"] if resto > 0 else [])
+
+
+def _espera(d: dict[str, Any]) -> list[str]:
+    """O que pede resposta, por assunto: em cada um, a ferramenta que o resolve."""
+    linhas = ["", "## Espera você"]
+    fios: dict[str, list[dict[str, Any]]] = {}
+    for f in d["dia"]["espera"]:
+        fios.setdefault(f["tipo"], []).append(f)
+    agente = d["eu"]["papel"] == "agente"
+
+    def grupo(titulo: str, itens: list[str]) -> None:
+        if itens:
+            linhas.extend([f"**{titulo}**", *(f"- {i}" for i in itens)])
+
+    def cada(tipo: str) -> list[dict[str, Any]]:
+        return [f["x"] for f in fios.get(tipo, [])]
+
+    def com_novas(tipo: str, dizer: Any) -> list[str]:
+        return [
+            dizer(f["x"]) + "".join(f"\n  - novo: {_novidade(n, f['id'])}" for n in f["novas"])
+            for f in fios.get(tipo, [])
+        ]
+
+    if "cuidado" in fios:
+        _do_cuidado(grupo, d)
+    na_tela = "abra “Trazer ou levar dados”"
+    aqui = "`importar` sem nada lista; mostre à pessoa e, com o ok, `decidir` gravar"
+    for x in cada("aviso"):
+        grupo("Atenção", [a.replace(na_tela, aqui) for a in x["lista"]])
+    for x in cada("chegou"):
+        # primeiro o que costuma ter pressa; a ordem de chegada desempata
+        chegou = sorted(x["lista"], key=lambda c: c["ordem"])
+        grupo(
+            f"Chegou, falta destino (`triar`); entre aspas, {DE_FORA}",
+            [_uma_chegada(c) for c in chegou[:8]]
+            + (
+                [f"e mais {len(chegou) - 8}. Ao todo: {_tipos_de(chegou)}"]
+                if len(chegou) > 8
+                else []
+            ),
+        )
+    grupo("Para você conferir (`conferir`)", com_novas("conferir", _a_conferir))
+    grupo(
+        "Pedidos de colegas: `pegar_trabalho`; feito, `entregar` com o link ou um resumo",
+        com_novas(
+            "pedido",
+            lambda x: (
+                _item_do_dia(
+                    x, f" — de {x['de']}" + (" (já aceito)" if x["situacao"] == "aceito" else "")
+                )
+                + (f" · voltou para corrigir: “{x['devolvido']}”" if x["devolvido"] else "")
+                + _sobre(x)
+                + (f" · {x['link']}" if x.get("link") else "")
+            ),
+        ),
+    )
+    como = "investigue e deixe a resposta pronta" if agente else "pergunte à pessoa, uma por vez"
+    grupo(
+        f"Falta uma decisão: {como}, com `pendencias` (id, resposta)",
+        _cortar(
+            [
+                f"{_pergunta(x)} · de {x['de']}" + ("" if x["atrasada"] else f", até {x['quando']}")
+                for x in cada("decidir")
+            ],
+            8,
+        ),
+    )
+    grupo(
+        "Passagens esperando o seu ok (`passar`, confirmar)",
+        [f"{x['item']['titulo']} para {x['para']} `{x['id']}`" for x in cada("passagem")],
+    )
+    grupo(
+        "Voltou pronto: a pessoa confere e encerra",
+        [f"{_com_data(f)}" for f in fios.get("tarefa", [])],
+    )
+    grupo(
+        "Sem resposta: ofereça cobrar o colega",
+        [_item_do_dia(x, f" — de {x['para']}") + _sobre(x) for x in cada("cobrar")],
+    )
+    for x in cada("noticia"):
+        _das_noticias(grupo, x["lista"])
+    for x in cada("contrato"):
+        grupo(
+            "Contratos de honorários (assinou, renovou, reajustou ou encerrou: `atualizar`)",
+            _cortar(
+                [
+                    f"{k['titulo']} · {k['cliente']} `{k['id']}`: {k['frase']}"
+                    + (f" {k['quando']}" if k["atrasado"] else "")
+                    for k in x["lista"]
+                ],
+                10,
+            ),
+        )
+    for x in cada("fechar"):
+        grupo(
+            "Fechar o dia, no fim da tarde: feito, fica para depois ou travou? Página `rotina`",
+            _cortar(
+                [
+                    f"{k['titulo']}, {k['quando']}"
+                    + (f" · de {k['de']}, que você cobre" if k["de"] else "")
+                    + ("" if k["pode_adiar"] else " · não dá para adiar")
+                    + f" `{k['id']}`"
+                    for k in x["lista"]
+                ],
+                15,
+            ),
+        )
+    for x in cada("escritorio"):
+        grupo(
+            "O que parou com os colegas (`painel` traz tudo)",
+            [
+                f"{g['titulo']}: "
+                + "; ".join(
+                    _cortar(
+                        [
+                            f"{i['titulo']}{i['quem'] and f' ({i["quem"]})'}, {i['quando']} "
+                            f"`{i['id']}`".replace(",  `", " `")
+                            for i in g["itens"]
+                        ],
+                        3,
+                    )
+                )
+                for g in x["lista"]
+            ],
+        )
+    if len(linhas) == 2:
+        linhas.append("Nada esperando por esta pessoa.")
+    return linhas
+
+
+def _das_noticias(grupo: Any, n: dict[str, list[dict[str, Any]]]) -> None:
+    grupo(
+        "Notícias para clientes: leia para a pessoa e, com o ok, `conferir`",
+        [f"{x['cliente']}, por {x['de']} `{x['id']}`: “{x['texto']}”" for x in n["rascunhos"]],
+    )
+    grupo(
+        'Notícias aprovadas, falta mandar (`link_para_cliente` "noticias"; mandou: `enviada_em`)',
+        [f"{x['cliente']} `{x['id']}`" for x in n["mandar"]],
+    )
+    grupo(
+        "Notícias a escrever: ofereça rascunhar todas",
+        _cortar(
+            [
+                f"{x['cliente']} `{x['cliente_id']}`, {x['desde']}"
+                + (f", corrigir `{x['rascunho']}`: {x['motivo']}" if x.get("rascunho") else "")
+                for x in n["escrever"]
+            ],
+            15,
+        ),
+    )
+
+
+def _mudou_no_dia(d: dict[str, Any]) -> list[str]:
+    dia = d["dia"]
+    linhas = ["", "## Mudou"]
+    for f in (*dia["mudou"], *dia["mudou_depois"]):
+        x = f["x"]
+        if f["tipo"] == "resposta":
+            linhas.append(f"- Resposta de quem faz o Prumo, conte: {_resposta_do_prumo(x)}")
+        elif f["tipo"] == "novidade":
+            linhas.append(f"- {_novidade(x)}")
+        elif f["tipo"] == "boletim":
+            linhas += _abertura_do_boletim(
+                x, {i["id"] for k in ("vence", "vence_depois", "espera") for i in dia[k]}
+            )
+        else:
+            linhas.append("- A equipe nesta semana: conte quem está cheio e ofereça dividir")
+            linhas += [f"  - {p}" for p in _por_pessoa(x["lista"])]
+    if (d["novidades"] or d["do_prumo"]) and d["eu"]["escopo"] == "total":
+        linhas.append("Contou, e a pessoa viu? `conferir` com id mudou e certo=true.")
+    if len(linhas) == 2:
+        linhas.append("Nada de novo.")
+    return linhas
+
+
+def _abertura_do_boletim(b: dict[str, Any], listados: set[str]) -> list[str]:
+    # o que a própria pessoa fez, ela sabe: na abertura, só o que outro pôs ou tirou
+    meus = b["eu"]["itens"] if b["eu"] else []
+    de_outros = [i for i in meus if i["de_outro"]]
+    # o que já está acima, com data e caso, não se repete: só se diz pela mão de quem entrou
+    acima = [i for i in de_outros if i["id"] in listados and i["movimento"] == "Entrou"]
+    ditos = [_item_do_boletim(i) for i in de_outros if i not in acima]
+    if acima:
+        por = " e ".join(dict.fromkeys(i["por"].split(",")[0] for i in acima))
+        ditos.insert(0, f"Já acima, postos por {por}: {' '.join(f'`{i["id"]}`' for i in acima)}")
+    todos = (
+        f"você, {b['meu']}" if b["meu"] else "",
+        *(f"{p['nome']}, {p['dito']}" for p in b["equipe"][:12]),
+        f"chegaram {b['chegou']}" if b["chegou"] else "",
+    )
+    return [
+        f"- Boletim de {b['titulo']}: conte o que outros puseram ou tiraram, e pergunte se está "
+        "certo",
+        *(f"  - {i}" for i in _cortar(ditos, NA_ABERTURA)),
+        f"  - Todos: {'; '.join(x for x in todos if x)}. Inteiro: `painel` com `relatorio` "
+        '{"tipo": "boletim"}',
+    ]
 
 
 def _sobre(x: dict[str, Any]) -> str:
@@ -1266,7 +1331,7 @@ def linha_do_tempo(dados: dict[str, Any]) -> str:
     if dados["tem_mais"]:
         linhas.append(
             f"Há mais: estes são os {len(dados['eventos'])} últimos. Diga à pessoa e, se preciso, "
-            "peça com `limite` maior (até 200), `desde` ou `pessoa`."
+            "peça com `limite` maior (até 200), `de` ou `quem`."
         )
     return "\n".join(linhas)
 
@@ -2460,15 +2525,8 @@ def _da_lista(x: dict[str, Any]) -> str:
 
 
 def painel(d: dict[str, Any]) -> str:
-    linhas = ["# Painel"]
-    for b in d["blocos"]:
-        if "numeros" in b:
-            linhas += ["", "## Números", *(f"- {n['nome']}: {n['valor']}" for n in b["numeros"])]
-        if b["chave"] == "clientes" and b["itens"]:
-            linhas += ["", f"## {b['nome']}, nos últimos 30 dias"]
-            linhas += [f"- {c['nome']}: {c['valor']} ({c['nota']})" for c in b["itens"]]
-        if "lista" not in b:
-            continue
+    linhas = ["# Painel", "", "## Números", *(f"- {n['nome']}: {n['valor']}" for n in d["numeros"])]
+    for b in d["fixadas"]:
         r = b["lista"]
         linhas += ["", f"## {b['nome']} ({r['total']})"]
         if r["erro"]:
@@ -2479,11 +2537,13 @@ def painel(d: dict[str, Any]) -> str:
             linhas.append(f"- e mais {r['total'] - len(r['itens'])}: na tela, em “Ver todos”")
     if d["escritorio"]:
         linhas += _do_escritorio(d["escritorio"])
-    nomes = ", ".join(b["nome"] for b in d["blocos"])
-    linhas += ["", "## A página", f"Na ordem: {nomes}."]
-    if d["tirados"]:
-        linhas.append(f"Fora dela: {', '.join(d['tirados'])}.")
-    linhas.append("Para mudar, `tipos` painel. Para abrir, `link_da_tela` caixa.")
+    if d["clientes"]["itens"]:
+        linhas += ["", "## Clientes que mais exigem, nos últimos 30 dias"]
+        linhas += [f"- {c['nome']}: {c['valor']} ({c['nota']})" for c in d["clientes"]["itens"]]
+    linhas += [
+        "",
+        "O dia da pessoa é em `onde_estamos`. Listas fixas e relatórios: `tipos` painel.",
+    ]
     return "\n".join(linhas) + "\n"
 
 
@@ -2549,11 +2609,8 @@ def relatorio(r: dict[str, Any], link: str) -> str:
 
 
 def painel_mudado(r: dict[str, Any]) -> str:
-    return (
-        f"{r['mensagem']}\n\nA página agora, na ordem: {', '.join(r['ordem'])}.\n"
-        "Já vale no link que a pessoa tem aberto: é só atualizar. Para desfazer tudo, "
-        '`painel` com {"padrao": true}.\n'
-    )
+    fixas = ", ".join(r["fixas"]) or "nenhuma"
+    return f"{r['mensagem']}\n\nListas fixas agora: {fixas}. Já vale na tela: é só atualizar.\n"
 
 
 def _por_pessoa(carga: list[dict[str, Any]]) -> list[str]:

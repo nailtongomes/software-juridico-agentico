@@ -60,16 +60,13 @@ def test_cada_papel_tem_a_sua_mesmo_no_escritorio_vazio(esc: Escritorio, quem, m
     assert x and ator.papel in x["papeis"]
 
 
-def test_na_conversa_so_em_dois_dias_e_nunca_durante_a_montagem(esc: Escritorio, monkeypatch):
-    def conversa(quem: Ator) -> str:
-        return markdown.onde_estamos(conexao.onde_estamos(esc.banco, quem), "Lima")
-
+def test_a_ideia_nao_entra_na_lista_do_dia(esc: Escritorio, monkeypatch):
+    """Ninguém espera por ela: fica na aba Mais, e nunca durante a montagem (R-446)."""
     no_dia(monkeypatch, SEGUNDA)
-    assert "Uma ideia para oferecer" not in conversa(esc.ana)  # ainda montando o escritório
+    assert conexao.onde_estamos(esc.banco, esc.ana)["ideia"] is None  # ainda montando
     conexao.registrar(esc.banco, esc.bruno, "ferramenta", campos={"nome": "Drive"})
-    assert "Uma ideia para oferecer" in conversa(esc.bruno)
-    no_dia(monkeypatch, TERCA)
-    assert "Uma ideia para oferecer" not in conversa(esc.bruno)
+    d = conexao.onde_estamos(esc.banco, esc.bruno)
+    assert d["ideia"] and d["ideia"]["frase"] not in markdown.onde_estamos(d, "Lima")
     assert conexao.onde_estamos(esc.banco, esc.robo)["ideia"] is None
 
 
@@ -83,7 +80,8 @@ def test_a_tela_e_a_wiki_dizem_o_mesmo(esc: Escritorio):
             assert (x.frase in tela) == (x.frase in pagina) == (quem.papel in x.papeis)
         assert "{ideias}" not in pagina
     conexao.registrar(esc.banco, esc.bruno, "ferramenta", campos={"nome": "Drive"})
-    caixa = web.get(views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]).text
+    caixa = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
+    caixa = web.get(caixa.replace("/caixa", "/mais")).text
     assert "Você pode pedir à sua IA" in caixa and "/ideias" in caixa
 
 

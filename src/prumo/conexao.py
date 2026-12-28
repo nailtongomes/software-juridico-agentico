@@ -57,6 +57,7 @@ from prumo import (
     vigia,
     wiki,
 )
+from prumo import dia as lista_do_dia
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from prumo.agenda import RECEBEM_TRANSFERENCIA
 from prumo.caderno import nota_visivel
@@ -208,16 +209,6 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             ]
             for quais, limite in (("=", 20), (">", PROXIMOS))
         )
-        meus_casos = [
-            {"id": n["id"], "titulo": n["titulo"]}
-            for n in notas(
-                con,
-                ator,
-                f"n.tipo = 'caso' AND {campo('responsavel')} = :eu "
-                f"AND {campo('situacao')} = 'ativo'",
-                limite=10,
-            )
-        ]
         for lista in (meus_prazos, minhas_tarefas):
             for x in lista:
                 x.update(trabalho.passo(con, ator, x))
@@ -264,20 +255,6 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         do_boletim = boletim.do_dia(con, ator)
         if ator.papel == "socio":
             alertas += contratos.alertas(con, ator) + noticias.alertas(con, ator)
-            vencidos = notas(
-                con,
-                ator,
-                f"n.tipo = 'pedido' AND {aberto} AND {campo('ate_quando')} < :dia "
-                f"AND n.dono_id != :eu AND {campo('para')} != :eu",
-                {"dia": dia.isoformat()},
-                por_data,
-            )
-            alertas += [
-                f"Pedido sem resposta: {quem.get(n['campos']['para'])} deve responder a "
-                f"{quem.get(n['dono_id'])}: {n['titulo']} "
-                f"({dizer_dia(n['campos']['ate_quando'])})"
-                for n in vencidos
-            ]
         do_diario: list[str] = []
         if ator.papel in diario.PAPEIS:
             do_diario = diario.alertas(con)
@@ -301,6 +278,9 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         ]
         alertas = [*socorro.alertas(con), *limites.alertas(con, ator), *alertas]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
+        parado, da_equipe = _do_escritorio(con, ator)
+        alertas += [a for a in da_equipe if a not in alertas]
+        totais = _totais(con, ator)
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]
         etapas = escritorio.etapas(con, ator) if ator.papel == "socio" else []
@@ -313,7 +293,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         ve_tudo = pessoas.ve_tudo(con, eu)
         # um passo por vez: enquanto o escritório se monta, a ideia espera
         ideia = None if passo and passo["n"] else ideias.da_semana(con, ator)
-    return {
+    dados = {
         "eu": {
             "id": eu,
             "nome": ator.nome,
@@ -351,7 +331,30 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "cobrindo": cobrindo,
         "alertas": alertas,
         "diario_parado": bool(do_diario),
-        "meus_casos": meus_casos,
+        "parado": parado,
+        "totais": totais,
+    }
+    return {**dados, "dia": lista_do_dia.montar(dados)}
+
+
+def _do_escritorio(con: sqlite3.Connection, ator: Ator) -> tuple[list[dict[str, Any]], list[str]]:
+    """O que parou com os outros e o que falhou na casa: só sócio e controladoria veem."""
+    from prumo import painel  # painel usa este módulo
+
+    if ator.papel not in painel.PAPEIS:
+        return [], []
+    return painel.atencao(con, ator), painel.alertas(con, ator)
+
+
+def _totais(con: sqlite3.Connection, ator: Ator) -> dict[str, int]:
+    """As listas param nos primeiros: quem lê precisa saber quantos são ao todo."""
+    from prumo import consultas  # idem
+
+    if ator.papel == "agente":
+        return {}
+    return {
+        t: consultas.contar(con, ator, {"tipo": t, "quem": consultas.EU})
+        for t in ("prazo", "tarefa")
     }
 
 

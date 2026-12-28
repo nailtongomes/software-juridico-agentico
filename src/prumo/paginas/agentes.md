@@ -27,7 +27,7 @@
 3. Nada entra sozinho. `importar` mostra o que chegou; com o ok do sócio, `decidir` gravar. Saiu errado: `decidir` desfazer.
 4. Mandar de novo atualiza, não repete.
 
-**Programa ou extensão que lê o tribunal** entrega publicações, movimentações e processos novos direto em “Chegou” e nos casos: `tipos` "receita-coletor".
+**Programa ou extensão que lê o tribunal** entrega publicações, movimentações e processos novos direto em “Chegou” (publicação, processo novo) ou “Mudou” (andamento): `tipos` "receita-coletor".
 
 **O que protege o cliente**
 - Nas tarefas, nomes e números viram rótulos, como [Cliente 1], e voltam ao normal na entrega. Um nome solto no texto pode escapar: na tela, "Ver o que ela recebe".

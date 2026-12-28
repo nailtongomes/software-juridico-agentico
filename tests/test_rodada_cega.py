@@ -102,7 +102,7 @@ def test_proximos_compromissos_na_abertura(esc: Escritorio):
         campos = {"o_que": f"Reunião {n}", "quando": f"{dia(n)}T10:00", "dono": "Bruno Costa"}
         caderno.registrar(esc.banco, esc.bruno, "compromisso", campos)
     dito = abertura(esc, esc.bruno)
-    assert "Próximos compromissos" in dito
+    assert "## Vence" in dito
     assert all(f"Reunião {n}" in dito for n in (3, 5, 9)) and "Reunião 12" not in dito
     assert "Reunião 3" not in abertura(esc, esc.carla)
 

@@ -300,7 +300,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         not sem_conferir,
         "Nenhum prazo com data por conferir",
         f"{sem_conferir} prazos com a data por conferir",
-        "Outra pessoa confere, em “Meu painel”.",
+        "Outra pessoa confere, na lista de hoje dela.",
     )
     ver(
         guardada["fora_em"],

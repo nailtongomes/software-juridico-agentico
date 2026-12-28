@@ -176,8 +176,12 @@ def test_so_quem_pediu_cancela(esc: Escritorio):
 def test_pedido_vencido_aparece_para_o_socio(esc: Escritorio):
     reg(esc, esc.bruno, "pedido", o_que="Revisar", para="Carla", ate_quando="2026-03-08")
     assert caixa(esc, esc.bruno)["pedidos_que_fiz"][0]["quando"] == "venceu há 2 dias"
-    assert "Carla Dias deve responder a Bruno Costa" in caixa(esc, esc.ana)["alertas"][0]
-    assert caixa(esc, esc.dora)["alertas"] == []
+    for quem in (esc.ana, esc.dora):  # quem cuida do escritório vê uma vez só, com nome
+        d = caixa(esc, quem)
+        (parado,) = [f for f in d["dia"]["espera"] if f["tipo"] == "escritorio"]
+        (g,) = parado["x"]["lista"]
+        assert g["titulo"] == "Pedido sem resposta" and g["itens"][0]["quem"] == "Carla Dias"
+        assert not [a for a in d["alertas"] if "Revisar" in a]
 
 
 def test_pedido_nao_vaza_caso_sigiloso(esc: Escritorio):
@@ -327,9 +331,9 @@ def test_tela_para_voce(esc: Escritorio, app):
     url = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
     raiz = url.removesuffix("/caixa")
     pagina = app.get(url).text
-    assert "Olá, Bruno" in pagina and "3 coisas esperam por você" in pagina
-    assert "&lt;b&gt;minuta" in pagina and "Está certo, passar para Carla" in pagina
-    assert "Meu painel" in app.get(raiz).text  # abas na agenda
+    assert "Olá, Bruno" in pagina and ">Espera você<" in pagina
+    assert "&lt;b&gt;minuta" in pagina and "Passar para Carla" in pagina
+    assert '/caixa"' in app.get(raiz).text  # abas na agenda
 
     corpo = {"id": p["id"], "situacao": "atendido", "resposta": "Feito."}
     assert app.post(raiz + "/responder", json=corpo).status_code == 200
@@ -346,7 +350,7 @@ def test_link_de_agenda_nao_abre_a_caixa(esc: Escritorio, app):
     """A sócia pode mandar a agenda a alguém sem expor os próprios pedidos (R-98)."""
     raiz = views.gerar(esc.banco, esc.ana, "agenda")["caminho"]
     assert app.get(raiz + "/caixa").status_code == 404
-    assert "Meu painel" not in app.get(raiz).text
+    assert '/caixa"' not in app.get(raiz).text
     assert app.post(raiz + "/visto", json={"ate": 9}).status_code == 404
 
 

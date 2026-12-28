@@ -2,21 +2,23 @@
 > "o que tem para mim?", "me ajuda a organizar o dia", "fecha meu dia", "me avisa por e-mail"
 
 **De manhã, ou "me ajuda a organizar o dia"**
-1. `onde_estamos`. Diga primeiro o que vence hoje e amanhã, depois o que está travado, pedidos de colegas, o que chegou e a agenda.
+1. `onde_estamos` já vem em ordem, e a tela "Hoje" traz o mesmo: **Vence** (o que tem data), **Espera você** (o que pede um sim, um não ou uma correção) e **Mudou** (o que os outros fizeram). Conte nessa ordem, em poucas linhas. O que diz "falta" se resolve ali mesmo.
 2. Proponha uma ordem, no máximo três coisas para agora, e pergunte por qual começar. Prazo vem antes de tudo.
-3. Escolheu: siga a página `trabalho`. Contou as novidades: `novidades` com vistas=true.
-
+3. Escolheu: siga a página `trabalho`. Contou o que mudou, e ela viu: `conferir` com id mudou e certo=true.
 4. Veio boletim? É o que entrou e saiu ontem no nome dela. Conte o que **outros** puseram ou tiraram, e pergunte se está certo. Errado: corrija com o ok dela. "E o dos colegas?": `painel` com `relatorio` {"tipo": "boletim"}.
 
 **No fim do dia, ou "fecha meu dia"**
-A seção "Fechar o dia" de `onde_estamos` traz só o que era para hoje. Pergunte tudo de uma vez: feito, fica para depois ou travou? Grave cada resposta como a seção indica. Tarefa parada por falta de algo é `travou`, com o motivo: quem controla o caso vê na hora.
+"Fechar o dia", em "Espera você", traz só o que era para hoje. Pergunte tudo de uma vez: feito, fica para depois ou travou? E grave cada resposta:
+- feito: tarefa, `atualizar` situacao feito; prazo, o comprovante (`entregar`, ou `link_da_tela` "trabalho").
+- fica para depois: `atualizar` para o próximo dia útil: ate_quando, na tarefa; data_inicial ou data_interna, no prazo.
+- travou: `atualizar` travou, com o motivo. Vale também para tarefa parada por falta de algo: quem controla o caso vê na hora.
 
 **Agendada, de tempos em tempos**
-`novidades` com o `cursor` da última vez; guarde o novo. Nada mudou: não incomode a pessoa.
+`onde_estamos` com `desde`: o `cursor` da última vez, ou uma data. Traz só o que mudou; guarde o cursor novo. Nada mudou: não incomode a pessoa.
 
 **Outros pedidos**
 - "O que tenho na semana?": `agenda`; do escritório inteiro, pessoa="escritorio".
-- "Abre meu painel", "me manda a agenda": `link_da_tela`, e entregue o link. É só da pessoa: não se encaminha. Mudar o painel: página `painel`.
+- "Abre minha tela", "me manda a agenda": `link_da_tela`, e entregue o link. É só da pessoa: não se encaminha. O que não é do dia (números, carga, ajustes) fica na aba Mais.
 - "Me avisa por e-mail", "resumo toda manhã": `avisos`. Só na segunda, com a carga da equipe: resumo="segunda 08:00".
 - "Remarca a reunião": `mover_compromisso` com `quando`; passar a outra pessoa, com `dono`.
 - "Como vai o escritório?": `painel` (o do escritório, só sócio e controladoria veem).

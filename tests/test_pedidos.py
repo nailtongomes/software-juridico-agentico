@@ -59,7 +59,7 @@ async def test_ciclo_completo_com_dois_agentes(esc: Escritorio):
             with pytest.raises(ToolError, match=f"já está feito.*{i}"):  # a IA tentou de novo
                 await bruno.call_tool("registrar", envio)
 
-            novo = texto(await carla.call_tool("novidades"))
+            novo = texto(await carla.call_tool("onde_estamos", {"desde": "2026-01-01"}))
             assert "Bruno pediu algo a você" in novo and "Claude" in novo and i in novo
             lista = texto(await carla.call_tool("onde_estamos"))
             assert "Pedidos de colegas" in lista and f"sobre: Prazo: Contestação `{prazo}`" in lista
@@ -74,7 +74,7 @@ async def test_ciclo_completo_com_dois_agentes(esc: Escritorio):
             fim = texto(await carla.call_tool("entregar", pronto))
             assert "O prazo continua aberto até o comprovante" in fim
 
-            volta = texto(await bruno.call_tool("novidades"))
+            volta = texto(await bruno.call_tool("onde_estamos", {"desde": "2026-01-01"}))
             for x in ("Carla fez o que você pediu", "ChatGPT", DRIVE + "revisada", "preliminares"):
                 assert x in volta
             assert DRIVE + "revisada" in texto(await bruno.call_tool("onde_estamos"))

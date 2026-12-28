@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.16.0: uma lista só para o dia
+
+- **O dia em três blocos: “Vence”, “Espera você” e “Mudou”.** São os mesmos na conversa, na tela e no e-mail da manhã. Cada assunto aparece uma vez, com o que falta fazer nele.
+- **A tela “Hoje” ficou curta.** O escritório, os números, os relatórios e os ajustes foram para a aba “Mais”.
+- **Andamento trazido por outra IA avisa quem cuida do caso.** Antes ficava só no histórico, sem ninguém saber.
+- **O que você mandou fazer em outra IA volta para você conferir,** mesmo que o prazo seja seu.
+- **Dois avisos novos:** tarefa marcada para depois da data fatal, e convite que bate com a sua agenda.
+- **Saíram:** a ferramenta `novidades` (o que ela fazia está em `onde_estamos`, `painel` e `conferir`) e o ajuste da ordem dos blocos. As listas fixas ficaram.
+
 ## 2.15.0: a IA erra menos, e não pula a prévia
 
 - **Protocolar e dar um prazo como perdido pedem um código que só a prévia mostra.** A IA não consegue mais mandar o “ok” na primeira chamada. Na tela, nada muda.

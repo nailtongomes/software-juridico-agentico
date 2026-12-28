@@ -1,4 +1,4 @@
-/* Meu painel: voltar ao padrão, manter aberto no aparelho, deixar uma lista nele e cancelar os links. */
+/* Listas fixas, manter aberto no aparelho e cancelar os links. */
 (function () {
   const { avisar, enviar, recarregar } = window.Tela;
   const P = window.PRUMO;
@@ -24,8 +24,8 @@
         document.querySelector("main").textContent = r.mensagem + " Para abrir de novo, peça um link à sua IA.";
         return window.scrollTo(0, 0);
       }
-      const r = await enviar("/painel", { mudar: oque === "padrao" ? { padrao: true } : { fixar: P.filtro } });
-      if (oque === "padrao") return recarregar(r.mensagem);
+      const r = await enviar("/painel", { mudar: oque === "tirar" ? { tirar: b.dataset.nome } : { fixar: P.filtro } });
+      if (oque === "tirar") return recarregar(r.mensagem);
       sessionStorage.setItem("prumo-aviso", JSON.stringify({ texto: r.mensagem }));
       location.href = P.painel;
     } catch (e) { b.disabled = false; avisar(e.message, { erro: true }); }

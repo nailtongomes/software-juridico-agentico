@@ -300,7 +300,7 @@ def test_na_tela(esc, mes):
     with TestClient(criar_app(Config(banco=esc.banco, escritorio="Teste"))) as site:
         caixa = views.gerar(esc.banco, esc.ana, "caixa")["caminho"]
         base = caixa.removesuffix("/caixa")
-        assert f"{base}/relatorio" in site.get(caixa).text
+        assert f"{base}/relatorio" in site.get(f"{base}/mais").text
         html = site.get(f"{base}/relatorio", params={"cliente": mes["cliente"]["id"]}).text
         assert "João da Silva" in html and "Contestação" in html and "Imprimir" in html
         assert "João da Silva · " not in html  # já está no título

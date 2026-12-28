@@ -1,4 +1,4 @@
-"""O painel de cada pessoa: padrão por papel, ajuste pela conversa e consultas (R-222 a R-226)."""
+"""O painel, a tela Mais e as listas fixas (R-222 a R-226)."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -10,7 +10,18 @@ from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
 
-from prumo import caderno, consultas, db, meu_painel, painel, relatorios, views
+from prumo import (
+    caderno,
+    conexao,
+    consultas,
+    contexto,
+    db,
+    markdown,
+    meu_painel,
+    painel,
+    relatorios,
+    views,
+)
 from prumo.acesso import Ator
 from prumo.config import Config
 from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
@@ -74,12 +85,12 @@ def envelhecer(esc, nota: str, ha: int) -> None:
         )
 
 
-def chaves(esc, quem) -> list[str]:
-    return [b["chave"] for b in meu_painel.ver(esc.banco, quem)["blocos"]]
+def fixas(esc, quem) -> list[str]:
+    return [b["nome"] for b in meu_painel.ver(esc.banco, quem)["fixadas"]]
 
 
-def bloco(esc, quem, nome: str) -> dict:
-    return next(b for b in meu_painel.ver(esc.banco, quem)["blocos"] if b["nome"] == nome)
+def fixa(esc, quem, nome: str) -> dict:
+    return next(b for b in meu_painel.ver(esc.banco, quem)["fixadas"] if b["nome"] == nome)["lista"]
 
 
 def lista(esc, ator, /, **filtro) -> list[str]:
@@ -99,29 +110,20 @@ def test_cada_papel_abre_pronto(esc: Escritorio, web):
     esc.caso_completo()
     for quem in (esc.ana, esc.dora, esc.bruno, esc.eva, esc.caio):
         d = meu_painel.ver(esc.banco, quem)
-        assert tuple(b["chave"] for b in d["blocos"]) == meu_painel.PADRAO[quem.papel]
-        assert not d["mudado"] and (d["escritorio"] is not None) == (quem in (esc.ana, esc.dora))
-        pagina = web.get(raiz(esc, quem) + "/caixa").text
+        assert d["numeros"] and (d["escritorio"] is not None) == (quem in (esc.ana, esc.dora))
+        hoje_, mais = (web.get(raiz(esc, quem) + t).text for t in ("/caixa", "/mais"))
+        ordem = [hoje_.index(f">{b}<") for b in ("Vence", "Mudou")]
+        assert ordem[0] < hoje_.index(">Espera você") < ordem[1]
+        # números, equipe e ajustes não pedem nada: ficam a um toque
+        for t in ("Números", "Quem está com o quê, nos", "Ajustes", "Clientes que mais exigem"):
+            assert t not in hoje_
+        assert "Números" in mais and "Ajustes" in mais
         # o que é do escritório só aparece para quem cuida dele
-        assert ("Quem está com o quê" in pagina) == (quem in (esc.ana, esc.dora))
-        assert "Agenda" in pagina and "Voltar ao painel padrão" not in pagina
-    assert chaves(esc, esc.dora)[:2] == ["numeros", "parado"]
-    assert chaves(esc, esc.bruno)[:2] == ["esperando", "prazos"]
-    assert "numeros" not in chaves(esc, esc.caio)
+        assert ("Quem está com o quê, nos" in mais) == (quem in (esc.ana, esc.dora))
     with pytest.raises(SemPermissao):
         meu_painel.ver(esc.banco, esc.robo)
     with pytest.raises(SemPermissao):
         raiz(esc, esc.robo)
-
-
-def test_todo_bloco_do_padrao_existe_e_cabe_no_papel():
-    for papel, padrao in meu_painel.PADRAO.items():
-        assert len(set(padrao)) == len(padrao)
-        for k in padrao:
-            b = meu_painel.BLOCOS[k]
-            assert not b.papeis or papel in b.papeis, (papel, k)
-        fixos = {k for k, b in meu_painel.BLOCOS.items() if b.fixo}
-        assert fixos <= set(padrao), papel  # o que não sai tem de estar em todos
 
 
 def test_todo_numero_abre_a_lista_com_a_mesma_conta(esc: Escritorio, web):
@@ -129,13 +131,12 @@ def test_todo_numero_abre_a_lista_com_a_mesma_conta(esc: Escritorio, web):
     prazo(esc, processo, esc.bruno, 3)
     prazo(esc, processo, esc.bruno, -2, "Réplica")
     for quem in (esc.ana, esc.dora, esc.bruno, esc.eva):
-        for b in meu_painel.ver(esc.banco, quem)["blocos"]:
-            for n in b.get("numeros", []):
-                with db.leitura(esc.banco) as con:
-                    f = consultas.conferir(con, quem, n["filtro"])
-                    assert f == n["filtro"]
-                    assert consultas.rodar(con, quem, f)["total"] == n["valor"], n["nome"]
-    numeros = {n["nome"]: n["valor"] for n in bloco(esc, esc.ana, "Números")["numeros"]}
+        for n in meu_painel.ver(esc.banco, quem)["numeros"]:
+            with db.leitura(esc.banco) as con:
+                f = consultas.conferir(con, quem, n["filtro"])
+                assert f == n["filtro"]
+                assert consultas.rodar(con, quem, f)["total"] == n["valor"], n["nome"]
+    numeros = {n["nome"]: n["valor"] for n in meu_painel.ver(esc.banco, esc.ana)["numeros"]}
     assert numeros["Prazos até 7 dias, com os vencidos"] == 2 and numeros["Prazos vencidos"] == 1
 
 
@@ -144,7 +145,9 @@ def test_a_pagina_diz_quando_ha_mais_do_que_mostra(esc: Escritorio, web):
     for n in range(12):
         prazo(esc, processo, esc.bruno, n + 3, f"Prazo número {n}")
     pagina = web.get(raiz(esc, esc.bruno) + "/caixa").text
-    assert "Ver todos os seus 12 prazos" in pagina
+    assert "Todos os seus" in pagina and "12 prazos" in pagina
+    dito = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.bruno), "Teste")
+    assert "e mais 2 prazos fora desta lista" in dito
 
 
 # ---------------------------------------------------------------- ajuste pela conversa
@@ -154,67 +157,21 @@ def mudar(esc, quem, **pedido) -> dict:
     return meu_painel.mudar(esc.banco, quem, pedido)
 
 
-def test_tirar_por_mover_e_voltar_ao_padrao(esc: Escritorio, web):
-    r = mudar(esc, esc.bruno, tirar="Agenda", primeiro=["prazos"])
-    assert "“Agenda” saiu do painel" in r["mensagem"] and r["ordem"][0] == "Seus prazos"
-    assert chaves(esc, esc.bruno)[0] == "prazos" and "agenda" not in chaves(esc, esc.bruno)
-    assert meu_painel.ver(esc.banco, esc.bruno)["tirados"] == ["Agenda"]
-    v = raiz(esc, esc.bruno)
-    assert "<h2>Agenda</h2>" not in web.get(v + "/caixa").text
-    # é de cada um: ninguém mais muda junto
-    assert "agenda" in chaves(esc, esc.carla)
-
-    mudar(esc, esc.bruno, por="agenda", ultimo="novidades")
-    assert "agenda" in chaves(esc, esc.bruno) and chaves(esc, esc.bruno)[-1] == "novidades"
-    assert "Voltar ao painel padrão" in web.get(v + "/caixa").text
-    assert web.post(v + "/painel", json={"mudar": {"padrao": True}}).status_code == 200
-    assert tuple(chaves(esc, esc.bruno)) == meu_painel.PADRAO["advogado"]
-    assert not meu_painel.ver(esc.banco, esc.bruno)["mudado"]
-
-
-def test_o_que_so_informa_vem_dobrado_ate_a_pessoa_pedir(esc: Escritorio, web):
-    """O painel da sócia passava de cinco telas de celular (R-373)."""
-    esc.caso_completo()
-
-    def dobrados(quem) -> set[str]:
-        blocos = meu_painel.ver(esc.banco, quem)["blocos"]
-        return {b["chave"] for b in blocos if b.get("fechado")}
-
-    def pagina() -> str:
-        return web.get(views.gerar(esc.banco, esc.ana, "caixa")["caminho"]).text
-
-    assert dobrados(esc.ana) == set(meu_painel.FECHADOS["socio"])
-    assert dobrados(esc.bruno) == set()
-    antes = pagina()
-    assert antes.index("Seus prazos") < antes.index(meu_painel.BLOCOS["carga"].nome)
-    # quem pede para ver primeiro quer ver aberto, e volta ao padrão quando quiser
-    meu_painel.mudar(esc.banco, esc.ana, {"primeiro": ["carga"]})
-    assert "carga" not in dobrados(esc.ana)
-    assert pagina().count("<details") == antes.count("<details") - 1
-    meu_painel.mudar(esc.banco, esc.ana, {"padrao": True})
-    assert "carga" in dobrados(esc.ana)
-
-
-def test_bloco_fora_do_padrao_do_papel(esc: Escritorio):
-    mudar(esc, esc.caio, por="numeros")
-    assert chaves(esc, esc.caio)[-1] == "numeros"
-    mudar(esc, esc.caio, tirar="números")
-    assert "numeros" not in chaves(esc, esc.caio)
-
-
-def test_o_que_espera_a_pessoa_muda_de_lugar_mas_nao_some(esc: Escritorio):
-    for k in ("esperando", "Seus prazos", "cobrindo"):
-        with pytest.raises(Invalido, match="não sai do painel"):
-            mudar(esc, esc.ana, tirar=k)
-    mudar(esc, esc.ana, ultimo="esperando")
-    assert chaves(esc, esc.ana)[-1] == "esperando"
+def test_a_lista_do_dia_nao_se_arruma(esc: Escritorio):
+    """Quem escondesse um bloco perderia o que ele traz; a ordem é a mesma para todos (R-224)."""
+    for pedido in ({"primeiro": "prazos"}, {"ultimo": "x"}, {"por": "agenda"}):
+        with pytest.raises(Invalido) as erro:
+            mudar(esc, esc.ana, **pedido)
+        assert "igual para todos" in erro.value.como_texto()
+    with pytest.raises(NaoEncontrado) as erro:
+        mudar(esc, esc.ana, tirar="Vence")
+    assert "nada sai dela" in erro.value.como_texto()
 
 
 def test_tudo_ou_nada(esc: Escritorio):
-    antes = chaves(esc, esc.bruno)
-    with pytest.raises(NaoEncontrado, match="Nenhum bloco"):
-        mudar(esc, esc.bruno, tirar=["agenda", "financeiro"])
-    assert chaves(esc, esc.bruno) == antes
+    with pytest.raises(NaoEncontrado, match="Nenhuma lista"):
+        mudar(esc, esc.bruno, fixar=PROPOSTAS, tirar=["financeiro"])
+    assert fixas(esc, esc.bruno) == []
 
 
 @pytest.mark.parametrize("pedido", [{}, {"html": "<b>"}, {"fixar": "tudo"}, {"ajustar": ["x"]}])
@@ -224,42 +181,12 @@ def test_pedido_que_nao_existe_explica(esc: Escritorio, pedido):
     assert "Próximo passo" in erro.value.como_texto()
 
 
-def test_advogado_nao_poe_bloco_do_escritorio(esc: Escritorio):
-    with pytest.raises(NaoEncontrado):
-        mudar(esc, esc.bruno, por="semana")
-    # quem deixa de ser sócio perde o bloco, mesmo com o ajuste guardado
-    mudar(esc, esc.ana, primeiro=["semana", "carga"])
-    com_outro_papel = Ator(esc.ana.pessoa_id, "Ana Lima", "advogado")
-    d = meu_painel.ver(esc.banco, com_outro_papel)
-    assert d["escritorio"] is None
-    assert not {"semana", "carga", "parado"} & {b["chave"] for b in d["blocos"]}
-
-
 def test_conexao_so_de_leitura_nao_muda(esc: Escritorio, web):
     leitor = Ator(esc.bruno.pessoa_id, "Bruno Costa", "advogado", "leitura")
     with pytest.raises(SemPermissao):
-        mudar(esc, leitor, tirar="agenda")
+        mudar(esc, leitor, fixar=PROPOSTAS)
     pagina = web.get(raiz(esc, leitor) + "/caixa").text
     assert "Olá, Bruno" in pagina
-
-
-def test_bloco_de_versao_nova_aparece_para_quem_ja_ajustou(esc: Escritorio, monkeypatch):
-    mudar(esc, esc.bruno, primeiro="novidades", tirar="agenda")
-    monkeypatch.setitem(meu_painel.BLOCOS, "novo", meu_painel.Bloco("Bloco novo"))
-    padrao = ("esperando", "novo", *meu_painel.PADRAO["advogado"][1:])
-    monkeypatch.setitem(meu_painel.PADRAO, "advogado", padrao)
-    agora_ = chaves(esc, esc.bruno)
-    assert agora_.index("novo") == agora_.index("esperando") + 1 and "agenda" not in agora_
-
-
-def test_filtro_da_agenda(esc: Escritorio):
-    reg(esc, esc.carla, "compromisso", o_que="Audiência", quando=f"{dia(12)}T09:00", dono="Carla")
-    assert bloco(esc, esc.ana, "Agenda")["lista"]["total"] == 0
-    r = mudar(esc, esc.ana, ajustar={"agenda": {"quem": "Carla", "quando": 15}})
-    assert "de Carla Dias, até 15 dias" in r["mensagem"]
-    assert bloco(esc, esc.ana, "Agenda")["lista"]["total"] == 1
-    with pytest.raises(Invalido, match="não tem filtro"):
-        mudar(esc, esc.ana, ajustar={"carga": {"quando": 1}})
 
 
 # ---------------------------------------------------------------- consulta fixada
@@ -277,18 +204,20 @@ def test_propostas_sem_retorno(esc: Escritorio, web):
     envelhecer(esc, conversada, 20)
 
     mudar(esc, esc.bruno, fixar=PROPOSTAS)
-    b = bloco(esc, esc.bruno, "Propostas sem retorno")["lista"]
+    b = fixa(esc, esc.bruno, "Propostas sem retorno")
     assert [i["id"] for i in b["itens"]] == [parada]
     assert b["dito"] == "proposta enviada, sem mexer há 7 dias"
     pagina = web.get(raiz(esc, esc.bruno) + "/caixa").text
     assert "Propostas sem retorno" in pagina and "sem mexer há 9 dias" in pagina
 
-    # o mesmo título troca; não cria outro bloco igual
+    # o mesmo título troca; não cria outra lista igual
     mudar(esc, esc.bruno, fixar=PROPOSTAS | {"parado_ha": 1})
-    assert bloco(esc, esc.bruno, "Propostas sem retorno")["lista"]["total"] == 2
-    assert len(chaves(esc, esc.bruno)) == len(meu_painel.PADRAO["advogado"]) + 1
-    mudar(esc, esc.bruno, tirar="propostas")
-    assert not meu_painel.ver(esc.banco, esc.bruno)["mudado"]
+    assert fixa(esc, esc.bruno, "Propostas sem retorno")["total"] == 2
+    r = mudar(esc, esc.bruno, ajustar={"propostas": {"parado_ha": 7}})
+    assert "sem mexer há 7 dias" in r["mensagem"] and r["fixas"] == ["Propostas sem retorno"]
+    assert fixas(esc, esc.carla) == []  # é de cada um: ninguém mais muda junto
+    r = web.post(raiz(esc, esc.bruno) + "/painel", json={"mudar": {"tirar": "propostas"}})
+    assert r.status_code == 200 and fixas(esc, esc.bruno) == []
 
 
 def test_prazos_fatais_da_minha_carteira(esc: Escritorio):
@@ -323,7 +252,7 @@ def test_prazos_fatais_da_minha_carteira(esc: Escritorio):
 def test_filtro_estranho_e_recusado(esc: Escritorio, filtro):
     with pytest.raises(ErroPrumo):
         mudar(esc, esc.ana, fixar={"titulo": "X", **filtro})
-    assert not meu_painel.ver(esc.banco, esc.ana)["mudado"]
+    assert fixas(esc, esc.ana) == []
 
 
 def test_titulo_e_palavra_sao_texto_nunca_html(esc: Escritorio, web):
@@ -340,18 +269,13 @@ def test_consulta_que_deixou_de_valer_avisa(esc: Escritorio, web):
     mudar(esc, esc.ana, fixar={"titulo": "Do Caio", "tipo": "tarefa", "quem": "Caio"})
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE pessoa SET ativo = 0 WHERE id = ?", (esc.caio.pessoa_id,))
-    assert "Este bloco não funciona mais" in web.get(raiz(esc, esc.ana) + "/caixa").text
-
-
-def test_titulo_nao_se_confunde_com_bloco(esc: Escritorio):
-    with pytest.raises(Invalido, match="já é o nome de um bloco"):
-        mudar(esc, esc.ana, fixar={"titulo": "Prazos", "tipo": "prazo"})
+    assert "Esta lista não funciona mais" in web.get(raiz(esc, esc.ana) + "/caixa").text
 
 
 def test_ha_limite_de_consultas(esc: Escritorio):
     varias = [{"titulo": f"C{n}", "tipo": "caso"} for n in range(meu_painel.MAX_FIXADAS)]
     mudar(esc, esc.ana, fixar=varias)
-    with pytest.raises(Invalido, match="já tem 8"):
+    with pytest.raises(Invalido, match="Já há 8"):
         mudar(esc, esc.ana, fixar={"titulo": "Mais uma", "tipo": "caso"})
 
 
@@ -402,7 +326,6 @@ def test_fixar_nao_abre_o_caso_dos_outros(fechado: Escritorio, web):
                 {"titulo": "Contatos", "tipo": "lead", "quem": "todos"},
                 {"titulo": "FIES", "tipo": "caso", "texto": "FIES"},
             ],
-            primeiro="FIES",
         )
         v = raiz(esc, quem)
         paginas = [web.get(v + "/caixa").text]
@@ -485,7 +408,7 @@ def test_a_semana_conta_quem_abriu_sem_dizer_quem(esc: Escritorio, web):
     v = raiz(esc, esc.bruno)
     web.get(v + "/caixa")
     web.get(v + "/caixa")
-    mudar(esc, esc.bruno, tirar="agenda")
+    mudar(esc, esc.bruno, fixar=PROPOSTAS)
     assert conta()["valor"] == "1 de 6" and conta()["nota"] == "1 mudou o seu"
     assert "Bruno" not in json.dumps(conta(), ensure_ascii=False)
 
@@ -499,25 +422,21 @@ async def test_pela_ia(esc: Escritorio, web):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["bruno"]) as bruno:
             r = texto(await bruno.call_tool("painel"))
-            assert "Na ordem: Esperando você, Seus prazos" in r and "Próximos 7 dias" not in r
+            assert "## Números" in r and "Próximos 7 dias" not in r
             fixar = {"titulo": "Fatais em 5 dias", "tipo": "prazo", "quem": "eu", "quando": 5}
-            pedido = {"fixar": fixar, "tirar": "agenda", "primeiro": "Fatais em 5 dias"}
-            r = texto(await bruno.call_tool("painel", {"mudar": pedido}))
-            assert "“Fatais em 5 dias” no começo" in r and "na ordem: Fatais em 5 dias" in r
-            r = texto(await bruno.call_tool("painel"))
-            assert alvo in r and "Fora dela: Agenda." in r
-            with pytest.raises(ToolError, match="Nenhum bloco"):
+            r = texto(await bruno.call_tool("painel", {"mudar": {"fixar": fixar}}))
+            assert "Listas fixas agora: Fatais em 5 dias" in r
+            assert alvo in texto(await bruno.call_tool("painel"))
+            with pytest.raises(ToolError, match="Nenhuma lista"):
                 await bruno.call_tool("painel", {"mudar": {"tirar": "financeiro"}})
             await bruno.call_tool("painel", {"mudar": {"padrao": True}})
-            assert tuple(chaves(esc, esc.bruno)) == meu_painel.PADRAO["advogado"]
+            assert fixas(esc, esc.bruno) == []
 
             link = json.loads(texto(await bruno.call_tool("link_da_tela", {"tela": "caixa"})))
             assert web.get(link["caminho"]).status_code == 200
             r = json.loads(texto(await bruno.call_tool("link_da_tela", {"tela": "cancelar"})))
             assert r["cancelados"] == 1 and web.get(link["caminho"]).status_code == 404
         async with Client(url, auth=esc.tokens["ana"]) as ana:
-            await ana.call_tool("painel", {"mudar": {"tirar": ["carga", "semana"]}})
-            # a página ficou menor; "como vai o escritório?" continua com resposta inteira
             assert "Próximos 7 dias, por pessoa" in texto(await ana.call_tool("painel"))
         async with Client(url, auth=esc.tokens["robo"]) as robo:
             assert "painel" not in {f.name for f in await robo.list_tools()}
@@ -533,7 +452,9 @@ def test_exemplos_da_pagina_funcionam(esc: Escritorio):
     assert len(exemplos) >= 7
     caderno.registrar(esc.banco, esc.ana, "cliente", {"nome": "Célia Prado"})
     for e in map(json.loads, exemplos):
-        if "tipo" in e:
+        if e.get("tipo") == "historico":
+            contexto.historico(esc.banco, esc.ana, e)
+        elif "tipo" in e:
             relatorios.montar(esc.banco, esc.ana, e)
         else:
             meu_painel.mudar(esc.banco, esc.ana, e)

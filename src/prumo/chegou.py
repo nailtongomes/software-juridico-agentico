@@ -31,7 +31,7 @@ from prumo import (
 from prumo.acesso import Ator, clausula_visivel, exigir_escrita
 from prumo.caderno import nota_visivel
 from prumo.erros import Conflito, EstadoProtegido, Invalido, JaExiste
-from prumo.relogio import hoje, local
+from prumo.relogio import MESES, hoje, local
 
 ESTADO = {"publicacao": "destino", "chegada": "situacao"}
 CRIA = ("prazo", "tarefa", "compromisso")
@@ -810,6 +810,9 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "assunto": c.get("assunto"),
                 "conferir": c.get("conferir"),
                 "sugestao": c.get("sugestao"),
+                "na_agenda": _na_agenda(con, ator, c.get("resumo") or "")
+                if x["tipo"] == "chegada"
+                else "",
                 "da_rede": str(c.get("id_externo") or "").startswith(DA_REDE),
                 "processo_novo": c.get("processo_novo"),
                 "caso_sugerido": sugerido,
@@ -824,6 +827,43 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         )
     _iguais(con, ator, itens)
     return itens
+
+
+_DATA = re.compile(
+    r"\b(\d{1,2})(?:/(\d{1,2})(?:/(\d{4}|\d{2}))?|º? de ("
+    + "|".join(MESES)
+    + r")(?: de (\d{4}))?)\b",
+    re.I,
+)
+
+
+def _na_agenda(con: sqlite3.Connection, ator: Ator, texto: str) -> str:
+    """O convite cita um dia: o que a pessoa já tem nele, antes de ela dizer que sim (R-443)."""
+    dias, achados = [], []
+    for m in _DATA.finditer(texto):
+        mes = int(m[2]) if m[2] else MESES.index(m[4].lower()) + 1
+        ano = int(m[3] or m[5] or 0)
+        try:
+            d = date(2000 + ano if 0 < ano < 100 else ano or hoje().year, mes, int(m[1]))
+            if not ano and d < hoje():  # "12/01", dito em dezembro, é do ano que vem
+                d = d.replace(year=d.year + 1)
+        except ValueError:
+            continue
+        if hoje() <= d <= hoje() + timedelta(days=365) and d.isoformat() not in dias:
+            dias.append(d.isoformat())
+    clausula, p = clausula_visivel(ator)
+    for dia in dias[:3]:
+        tem = con.execute(
+            "SELECT n.titulo, json_extract(n.campos_json, '$.quando') AS q FROM nota n "
+            "WHERE n.tipo = 'compromisso' AND json_extract(n.campos_json, '$.dono') = :eu "
+            f"AND substr(json_extract(n.campos_json, '$.quando'), 1, 10) = :dia AND {clausula} "
+            "ORDER BY q LIMIT 3",
+            {**p, "dia": dia},
+        ).fetchall()
+        if tem:
+            ditos = "; ".join(f"{x['q'][11:16]} {x['titulo']}".strip() for x in tem)
+            achados.append(f"{dia[8:]}/{dia[5:7]} já tem {ditos}")
+    return f"na sua agenda, {'. '.join(achados)}" if achados else ""
 
 
 def _outras(con: sqlite3.Connection, ator: Ator, c: dict[str, Any]) -> list[dict[str, str]]:

@@ -135,8 +135,8 @@ def test_so_a_propria_pessoa_e_so_com_endereco_valido(esc: Escritorio, cfg, caix
         with pytest.raises(Invalido, match="e-mail válido"):
             correio.configurar(esc.banco, esc.bruno, cfg, ruim, "urgente")
     sem = cfg.model_copy(update={"email_servidor": ""})
-    with pytest.raises(Invalido, match="sem e-mail configurado"):
-        correio.configurar(esc.banco, esc.bruno, sem, "", "urgente")
+    r = correio.configurar(esc.banco, esc.bruno, sem, "", "urgente")
+    assert not r["ligado"] and "sem e-mail configurado" in r["mensagem"]  # diz, e não insiste
     caixa.erro = "o servidor de e-mail recusou o destinatário"
     with pytest.raises(Invalido, match="não saiu"):
         correio.configurar(esc.banco, esc.bruno, cfg, "", "urgente")
@@ -329,10 +329,10 @@ async def test_pela_conversa_e_pela_tela(esc: Escritorio, cfg, caixa):
         ):
             assert '"ligado":false' in texto(await bruno.call_tool("avisos")).replace(" ", "")
             assert "avisos" not in {f.name for f in await robo.list_tools()}
-    lista = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
+    lista = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].replace("/caixa", "/mais")
     with TestClient(criar_app(cfg)) as web:
         assert "Avisos por e-mail" in web.get(lista).text
-        r = web.post(lista.removesuffix("/caixa") + "/avisos", json={"email": "b@exemplo.com"})
+        r = web.post(lista.removesuffix("/mais") + "/avisos", json={"email": "b@exemplo.com"})
         assert r.status_code == 200 and caixa.saiu[0][0] == "b@exemplo.com"
 
 
@@ -550,10 +550,10 @@ def test_ligar_so_com_a_hora_e_hora_ruim(esc: Escritorio, cfg, caixa):
     r = correio.configurar(esc.banco, esc.bruno, cfg, resumo="09:00")  # mudou antes de confirmar
     assert r["resumo"] == "09:00" and "Falta confirmar" in r["mensagem"]
     assert len(caixa.saiu) == 1
-    lista = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
+    lista = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].replace("/caixa", "/mais")
     with TestClient(criar_app(cfg)) as web:
         assert '<option value="09:00" selected>' in web.get(lista).text
         corpo = {"email": r["email"], "quando": "tudo", "resumo": "nunca"}
-        assert web.post(lista.removesuffix("/caixa") + "/avisos", json=corpo).status_code == 200
+        assert web.post(lista.removesuffix("/mais") + "/avisos", json=corpo).status_code == 200
     s = correio.situacao(esc.banco, esc.bruno)
     assert s["resumo"] is None and s["quando"] == "tudo"

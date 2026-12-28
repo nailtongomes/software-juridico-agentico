@@ -512,9 +512,9 @@ def test_painel(esc: Escritorio, web):
     with pytest.raises(SemPermissao):
         painel_de(esc.bruno)
     v = views.gerar(esc.banco, esc.ana, "caixa")["caminho"].removesuffix("/caixa")
-    assert "Nada parado agora" in web.get(f"{v}/painel").text and "Meu painel" in web.get(v).text
+    assert "Nada parado agora" in web.get(f"{v}/mais").text and ">Hoje</a>" in web.get(v).text
     v = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].removesuffix("/caixa")
-    assert "O que parou no escritório" not in web.get(f"{v}/painel").text
+    assert "O que parou no escritório" not in web.get(f"{v}/mais").text
 
 
 def test_painel_mostra_publicacao_esquecida(esc: Escritorio):

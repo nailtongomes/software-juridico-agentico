@@ -348,7 +348,7 @@ def test_tela(esc: Escritorio, tmp_path):
     with TestClient(app) as web:
         html = web.get(f"/v/{token}/pendencias").text
         assert "Uma pergunta espera a sua decisão" in html and "&lt;b&gt;esta" in html
-        assert "a sua decisão" in web.get(f"/v/{token}/caixa").text
+        assert "precisa que você decida" in web.get(f"/v/{token}/caixa").text
         leitura = web.get(f"/v/{so_ve.split('/')[2]}/pendencias").text
         assert "data-resposta" not in leitura and 'id="pedido"' not in leitura
         corpo = {"id": r["id"], "resposta": "Sim"}

@@ -1,327 +1,128 @@
 {% extends "base.html" %}
-{% block titulo %}Meu painel · {{ escritorio }}{% endblock %}
-{% macro quando(x) %}<span class="quando {{ 'atrasado' if x.atrasado else 'para-hoje' if x.para_hoje }}">{{ x.quando }}</span>{% endmacro %}
-{% macro nota(p) %}
-<dl class="nota">
-  <dt>Como está</dt><dd>{{ p.quadro }}</dd>
-  <dt>O que falta</dt><dd>{{ p.pendencias }}</dd>
-  <dt>Riscos</dt><dd>{{ p.riscos }}</dd>
-  <dt>O que fazer primeiro</dt><dd>{{ p.proximos_passos }}</dd>
-</dl>
-{% endmacro %}
-{% macro tarefa(t) %}
-<article class="item" data-id="{{ t.id }}">
-  <div class="linha"><span>{{ t.frase or 'Tarefa' }}</span>{{ quando(t) }}</div>
-  <h3>{{ t.titulo }}</h3>
-  {% if t.caso %}<p class="meta">{{ t.caso }}</p>{% endif %}
-  {% if t.passo %}<p>{{ t.passo[0]|upper }}{{ t.passo[1:] }}.</p>{% endif %}
-  <div class="escolhas">
-    {% if pode and not t.esperando %}<button class="botao forte" data-acao="feito">Já fiz esta tarefa</button>{% endif %}
-    <a class="botao" href="{{ base_trabalho }}/{{ t.id }}">Arquivos e entrega</a>
-  </div>
-</article>
-{% endmacro %}
 {% from "item.html" import item %}
-{% block corpo %}
-{% macro esperando_voce() %}
-  {% if esperando or d.chegou or noticias or contratos %}<h2>Esperando você</h2>{% endif %}
-  {% if d.chegou %}
-  <a class="item chamada" href="{{ abas.chegou }}">
-    <b>{{ 'Chegou 1 item' if d.chegou|length == 1 else 'Chegaram ' ~ d.chegou|length ~ ' itens' }} sem destino</b>
-    {% set atrasados = d.chegou|selectattr('atraso')|list|length %}
-    {% if atrasados %}<span class="quando atrasado">{{ '1 atrasado' if atrasados == 1 else atrasados ~ ' atrasados' }}</span>{% endif %}
-    <span class="ir">Ver e dar destino ›</span>
-  </a>
-  {% endif %}
-  {% if d.a_decidir %}
-  <a class="item chamada" href="{{ abas.pendencias }}">
-    <b>{{ 'Uma pergunta espera' if d.a_decidir|length == 1 else d.a_decidir|length ~ ' perguntas esperam' }} a sua decisão</b>
-    {% for x in d.a_decidir[:2] %}<span>{{ x.o_que }}</span>{% endfor %}
-    <span class="ir">Ver e decidir ›</span>
-  </a>
-  {% endif %}
-  {% if noticias %}
-  <a class="item chamada" href="{{ base_noticias }}">
-    <b>Notícias para clientes</b><span>{{ noticias }}</span>
-    <span class="ir">Ver as notícias ›</span>
-  </a>
-  {% endif %}
-  {% if contratos %}
-  <a class="item chamada" href="{{ base_contratos }}">
-    <b>Contratos de honorários</b><span>{{ contratos }}</span>
-    <span class="ir">Ver os contratos ›</span>
-  </a>
-  {% endif %}
-  {% if esperando %}
-  <section>
-    {% for p in d.passagens_para_confirmar %}
-    <article class="item" data-id="{{ p.id }}" data-para="{{ p.para.split()[0] }}">
-      <div class="linha"><span>Falta o seu ok</span></div>
-      <h3>Passar “{{ p.item.titulo }}” para {{ p.para }}</h3>
-      {{ nota(p) }}
-      {% if pode %}<div class="escolhas">
-        <button class="botao forte" data-acao="confirmar">Está certo, passar para {{ p.para.split()[0] }}</button>
-        <button class="botao" data-acao="cancelar">Não passar</button>
-      </div>{% endif %}
-    </article>
-    {% endfor %}
-    {% for p in d.pedidos_para_mim %}
-    <article class="item" data-id="{{ p.id }}" data-de="{{ p.de.split()[0] }}"{{ ' data-rascunho' if p.sigiloso is defined and not p.sigiloso }}>
-      <div class="linha"><span>{{ p.de.split()[0] }} pediu</span>{{ quando(p) }}</div>
-      <h3>{{ p.titulo }}</h3>
-      {% if p.detalhes %}<p>{{ p.detalhes }}</p>{% endif %}
-      {% if p.sobre %}<p class="meta">Sobre: {{ p.sobre.titulo }}</p>{% endif %}
-      {% if p.caso %}<p class="meta">{{ p.caso }}</p>{% endif %}
-      {% if p.link %}<a class="botao menor" href="{{ p.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}
-      {% if p.devolvido %}<p>Voltou para corrigir: “{{ p.devolvido }}”</p>
-      {% elif p.situacao == 'aceito' %}<p class="meta">Você avisou que vai fazer.</p>{% endif %}
-      {% if pode %}
-      <div class="escolhas">
-        <button class="botao forte" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você fez? Uma frase basta" data-exemplo="Ex.: revisei, está tudo certo">Já fiz o que {{ p.de.split()[0] }} pediu</button>
-        {% if p.situacao != 'aceito' %}<button class="botao" data-acao="aceito">Vou fazer</button>{% endif %}
-        <button class="botao" data-acao="abrir" data-situacao="recusado" data-pergunta="Por que não pode?" data-exemplo="Ex.: estou em audiência o dia todo">Não posso</button>
-      </div>
-      <form hidden>
-        <label>O que você fez?<textarea rows="3" maxlength="2000"></textarea></label>
-        <label data-so="atendido">Link do arquivo, se houver<input type="url" name="link" maxlength="2000" placeholder="https://…"></label>
-        <div class="escolhas">
-          <button class="botao forte" type="submit">Enviar para {{ p.de.split()[0] }}</button>
-          <button class="botao" type="button" data-acao="voltar">Voltar</button>
-        </div>
-      </form>
-      {% endif %}
-    </article>
-    {% endfor %}
-    {% for c in d.para_conferir %}
-    <article class="item{{ ' da-ia' if c.de_ia or (c.tipo == 'risco' and c.meu) }}" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}"{{ ' data-rascunho' if c.sigiloso is defined and not c.sigiloso }}>
-      {% if c.tipo == 'prazo' %}
-      <div class="linha"><span>{{ c.de.split()[0] }} cadastrou um prazo</span></div>
-      <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
-      {% if c.caso %}<p class="meta">{{ [c.cliente, c.caso]|select|join(' · ') }}</p>{% endif %}
-      <p>A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
-      {% if c.alem_da_conta %}<p class="atencao">{{ c.alem_da_conta }}</p>{% endif %}
-      <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
-      {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
-      {% elif c.tipo == 'dispensa' %}
-      <div class="linha"><span>{{ c.de.split()[0] }} dispensou um prazo seu</span></div>
-      <h3>{{ c.titulo|replace('Prazo: ', '') }}</h3>
-      {% if c.caso %}<p class="meta">{{ [c.cliente, c.caso]|select|join(' · ') }}</p>{% endif %}
-      <p>A data fatal era <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Não precisa mesmo?</p>
-      <p class="meta">Motivo: “{{ c.motivo }}”</p>
-      {% elif c.tipo == 'risco' %}
-      <div class="linha"><span>{{ 'Sua IA sugeriu' if c.meu else c.de.split()[0] ~ ' sugeriu' }} {{ 'como terminou' if c.terminou else 'o risco de' }} um processo</span></div>
-      <h3>{{ c.avaliacao[0]|upper }}{{ c.avaliacao[1:] }}</h3>
-      <p class="meta">{{ [c.titulo|replace('Risco do processo ', ''), c.cliente, c.caso]|select|join(' · ') }}</p>
-      <p>{{ c.por_que }}</p>
-      <p class="meta">Com o seu ok, entra no relatório de risco do mês. O cliente não vê.</p>
-      {% else %}
-      <div class="linha"><span>{{ 'A IA ' ~ c.de ~ ' terminou. Confira antes de usar' if c.de_ia else c.de.split()[0] ~ ' terminou. Confira' }}</span></div>
-      <h3>{{ c.trabalho|replace('Prazo: ', '') }}</h3>
-      {% if c.caso %}<p class="meta">{{ [c.cliente, c.caso]|select|join(' · ') }}</p>{% endif %}
-      {% if c.recado %}<p>“{{ c.recado }}”</p>{% endif %}
-      {% if c.link %}<a class="botao menor" href="{{ c.link }}" target="_blank" rel="noopener noreferrer">Abrir {{ c.titulo }}</a>
-      {% else %}<a class="botao menor" href="{{ base_arquivo }}/{{ c.id }}" download>Baixar {{ c.titulo }}</a>{% endif %}
-      {% endif %}
-      {% if pode %}
-      <div class="escolhas">
-        <button class="botao forte" data-acao="certo">{{ {'prazo': 'Sim, a data está certa', 'dispensa': 'Certo, não precisa', 'risco': 'Confirmar'}.get(c.tipo, 'Está certo') }}</button>
-        <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="{{ 'Por que ainda precisa?' if c.tipo == 'dispensa' else 'O que está errado?' }}" data-exemplo="{{ {'prazo': 'Ex.: o prazo começou a contar um dia depois', 'dispensa': 'Ex.: o acordo não foi homologado, o prazo ainda corre', 'risco': 'Ex.: a chance é possível, e não provável'}.get(c.tipo, 'Ex.: falta o pedido de justiça gratuita') }}">{{ {'prazo': 'Tem erro na data', 'dispensa': 'Precisa, sim: volta a correr', 'risco': 'Não é isso'}.get(c.tipo, 'Precisa corrigir') }}</button>
-      </div>
-      <form hidden>
-        <label>O que está errado?<textarea rows="3" maxlength="2000"></textarea></label>
-        <div class="escolhas">
-          <button class="botao forte" type="submit">{{ 'Guardar' if c.meu else 'Enviar para ' ~ (c.de if c.de_ia else c.de.split()[0]) }}</button>
-          <button class="botao" type="button" data-acao="voltar">Voltar</button>
-        </div>
-      </form>
-      {% endif %}
-    </article>
-    {% endfor %}
-    {% for t in tarefas_agora %}{{ tarefa(t) }}{% endfor %}
-  </section>
-  {% endif %}
-  {% if d.fechar['itens'] %}
-  <a class="item chamada" href="{{ base_fechar }}">
-    <b>Fechar o dia</b><span>{{ 'Falta uma resposta' if d.fechar['itens']|length == 1 else 'Faltam ' ~ d.fechar['itens']|length ~ ' respostas' }}: já fiz, fica para depois ou travou</span>
-    <span class="ir">Responder em um minuto ›</span>
-  </a>
-  {% endif %}
+{% from "fios.html" import nota, frase, abre, linha, atalho, responder, novas, conferir %}
+{% block titulo %}Hoje · {{ escritorio }}{% endblock %}
+{% macro onde(x) %}{{ [x.cliente, x.caso]|select|join(' · ') }}{% endmacro %}
+{% macro com_data(f) %}
+{% set x = f.x %}
+{{ abre(f) }}
+  <summary>
+    <span class="dia-curto {{ 'atrasado' if f.atrasado else 'para-hoje' if f.para_hoje }}">{% if f.data %}{{ dia_mes(f.data) }}<small>{{ f.hora or ('hoje' if f.para_hoje and not f.atrasado else dia_semana(f.data)) }}</small>{% else %}<small>sem data</small>{% endif %}</span>
+    {{ linha(f.titulo, [
+      [{'tarefa': 'Tarefa', 'compromisso': 'Agenda', 'cobertura': 'De ' ~ (f.de or '').split()[0] ~ ', que você cobre'}.get(f.tipo, ''), x.caso]|select|join(' · '),
+      frase([x.quando if f.atrasado, f.pede or x.passo]|select|join(': ')),
+      'Novo: ' ~ f.novas[0].frase if f.novas,
+    ], 'Conferir' if f.confere else 'Ver') }}
+  </summary>
+  <div class="dentro">
+    {% if f.data %}<p>{{ {'prazo': 'Possível data fatal', 'compromisso': 'Marcado para'}.get(f.tipo, 'Até') }}: <b>{{ x.quando }}</b> ({{ dia_curto(f.data[:10]) }}{{ ', às ' ~ f.hora if f.hora }}).{% if x.interna and x.interna != x.data %} {{ 'Começar' if x.fazer == 'data_inicial' else 'Deixar pronto' }}: {{ dizer_dia(x.interna) }}.{% endif %}</p>{% endif %}
+    {% if x.cliente %}<p class="meta">{{ onde(x) }}</p>{% endif %}
+    {% if x.frase %}<p>{{ x.frase }}</p>{% endif %}
+    {% if x.passo %}<p class="meta">{{ frase(x.passo) }}.</p>{% endif %}
+    {{ novas(f) }}
+    {% for c in f.confere %}{{ conferir(c, pode, base_arquivo, dia_curto) }}{% endfor %}
+    {% if f.tipo == 'compromisso' %}<a class="botao" href="{{ abas.agenda }}">Ver na agenda</a>
+    {% elif f.tipo != 'cobertura' or x.tipo in ('prazo', 'tarefa') %}
+    <div class="escolhas" data-id="{{ f.id }}">
+      {% if f.tipo == 'tarefa' and pode and not x.esperando and not f.confere %}<button class="botao forte" data-acao="feito">Já fiz esta tarefa</button>{% endif %}
+      <a class="botao" href="{{ base_trabalho }}/{{ f.id }}">{{ 'Escolher a data' if x.escolher else 'Arquivos e comprovante' if f.tipo == 'prazo' else 'Arquivos e entrega' }}</a>
+    </div>{% endif %}
+  </div>
+</details>
 {% endmacro %}
-{% macro prazos() %}
-  {% if d.meus_prazos %}
-  <section>
-    <h2>Seus prazos</h2>
-    <ul class="lista-simples">
-      {% for x in d.meus_prazos %}
-      <li><b>{{ x.titulo|replace('Prazo: ', '') }}</b>{{ quando(x) }}
-        {% if x.interna and x.interna != x.data %}<small>{{ 'Começar' if x.fazer == 'data_inicial' else 'Deixar pronto' }}: {{ x.interna_quando }}</small>{% endif %}
-        {% if x.caso %}<small>{{ [x.cliente, x.caso]|select|join(' · ') }}</small>{% endif %}
-        {% if x.passo %}<small>{{ x.passo[0]|upper }}{{ x.passo[1:] }}.</small>{% endif %}
-        <a class="botao menor" href="{{ base_trabalho }}/{{ x.id }}">Arquivos e comprovante</a></li>
-      {% endfor %}
-    </ul>
-    {% if p.totais.prazo > d.meus_prazos|length %}<a class="botao menor" href="{{ lista({'tipo': 'prazo', 'quem': 'eu'}) }}">Ver todos os seus {{ p.totais.prazo }} prazos</a>{% endif %}
-  </section>
-  {% else %}
-  <section><h2>Seus prazos</h2><p class="meta">Nenhum prazo em aberto com você.</p></section>
-  {% endif %}
-{% endmacro %}
-{% macro novidades() %}
-  {% if d.novidades %}
-  <section>
-    <h2>Novidades</h2>
-    <ul class="lista-simples">
-      {% for n in d.novidades %}
-      <li><small>{{ n.frase }}</small><b>{{ n.titulo|replace('Passagem: ', '') }}</b>
-        {% if n.detalhe %}<small>{{ n.detalhe }}</small>{% endif %}
-        {% if n.link %}<a class="botao menor" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">Abrir o que foi feito</a>{% endif %}
-        {% if n.motivo == 'pedido_atendido' and pode %}<div data-id="{{ n.id }}" data-de="{{ n.quem.split()[0] }}">
-          <div class="escolhas"><button class="botao menor" data-acao="abrir" data-situacao="errado" data-pergunta="O que falta corrigir?" data-exemplo="Ex.: use outro índice de correção">Falta corrigir</button></div>
-          <form hidden><label>O que falta corrigir?<textarea rows="3" maxlength="2000"></textarea></label>
-            <div class="escolhas"><button class="botao forte" type="submit">Devolver para {{ n.quem.split()[0] }}</button>
-            <button class="botao" type="button" data-acao="voltar">Voltar</button></div></form>
-        </div>{% endif %}
-        {% if n.motivo == 'passagem' %}<details open><summary>Nota de passagem</summary>{{ nota(n.campos) }}</details>{% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    <button class="botao" data-acao="visto" data-ate="{{ d.novidades[0].ordem }}">Ok, já vi tudo</button>
-  </section>
-  {% endif %}
-{% endmacro %}
-{% macro pedidos() %}
-  {% if d.pedidos_que_fiz %}
-  <section>
-    <h2>Você espera resposta</h2>
-    <ul class="lista-simples">
-      {% for p in d.pedidos_que_fiz %}
-      <li><small>{{ p.para }}{% if p.situacao == 'aceito' %} avisou que vai fazer{% endif %}</small><b>{{ p.titulo }}</b>{{ quando(p) }}
-        <button class="botao menor" data-acao="copiar" data-texto="Oi, {{ p.para.split()[0] }}! Conseguiu ver o que pedi? {{ p.titulo }}{% if p.caso %} ({{ p.caso }}){% endif %}. Obrigado!">Copiar lembrete para o WhatsApp</button></li>
-      {% endfor %}
-    </ul>
-  </section>
-  {% endif %}
-{% endmacro %}
-{% macro cobrindo() %}
-  {% for c in d.cobrindo %}
-  <section>
-    <h2>Você cobre {{ c.pessoa }} · {{ c.periodo }}</h2>
-    <ul class="lista-simples">
-      {% for i in c.itens %}<li><b>{{ i.titulo }}</b>{{ quando(i) }}{% if i.caso %}<small>{{ i.caso }}</small>{% endif %}</li>
-      {% else %}<li>Nada marcado no período.</li>{% endfor %}
-    </ul>
-  </section>
-  {% endfor %}
-{% endmacro %}
-{% macro boletim() %}
-  {% if d.boletim %}
-  <a class="item chamada" href="{{ relatorio_de(d.boletim.pedido) }}">
-    <b>Boletim de {{ d.boletim.titulo }}</b>
-    <span>{{ 'Para você: ' ~ d.boletim.meu if d.boletim.meu else 'Nada entrou nem saiu no seu nome' }}</span>
-    <span class="ir">Conferir o que entrou e saiu, por pessoa ›</span>
-  </a>
-  {% endif %}
-{% endmacro %}
-{% macro para_depois() %}
-  {% if tarefas_logo %}
-  <section>
-    <h2>Suas próximas tarefas</h2>
-    {% for t in tarefas_logo %}{{ tarefa(t) }}{% endfor %}
-  </section>
-  {% endif %}
-  {% if tarefas_depois %}
-  <details class="depois"><summary>Tarefas para depois ({{ tarefas_depois|length }})</summary>
-    {% for t in tarefas_depois %}{{ tarefa(t) }}{% endfor %}
-    {% if p.totais.tarefa > d.minhas_tarefas|length %}<a class="botao menor" href="{{ lista({'tipo': 'tarefa', 'quem': 'eu'}) }}">Ver todas as suas {{ p.totais.tarefa }} tarefas</a>{% endif %}
-  </details>
-  {% endif %}
-{% endmacro %}
-{% macro ver_lista(b) %}
-  <section>
-    <h2>{{ b.nome }}</h2>
-    {% if b.lista.erro %}
-    <p class="atencao">Este bloco não funciona mais. {{ b.lista.erro }} Diga à sua IA: “arruma o bloco {{ b.nome }}”.</p>
-    {% else %}
-    {% if b.fixada %}<p class="meta">{{ b.lista.dito[0]|upper }}{{ b.lista.dito[1:] }}</p>{% endif %}
-    <ul class="lista-simples">
-      {% for i in b.lista['itens'] %}{{ item(i, base_trabalho, demo) }}{% else %}<li>{{ b.lista.vazia or 'Nada agora.' }}</li>{% endfor %}
-    </ul>
-    {% if b.lista.total > b.lista['itens']|length %}<a class="botao menor" href="{{ lista(b.lista.filtro) }}">Ver todos ({{ b.lista.total }})</a>{% endif %}
-    {% endif %}
-  </section>
-{% endmacro %}
-{% macro numeros(b) %}
-  <section>
-    <h2>{{ b.nome }}</h2>
-    <div class="numeros">
-      {% for n in b.numeros %}<a href="{{ lista(n.filtro) }}" class="{{ 'alerta' if n.valor and n.filtro.quando == 'vencidos' }}"><b>{{ n.valor }}</b><span>{{ n.nome }}</span></a>{% endfor %}
+{% macro que_espera(f) %}
+{% set x = f.x %}
+{% if f.tipo == 'aviso' %}
+{% for a in x.lista[:3] %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
+{% if x.lista|length > 3 %}<details class="fio" data-fio="aviso-mais"><summary>{{ linha('Mais ' ~ (x.lista|length - 3) ~ (' aviso' if x.lista|length == 4 else ' avisos'), [], 'Ver') }}</summary>
+<div class="dentro">{% for a in x.lista[3:] %}<p>{{ a }}</p>{% endfor %}</div></details>{% endif %}
+{% elif f.tipo == 'chegou' %}
+{{ atalho(f.id, f.titulo, [(x.atrasados ~ (' atrasado' if x.atrasados == 1 else ' atrasados')) if x.atrasados else 'Publicações, recados e documentos'], 'Ver', abas.chegou) }}
+{% elif f.tipo == 'decidir' %}
+{{ atalho(f.id, f.titulo, [x.de.split()[0] ~ ' precisa que você decida' ~ (': ' ~ x.quando if x.atrasada else ''), 'Novo: ' ~ f.novas[0].frase if f.novas], 'Decidir', abas.pendencias) }}
+{% elif f.tipo == 'noticia' %}
+{{ atalho(f.id, f.titulo, [noticias], 'Ler', base_noticias) }}
+{% elif f.tipo == 'contrato' %}
+{{ atalho(f.id, f.titulo, [contratos], 'Ver', base_contratos) }}
+{% elif f.tipo == 'fechar' %}
+{{ atalho(f.id, f.titulo, ['Falta 1 resposta' if x.lista|length == 1 else 'Faltam ' ~ x.lista|length ~ ' respostas'], 'Responder', base_fechar) }}
+{% elif f.tipo == 'escritorio' %}
+{% set ns = namespace(ditos=[]) %}{% for g in x.lista %}{% set ns.ditos = ns.ditos + [g.titulo ~ ': ' ~ g['itens']|length] %}{% endfor %}
+{{ atalho(f.id, f.titulo, [ns.ditos|join(' · ')], 'Ver', abas.mais) }}
+{% elif f.tipo == 'tarefa' %}{{ com_data(f) }}
+{% elif f.tipo != 'cuidado' %}
+{{ abre(f) }}
+  {% if f.tipo == 'conferir' %}
+  {% set quem = 'Sua IA' if x.meu else 'Outra IA' if x.de_fora else x.de if x.de_ia else x.de.split()[0] %}
+  <summary>{{ linha((x.trabalho or x.titulo)|replace('Prazo: ', '') ~ {'prazo': ': conferir a data', 'dispensa': ': não precisa mesmo?', 'risco': ''}.get(x.tipo, ': conferir a peça'), [quem ~ {'prazo': ' cadastrou', 'dispensa': ' dispensou', 'risco': ' sugeriu'}.get(x.tipo, ' terminou') ~ (' · ' ~ x.caso if x.caso else '')], 'Conferir') }}</summary>
+  <div class="dentro">{{ novas(f) }}{{ conferir(x, pode, base_arquivo, dia_curto) }}</div>
+  {% elif f.tipo == 'pedido' %}
+  {% set de = x.de.split()[0] %}
+  <summary>{{ linha(f.titulo, [de ~ ' pediu' ~ (': ' ~ x.quando if x.quando else ''), 'Voltou para corrigir' if x.devolvido else 'Você avisou que vai fazer' if x.situacao == 'aceito'], 'Responder') }}</summary>
+  <div class="dentro" data-id="{{ x.id }}" data-de="{{ de }}"{{ ' data-rascunho' if x.sigiloso is defined and not x.sigiloso }}>
+    {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
+    {% if x.detalhes %}<p>{{ x.detalhes }}</p>{% endif %}
+    {% if x.sobre %}<p class="meta">Sobre: {{ x.sobre.titulo }}</p>{% endif %}
+    {% if x.link %}<a class="botao menor" href="{{ x.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}
+    {% if x.devolvido %}<p>Voltou para corrigir: “{{ x.devolvido }}”</p>{% endif %}
+    {{ novas(f) }}
+    {% if pode %}
+    <div class="escolhas">
+      <button class="botao forte largo" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você fez? Uma frase basta" data-exemplo="Ex.: revisei, está tudo certo">Já fiz o que {{ de }} pediu</button>
+      {% if x.situacao != 'aceito' %}<button class="botao" data-acao="aceito">Vou fazer</button>{% endif %}
+      <button class="botao" data-acao="abrir" data-situacao="recusado" data-pergunta="Por que não pode?" data-exemplo="Ex.: estou em audiência o dia todo">Não posso</button>
     </div>
-  </section>
-{% endmacro %}
-{% macro parados(i, g) %}
-    <li><span class="quando {{ 'atrasado' if 'venc' in i.quando else 'para-hoje' if i.quando in ('hoje', 'amanhã') }}">{{ i.quando }}</span>
-      {% if not demo and ('azo' in g.titulo or 'Vence' in g.titulo) %}<a href="{{ base_trabalho }}/{{ i.id }}"><b>{{ i.titulo }}</b></a>{% else %}<b>{{ i.titulo }}</b>{% endif %}
-      {% if 'Publica' in g.titulo %}<a href="{{ abas.chegou }}">Dar destino</a>{% endif %}
-      <small>{{ [i.quem, i.caso, i.falta]|select|join(' · ') }}</small></li>
-{% endmacro %}
-{# o que só informa fica dobrado: um toque abre #}
-{% macro dobravel(b, titulo) %}
-  {% if b.fechado %}<details class="depois"><summary>{{ titulo }}</summary>{{ caller() }}</details>
-  {% else %}<section><h2>{{ titulo }}</h2>{{ caller() }}</section>{% endif %}
-{% endmacro %}
-{% macro parado() %}
-  <section>
-    <h2>O que parou no escritório</h2>
-    {% for g in casa.atencao %}
-    <h3>{{ g.titulo }} ({{ g['itens']|length }})</h3>
-    <ul class="lista-simples">{% for i in g['itens'][:3] %}{{ parados(i, g) }}{% endfor %}</ul>
-    {% if g['itens']|length > 3 %}<details class="depois"><summary>Ver mais {{ g['itens']|length - 3 }}</summary>
-    <ul class="lista-simples">{% for i in g['itens'][3:] %}{{ parados(i, g) }}{% endfor %}</ul></details>{% endif %}
-    {% else %}<p class="meta">Nada parado agora.</p>{% endfor %}
-  </section>
-{% endmacro %}
-{% macro carga(b) %}
-  {% set cheios = casa.carga|selectattr('aviso')|list|length %}
-  {% call dobravel(b, 'Quem está com o quê, nos próximos 7 dias' ~ (' (' ~ cheios ~ ' com aviso)' if cheios and b.fechado else '')) %}
-    <ul class="lista-simples">
-      {% for q in casa.carga %}
-      <li><b>{{ q.nome }}</b><small>{{ q.prazos }} {{ 'prazo' if q.prazos == 1 else 'prazos' }} · {{ q.tarefas }} {{ 'tarefa' if q.tarefas == 1 else 'tarefas' }} · {{ q.compromissos }} {{ 'compromisso' if q.compromissos == 1 else 'compromissos' }}</small>
-        {% if q.aviso %}<span class="quando para-hoje">{{ q.aviso }}</span>{% endif %}</li>
-      {% endfor %}
-    </ul>
-    <p class="meta">Serve para ajudar quem está cheio. Para passar trabalho, peça à sua IA.</p>
-  {% endcall %}
-{% endmacro %}
-{% macro semana(b) %}
-  {% call dobravel(b, 'Como foi a semana: últimos 7 dias') %}
-    <ul class="lista-simples">
-      {% for n in casa.semana %}
-      <li><div class="numero"><span>{{ n.nome }}</span><b>{{ n.valor }}</b></div>{% if n.nota %}<small>{{ n.nota }}</small>{% endif %}</li>
-      {% endfor %}
-    </ul>
-  {% endcall %}
-{% endmacro %}
-{% macro clientes(b) %}
-  {% if b['itens'] %}
-  {% call dobravel(b, 'Clientes que mais exigem, nos últimos 30 dias') %}
-    <ul class="lista-simples">
-      {% for c in b['itens'] %}
-      <li><div class="numero"><span>{{ c.nome }}</span><b>{{ c.valor }}</b></div><small>{{ c.nota }}</small></li>
-      {% endfor %}
-    </ul>
-    <p><a class="botao menor" href="{{ relatorio_de(b.pedido) }}">Ver todos, com horas e honorários</a></p>
-  {% endcall %}
+    {{ responder('O que você fez?', 'Enviar para ' ~ de, True) }}
+    {% endif %}
+  </div>
+  {% elif f.tipo == 'passagem' %}
+  {% set para = x.para.split()[0] %}
+  <summary>{{ linha(f.titulo, ['Falta o seu ok'], 'Decidir') }}</summary>
+  <div class="dentro" data-id="{{ x.id }}" data-para="{{ para }}">{{ nota(x) }}
+    {% if pode %}<div class="escolhas">
+      <button class="botao forte" data-acao="confirmar">Passar para {{ para }}</button>
+      <button class="botao" data-acao="cancelar">Não passar</button>
+    </div>{% endif %}
+  </div>
+  {% elif f.tipo == 'cobrar' %}
+  <summary>{{ linha(f.titulo, [x.para.split()[0] ~ ' não respondeu: ' ~ x.quando], 'Cobrar') }}</summary>
+  <div class="dentro">{{ novas(f) }}<button class="botao" data-acao="copiar" data-texto="Oi, {{ x.para.split()[0] }}! Conseguiu ver o que pedi? {{ x.titulo }}{% if x.caso %} ({{ x.caso }}){% endif %}. Obrigado!">Copiar um lembrete</button></div>
   {% endif %}
+</details>
+{% endif %}
 {% endmacro %}
+{% macro mudanca(f) %}
+{% set x = f.x %}
+{% if f.tipo == 'boletim' %}
+{{ atalho(f.id, f.titulo, ['Para você: ' ~ x.meu if x.meu else 'Nada entrou nem saiu no seu nome'], 'Conferir', relatorio_de(x.pedido)) }}
+{% elif f.tipo == 'equipe' %}
+{{ atalho(f.id, f.titulo, ['Quem está com o quê, para dividir o trabalho'], 'Ver', abas.mais) }}
+{% elif f.tipo == 'resposta' %}
+<details class="fio" data-fio="{{ f.id }}"><summary>{{ linha(f.titulo, [x.titulo], 'Ler') }}</summary><div class="dentro"><p>{{ situacao_do_chamado(x) }}</p></div></details>
+{% elif x.motivo == 'pedido_atendido' or x.motivo == 'passagem' or x.link %}
+<details class="fio" data-fio="{{ f.id }}"><summary>{{ linha(f.titulo, [x.frase, x.detalhe], 'Ver') }}</summary>
+  <div class="dentro">
+    {% if x.link %}<a class="botao menor" href="{{ x.link }}" target="_blank" rel="noopener noreferrer">Abrir o que foi feito</a>{% endif %}
+    {% if x.motivo == 'pedido_atendido' and pode %}<div data-id="{{ x.id }}" data-de="{{ x.quem.split()[0] }}">
+      <div class="escolhas"><button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="O que falta corrigir?" data-exemplo="Ex.: use outro índice de correção">Falta corrigir</button></div>
+      {{ responder('O que falta corrigir?', 'Devolver para ' ~ x.quem.split()[0]) }}
+    </div>{% endif %}
+    {% if x.motivo == 'passagem' %}{{ nota(x.campos) }}{% endif %}
+  </div></details>
+{% else %}
+<div class="fio parado" data-fio="{{ f.id }}">{{ linha(f.titulo, [x.frase, x.detalhe]) }}</div>
+{% endif %}
+{% endmacro %}
+{% macro dobra(titulo, fios, macro) %}{% if fios %}
+<details class="fio dobra"><summary>{{ linha(titulo, [], 'Ver') }}</summary>{% for f in fios %}{{ macro(f) }}{% endfor %}</details>
+{% endif %}{% endmacro %}
+{% block corpo %}
 <header class="topo">
   <h1>Olá, {{ d.eu.nome.split()[0] }}</h1>
   <div class="sub">{{ dia }} · {{ escritorio }}</div>
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
-  <p class="resumo">{{ resumo }}</p>
-  {% include "cuidado.html" %}
-
   {% if d.passo and d.montagem %}
   <div class="item chamada">
     <b>Montar o escritório</b><span>Passo {{ d.passo.n }} de {{ d.passo.de }}: {{ d.passo.titulo }}</span>
@@ -329,105 +130,49 @@
   </div>
   {% endif %}
 
-  {% if alertas %}
-  {% for a in alertas[:3] %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
-  {% if alertas|length > 3 %}<details class="depois"><summary>Mais {{ alertas|length - 3 }} {{ 'aviso' if alertas|length == 4 else 'avisos' }}</summary>
-  {% for a in alertas[3:] %}<p class="atencao">{{ a }}</p>{% endfor %}</details>{% endif %}
-  {% endif %}
-  {% if (d.diario_parado or (casa and casa.diario_parado)) and buscar %}<a class="item chamada" href="{{ buscar }}"><b>Falta ler o diário</b><span class="ir">Buscar publicações ›</span></a>{% endif %}
-
-  {% for b in p.blocos %}
-  {% if b.fixada or b.chave == 'agenda' %}{{ ver_lista(b) }}
-  {% elif b.chave == 'numeros' %}{{ numeros(b) }}
-  {% elif b.chave == 'esperando' %}{{ esperando_voce() }}
-  {% elif b.chave == 'prazos' %}{{ prazos() }}
-  {% elif b.chave == 'boletim' %}{{ boletim() }}
-  {% elif b.chave == 'parado' %}{{ parado() }}
-  {% elif b.chave == 'carga' %}{{ carga(b) }}
-  {% elif b.chave == 'semana' %}{{ semana(b) }}
-  {% elif b.chave == 'clientes' %}{{ clientes(b) }}
-  {% elif b.chave == 'cobrindo' %}{{ cobrindo() }}
-  {% elif b.chave == 'novidades' %}{{ novidades() }}
-  {% elif b.chave == 'pedidos' %}{{ pedidos() }}
-  {% elif b.chave == 'tarefas' %}{{ para_depois() }}
-  {% endif %}
-  {% endfor %}
-  {% if d.ideia %}
-  <section class="item">
-    <p class="meta">Você pode pedir à sua IA</p>
-    <h3>“{{ d.ideia.frase }}”</h3>
-    <p>{{ d.ideia.ganho }}</p>
-    <div class="escolhas">
-      <button class="botao" type="button" data-acao="copiar" data-texto="{{ d.ideia.frase }}">Copiar</button>
-      <a class="botao" href="{{ base_ideias }}">Ver outras ideias</a>
+  <section id="vence">
+    <h2 class="bloco-titulo">Vence</h2>
+    <div class="bloco">
+      {% for f in d.dia.vence %}{{ com_data(f) }}{% else %}<p class="vazio">Nada com data no seu nome.</p>{% endfor %}
+      {{ dobra('Mais adiante: ' ~ d.dia.vence_depois|length, d.dia.vence_depois, com_data) }}
+      {% for tipo, nome in (('prazo', 'prazos'), ('tarefa', 'tarefas')) if d.totais[tipo] > 10 %}
+      <a class="fio" href="{{ lista({'tipo': tipo, 'quem': 'eu'}) }}">{{ linha('Todos os seus' if tipo == 'prazo' else 'Todas as suas', [d.totais[tipo] ~ ' ' ~ nome], 'Abrir') }}</a>
+      {% endfor %}
     </div>
   </section>
-  {% endif %}
-  <h2>Ver e procurar</h2>
-  <div class="atalhos">
-    <a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, tarefas, casos e clientes</a>
-    <a class="botao menor" href="{{ base_relatorio }}">Relatórios e planilhas</a>
-    {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer ou levar dados</a>{% endif %}
-    {% if casa and not demo %}<a class="botao menor" href="{{ base_noticias }}">Notícias para clientes</a>
-    <a class="botao menor" href="{{ base_contratos }}">Contratos e modelos</a>
-    {% if arrumar %}<a class="botao menor" href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}{% endif %}
-    {% if rede %}<a class="botao menor" href="{{ rede }}">Rede de advogados</a>{% endif %}
-    {% if pode and not d.ideia %}<a class="botao menor" href="{{ base_ideias }}">O que dá para pedir à sua IA</a>{% endif %}
-  </div>
-  {% if not importa and not demo %}<p class="meta">Baixar a cópia completa do escritório é só para sócios. Precisa dela? Peça a um deles.</p>{% endif %}
 
-  {% if pode and (d.meus_prazos or d.minhas_tarefas) %}
-  <details class="depois" id="levar-fora"><summary>Mandar o meu trabalho a outra IA</summary>
-    <div class="item">
-      <p>Vão até 10 prazos e tarefas seus, dos mais urgentes. Nomes e números vão trocados; caso sigiloso não vai. O que ela fizer volta para cá, e você confere.</p>
-      <button class="botao" type="button" data-fora>Copiar o recado</button>
-      <p class="corrido" id="recado-fora" hidden></p>
+  <section id="espera">
+    <h2 class="bloco-titulo">Espera você{% if d.dia.espera %}<span class="quantos">{{ d.dia.espera|length }}</span>{% endif %}</h2>
+    {% include "cuidado.html" %}
+    <div class="bloco">
+      {% if d.diario_parado and buscar %}<a class="fio" href="{{ buscar }}">{{ linha('Falta ler o diário', [], 'Buscar') }}</a>{% endif %}
+      {% for f in d.dia.espera[:9] %}{{ que_espera(f) }}{% else %}<p class="vazio">Nada esperando por você.</p>{% endfor %}
+      {{ dobra('Ver mais ' ~ (d.dia.espera|length - 9), d.dia.espera[9:], que_espera) }}
     </div>
-  </details>
-  {% endif %}
+  </section>
 
-  <h2>Ajustes</h2>
-  {% if pode %}
-  <details class="depois" id="avisos-email"><summary>Avisos por e-mail{% if email.ligado %}: {{ 'falta confirmar' if not email.confirmado else 'ligados' }}{% endif %}</summary>
-    <form class="item">
-      <p class="meta">Prazo vencendo e pedido de colega chegam no seu e-mail, mesmo sem abrir o Prumo. No fim da tarde, um alarme se um prazo de hoje ainda estiver sem comprovante.</p>
-      <label>Seu e-mail<input type="email" name="email" required maxlength="200" value="{{ email.email or '' }}" placeholder="voce@escritorio.adv.br"></label>
-      <label>O que avisar?<select name="quando">
-        <option value="urgente">O urgente e pedidos de colegas</option>
-        <option value="tudo"{{ ' selected' if email.quando == 'tudo' }}>Tudo o que for novidade para mim</option></select></label>
-      <label>Resumo do meu dia, toda manhã?<select name="resumo">
-        <option value="nunca">Não mandar</option>
-        {% for h in horas_do_resumo %}<option value="{{ h }}"{{ ' selected' if email.resumo == h }}>Sim, às {{ h }}</option>
-        {% endfor %}{% if casa %}{% set s = 'segunda ' in (email.resumo or '') %}<option value="{{ email.resumo if s else 'segunda 08:00' }}"{{ ' selected' if s }}>Só na segunda, às {{ email.resumo[8:] if s else '08:00' }}, com a carga da equipe</option>{% endif %}</select></label>
-      <p class="meta">O resumo leva um link que abre esta lista por 24 horas. Não encaminhe esse e-mail.</p>
-      <button class="botao forte" type="submit">{{ 'Salvar' if email.ligado else 'Quero receber' }}</button>
-      {% if email.ligado %}<button class="botao" type="button" data-parar>Parar de receber</button>{% endif %}
-    </form>
-  </details>
-  {% endif %}
-  {% if entrada %}
-  <details class="depois" id="entrar-direto"><summary>{{ 'Este aparelho entra direto' if entrada.fixa else 'Entrar sem pedir link todo dia' }}</summary>
-    <div class="item">
-      {% if entrada.fixa %}
-      <p>Para voltar, abra <b>{{ endereco }}</b> neste navegador, ou salve esta página nos favoritos. Vale até {{ dia_curto(entrada.ate[:10]) }} e se renova quando você abre, por até 90 dias.</p>
-      {% if entrada.aparelhos > 1 %}<p class="meta">Ao todo, {{ entrada.aparelhos }} aparelhos entram direto no seu nome. Não reconhece algum? Cancele os seus links, logo abaixo.</p>{% endif %}
-      <button class="botao" data-painel="sair">Sair deste aparelho</button>
-      {% else %}
-      <p>Se este celular ou computador é só seu, o Prumo pode ficar aberto nele: depois é só entrar em <b>{{ endereco }}</b>.</p>
-      <p class="meta">Outras pessoas usam este aparelho? Então não ligue: quem abrir entra no seu nome.{% if entrada.aparelhos %} Já {{ 'entra direto 1 aparelho seu' if entrada.aparelhos == 1 else 'entram direto ' ~ entrada.aparelhos ~ ' aparelhos seus' }}.{% endif %}</p>
-      <button class="botao forte" data-painel="manter">Manter aberto neste aparelho</button>
-      {% endif %}
+  <section id="mudou">
+    <h2 class="bloco-titulo">Mudou{% if d.novidades %}<button class="so-texto" data-acao="visto" data-ate="{{ d.novidades[0].ordem }}">Já vi tudo</button>{% endif %}</h2>
+    <div class="bloco">
+      {% for f in d.dia.mudou %}{{ mudanca(f) }}{% else %}<p class="vazio">{{ 'O que há de novo está nos itens acima.' if d.novidades else 'Nada de novo.' }}</p>{% endfor %}
+      {{ dobra('Ver mais ' ~ d.dia.mudou_depois|length, d.dia.mudou_depois, mudanca) }}
     </div>
+  </section>
+
+  {% for b in fixadas %}
+  <details class="depois"><summary>{{ b.nome }}{% if not b.lista.erro %} ({{ b.lista.total }}){% endif %}</summary>
+    {% if b.lista.erro %}
+    <p class="atencao">Esta lista não funciona mais. {{ b.lista.erro }} Diga à sua IA: “arruma a lista {{ b.nome }}”.</p>
+    {% else %}
+    <p class="meta">{{ frase(b.lista.dito) }}</p>
+    <ul class="lista-simples">
+      {% for i in b.lista['itens'] %}{{ item(i, base_trabalho, demo) }}{% else %}<li>Nada agora.</li>{% endfor %}
+    </ul>
+    {% if b.lista.total > b.lista['itens']|length %}<a class="botao menor" href="{{ lista(b.lista.filtro) }}">Ver todos ({{ b.lista.total }})</a>{% endif %}
+    {% endif %}
+    {% if pode %}<button class="botao menor" data-painel="tirar" data-nome="{{ b.nome }}">Tirar esta lista daqui</button>{% endif %}
   </details>
-  {% endif %}
-  <details class="depois" id="meu-painel"><summary>Mudar este painel ou cancelar o link</summary>
-    <div class="item">
-      <p>Para mudar, diga à sua IA, por exemplo: “tira a agenda do meu painel”, “põe os prazos primeiro” ou “deixa no painel as propostas sem retorno há 7 dias”.</p>
-      {% if p.mudado and pode %}<button class="botao" data-painel="padrao">Voltar ao painel padrão</button>{% endif %}
-      <p class="meta">Mandou este link a alguém por engano ou perdeu o celular? Cancele: todos os seus links deixam de abrir. Depois é só pedir outro à sua IA.</p>
-      <button class="botao" data-painel="cancelar">Cancelar os meus links</button>
-    </div>
-  </details>
+  {% endfor %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

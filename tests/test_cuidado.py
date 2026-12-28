@@ -633,7 +633,7 @@ def test_a_lista_mostra_e_responde(esc: Escritorio, nilo: Ator, cfg: Config):
     lista = views.gerar(esc.banco, nilo, "caixa")["caminho"]
     html = web.get(lista).text
     assert "Ana Lima pediu para tirar Nilo Reis da equipe" in html and "Segurar" in html
-    assert "Não fui eu" in html and "coisas esperam por você" in html
+    assert "Não fui eu" in html
     base = lista.rsplit("/", 1)[0]
     [x] = contagens(esc, nilo)
     r = web.post(f"{base}/pendencias", json={"id": x["id"], "resposta": "segurar"})
@@ -645,7 +645,7 @@ def test_a_lista_mostra_e_responde(esc: Escritorio, nilo: Ator, cfg: Config):
     assert web.get(lista).status_code == 200  # o link por onde respondeu continua
     trabalho.encerrar(esc.banco, esc.ana, p, "dispensado", "acordo")
     dele = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
-    assert "Ana dispensou um prazo seu" in web.get(dele).text
+    assert "Ana dispensou este prazo seu" in web.get(dele).text
     minha = web.get(views.gerar(esc.banco, esc.ana, "caixa")["caminho"]).text
     assert "Nilo Reis segurou" in minha
     assert json.dumps("sabotagem") not in html

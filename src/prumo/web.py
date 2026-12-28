@@ -99,15 +99,6 @@ def _periodo(ini: str, fim: str) -> str:
     return f"{a.day} {MESES[a.month - 1]} – {b.day} {MESES[b.month - 1]}"
 
 
-def _as_proximas(tarefas: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """As dos próximos 7 dias; se não há, as da primeira data. Dobradas, ninguém as via (R-407)."""
-    datas = sorted(t["data"][:10] for t in tarefas if t["data"] and not t["esperando"])
-    if not datas:
-        return []
-    corte = max(datas[0], (hoje() + timedelta(days=7)).isoformat())
-    return [t for t in tarefas if t["data"] and not t["esperando"] and t["data"][:10] <= corte][:3]
-
-
 def renderizar_agenda(
     banco: Path,
     ator: Ator,
@@ -213,50 +204,68 @@ def renderizar_caixa(
     demo: bool = False,
     buscar: str | None = None,
     base_trabalho: str | None = None,
+) -> str:
+    """A lista do dia, nos mesmos três blocos que a IA lê (R-439)."""
+    with db.leitura(banco) as con:
+        d = conexao.onde_estamos(banco, ator)
+        fixadas = meu_painel.fixadas(con, ator)
+    for n in d["novidades"]:
+        n["detalhe"] = _detalhe(n)
+    h = hoje()
+    return telas.get_template("caixa.html").render(
+        d=d,
+        fixadas=fixadas,
+        lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
+        dia=f"{DIAS[h.weekday()]}, {h.day} {MESES[h.month - 1]}",
+        dia_mes=lambda x: f"{x[8:10]}/{x[5:7]}",
+        dia_semana=lambda x: DIAS[date.fromisoformat(x[:10]).weekday()][:3],
+        dia_curto=_dia_curto,
+        dizer_dia=dizer_dia,
+        situacao_do_chamado=chamados.situacao,
+        escritorio=escritorio,
+        base_acoes=base,
+        base_trabalho=base_trabalho or f"{base}/trabalho",
+        base_arquivo="#" if demo else f"{base}/arquivo",
+        buscar=buscar,
+        contratos=contratos.dizer(d["contratos"]),
+        base_contratos="contratos.html" if demo else f"{base}/contratos",
+        base_fechar="fechar.html" if demo else f"{base}/fechar",
+        noticias=noticias.dizer(d["noticias"]),
+        relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
+        base_noticias="noticias.html" if demo else f"{base}/noticias",
+        abas=abas,
+        aba="caixa",
+        estatico=estatico,
+        demo=demo,
+        pode=ator.escopo == "total",
+    )
+
+
+def renderizar_mais(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+    base_trabalho: str | None = None,
     arrumar: str | None = None,
     rede: str | None = None,
     entrada: dict[str, Any] | None = None,
     endereco: str = "",
 ) -> str:
-    with db.leitura(banco):  # uma só para as duas partes: contrato e notícia se contam uma vez
+    """O que não é do dia: o escritório, os números, os caminhos e os ajustes (R-446)."""
+    with db.leitura(banco):
         d = conexao.onde_estamos(banco, ator)
         p = meu_painel.ver(banco, ator)
-    casa = p["escritorio"]
-    do_escritorio = [a for a in casa["alertas"] if a not in d["alertas"]] if casa else []
-    # o que espera outra pessoa conferir não espera por mim; o que voltou de fora, sim (R-425)
-    agora = [
-        t for t in d["minhas_tarefas"] if (t["para_hoje"] or t["voltou"]) and not t["esperando"]
-    ]
-    depois = [t for t in d["minhas_tarefas"] if t not in agora]
-    logo = _as_proximas(depois)
-    for n in d["novidades"]:
-        n["detalhe"] = _detalhe(n)
-    for x in d["meus_prazos"]:
-        x["interna_quando"] = dizer_dia(x["interna"])
-    do_cliente = sum(map(len, d["noticias"].values()))
-    esperando = (
-        bool(do_cliente)
-        + len(d["a_decidir"])
-        + sum(not x["minha"] for x in d["esperas"])
-        + sum(x["nao_fui_eu"] for x in d["recados"])
-        + bool(d["contratos"]["pendentes"])
-        + len(agora)
-        + sum(
-            len(d[k])
-            for k in ("chegou", "passagens_para_confirmar", "pedidos_para_mim", "para_conferir")
-        )
-    )
-    resumo = {
-        0: "Nada esperando por você agora.",
-        1: "Uma coisa espera por você.",
-    }.get(esperando, f"{esperando} coisas esperam por você.")
-    h, email = hoje(), correio.situacao(banco, ator)
-    return telas.get_template("caixa.html").render(
+    email, demo_ou = correio.situacao(banco, ator), lambda x: f"{x}.html" if demo else f"{base}/{x}"
+    return telas.get_template("mais.html").render(
         d=d,
         p=p,
-        casa=casa,
-        alertas=[*d["alertas"], *do_escritorio],
+        casa=p["escritorio"],
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
+        relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
         arrumar=arrumar,
         rede=rede,
         entrada=entrada,
@@ -265,32 +274,20 @@ def renderizar_caixa(
         horas_do_resumo=sorted(
             {"07:00", "07:30", "08:00", "08:30", "09:00", email["resumo"] or "08:30"}
         ),
-        esperando=esperando,
-        resumo=resumo,
-        tarefas_agora=agora,
-        tarefas_logo=logo,
-        tarefas_depois=[t for t in depois if t not in logo],
-        dia=f"{DIAS[h.weekday()]}, {h.day} {MESES[h.month - 1]}",
         escritorio=escritorio,
         base_acoes=base,
         base_trabalho=base_trabalho or f"{base}/trabalho",
-        base_arquivo="#" if demo else f"{base}/arquivo",
         dia_curto=_dia_curto,
-        buscar=buscar,
-        contratos=contratos.dizer(d["contratos"]),
-        base_contratos="contratos.html" if demo else f"{base}/contratos",
-        base_fechar="fechar.html" if demo else f"{base}/fechar",
-        noticias=noticias.dizer(d["noticias"]),
-        base_relatorio="relatorio.html" if demo else f"{base}/relatorio",
-        relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
-        base_noticias="noticias.html" if demo else f"{base}/noticias",
+        base_contratos=demo_ou("contratos"),
+        base_relatorio=demo_ou("relatorio"),
+        base_noticias=demo_ou("noticias"),
+        base_ideias=demo_ou("ideias"),
         abas=abas,
-        aba="caixa",
+        aba="mais",
         estatico=estatico,
         demo=demo,
         pode=ator.escopo == "total",
         importa=ator.escopo == "total" and ator.papel == "socio",
-        base_ideias="ideias.html" if demo else f"{base}/ideias",
     )
 
 
@@ -1160,6 +1157,7 @@ def _abas(token: str, ator: Ator) -> dict[str, Any]:
         "chegou": f"/v/{token}/chegou",
         "pendencias": f"/v/{token}/pendencias",
         "agenda": f"/v/{token}",
+        "mais": f"/v/{token}/mais",
         "so_mostra": ator.escopo != "total",  # veio de uma IA que não decide (R-271)
     }
 
@@ -1216,12 +1214,27 @@ def rotas_web(cfg: Config) -> APIRouter:
                 f"/v/{token}",
                 _abas(token, ator),
                 buscar=f"/diario/{token}",
+            )
+            views.anotar_abertura(banco(request), token)
+        except ErroPrumo as erro:
+            return erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/mais", response_class=HTMLResponse)
+    def ver_mais(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_mais(
+                banco(request),
+                ator,
+                cfg.escritorio,
+                f"/v/{token}",
+                _abas(token, ator),
                 arrumar=f"/arrumar/{token}",
                 rede=f"/v/{token}/rede" if cfg.mestre else None,
                 entrada=views.entrada(banco(request), token, ator),
                 endereco=cfg.url_publica.rstrip("/").split("://")[-1],
             )
-            views.anotar_abertura(banco(request), token)
         except ErroPrumo as erro:
             return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)

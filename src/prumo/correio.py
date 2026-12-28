@@ -136,10 +136,12 @@ def configurar(
             "na sua lista.",
         }
     if not cfg.email_servidor:
-        raise Invalido(
-            f"Ainda não dá para avisar por e-mail: {SEM_SERVIDOR}.",
-            "Peça a quem cuida do servidor (docs/entrada-no-ar.md, “E-mail”).",
-        )
+        return {  # não é erro de quem pediu, e insistir não adianta (R-445)
+            "ligado": False,
+            "mensagem": f"Não liguei: {SEM_SERVIDOR}. Diga isso à pessoa e não tente de novo. A "
+            "lista do dia continua aqui e na tela. Quem cuida do servidor resolve pelo guia "
+            "docs/entrada-no-ar.md, “E-mail”.",
+        }
     with db.transacao(banco) as con:
         antes = con.execute("SELECT * FROM canal WHERE pessoa_id = ?", (ator.pessoa_id,)).fetchone()
         if not email:
@@ -431,28 +433,28 @@ def escrever_resumo(
         if linhas:
             partes.extend([titulo, *linhas, ""])
 
-    secao(
-        "PRAZOS, até daqui a 7 dias",
+    lista = d["dia"]
+    secao(  # os mesmos três blocos da conversa e da tela (R-439)
+        "VENCE, até daqui a 7 dias",
         [
             linha(x, f"possível fatal {x['quando']}")
             + (f" (trabalhar nele: {dizer_dia(x['interna'])})" if x["interna"] != x["data"] else "")
             for x in d["meus_prazos"]
             if min(x["data"], x["interna"]) <= limite
-        ],
+        ]
+        + [linha(x, x["quando"]) for x in d["minhas_tarefas"]]
+        # o nome do compromisso costuma ser o do cliente: aqui vai só a hora
+        + ([f"- agenda de hoje: {', '.join(x['hora'] for x in d['hoje'])}"] if d["hoje"] else []),
     )
-    secao("TAREFAS", [linha(x, x["quando"]) for x in d["minhas_tarefas"]])
+    contas = {"chegou e falta destino": len(d["chegou"]), "para conferir": len(d["para_conferir"])}
+    contas["outros assuntos"] = sum(
+        f["tipo"] not in ("chegou", "conferir", "pedido", "tarefa") for f in lista["espera"]
+    )
     secao(
-        "PEDIDOS DE COLEGAS",
-        [linha(x, f"{x['de'].split()[0]}, {x['quando']}") for x in d["pedidos_para_mim"]],
+        "ESPERA VOCÊ",
+        [linha(x, f"pedido de {x['de'].split()[0]}, {x['quando']}") for x in d["pedidos_para_mim"]]
+        + [f"- {frase}: {n}" for frase, n in contas.items() if n],
     )
-    # o nome do compromisso costuma ser o do cliente: aqui vai só a hora
-    secao("AGENDA DE HOJE", [f"- {', '.join(x['hora'] for x in d['hoje'])}"] if d["hoje"] else [])
-    esperam = [
-        f"- {frase}: {len(d[k])}"
-        for k, frase in (("chegou", "chegou e falta destino"), ("para_conferir", "para conferir"))
-        if d[k]
-    ]
-    secao("ESPERANDO VOCÊ", esperam)
     secao(
         "A EQUIPE, nos próximos 7 dias",
         [

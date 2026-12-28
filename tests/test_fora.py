@@ -94,7 +94,7 @@ def test_pronto_nao_encerra_espera_a_pessoa(esc: Escritorio, site: TestClient):
     # longe da data, mas já esperando por ela no painel
     caixa = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
     painel = site.get(caixa).text
-    assert painel.index("Esperando você") < painel.index("Voltou pronto de fora")
+    assert "Voltou pronto: falta" in painel.split("Espera você")[1].split("Mudou")[0]
 
     # deu o ok: some o aviso
     v = caderno.ler(esc.banco, esc.bruno, t["id"])["versao"]
@@ -193,7 +193,7 @@ def test_pela_tela(esc: Escritorio, site: TestClient):
     t = tarefa(esc)
     caixa = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
     v = caixa.removesuffix("/caixa")
-    assert "Mandar o meu trabalho a outra IA" in site.get(caixa).text
+    assert "Mandar o meu trabalho a outra IA" in site.get(f"{v}/mais").text
     assert "Outra IA pode fazer?" in site.get(f"{v}/trabalho/{t['id']}").text
     for caminho in (f"{v}/fora", f"{v}/trabalho/{t['id']}/fora"):
         assert "/fora/" in site.post(caminho, json={}).json()["recado"]
