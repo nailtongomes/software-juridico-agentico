@@ -61,7 +61,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | O que uma IA simples errou (2.14.0) | dez correções que ajudam qualquer IA: a resposta diz o que não aconteceu, prazo vencido em primeiro lugar, título solto aceito, recusa com exemplo ([R-434](regras.md) a R-436, D-275 a D-278) | 123 |
 | Menos erro de chamada, e a prévia que não se pula (2.15.0) | campos de todo dia com lugar próprio ao registrar; código da prévia para protocolar e para prazo perdido; o essencial do assunto junto da nota; FastMCP 4.2.11 ([R-437](regras.md), R-438, D-279 a D-282) | 124 |
 | Uma lista só para o dia (2.16.0) | “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto na aba “Mais”; toda entrada cai na lista de alguém; saiu a ferramenta `novidades` ([R-439 a R-446](regras.md), D-283 a D-287) | 128 |
-| O corte (2.17.0), entrega 1 de 3 | tarefa, prazo e compromisso no centro, cada um com o seu tempo; quem está livre; procuração e contrato lembrados no caso novo; saíram possíveis clientes, contratos, valores, horas, ideia da semana e mensagem da rede; quatro consertos ([R-447 a R-452](regras.md), D-289 a D-293) | a abrir |
+| O corte (2.17.0), entrega 1 de 3 | tarefa, prazo e compromisso no centro, cada um com o seu tempo; quem está livre; procuração e contrato lembrados no caso novo; saíram possíveis clientes, contratos, valores, horas, ideia da semana e mensagem da rede; quatro consertos ([R-447 a R-452](regras.md), D-289 a D-293) | 129 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
