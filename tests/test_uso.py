@@ -187,10 +187,21 @@ async def test_as_que_se_juntaram_pela_ia(esc: Escritorio):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["ana"]) as ana:
             t = texto(
-                await ana.call_tool("novidades", {"historico": "caso do FIES do João", "limite": 1})
+                await ana.call_tool(
+                    "painel",
+                    {
+                        "relatorio": {
+                            "tipo": "historico",
+                            "caso": "caso do FIES do João",
+                            "limite": 1,
+                        }
+                    },
+                )
             )
             assert "Linha do tempo: Revisional FIES" in t and "Há mais" in t
-            t = texto(await ana.call_tool("novidades", {"pessoa": "Bruno", "historico": ""}))
+            t = texto(
+                await ana.call_tool("painel", {"relatorio": {"tipo": "historico", "quem": "Bruno"}})
+            )
             assert "Linha do tempo: o escritório" in t and "Há mais" not in t
             t = texto(await ana.call_tool("diario", {"processos": True}))
             assert "Processos que o diário mostrou" in t
@@ -206,7 +217,6 @@ async def test_as_que_se_juntaram_pela_ia(esc: Escritorio):
             for nome, dados in (
                 ("diario", {"processos": True, "parar": "x"}),
                 ("diario", {"ler": "agora", "vigiar": busca}),
-                ("novidades", {"vistas": True, "historico": "escritorio"}),
             ):
                 with pytest.raises(ToolError, match="não vão juntos: nada foi feito"):
                     await ana.call_tool(nome, dados)

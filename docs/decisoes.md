@@ -982,3 +982,15 @@ Quem lê a tela é a IA; a pessoa copia um texto e confere no fim. Rever se as I
 **D-281 · O essencial fica no código, e não na página.** São linhas curtas, com teto de 260 letras por assunto, conferido em teste. Pôr a página inteira em cada resposta pesaria em toda conversa. Rever se `prumo uso` mostrar as páginas ainda menos lidas e os erros iguais.
 
 **D-282 · FastMCP 4.2.11.** Das correções de segurança de 22/12/2026, serve para nós o limite de tamanho nos pedidos de login. As de tarefas, cache e modelos de endereço tratam de partes que o Prumo não usa. Rever a cada versão com aviso de segurança.
+
+## Uma lista só para o dia (2.16.0)
+
+**D-283 · Uma lista no lugar de quinze seções.** No teste cego da 2.15.0, boa parte dos erros das IAs veio de assunto repetido em seções diferentes, ou que não aparecia em nenhuma. A lista do Nailton, na demonstração, tinha 15 seções e 26 botões, em 6 telas de celular. Agora há um módulo só, `dia.py`, que monta os três blocos, e a conversa, a tela e o e-mail apenas os escrevem. Rever com Muse e Hermes refazendo P4, P6, P15, P18 e P19: se errarem o mesmo, o problema não era a lista.
+
+**D-284 · Saiu a ferramenta `novidades`.** Fazia três coisas e foi usada em 6 de 505 chamadas do teste. O que mudou desde a última vez está em `onde_estamos` com `desde`; o histórico, em `painel`; o “já vi”, em `conferir` com id `mudou`. São 29 ferramentas. Rever se `prumo uso` mostrar IA chamando `novidades` ou deixando de marcar o que foi visto.
+
+**D-285 · Saiu arrumar os blocos do painel.** Tirar, pôr em primeiro e voltar ao padrão davam a cada pessoa uma tela diferente da que a IA lia, e deixavam esconder o que tem data. Ficaram as listas fixas. Rever se alguém do piloto pedir de volta.
+
+**D-286 · Uma página para o que não é do dia.** Pôr números e ajustes embaixo da lista a deixava longa outra vez. A aba "Mais" os recebe. Rever se o sócio abrir "Mais" todo dia: então falta algo em "Hoje".
+
+**D-287 · Andamento vira aviso por 10 dias, e não tarefa.** Tarefa para cada andamento encheria a lista com “conclusos”. Aviso diz o que houve, e a pessoa decide. Vários no mesmo processo são um aviso só. Rever com dados reais: se passar de 5 por dia para alguém, juntar por caso ou filtrar os de rotina.

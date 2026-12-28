@@ -242,7 +242,8 @@ def exigir_calma(con: sqlite3.Connection, ator: Ator) -> None:
     if n >= SEGUIDAS:
         raise Devagar(
             f"Já foram {n} mudanças em 10 minutos. Parei para a pessoa conferir.",
-            "Mostre a ela o que mudou, com `novidades` e `historico`. Mudança em muitas notas é "
+            "Mostre a ela o que mudou, com `painel` e `relatorio` "
+            '{"tipo": "historico"}. Mudança em muitas notas é '
             "pelo `arrumar`: mostra antes e se desfaz de uma vez. Engano numa nota: `decidir`, "
             "com o id dela e `desfazer`.",
             regra="R-249",

@@ -451,7 +451,7 @@ def test_o_link_tem_teto_por_dia(dois):
 def test_a_tela(site, dois):
     rita, hugo = dois
     v = rita.link().removesuffix("/caixa")
-    assert f"{v}/rede" in site.get(f"{v}/caixa").text
+    assert f"{v}/rede" in site.get(f"{v}/mais").text
     vazia = site.get(f"{v}/rede").text
     assert "Oferecer os meus serviços" in vazia and "O primeiro pode ser o seu" in vazia
     campos = {**PERFIL, "confirmar": True}

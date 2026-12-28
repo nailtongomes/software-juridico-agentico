@@ -12,7 +12,7 @@ from test_mcp import FERRAMENTAS
 from prumo import catalogo
 
 RAIZ = Path(__file__).parent.parent
-TETOS = {"ferramentas": 30, "tipos de nota": 27, "dependências": 14}
+TETOS = {"ferramentas": 29, "tipos de nota": 27, "dependências": 14}
 
 
 def test_nada_entra_sem_passar_pela_regua():

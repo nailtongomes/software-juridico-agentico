@@ -41,6 +41,7 @@ FRASES = {
     "lead": "{quem} deixou um possível cliente com você",
     "acompanha": "{quem} incluiu você na conversa com um possível cliente",
     "documento": "Chegou documento por e-mail",
+    "andamento": "Andamento novo no tribunal",
     "padrao": "{quem} definiu como nomear pastas e arquivos",
     "orientacao": "{quem} mudou uma regra da casa",
     "receita_sugerida": "{quem} sugeriu uma receita: falta um sócio ou a controladoria decidir",
@@ -377,6 +378,16 @@ def _do_fluxo(con: sqlite3.Connection, ator: Ator, x: sqlite3.Row, campos: dict[
     return f"{dito}, a partir de {n['titulo']}" + (f", de {n['nome']}" if n["nome"] else "")
 
 
+def _andamentos(con: sqlite3.Connection, processo_id: str) -> str:
+    """Os últimos, do mais novo: vieram de fora, e prazo não conta daqui (R-335)."""
+    linhas = con.execute(
+        "SELECT data, texto FROM andamento WHERE processo_id = ? ORDER BY data DESC, id DESC "
+        "LIMIT 2",
+        (processo_id,),
+    )
+    return " · ".join(f"{_dia(x['data'][:10])}: {_trecho(x['texto'], 110)}" for x in linhas)
+
+
 def _trecho(texto: str, limite: int = 240) -> str:
     texto = " ".join(texto.split())
     return texto if len(texto) <= limite else texto[:limite].rsplit(" ", 1)[0] + "…"
@@ -429,6 +440,8 @@ def ler(
         trecho = x["corpo_md"] if x["motivo"] in COM_TRECHO else ""
         if x["motivo"] == "data_mudou":
             trecho = f"agora {_dia(campos['data_fatal'])}. {campos.get('motivo_da_data') or ''}"
+        if x["motivo"] == "andamento":
+            trecho = _andamentos(con, x["nota"])
         if x["motivo"] == "mexeu_vencido":
             trecho = cuidados.do_prazo(con, x["nota"])
         if x["motivo"] in DE_FLUXO and (x["origem"] or "").startswith("fluxo "):

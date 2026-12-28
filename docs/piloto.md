@@ -82,7 +82,7 @@ geral a controladoria.
 | 8h | cada um | "o que tem para mim?" | 2 min |
 | 13h | controladoria | prazo de hoje ainda sem protocolo | 2 min |
 | 18h | cada um | "fecha meu dia": feito, fica para depois ou travou | 1 min |
-| 18h15 | sócio | Meu painel: travado, parado e quem está cheio | 2 min |
+| 18h15 | sócio | “Hoje”: o que parou. “Mais”: quem está cheio | 2 min |
 
 IA que sabe agendar conversas pode fazer isso sozinha às 8h e às 18h. Se o fechamento passar de um minuto, há coisa
 demais marcada para o mesmo dia: mude as datas, não as pessoas.
@@ -97,7 +97,7 @@ demais marcada para o mesmo dia: mude as datas, não as pessoas.
 
 ## O que medir
 
-Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Meu painel", nos últimos 7 dias.
+Os quatro primeiros e o do painel aparecem para sócio e controladoria em "Mais", nos últimos 7 dias.
 
 | Medida | Meta em 2 semanas | Se não chegar |
 |---|---|---|

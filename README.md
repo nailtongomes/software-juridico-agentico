@@ -51,9 +51,9 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Aguenta IA que trabalha sozinha**: pedido repetido não duplica, texto de fora vem citado, aplicativo novo se apresenta pelo próprio endereço (R-270, R-272, D-147) | |
 | **Acesso por caso**: cada um vê os casos em que está; sigilosos, privadas, cobertura de férias (R-40, R-41, R-190 a R-194) | aviso por webhook para acordar a IA |
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
-| `contexto_do_caso` para a equipe ou para o cliente (R-97), `novidades` com o histórico | |
+| `contexto_do_caso` para a equipe ou para o cliente (R-97), `painel` com o histórico | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
-| **"Meu painel"**: uma página inicial pronta para cada papel, com pedidos, prazos, agenda e, para o sócio, o escritório; ajusta-se pela conversa (R-222 a R-226) | |
+| **Uma lista só para o dia**: “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto fica em “Mais” (R-439 a R-446) | |
 | Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, quem entende do quê (R-87 a R-89, R-100 a R-102) | |
 | **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
 | Links de view com validade e revogação (R-98) | |
@@ -96,7 +96,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Fecha meu dia" | `onde_estamos`, `atualizar` | só o que era para hoje: feito, fica para depois ou travou; o que travou sobe para quem controla o caso |
 | "Organiza nosso Drive" | `registrar` tipo conhecimento (modelo) e contrato, com `link` | os modelos e os contratos de honorários achados, e que cliente está sem contrato |
 | "Manda um link pro João mandar os documentos" | `link_para_cliente(id)` | página de 7 dias que abre a pasta dele no Drive e avisa o escritório |
-| "O que tem para mim?" | `onde_estamos` | pedidos, prazos, tarefas e novidades, em texto curto |
+| "O que tem para mim?" | `onde_estamos` | o que vence, o que espera a pessoa e o que mudou, em texto curto |
 | "Saiu esta publicação: …" | `registrar(tipo="publicacao")` e, com o seu ok, `triar(destino="prazo", campos={"dias": 15})` | acha o processo, conta os dias e cria o prazo para conferência |
 | "Que prazo é esse?" | `contar_prazo(de=id)` | as datas para começar, para cumprir e a possível fatal; você escolhe com qual trabalhar |
 | "Isso aqui não é sentença, corrige" | `fluxos` | mostra o que mudaria nas publicações recentes e, com o seu ok, passa a valer |
@@ -157,11 +157,11 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Protocolei, o comprovante está na pasta" | `entregar(id, link=…, comprovante=true)` | encerra o prazo, com o link da prova |
 | "Me avisa por e-mail quando um prazo estiver vencendo" | `avisos` | confirma o endereço e passa a avisar |
 | "Quero o resumo do meu dia às 8h30" | `avisos(resumo="08:30")` | todo dia útil, no e-mail, com um link de 24 horas |
-| "Olha de hora em hora se tem algo novo" | `novidades(desde=cursor)` | só o que mudou; sem novidade, a IA não incomoda |
+| "Olha de hora em hora se tem algo novo" | `onde_estamos(desde=cursor)` | só o que mudou; sem novidade, a IA não incomoda |
 | "Já revisei o que a Carla pediu, está neste link" | `entregar(id, link=…)` | o pedido se encerra e a Carla recebe o link |
-| "Quem mexeu neste caso?" | `novidades(historico=id)` | cada passo, com a pessoa e a IA que ela usou |
+| "Quem mexeu neste caso?" | `painel(relatorio={"tipo": "historico", "id": id})` | cada passo, com a pessoa e a IA que ela usou |
 | "Não consigo fazer o que a Carla pediu" | `encerrar(id, "recusado", motivo=…)` | a Carla fica sabendo, com o motivo |
-| "Abre meu painel" | `link_da_tela("caixa")` | link pessoal de 24 horas, com a agenda junto |
+| "Abre minha tela de hoje" | `link_da_tela("caixa")` | link pessoal de 24 horas, com a agenda junto |
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
 | "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso, prazos e tarefas mudam de mãos com a nota |
 | "Vou viajar na quinta, a Carla cobre" | `registrar(tipo="ausencia", ...)` | alerta se algo ficar descoberto |

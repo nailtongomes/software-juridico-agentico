@@ -1,0 +1,52 @@
+{# um assunto da lista do dia: a linha diz o que é, e o toque abre o que falta (R-439) #}
+{% macro nota(p) %}
+<dl class="nota">
+  <dt>Como está</dt><dd>{{ p.quadro }}</dd>
+  <dt>O que falta</dt><dd>{{ p.pendencias }}</dd>
+  <dt>Riscos</dt><dd>{{ p.riscos }}</dd>
+  <dt>O que fazer primeiro</dt><dd>{{ p.proximos_passos }}</dd>
+</dl>
+{% endmacro %}
+{% macro frase(t) %}{{ t[:1]|upper }}{{ t[1:] }}{% endmacro %}
+{% macro abre(f, ir='Ver', aberto=False) %}<details class="fio{{ ' primeiro' if f.primeiro }}" data-fio="{{ f.id }}"{{ ' open' if aberto }}>{% endmacro %}
+{% macro linha(titulo, subs, ir='') %}<span class="o-que"><b>{{ titulo }}</b>{% for s in subs if s %}<small>{{ s }}</small>{% endfor %}</span>{% if ir %}<span class="ir">{% if ir == 'Ver' %}<span class="sr">Ver</span>{% else %}{{ ir }}{% endif %}</span>{% endif %}{% endmacro %}
+{% macro atalho(id, titulo, subs, ir, href) %}<a class="fio" data-fio="{{ id }}" href="{{ href }}">{{ linha(titulo, subs, ir) }}</a>{% endmacro %}
+{% macro responder(pergunta, para, link=False) %}
+<form hidden>
+  <label>{{ pergunta }}<textarea rows="3" maxlength="2000"></textarea></label>
+  {% if link %}<label data-so="atendido">Link do arquivo, se houver<input type="url" name="link" maxlength="2000" placeholder="https://…"></label>{% endif %}
+  <div class="escolhas">
+    <button class="botao forte" type="submit">{{ para }}</button>
+    <button class="botao" type="button" data-acao="voltar">Voltar</button>
+  </div>
+</form>
+{% endmacro %}
+{% macro novas(f) %}{% for n in f.novas %}<p class="meta">Novo: {{ n.frase }}{% if n.trecho %}: “{{ n.trecho }}”{% endif %}</p>{% if n.link %}<a class="botao menor" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}{% endfor %}{% endmacro %}
+{% macro conferir(c, pode, base_arquivo, dia_curto) %}
+<div data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}"{{ ' data-rascunho' if c.sigiloso is defined and not c.sigiloso }}>
+  {% if c.tipo == 'prazo' %}
+  <p>{{ c.de.split()[0] }} cadastrou este prazo. A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
+  {% if c.alem_da_conta %}<p class="atencao">{{ c.alem_da_conta }}</p>{% endif %}
+  <p class="meta">{{ c.memoria_calculo or 'A conta dos dias não foi informada. Confira na publicação.' }}</p>
+  {% if c.teor %}<details class="teor"><summary>Ver a publicação</summary><p>{{ c.teor }}</p></details>{% endif %}
+  {% elif c.tipo == 'dispensa' %}
+  <p>{{ c.de.split()[0] }} dispensou este prazo seu. A data fatal era <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Não precisa mesmo?</p>
+  <p class="meta">Motivo: “{{ c.motivo }}”</p>
+  {% elif c.tipo == 'risco' %}
+  <p>{{ 'Sua IA sugeriu' if c.meu else c.de.split()[0] ~ ' sugeriu' }} {{ 'como terminou' if c.terminou else 'o risco' }}: <b>{{ c.avaliacao }}</b>. {{ c.por_que }}</p>
+  <p class="meta">Com o seu ok, entra no relatório de risco do mês. O cliente não vê.</p>
+  {% else %}
+  <p>{{ 'Outra IA fez esta peça, a seu pedido. Leia antes de usar.' if c.de_fora else 'A IA ' ~ c.de ~ ' terminou. Confira antes de usar.' if c.de_ia else c.de.split()[0] ~ ' terminou. Confira.' }}</p>
+  {% if c.recado %}<p>“{{ c.recado }}”</p>{% endif %}
+  {% if c.link %}<a class="botao menor" href="{{ c.link }}" target="_blank" rel="noopener noreferrer">Abrir {{ c.titulo }}</a>
+  {% else %}<a class="botao menor" href="{{ base_arquivo }}/{{ c.id }}" download>Baixar {{ c.titulo }}</a>{% endif %}
+  {% endif %}
+  {% if pode %}
+  <div class="escolhas">
+    <button class="botao forte" data-acao="certo">{{ {'prazo': 'Sim, a data está certa', 'dispensa': 'Certo, não precisa', 'risco': 'Confirmar'}.get(c.tipo, 'Está certo') }}</button>
+    <button class="botao" data-acao="abrir" data-situacao="errado" data-pergunta="{{ 'Por que ainda precisa?' if c.tipo == 'dispensa' else 'O que está errado?' }}" data-exemplo="{{ {'prazo': 'Ex.: o prazo começou a contar um dia depois', 'dispensa': 'Ex.: o acordo não foi homologado, o prazo ainda corre', 'risco': 'Ex.: a chance é possível, e não provável'}.get(c.tipo, 'Ex.: falta o pedido de justiça gratuita') }}">{{ {'prazo': 'Tem erro na data', 'dispensa': 'Precisa, sim: volta a correr', 'risco': 'Não é isso'}.get(c.tipo, 'Precisa corrigir') }}</button>
+  </div>
+  {{ responder('O que está errado?', 'Guardar' if c.meu or c.de_fora else 'Enviar para ' ~ (c.de if c.de_ia else c.de.split()[0])) }}
+  {% endif %}
+</div>
+{% endmacro %}

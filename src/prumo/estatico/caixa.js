@@ -8,7 +8,7 @@
     botoes.forEach((b) => (b.disabled = true));
     try {
       await enviar(caminho, corpo);
-      if (demo) { cartao.remove(); avisar(texto + " (demonstração: nada foi salvo)"); return; }
+      if (demo) { (cartao.closest("#espera .fio") || $(".bloco", cartao) || cartao).remove(); avisar(texto + " (demonstração: nada foi salvo)"); return; }
       recarregar(texto, desfazer);
     } catch (e) {
       botoes.forEach((b) => (b.disabled = false));

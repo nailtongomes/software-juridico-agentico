@@ -74,7 +74,7 @@ async def test_prazo_do_comeco_ao_fim_so_pelo_chat(esc: Escritorio):
             Client(url, auth=esc.tokens["bruno"]) as bruno,
             Client(url, auth=esc.tokens["ana"]) as ana,
         ):
-            assert "data ainda sem conferência" in texto(await bruno.call_tool("onde_estamos"))
+            assert "falta conferir (`conferir`)" in texto(await bruno.call_tool("onde_estamos"))
             await bruno.call_tool("conferir", {"id": prazo["id"], "certo": True})
 
             pego = texto(await bruno.call_tool("pegar_trabalho", {"id": prazo["id"]}))

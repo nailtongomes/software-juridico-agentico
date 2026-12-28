@@ -292,7 +292,7 @@ e quem gerou o link fica sabendo o que falta. Trocar a pasta vale também para o
 
 **R-100 · Caixa de entrada é passiva.** O que os outros fizeram e afeta a pessoa vira novidade:
 agenda, prazo, tarefa, caso, menção, cobertura, passagem, pedido e resposta a pedido. Nada é enviado
-por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem no `onde_estamos` e em "Meu painel".
+por e-mail, salvo a quem ligou os avisos (R-199). As novidades aparecem em “Mudou”, na conversa e em "Hoje".
 - O que a própria pessoa faz não gera novidade.
 - Duas mudanças no mesmo compromisso são uma novidade só.
 - "Já vi tudo" limpa apenas o que estava na tela, não o que chegou depois.
@@ -305,7 +305,7 @@ Nome que serve para duas pessoas não avisa ninguém: o sistema pede o nome comp
 **R-102 · Quem sabe mostra a prova.** `quem_sabe` aponta colegas pelo que já registraram ou pelos
 casos em que atuam, sempre com o motivo. Só usa notas que quem pergunta pode ver (R-95).
 
-**R-103 · Link pessoal não é link de agenda.** O link "Meu painel" abre a caixa e a agenda da
+**R-103 · Link pessoal não é link de agenda.** O link "Hoje" abre a caixa e a agenda da
 pessoa e não deve ser encaminhado. O link de agenda abre só a agenda. O link de envio de
 documentos aceita até 20 envios.
 
@@ -718,7 +718,7 @@ da pessoa, e o que já existia fica como está. O Word que o próprio Prumo mont
 ## Várias IAs, uma fonte de verdade
 
 **R-197 · O histórico diz qual IA agiu.** Cada ação guarda a pessoa, por onde (IA, tela, link, extensão) e o nome do programa
-que ela conectou: "Nailton Gomes via ia · Claude". Vale para `ler`, `novidades` com `historico` e a origem de cada campo. O nome vem da
+que ela conectou: "Nailton Gomes via ia · Claude". Vale para `ler`, `painel` com o relatório `historico` e a origem de cada campo. O nome vem da
 conexão, não do que a IA diz na conversa. Conexão sem nome aparece pelo começo do código. O que é anterior a esta regra fica
 só com a pessoa e por onde.
 
@@ -741,7 +741,7 @@ a própria pessoa e os sócios veem o alerta, e o placar (`prumo conferir`) tamb
 pode chegar duas vezes; perder calado, não.
 
 **R-201 · A IA da pessoa pode consultar os mesmos avisos.** `GET /v1/avisos`, com o token dela, ou a
-ferramenta `novidades` trazem o que pede atenção agora. Cada item tem uma `chave` que não muda enquanto for o mesmo assunto: a IA age só no que é novo.
+ferramenta `onde_estamos` trazem o que pede atenção agora. Cada item tem uma `chave` que não muda enquanto for o mesmo assunto: a IA age só no que é novo.
 
 **R-209 · Só o que mudou.** Cada consulta devolve um `cursor`. Mandado na vez seguinte (`desde`), traz só o que veio depois, do
 mais antigo ao mais novo, com quem fez e por qual programa: pedidos, respostas, tarefas, entregas, menções, passagens e prazos
@@ -861,26 +861,20 @@ para nada se perder e oferece um pedido a quem faz o Prumo, sem dado de cliente 
 
 ## O painel de cada pessoa
 
-**R-222 · Uma página inicial só, pronta para o papel.** "Meu painel" junta o que espera a pessoa, os prazos, a agenda, o que
-chegou e, para sócio e controladoria, o escritório. Abre pronta, sem configurar nada: sócio vê os números e o que parou;
-controladoria, primeiro o que parou; advogado, a própria carteira; secretaria, a agenda; estagiário, só o que está com ele. Pela
-conversa a pessoa tira, põe, reordena e volta ao padrão. A mudança é só dela. Bloco de uma versão nova aparece também para quem já
-tinha ajustado.
+**R-222 · Uma página inicial só, com o dia da pessoa.** "Hoje" mostra a lista do dia (R-439), igual para todos os papéis, sem configurar nada. O que não é do dia fica na página "Mais" (R-446).
 
 **R-223 · A IA escolhe filtros, não escreve tela.** Lista e consulta fixada são um filtro conferido: tipo, pessoa, período,
-situação, dias sem ninguém mexer e uma palavra. Nunca SQL, HTML ou programa. São até 8 fixadas por pessoa. Cada abertura refaz a
+situação, dias sem ninguém mexer e uma palavra. Nunca SQL, HTML ou programa. São até 8 listas fixas por pessoa, dobradas embaixo da lista do dia. Quem ajusta uma sem repetir o resto não perde o resto. Cada abertura refaz a
 busca com o que a pessoa pode ver naquele momento (R-40, R-190), na lista e na contagem. Consulta que deixou de valer diz isso no
 lugar dela.
 
-**R-224 · O que tem data ou espera a pessoa não some.** "Esperando você", os prazos dela e os de quem ela cobre mudam de lugar, mas
-não saem. Os alertas ficam sempre no alto, inclusive os do escritório para quem tirou os blocos dele. Lista cortada diz quantos são
-ao todo, e prazo "até N dias" traz junto os vencidos.
+**R-224 · A lista do dia não se arruma.** Ninguém tira, põe nem reordena bloco dela: quem escondesse um perderia o que ele traz. Bloco cortado diz quantos ficaram fora e como ver todos.
 
 **R-225 · Perdeu o link, corta todos.** O link do painel vale 24 horas. A pessoa cancela, na página ou pela IA, todos os links de
 tela dela de uma vez. Continuam valendo o do calendário e o do computador que lê o diário, que parariam em silêncio, e os que estão
 com clientes.
 
-**R-226 · Quantos abriram, não quem.** Os "Últimos 7 dias" contam quantas pessoas abriram o painel e quantas mudaram o seu. Nenhuma
+**R-226 · Quantos abriram, não quem.** Os "Últimos 7 dias" contam quantas pessoas abriram a página e quantas têm lista fixa. Nenhuma
 tela diz quem. É para saber se o painel serve, não para medir ninguém (R-148).
 
 ## Agentes de IA de fora
@@ -944,7 +938,7 @@ pedido (R-87). O que foi feito se entrega. Situação de um usada no outro é re
 com o motivo. O que foi pedido e quem pediu não entram, e o nome da pessoa sai do nome da conexão. `prumo uso` mostra. Conta como
 erro da IA o parâmetro errado, a ferramenta que não existe e o pedido inválido; regra do escritório que recusa e o que já estava registrado, não. A meta é até 5%.
 
-**R-241 · Dois pedidos numa chamada só são recusados.** Onde uma ferramenta faz mais de uma coisa (`diario`, `novidades`), a IA pede uma
+**R-241 · Dois pedidos numa chamada só são recusados.** Onde uma ferramenta faz mais de uma coisa (`diario`, `painel`), a IA pede uma
 por vez. Escolher uma e calar sobre a outra seria falha silenciosa.
 
 **R-242 · Caso se acha como se fala.** Numa consulta, "o caso do FIES do João Batista" vale: as palavras podem estar no título do caso
@@ -1450,7 +1444,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 **R-372 · Endereço vencido se reabre num toque, e continua o mesmo.** A IA que volta ouve que venceu, em que dia e o que dizer à pessoa. O cartão mostra “Venceu” e “Reabrir” por 90 dias. Enquanto isso, ela sai da Equipe, a não ser que tenha trabalho no nome. Fechado de propósito não se reabre.
 
-**R-373 · No painel, o que só informa vem dobrado.** Primeiro o que espera a pessoa, os prazos e o que parou. Carga da equipe, últimos 7 dias e clientes abrem com um toque, e o resumo diz se há alguém com aviso. Alerta nunca se dobra. Quem pede um bloco, ou o põe em primeiro, passa a vê-lo aberto.
+**R-373 · O que só informa vem dobrado, na página "Mais".** O que parou no escritório abre à vista. Carga da equipe, últimos 7 dias e clientes abrem com um toque, e o resumo diz se há alguém com aviso.
 
 **R-374 · Um comando diz se dá para abrir.** `prumo conferir` olha endereço, cópia fora do servidor, ensaio de volta, aviso de falha, e-mail, o que os termos dizem e o Cloudflare. Termina com uma frase: tudo pronto, ou quantos pontos faltam e se algum impede.
 
@@ -1524,7 +1518,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 **R-406 · O resumo por e-mail pode vir só na segunda.** Para sócio e controladoria, traz a carga da equipe nos próximos 7 dias, em números. E o fluxo que pede o que a abertura de segunda já mostra diz isso antes de ser criado.
 
-**R-407 · No fim de semana, a agenda abre de hoje em diante.** Período vazio diz qual é o próximo compromisso. No painel, a tarefa mais próxima fica à vista, mesmo distante, e cada botão diz de que é.
+**R-407 · No fim de semana, a agenda abre de hoje em diante.** Período vazio diz qual é o próximo compromisso. Na lista do dia, o próximo prazo abre o bloco, mesmo distante.
 
 **R-408 · Planilha para outro sistema vai sem a marca do Excel.** Com `separador` vírgula, o arquivo começa no nome da primeira coluna. Com ponto e vírgula, a marca fica, para o acento abrir certo no Excel.
 
@@ -1605,3 +1599,21 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-437 · O ok da IA é o código que só a prévia mostra.** Vale para mandar protocolar e para dar um prazo como perdido. O código é da pessoa e do que foi mostrado: mudou a peça, o anexo ou o prazo, ele não serve mais, e a prévia volta. Na tela, o botão continua sendo o ok de quem leu. O código garante que a prévia existiu; não garante que a pessoa a leu.
 
 **R-438 · O essencial do assunto vem com a nota.** `ler`, e `buscar` quando o que veio é de um assunto só, terminam com até três linhas do que não se pode errar e a página onde está o resto. Se a casa tem regra daquele assunto, isso é dito ali. Assuntos misturados: nada, para não virar ruído.
+
+## Uma lista só para o dia (2.16.0)
+
+**R-439 · O dia vem em três blocos, os mesmos em todo lugar.** **Vence:** prazos, tarefas e compromissos, por data, com o próximo prazo em primeiro. **Espera você:** tudo o que pede um sim, um não ou uma correção. **Mudou:** andamento novo, o que um colega fez e o boletim. A conversa, a tela e o e-mail da manhã saem da mesma conta (`dia.py`). Cada bloco diz quantos itens ficaram fora.
+
+**R-440 · Cada assunto aparece uma vez.** O prazo que falta conferir, o comentário feito nele e a peça que voltou ficam na linha dele, com o que falta fazer. O que pede ação nunca fica só no “mais adiante”.
+
+**R-441 · Nada entra sem cair num bloco e no nome de alguém.** Vale para o que vem do tribunal, de outra IA, do cliente e do colega; um teste confere cada porta. O andamento dos últimos 10 dias vai para “Mudou” de quem responde pelo caso; sem responsável, para a controladoria; sem ela, para os sócios. O mais antigo fica só no histórico. Quem mandou ouve onde caiu.
+
+**R-442 · O que volta de outra IA é conferido por quem levou.** Se não há outro revisor, a própria pessoa lê e diz se está certo. É exceção à R-04: quem escreveu foi a máquina. O que a pessoa entrega por conta própria continua pedindo outra pessoa.
+
+**R-443 · Convite que cita um dia mostra a agenda da pessoa naquele dia.** No próprio cartão de “Chegou”, antes de aceitar.
+
+**R-444 · Tarefa que passa da data fatal avisa.** Ao criar ou adiar uma tarefa para depois do prazo a que ela serve, a resposta diz qual é o prazo e o dia dele. Não impede.
+
+**R-445 · Nome trocado que não deixa dúvida é aceito.** `agenda` entende `de` e `ate`; `buscar` leva campo solto para os filtros. Servidor sem e-mail não é erro de quem pediu: a resposta diz que não ligou e para não tentar de novo.
+
+**R-446 · O que não é do dia fica em "Mais".** Números, o que parou, carga da equipe, semana, clientes, pedidos que a pessoa fez, ideia da semana, relatórios e ajustes. Na conversa, `painel` traz o mesmo quando a pessoa pergunta.

@@ -39,7 +39,7 @@
   </nav>
   {% endif %}
   {% if r.total %}<a class="botao menor" href="{{ planilha }}">Baixar planilha</a>{% endif %}
-  {% if pode %}<button class="botao menor" data-painel="fixar">Deixar esta lista no meu painel</button>{% endif %}
+  {% if pode %}<button class="botao menor" data-painel="fixar">Deixar esta lista fixa na minha página</button>{% endif %}
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PRUMO = { base: "{{ base_acoes }}", painel: "{{ abas.caixa }}", demo: {{ 'true' if demo else 'false' }}, filtro: {{ filtro|tojson }} };</script>

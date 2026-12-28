@@ -759,7 +759,7 @@ async def dispensaram_o_meu_prazo(c: Casa):
     assert "Avisei Carla Dias" in r
     r = await c.ia("carla", "onde_estamos")
     assert "dispensou no lugar do responsável" in r and p in r
-    r = await c.ia("carla", "novidades", historico=p)
+    r = await c.ia("carla", "painel", relatorio={"tipo": "historico", "id": p})
     assert "acordo" in r and "Quem foi avisado" in r
     await c.ia("carla", "conferir", id=p, certo=False, motivo="o acordo não saiu")
     assert c.campos("carla", p)["situacao"] == "cadastrado"
@@ -775,7 +775,7 @@ async def desfaz_o_que_fiz(c: Casa):
 @situacao("T58")
 async def o_que_mexeram_ontem(c: Casa):
     dia = await c.ia("carla", "onde_estamos")
-    assert "## Boletim de" in dia and "registrou: Eva Rocha, pela IA" in dia
+    assert "- Boletim de" in dia and "Eva Rocha" in dia.split("Boletim de")[1]
     todos = await c.ia("eva", "painel", relatorio={"tipo": "boletim"})
     assert "Nailton Gomes" in todos and "Sustentação oral" in todos
     comp = re.search(r"Sustentação oral.*?`(comp_\w+)`", todos)[1]
@@ -824,7 +824,7 @@ async def test_o_roteiro_curto_do_comeco_ao_fim(curto: Casa):
 
     async with httpx.AsyncClient(base_url=c.url.removesuffix("/mcp")) as web:
         r = await c.json("nara", "link_da_tela", tela="caixa")  # C5
-        prazos = (await web.get(r["caminho"])).text.split("Seus prazos")[1].split("</section>")[0]
+        prazos = (await web.get(r["caminho"])).text.split('id="vence"')[1].split("</section>")[0]
         assert "Paula Ramos" in prazos and "Otávio Lins" not in prazos
         r = await c.json("nara", "link_da_tela", tela="equipe")  # C6
         assert "Levar os dados embora" in (await web.get(r["caminho"])).text

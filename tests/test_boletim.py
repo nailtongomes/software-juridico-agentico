@@ -16,7 +16,6 @@ from prumo import (
     correio,
     db,
     markdown,
-    meu_painel,
     relatorios,
     views,
 )
@@ -165,8 +164,8 @@ def test_abertura_painel_pagina_e_email(esc, sexta):
     marcar(esc, esc.dora, esc.bruno, "Audiência do João da Silva", caso=caso["id"])
     d = conexao.onde_estamos(esc.banco, esc.bruno)
     texto = markdown.onde_estamos(d, "Lima")
-    assert "## Boletim de sexta" in texto and "Audiência do João" in texto
-    assert "boletim" in [b["chave"] for b in meu_painel.ver(esc.banco, esc.bruno)["blocos"]]
+    assert "- Boletim de sexta" in texto and "Audiência do João" in texto
+    assert "boletim" in [f["tipo"] for f in d["dia"]["mudou"]]
     cfg = Config(banco=esc.banco, escritorio="Lima", _env_file=None)
     with TestClient(criar_app(cfg)) as site:
         caixa = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]

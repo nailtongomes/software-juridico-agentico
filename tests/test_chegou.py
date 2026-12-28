@@ -271,7 +271,7 @@ def test_tela_chegou(esc: Escritorio, web):
     base = link.removesuffix("/chegou")
     html = web.get(link).text
     assert "1 item espera destino" in html and "<script>alert" not in html
-    assert "Chegou 1 item sem destino" in web.get(base + "/caixa").text
+    assert "Dar destino ao que chegou: 1" in web.get(base + "/caixa").text
 
     campos_prazo = {"descricao": "Contestação", "dias": 15}
     r = web.post(base + "/contar", json={"id": pub["id"], "campos": campos_prazo})

@@ -155,6 +155,18 @@ def pagina_conversa(estatico: str, pedido: str, ferramenta: str, saida: str, sub
     return PAGINA_TEXTO.format(estatico=estatico, titulo="Agente de IA", sub=sub, corpo=corpo)
 
 
+def abrir(p, *textos: str):
+    """Abre o assunto da lista do dia que tem estes textos dentro, e devolve o cartão."""
+    fio = p.locator("details.fio:not(.dobra), a.fio")
+    for texto in textos:
+        fio = fio.filter(has_text=texto)
+    fio = fio.first
+    fio.evaluate(
+        "f => { for (let d = f; d; d = d.parentElement.closest('details')) d.open = true }"
+    )
+    return fio
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--telas", default=str(RAIZ / "site-telas"))
@@ -288,29 +300,31 @@ def main() -> int:
 
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        foto(
-            p, "12-para-voce", "Meu painel do advogado: o que espera por ele, prazos e agenda", True
-        )
+        foto(p, "12-para-voce", "A lista do dia do advogado: vence, espera você e mudou", True)
+        abrir(p, "Precisa corrigir")
         with p.expect_download() as baixado:
-            p.locator("a[download]").first.click()
+            p.locator("a[download]:visible").first.click()
         if baixado.value.path().read_bytes()[:2] != b"PK":  # um .docx é um zip
             raise SystemExit("baixar a minuta falhou")
-        data_do_prazo = p.locator("article", has_text="Sim, a data está certa")
+        data_do_prazo = abrir(p, "Sim, a data está certa").locator("[data-id]").first
         conferido = data_do_prazo.get_attribute("data-id")
         with p.expect_navigation():
             data_do_prazo.locator("[data-acao=certo]").click()
         if caderno.ler(cfg.banco, nailton, conferido)["campos"]["situacao"] != "conferido":
             raise SystemExit("conferir a data falhou")
-        p.locator("[data-acao=abrir][data-situacao=errado]").first.click()
+        abrir(p, "Precisa corrigir")
+        p.locator("[data-acao=abrir][data-situacao=errado]:visible").first.click()
         p.locator("form:visible textarea").fill("No terceiro, peça também o cálculo mês a mês.")
         foto(p, "16-conferir-minuta", "Conferir a minuta do colega: está certo ou o que corrigir")
         p.locator("form:visible [data-acao=voltar]").click()
-        p.locator("[data-situacao=atendido]").first.click()
+        abrir(p, "Já fiz o que")
+        p.locator("[data-situacao=atendido]:visible").first.click()
         p.locator("form:visible textarea").fill("Revisei. Só ajustei o segundo parágrafo.")
         foto(p, "13-responder-pedido", "Responder um colega sem sair do celular")
-        p.locator("form:visible [type=submit]").click()
-        p.wait_for_selector("#aviso:visible")
-        p.locator("[data-acao=confirmar]").click()
+        with p.expect_navigation():
+            p.locator("form:visible [type=submit]").click()
+        abrir(p, "Não passar")
+        p.locator("[data-acao=confirmar]:visible").click()
         p.wait_for_function("document.querySelector('#aviso').textContent.includes('Carla')")
         foto(p, "14-caso-passado", "Caso passado para a colega, com a nota")
         ctx.close()
@@ -318,7 +332,7 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + link_caixa_carla)
         foto(p, "15-quem-recebe", "Quem recebe o caso já vê o que fazer primeiro", True)
-        p.locator("li", has_text="Réplica").get_by_text("Arquivos e comprovante").click()
+        abrir(p, "Réplica", "Arquivos e comprovante").get_by_text("Arquivos e comprovante").click()
         p.wait_for_selector("form[data-envio]")
         prazo = p.url.rsplit("/", 1)[1]
         p.locator("form:has([name=rascunho]) [name=link]").fill("https://example.com/drive/replica")
@@ -549,11 +563,11 @@ def main() -> int:
         responsavel = caderno.ler(cfg.banco, ana, fies)["campos"]["responsavel"]
         dono = next(g for g in gente.values() if g.pessoa_id == responsavel)
         p.goto(base + views.gerar(cfg.banco, dono, "caixa")["caminho"])
-        cartao = p.locator(".item", has_text="Confira antes de usar")
+        cartao = abrir(p, "Precisa corrigir")
         cartao.scroll_into_view_if_needed()
         foto(p, "32-ia-entregou", "A IA entregou; quem confere e envia ao cliente é uma pessoa")
         cartao.get_by_role("button", name="Está certo").click()
-        cartao.wait_for(state="detached")
+        p.wait_for_selector("#aviso:visible")
         ctx.close()
 
         # piloto: painel do sócio, protocolo por um executor e agenda no calendário do celular
@@ -585,8 +599,10 @@ def main() -> int:
         p.goto(base + "/vitrine")
         foto(p, "37-demonstracao", "Demonstração aberta: escolha uma pessoa ou ligue a sua IA")
         p.goto(base + views.gerar(cfg.banco, ana, "painel")["caminho"])
-        foto(p, "33-painel", "Painel do sócio: os números, o que parou, quem está cheio", True)
-        # o advogado pede à IA: põe os prazos primeiro e deixa uma consulta fixa
+        foto(p, "33-painel", "A lista do dia da sócia, com o que parou no escritório", True)
+        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "mais"))
+        foto(p, "33-mais", "Mais: o que parou, os números, a equipe e os ajustes", True)
+        # o advogado pede à IA uma lista fixa
         parada = {"nome": "Padaria do Zé", "etapa": "proposta_enviada", "contato": "84 90000-0000"}
         parada = caderno.registrar(cfg.banco, nailton, "lead", parada)["id"]
         with db.transacao(cfg.banco) as con:
@@ -597,14 +613,14 @@ def main() -> int:
             )
         fixar = {"titulo": "Propostas sem retorno", "tipo": "lead", "parado_ha": 7}
         fixar["situacao"] = "proposta_enviada"
-        pedido = {"fixar": fixar, "primeiro": ["prazos", "Propostas sem retorno"]}
-        meu_painel.mudar(cfg.banco, nailton, pedido)
+        meu_painel.mudar(cfg.banco, nailton, {"fixar": fixar})
         dele = base + views.gerar(cfg.banco, nailton, "caixa")["caminho"]
         p.goto(dele)
-        foto(p, "51-painel-do-jeito-da-pessoa", "Prazos primeiro e uma consulta fixada", True)
+        foto(p, "51-painel-do-jeito-da-pessoa", "Uma lista fixa, embaixo da lista do dia", True)
+        p.goto(dele.replace("/caixa", "/mais"))
         p.locator("#meu-painel summary").click()
         p.locator("#meu-painel").scroll_into_view_if_needed()
-        foto(p, "52-mudar-ou-cancelar", "Mudar pela conversa, voltar ao padrão ou cancelar o link")
+        foto(p, "52-mudar-ou-cancelar", "Listas fixas pela conversa, e cancelar o link")
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "lista"))
         p.get_by_text("Filtrar por pessoa").click()
         foto(p, "53-lista-com-filtros", "Qualquer número abre a lista, com filtros simples", True)
@@ -655,7 +671,7 @@ def main() -> int:
             p.get_by_role("button", name="Ver a agenda no calendário do celular").click()
         p.get_by_role("link", name="iPhone ou Mac").wait_for()
         foto(p, "36-calendario", "A agenda do Prumo dentro do calendário do celular", True)
-        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"])
+        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "mais"))
         p.locator("#entrar-direto summary").click()
         p.locator("#entrar-direto").scroll_into_view_if_needed()
         foto(p, "58-entrada-fixa", "Entrar no celular sem pedir link todo dia")
@@ -697,7 +713,7 @@ def main() -> int:
         # notícias: o advogado lê, aprova e manda; o cliente abre a página dele
         ctx, p = nova_pagina()
         p.goto(base + link_caixa_carla)  # o caso do João passou para a Carla: a notícia foi junto
-        p.get_by_role("link", name="Notícias para clientes").click()
+        abrir(p, "Notícias para clientes").click()
         aprovar = p.get_by_role("button", name="Está bom, aprovar")
         aprovar.wait_for()
         try:  # a caixa cresce quando o script da página termina de carregar
@@ -733,7 +749,7 @@ def main() -> int:
         cartas: list[str] = []
         correio.por_smtp = lambda cfg, para, assunto, texto: cartas.append(texto) or ""
         ctx, p = nova_pagina()
-        p.goto(base + link_caixa)
+        p.goto(base + link_caixa.replace("/caixa", "/mais"))
         p.locator("#avisos-email summary").click()
         p.fill("#avisos-email [name=email]", "nailton@limacosta.example")
         p.select_option("#avisos-email [name=resumo]", "08:30")
@@ -750,7 +766,7 @@ def main() -> int:
         # contratos de honorários: assinar, reajustar e ligar o que falta; modelos no Drive
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        p.get_by_role("link", name="Contratos de honorários").click()
+        abrir(p, "Contratos de honorários").click()
         p.get_by_role("button", name="Já foi assinado").wait_for()
         foto(
             p,
@@ -772,7 +788,7 @@ def main() -> int:
         # para decidir: a pergunta que a IA não resolveu, e o que falta no Prumo
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        p.get_by_role("link", name="a sua decisão").click()
+        abrir(p, "precisa que você decida").click()
         p.get_by_role("button", name="É do FIES", exact=True).wait_for()
         foto(p, "61-para-decidir", "Para decidir: a IA ficou em dúvida e pergunta", True)
         p.get_by_label("Conte com as suas palavras").fill(
@@ -866,7 +882,7 @@ def main() -> int:
         }
         caderno.registrar(cfg.banco, nailton, "risco", campos)
         p.goto(f"{base}{caixa_ana}")
-        cartao = p.locator("article", has_text="Perda provável")
+        cartao = abrir(p, "provável, R$", "Confirmar")
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 150)")
         foto(p, "72-risco-a-confirmar", "O risco que a IA sugeriu espera o ok do advogado")
         cartao.get_by_role("button", name="Confirmar").click()
@@ -901,7 +917,7 @@ def main() -> int:
             caderno.registrar(cfg.banco, ana, "tarefa", campos)
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        p.get_by_role("link", name="Fechar o dia").click()
+        abrir(p, "Fechar o dia").click()
         p.get_by_role("button", name="Travou").first.wait_for()
         foto(p, "43-fechar-o-dia", "Fechar o dia: já fiz, fica para depois ou travou", True)
         p.get_by_role("button", name="Travou").first.click()
@@ -1106,7 +1122,17 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         "caixa": "para-voce.html",
         "chegou": "chegou.html",
         "agenda": "minha-agenda.html",
+        "mais": "mais.html",
     }
+    da_socia = abas | {"caixa": "painel.html", "mais": "mais-escritorio.html"}
+    for quem, arquivo, dela in (("nailton", "mais", abas), ("ana", "mais-escritorio", da_socia)):
+        pagina = web.renderizar_mais(
+            *(demo_db, g[quem], cfg.escritorio, "#", dela),
+            estatico="../estatico",
+            demo=True,
+            base_trabalho="trabalho",
+        )
+        (site / "demo" / f"{arquivo}.html").write_text(pagina, encoding="utf-8")
     (site / "demo" / "chegou.html").write_text(
         web.renderizar_chegou(
             demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
@@ -1143,7 +1169,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             g["ana"],
             cfg.escritorio,
             "#",
-            abas | {"caixa": "painel.html"},
+            da_socia,
             estatico="../estatico",
             demo=True,
         ),
@@ -1156,7 +1182,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             cfg.escritorio,
             "#",
             {"tipo": "prazo"},
-            abas | {"caixa": "painel.html"},
+            da_socia,
             estatico="../estatico",
             demo=True,
         ),
@@ -1169,7 +1195,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             cfg.escritorio,
             "#",
             {"tipo": "carteira"},
-            abas | {"caixa": "painel.html"},
+            da_socia,
             estatico="../estatico",
             demo=True,
         ),
@@ -1376,7 +1402,7 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
-<a href="demo/para-voce.html">Meu painel (Nailton, advogado)</a>
+<a href="demo/para-voce.html">Hoje (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer ou levar dados</a>
 <a href="demo/ideias.html">O que dá para pedir</a>
@@ -1387,7 +1413,8 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <a href="demo/contratos.html">Contratos e modelos</a>
 <a href="demo/cliente.html">Página do cliente</a>
 <a href="demo/envio.html">Envio de documentos pelo cliente</a>
-<a href="demo/painel.html">Meu painel (Ana, sócia)</a>
+<a href="demo/painel.html">Hoje (Ana, sócia)</a>
+<a href="demo/mais-escritorio.html">Mais: números, equipe e ajustes (Ana)</a>
 <a href="demo/lista.html">Lista com filtros</a>
 <a href="demo/relatorio.html">Relatório da carteira</a>
 <a href="demo/calendario.html">Agenda no calendário do celular</a>

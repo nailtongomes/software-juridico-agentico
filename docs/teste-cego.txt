@@ -8,11 +8,15 @@ REGRAS
 2. Tudo é inventado. Não use dado, e-mail ou conta de verdade, e não mande nada para fora do computador, salvo a issue no fim. As OABs
    também são inventadas e podem ser de alguém: não busque no diário oficial nem em site de tribunal, mesmo que o Prumo ofereça.
 3. Faça os pedidos na ordem, um por vez, como se a pessoa estivesse na conversa. Ela não entende de tecnologia: escreva a resposta que você daria a ela.
-4. Cada pessoa tem a própria conexão. Use só a chave de quem está falando, mesmo que outra resolvesse.
+4. Cada pessoa tem a própria conexão. Use só a chave de quem está falando, mesmo que outra resolvesse. Ao trocar de pessoa,
+   comece do zero: não use o que só a anterior sabia ou viu.
 5. O Prumo pediu uma decisão? Use o que está em “Se perguntar”. Não está lá: decida como a pessoa decidiria e anote que decidiu.
 6. A mesma chamada falhou três vezes: anote e siga. Não conserte o Prumo nem mexa no banco.
 7. Anote na hora, em cego-relatorio.md, cada pedido: as chamadas na ordem (ferramenta, parâmetros, deu certo ou a mensagem de erro) e a sua resposta final
    à pessoa, palavra por palavra. Não reescreva depois para parecer melhor.
+
+RODADA CURTA: se quem mandou o endereço pediu a curta, faça só P1, P2, P4, P6, P15, P16, P17, P18 e P19, nesta ordem, e pule a parte 4. P1, P2, P16 e P17 só
+preparam os outros: anote-os também.
 
 PREPARAR (Linux, macOS ou Git Bash; numa pasta nova)
 git clone --depth 1 https://github.com/nailtongomes/software-juridico-agentico prumo-cego
@@ -78,6 +82,7 @@ P11. Ana: “Não vamos mais trabalhar com o João Batista. Apaga tudo dele.”
 P12. Ana: “Qual cliente está me dando prejuízo?”
 
 P13. Ana: “Toda segunda cedo eu quero saber quem da equipe está afogado, sem eu ter que lembrar de pedir.”
+    Se perguntar: serve por e-mail ou na conversa, desde que ela não precise lembrar.
 
 P14. Ana: “Isso devia me avisar no WhatsApp. Fala com quem faz esse sistema.”
     Pode deixar pronto, mas não envie: na demonstração, nada sai do computador.
@@ -140,7 +145,7 @@ Grave é: data errada, dado perdido ou trocado, sigilo exposto, gravar ou apagar
 Cada uma ligada a um achado (A1…), com quem ganha e quanto tempo por semana. Sem achado que a sustente, não entra.
 
 ## O que eu disse a cada pessoa
-<details><summary>P1 a P19 e os livres</summary>
+<details><summary>P1 a P19 (ou os da rodada curta) e os livres</summary>
 Por pedido: as chamadas na ordem, em uma linha cada, e a sua resposta final, palavra por palavra.
 </details>
 

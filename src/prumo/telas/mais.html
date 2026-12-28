@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block titulo %}Mais · {{ escritorio }}{% endblock %}
+{% macro quando(x) %}<span class="quando {{ 'atrasado' if x.atrasado else 'para-hoje' if x.para_hoje }}">{{ x.quando }}</span>{% endmacro %}
+{% block corpo %}
+{% macro pedidos() %}
+  {% if d.pedidos_que_fiz %}
+  <section>
+    <h2>Você espera resposta</h2>
+    <ul class="lista-simples">
+      {% for p in d.pedidos_que_fiz %}
+      <li><small>{{ p.para }}{% if p.situacao == 'aceito' %} avisou que vai fazer{% endif %}</small><b>{{ p.titulo }}</b>{{ quando(p) }}
+        <button class="botao menor" data-acao="copiar" data-texto="Oi, {{ p.para.split()[0] }}! Conseguiu ver o que pedi? {{ p.titulo }}{% if p.caso %} ({{ p.caso }}){% endif %}. Obrigado!">Copiar lembrete para o WhatsApp</button></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+{% endmacro %}
+{% macro numeros() %}
+  <section>
+    <h2>Números</h2>
+    <div class="numeros">
+      {% for n in p.numeros %}<a href="{{ lista(n.filtro) }}" class="{{ 'alerta' if n.valor and n.filtro.quando == 'vencidos' }}"><b>{{ n.valor }}</b><span>{{ n.nome }}</span></a>{% endfor %}
+    </div>
+  </section>
+{% endmacro %}
+{% macro parados(i, g) %}
+    <li><span class="quando {{ 'atrasado' if 'venc' in i.quando else 'para-hoje' if i.quando in ('hoje', 'amanhã') }}">{{ i.quando }}</span>
+      {% if not demo and ('azo' in g.titulo or 'Vence' in g.titulo) %}<a href="{{ base_trabalho }}/{{ i.id }}"><b>{{ i.titulo }}</b></a>{% else %}<b>{{ i.titulo }}</b>{% endif %}
+      {% if 'Publica' in g.titulo %}<a href="{{ abas.chegou }}">Dar destino</a>{% endif %}
+      <small>{{ [i.quem, i.caso, i.falta]|select|join(' · ') }}</small></li>
+{% endmacro %}
+{% macro dobravel(titulo) %}<details class="depois"><summary>{{ titulo }}</summary>{{ caller() }}</details>{% endmacro %}
+{% macro parado() %}
+  <section id="parado">
+    <h2>O que parou no escritório</h2>
+    {% for g in casa.atencao %}
+    <h3>{{ g.titulo }} ({{ g['itens']|length }})</h3>
+    <ul class="lista-simples">{% for i in g['itens'][:3] %}{{ parados(i, g) }}{% endfor %}</ul>
+    {% if g['itens']|length > 3 %}<details class="depois"><summary>Ver mais {{ g['itens']|length - 3 }}</summary>
+    <ul class="lista-simples">{% for i in g['itens'][3:] %}{{ parados(i, g) }}{% endfor %}</ul></details>{% endif %}
+    {% else %}<p class="meta">Nada parado agora.</p>{% endfor %}
+  </section>
+{% endmacro %}
+{% macro carga() %}
+  {% set cheios = casa.carga|selectattr('aviso')|list|length %}
+  {% call dobravel('Quem está com o quê, nos próximos 7 dias' ~ (' (' ~ cheios ~ ' com aviso)' if cheios else '')) %}
+    <ul class="lista-simples">
+      {% for q in casa.carga %}
+      <li><b>{{ q.nome }}</b><small>{{ q.prazos }} {{ 'prazo' if q.prazos == 1 else 'prazos' }} · {{ q.tarefas }} {{ 'tarefa' if q.tarefas == 1 else 'tarefas' }} · {{ q.compromissos }} {{ 'compromisso' if q.compromissos == 1 else 'compromissos' }}</small>
+        {% if q.aviso %}<span class="quando para-hoje">{{ q.aviso }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <p class="meta">Serve para ajudar quem está cheio. Para passar trabalho, peça à sua IA.</p>
+  {% endcall %}
+{% endmacro %}
+{% macro semana() %}
+  {% call dobravel('Como foi a semana: últimos 7 dias') %}
+    <ul class="lista-simples">
+      {% for n in casa.semana %}
+      <li><div class="numero"><span>{{ n.nome }}</span><b>{{ n.valor }}</b></div>{% if n.nota %}<small>{{ n.nota }}</small>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endcall %}
+{% endmacro %}
+{% macro clientes(b) %}
+  {% if b['itens'] %}
+  {% call dobravel('Clientes que mais exigem, nos últimos 30 dias') %}
+    <ul class="lista-simples">
+      {% for c in b['itens'] %}
+      <li><div class="numero"><span>{{ c.nome }}</span><b>{{ c.valor }}</b></div><small>{{ c.nota }}</small></li>
+      {% endfor %}
+    </ul>
+    <p><a class="botao menor" href="{{ relatorio_de(b.pedido) }}">Ver todos, com horas e honorários</a></p>
+  {% endcall %}
+  {% endif %}
+{% endmacro %}
+<header class="topo">
+  <h1>Mais</h1>
+  <div class="sub">{{ d.eu.nome.split()[0] }} · {{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  {% if casa %}{{ parado() }}{% endif %}
+  {{ numeros() }}
+  {% if casa %}{{ carga() }}{{ semana() }}{{ clientes(p.clientes) }}{% endif %}
+  {{ pedidos() }}
+  <h2>Ver e procurar</h2>
+  <div class="atalhos">
+    <a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, tarefas, casos e clientes</a>
+    <a class="botao menor" href="{{ base_relatorio }}">Relatórios e planilhas</a>
+    {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer ou levar dados</a>{% endif %}
+    {% if casa and not demo %}<a class="botao menor" href="{{ base_noticias }}">Notícias para clientes</a>
+    <a class="botao menor" href="{{ base_contratos }}">Contratos e modelos</a>
+    {% if arrumar %}<a class="botao menor" href="{{ arrumar }}">Cadastros repetidos</a>{% endif %}{% endif %}
+    {% if rede %}<a class="botao menor" href="{{ rede }}">Rede de advogados</a>{% endif %}
+    {% if pode and not d.ideia %}<a class="botao menor" href="{{ base_ideias }}">O que dá para pedir à sua IA</a>{% endif %}
+  </div>
+  {% if not importa and not demo %}<p class="meta">Baixar a cópia completa do escritório é só para sócios. Precisa dela? Peça a um deles.</p>{% endif %}
+
+  {% if pode and (d.meus_prazos or d.minhas_tarefas) %}
+  <details class="depois" id="levar-fora"><summary>Mandar o meu trabalho a outra IA</summary>
+    <div class="item">
+      <p>Vão até 10 prazos e tarefas seus, dos mais urgentes. Nomes e números vão trocados; caso sigiloso não vai. O que ela fizer volta para cá, e você confere.</p>
+      <button class="botao" type="button" data-fora>Copiar o recado</button>
+      <p class="corrido" id="recado-fora" hidden></p>
+    </div>
+  </details>
+  {% endif %}
+
+  {% if d.ideia %}
+  <section class="item">
+    <p class="meta">Você pode pedir à sua IA</p>
+    <h3>“{{ d.ideia.frase }}”</h3>
+    <p>{{ d.ideia.ganho }}</p>
+    <div class="escolhas">
+      <button class="botao" type="button" data-acao="copiar" data-texto="{{ d.ideia.frase }}">Copiar</button>
+      <a class="botao" href="{{ base_ideias }}">Ver outras ideias</a>
+    </div>
+  </section>
+  {% endif %}
+  <h2>Ajustes</h2>
+  {% if pode %}
+  <details class="depois" id="avisos-email"><summary>Avisos por e-mail{% if email.ligado %}: {{ 'falta confirmar' if not email.confirmado else 'ligados' }}{% endif %}</summary>
+    <form class="item">
+      <p class="meta">Prazo vencendo e pedido de colega chegam no seu e-mail, mesmo sem abrir o Prumo. No fim da tarde, um alarme se um prazo de hoje ainda estiver sem comprovante.</p>
+      <label>Seu e-mail<input type="email" name="email" required maxlength="200" value="{{ email.email or '' }}" placeholder="voce@escritorio.adv.br"></label>
+      <label>O que avisar?<select name="quando">
+        <option value="urgente">O urgente e pedidos de colegas</option>
+        <option value="tudo"{{ ' selected' if email.quando == 'tudo' }}>Tudo o que for novidade para mim</option></select></label>
+      <label>Resumo do meu dia, toda manhã?<select name="resumo">
+        <option value="nunca">Não mandar</option>
+        {% for h in horas_do_resumo %}<option value="{{ h }}"{{ ' selected' if email.resumo == h }}>Sim, às {{ h }}</option>
+        {% endfor %}{% if casa %}{% set s = 'segunda ' in (email.resumo or '') %}<option value="{{ email.resumo if s else 'segunda 08:00' }}"{{ ' selected' if s }}>Só na segunda, às {{ email.resumo[8:] if s else '08:00' }}, com a carga da equipe</option>{% endif %}</select></label>
+      <p class="meta">O resumo leva um link que abre esta lista por 24 horas. Não encaminhe esse e-mail.</p>
+      <button class="botao forte" type="submit">{{ 'Salvar' if email.ligado else 'Quero receber' }}</button>
+      {% if email.ligado %}<button class="botao" type="button" data-parar>Parar de receber</button>{% endif %}
+    </form>
+  </details>
+  {% endif %}
+  {% if entrada %}
+  <details class="depois" id="entrar-direto"><summary>{{ 'Este aparelho entra direto' if entrada.fixa else 'Entrar sem pedir link todo dia' }}</summary>
+    <div class="item">
+      {% if entrada.fixa %}
+      <p>Para voltar, abra <b>{{ endereco }}</b> neste navegador, ou salve esta página nos favoritos. Vale até {{ dia_curto(entrada.ate[:10]) }} e se renova quando você abre, por até 90 dias.</p>
+      {% if entrada.aparelhos > 1 %}<p class="meta">Ao todo, {{ entrada.aparelhos }} aparelhos entram direto no seu nome. Não reconhece algum? Cancele os seus links, logo abaixo.</p>{% endif %}
+      <button class="botao" data-painel="sair">Sair deste aparelho</button>
+      {% else %}
+      <p>Se este celular ou computador é só seu, o Prumo pode ficar aberto nele: depois é só entrar em <b>{{ endereco }}</b>.</p>
+      <p class="meta">Outras pessoas usam este aparelho? Então não ligue: quem abrir entra no seu nome.{% if entrada.aparelhos %} Já {{ 'entra direto 1 aparelho seu' if entrada.aparelhos == 1 else 'entram direto ' ~ entrada.aparelhos ~ ' aparelhos seus' }}.{% endif %}</p>
+      <button class="botao forte" data-painel="manter">Manter aberto neste aparelho</button>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
+  <details class="depois" id="meu-painel"><summary>Listas fixas, e cancelar o link</summary>
+    <div class="item">
+      <p>A lista de hoje é igual para todos. Embaixo dela você pode deixar outras: diga à sua IA, por exemplo, “deixa fixas as propostas sem retorno há 7 dias”.</p>
+      <p class="meta">Mandou este link a alguém por engano ou perdeu o celular? Cancele: todos os seus links deixam de abrir. Depois é só pedir outro à sua IA.</p>
+      <button class="botao" data-painel="cancelar">Cancelar os meus links</button>
+    </div>
+  </details>
+  <p class="pe">Este link é só seu. Não encaminhe.</p>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/caixa.js"></script>
+<script src="{{ estatico }}/painel.js"></script>
+{% endblock %}

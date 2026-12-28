@@ -1,7 +1,7 @@
 # Entregar ao Prumo o que outro programa leu do tribunal
 > "meu robô já baixa as movimentações", "o Alfred lê o PJe", "joga esse CSV do sistema no Prumo"
 
-Quem lê o tribunal é o programa, a extensão ou a IA da pessoa, no computador dela e com o login dela. Esta receita só entrega: publicações, movimentações e processos novos caem em “Chegou” e nos casos, sem repetir.
+Quem lê o tribunal é o programa, a extensão ou a IA da pessoa, no computador dela e com o login dela. Esta receita só entrega: publicação e processo novo caem em “Chegou”; andamento, em “Mudou” na lista de quem responde pelo caso. Nada se repete.
 
 1. Um sócio cria o endereço em `link_da_tela` "agentes", com “Trazer do tribunal”. Ele é uma chave: fica na variável `PRUMO_ENDERECO` do computador, fora do código e da conversa.
 2. Salve o que foi lido em JSON (uma lista) ou CSV, com estes nomes de coluna. Os com * são obrigatórios:

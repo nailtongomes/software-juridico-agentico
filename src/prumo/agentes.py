@@ -43,7 +43,7 @@ PODE = {
     "tarefas": "Fazer tarefas: lê a tarefa e o caso dela e entrega a minuta ou a pesquisa.",
     "dados": "Trazer dados: envia clientes, processos, prazos, teses e modelos para você conferir.",
     "tribunal": "Trazer do tribunal: envia publicações, movimentações e processos novos. Caem "
-    "direto em “Chegou” e nos casos, sem passar por você.",
+    "direto em “Chegou” ou em “Mudou”, sem passar por você.",
     "levar": "Levar para outro sistema: lê clientes, casos, prazos e contratos, com nome e CPF. Só "
     "não lê caso sigiloso nem nota particular, e não muda nada aqui.",
     "copia": "Guardar a cópia de segurança: baixa tudo, também os casos sigilosos, para um "
@@ -1253,7 +1253,7 @@ def _do_tribunal(
         if r["fora"]
         else "Deu certo: mande sem `ensaio`."
         if ensaio
-        else "Diga à pessoa que chegou: está em “Chegou” e nos casos."
+        else f"Diga à pessoa: {r['onde']}"
     )
     return r
 

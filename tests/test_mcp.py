@@ -32,7 +32,6 @@ FERRAMENTAS = {
     "conferir",
     "encerrar",
     "mover_compromisso",
-    "novidades",
     "passar",
     "onde_estamos",
     "contexto_do_caso",
@@ -215,7 +214,7 @@ async def test_dia_a_dia_pela_ia(esc: Escritorio, url: str):
         )
         assert "Revisional FIES" in resumo and "linguagem simples" in resumo
         assert "Linha do tempo" in texto(
-            await ana.call_tool("novidades", {"historico": caso["id"]})
+            await ana.call_tool("painel", {"relatorio": {"tipo": "historico", "id": caso["id"]}})
         )
         assert "Agenda" in texto(await ana.call_tool("agenda", {"pessoa": "escritorio"}))
 
@@ -253,7 +252,7 @@ async def test_passagem_pela_ia(esc: Escritorio, url: str):
         dossie = texto(await carla.call_tool("contexto_do_caso", {"id": caso["id"]}))
         assert "ligar para o perito" in dossie
         assert "Carla Dias" in texto(await carla.call_tool("equipe", {"assunto": "FIES"}))
-        await carla.call_tool("novidades", {"vistas": True})
+        await carla.call_tool("conferir", {"id": "mudou", "certo": True})
         assert "passou para você" not in texto(await carla.call_tool("onde_estamos"))
 
 

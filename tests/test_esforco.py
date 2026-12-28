@@ -376,11 +376,10 @@ def test_painel_do_socio_mostra_os_clientes(esc, base):
     t = tarefa(esc, base, horas=3)
     conexao.concluir_tarefa(esc.banco, esc.bruno, t["id"])
     p = meu_painel.ver(esc.banco, esc.ana)
-    (b,) = [x for x in p["blocos"] if x["chave"] == "clientes"]
+    b = p["clientes"]
     assert b["itens"][0]["nome"] == "João da Silva" and b["itens"][0]["valor"] == "3 h"
     assert "João da Silva: 3 h (1 tarefa)" in markdown.painel(p)
-    dela = meu_painel.ver(esc.banco, esc.dora)["blocos"]
-    assert not [x for x in dela if x["chave"] == "clientes"]
+    assert not meu_painel.ver(esc.banco, esc.dora)["clientes"]["itens"]
 
 
 def test_telas_e_planilha(esc, base, tmp_path):
@@ -388,7 +387,7 @@ def test_telas_e_planilha(esc, base, tmp_path):
     conexao.concluir_tarefa(esc.banco, esc.bruno, t["id"])
     web = TestClient(criar_app(Config(banco=esc.banco)))
     raiz = views.gerar(esc.banco, esc.ana, "caixa")["caminho"].removesuffix("/caixa")
-    caixa = web.get(f"{raiz}/caixa").text
+    caixa = web.get(f"{raiz}/mais").text
     assert "Clientes que mais exigem" in caixa and "tipo=clientes" in caixa
     pagina = web.get(f"{raiz}/relatorio", params={"tipo": "clientes"}).text
     assert "Em ordem de horas informadas" in pagina and "Por hora" in pagina

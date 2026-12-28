@@ -67,7 +67,7 @@ def test_so_pergunta_do_que_era_para_hoje(esc):
     tarefa(esc, esc.bruno, None, o_que="Sem data, de hoje")
     assert faltam(esc) == [ontem, hoje_]
     texto = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.bruno), "Lima")
-    assert "## Fechar o dia" in texto and f"para {SEXTA}" in texto
+    assert "**Fechar o dia" in texto and "Página `rotina`" in texto
     responder(esc, hoje_, "feito")
     r = responder(esc, ontem, "amanha")
     assert "amanhã" in r["mensagem"] and campos_de(esc, ontem)["ate_quando"] == SEXTA

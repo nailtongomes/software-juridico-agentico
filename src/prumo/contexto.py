@@ -647,6 +647,21 @@ def _avisados(con: sqlite3.Connection, nota_id: str) -> list[dict[str, Any]]:
     ]
 
 
+def historico(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
+    """Quem fez o quê, num caso, numa nota ou no escritório todo."""
+    p = {k: v for k, v in pedido.items() if v not in (None, "") and k != "tipo"}
+    if outros := p.keys() - {"caso", "id", "quem", "de", "limite"}:
+        raise Invalido(
+            f"O histórico não tem {', '.join(sorted(outros))}.",
+            'Campos: caso (ou `id` de uma nota), quem, de, limite. Ex.: {"tipo": "historico", '
+            '"caso": "obra do Mar Azul", "de": "2026-11-01"}.',
+        )
+    onde, limite = p.get("caso") or p.get("id"), str(p.get("limite") or 30)
+    if not limite.isdigit():
+        raise Invalido("`limite` é um número.")
+    return linha_do_tempo(banco, ator, onde, p.get("de"), int(limite), p.get("quem"))
+
+
 def linha_do_tempo(
     banco: Path,
     ator: Ator,

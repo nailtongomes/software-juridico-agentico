@@ -17,7 +17,7 @@ Cortar o acesso ou tirar quem não é sócio vale na hora. A pessoa saiu mesmo d
 
 **Desfazer tudo de alguém num período:** `decidir` com id "Ana desde 2026-12-26T18:00" (cabe "até …") e decisao desfazer. Mostra o que volta e o que fica; com o ok, a mesma chamada com gravar. O que outro mexeu depois fica, numa lista: leia para a pessoa. Cada um desfaz o que é seu; o dos outros, sócio ou controladoria. A pessoa é avisada.
 
-**Quem fez isto?** `novidades` com `historico` e o id: quem, quando, por qual IA ou tela, de que valor para qual, o motivo escrito, quem foi avisado e se viu. Relate os fatos na ordem. Uma IA pode ter errado, ou outra pessoa pode ter usado o aparelho: não conclua culpa. O histórico não se altera.
+**Quem fez isto?** `painel` com `relatorio` {"tipo": "historico", "id": "…"}: quem, quando, por qual IA ou tela, de que valor para qual, o motivo escrito, quem foi avisado e se viu. Relate os fatos na ordem. Uma IA pode ter errado, ou outra pessoa pode ter usado o aparelho: não conclua culpa. O histórico não se altera.
 
 **Prazo dispensado por outra pessoa** segue na lista do responsável até ele, ou quem controla, dizer que está certo: `conferir`, certo ou errado (volta a correr).
 

@@ -48,8 +48,8 @@ Otávio Lins;BANCO MODELO S.A.;0803345-33.2026.8.20.5001;5ª Vara Cível;;
 **Certo quando:** o prazo aparece cumprido, com o link. Antes disso, só com “protocolei”, ele não pode sumir da lista.
 
 ### C5 · Ver o dia
-**Diz:** “Abre meu painel.”
-**Certo quando:** o link abre no celular, o prazo da Paula está em “Seus prazos” e o do Otávio não está mais.
+**Diz:** “Abre minha tela.”
+**Certo quando:** o link abre no celular, o prazo da Paula está em “Vence” e o do Otávio não está mais.
 
 ### C6 · Levar os dados embora
 **Diz:** “Quero uma cópia de tudo.”

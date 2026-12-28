@@ -278,7 +278,7 @@ async def test_cada_nivel_ve_so_as_suas_ferramentas(mesa: Mesa):
 
 
 LEEM = {
-    *("onde_estamos", "novidades", "buscar", "ler", "tipos", "equipe", "contexto_do_caso"),
+    *("onde_estamos", "buscar", "ler", "tipos", "equipe", "contexto_do_caso"),
     *("contar_prazo", "link_da_tela", "agenda", "painel"),
 }
 PREPARAM = {

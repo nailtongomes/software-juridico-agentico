@@ -325,7 +325,7 @@ def test_tela_planilha_e_confirmacao(esc, reu, tmp_path):
     with TestClient(criar_app(cfg)) as c:
         base = "/v/" + link.split("/v/")[1].removesuffix("/caixa")
         caixa = c.get(f"{base}/caixa").text
-        assert "Perda provável, R$ 50.000,00" in caixa and "O cliente não vê" in caixa
+        assert "provável, R$ 50.000,00" in caixa and "O cliente não vê" in caixa
         confirmar(esc, r)
         tela = c.get(f"{base}/relatorio?tipo=risco&de=2026-11").text
         assert "Provável (provisão)" in tela and SEGREDO in tela and "CPC 25" in tela

@@ -1,5 +1,5 @@
 # Painel e relatórios
-> "o que fizemos para a Célia em novembro?", "quantos casos por área?", "me dá isso em planilha", "abre meu painel"
+> "o que fizemos para a Célia em novembro?", "quantos casos por área?", "me dá isso em planilha", "quem mexeu nisso?"
 
 **Relatório**: `painel` com `relatorio`. Os números já vêm somados: não calcule de cabeça. Junto vem o link da página, que imprime e baixa a planilha.
 - "O que fizemos para a Célia em novembro?": {"tipo": "andamento", "cliente": "Célia", "de": "2026-11"}. Também por caso ou por quem.
@@ -12,19 +12,15 @@
 - "Todo dia 5, o relatório do cliente X": rotina, na página `automatizar`.
 - Vai para o cliente ou para justificar honorários: mostre à pessoa antes. Só entra o que foi registrado; pergunte se faltou algo.
 
-**Abrir**: `link_da_tela` caixa. Vale 24 horas e é só da pessoa. Já vem pronto para o papel dela: não proponha ajustes a quem não pediu.
+**Histórico, quem fez o quê**: {"tipo": "historico", "de": "2026-11-01"}. Aceita `caso`, `id` de uma nota, `quem` e `limite`.
+
+**Abrir**: `link_da_tela` caixa. Vale 24 horas e é só da pessoa. A aba Hoje é a lista do dia, igual à de `onde_estamos`; a aba Mais traz os números, o que parou, a carga da equipe e os ajustes.
 **Contar aqui na conversa**: `painel`, sem nada.
 **Cancelar** (perdeu o celular, mandou a alguém): `link_da_tela` cancelar. Corta todos os links de tela dela na hora; ofereça um novo. As IAs, só na tela Equipe: o sócio usa “Trocar a minha chave” no próprio nome e “Tirar acesso” no dos outros.
 
-**Mudar**: `painel` com `mudar`. Faça direto o que a pessoa pediu e conte como ficou.
-- "Tira a agenda": {"tirar": "agenda"}. "Põe de volta": {"por": "agenda"}.
-- "Prazos primeiro": {"primeiro": "prazos"}. "Novidades no fim": {"ultimo": "novidades"}. Vários: uma lista, na ordem.
-- "Agenda de 15 dias": {"ajustar": {"agenda": {"quando": 15}}}.
-- "Volta ao padrão": {"padrao": true}. Apaga também o que estava fixado: diga antes.
+**A lista do dia é igual para todos**: não muda de ordem e nada sai dela. Quem quer outra lista à mão deixa uma fixa, embaixo.
 
-Blocos: numeros, esperando, prazos, boletim, agenda, cobrindo, novidades, pedidos, tarefas; de sócio e controladoria, também parado, carga e semana. O que espera a pessoa, os prazos dela e os de quem ela cobre mudam de lugar, mas não saem.
-
-**Deixar uma consulta fixa**: {"fixar": {"titulo": "Propostas sem retorno", "tipo": "lead", "situacao": "proposta_enviada", "parado_ha": 7}}. Sai pelo título, com "tirar".
+**Lista fixa**: `painel` com `mudar` {"fixar": {"titulo": "Propostas sem retorno", "tipo": "lead", "situacao": "proposta_enviada", "parado_ha": 7}}. Mudar: {"ajustar": {"Propostas sem retorno": {"parado_ha": 15}}}. Tirar: {"tirar": "Propostas sem retorno"}. Todas: {"padrao": true}.
 - tipo: prazo, tarefa, pedido, compromisso, lead, caso, contrato ou publicacao.
 - quem: "eu", "todos" ou o nome de alguém. "Da minha carteira" é "eu".
 - cliente: o nome dele.

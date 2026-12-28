@@ -650,6 +650,44 @@ def sigilosa(con: sqlite3.Connection, nota: sqlite3.Row) -> bool:
     ).fetchone()
 
 
+def _depois_do_fatal(
+    con: sqlite3.Connection,
+    ator: Ator,
+    caso_id: str | None,
+    novos: dict[str, Any],
+    antigos: dict[str, Any],
+) -> list[str]:
+    """A tarefa passou do prazo a que serve: não impede, mas ninguém descobre depois (R-444).
+
+    O prazo é o de `origem`; ao mudar o dia, também o do caso que a tarefa pulou agora."""
+    ate, antes = novos.get("ate_quando"), antigos.get("ate_quando")
+    if not ate or ate == antes or novos.get("situacao") == "feito":
+        return []
+    clausula, p = clausula_visivel(ator)
+    fatal = "json_extract(n.campos_json, '$.data_fatal')"
+    x = con.execute(
+        f"SELECT n.titulo, {fatal} AS f FROM nota n WHERE n.tipo = 'prazo' AND {clausula} "
+        "AND json_extract(n.campos_json, '$.situacao') NOT IN ('cumprido', 'dispensado', "
+        f"'perdido') AND {fatal} >= :dia AND {fatal} < :ate "
+        f"AND (n.id = :origem OR (n.caso_id = :caso AND {fatal} >= :antes)) "
+        f"ORDER BY {fatal} LIMIT 1",
+        {
+            **p,
+            "dia": hoje().isoformat(),
+            "ate": ate[:10],
+            "origem": novos.get("origem"),
+            "caso": caso_id,
+            "antes": (antes or "9999")[:10],
+        },
+    ).fetchone()
+    if not x:
+        return []
+    return [
+        f"**Passa da data fatal.** {x['titulo']} vence em {contagem.dizer(x['f'])}, neste caso. "
+        "Se a tarefa é para esse prazo, escolha um dia antes: confirme com a pessoa."
+    ]
+
+
 def _andamento(novos: dict[str, Any], antigos: dict[str, Any]) -> None:
     """Desde quando travou e quantas vezes foi adiado: quem preenche é o sistema (R-181, R-182)."""
     dia = hoje().isoformat()
@@ -1052,6 +1090,8 @@ def registrar_em(
         da_conta = da_conta + propositura.distribuiu(con, ator, caso_id, campos)
     if t.nome == "conhecimento" and visibilidade == "escritorio":
         da_conta = da_conta + _cita_cliente(con, ator, titulo_final, nota["corpo_md"])
+    if t.nome == "tarefa":
+        da_conta = da_conta + _depois_do_fatal(con, ator, caso_id, campos, {})
     alertas = da_casa + da_conta
     if t.nome == "prazo" and avisar:  # na carga em massa, cada prazo abriria tarefas
         alertas = alertas + fluxos.ao_registrar_prazo(con, nota_id)
@@ -1379,7 +1419,7 @@ def desfazer(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         if not x or x["acao"] != "atualizou":
             raise Invalido(
                 "Não há o que desfazer: a última mudança desta nota não foi por `atualizar`.",
-                "Veja o que houve com `novidades` e `historico`.",
+                'Veja o que houve: `painel` com `relatorio` {"tipo": "historico", "id": …}.',
                 regra="R-253",
             )
         # o que começa por _ é do histórico, e não campo
@@ -1762,6 +1802,8 @@ def aplicar_mudanca(
         alertas = _cita_cliente(con, ator, titulo_novo, corpo_novo)
     if t.nome == "feriado" and avisar:
         alertas += fluxos.dia_sem_expediente(con, ator, nota_id)
+    if t.nome == "tarefa":
+        alertas = alertas + _depois_do_fatal(con, ator, caso_id, novos, antigos)
     if t.nome == "prazo":
         alertas = alertas + fluxos.prazo_mudou(con, ator, nota_id, antigos, novos)
         if vencido:  # sempre, mesmo onde o resto não avisa: é o que não pode passar calado

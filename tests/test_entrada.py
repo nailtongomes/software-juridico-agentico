@@ -37,12 +37,12 @@ def expira(esc: Escritorio, caminho: str) -> datetime:
 
 def test_o_aparelho_entra_pelo_endereco_e_o_link_da_conversa_vence_no_dia(esc, site):
     antigo = link(esc)
-    assert "Manter aberto neste aparelho" in site.get(antigo).text
+    assert "Manter aberto neste aparelho" in site.get(antigo.replace("/caixa", "/mais")).text
     novo = manter(site, antigo)
     assert novo != antigo
     r = site.get("/", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == novo
-    assert "Este aparelho entra direto" in site.get("/").text
+    assert "Este aparelho entra direto" in site.get(novo.replace("/caixa", "/mais")).text
     assert expira(esc, antigo) < datetime.now(UTC) + timedelta(hours=25)
     assert expira(esc, novo) > datetime.now(UTC) + timedelta(days=29)
     # outro aparelho, sem o cookie, vê a página comum

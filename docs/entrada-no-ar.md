@@ -64,7 +64,7 @@ PRUMO_EMAIL_SENHA=a-senha-de-aplicativo
 - `docker compose up -d`, e depois `prumo conferir`: ele entra na conta, sem mandar nada, e diz se deu certo.
 - Não respondeu? Alguns provedores de VPS bloqueiam a saída de e-mail até você pedir a liberação ao suporte.
 
-Cada um liga o próprio aviso, na conversa com a IA ou no fim de "Meu painel", e confirma pelo link que chega. Peça
+Cada um liga o próprio aviso, na conversa com a IA ou na página "Mais", e confirma pelo link que chega. Peça
 que olhem o spam na primeira vez. O e-mail não leva cliente, caso nem número de processo (R-199).
 
 **Alarme de fim de dia.** Às 17h, quem faz, quem controla o caso e os sócios recebem um e-mail se um prazo de hoje ainda
@@ -106,7 +106,7 @@ O primeiro link abre a tela; o segundo, com `/mcp` no fim, liga a sua IA. Vazou?
    A planilha aceita os links do Drive (pasta do cliente, do caso e contrato). Sem planilha, cole só os números dos processos.
    Traga também os possíveis clientes e as propostas em aberto: é outra lista, no mesmo lugar.
 3. "Arruma os cadastros repetidos". Só junte o que tiver certeza.
-4. A controladoria confere as datas dos prazos que vieram, um por um, em "Meu painel".
+4. A controladoria confere as datas dos prazos que vieram, um por um, em "Hoje".
 5. Compare 10 publicações da última semana com o sistema antigo. **Se faltar uma, não avance:** quase sempre
    é OAB errada ou tribunal fora da lista.
 
@@ -151,7 +151,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-PRUMO_VERSAO=2.15.0
+PRUMO_VERSAO=2.16.0
 ```
 
 ```bash

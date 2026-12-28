@@ -33,7 +33,7 @@ serviço leve cresce; um serviço que faz de tudo só engorda.
 | 6 | Nenhuma das anteriores | não entra. Fica anotado no [roadmap](roadmap.md#o-que-foi-descartado-ou-adiado-e-por-quê), com o motivo |
 
 Ferramenta, tipo de nota ou dependência nova, além disso, pede uma decisão D-xx que diga **o que saiu no lugar**. O teste `tests/test_regua.py` conta: hoje são
-30 ferramentas, 27 tipos e 14 dependências, e o número só muda com a decisão escrita.
+29 ferramentas, 27 tipos e 14 dependências, e o número só muda com a decisão escrita.
 
 **As três camadas**
 

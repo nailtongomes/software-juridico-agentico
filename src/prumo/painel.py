@@ -59,7 +59,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         return {
             "alertas": alertas(con, ator),
             "diario_parado": bool(diario.alertas(con)),
-            "atencao": _atencao(con, ator),
+            "atencao": atencao(con, ator),
             "carga": carga(con, ator),
             "semana": _semana(con, ator),
         }
@@ -102,7 +102,7 @@ def _uteis_adiante(n: int) -> str:
     return d.isoformat()
 
 
-def _atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+def atencao(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     """Grupos de itens parados, do mais caro ao mais barato. Grupo vazio não aparece."""
     quem = pessoas.nomes(con)
     dia, perto = hoje().isoformat(), _uteis_adiante(3)

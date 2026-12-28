@@ -312,8 +312,9 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
         elif c["situacao"] == "conferido":
             frases.append("aprovado, falta protocolar" if tipo == "prazo" else "aprovado")
         elif revisor:
-            frases.append(f"esperando {revisor.split()[0]} conferir")
             esperando = c["revisor"] != ator.pessoa_id
+            dele = f"esperando {revisor.split()[0]} conferir"
+            frases.append(dele if esperando else "falta você conferir a peça")
         elif tipo == "prazo":
             frases.append("minuta pronta, falta protocolar")
     elif campos.get("minuta"):
@@ -331,7 +332,12 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
     if antes := caderno.espera_por(con, campos):
         frases.insert(0, f"depois de “{antes['titulo']}”")
     voltou = bool((campos.get("fora") or {}).get("voltou"))
-    return {"passo": "; ".join(frases), "esperando": esperando, "voltou": voltou}
+    return {
+        "passo": "; ".join(frases),
+        "esperando": esperando,
+        "voltou": voltou,
+        "escolher": bool(opcoes),
+    }
 
 
 def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list[dict[str, Any]]:
@@ -361,6 +367,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "titulo": x["titulo"],
                 "de": quem.get(x["dono_id"], ""),
                 "de_ia": ias.ficha(con, x["dono_id"]) is not None,
+                "de_fora": x["dono_id"] == c["revisor"],  # só assim alguém confere a si (R-442)
                 "trabalho": t["titulo"],
                 "trabalho_id": c["trabalho"],
                 "recado": c.get("mensagem"),
@@ -756,6 +763,7 @@ class _Pedido(NamedTuple):
     revisor: str | None
     protocolado: str
     horas: float
+    de_fora: bool
 
 
 class _Peca(NamedTuple):
@@ -786,6 +794,7 @@ def entregar(
     horas: float = 0,
     modelo_peca: Path | None = None,
     url_publica: str = "",
+    de_fora: bool = False,
 ) -> dict[str, Any]:
     """Anexa o resultado ao trabalho: o link do arquivo ou o texto (que se baixa em Word).
 
@@ -797,7 +806,10 @@ def entregar(
     if comprovante:
         exigir_decisao(ator)  # antes de pedir o link: quem só prepara não encerra (R-271)
     protocolado = protocolado_em or hoje().isoformat()
-    d = _Pedido(comprovante, texto.strip(), link.strip(), nome, recado, revisor, protocolado, horas)
+    d = _Pedido(
+        *(comprovante, texto.strip(), link.strip(), nome, recado, revisor, protocolado, horas),
+        de_fora,
+    )
     with db.leitura(banco) as con:
         alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
     if alvo["tipo"] == "pedido":  # feito por fora: volta o link ou um resumo
@@ -952,6 +964,8 @@ def _gravar_entrega(
     linha, campos = abrir_trabalho(con, ator, trabalho_id)
     _pode_entregar(con, ator, linha, campos, d.comprovante)
     revisor = None if d.comprovante else _escolher_revisor(con, ator, linha, campos, d.revisor)
+    if not (revisor or d.comprovante) and d.de_fora:
+        revisor = ator.pessoa_id  # quem fez foi outra IA: quem levou lê antes de usar (R-442)
     doc = _registrar_documento(con, ator, d, peca.pasta, linha, revisor, arquivo, corpo)
     if d.comprovante:
         situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
@@ -1373,7 +1387,7 @@ def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: st
 
 def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: str) -> dict:
     trabalho, t = abrir_trabalho(con, ator, campos["trabalho"])
-    if doc["dono_id"] == ator.pessoa_id:
+    if doc["dono_id"] == ator.pessoa_id and campos.get("revisor") != ator.pessoa_id:
         outro = pessoas.nomes(con).get(campos.get("revisor"))
         raise SemPermissao(
             "Quem fez não confere o próprio trabalho.",

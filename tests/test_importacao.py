@@ -413,7 +413,7 @@ async def test_pela_ia_do_socio(esc: Escritorio):
 def test_pela_tela(esc: Escritorio):
     with TestClient(criar_app(Config(banco=esc.banco, escritorio="Teste"))) as web:
         link = views.gerar(esc.banco, esc.ana, "importacao")["url"]
-        caixa = link.replace("/importar", "/caixa")
+        caixa = link.replace("/importar", "/mais")
         assert "Trazer ou levar dados" in web.get(caixa).text
         ruim = PROCESSOS.replace("Padaria", "<script>x</script>")
         r = web.post(
