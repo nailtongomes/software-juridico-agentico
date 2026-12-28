@@ -22,7 +22,9 @@ Se você tem `protocolar`: sem confirmar, ele mostra o que iria. Só envie com a
 
 **Quanto tempo levou:** a resposta pediu? Pergunte uma vez. "Umas duas horas": `entregar` só com `id` e `horas` (o total). Quer prever antes: `atualizar`, `estimativa`. Nunca calcule nem chute.
 
-**Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar`, com o motivo que a pessoa der.
+**Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar`, com o motivo que a pessoa der. Perdido pede duas vezes: a primeira só traz a pergunta a fazer. Vencido e aberto costuma ser prazo cumprido sem comprovante.
+
+**"Não vai dar tempo":** a data fatal vem da publicação e não muda por isso. Ofereça passar a um colega (`passar`), dividir o trabalho ou mudar só a data de deixar pronto. Prorrogar é pedir ao juiz.
 
 **Travou** (falta documento, resposta, decisão): `atualizar` o campo `travou` com o motivo. Quem controla o caso fica sabendo. Prazo de hoje ou de amanhã: diga também para a pessoa falar com ela já.
 

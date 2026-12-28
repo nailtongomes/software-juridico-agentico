@@ -1517,7 +1517,12 @@ def _conferir_do_cliente(con, ator: Ator, doc, certo: bool, motivo: str, da_list
 
 
 def encerrar(
-    banco: Path, ator: Ator, item_id: str, situacao: str, motivo: str = ""
+    banco: Path,
+    ator: Ator,
+    item_id: str,
+    situacao: str,
+    motivo: str = "",
+    confirmar: bool = False,
 ) -> dict[str, Any]:
     """O que não vai ser feito: prazo, pedido ou documento que o cliente não precisa mais mandar,
     cada um com as suas saídas (R-239)."""
@@ -1545,7 +1550,24 @@ def encerrar(
         raise Invalido(
             f"Só pedido fica '{situacao}'.", "Prazo: dispensado, perdido ou reaberto.", regra="R-05"
         )
+    if situacao == "perdido" and not confirmar and tipo == "prazo":
+        return _antes_de_perder(linha)
     return encerrar_prazo(banco, ator, item_id, situacao, motivo)
+
+
+def _antes_de_perder(linha: sqlite3.Row) -> dict[str, Any]:
+    """Um "pode" solto não registra prazo perdido: vencido e aberto costuma ser prazo cumprido sem
+    comprovante (R-434)."""
+    campos = json.loads(linha["campos_json"])
+    exigir_aberto(linha, campos)
+    return {
+        "id": linha["id"],
+        "situacao": campos["situacao"],
+        "mensagem": f"Nada foi gravado. Pergunte à pessoa, com estas palavras: “{linha['titulo']}, "
+        f"com data fatal em {contagem.dizer(campos['data_fatal'])}, foi perdido, ou foi cumprido e "
+        "falta o comprovante?” Cumprido: `entregar` com o comprovante. Não corre mais: situacao "
+        "dispensado. Perdido mesmo: repita com confirmar=true, e os sócios são avisados.",
+    }
 
 
 def encerrar_prazo(

@@ -93,7 +93,7 @@ docker compose exec prumo prumo conferir
 ```
 
 **A versão.** `teste` é o que acabou de entrar no projeto. Sem `PRUMO_VERSAO`, vale a última [versão publicada](versoes.md). Com
-um número, `2.13.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
+um número, `2.14.0`, fica parado nele. As versões até a 1.3.0 não têm imagem.
 
 **Atualizar.** O Prumo copia o banco antes de mudá-lo. Se a cópia falhar, ele não muda nada e diz por quê.
 

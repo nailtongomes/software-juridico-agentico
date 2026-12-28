@@ -120,6 +120,9 @@ def _uma(con: sqlite3.Connection, ator: Ator, i: str) -> tuple[sqlite3.Row, dict
     return linha, json.loads(linha["campos_json"])
 
 
+NAO_FOI = "Nada foi enviado. Entregue o texto à pessoa: quem manda é ela."
+
+
 def recado(banco: Path, ator: Ator, nota_id: str, url_publica: str) -> dict[str, str]:
     """O texto pronto para o WhatsApp, com um link novo da página do cliente."""
     with db.leitura(banco) as con:
@@ -136,6 +139,7 @@ def recado(banco: Path, ator: Ator, nota_id: str, url_publica: str) -> dict[str,
         "Este link é só seu. Por ele você também manda documentos e tira dúvidas."
     )
     return {
+        "aviso": NAO_FOI,
         "link": url["url"],
         "recado": texto,
         "whatsapp": f"https://wa.me/{pessoas.whatsapp(c.get('telefone'))}?text={quote(texto)}",

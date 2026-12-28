@@ -87,4 +87,4 @@ footer p { margin-top: 10px; } footer a { display: inline-block; margin-right: 2
   .acoes > * { flex: 1 1 240px; }
   .folha { padding: 22px 18px 14px; } .folha li { grid-template-columns: 54px 1fr; }
 }
-@media (max-width: 560px) { .limites { grid-template-columns: 1fr; } .barra nav { gap: 16px; } }
+@media (max-width: 560px) { .limites { grid-template-columns: 1fr; } .barra nav { gap: 16px; } .barra .para-ia { display: none; } }

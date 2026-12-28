@@ -87,6 +87,7 @@ def link_de_envio(
             "completa este registro, sem contar outra cobrança."
         )
     )
+    r["aviso"] = "Nada foi enviado. Entregue a mensagem à pessoa: quem manda é ela."
     pediu = f": {'; '.join(x['arquivo'] for x in pedidos)}" if pedidos else ""
     r["mensagem"] = f"Olá! Precisamos de documentos seus{pediu}. Mande por aqui: {r['url']}"
     if email:

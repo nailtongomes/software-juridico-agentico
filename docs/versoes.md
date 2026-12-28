@@ -3,6 +3,17 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.14.0: a resposta não engana
+
+- **Prazo conferido não parece prazo cumprido.** A resposta diz que só a data foi conferida, e que ele segue aberto até o comprovante.
+- **Prazo vencido na planilha aparece primeiro,** com nome, data e caso.
+- **Dias diferentes dos da publicação geram aviso.** O prazo entra como você disse, e a IA mostra a diferença.
+- **Marcar um prazo como perdido pede confirmação.** Antes, a IA pergunta se ele foi cumprido e falta só o comprovante.
+- **O Prumo diz o que não fez:** “nada foi enviado”, “só abre a tarefa”, “fica só no escritório”.
+- **Menos idas e vindas com a IA.** Título e texto fora do lugar são aproveitados, e a recusa traz o exemplo pronto.
+- **A agenda mostra o caso** ao lado do compromisso.
+- **Desfazer funciona no primeiro segundo do minuto.** Antes, nesse instante exato, o Prumo recusava o período.
+
 ## 2.13.0: agora é Prumo
 
 - **O nome é Prumo.** Mudam o comando (`prumo`), as variáveis do `.env` (`PRUMO_…`), o arquivo do banco (`prumo.db`) e o começo das chaves. As telas e o que elas fazem continuam iguais.

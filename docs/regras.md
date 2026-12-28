@@ -1585,3 +1585,17 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 **R-432 · Ninguém enche a caixa de ninguém.** São 20 mensagens por dia por pessoa e 3 seguidas sem resposta para o mesmo perfil. Pelo link, sem conta, são 10 por dia, sem endereço de site, e o nome vai marcado como não conferido. Quem recebe bloqueia o escritor ou troca o link.
 
 **R-433 · Perfil velho sai da lista.** Vale 90 dias. Uma semana antes, o Prumo pergunta se continua. Sai também quando a pessoa deixa o escritório ou quando ele é suspenso ou apagado. Escritório de laboratório só vê, e só é visto por, outro igual.
+
+## O que uma IA simples errou, e era do Prumo (2.14.0)
+
+**R-434 · O que se lê não engana.** A resposta diz o que está valendo e o que não aconteceu:
+
+- prazo com a data conferida aparece como “só a data foi conferida; segue aberto até o comprovante”;
+- link e recado prontos começam por “Nada foi enviado”; o fluxo diz que só abre trabalho; a pergunta à equipe diz que não saiu do escritório;
+- planilha com prazo vencido e em aberto traz isso antes de tudo, com nome, data e caso;
+- prazo contado com dias que não estão na publicação entra, com alerta que mostra os dois números;
+- marcar prazo como perdido pede duas chamadas: a primeira não grava e traz a pergunta a fazer. Vencido e aberto costuma ser prazo cumprido sem comprovante.
+
+**R-435 · O que a IA já disse não se pede de novo.** Título e texto mandados fora de `campos` preenchem o campo que os pede, se ele estiver vazio e couber; opção de lista fechada nunca se adivinha. O `acesso` que repete o que o papel já dá é ignorado, com alerta; o que pede o contrário (o estagiário vendo tudo) continua recusado. O pedido da pessoa vem antes do “Passo de agora”. A página inicial, pedida só em texto, devolve o guia da IA.
+
+**R-436 · A recusa mostra como fazer.** Falta campo: a resposta traz o que falta pronto para preencher, no lugar e no formato certos.

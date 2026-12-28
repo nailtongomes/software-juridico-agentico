@@ -7,7 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
@@ -16,6 +16,7 @@ from starlette.responses import RedirectResponse, Response
 from prumo import chaves, contas, escritorios, limites, oauth
 from prumo.config import Config
 from prumo.erros import ErroPrumo, Invalido
+from prumo.falhas import so_le_texto
 from prumo.web import DE_ACESSO, ENTRADA, SEM_CACHE, erro_html, telas
 
 CAMPOS = ("escritorio", "nome", "oab", "email")
@@ -163,7 +164,9 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         return feito
 
     @r.get("/", response_class=HTMLResponse)
-    def inicio(request: Request) -> HTMLResponse:
+    def inicio(request: Request) -> Response:
+        if so_le_texto(request):
+            return PlainTextResponse(request.app.state.guia_da_ia(), headers={"Vary": "Accept"})
         resposta = HTMLResponse(renderizar_lancamento(cfg, contas.porta(cfg)))
         resposta.headers["Cache-Control"] = "no-cache"
         if ENTRADA in request.cookies:  # a entrada fixa de um escritório que não existe mais

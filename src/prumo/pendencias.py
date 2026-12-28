@@ -69,7 +69,13 @@ def abrir(
     return {
         **r,
         "mensagem": f"Pergunta registrada para {nome}, até {dizer_dia(c['ate_quando'])}. Enquanto "
-        "ninguém responde, nada muda: prazo continua contando.",
+        "ninguém responde, nada muda: prazo continua contando."
+        # "fala com quem faz o sistema" virava pergunta interna, e a IA dizia que mandou
+        + (
+            " Fica só no escritório: para pedir a quem faz o Prumo, registre com para='prumo'."
+            if PRUMO in igual(f"{c['o_que']} {corpo_md}")
+            else ""
+        ),
     }
 
 

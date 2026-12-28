@@ -33,7 +33,7 @@ def desfazer(banco: Path, ator: Ator, pedido: str, gravar: bool = False) -> dict
     """`pedido`: "Ana desde 2026-12-26T18:00", com ou sem "até …". Sem `gravar`, só mostra."""
     m = PEDIDO.fullmatch(pedido.strip())
     de, ate = _momento(m["de"]), _momento(m["ate"], fim=True) if m["ate"] else agora()
-    if ate <= de or datetime.fromisoformat(ate) - datetime.fromisoformat(de) > timedelta(MAX_DIAS):
+    if ate < de or datetime.fromisoformat(ate) - datetime.fromisoformat(de) > timedelta(MAX_DIAS):
         raise Invalido(f"O período vai de alguns minutos a {MAX_DIAS} dias.", regra="R-394")
     if gravar:
         exigir_decisao(ator)

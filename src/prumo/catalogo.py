@@ -77,8 +77,17 @@ class Tipo:
             linhas = "; ".join(_traduzir(e, self) for e in erros[:8])
             raise Invalido(
                 f"Os campos de {self.nome} não passaram na validação: {linhas}.",
-                f"Corrija e tente de novo. Campos de {self.nome}: {self.resumo_campos()}.",
+                f"Corrija e tente de novo.{self._exemplo(campos)} Campos de {self.nome}: "
+                f"{self.resumo_campos()}.",
             )
+
+    def _exemplo(self, campos: dict[str, Any]) -> str:
+        """Onde pôr o que faltou: a IA que só lê "falta X" repete a mesma chamada (R-436)."""
+        faltam = [c for c in self.obrigatorios if c not in campos]
+        if not faltam:
+            return ""
+        dito = json.dumps({c: _modelo(self.schema["properties"][c]) for c in faltam})
+        return f" O que falta vai dentro de `campos`: {dito}."
 
     def titulo(self, campos: dict[str, Any]) -> str:
         valores = {k: ("" if v is None else v) for k, v in campos.items()}
@@ -100,6 +109,43 @@ class Tipo:
                 desc = prop.get("format") or prop.get("type", "")
             partes.append(f"{nome}{marca} ({desc})")
         return ", ".join(partes)
+
+
+def _modelo(prop: dict[str, Any]) -> str:
+    if "enum" in prop:
+        return "|".join(map(str, prop["enum"]))
+    return {"date": "AAAA-MM-DD", "date-time": "AAAA-MM-DDTHH:MM"}.get(prop.get("format"), "...")
+
+
+# o texto comprido da nota, quando ele é um campo e não o corpo
+_DO_CORPO = {"publicacao": "teor", "noticia": "texto", "chegada": "resumo", "orientacao": "texto"}
+
+
+def aproveitar(
+    nome: str, campos: dict[str, Any] | None, titulo: str | None, corpo_md: str
+) -> tuple[dict[str, Any], str | None, str]:
+    """O título e o texto que a IA mandou fora de `campos` preenchem o campo que os pede, e o
+    `titulo` posto em `campos` vira o da nota (R-435). O que já veio no lugar certo não muda."""
+    if nome not in tipos():
+        return campos or {}, titulo, corpo_md
+    t, c = tipos()[nome], dict(campos or {})
+    props = t.schema["properties"]
+    if "titulo" in c and "titulo" not in props and isinstance(c["titulo"], str):
+        solto = c.pop("titulo")
+        titulo = titulo or solto
+
+    def cabe(campo: str, valor: str) -> bool:
+        p = props[campo]
+        livre = p.get("type") == "string" and not {"enum", "x-ref", "format"} & p.keys()
+        return livre and not c.get(campo) and len(valor) <= p.get("maxLength", len(valor))
+
+    principal = re.fullmatch(r"[^{]*\{(\w+)\}", t.modelo_titulo)
+    if titulo and principal and principal[1] in t.obrigatorios and cabe(principal[1], titulo):
+        c[principal[1]] = titulo.strip()
+    texto = _DO_CORPO.get(nome)
+    if corpo_md and texto and cabe(texto, corpo_md):
+        c[texto], corpo_md = corpo_md, ""
+    return c, titulo, corpo_md
 
 
 def uma_linha(texto: str) -> str:

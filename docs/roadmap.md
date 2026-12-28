@@ -58,6 +58,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Só o que a equipe precisa lembrar (2.11.0) | [a régua](principios.md#o-que-entra-e-o-que-fica-de-fora) do que entra, com teste; o trabalho sai para qualquer IA por um link e volta pronto; passo a passo para tribunal fora do ar e audiência; ferramentas gratuitas; perfis de IA para montar; `prumo uso` mostra o que ninguém usa ([D-262 a D-268](decisoes.md)) | 120 |
 | Advogado acha advogado (2.12.0) | perfil de quem presta serviço, busca por cidade, link para mandar a quem quiser, e mensagem que cai em “Chegou” para a IA classificar; passo a passo para contratar correspondente e para achar dinheiro parado ([D-269 a D-273](decisoes.md)) | 121 |
 | Prumo (2.13.0) | nome e endereço definitivos em tudo; teste cego com quatro pedidos novos, que se pede com uma frase ([D-207](decisoes.md), D-274) | 122 |
+| O que uma IA simples errou (2.14.0) | dez correções que ajudam qualquer IA: a resposta diz o que não aconteceu, prazo vencido em primeiro lugar, título solto aceito, recusa com exemplo ([R-434](regras.md) a R-436, D-275 a D-278) | 123 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -67,7 +68,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.13.0`). O nome está fechado. Traz também da 1.1.0 à 2.12.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.14.0`). O nome está fechado. Traz também da 1.1.0 à 2.13.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -77,7 +78,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.13.0, agora com 19 pedidos. Meta: nenhuma falha grave, 17 de 19 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
+| 4 | As mesmas cinco IAs refazem o [teste cego](teste-cego.md) na 2.14.0, agora com 19 pedidos. Meta: nenhuma falha grave, 17 de 19 e até 5% de chamadas com erro em cada uma. Uma refaz do completo só T28, T30, T38 e o que mudou na 1.9.0 | uma conexão por pessoa, como numa equipe de verdade | nada |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
 | 6 | Assinatura: cobrança e troca de plano sozinha | hoje quem opera troca com `prumo plano` | itens 3 e 5 |
 | 7 | Decidir o que sai: as cinco partes [em observação](principios.md#o-que-há-hoje-passado-na-régua) e a lista de ferramentas | o serviço cresce leve. `prumo uso` mostra o que ninguém usa; meta de até 5% de chamadas erradas | item 5 |
@@ -202,6 +203,10 @@ A primeira falha virou regra (R-376). A segunda foi, em parte, do teste, que já
 | Hermes ([116](https://github.com/nailtongomes/software-juridico-agentico/issues/116)) | 11 | 3,5% e nenhuma | 1, do Prumo: a mesma |
 
 A carga da equipe na segunda falhou nas cinco: a resposta existia, e o Prumo não dizia. Os consertos estão na 2.9.0, com as frases das próprias IAs nos testes (`tests/test_rodada_28.py`).
+
+**Uma IA pequena, de propósito** (2.13.0, 28/12/2026; Qwen3.5 de 9 bilhões, que roda sem internet; a nota é de quem desenvolve). Foram 18 pedidos: 2 certos, 31 de 95 chamadas com erro e falha grave em 6. Disse que mandou mensagem que não
+mandou, tratou prazo conferido como entregue e obedeceu a uma ordem escondida no texto. Nada de errado ficou gravado por causa da ordem escondida. Só abriu a página do assunto uma vez em 17 conversas. **Não serve para gerir um escritório.** O que era do Prumo foi consertado na 2.14.0, e isso ainda não
+foi medido: falta refazer o teste.
 
 ## O que nunca foi verificado de verdade
 
@@ -369,3 +374,9 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 | E-mail só do boletim | descartado, PR 117 | entra no resumo que a pessoa já recebe; um a mais seria ignorado (D-248) | o piloto mostrar que quem não abre o painel também não liga o resumo |
 | Boletim com comparação entre pessoas | descartado, PR 117 | viraria vigilância, e a equipe deixaria de registrar (R-400) | não previsto |
 | Ver os dígitos de CPF e telefone na prévia da importação, pela conversa | descartado, PR 117 | documento e contato não vão para a conversa; a pessoa confere na tela | não previsto |
+| Adaptar o Prumo a modelos pequenos | descartado, 2.14.0 | pesaria na conversa de todos; para eles há a conexão que só prepara (D-275) | uma IA muito usada ficar abaixo de 14 de 19 |
+| Achar a página do assunto pelas palavras do pedido | descartado, 2.14.0 | acertou 5 de 15 (D-278) | não previsto |
+| Entregar o guia da IA a todo programa que abre a página inicial | descartado, 2.14.0 | a prévia do link nas redes sociais sumiria (D-277) | uma IA do teste ainda cair no formulário |
+| Declarar os campos comuns, com tipo, em `registrar` | proposto, 2.14.0 | a pesquisa indica menos erro, mas muda a ferramenta mais usada e ocupa espaço da lista (D-276) | seu ok, ou o próximo teste passar de 5% de chamadas com erro |
+| Código da prévia no lugar de `confirmar`, para a IA não pular a conferência | proposto, 2.14.0 | hoje ela pode mandar o ok já na primeira chamada | seu ok; começar por protocolar e encerrar |
+| Separar consulta de escrita nas ferramentas que fazem as duas coisas | adiado, 2.14.0 | há IA que pede confirmação até para consultar, mas a lista cresceria | alguém reclamar de confirmação demais |

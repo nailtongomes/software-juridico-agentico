@@ -63,6 +63,13 @@ DICAS = {
     "ideias": "o que pedir",
 }
 INDICE = ", ".join(f"{x} ({DICAS[x]})" if x in DICAS else x for x in ASSUNTOS)
+# o que ela diz não parece com o nome da página, e nenhuma IA adivinhou (R-435)
+FRASES = (
+    "“pega audiência para outros” ou “acha alguém para ir” → correspondente; “passa para o "
+    "ChatGPT” → agentes; “uso o Astrea” → base; “lança no sistema do cliente” → levar; “fala com "
+    "quem faz isto” → faltou; “não vai dar tempo” ou “já mandei” → trabalho; “apaga tudo” → "
+    "apaguei; “dá prejuízo” ou “quem está afogado” → painel"
+)
 # palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
 PALAVRAS = {
     **dict.fromkeys(("ciencia", "triagem", "diario", "intimacoes"), "publicacoes"),

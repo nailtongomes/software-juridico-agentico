@@ -76,6 +76,7 @@ from prumo import (
 from prumo.acesso import Ator, pode_escrever
 from prumo.config import Config
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
+from prumo.falhas import so_le_texto
 from prumo.relogio import DIAS, dizer_dia, dizer_passado, hoje, local
 
 telas = Environment(
@@ -1171,6 +1172,8 @@ def rotas_web(cfg: Config) -> APIRouter:
 
     @r.get("/", response_class=HTMLResponse)
     def inicio(request: Request) -> Response:
+        if so_le_texto(request):
+            return PlainTextResponse(request.app.state.guia_da_ia(), headers={"Vary": "Accept"})
         if token := request.cookies.get(ENTRADA):
             try:
                 views.abrir(banco(request), token, "caixa")

@@ -410,7 +410,8 @@ def preencher_prazo(
         if not inicio:
             raise Invalido(
                 "Falta o dia em que o prazo começou.",
-                "Informe `a_partir_de` e `contado_de` (disponibilizacao, publicacao, intimacao).",
+                'Dentro de `campos`: {"a_partir_de": "AAAA-MM-DD", "contado_de": "publicacao"} (ou '
+                "disponibilizacao, ou intimacao), o dia em que isso aconteceu.",
                 regra="R-07",
             )
         dias = opcoes.pop("dias")
@@ -422,6 +423,7 @@ def preencher_prazo(
         campos["memoria_calculo"] = conta.memoria
         do_tj = do_tribunal(tribunal_do(processo.get("numero", "")), conta, feriados)
         alertas = [*conta.alertas, *do_tj]
+        alertas = [*_nao_bate(con, pub, dias), *alertas]
         if pub.get("data_incerta"):
             campos["memoria_calculo"] = f"{INCERTA} {conta.memoria}"
             alertas = [INCERTA, *alertas]
@@ -440,6 +442,24 @@ def preencher_prazo(
     if campos.get("trabalhar_com") == "inicial" and not campos.get("data_inicial"):
         raise Invalido("Falta a data das providências iniciais.", "Envie `data_inicial`.")
     return campos, alertas
+
+
+def _nao_bate(con: sqlite3.Connection, pub: dict[str, Any], dias: int) -> list[str]:
+    """Os dias pedidos não estão no texto da publicação: vale o que a pessoa disser, mas ela
+    precisa saber (R-434). Recado escrito no meio do texto não é ordem do juiz."""
+    from prumo import triagem  # triagem usa o caderno, que usa este módulo
+
+    lidos = triagem.ler(pub.get("teor") or "", triagem.ativas(con)).prazos
+    r = [f"“{p.trecho}”. {RECADO}" for p in lidos if p.recado]
+    certos = sorted({p.dias for p in lidos if p.dias and not p.recado})
+    if certos and dias not in certos:
+        quais = " ou ".join(map(str, certos))
+        r.insert(
+            0,
+            f"A publicação fala em {quais} dias, e este prazo foi contado com {dias}. Mostre à "
+            "pessoa antes de seguir.",
+        )
+    return r
 
 
 INCERTA = "Data a confirmar: a publicação só veio por aviso do tribunal, não pelo diário."
