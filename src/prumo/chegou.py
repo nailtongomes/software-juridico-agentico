@@ -30,7 +30,7 @@ from prumo import (
     radar,
     triagem,
 )
-from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
+from prumo.acesso import VIAS_DA_IA, Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from prumo.caderno import nota_visivel
 from prumo.erros import Conflito, ErroPrumo, EstadoProtegido, Invalido, JaExiste, SemPermissao
 from prumo.relogio import MESES, hoje, local
@@ -381,10 +381,21 @@ def triar(
     destino: str,
     campos: dict[str, Any] | None = None,
     motivo: str = "",
+    simular: bool = False,
 ) -> dict[str, Any]:
-    """Dá destino. `prazo`, `tarefa` e `compromisso` criam o item, já ligado ao que chegou."""
+    """Dá destino. `prazo`, `tarefa` e `compromisso` criam o item, já ligado ao que chegou.
+    `simular`: faz tudo, mostra e volta atrás."""
     with db.transacao(banco) as con:
-        return triar_em(con, ator, nota_id, destino, campos, motivo)
+        con.execute("SAVEPOINT ensaio")
+        r = triar_em(con, ator, nota_id, destino, campos, motivo)
+        if simular:
+            con.execute("ROLLBACK TO ensaio")
+            r = {**r, "id": nota_id, "mensagem": f"{ENSAIO} {r['mensagem']}"}
+        con.execute("RELEASE ensaio")
+        return r
+
+
+ENSAIO = "Simulação, nada foi gravado."
 
 
 def triar_em(
@@ -394,10 +405,10 @@ def triar_em(
     destino: str,
     campos: dict[str, Any] | None = None,
     motivo: str = "",
-    so_do_monte: str = "",
+    dos_montes: tuple[str, ...] = (),
 ) -> dict[str, Any]:
-    """O mesmo, dentro de uma transação. `so_do_monte`: no ok em bloco, recusa o que mudou de monte
-    desde que a pessoa olhou."""
+    """O mesmo, dentro de uma transação. `dos_montes`: em bloco, recusa o que já teve destino ou não
+    está num destes."""
     limites.sem_recusa(con)  # validar prazo não espera espaço (R-458)
     campos = {k: v for k, v in (campos or {}).items() if v not in (None, "")}
     motivo = motivo.strip()
@@ -416,15 +427,16 @@ def triar_em(
     atuais = json.loads(linha["campos_json"])
     de_publicacao = linha["tipo"] == "publicacao"
     lida: dict[str, Any] = {}
-    if so_do_monte and atuais[ESTADO[linha["tipo"]]] != "nova":
+    if dos_montes and atuais[ESTADO[linha["tipo"]]] != "nova":
         raise Conflito("Já tem destino: alguém passou na frente.")
-    if de_publicacao and (destino == "prazo" or so_do_monte):
+    if de_publicacao and (destino == "prazo" or dos_montes):
         lida = _classificar(con, ator, linha, atuais)
-        if so_do_monte and lida["monte"] != so_do_monte:
+        if dos_montes and lida["monte"] not in dos_montes:
             porque = f": {lida['porque']}" if lida["porque"] else ""
             raise Conflito(f"Agora está em “{esteira.NOME[lida['monte']]}”{porque}.")
     if de_publicacao and destino == "prazo":
-        campos = _com_a_proposta(lida, campos)
+        perto = esteira.para_a_agenda(con, atuais, lida) if ator.via in VIAS_DA_IA else None
+        campos = _com_a_proposta(lida, campos, perto)
     aberto: dict[str, Any] = {}
     if destino == "caso":  # o radar achou, ou chegou uma citação: caso, processo e tarefa
         radar.exigir_chegada(linha["tipo"])
@@ -500,6 +512,8 @@ def triar_em(
             + (
                 f"Validado por {ator.nome}."
                 if "situacao" in validado
+                else f"Na agenda, a validar ({validado['a_validar']}): `conferir`."
+                if "a_validar" in validado
                 else "Falta outra pessoa conferir a data."
             )
         )
@@ -517,8 +531,11 @@ def _classificar(
     return classificar(c, linha["caso_id"], do_caso, leitura, pergunta)
 
 
-def _com_a_proposta(lida: dict[str, Any], campos: dict[str, Any]) -> dict[str, Any]:
-    """O que a pessoa não disse vem da esteira: o que fazer, quem faz e a data, se é uma só."""
+def _com_a_proposta(
+    lida: dict[str, Any], campos: dict[str, Any], perto: dict[str, Any] | None
+) -> dict[str, Any]:
+    """O que não foi dito vem da esteira: o que fazer, quem faz e a data, se é uma só. `perto`: a
+    data da IA que não escolheu, para nada ficar fora da agenda (R-461)."""
     campos, opcoes = dict(campos), lida["opcoes"]
     n, vista = campos.pop("escolha", None), campos.pop("vista", None)
     campos.setdefault("descricao", lida["o_que"])
@@ -528,6 +545,8 @@ def _com_a_proposta(lida: dict[str, Any], campos: dict[str, Any]) -> dict[str, A
         return campos
     if n is None and len(opcoes) == 1:
         n = 1
+    if n is None and perto:
+        return {**contagem.da_opcao(perto), **campos}
     if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(opcoes):
         quais = "; ".join(
             f"{i}) {contagem.dizer(x['data_fatal'])}, {x['leitura']}"
@@ -545,21 +564,28 @@ def _com_a_proposta(lida: dict[str, Any], campos: dict[str, Any]) -> dict[str, A
 
 def _validar(
     con: sqlite3.Connection, ator: Ator, pub_id: str, lida: dict[str, Any], campos: dict[str, Any]
-) -> dict[str, str]:
-    """Assina quem validou. Do monte “É com você”, com a data que a máquina contou, já são dois
-    pares de olhos: nasce conferido. O resto espera outra pessoa (R-03, R-455)."""
-    r = {"validado_por": ator.pessoa_id}
-    if lida["monte"] == esteira.COM_VOCE:
-        do_prazo = {k: v for k, v in campos.items() if k != "detalhes"}
-        feito, _ = contagem.preencher_prazo(con, {**do_prazo, "publicacao": pub_id})
-        if feito.get("data_fatal") == lida["opcoes"][0]["data_fatal"]:
-            r["situacao"] = "conferido"
-    return r
+) -> dict[str, Any]:
+    """Pela IA, entra já na agenda, marcado com o que falta confirmar (R-461). Na tela, assina quem
+    clicou: do monte “É com você”, com a data que a máquina contou, nasce conferido; o resto espera
+    outra pessoa (R-03, R-455)."""
+    if ator.via in VIAS_DA_IA:
+        falta = lida["porque"][:300] or esteira.CLARA
+        if not lida["opcoes"] and not campos.get("dias"):
+            falta += f". Contei {esteira.SEM_DIAS} dias, o que a lei dá quando ninguém fixa"
+        return {"a_validar": falta}
+    por_ela = {"validado_por": ator.pessoa_id}
+    if lida["monte"] != esteira.COM_VOCE:
+        return por_ela
+    do_prazo = {k: v for k, v in campos.items() if k != "detalhes"}
+    feito, _ = contagem.preencher_prazo(con, {**do_prazo, "publicacao": pub_id})
+    if feito.get("data_fatal") != lida["opcoes"][0]["data_fatal"]:
+        return por_ela
+    return {**por_ela, "situacao": "conferido"}
 
 
 # ---------------------------------------------------------------- validar em bloco (R-455)
 
-EM_BLOCO = {"prazo": esteira.COM_VOCE, "ciencia": esteira.CIENCIA}
+EM_BLOCO = {"prazo": (esteira.COM_VOCE,), "ciencia": (esteira.CIENCIA,)}
 
 
 def validar(
@@ -569,19 +595,24 @@ def validar(
     destino: str,
     motivo: str = "",
     vistas: dict[str, str] | None = None,
+    simular: bool = False,
 ) -> dict[str, Any]:
-    """Um ok para várias. Cada uma é conferida de novo na hora: a que mudou fica para trás, e a
-    resposta diz qual e por quê. `vistas`: a data que a tela mostrou de cada uma."""
+    """Várias de uma vez. A IA põe na agenda também as que têm dúvida, pela data mais próxima;
+    na tela, o clique já valida, e por isso só as claras. Cada uma é conferida de novo na hora: a
+    que mudou fica para trás, e a resposta diz qual e por quê. `vistas`: a data que a tela mostrou
+    de cada uma."""
     ids = list(dict.fromkeys(ids))
     if destino not in EM_BLOCO:
         raise Invalido("Em bloco, só prazo ou ciencia.", "O resto é uma a uma.", regra="R-455")
     if not ids or len(ids) > esteira.MAX_POR_OK:
         raise Invalido(
             f"São de 1 a {esteira.MAX_POR_OK} por vez.",
-            "Mostre estas à pessoa, com as datas, e peça o ok; depois, as seguintes.",
+            "Mande estas primeiro; depois, as seguintes.",
             regra="R-455",
         )
     exigir_decisao(ator)
+    pela_ia = destino == "prazo" and ator.via in VIAS_DA_IA
+    montes = tuple(esteira.NOME) if pela_ia else EM_BLOCO[destino]
     if ator.sozinha:
         raise SemPermissao(
             "Validar é de uma pessoa.", "Dê a sua opinião, uma a uma, em `triar`.", regra="R-454"
@@ -589,11 +620,12 @@ def validar(
     feitas: list[dict[str, Any]] = []
     ficaram: list[dict[str, Any]] = []
     with db.transacao(banco) as con:
+        con.execute("SAVEPOINT ensaio")
         for i in ids:
             con.execute("SAVEPOINT uma")
             try:
                 porque = motivo or ("Só andamento, na esteira" if destino == "ciencia" else "")
-                r = triar_em(con, ator, i, destino, {}, porque, EM_BLOCO[destino])
+                r = triar_em(con, ator, i, destino, {}, porque, montes)
                 vista = (vistas or {}).get(i)
                 if vista and r.get("data_fatal") != vista:
                     raise Conflito(f"A data mudou: agora é {contagem.dizer(r['data_fatal'])}.")
@@ -605,14 +637,26 @@ def validar(
         for r in feitas:
             x = _campos_de(con, r["id"])
             r["responsavel"] = pessoas.nomes(con).get(x.get("responsavel"), "")
+            duvida = x.get("a_validar") or ""
+            r["duvida"] = "" if duvida == esteira.CLARA else duvida
+        if simular:
+            con.execute("ROLLBACK TO ensaio")
+            for r in feitas:
+                r["id"] = r.get("origem", r["id"])
+        con.execute("RELEASE ensaio")
     n = len(feitas)
     if destino == "prazo":
-        dita = f"{n} {'prazo entrou' if n == 1 else 'prazos entraram'} na agenda"
+        dita = f"{n} {'prazo' if n == 1 else 'prazos'} na agenda"
     else:
         dita = f"{n} com ciência registrada"
-    dita += f", validação de {ator.nome}."
+    if pela_ia:
+        dita += ", a validar em `conferir`; `decidir` desfazer tira."
+    else:
+        dita += f", validação de {ator.nome}."
     if ficaram:
         dita += f" {len(ficaram)} não: {'; '.join(x['porque'].rstrip('.') for x in ficaram[:3])}."
+    if simular:
+        dita = f"{ENSAIO} {dita}"
     return {"feitas": feitas, "ficaram": ficaram, "destino": destino, "mensagem": dita}
 
 
@@ -740,7 +784,7 @@ def _criar(
     nota_id: str,
     destino: str,
     campos: dict[str, Any],
-    validado: dict[str, str],
+    validado: dict[str, Any],
 ) -> dict[str, Any]:
     liga = "publicacao" if destino == "prazo" and veio_de == "publicacao" else "origem"
     corpo = str(campos.pop("detalhes", ""))
@@ -1081,7 +1125,8 @@ def ver_esteira(banco: Path, ator: Ator) -> dict[str, Any]:
         return {
             "montes": esteira.por_monte(itens),
             "outros": sum(x["tipo"] != "publicacao" for x in itens),
-            "alarme": esteira.alarme(itens),
+            "alarme": esteira.alarme(itens, esteira.a_validar(con, ator)),
+            "a_validar": esteira.a_validar(con, ator),
             "alertas": esteira.alertas(con) if ator.papel in VE_A_CONTA else [],
             "sozinha": ator.sozinha,
             **conta(con, ator),
@@ -1141,12 +1186,13 @@ def painel(banco: Path, ator: Ator) -> dict[str, Any]:
             if x["papel"] != "agente"
         ]
         da_conta = conta(con, ator)
+        alarme = esteira.alarme(itens, esteira.a_validar(con, ator))
     return {
         "itens": itens,
         "montes": esteira.por_monte(itens),
         "outros": [x for x in itens if x["tipo"] != "publicacao"],
         "por_ok": esteira.MAX_POR_OK,
-        "alarme": esteira.alarme(itens),
+        "alarme": alarme,
         **da_conta,
         "casos": [dict(x) for x in casos],
         "processos": [dict(x) for x in processos],

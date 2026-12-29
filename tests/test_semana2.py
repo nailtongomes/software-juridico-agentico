@@ -241,7 +241,7 @@ def test_cliente_manda_pela_pasta_do_escritorio(esc: Escritorio, app, tmp_path):
     """O arquivo vai para o Drive; o Prumo anota o que chegou e chama quem confere (R-82, R-198)."""
     cliente, caso, _ = esc.caso_completo()
     r = documentos.link_de_envio(esc.banco, esc.eva, caso["id"], "RG e CPF")
-    assert "pasta_envio" in r["alertas"][0]  # quem gerou sabe que falta a pasta, e o que fazer
+    assert "`pasta`" in r["alertas"][0]  # quem gerou sabe que falta a pasta, e o que fazer
     t = app.get(r["caminho"]).text
     assert "Revisional FIES" in t and "RG e CPF" in t and "WhatsApp" in t
 

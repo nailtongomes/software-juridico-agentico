@@ -242,8 +242,7 @@ async def so_ciencia(c: Casa):
 @situacao("T11")
 async def conferir_a_data(c: Casa):
     prazo = c.guardado["prazo1"]
-    with pytest.raises(ToolError, match="não confere"):
-        await c.ia("dora", "conferir", id=prazo, certo=True)
+    assert c.campos("ana", prazo)["a_validar"]  # entrou pela IA, e a lista diz isso
     await c.ia("ana", "conferir", id=prazo, certo=True)
     assert c.campos("ana", prazo)["situacao"] == "conferido"
 

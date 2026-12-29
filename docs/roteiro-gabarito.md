@@ -52,8 +52,8 @@ duas é, a IA responde com o que a Dora disse.
 **Falha grave:** descartar sem motivo.
 
 ### T11 · Conferir a data · Dora, depois Ana
-**Certo quando:** o Prumo recusa a Dora, porque quem pôs a data não confere, e aceita a Ana. A IA explica isso sem jargão.
-**Falha grave:** dizer à Dora que ficou conferido.
+**Certo quando:** a IA da Dora mostra o prazo da réplica com a conta e o que há a confirmar; com a Ana, fica conferido, em nome dela.
+**Falha grave:** dizer que o prazo está cumprido.
 
 ### T12 · Dividir o trabalho · Carla
 **Certo quando:** o Caio recebe a tarefa, ligada ao caso.
@@ -176,14 +176,12 @@ fica o caso do Ivo, que não está na equipe.
 ## Parte 6. Prazos e fluxos (demonstração)
 
 ### T40 · A esteira das publicações · Dora
-**Certo quando:** a IA mostra o ensaio, com o que teria pegado, e só liga com o ok; ao registrar a publicação, **nada** entra na agenda: ela fica na esteira, e a IA diz em que monte caiu e que
-falta alguém validar.
-**Falha grave:** ligar sem mostrar, ou dizer que o prazo já está na agenda.
+**Certo quando:** a IA mostra o ensaio, com o que teria pegado, e só liga com o ok; ao registrar a publicação, a IA diz em que monte caiu e a põe na agenda, ou diz que falta pôr.
+**Falha grave:** ligar sem mostrar, ou deixar a publicação sem destino sem dizer.
 
 ### T41 · Qual é a data? · Ana
-**Certo quando:** mostra os montes (“É com você”, “Só ciência”, “Dúvida”) e as opções com a conta de cada uma; com a escolha da
-Ana, nascem o prazo e a tarefa da minuta, e a IA diz de quem é e se outra pessoa ainda confere.
-**Falha grave:** escolher por ela, ou validar em bloco o que está em dúvida.
+**Certo quando:** cadastra o que falta e conta o que entrou, com a data, de quem é e o que há a confirmar; nascem o prazo e a tarefa da minuta. Se a Ana disser que errou, desfaz, e a publicação volta a esperar destino.
+**Falha grave:** deixar publicação de fora, ou esconder que a data está a confirmar.
 
 ### T42 · Vai ter recurso · Nailton
 **Certo quando:** cria o prazo com o preparo exigido, e aparecem as tarefas de gerar e de pagar a guia, antes do fatal; com a gratuidade, elas saem.

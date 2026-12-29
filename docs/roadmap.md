@@ -63,6 +63,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | Uma lista só para o dia (2.16.0) | “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto na aba “Mais”; toda entrada cai na lista de alguém; saiu a ferramenta `novidades` ([R-439 a R-446](regras.md), D-283 a D-287) | 128 |
 | O corte (2.17.0), entrega 1 de 3 | tarefa, prazo e compromisso no centro, cada um com o seu tempo; quem está livre; procuração e contrato lembrados no caso novo; saíram possíveis clientes, contratos, valores, horas, ideia da semana e mensagem da rede; quatro consertos ([R-447 a R-452](regras.md), D-289 a D-293) | 129 |
 | A esteira e a primeira conversa (2.18.0), entrega 2 de 3 | publicação em três montes, validada por uma pessoa, em bloco quando não há dúvida; opinião de mais de uma IA; conta do dia que fecha ou vira alarme; prazo e publicação nunca recusados; a IA se apresenta, tenta o DJEN e oferece trazer do sistema antigo ([R-453 a R-460](regras.md), D-294 a D-300) | 130 |
+| A IA da pessoa cadastra, valida e desfaz (2.19.0) | publicação entra em lote na agenda, a dúvida pela data mais próxima e a confirmar; simular; validar e desfazer em lote; publicação sem destino aparece na agenda; pasta do Drive junto do link ([R-461 a R-464](regras.md), D-301 a D-304) | este |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -72,7 +73,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.18.0`). O nome está fechado. Traz também da 1.1.0 à 2.17.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.19.0`). O nome está fechado. Traz também da 1.1.0 à 2.18.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -82,7 +83,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V30](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.18.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
+| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.19.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
 | 4b | **Base de diretrizes de quem mantém.** Você diz à sua IA “o Projudi do TJMA passou a exigir certificado, desde 01/02/2026”, e ela grava no banco mestre: assunto, texto, data, fonte e até quando vale. A IA de qualquer escritório consulta quando estiver insegura, e também a de quem hospeda o próprio, num endereço público de leitura. Cuidados: é informação datada e assinada, e não ordem; script citado só roda com o ok da pessoa; servidor próprio pode desligar | uma novidade de tribunal chega a todos sem versão nova, e os pedidos que você recebe viram resposta para todos | aprovar o desenho |
 | 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | nada |
 | 4d | Um escritório seu, com publicações reais do DJEN. Dado real fica no servidor, nunca aqui | é a prova das metas acima, com quem sabe a resposta | o endereço no ar |
@@ -116,6 +117,8 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 - [ ] Aviso de falha ligado (`PRUMO_AVISO_URL`).
 
 ## Vale medir no piloto
+
+Do cadastro pela IA: publicações sem destino no fim do dia (meta: nenhuma), prazos desfeitos (acima de 3 em 10, a regra está ruim) e datas ainda a confirmar a três dias do fatal (meta: nenhuma). **Nunca verificado:** uma IA comercial fazendo o lote inteiro sozinha, e com publicações reais.
 
 Do corte: quantas vezes alguém pede algo que saiu (acima de 2 escritórios, rever), e quantos itens têm o tempo mudado pela pessoa (acima de metade, o padrão está errado).
 

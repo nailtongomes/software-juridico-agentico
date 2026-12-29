@@ -87,6 +87,10 @@
       "x-ref": "pessoa",
       "description": "quem validou a publicação e pôs o prazo na agenda (R-453)"
     },
+    "a_validar": {
+      "type": "string",
+      "description": "a IA cadastrou pela publicação e falta validar: o que há a confirmar (R-461)"
+    },
     "origem": {
       "type": "string",
       "x-ref": "*",
@@ -188,6 +192,12 @@
       "so_servico": true,
       "ferramenta": "triar",
       "regra": "R-453"
+    },
+    "a_validar": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "conferir",
+      "regra": "R-461"
     },
     "travou_em": {
       "inicial": null,

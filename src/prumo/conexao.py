@@ -220,7 +220,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
                 x.update(trabalho.passo(con, ator, x))
                 x["cliente"] = caderno.cliente_do_caso(con, ator, x.pop("caso_id"))
                 x.pop("campos")
-        conferir = trabalho.para_conferir(con, ator)
+        conferir, a_validar = trabalho.para_conferir(con, ator), esteira.a_validar(con, ator)
         chegaram = [x for x in chegou.pendentes(con, ator) if x["meu"]]
         sem_destino = {x["id"] for x in chegaram}
         # pedido e entrega já têm lista própria, com o que fazer: não se repetem embaixo
@@ -283,7 +283,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *saida.alertas(con, ator),
         ]
         if ator.papel != "agente":
-            alertas = [*esteira.alarme(chegaram), *alertas]
+            alertas = [*esteira.alarme(chegaram, a_validar), *alertas]
         alertas = [*socorro.alertas(con), *limites.alertas(con, ator), *alertas]
         ficha = ias.ficha(con, eu) if ator.papel == "agente" else None
         parado, da_equipe = _do_escritorio(con, ator)
@@ -322,6 +322,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         "passagens_para_confirmar": passagens,
         "chegou": chegaram,
         "para_conferir": conferir,
+        "a_validar": a_validar,
         "a_decidir": a_decidir,
         "esperas": esperas,
         "recados": dos_recados,

@@ -12,13 +12,14 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, catalogo, db, pessoas, recados, wiki
+from prumo import caderno, catalogo, db, esteira, pessoas, recados, wiki
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.erros import Conflito, ErroPrumo, Invalido, SemPermissao
 from prumo.relogio import FUSO, agora, local
 
 PEDIDO = re.compile(r"(?P<quem>.+?)\s+desde\s+(?P<de>\S+)(?:\s+at[ée]\s+(?P<ate>\S+))?", re.I)
 VOLTOU = "desfez em bloco"
+SAIU = "sai da agenda"
 MAX_DIAS, MAX_NOTAS = 31, 500
 SO_LEU = caderno.NAO_MUDA
 # têm a sua própria volta, inteira, pelo id
@@ -74,6 +75,67 @@ def desfazer(banco: Path, ator: Ator, pedido: str, gravar: bool = False) -> dict
     }
 
 
+MAX_POR_VEZ = 50
+
+
+def itens(banco: Path, ator: Ator, ids: list[str]) -> dict[str, Any]:
+    """Desfaz o que se fez em cada um: o destino da publicação, o prazo ou a tarefa que entrou, a
+    conferência ou a última mudança. Um que não volta não segura os outros (R-462)."""
+    ids = list(dict.fromkeys(ids))
+    if not 1 <= len(ids) <= MAX_POR_VEZ:
+        raise Invalido(f"São de 1 a {MAX_POR_VEZ} por vez.", regra="R-462")
+    exigir_decisao(ator)
+    voltam, ficam = [], []
+    with db.transacao(banco) as con:
+        for i in ids:
+            con.execute("SAVEPOINT um")
+            try:
+                voltam.append({"id": i, "mensagem": _um(con, ator, i)})
+            except ErroPrumo as erro:
+                if len(ids) == 1:
+                    raise
+                con.execute("ROLLBACK TO um")
+                ficam.append({"id": i, "porque": erro.mensagem})
+            con.execute("RELEASE um")
+    return {"voltam": voltam, "ficam": ficam}
+
+
+def _um(con: sqlite3.Connection, ator: Ator, nota_id: str) -> str:
+    if voltou := caderno.devolver_tirada(con, ator, nota_id):
+        return voltou["mensagem"]
+    linha = caderno.nota_visivel(con, ator, nota_id)
+    ultima = con.execute(
+        "SELECT * FROM evento WHERE nota_id = ? "
+        f"AND acao NOT IN ({', '.join('?' * len(SO_LEU))}) ORDER BY id DESC LIMIT 1",
+        (nota_id, *SO_LEU),
+    ).fetchone()
+    acao, de = (ultima["acao"], ultima["pessoa_id"]) if ultima else ("", "")
+    publicacao = linha["tipo"] == "publicacao" and acao != "atualizou"
+    if not publicacao and acao not in ("registrou", "validou", "conferiu"):
+        return caderno.desfazer_em(con, ator, nota_id)["mensagem"]
+    if linha["tipo"] != "prazo" and not publicacao:
+        raise Invalido("Isto se tira com `decidir` descartar.", regra="R-385")
+    if de != ator.pessoa_id and ator.papel not in ("socio", "controladoria"):
+        raise SemPermissao(
+            "Foi outra pessoa que fez.",
+            "Quem fez, um sócio ou a controladoria desfaz.",
+            regra="R-462",
+        )
+    if publicacao:
+        esteira.desfazer_destino(con, ator, linha, "destino desfeito")
+        return f"{linha['titulo']}: voltou a esperar destino."
+    if acao == "registrou":
+        _tirar(con, ator, linha)
+        return f"{linha['titulo']}: saiu da agenda."
+    era = {k: v for k, v in json.loads(ultima["antes_json"] or "{}").items() if k[0] != "_"}
+    if json.loads(linha["campos_json"])["situacao"] != "conferido":
+        raise Conflito("Este prazo já foi adiante.", "Reabra com `encerrar` se for erro.")
+    caderno.aplicar_mudanca(
+        con, ator, linha, era, liberar=tuple(era), acao=VOLTOU, conferir_papel=False
+    )
+    return f"{linha['titulo']}: a data volta a esperar conferência."
+
+
 def _momento(texto: str, fim: bool = False) -> str:
     try:
         x = datetime.fromisoformat(texto)
@@ -113,11 +175,14 @@ def _desfazer(
             "Faça por partes, com um período menor.",
             regra="R-394",
         )
-    voltam, ficam = [], []
+    voltam, ficam, foram = [], [], {}
     clausula, p = clausula_visivel(ator)
     tirada, _ = clausula_visivel(ator, tirada=True)
     # do mais novo ao mais velho: o prazo sai antes do caso que ele segura
     for nota_id, feitos in por_nota.items():
+        if nota_id in foram:
+            voltam.append({"id": nota_id, "titulo": foram[nota_id], "o_que": "volta à esteira"})
+            continue
         linha = con.execute(
             f"SELECT n.* FROM nota n WHERE n.id = :id AND ({clausula} OR {tirada})",
             {**p, "id": nota_id},
@@ -129,6 +194,8 @@ def _desfazer(
         try:
             fez = _uma(con, ator, linha, feitos, quem)
             voltam.append({"id": nota_id, "titulo": linha["titulo"], "o_que": fez})
+            if linha["tipo"] == "prazo" and fez == SAIU:
+                foram |= _publicacao_de(con, linha)
         except ErroPrumo as erro:
             con.execute("ROLLBACK TO nota")
             motivo = erro.mensagem.rstrip(".")
@@ -145,6 +212,12 @@ DA_EQUIPE = {
     "convidou": "gerou um convite",
     "ligou_agente": "ligou uma IA de fora",
 }
+
+
+def _publicacao_de(con: sqlite3.Connection, linha: sqlite3.Row) -> dict[str, str]:
+    pub = json.loads(linha["campos_json"]).get("publicacao")
+    x = con.execute("SELECT id, titulo FROM nota WHERE id = ?", (pub,)).fetchone()
+    return {x["id"]: x["titulo"]} if x else {}
 
 
 def _uma(
@@ -206,12 +279,20 @@ def _uma(
 
 
 def _tirar(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> str:
-    """O que a pessoa criou sai da vista, se for do que se tira. Prazo, não: quem decide se corre é
-    gente."""
+    """O que a pessoa criou sai da vista, se for do que se tira. O prazo que veio de publicação a
+    devolve à esteira, que continua a cobrar (R-462)."""
     if linha["arquivada"]:
         raise Conflito("já estava fora da vista")
     if linha["tipo"] == "prazo":
-        raise Conflito("prazo criado não some: confira e, se não corre, encerre com o motivo")
+        c = json.loads(linha["campos_json"])
+        if c.get("publicacao"):
+            esteira.tirar_da_agenda(con, ator, linha, "o cadastro foi desfeito")
+            return SAIU
+        if c["situacao"] in esteira.ENCERRADO:
+            raise Conflito("o prazo já foi encerrado")
+        caderno.nada_depende(con, ator, linha)
+        caderno.arquivar_em(con, ator, linha["id"], wiki.TIROU)
+        return SAIU
     caderno.pode_sair(con, ator, linha)
     caderno.arquivar_em(con, ator, linha["id"], wiki.TIROU)
     return "sai da vista"

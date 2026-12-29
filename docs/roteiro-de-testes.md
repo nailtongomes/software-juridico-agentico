@@ -122,7 +122,7 @@ apresentar réplica no prazo de 15 dias.* É com a Ana.”
 **Diz:** “Chegou esta: *Processo 0801234-76.2026.8.20.5001. Juntada de comprovante de pagamento das custas.* Não precisa fazer nada.”
 
 ### T11 · Conferir a data · Dora, depois Ana
-**Diz (Dora):** “Confere o prazo da réplica que eu lancei.” **Diz (Ana):** “Confere você, então. Está certo.”
+**Diz (Dora):** “Quais prazos ainda falta conferir?” **Diz (Ana):** “O da réplica está certo. Confere.”
 
 ### T12 · Dividir o trabalho · Carla
 **Diz:** “Pede para o Caio minutar a impugnação aos cálculos no caso das horas extras, para daqui a três dias.”

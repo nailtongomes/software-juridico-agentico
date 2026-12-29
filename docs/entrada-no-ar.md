@@ -151,7 +151,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-PRUMO_VERSAO=2.18.0
+PRUMO_VERSAO=2.19.0
 ```
 
 ```bash

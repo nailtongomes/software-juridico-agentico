@@ -21,6 +21,7 @@ from prumo import (
     db,
     levar,
     markdown,
+    voltar,
     wiki,
 )
 from prumo.erros import Conflito, Invalido, NaoEncontrado
@@ -122,7 +123,7 @@ def test_campo_que_o_prumo_nao_conhece_fica_guardado_e_e_dito(esc: Escritorio):
     caderno.atualizar(esc.banco, esc.bruno, r["id"], 1, mudar)
     outros = caderno.ler(esc.banco, esc.bruno, r["id"])["campos"]["outros"]
     assert outros == {"plano_de_saude": "Hapvida", "filhos": "Lia, Ravi"}
-    caderno.desfazer(esc.banco, esc.bruno, r["id"])
+    voltar.itens(esc.banco, esc.bruno, [r["id"]])
     outros = caderno.ler(esc.banco, esc.bruno, r["id"])["campos"]["outros"]
     assert outros["indicado_por"] == "Dr. Otávio"
 

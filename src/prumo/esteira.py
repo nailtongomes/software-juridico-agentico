@@ -8,20 +8,24 @@ E a conta do dia: tudo o que o diário trouxe virou trabalho, ciência, repetida
 que sobrar sem explicação é alarme.
 """
 
+import json
 import re
 import sqlite3
 from collections import Counter, defaultdict
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
-from prumo import contagem, fluxos, triagem
+from prumo import caderno, contagem, fluxos, pessoas, recados, triagem, wiki
 from prumo.acesso import Ator, clausula_visivel
 from prumo.diario_leitor import sem_acento
-from prumo.relogio import hoje
+from prumo.erros import Conflito
+from prumo.relogio import hoje, local
 
 COM_VOCE, CIENCIA, DUVIDA = "com_voce", "ciencia", "duvida"
 NOME = {COM_VOCE: "É com você", CIENCIA: "Só ciência", DUVIDA: "Dúvida"}
+CLARA = "a IA cadastrou pela publicação"
+SEM_DIAS = 5  # o texto não diz quantos: o que a lei dá quando ninguém fixou (CPC, art. 218, §3º)
 MAX_POR_OK = 20  # mais do que isto por vez, ninguém lê: só aperta (R-455)
 
 # ---------------------------------------------------------------- de quem é o prazo
@@ -119,16 +123,39 @@ def classificador(
         o_que = (prazo or {}).get("o_que") or next(
             (s["o_que"] for s in reversed(ditas) if s.get("o_que")), ""
         )
-        return {
+        r = {
             "monte": monte,
             "porque": porque,
             "opcoes": opcoes,
             "o_que": o_que or _o_que_fazer(trecho or c["teor"][-1500:]) or "Providência",
             "quem": fluxos.quem_faria(con, prazo, caso_id) if prazo and caso_id else None,
-            "provavel": opcoes[0]["data_fatal"] if opcoes else "",
+            "mais_perto": _mais_perto(con, c, opcoes) if monte != CIENCIA else None,
+            "provavel": "",
         }
+        if perto := r["mais_perto"]:
+            r["provavel"] = perto["data_fatal"]
+        return r
 
     return classificar
+
+
+def _mais_perto(
+    con: sqlite3.Connection, c: dict[str, Any], opcoes: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """A data que entra na agenda quando há dúvida: a mais próxima que ainda não passou. Sem dias no
+    texto, o prazo supletivo da lei. Errar para antes enche a agenda; para depois, perde o prazo."""
+    if not opcoes:
+        disse = "o texto não diz de quanto: o que a lei dá sem prazo fixado (CPC, art. 218, §3º)"
+        opcoes = contagem.para_escolher(con, c, SEM_DIAS, None, None, disse)
+    a_correr = [x for x in opcoes if x["data_fatal"] >= hoje().isoformat()]
+    return a_correr[0] if a_correr else opcoes[-1] if opcoes else None
+
+
+def para_a_agenda(
+    con: sqlite3.Connection, c: dict[str, Any], lida: dict[str, Any]
+) -> dict[str, Any] | None:
+    """O mesmo, também para o monte “Só ciência”: a IA leu e viu prazo onde a regra não viu."""
+    return lida["mais_perto"] or _mais_perto(con, c, lida["opcoes"])
 
 
 def _opcoes(
@@ -171,6 +198,8 @@ def _monte(
         return DUVIDA, str(c["conferir"]).rstrip(".")
     if pergunta:
         return DUVIDA, "há uma pergunta em aberto sobre ela"
+    if c.get("motivo"):  # alguém disse que o prazo cadastrado não estava certo (R-462)
+        return DUVIDA, f"voltou para cá: {c['motivo'].rstrip('.')}"
     if c["teor"].startswith("CANCELADA"):
         return DUVIDA, "o tribunal cancelou esta publicação: veja se já havia prazo por ela"
     if c.get("data_incerta") and (prazos or leitura.grupos):
@@ -247,6 +276,11 @@ def _dizer(s: dict[str, Any]) -> str:
     return nome + (f" de {s['dias']} dias" if s.get("dias") else "")
 
 
+def na_ordem(x: dict[str, Any]) -> tuple[str, int]:
+    """A data que está no texto manda; a suposta pela lei não passa na frente dela."""
+    return (x["provavel"] if x["opcoes"] else "") or "9999", x["ordem"]
+
+
 def por_monte(itens: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     """Cada monte na ordem de resolver: a data mais próxima, depois o que costuma ter pressa."""
     r: dict[str, list[dict[str, Any]]] = {m: [] for m in NOME}
@@ -254,7 +288,7 @@ def por_monte(itens: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
         if x["tipo"] == "publicacao":
             r[x["monte"]].append(x)
     for lista in r.values():
-        lista.sort(key=lambda x: (x["provavel"] or "9999", x["ordem"], x["data"]))
+        lista.sort(key=lambda x: (*na_ordem(x), x["data"]))
     return r
 
 
@@ -362,9 +396,60 @@ def atrasada(entrou: Any) -> bool:
     return False
 
 
-def alarme(itens: list[dict[str, Any]], fora: bool = False) -> list[str]:
-    """Publicação parada, com a data em que o prazo dela pode vencer. `fora`: vai por e-mail, sem
-    dizer de que caso."""
+def a_validar(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    """O que a IA já pôs na agenda e ninguém validou, do que vence primeiro ao último (R-461)."""
+    if ator.papel == "agente":
+        return []
+    clausula, p = clausula_visivel(ator)
+    nomes, itens = pessoas.nomes(con), []
+    for x in con.execute(
+        "SELECT n.id, n.titulo, n.campos_json, n.criada_em, c.titulo AS caso FROM nota n "
+        f"LEFT JOIN nota c ON c.id = n.caso_id WHERE n.tipo = 'prazo' AND {clausula} "
+        "AND json_extract(n.campos_json, '$.a_validar') IS NOT NULL "
+        "AND json_extract(n.campos_json, '$.situacao') = 'cadastrado' "
+        "ORDER BY json_extract(n.campos_json, '$.data_fatal')",
+        p,
+    ):
+        c = json.loads(x["campos_json"])
+        itens.append(
+            {
+                "id": x["id"],
+                "titulo": x["titulo"],
+                "caso": x["caso"] or "",
+                "data_fatal": c["data_fatal"],
+                "data_interna": c.get("data_interna") or "",
+                "responsavel": nomes.get(c["responsavel"], ""),
+                "conta": c.get("memoria_calculo") or "",
+                "duvida": "" if c["a_validar"] == CLARA else c["a_validar"],
+                "atraso": atrasada(date.fromisoformat(local(x["criada_em"])[:10])),
+            }
+        )
+    return itens
+
+
+def alarme(
+    itens: list[dict[str, Any]], cadastrados: list[dict[str, Any]], fora: bool = False
+) -> list[str]:
+    """Publicação parada, com a data em que o prazo dela pode vencer, e prazo que a IA cadastrou e
+    ninguém validou. `fora`: vai por e-mail, sem dizer de que caso."""
+    return [*_paradas(itens, fora), *_sem_ok([x for x in cadastrados if x["atraso"]], fora)]
+
+
+def _sem_ok(itens: list[dict[str, Any]], fora: bool) -> list[str]:
+    if not itens:
+        return []
+    x, n = itens[0], len(itens)
+    quantos = "1 prazo que a IA cadastrou espera"
+    if n > 1:
+        quantos = f"{n} prazos que a IA cadastrou esperam"
+    qual = "" if fora else f": {x['titulo']} (`{x['id']}`)"
+    return [
+        f"{quantos} validação há mais de um dia útil, já na agenda. O mais próximo pode vencer em "
+        f"{contagem.dizer(x['data_fatal'])}{qual}."
+    ]
+
+
+def _paradas(itens: list[dict[str, Any]], fora: bool) -> list[str]:
     paradas = [x for x in itens if x["tipo"] == "publicacao" and x["atraso"]]
     if not paradas:
         return []
@@ -377,7 +462,68 @@ def alarme(itens: list[dict[str, Any]], fora: bool = False) -> list[str]:
         else ""
     )
     quantas = "1 publicação espera" if n == 1 else f"{n} publicações esperam"
-    return [f"{quantas} validação há mais de um dia útil, e nada disso está na agenda.{quando}"]
+    return [f"{quantas} destino há mais de um dia útil.{quando}"]
+
+
+# ---------------------------------------------------------------- desfazer (R-462)
+
+ENCERRADO = ("cumprido", "dispensado", "perdido")
+
+
+def tirar_da_agenda(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, motivo: str) -> str:
+    """O prazo que veio de uma publicação sai, com o que os fluxos abriram por ele, e ela volta para
+    “Dúvida”, com o motivo. Nada se perde: é a publicação que continua a cobrar."""
+    c = json.loads(linha["campos_json"])
+    if c["situacao"] in ENCERRADO:
+        raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar` se for erro.")
+    pub = c["publicacao"]
+    fluxos.desfazer(con, ator, pub, linha["id"])
+    caderno.nada_depende(con, ator, linha)
+    caderno.arquivar_em(con, ator, linha["id"], "tirou da agenda", {"motivo": motivo})
+    _avisar_quem_tinha(con, ator, linha["titulo"], c["responsavel"], motivo)
+    _voltar_a_nova(con, ator, pub, motivo)
+    return pub
+
+
+def _voltar_a_nova(con: sqlite3.Connection, ator: Ator, pub: str, motivo: str) -> None:
+    outro = con.execute(
+        "SELECT 1 FROM nota WHERE tipo = 'prazo' AND arquivada = 0 "
+        "AND json_extract(campos_json, '$.publicacao') = ?",
+        (pub,),
+    ).fetchone()
+    if outro:  # a mesma publicação deu dois prazos, e um deles continua
+        return
+    dito = f"{ator.nome}: {motivo}"[:500]
+    caderno.regravar(con, ator, pub, {"destino": "nova", "motivo": dito}, "voltou para a esteira")
+
+
+def desfazer_destino(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, motivo: str) -> None:
+    """A publicação volta a esperar destino, e sai o que nasceu dela por esse destino."""
+    if json.loads(linha["campos_json"])["destino"] == "nova":
+        raise Conflito("Já está à espera de destino.")
+    for x in con.execute(
+        "SELECT * FROM nota WHERE arquivada = 0 AND (tipo = 'prazo' "
+        "AND json_extract(campos_json, '$.publicacao') = :id OR tipo IN ('tarefa', 'compromisso') "
+        "AND json_extract(campos_json, '$.origem') = :id "
+        "AND NOT EXISTS (SELECT 1 FROM fluxo_item i WHERE i.nota_id = nota.id))",
+        {"id": linha["id"]},
+    ).fetchall():
+        if x["tipo"] == "prazo":
+            tirar_da_agenda(con, ator, x, motivo)
+            continue
+        caderno.pode_sair(con, ator, x)
+        caderno.arquivar_em(con, ator, x["id"], wiki.TIROU)
+        c = json.loads(x["campos_json"])
+        _avisar_quem_tinha(con, ator, x["titulo"], c.get("quem") or c.get("dono"), motivo)
+    _voltar_a_nova(con, ator, linha["id"], motivo)
+
+
+def _avisar_quem_tinha(
+    con: sqlite3.Connection, ator: Ator, titulo: str, de: str | None, motivo: str
+) -> None:
+    if de and de != ator.pessoa_id:
+        texto = f"{ator.nome} tirou da sua agenda: {titulo}. {motivo}"
+        recados.avisar(con, ator, de, texto, urgente=True)
 
 
 # ---------------------------------------------------------------- o que cada IA disse (R-454)

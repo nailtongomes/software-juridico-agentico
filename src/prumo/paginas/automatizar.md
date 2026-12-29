@@ -10,7 +10,7 @@ Do mais simples ao mais técnico. Proponha o primeiro que resolve:
    - **Publicação:** o nome do que o Prumo já reconhece, como "sentença improcedente" ou "com prazo no texto".
    Mais de um passo: `passos`. Cada um diz o que é, quem faz (pessoa, IA ou o controlador do caso), até quando, e se espera o anterior. `fluxos` sem nada mostra os que existem e os campos.
    Parar: `fluxos` com `nome` e ligado=false.
-   **Prazo num fluxo:** só de publicação, e não entra sozinho na agenda. Diz à esteira o que fazer, quem faz e quantos dias são; os outros passos abrem quando alguém valida.
+   **Prazo num fluxo:** só de publicação, e não entra sozinho na agenda. Diz à esteira o que fazer, quem faz e quantos dias são; os outros passos abrem quando a publicação vira prazo.
 2. **O Prumo leu errado do que a publicação trata:** `fluxos` com leitura='ver' explica, e uma mudança se ensaia antes de valer.
 3. **Acompanhar um nome ou assunto no diário:** `diario` com `vigiar` (nome, padrao e exemplo); para de vez com `parar`.
 4. **Conversa agendada no seu aplicativo:** abrir e fechar o dia, trazer o e-mail. Mande `id_externo` no que registrar.

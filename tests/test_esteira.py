@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -11,6 +12,7 @@ from test_diario import Falso, item, oab
 from test_limites import encher
 
 from prumo import (
+    agenda,
     caderno,
     captura,
     chegou,
@@ -28,6 +30,7 @@ from prumo import (
     textos,
     trabalho,
     views,
+    voltar,
 )
 from prumo.config import Config
 from prumo.erros import Conflito, Invalido, SemPermissao
@@ -42,6 +45,11 @@ def publicar(esc: Escritorio, processo, teor=REPLICA, dias=0, **mais) -> str:
     if processo:
         campos["processo"] = processo["id"]
     return chegou.registrar_publicacao(esc.banco, esc.dora, campos)["id"]
+
+
+def na_tela(ator):
+    """Na tela, quem clica é a própria pessoa."""
+    return replace(ator, via="tela")
 
 
 def ver(esc: Escritorio, quem=None) -> dict:
@@ -139,8 +147,8 @@ def test_valida_em_bloco_e_nasce_conferido(esc: Escritorio):
         publicar(esc, processo, "Intimem-se as partes para, em 10 dias, especificar provas."),
     ]
     vistas = {i: ver(esc)[i]["provavel"] for i in ids}
-    r = chegou.validar(esc.banco, esc.dora, ids, "prazo", "", vistas)
-    assert "2 prazos entraram" in r["mensagem"] and not r["ficaram"]
+    r = chegou.validar(esc.banco, na_tela(esc.dora), ids, "prazo", "", vistas)
+    assert "2 prazos na agenda" in r["mensagem"] and not r["ficaram"]
     dito = markdown.validadas(r)
     assert "Réplica" in dito and "Bruno Costa" in dito
     for p in prazos(esc):
@@ -157,13 +165,13 @@ def test_no_bloco_so_entra_o_que_ainda_e_daquele_monte(esc: Escritorio):
     outra = publicar(esc, processo, "SENTENÇA. Julgo procedente o pedido.")
     mudou = publicar(esc, processo, "Intimem-se as partes para, em 10 dias, especificar provas.")
     ids = [certa, outra, mudou, certa]
-    r = chegou.validar(esc.banco, esc.dora, ids, "prazo", "", {mudou: "2020-01-01"})
+    r = chegou.validar(esc.banco, na_tela(esc.dora), ids, "prazo", "", {mudou: "2020-01-01"})
     assert [x["origem"] for x in r["feitas"]] == [certa]
     ficou = {x["id"]: x["porque"] for x in r["ficaram"]}
     assert "Dúvida" in ficou[outra] and "A data mudou" in ficou[mudou]
     assert ler(esc, mudou)["destino"] == "nova" and len(prazos(esc)) == 1  # desfez só aquela
     # alguém passou na frente
-    r = chegou.validar(esc.banco, esc.ana, [certa], "prazo")
+    r = chegou.validar(esc.banco, na_tela(esc.ana), [certa], "prazo")
     assert not r["feitas"] and "Já tem destino" in r["ficaram"][0]["porque"]
 
 
@@ -191,11 +199,13 @@ def test_da_duvida_a_pessoa_escolhe_e_outra_confere(esc: Escritorio):
     x = ver(esc)[i]
     assert x["monte"] == "duvida" and "2 datas" in x["porque"]
     with pytest.raises(Invalido, match="Qual data") as erro:
-        chegou.triar(esc.banco, esc.bruno, i, "prazo")
+        chegou.triar(esc.banco, na_tela(esc.bruno), i, "prazo")
     assert "`escolha`" in erro.value.como_texto()
     with pytest.raises(Conflito, match="As datas mudaram"):
-        chegou.triar(esc.banco, esc.bruno, i, "prazo", {"escolha": 1, "vista": "2020-01-01"})
-    r = chegou.triar(esc.banco, esc.bruno, i, "prazo", {"escolha": 2})
+        chegou.triar(
+            esc.banco, na_tela(esc.bruno), i, "prazo", {"escolha": 1, "vista": "2020-01-01"}
+        )
+    r = chegou.triar(esc.banco, na_tela(esc.bruno), i, "prazo", {"escolha": 2})
     assert "Falta outra pessoa conferir" in r["mensagem"]
     assert r["data_fatal"] == x["opcoes"][1]["data_fatal"]
     with pytest.raises(SemPermissao):
@@ -386,8 +396,10 @@ def test_parada_vira_alarme_com_a_data_provavel(esc: Escritorio):
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE nota SET criada_em = '2020-01-06T10:00:00+00:00' WHERE id = ?", (i,))
     for quem in (esc.dora, esc.bruno, esc.ana):
-        (a,) = [x for x in conexao.onde_estamos(esc.banco, quem)["alertas"] if "validação" in x]
-        assert contagem.dizer(fatal) in a and "nada disso está na agenda" in a
+        (a,) = [
+            x for x in conexao.onde_estamos(esc.banco, quem)["alertas"] if "espera destino" in x
+        ]
+        assert contagem.dizer(fatal) in a and "espera destino há mais de um dia útil" in a
     dados = conexao.onde_estamos(esc.banco, esc.bruno)
     with db.leitura(esc.banco) as con:
         _, texto = correio.escrever_resumo(con, Config(_env_file=None), dados, "https://x")
@@ -541,3 +553,161 @@ def test_por_padrao_o_servidor_nao_baixa_cadernos_nem_historico(esc: Escritorio)
     with db.leitura(esc.banco) as con:  # o computador do escritório continua sabendo o que ler
         assert captura.procura(con, cfg.diario_tribunais)["cadernos"]
     assert len(diario.alvos(db.conectar(esc.banco), "carteira")["tribunais"]) == 1
+
+
+# ---------------------------------------------------------------- a IA cadastra, valida e desfaz
+
+DUAS_DATAS = "Intime-se a parte autora para, em 5 dias, emendar, e em 15 dias, juntar documentos."
+SENTENCA = "SENTENÇA. Julgo procedente o pedido."
+
+
+def test_pela_ia_a_duvida_tambem_entra_pela_data_mais_proxima(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    clara, duas, sem_dias, andamento = (
+        publicar(esc, processo, t)
+        for t in (REPLICA, DUAS_DATAS, SENTENCA, "Certifico a juntada do AR.")
+    )
+    antes = ver(esc)
+    r = chegou.validar(esc.banco, esc.dora, [clara, duas, sem_dias, andamento], "prazo")
+    assert len(r["feitas"]) == 4 and not r["ficaram"]
+    de = {p["campos"]["publicacao"]: p["campos"] for p in prazos(esc)}
+    assert all(c["situacao"] == "cadastrado" and not c.get("validado_por") for c in de.values())
+    assert de[clara]["a_validar"] == esteira.CLARA and "2 datas" in de[duas]["a_validar"]
+    assert de[duas]["data_fatal"] == antes[duas]["opcoes"][0]["data_fatal"]
+    # sem dias no texto: os 5 que a lei dá, e nunca fora da agenda
+    cinco = contagem.simular(esc.banco, esc.dora, 5, de=sem_dias)["opcoes"][0]["data_fatal"]
+    assert de[sem_dias]["data_fatal"] == cinco
+    assert "A confirmar: há 2 datas possíveis" in markdown.validadas(r)
+    assert "Contei 5 dias" in de[sem_dias]["a_validar"]
+    dito = markdown.ver_esteira(chegou.ver_esteira(esc.banco, esc.dora))
+    assert "Já na agenda, a validar: 4" in dito and "Nenhuma sem destino" in dito
+
+
+def test_quem_cadastrou_pela_ia_valida_varios(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    ids = [publicar(esc, processo, t) for t in (REPLICA, SENTENCA)]
+    chegou.validar(esc.banco, esc.bruno, ids, "prazo")
+    with pytest.raises(SemPermissao):  # quem não cadastrou nem responde por ele, não
+        trabalho.conferir(esc.banco, esc.carla, prazos(esc)[0]["id"], True)
+    feitos = [p["id"] for p in prazos(esc)]
+    assert {x["id"] for x in trabalho.para_conferir(*_com(esc, esc.bruno))} == set(feitos)
+    r = trabalho.conferir_varios(esc.banco, esc.bruno, [*feitos, ids[0]])
+    assert "2 datas conferidas" in r["mensagem"] and [x["id"] for x in r["ficaram"]] == [ids[0]]
+    for i in feitos:
+        c = ler(esc, i)
+        assert c["situacao"] == "conferido" and c["validado_por"] == esc.bruno.pessoa_id
+        assert "a_validar" not in c
+    # e a validação também se desfaz: volta a esperar
+    r = voltar.itens(esc.banco, esc.bruno, feitos)
+    assert len(r["voltam"]) == 2 and ler(esc, feitos[0])["a_validar"]
+
+
+def _com(esc: Escritorio, ator):
+    return db.conectar(esc.banco), ator
+
+
+def test_simular_mostra_e_nao_grava(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    ids = [publicar(esc, processo, t) for t in (REPLICA, DUAS_DATAS)]
+    r = chegou.validar(esc.banco, esc.dora, ids, "prazo", simular=True)
+    assert r["mensagem"].startswith("Simulação") and [x["id"] for x in r["feitas"]] == ids
+    um = chegou.triar(esc.banco, esc.dora, ids[1], "prazo", {"escolha": 2}, simular=True)
+    assert um["mensagem"].startswith("Simulação") and um["id"] == ids[1]
+    assert prazos(esc) == [] and len(ver(esc)) == 2
+
+
+def test_desfazer_em_lote_devolve_a_publicacao_e_tira_o_que_abriu(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    passos = [{"o_que": "Replicar", "prazo": True}, {"o_que": "Minuta", "antes_do_fatal": 3}]
+    fluxos.salvar(esc.banco, esc.ana, "réplica", passos=passos, confirmar=True)
+    a, b = publicar(esc, processo), publicar(esc, processo, "Certifico a juntada do AR.")
+    chegou.validar(esc.banco, esc.dora, [a], "prazo")
+    chegou.validar(esc.banco, esc.dora, [b], "ciencia")
+    r = voltar.itens(esc.banco, esc.dora, [a, b, "prz_nada"])
+    assert len(r["voltam"]) == 2 and [x["id"] for x in r["ficam"]] == ["prz_nada"]
+    assert prazos(esc) == [] and not caderno.buscar(esc.banco, esc.ana, tipo="tarefa")["itens"]
+    assert {ler(esc, i)["destino"] for i in (a, b)} == {"nova"}
+    assert "voltou para cá" in ver(esc)[a]["porque"]  # e nenhuma volta para “Só ciência”
+    with pytest.raises(Conflito, match="à espera de destino"):
+        voltar.itens(esc.banco, esc.dora, [a])
+    # quem tinha o prazo fica sabendo, e de novo o fluxo abre com o prazo certo
+    assert "tirou da sua agenda" in str(conexao.onde_estamos(esc.banco, esc.bruno)["recados"])
+    chegou.validar(esc.banco, esc.dora, [a], "prazo")
+    assert [t["titulo"] for t in caderno.buscar(esc.banco, esc.ana, tipo="tarefa")["itens"]] == [
+        "Minuta"
+    ]
+
+
+def test_desfazer_so_o_que_e_seu_e_ainda_esta_aberto(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    i = publicar(esc, processo)
+    p = chegou.triar(esc.banco, esc.dora, i, "prazo")["id"]
+    with pytest.raises(SemPermissao, match="outra pessoa"):
+        voltar.itens(esc.banco, esc.bruno, [p])
+    trabalho.encerrar(esc.banco, esc.ana, p, "dispensado", "o cliente desistiu")
+    with pytest.raises(Conflito):
+        voltar.itens(esc.banco, esc.dora, [i])
+    assert ler(esc, i)["destino"] == "virou_prazo"
+
+
+def test_desfazer_o_periodo_tambem_devolve_a_publicacao(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    i = publicar(esc, processo)
+    comeco = datetime.now(FUSO).isoformat(timespec="seconds")
+    chegou.validar(esc.banco, esc.bruno, [i], "prazo")
+    r = voltar.desfazer(esc.banco, esc.bruno, f"Bruno Costa desde {comeco}")
+    (p,) = prazos(esc)
+    assert not r["gravado"]
+    r = voltar.desfazer(esc.banco, esc.bruno, f"Bruno Costa desde {comeco}", True)
+    assert (
+        not {x["id"] for x in r["ficam"]} & {i, p["id"]}
+        and prazos(esc) == []
+        and ler(esc, i)["destino"] == "nova"
+    )
+
+
+def test_nao_esta_certo_volta_para_a_duvida_com_o_motivo(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    i = publicar(esc, processo)
+    p = chegou.triar(esc.banco, esc.bruno, i, "prazo")["id"]
+    r = trabalho.conferir(esc.banco, esc.bruno, p, False, "É do réu")
+    assert r["id"] == i and "É do réu" in ver(esc)[i]["porque"]
+
+
+def test_a_data_posta_na_duvida_muda_sem_pedir_causa(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    i = publicar(esc, processo, DUAS_DATAS)
+    p = chegou.triar(esc.banco, esc.bruno, i, "prazo")["id"]
+    n = caderno.ler(esc.banco, esc.bruno, p)
+    outra = str(hoje() + timedelta(days=60))
+    caderno.atualizar(esc.banco, esc.bruno, p, n["versao"], {"data_fatal": outra})
+    assert ler(esc, p)["data_fatal"] == outra and ler(esc, p)["a_validar"]
+
+
+def test_a_publicacao_sem_destino_aparece_na_agenda(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    i = publicar(esc, processo, SENTENCA)
+    publicar(esc, processo, "Certifico a juntada do AR.")  # só ciência não enche a agenda
+    x = ver(esc)[i]
+    for quem in (esc.dora, esc.bruno):
+        dia = date.fromisoformat(x["provavel"])
+        d = agenda.listar(esc.banco, quem, inicio=dia.isoformat())
+        itens = [p for y in d["dias"] for p in y["prazos"]]
+        assert [p["id"] for p in itens] == [i]
+        assert "PUBLICAÇÃO SEM DESTINO" in markdown.agenda(d)
+    chegou.triar(esc.banco, esc.dora, i, "ciencia", {}, "sem recurso, o cliente ganhou")
+    d = agenda.listar(esc.banco, esc.dora, inicio=x["provavel"])
+    assert not [p for y in d["dias"] for p in y["prazos"]]
+
+
+def test_prazo_da_ia_sem_validar_um_dia_util_vira_alarme(esc: Escritorio):
+    _, _, processo = esc.caso_completo(polo="ativo")
+    p = chegou.triar(esc.banco, esc.dora, publicar(esc, processo), "prazo")["id"]
+    assert "que a IA cadastrou" not in str(conexao.onde_estamos(esc.banco, esc.bruno)["alertas"])
+    with db.transacao(esc.banco) as con:
+        antes = (datetime.now(FUSO) - timedelta(days=9)).isoformat(timespec="seconds")
+        con.execute("UPDATE nota SET criada_em = ? WHERE id = ?", (antes, p))
+    dito = str(conexao.onde_estamos(esc.banco, esc.bruno)["alertas"])
+    assert "1 prazo que a IA cadastrou espera validação" in dito and p in dito
+    trabalho.conferir(esc.banco, esc.bruno, p, True)
+    assert "que a IA cadastrou" not in str(conexao.onde_estamos(esc.banco, esc.bruno)["alertas"])

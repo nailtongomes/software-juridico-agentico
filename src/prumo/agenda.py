@@ -129,6 +129,7 @@ def listar(
         ).fetchall()
 
         datas_do_caso = outras_datas(con, ator, dono, primeiro.isoformat(), ultimo.isoformat())
+        datas_do_caso += _sem_destino(con, ator, dono, primeiro.isoformat(), ultimo.isoformat())
         clientes = {
             x["id"]: caderno.cliente_do_caso(con, ator, x["caso_id"]) or _do_caso(con, x)
             for x in prazos
@@ -245,6 +246,28 @@ def outras_datas(
 ) -> list[dict[str, Any]]:
     """O que não é prazo de processo e custa caro perder: até quando propor a ação (R-320)."""
     return propositura.na_agenda(con, ator, dono, ini, fim)
+
+
+def _sem_destino(
+    con: sqlite3.Connection, ator: Ator, dono: str | None, ini: str, fim: str
+) -> list[dict[str, Any]]:
+    """A publicação que ninguém tratou, no dia em que o prazo dela pode vencer (R-463)."""
+    from prumo import chegou  # chegou também usa o que a agenda usa
+
+    if ator.papel == "agente":
+        return []
+    return [
+        {
+            "id": x["id"],
+            "o_que": f"{x['titulo']}, {x['caso'] or 'sem caso'}",
+            "marca": "publicacao",
+            "responsavel": x["responsavel_nome"],
+            "data": x["provavel"],
+        }
+        for x in chegou.pendentes(con, ator)
+        if ini <= x["provavel"] <= fim
+        and (not dono or x["responsavel"] == dono or (dono == ator.pessoa_id and x["meu"]))
+    ]
 
 
 def _datas(c: dict[str, Any]) -> list[tuple[str, str]]:

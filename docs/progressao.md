@@ -19,6 +19,7 @@ Como usar: a cada rodada de opinião, teste ou entrevista, entra uma seção no 
 | 27/12 | advogado quer aumentar a receita | rede de advogados, declarada exceção à régua | D-269 |
 | 28/12 | “ainda não estou convencido, quero simplificar” | dez consertos viram uma lista só: Vence, Espera você, Mudou | D-283 |
 | 28/12 | entrevista com o dono do projeto | tarefa, prazo e compromisso no centro; publicação passa por validação; contratos e financeiro saem: [abaixo](#28122026-a-entrevista) | D-289 a D-293 |
+| 28/12 | “encher a agenda, a pessoa grita e se ajeita; esquecer publicação é imperdoável” | a IA da pessoa cadastra, simula, valida e desfaz em lote; a dúvida entra a confirmar | D-301 a D-304 |
 
 O desenho que se repete: a cada rodada entrou função, e o que resolveu foi tirar.
 

@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.19.0: a sua IA cadastra, valida e desfaz
+
+- **A sua IA põe os prazos na agenda e conta depois.** Até 20 publicações por vez, sem esperar um ok para cada uma.
+- **A dúvida também entra,** pela data mais próxima, marcada “a confirmar” e com o motivo.
+- **Valida em lote e desfaz em lote.** O que se desfaz volta a esperar destino: nenhuma publicação some. Dá para simular antes.
+- **Publicação que ninguém tratou aparece na agenda,** no dia em que pode vencer.
+- **Link para o cliente mandar documentos:** a IA cria a pasta no seu Drive e o link já sai com ela.
+- **O que não tem volta continua com você:** protocolar, mandar para fora e encerrar prazo.
+- **Quem já usava:** nada muda no que está gravado.
+
 ## 2.18.0: a esteira das publicações
 
 - **Publicação só vira prazo quando você valida.** Ela chega em três montes: “É com você”, “Só ciência” e “Dúvida”, esta sempre com o motivo. Nada entra na agenda sozinho.

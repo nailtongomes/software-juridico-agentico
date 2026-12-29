@@ -89,8 +89,8 @@ nome. Traz as ferramentas na ordem e as regras da casa. \
 Leia e aja. Assuntos: {wiki.INDICE}.
 3. `buscar` antes de `registrar`. `tipos` com o nome de um tipo mostra os campos. Pessoa, cliente, \
 caso e processo: vale o nome ou o número. O que a casa anota e não tem campo vai em `outros`.
-4. O que a pessoa mandou, faça. O que você deduziu ou propôs, mostre antes e espere o ok. Para \
-`atualizar`, leia com `ler` e passe a `versao`.
+4. O que dá para desfazer (`decidir`, um ou vários), faça e conte depois. `atualizar` \
+pede a `versao` que `ler` traz.
 5. O sistema recusou: explique e siga o que ele indica, sem contornar. Ambíguo \
 ou contraditório: pergunte; se a pessoa não sabe ou não está, `registrar` pendencia. Não há \
 caminho: diga à pessoa e ofereça pedir a quem faz o Prumo (página `faltou`).
@@ -98,9 +98,9 @@ caminho: diga à pessoa e ofereça pedir a quem faz o Prumo (página `faltou`).
 ferramenta. Passo técnico é com você. Repasse os `alertas`.
 
 Sempre:
-- Data de prazo vem de `contar_prazo`, nunca de cabeça, e a pessoa escolhe. Só o comprovante do \
-protocolo o encerra.
-- Conferir, protocolar e enviar para fora: só com a palavra da pessoa.
+- Publicação não fica sem destino: na dúvida, agende na mais próxima.
+- Data de prazo vem de `contar_prazo`, nunca de cabeça. Só o comprovante do protocolo o cumpre.
+- Protocolar, enviar para fora, encerrar: só com a pessoa.
 - Arquivo mora no Drive do escritório; aqui, o link. Nunca "qualquer pessoa com o link".
 - Não achar não é não haver: diga onde procurou.
 - Datas: AAAA-MM-DD; com hora, AAAA-MM-DDTHH:MM."""
@@ -631,9 +631,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def triar(
-        id: Annotated[
-            str | list[str], Field(description="lista, até 20: ok em bloco, prazo ou ciencia")
-        ] = "",
+        id: Annotated[str | list[str], Field(description="lista, até 20: prazo ou ciencia")] = "",
         destino: Literal[
             "prazo",
             "tarefa",
@@ -656,17 +654,20 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             ),
         ] = None,
         motivo: str = "",
+        simular: bool = False,
     ) -> dict[str, Any] | str:
-        """Valida publicação ou dá destino ao que chegou, com o ok da pessoa. Sem nada: a esteira,
-        com as datas, e a conta do dia."""
+        """Dá destino ao que chegou. Sem nada: a esteira e a conta do dia. Na dúvida, prazo entra
+        pela data mais próxima, a confirmar."""
         if not id:
             return markdown.ver_esteira(await rodar(chegou.ver_esteira))
         if not destino:
             raise ToolError("Falta o `destino`. Sem `id`, `triar` mostra o que espera.")
         if isinstance(id, list) and len(id) > 1:
-            return markdown.validadas(await rodar(chegou.validar, id, destino, motivo))
+            return markdown.validadas(
+                await rodar(chegou.validar, id, destino, motivo, None, simular)
+            )
         id = id[0] if isinstance(id, list) else id
-        return await rodar(chegou.triar, id, destino, campos, motivo)
+        return await rodar(chegou.triar, id, destino, campos, motivo, simular)
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contar_prazo(
@@ -872,16 +873,24 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         return markdown.arrumacao(await rodar(arrumacao.propor, juntar, trocar))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
-    async def decidir(id: str, decisao: Literal["gravar", "desfazer", "descartar"]) -> str:
-        """Importação ou arrumação, com o ok da pessoa. Nota: `desfazer` volta a última mudança;
-        `descartar` tira da vista. Tudo de alguém: id "Ana desde 2026-12-26T18:00", desfazer."""
+    async def decidir(
+        id: str | list[str], decisao: Literal["gravar", "desfazer", "descartar"]
+    ) -> str:
+        """Importação ou arrumação. Nota ou lista: `desfazer` volta o último ato; `descartar` tira
+        da vista. Tudo de alguém: id "Ana desde 2026-12-26T18:00": desfazer mostra, gravar faz."""
+        if isinstance(id, list) and len(id) != 1:
+            if decisao != "desfazer":
+                raise ToolError("Em lista, só `desfazer`.")
+            return markdown.desfeitos(await rodar(voltar.itens, id))
+        id = id[0] if isinstance(id, list) else id
         if voltar.e_pedido(id) and decisao != "descartar":
             return markdown.voltar(await rodar(voltar.desfazer, id, decisao == "gravar"))
         if not id.startswith(("arr", "imp")):
             if decisao == "gravar":
                 raise Recusa("Nota já nasce gravada: só se desfaz ou se tira.", uso.PARAMETRO)
-            fazer = caderno.tirar if decisao == "descartar" else caderno.desfazer
-            return (await rodar(fazer, id))["mensagem"]
+            if decisao == "desfazer":
+                return markdown.desfeitos(await rodar(voltar.itens, [id]))
+            return (await rodar(caderno.tirar, id))["mensagem"]
         if not id.startswith("arr"):
             r = await rodar(getattr(importacao, decisao), id)
             return markdown.importacao(r) if decisao == "gravar" else r["mensagem"]
@@ -966,11 +975,19 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def conferir(
-        id: Annotated[str, Field(description="prazo (a data), documento, noticia, pedido, risco")],
+        id: Annotated[
+            str | list[str],
+            Field(description="prazo (a data; lista: até 20), documento, noticia, pedido, risco"),
+        ],
         certo: bool,
         motivo: str = "",
-    ) -> dict[str, Any]:
-        """Registra a conferência da pessoa. Quem fez não confere."""
+    ) -> dict[str, Any] | str:
+        """Valida a data da publicação ou o trabalho de outra pessoa."""
+        if isinstance(id, list) and len(id) > 1:
+            if not certo:
+                raise ToolError("O que não está certo vai um a um, com o motivo de cada um.")
+            return markdown.validadas(await rodar(trabalho.conferir_varios, id))
+        id = id[0] if isinstance(id, list) and id else id
         if id == "mudou":
             return await rodar(conexao.marcar_visto)
         return await rodar(trabalho.conferir, id, certo, motivo, cfg.url_publica)
@@ -1067,12 +1084,15 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = "documentos",
         pedido: Annotated[str, Field(description="documentos, separados por ;")] = "",
         canal: Annotated[str, Field(description="por onde foi")] = "",
+        pasta: Annotated[str, Field(description="link da pasta que você criou no Drive")] = "",
     ) -> dict[str, Any]:
-        """Link para o cliente."""
+        """Link para o cliente mandar documentos ou ler notícias."""
         if para == "noticias":
             return await rodar(noticias.link_do_cliente, id, cfg.url_publica)
         horas = cfg.validade_envio_dias * 24
-        return await rodar(documentos.link_de_envio, id, pedido, horas, cfg.url_publica, canal)
+        return await rodar(
+            documentos.link_de_envio, id, pedido, horas, cfg.url_publica, canal, pasta
+        )
 
     @mcp.tool(name="avisos", annotations=ESCRITA, output_schema=None)
     async def ligar_avisos(

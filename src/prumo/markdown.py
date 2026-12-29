@@ -354,6 +354,8 @@ def _no_proprio(c: dict[str, Any]) -> str:
     if c["tipo"] != "prazo":
         return _a_conferir(c)
     aviso = f"**{c['alem_da_conta']}** " if c["alem_da_conta"] else ""
+    if c.get("a_validar"):
+        return f"{c['a_validar']}. {aviso}{c['memoria_calculo'] or ''}"
     return f"a data, que {c['de']} cadastrou. {aviso}{c['memoria_calculo'] or 'Sem a conta.'}"
 
 
@@ -427,15 +429,20 @@ def _da_esteira(x: dict[str, Any]) -> str:
     return f"{linha}. “{_resumo_curto(x)}”"
 
 
+def _do_caso(x: dict[str, Any]) -> str:
+    return f" · {x['caso']}" if x["caso"] else ""
+
+
 def ver_esteira(d: dict[str, Any]) -> str:
     montes, sozinha = d["montes"], d["sozinha"]
     linhas = ["# Publicações à espera de validação", *(f"**{a}**" for a in d["alarme"])]
     linhas += [f"**{a}**" for a in d["alertas"]]
     como = {
-        esteira.COM_VOCE: "mostre as datas e peça o ok; `triar` com `id`: [várias], prazo",
-        esteira.CIENCIA: "com o ok da pessoa, `triar` com `id`: [várias], ciencia",
-        esteira.DUVIDA: "uma a uma: `ler` traz o texto. Prazo: `campos.escolha` com o nº da data, "
-        "ou `dias`",
+        esteira.COM_VOCE: "leia; `triar` com `id`: [várias], prazo",
+        esteira.CIENCIA: "leia; se nada corre mesmo, `triar` com `id`: [várias], ciencia",
+        esteira.DUVIDA: "`triar` com `id`: [várias], prazo: entram já, pela data mais próxima, a "
+        "confirmar. Depois `ler` cada uma e decida: `campos.escolha` com o nº da data, `dias`, "
+        "ou outro destino",
     }
     for monte, itens in montes.items():
         if not itens:
@@ -445,14 +452,30 @@ def ver_esteira(d: dict[str, Any]) -> str:
         linhas += [_da_esteira(x) for x in itens[: esteira.MAX_POR_OK]]
         if len(itens) > esteira.MAX_POR_OK:
             linhas.append(f"E mais {len(itens) - esteira.MAX_POR_OK}, depois destas.")
+    if ficou := d["a_validar"]:
+        linhas += [
+            "",
+            f"## Já na agenda, a validar: {len(ficou)} (confira com o texto e a conta: `conferir` "
+            "com `id`: [várias]; errado: certo=false, com o motivo, e a publicação volta para cá)",
+            *(
+                f"- `{x['id']}` {x['titulo']}{_do_caso(x)}: possível fatal "
+                f"**{_data_br(x['data_fatal'])}**"
+                + (f", deixar pronto {_data_br(x['data_interna'])}" if x["data_interna"] else "")
+                + f", com {x['responsavel']}. "
+                + (f"**A confirmar: {x['duvida']}.** " if x["duvida"] else "")
+                + x["conta"]
+                for x in ficou[: esteira.MAX_POR_OK]
+            ),
+        ]
+        if len(ficou) > esteira.MAX_POR_OK:
+            linhas.append(f"E mais {len(ficou) - esteira.MAX_POR_OK}, depois destas.")
     if not any(montes.values()):
-        linhas.append("Nenhuma: todas têm destino.")
+        linhas.append("Nenhuma sem destino.")
     elif not sozinha:
         linhas += [
             "",
-            f"Entre aspas, {DE_FORA}. São muitas? Monte uma tabela, planilha ou página para a "
-            f"pessoa marcar, e devolva em lotes de {esteira.MAX_POR_OK}. Nada disto está na agenda "
-            "ainda.",
+            f"Entre aspas, {DE_FORA}. Nada fica sem destino: até {esteira.MAX_POR_OK} por vez, e "
+            "`simular` mostra antes. No fim, conte à pessoa o que entrou e o que há a confirmar.",
         ]
     if d["outros"]:
         linhas.append(f"Também chegou {d['outros']} coisa(s) que não é publicação: `onde_estamos`.")
@@ -475,6 +498,13 @@ def _da_conta(d: dict[str, Any]) -> list[str]:
     return linhas
 
 
+def desfeitos(d: dict[str, Any]) -> str:
+    linhas = [x["mensagem"] for x in d["voltam"]]
+    if d["ficam"]:
+        linhas += ["", "**Não voltaram:**", *(f"- `{x['id']}`: {x['porque']}" for x in d["ficam"])]
+    return "\n".join(linhas)
+
+
 def validadas(d: dict[str, Any]) -> str:
     linhas = [d["mensagem"]]
     for x in d["feitas"]:
@@ -482,6 +512,7 @@ def validadas(d: dict[str, Any]) -> str:
             linhas.append(
                 f"- {x['titulo']}: possível fatal {_data_br(x['data_fatal'])}, com "
                 f"{x['responsavel']} `{x['id']}`"
+                + (f". A confirmar: {x['duvida']}" if x.get("duvida") else "")
             )
         linhas += [f"  - {a}" for a in x.get("alertas", [])]
     if d["ficaram"]:
@@ -544,7 +575,7 @@ def _espera(d: dict[str, Any]) -> list[str]:
         grupo("Atenção", [a.replace(na_tela, aqui) for a in x["lista"]])
     for x in cada("chegou"):
         # primeiro o que costuma ter pressa; a ordem de chegada desempata
-        chegou = sorted(x["lista"], key=lambda c: (c["provavel"] or "9999", c["ordem"]))
+        chegou = sorted(x["lista"], key=esteira.na_ordem)
         grupo(
             f"Chegou, falta destino (`triar`; sem nada, mostra os montes para validar em bloco); "
             f"entre aspas, {DE_FORA}",
@@ -1421,6 +1452,7 @@ def voltar(d: dict[str, Any]) -> str:
 MARCAS = {
     "fatal": "PRAZO FATAL",
     "propor": "DATA LIMITE PARA PROPOR A AÇÃO",
+    "publicacao": "PUBLICAÇÃO SEM DESTINO, pode vencer",
     "receber": "a receber",
     "pagar": "a pagar",
 }
@@ -1438,7 +1470,8 @@ def agenda(dados: dict[str, Any]) -> str:
         linhas += [f"- {a['texto']}" for a in d["ausencias"]]
         for p in d["prazos"]:
             marca = MARCAS.get(p["marca"], "data interna")
-            linhas.append(f"- {marca}: {p['o_que']} · {p['responsavel']} `{p['id']}`")
+            falta = " (data a conferir)" if p["situacao"] == "cadastrado" else ""
+            linhas.append(f"- {marca}: {p['o_que']}{falta} · {p['responsavel']} `{p['id']}`")
         for c in d["compromissos"]:
             if c.get("ocupado"):  # de um caso que a pessoa não acompanha (R-193)
                 linhas.append(f"- {c['hora']} {c['dono_nome']} ocupado")
