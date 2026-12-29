@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, catalogo, db, organizacao, pessoas
+from prumo import caderno, catalogo, db, minimo, organizacao, pessoas
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita, pode_escrever
 from prumo.colunas import digitos
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
@@ -34,11 +34,6 @@ A_PADRONIZAR = (
     ("processo", "sistema"),
     ("contato", "qualificacao"),
     ("contato", "cidade"),
-)
-VAZIOS = (
-    ("cliente", "cpf_cnpj", "cliente sem CPF ou CNPJ", "clientes sem CPF ou CNPJ"),
-    ("caso", "area", "caso sem área", "casos sem área"),
-    ("processo", "orgao", "processo sem órgão", "processos sem órgão"),
 )
 NOMES = {
     "cpf_cnpj": "CPF ou CNPJ",
@@ -211,6 +206,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         grupos = _achar(con, ator)
         notas = list(_cadastros(con, ator).values())
         casa = organizacao.da_casa(con, ator)
+        faltas = minimo.faltas(con, ator)
         clausula = "" if ator.papel == "socio" else "AND a.pessoa_id = :eu"
         feitas = [
             _legivel(x)
@@ -234,10 +230,6 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
                 }
             )
     vazios = []
-    for tipo, campo, um, varios in VAZIOS:
-        quantos = sum(n["tipo"] == tipo and not n["campos"].get(campo) for n in notas)
-        if quantos:
-            vazios.append(f"{quantos} {um if quantos == 1 else varios}")
     if casa and (sem := _sem_pasta(notas)):
         vazios.append(f"{len(sem)} caso(s) ativo(s) sem a pasta anotada: {', '.join(sem[:5])}")
     return {
@@ -245,6 +237,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         "total_repetidos": len(grupos),
         "valores": valores,
         "vazios": vazios,
+        "faltas": faltas,
         "arrumacoes": feitas,
     }
 

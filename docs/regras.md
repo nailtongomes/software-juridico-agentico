@@ -1636,3 +1636,23 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-463 · Publicação sem destino aparece na agenda.** No dia em que o prazo dela pode vencer, com o nome de quem responde pelo caso, mesmo que nenhuma IA tenha passado por ela. “Só ciência” não aparece.
 
 **R-464 · O link para o cliente leva a pasta.** A IA cria a pasta no Drive da pessoa e a manda em `pasta`: fica anotada no caso ou no cliente, e a página já abre com ela.
+
+## A primeira impressão, e o que dá para medir (2.20.0)
+
+**R-465 · A lista mostra a frase que importa.** De cada publicação, a ordem do juiz ou a decisão, e não o cabeçalho. O texto inteiro continua a um passo.
+
+**R-466 · Audiência, perícia e julgamento entram no dia e na hora deles.** Viram compromisso, e não prazo contado. Se o texto também manda fazer algo, entram os dois. Sem hora no texto, o compromisso entra às 8h, a confirmar. O que já está na agenda não entra de novo; se a data mudou, o Prumo pergunta se foi remarcada. “24 horas antes” e “às 14 horas” não são prazo, e número de processo não é data.
+
+**R-467 · Sentença e acórdão entram como “Ver se cabe recurso”.** Com a data dos embargos e a do recurso, conforme o rito: 5 e 15 dias úteis no cível, 5 e 8 no trabalho, 5 e 10 no juizado, 2 e 5 corridos no crime. Entra pela mais próxima, a confirmar. O Prumo não diz qual cabe.
+
+**R-468 · Publicação de processo fora da carteira cadastra o mínimo.** Processo, partes, caso e quem responde. Se a parte representada não está clara, o cliente fica como “Cliente a identificar”, e a publicação entra na agenda do mesmo jeito. Processo em segredo, só o sócio cadastra.
+
+**R-469 · Uma resposta acerta todos os processos do nome.** “É a outra parte” ou “é meu cliente” vale para todos os casos em que o nome aparece, inclusive os já cadastrados com o cliente errado. Só o sócio responde.
+
+**R-470 · O que falta é dito, com quantidade.** Cliente a identificar, sem telefone ou e-mail, sem CPF; caso sem lado ou sem área; processo sem a vara: depois de cadastrar e em `arrumar`, com o motivo por que faz falta. A IA procura onde tem acesso, e só então pergunta.
+
+**R-471 · As medidas são só números.** Vezes, soma e o maior, por dia. O nome de cada medida vem de uma lista fechada no código: nada digitado por alguém entra. Lê-las pede chave própria, que não abre nenhum caso nem a tela de quem hospeda. Saem depois de 400 dias.
+
+**R-472 · Defeito guarda onde, que tipo, que versão e quantas vezes.** Nunca a mensagem, que pode trazer dado de cliente.
+
+**R-473 · Escritório é número, e servidor próprio não envia nada.** As medidas são lidas de quem hospeda, por quem hospeda. Não existe envio automático.

@@ -1040,3 +1040,17 @@ Segunda das três entregas, com a primeira conversa junto.
 **D-303 · Cinco dias quando o texto não diz.** É o prazo que o CPC dá na falta de outro, e é curto: errar para antes custa uma olhada. Em processo penal e em alguns ritos há prazo menor, e por isso fica sempre a confirmar. Rever se algum caso real tiver vencido antes dos cinco dias.
 
 **D-304 · Desfazer é devolver, e não apagar.** O prazo sai, e a publicação volta a cobrar. Assim a IA pode errar em lote sem que nada se perca. Nenhuma ferramenta nova: `decidir` e `conferir` passaram a aceitar lista, e `triar` ganhou `simular`. Rever se as IAs confundirem desfazer com descartar.
+
+## A primeira impressão, e o que dá para medir (2.20.0)
+
+**D-305 · A página de entrada vende uma frase, e não um sistema.** “Coloca meu escritório no prumo.” é o que a pessoa vai dizer, e o botão principal copia o pedido para a IA dela. Criar pela página ficou em segundo. Rever se menos de metade das contas nascer pela IA no piloto.
+
+**D-306 · Cadastrar o mínimo, e perguntar depois.** Publicação de processo desconhecido ficava parada até alguém montar a carteira. Agora entra com o que o próprio diário diz. O custo: casos com o cliente a identificar, que o Prumo cobra. Rever se mais de 1 em 5 continuar assim depois de uma semana.
+
+**D-307 · Recurso é opção com data, e não conclusão.** Dizer qual recurso cabe é do advogado. Mostrar as datas evita que a sentença passe por “só ciência”. Rever se a maioria for desfeita.
+
+**D-308 · Medir por contagem no próprio banco, e não por serviço de fora.** Ferramenta de análise traria dependência, custo e dado de escritório saindo do servidor. Uma tabela de quatro números por dia basta para saber qual regra erra e que passo demora. Rever se a pergunta que importa não couber em contagem.
+
+**D-309 · Uma chave só para os números.** A chave de quem hospeda abre pedidos e contas; dá-la a uma IA de desenvolvimento seria demais. Nenhuma ferramenta, tipo ou dependência nova: um endereço que só lê. Rever se ninguém o ler em 60 dias: sai.
+
+**D-310 · O ensaio de 30 publicações virou teste.** Trinta textos inventados, com o destino certo de cada um. Foi o que achou os cinco erros de leitura desta versão. Regra nova de classificação entra com o caso que a provocou. Rever quando houver publicações reais: o formato delas vale mais, sem os dados.

@@ -113,6 +113,10 @@ def _um(con: sqlite3.Connection, ator: Ator, nota_id: str) -> str:
     publicacao = linha["tipo"] == "publicacao" and acao != "atualizou"
     if not publicacao and acao not in ("registrou", "validou", "conferiu"):
         return caderno.desfazer_em(con, ator, nota_id)["mensagem"]
+    origem = json.loads(linha["campos_json"]).get("origem") or ""
+    if linha["tipo"] == "compromisso" and origem.startswith("pub_"):
+        # a audiência que a publicação marcou: quem volta é a publicação, e ela a leva junto
+        linha, publicacao = caderno.nota_visivel(con, ator, origem), True
     if linha["tipo"] != "prazo" and not publicacao:
         raise Invalido("Isto se tira com `decidir` descartar.", regra="R-385")
     if de != ator.pessoa_id and ator.papel not in ("socio", "controladoria"):

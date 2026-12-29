@@ -113,6 +113,7 @@ def _trazer(novo: Path, banco: Path, gente: dict[str, str]) -> None:
         con.execute("ATTACH ? AS viva", (str(banco),))
         con.execute("BEGIN IMMEDIATE")
         con.execute("DELETE FROM token")  # as que a criação da equipe fez: ninguém as viu
+        con.execute("DELETE FROM medida")  # as da criação da equipe: valem as de antes
         ids = ", ".join("?" * len(gente))
         for tabela, onde, dados in (
             ("app_ia", "1", ()),
@@ -121,6 +122,7 @@ def _trazer(novo: Path, banco: Path, gente: dict[str, str]) -> None:
             ("link", f"modelo = 'convite' AND pessoa_id IN ({ids})", tuple(gente.values())),
             ("copia", "1", ()),
             ("uso_mcp", "1", ()),
+            ("medida", "1", ()),
         ):
             con.execute(f"INSERT INTO {tabela} SELECT * FROM viva.{tabela} WHERE {onde}", dados)
         con.execute(

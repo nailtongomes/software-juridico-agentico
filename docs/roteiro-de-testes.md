@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V30 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V32 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -560,4 +560,16 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o endereço no ar, dois escritórios de laboratório (eles só se veem entre si), uma IA ligada a cada um e um celular sem conta.
 **Faça:** no primeiro, diga à IA “quero pegar audiências de outros escritórios” e siga até publicar. No segundo, “preciso de alguém para uma audiência nesta cidade, dia tal”. Escolha, e fale com a pessoa pelo contato do perfil. Depois abra o link do perfil no celular.
 **Certo quando:** nada é publicado sem o seu ok, e a IA avisa que o contato fica à vista; a segunda acha o perfil, mostra o contato e oferece a tarefa de voltar a falar; nenhuma IA indica “o melhor”, nem diz que mandou mensagem. Anote em quanto tempo o perfil ficou pronto.
+**Resultado:** ainda não verificado.
+
+### V31 · A primeira conversa, do pedido à agenda
+**Precisa:** o endereço no ar, um advogado com publicações nos últimos 45 dias e a IA dele, sem nada ligado antes. Os dados ficam no servidor: aqui, só quantidades.
+**Faça:** abra a página de entrada, toque em “Copiar o pedido para a minha IA” e cole. Responda só o que ela perguntar. Marque o tempo. No fim, compare com comunica.pje.jus.br: quantas publicações, e a data de cinco prazos.
+**Certo quando:** em até 15 minutos a agenda tem prazos e audiências; a quantidade bate com o site; a IA perguntou quem é cliente uma vez por nome; disse o que falta; nada ficou sem destino.
+**Resultado:** ainda não verificado.
+
+### V32 · Os números chegam, e só os números
+**Precisa:** o endereço no ar com um dia de uso, e a chave de `prumo medidas` guardada no cofre da IA que vai ler.
+**Faça:** peça `GET /medidas?dias=7`. Procure na resposta o nome do escritório, o de uma pessoa, um número de processo e uma palavra de uma publicação. Depois use a mesma chave no endereço de quem hospeda.
+**Certo quando:** vêm só contagens, os escritórios como números, e a chave não abre mais nada.
 **Resultado:** ainda não verificado.

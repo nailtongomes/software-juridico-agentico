@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from pydantic import BaseModel, Field
@@ -17,7 +17,16 @@ from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from prumo import __version__, chamados, contas, escritorios, limites, markdown, mestre
+from prumo import (
+    __version__,
+    chamados,
+    contas,
+    escritorios,
+    limites,
+    markdown,
+    mestre,
+    producao,
+)
 from prumo.config import Config
 from prumo.erros import ErroPrumo
 from prumo.escritorio import ler_oab
@@ -60,6 +69,20 @@ class Plano(Escritorio):
 
 class Suspensao(Escritorio):
     motivo: str = ""  # vazio: volta
+
+
+def rotas_das_medidas(cfg: Config) -> APIRouter:
+    """Só leitura, só números, com chave que não abre mais nada (R-471)."""
+    r = APIRouter(include_in_schema=False)
+
+    @r.get("/medidas")
+    def ler(request: Request, dias: int = 30) -> JSONResponse:
+        chave = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        mestre.exigir_chave(cfg.mestre, chave, mestre.DAS_MEDIDAS)
+        dias = max(1, min(dias, producao.MAX_DIAS))
+        return JSONResponse(producao.de_todos(cfg, dias), headers=SEM_CACHE)
+
+    return r
 
 
 def rotas_do_mestre(cfg: Config) -> APIRouter:

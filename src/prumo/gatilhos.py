@@ -23,7 +23,9 @@ EXEMPLOS = (
 _RECURSO = re.compile(
     r"\b(?:recurso|recorrer|apela\w*|agravo|embargos (?:de divergencia|infringentes)|preparo)\b"
 )
-_SEM_PREPARO = re.compile(r"\b(?:contrarraz\w*|contra razoes|contraminuta|impugna\w*)\b")
+_SEM_PREPARO = re.compile(
+    r"\b(?:ver se cabe|contrarraz\w*|contra razoes|contraminuta|impugna\w*)\b"
+)
 
 # ---------------------------------------------------------------- entender o que a pessoa disse
 

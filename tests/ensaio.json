@@ -1,0 +1,314 @@
+{
+ "topos": {
+  "C": "Poder Judiciário do Estado do Rio Grande do Norte {vara} Processo nº {numero} PROCEDIMENTO COMUM CÍVEL (7) AUTOR: {a} ADVOGADO(A): {adva} RÉU: {r} ADVOGADO(A): {advr} ",
+  "S": "PROCESSO: {numero} CLASSE: PROCEDIMENTO COMUM CÍVEL - Requerente: {a} - Requerido: {r} - Vistos. ",
+  "T": "PODER JUDICIÁRIO JUSTIÇA DO TRABALHO TRIBUNAL REGIONAL DO TRABALHO DA 21ª REGIÃO 3ª Vara do Trabalho de Natal ATOrd {numero} RECLAMANTE: {a} RECLAMADO: {r} INTIMAÇÃO Fica V. Sa. intimado para tomar ciência do Despacho ID a1b2c3d proferido nos autos. "
+ },
+ "fim": " Intime-se. Cumpra-se. Natal/RN, data da assinatura eletrônica. JUIZ(A) DE DIREITO (documento assinado digitalmente na forma da Lei nº 11.419/06)",
+ "casos": [
+  {
+   "nome": "réplica por ato ordinatório",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": false,
+   "texto": "ATO ORDINATÓRIO Com permissão no artigo 203, § 4º do CPC e no Provimento nº 10/2005-CJ, INTIMO a parte autora, por seu advogado, para apresentar réplica à contestação, no prazo de 15 (quinze) dias. Natal/RN, 10 de dezembro de 2026. Analista Judiciário",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 15
+  },
+  {
+   "nome": "especificar provas",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Intimem-se as partes para, no prazo comum de 10 (dez) dias, especificarem as provas que pretendem produzir, justificando sua necessidade, sob pena de julgamento antecipado.",
+   "lado": "R",
+   "monte": "com_voce",
+   "dias": 10
+  },
+  {
+   "nome": "cita o réu, e nós somos o autor",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DECISÃO Trata-se de ação de obrigação de fazer. É o relatório. Decido. Ante o exposto, INDEFIRO o pedido de tutela de urgência. Defiro a gratuidade da justiça. Cite-se a parte ré para, querendo, contestar no prazo de 15 (quinze) dias, sob pena de revelia. Após, intime-se a parte autora para réplica em 15 (quinze) dias.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": 15
+  },
+  {
+   "nome": "sentença procedente contra nós",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "SENTENÇA Vistos etc. Relatório dispensado. Ante o exposto, JULGO PROCEDENTES os pedidos para condenar o réu ao pagamento de R$ 8.000,00 a título de danos morais. Publique-se. Registre-se. Intimem-se. Interposto recurso, intime-se a parte contrária para contrarrazões no prazo de 15 (quinze) dias. Transitada em julgado, arquivem-se.",
+   "lado": "R",
+   "monte": "duvida",
+   "dias": null
+  },
+  {
+   "nome": "cumprimento de sentença",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Intime-se a parte executada, por seu advogado, para pagar o débito no prazo de 15 (quinze) dias, sob pena de multa de 10% e honorários de 10%, na forma do art. 523 do CPC.",
+   "lado": "R",
+   "monte": "com_voce",
+   "dias": 15
+  },
+  {
+   "nome": "exequente em 05 dias",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Intime-se a parte exequente para, em 05 (cinco) dias, requerer o que entender de direito, sob pena de arquivamento.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 5
+  },
+  {
+   "nome": "documentos para o réu, e nós somos o autor",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Intime-se a parte ré para se manifestar sobre os documentos juntados no prazo de 15 (quinze) dias.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": 15
+  },
+  {
+   "nome": "certidão de decurso",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": false,
+   "texto": "CERTIDÃO Certifico que decorreu o prazo sem manifestação da parte ré. Faço conclusos os autos.",
+   "lado": "A",
+   "monte": "ciencia",
+   "dias": null
+  },
+  {
+   "nome": "audiência com hora: 09:30 horas",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": false,
+   "texto": "ATO ORDINATÓRIO Designo audiência de conciliação para o dia {dia:%d/%m/%Y}, às 09:30 horas, a ser realizada por videoconferência, link https://teams.microsoft.com/abc. Intimem-se as partes por seus advogados.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null,
+   "hora": "09:30"
+  },
+  {
+   "nome": "réplica no prazo legal",
+   "onde": "tjrn",
+   "topo": "S",
+   "fim": false,
+   "texto": "Manifeste-se o autor em réplica no prazo legal. Int.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null
+  },
+  {
+   "nome": "laudo com prazo comum",
+   "onde": "tjrn",
+   "topo": "S",
+   "fim": false,
+   "texto": "Fls. 120: Ciência às partes do laudo pericial, facultada manifestação no prazo comum de 15 dias (art. 477, §1º, CPC). Int.",
+   "lado": "R",
+   "monte": "com_voce",
+   "dias": 15
+  },
+  {
+   "nome": "prazo suplementar",
+   "onde": "tjrn",
+   "topo": "S",
+   "fim": false,
+   "texto": "Defiro o prazo suplementar de 30 dias requerido pelo autor. Decorridos, manifeste-se em termos de prosseguimento, independentemente de nova intimação. Int.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 30
+  },
+  {
+   "nome": "custas de citação",
+   "onde": "tjrn",
+   "topo": "S",
+   "fim": false,
+   "texto": "Providencie o autor o recolhimento das custas de citação postal, em 5 dias, sob pena de extinção. Int.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 5
+  },
+  {
+   "nome": "aguarde-se",
+   "onde": "tjrn",
+   "topo": "S",
+   "fim": false,
+   "texto": "Aguarde-se o decurso do prazo. Int.",
+   "lado": "A",
+   "monte": "ciencia",
+   "dias": null
+  },
+  {
+   "nome": "arquivem-se",
+   "onde": "tjrn",
+   "topo": "S",
+   "fim": false,
+   "texto": "Arquivem-se os autos, com as cautelas de praxe. Int.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null
+  },
+  {
+   "nome": "razões finais no TRT",
+   "onde": "trt",
+   "topo": "T",
+   "fim": false,
+   "texto": "DESPACHO Vistos. Intimem-se as partes para apresentarem razões finais no prazo comum de 5 dias. NATAL/RN, 10 de dezembro de 2026. Juíza do Trabalho Titular",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 5
+  },
+  {
+   "nome": "sentença trabalhista",
+   "onde": "trt",
+   "topo": "T",
+   "fim": false,
+   "texto": "SENTENÇA ... Julgo PARCIALMENTE PROCEDENTES os pedidos formulados na reclamação trabalhista, nos termos da fundamentação. Custas pela reclamada. Intimem-se as partes. NATAL/RN",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": 8
+  },
+  {
+   "nome": "cálculos no TRT",
+   "onde": "trt",
+   "topo": "T",
+   "fim": false,
+   "texto": "Fica a reclamada intimada para, no prazo de 8 dias, apresentar impugnação fundamentada aos cálculos, sob pena de preclusão (art. 879, §2º, da CLT).",
+   "lado": "R",
+   "monte": "com_voce",
+   "dias": 8
+  },
+  {
+   "nome": "audiência sem o às",
+   "onde": "trt",
+   "topo": "T",
+   "fim": false,
+   "texto": "Tomar ciência da designação de audiência de instrução PRESENCIAL para o dia {dia:%d/%m/%Y} 10:00, devendo as partes comparecer para depoimento pessoal, sob pena de confissão. Testemunhas na forma do art. 825 da CLT.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null,
+   "hora": "10:00"
+  },
+  {
+   "nome": "perito e quesitos",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DECISÃO Defiro a produção de prova pericial. Nomeio perito o Dr. Fulano, que deverá apresentar proposta de honorários em 5 (cinco) dias. Intimem-se as partes para, em 15 (quinze) dias, indicar assistente técnico e apresentar quesitos.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": 15
+  },
+  {
+   "nome": "embargos de declaração",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DECISÃO Recebo os embargos de declaração. Intime-se a parte embargada para, querendo, manifestar-se em 5 (cinco) dias.",
+   "lado": "R",
+   "monte": "duvida",
+   "dias": 5
+  },
+  {
+   "nome": "emendar a inicial",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Emende o autor a petição inicial, no prazo de 15 (quinze) dias, juntando comprovante de residência, sob pena de indeferimento.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 15
+  },
+  {
+   "nome": "contrarrazões",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": false,
+   "texto": "ATO ORDINATÓRIO INTIMO a parte apelada para apresentar contrarrazões ao recurso de apelação, no prazo de 15 (quinze) dias.",
+   "lado": "R",
+   "monte": "duvida",
+   "dias": 15
+  },
+  {
+   "nome": "proposta do INSS",
+   "onde": "trf",
+   "topo": "",
+   "fim": false,
+   "texto": "PODER JUDICIÁRIO TRIBUNAL REGIONAL FEDERAL DA 5ª REGIÃO PROCESSO Nº: {numero} - PROCEDIMENTO DO JUIZADO ESPECIAL CÍVEL AUTOR: {a} REU: INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS ATO ORDINATÓRIO De ordem do(a) MM. Juiz(a) Federal, fica a parte autora intimada para manifestar-se acerca da proposta de acordo apresentada pelo INSS, no prazo de 10 (dez) dias.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 10
+  },
+  {
+   "nome": "perícia médica",
+   "onde": "trf",
+   "topo": "",
+   "fim": false,
+   "texto": "PODER JUDICIÁRIO TRIBUNAL REGIONAL FEDERAL DA 5ª REGIÃO PROCESSO Nº: {numero} AUTOR: {a} REU: UNIÃO FEDERAL Perícia médica designada para o dia {dia:%d/%m/%Y}, às 14h, na sede da Justiça Federal. A parte autora deverá comparecer munida de documento de identificação e exames.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null,
+   "hora": "14:00"
+  },
+  {
+   "nome": "retornem à secretaria",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Conclusos por equívoco. Retornem os autos à Secretaria para cumprimento da decisão anterior.",
+   "lado": "R",
+   "monte": "duvida",
+   "dias": null
+  },
+  {
+   "nome": "certidão negativa do oficial",
+   "onde": "tjrn",
+   "topo": "",
+   "fim": false,
+   "texto": "ADV: X (OAB 1000/RN), Y (OAB 2000/RN) - Processo {numero} - Procedimento Comum Cível - Indenização por Dano Moral - AUTOR: {a} - RÉU: {r} - Fica a parte AUTORA intimada, por seu advogado, para no prazo de 10 (dez) dias, manifestar-se sobre a certidão negativa do Oficial de Justiça de fls. 88.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 10
+  },
+  {
+   "nome": "acórdão",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": false,
+   "texto": "EMENTA: APELAÇÃO CÍVEL. DIREITO DO CONSUMIDOR. NEGATIVAÇÃO INDEVIDA. RECURSO CONHECIDO E DESPROVIDO. ACÓRDÃO Acordam os Desembargadores que integram a 2ª Câmara Cível, à unanimidade, em conhecer e negar provimento ao recurso, nos termos do voto do Relator.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null
+  },
+  {
+   "nome": "pauta de julgamento",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": false,
+   "texto": "INTIMAÇÃO DE PAUTA DE JULGAMENTO De ordem do(a) Desembargador(a) Presidente, o presente processo foi incluído na pauta da sessão VIRTUAL do dia {dia:%d-%m-%Y} às 08:00, a ser realizada pelo plenário virtual. Eventuais pedidos de sustentação oral devem ser encaminhados em até 24 horas antes.",
+   "lado": "A",
+   "monte": "duvida",
+   "dias": null,
+   "hora": "08:00"
+  },
+  {
+   "nome": "alvará e arquivo",
+   "onde": "tjrn",
+   "topo": "C",
+   "fim": true,
+   "texto": "DESPACHO Expeça-se alvará em favor da parte autora, conforme dados bancários informados. Após, nada mais sendo requerido em 5 (cinco) dias, arquivem-se.",
+   "lado": "A",
+   "monte": "com_voce",
+   "dias": 5
+  }
+ ]
+}

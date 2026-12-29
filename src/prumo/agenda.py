@@ -139,7 +139,11 @@ def listar(
             seguinte = con.execute(
                 "SELECT substr(json_extract(n.campos_json, '$.quando'), 1, 10) AS data, "
                 f"n.titulo, n.id FROM nota n WHERE n.tipo = 'compromisso' AND {clausula} "
-                f"{filtro_dono} AND data > :fim ORDER BY data LIMIT 1",
+                f"{filtro_dono} AND data > :fim UNION ALL "
+                "SELECT json_extract(n.campos_json, '$.data_fatal') AS data, n.titulo, n.id "
+                f"FROM nota n WHERE n.tipo = 'prazo' AND {clausula} {filtro_resp} AND data > :fim "
+                f"AND json_extract(n.campos_json, '$.situacao') NOT IN {ENCERRADOS_PRAZO} "
+                "ORDER BY data LIMIT 1",
                 {**params, "dono": dono, "fim": ultimo.isoformat()},
             ).fetchone()
 

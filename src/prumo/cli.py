@@ -306,6 +306,29 @@ def _mestre(cortar: bool) -> int:
     return 0
 
 
+def _medidas(args: argparse.Namespace) -> int:
+    from prumo import mestre, producao
+
+    cfg = config()
+    if args.ver:
+        print(producao.como_texto(producao.de_todos(cfg)))
+        return 0
+    if not cfg.mestre:
+        raise Invalido("PRUMO_MESTRE está vazio.", "Para ver aqui mesmo: prumo medidas --ver.")
+    if args.cortar:
+        mestre.cortar_chaves(cfg.mestre, mestre.DAS_MEDIDAS)
+        print("Cortadas. Ninguém mais lê as medidas de fora, até você criar outra chave.")
+        return 0
+    chave = mestre.nova_chave(cfg.mestre, True, mestre.DAS_MEDIDAS)
+    print(
+        "Chave que só lê números deste servidor (a anterior deixou de valer). Guarde no lugar "
+        "seguro da ferramenta que vai ler, e não numa conversa:\n\n"
+        f"{chave}\n\nEndereço: {cfg.url_publica.rstrip('/')}/medidas\n"
+        "Cabeçalho: Authorization: Bearer CHAVE\nPara cortar: prumo medidas --cortar"
+    )
+    return 0
+
+
 def _avisar() -> int:
     from prumo import vigia
 
@@ -339,6 +362,8 @@ def _de_todos(args: argparse.Namespace) -> int:
         return _conferir(Path(cfg.banco))
     elif args.comando == "mestre":
         return _mestre(args.cortar)
+    elif args.comando == "medidas":
+        return _medidas(args)
     elif args.comando == "avisar":
         return _avisar()
     elif args.comando == "copiar" and not args.repetir:
@@ -414,6 +439,10 @@ def main(argv: list[str] | None = None) -> int:
     dele = sub.add_parser("mestre", help="o endereço dos pedidos de todos os escritórios")
     dele.add_argument("--cortar", action="store_true", help="os endereços anteriores param")
 
+    numeros = sub.add_parser("medidas", help="a chave que lê, de fora, só os números do servidor")
+    numeros.add_argument("--ver", action="store_true", help="mostra os números aqui mesmo")
+    numeros.add_argument("--cortar", action="store_true", help="a chave deixa de valer")
+
     medir = sub.add_parser("uso", help="em quais ferramentas as IAs erram")
     medir.add_argument("--dias", type=int, default=30)
     sub.add_parser("avisar", help="manda um aviso de teste para PRUMO_AVISO_URL")
@@ -466,6 +495,8 @@ def _rodar(args: argparse.Namespace) -> int:
         return _avisar()
     if args.comando == "mestre":
         return _mestre(args.cortar)
+    if args.comando == "medidas":
+        return _medidas(args)
     if args.comando == "escritorios":
         raise Invalido(
             "Este servidor é de um escritório só.",

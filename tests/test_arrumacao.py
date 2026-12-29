@@ -45,7 +45,8 @@ def test_acha_repetidos_e_respeita_prova_em_contrario(esc: Escritorio):
     assert [g["motivo"] for g in d["repetidos"]] == ["mesmo CPF ou CNPJ", "mesmo nome"]
     assert d["repetidos"][0]["pares"][0][1] == c
     assert d["repetidos"][1]["pares"] == [[a, b]]  # fica o que já tem caso
-    assert d["vazios"] == ["1 cliente sem CPF ou CNPJ", "1 caso sem área"]
+    ditas = [x["dito"] for x in d["faltas"]]
+    assert "1 cliente sem CPF ou CNPJ" in ditas and "1 caso sem área" in ditas
     assert any("1 cadastro repetido" in x for x in painel.ver(esc.banco, esc.ana)["alertas"])
     arrumacao.marcar_diferentes(esc.banco, esc.eva, [[b, a]])
     assert arrumacao.ver(esc.banco, esc.ana)["total_repetidos"] == 1

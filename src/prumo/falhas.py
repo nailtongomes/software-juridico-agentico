@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from prumo import medidas
 from prumo.erros import ErroPrumo, Inesperado, NaoEncontrado
 from prumo.registro import sem_chave
 
@@ -31,6 +32,7 @@ def explicar(erro: BaseException, onde: str) -> ErroPrumo:
         return erro
     codigo = os.urandom(3).hex()
     log.error("defeito %s em %s", codigo, onde, exc_info=erro)
+    medidas.defeito(erro, onde, codigo)
     falhou = "O banco de dados falhou" if isinstance(erro, sqlite3.Error) else "Algo falhou"
     return Inesperado(
         f"{falhou} no Prumo. O defeito ficou anotado com o código {codigo}.",

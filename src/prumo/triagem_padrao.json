@@ -47,7 +47,7 @@
     {
       "nome": "audiência ou perícia",
       "grupo": "audiência ou perícia",
-      "padrao": "\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)|prumo de julgamento)\\b.{0,150}(?:design|marcad|agendad|aprazad|\\bdia \\d|\\bpara \\d|\\d{1,2}/\\d{1,2})|\\b(?:design|agend|aprazo|aprazad|marc[ao]|inclu)\\w*.{0,100}\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)|prumo de julgamento)\\b",
+      "padrao": "\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)|pauta de julgamento)\\b.{0,150}(?:design|marcad|agendad|aprazad|\\bdia \\d|\\bpara \\d|\\d{1,2}/\\d{1,2})|\\b(?:design|agend|aprazo|aprazad|marc[ao]|inclu)\\w*.{0,100}\\b(?:audiencia|pericia|sessao (?:de julgamento|virtual|presencial)|pauta de julgamento)\\b",
       "exceto": "\\b(?:cancel|desmarc|redesign|remarc|reagend|adiad|adio\\b|infrutifer|restou|foi realizada|nao realizada)",
       "fora": "\\bdesigno\\b|\\baprazo\\b|fica\\w* designad",
       "com_data": true

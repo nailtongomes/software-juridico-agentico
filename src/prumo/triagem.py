@@ -204,10 +204,10 @@ _POR_EXTENSO = {
 }
 _EXTENSO = "|".join(sorted(map(re.escape, _POR_EXTENSO), key=len, reverse=True))
 _PRAZO = re.compile(
-    rf"(?<![\d/.,\-])(?:(?P<n>\d{{1,3}})\s*(?:\([^)]{{1,30}}\)\s*)?"
+    rf"(?<![\d/.,\-])(?<!\d:)(?:(?P<n>\d{{1,3}})\s*(?:\([^)]{{1,30}}\)\s*)?"
     rf"|\b(?P<x>{_EXTENSO})\s*(?:\(\s*\d{{1,3}}\s*\)\s*)?)"
-    r"(?P<u>dias?|horas|h)\b(?!\s*-?\s*multa)"
-)
+    r"(?P<u>dias?|horas|h)\b(?!\s*-?\s*multa)(?!\s+(?:de antecedencia|antes)\b)"
+)  # "até 24 horas antes" da sessão não corre de hoje
 _HORARIO = re.compile(r"\b(?:as|das)\s*$")
 _MANDA = re.compile(
     r"\bprazo|intim|manifest|contest|apresent|cumpr|pagu?|pagamento|recorr|\bjunt|regulariz|emend|"
@@ -321,6 +321,7 @@ class Leitura:
     prazos: tuple[Prazo, ...] = ()
     quando: str = ""  # da audiência ou perícia: AAAA-MM-DD ou AAAA-MM-DDTHH:MM
     confira: tuple[str, ...] = ()  # só em citação ou fora do dispositivo
+    trecho: str = ""  # a frase que manda, como o juiz escreveu: é o que se mostra na lista (R-465)
 
     @property
     def rotulo(self) -> str:
@@ -421,22 +422,66 @@ def ler(teor: str, regras: Regras = PADRAO) -> Leitura:
     if vago and not confira and (m := _PRAZO.search(antes.lower())):
         confira = (m[0],)  # um número de dias que não parece ordem: a pessoa olha
     quando = next((q for x, f in achados if x.com_data and (q := _quando(f))), "")
+    dos_prazos, dos_sinais = [p.trecho for p in prazos if not p.recado], [f for _, f in achados]
+    manda = dos_prazos + dos_sinais
+    if quando:
+        manda = [f for x, f in achados if x.com_data and _quando(f)] + manda
+    elif any(x.julga for x, _ in achados):  # o julgado diz mais do que o prazo de quem recorrer
+        manda = [f for x, f in achados if x.julga] + manda
     return Leitura(
         sinais=tuple(x.nome for x, _ in achados[:MAX_SINAIS]),
         grupos=tuple(dict.fromkeys(x.grupo for x, _ in achados)),
         prazos=tuple(prazos[:MAX_PRAZOS]),
         quando=quando,
         confira=confira,
+        trecho=_como_esta(corpo, inteiro, manda[0]) if manda else _aparado(corpo),
     )
+
+
+TRECHO = 220
+
+
+# onde acaba o cabeçalho do tribunal e começa o ato
+_ATO = re.compile(
+    r".*\b(?:DESPACHO|DECISÃO|DECISAO|SENTENÇA|SENTENCA|ATO ORDINATÓRIO|ATO ORDINATORIO|ACÓRDÃO"
+    r"|ACORDAO|CERTIDÃO|CERTIDAO|INTIMAÇÃO|INTIMACAO|Vistos)\b[\s.:,–-]*(?=.{30})",
+    re.S,
+)
+
+
+def _aparado(texto: str) -> str:
+    """A frase sem o cabeçalho e sem palavra cortada: é o que diz do que se trata."""
+    t = " ".join(texto.split())
+    t = _ATO.sub("", t[: TRECHO * 4]) + t[TRECHO * 4 :]
+    return t if len(t) <= TRECHO else t[: TRECHO - 1].rsplit(" ", 1)[0] + "…"
+
+
+def _como_esta(corpo: str, sem: str, frase: str) -> str:
+    """A frase achada no texto sem acento, devolvida como o tribunal escreveu."""
+    palavras = frase.split()
+    m = re.search(r"\s+".join(map(re.escape, palavras[:12])), sem) if palavras else None
+    # sem acento, cada letra continua no lugar: só quando o texto não encolheu
+    if not m or len(sem) != len(corpo):
+        return _aparado(frase)
+    de = m.start()
+    if de and corpo[de - 1].isalnum():  # o trecho começou no meio de uma palavra
+        de = corpo.find(" ", de) + 1 or de
+    ate = de + len(frase)
+    while ate < len(corpo) and corpo[ate].isalnum():
+        ate += 1
+    return _aparado(corpo[de:ate])
 
 
 _MESES = "janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro"
 _MES = {m: i for i, m in enumerate(_MESES.split(), 1)}
 _DIA = re.compile(
-    r"\b(\d{1,2})(?:[/.](\d{1,2})[/.](\d{4}|\d{2})\b"
+    r"(?<![\d./-])(\d{1,2})(?:[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?![./-]?\d)"
     rf"|o? de ({'|'.join(_MES)}) de (\d{{4}}))"
 )
-_HORA = re.compile(r"\b(?:as|a partir das)\s*(\d{1,2})\s*(?:(?:h|:|horas e )\s*(\d{2})|h|horas)")
+_HORA = re.compile(
+    r"\b(?:as|a partir das)\s*(\d{1,2})\s*(?:(?:h|:|horas e )\s*(\d{2})|h|horas)"
+    r"|^[\s,;-]*(\d{1,2})\s*[:h]\s*(\d{2})\b"  # "09/02/2027 10:00", sem o "às"
+)
 
 
 def _quando(frase: str) -> str:
@@ -453,10 +498,11 @@ def _quando(frase: str) -> str:
         dia = date(ano + 2000 * (ano < 100), int(d[2]) if d[2] else _MES[d[4]], int(d[1]))
     except ValueError:
         return ""
-    h = _HORA.search(f, d.end())
-    if not h or not (int(h[1]) < 24 and int(h[2] or 0) < 60):
+    h = _HORA.search(f[d.end() :])
+    hora, minuto = (int(h[1] or h[3]), int(h[2] or h[4] or 0)) if h else (99, 0)
+    if hora > 23 or minuto > 59:
         return dia.isoformat()
-    return f"{dia.isoformat()}T{int(h[1]):02d}:{h[2] or '00'}"
+    return f"{dia.isoformat()}T{hora:02d}:{minuto:02d}"
 
 
 def contar_grupos(leituras: list[str], ordem: list[str]) -> list[tuple[str, int]]:

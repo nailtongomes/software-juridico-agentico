@@ -20,6 +20,7 @@ from prumo import (
     glossario,
     ias,
     limites,
+    minimo,
     pessoas,
     recados,
     saida,
@@ -545,6 +546,8 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     carteira = f"{casos} casos e {processos} processos"
     if achados > processos:
         carteira += f"; o diário já mostrou {achados} processos"
+    if presos := len(minimo.a_identificar(con)):
+        carteira += f"; {presos} com o cliente a identificar"
     equipe = f"{len(gente)} na equipe"
     if fora:
         equipe += f"; falta convidar: {', '.join(fora)}"
