@@ -224,7 +224,7 @@ com MCP entra do mesmo jeito: o convite copia um recado pronto, e ela se conecta
 mesmo no Brasil. Prepara-se uma vez, em cinco minutos: [docs/instalacao.md](docs/instalacao.md#o-diário). O
 servidor também tenta, uma vez por dia e só por OAB (`PRUMO_DIARIO_HORAS`). Se ninguém conseguir, o Prumo avisa.
 
-**Nada vira prazo sozinho.** A publicação chega classificada em “É com você”, “Só ciência” ou “Dúvida”, e uma pessoa valida, em bloco quando não há dúvida (R-453).
+**Nenhuma publicação fica esquecida.** Ela chega classificada em “É com você”, “Só ciência” ou “Dúvida”. A sua IA cadastra os prazos, a dúvida pela data mais próxima e a confirmar, e desfaz em lote o que errou (R-461, R-462).
 
 Programas que só aceitam token (o convite também gera um):
 

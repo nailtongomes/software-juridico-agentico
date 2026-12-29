@@ -28,6 +28,7 @@ from prumo import (
     cuidados,
     db,
     espera,
+    esteira,
     fio,
     fluxos,
     ias,
@@ -45,7 +46,7 @@ from prumo import (
 )
 from prumo.acesso import Ator, clausula_visivel, confirmou, exigir_decisao, exigir_escrita
 from prumo.caderno import nota_visivel
-from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
+from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 from prumo.relogio import dizer_dia, hoje, local
 
 EXECUTOR = {"prazo": "responsavel", "tarefa": "quem"}
@@ -295,7 +296,11 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
     quem = pessoas.nomes(con)
     frases = []
     if tipo == "prazo" and campos["situacao"] == "cadastrado":
-        frases.append("data ainda sem conferência")
+        frases.append(
+            f"data a confirmar: {campos['a_validar']}"
+            if campos.get("a_validar")
+            else "data ainda sem conferência"
+        )
     ultimas = entregas_de(con, ator, nota["id"], "entrega")
     esperando = False
     if ultimas:
@@ -377,7 +382,10 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
         c = json.loads(x["campos_json"])
         do_caso = json.loads(x["caso_json"] or "{}")
         meu = ator.pessoa_id in (c["responsavel"], do_caso.get("controlador"))
-        if not meu or _quem_pos_a_data(con, x["id"]) == ator.pessoa_id:
+        fui_eu = _quem_pos_a_data(con, x["id"]) == ator.pessoa_id
+        if fui_eu and c.get("a_validar"):  # a IA pôs, e ninguém validou ainda (R-461)
+            meu, fui_eu = True, False
+        if not meu or fui_eu:
             continue
         itens.append(
             {
@@ -385,6 +393,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
                 "tipo": "prazo",
                 "titulo": x["titulo"],
                 "de": quem.get(x["dono_id"], ""),
+                "a_validar": c.get("a_validar") or "",
                 "data_fatal": c["data_fatal"],
                 "quando": dizer_dia(c["data_fatal"]),
                 "memoria_calculo": c.get("memoria_calculo"),
@@ -1239,6 +1248,48 @@ def conferir(
     return {**r, **noticias.recado(banco, ator, nota_id, url_publica)} if certo else r
 
 
+def conferir_varios(banco: Path, ator: Ator, ids: list[str]) -> dict[str, Any]:
+    """Um ok para as datas de vários prazos. Cada uma por si: a que não pode fica, com o motivo."""
+    ids = list(dict.fromkeys(ids))
+    if not 1 <= len(ids) <= esteira.MAX_POR_OK:
+        raise Invalido(
+            f"São de 1 a {esteira.MAX_POR_OK} por vez.",
+            "Mande estas primeiro; depois, as seguintes.",
+            regra="R-455",
+        )
+    if ator.papel == "agente":
+        raise SemPermissao("Quem confere é uma pessoa.", regra="R-106")
+    exigir_decisao(ator)
+    feitas: list[dict[str, Any]] = []
+    ficaram: list[dict[str, Any]] = []
+    with db.transacao(banco) as con:
+        nomes = pessoas.nomes(con)
+        for i in ids:
+            con.execute("SAVEPOINT uma")
+            try:
+                linha = nota_visivel(con, ator, i)
+                c = json.loads(linha["campos_json"])
+                if linha["tipo"] != "prazo" or c.get("dispensado_por"):
+                    raise Invalido("Em bloco, só a data de prazo. O resto, um a um.")
+                _conferir_data(con, ator, linha, c, True, "")
+                quem = nomes.get(c["responsavel"], "")
+                feitas.append(
+                    {
+                        "id": i,
+                        "titulo": linha["titulo"],
+                        "data_fatal": c["data_fatal"],
+                        "responsavel": quem,
+                    }
+                )
+            except ErroPrumo as erro:
+                con.execute("ROLLBACK TO uma")
+                ficaram.append({"id": i, "porque": erro.mensagem})
+            con.execute("RELEASE uma")
+    n = len(feitas)
+    dita = f"{n} {'data conferida' if n == 1 else 'datas conferidas'} por {ator.nome}."
+    return {"feitas": feitas, "ficaram": ficaram, "destino": "prazo", "mensagem": dita}
+
+
 def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if linha["tipo"] != "documento":
         raise Invalido(
@@ -1286,12 +1337,16 @@ def _marcar_documento(
 def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if campos["situacao"] != "cadastrado":
         raise Conflito(f"A data deste prazo já foi conferida ({campos['situacao']}).")
-    if ator.papel not in ("socio", "controladoria") and ator.pessoa_id != campos["responsavel"]:
+    autor = _quem_pos_a_data(con, linha["id"])
+    pela_ia = campos.get("a_validar")  # quem cadastrou pode validar, com a conta à vista (R-461)
+    podem = (campos["responsavel"], autor) if pela_ia else (campos["responsavel"],)
+    if ator.papel not in ("socio", "controladoria") and ator.pessoa_id not in podem:
         raise SemPermissao(
             "Quem confere a data é o responsável, a controladoria ou um sócio.", regra="R-03"
         )
-    autor = _quem_pos_a_data(con, linha["id"])
-    if certo and autor == ator.pessoa_id:
+    if pela_ia and not certo:
+        return _voltar_para_a_esteira(con, ator, linha, campos, motivo)
+    if certo and not pela_ia and autor == ator.pessoa_id:
         raise SemPermissao(
             "Quem pôs a data não confere a própria conta.",
             "Peça a outra pessoa: o responsável, a controladoria ou um sócio.",
@@ -1303,9 +1358,12 @@ def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: st
             con,
             ator,
             linha,
-            {"situacao": "conferido"},
-            liberar=("situacao",),
-            acao="conferiu",
+            {
+                "situacao": "conferido",
+                **({"a_validar": None, "validado_por": ator.pessoa_id} if pela_ia else {}),
+            },
+            liberar=("situacao", "a_validar", "validado_por"),
+            acao="validou" if pela_ia else "conferiu",
             conferir_papel=False,
         )
         return {**r, "mensagem": f"Data conferida: {data}."}
@@ -1323,6 +1381,16 @@ def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: st
         "id": linha["id"],
         "situacao": "cadastrado",
         "mensagem": "Quem cadastrou foi avisado. O prazo segue aberto até a data ser corrigida.",
+    }
+
+
+def _voltar_para_a_esteira(con, ator: Ator, linha, campos: dict, motivo: str) -> dict:
+    """O prazo que a IA cadastrou não estava certo: sai da agenda, com o que veio junto, e a
+    publicação volta para “Dúvida”, com o que a pessoa disse. Nada se perde (R-462)."""
+    return {
+        "id": esteira.tirar_da_agenda(con, ator, linha, motivo),
+        "mensagem": f"{linha['titulo']} saiu da agenda. A publicação voltou para “Dúvida”, com o "
+        "motivo: `triar` com a data certa, ou com outro destino.",
     }
 
 

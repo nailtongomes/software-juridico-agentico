@@ -935,6 +935,26 @@ def _sem_preparo(con: sqlite3.Connection, ator: Ator, prazo_id: str) -> list[str
     return [f"Saiu da lista: {', '.join(t['titulo'] for t in abertas)}."] if abertas else []
 
 
+def desfazer(con: sqlite3.Connection, ator: Ator, pub_id: str, prazo_id: str) -> None:
+    """O prazo saiu: sai junto o que os fluxos abriram por ele e ninguém fez, e volta a abrir com o
+    prazo certo. O que abriu só porque a publicação chegou não é do prazo, e fica."""
+    do_prazo = {x["id"] for x, _ in com_prazo(con)}
+    for chave in (pub_id, prazo_id):
+        for x in con.execute(
+            "SELECT i.fluxo_id, i.nota_id, n.tipo, n.arquivada, "
+            "json_extract(n.campos_json, '$.situacao') AS situacao "
+            "FROM fluxo_item i LEFT JOIN nota n ON n.id = i.nota_id WHERE i.chave = ?",
+            (chave,),
+        ).fetchall():
+            if chave == pub_id and x["fluxo_id"] not in do_prazo:
+                continue
+            if x["tipo"] == "tarefa" and not x["arquivada"] and x["situacao"] != "feito":
+                caderno.arquivar_em(con, ator, x["nota_id"], "saiu: o prazo saiu da agenda")
+            con.execute(
+                "DELETE FROM fluxo_item WHERE fluxo_id = ? AND chave = ?", (x["fluxo_id"], chave)
+            )
+
+
 def ao_cumprir(con: sqlite3.Connection, prazo_id: str, campos: dict[str, Any]) -> list[str]:
     """Recurso protocolado com o preparo em aberto: alerta, sem travar (R-305)."""
     if abertas := _do_preparo(con, prazo_id):

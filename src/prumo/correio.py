@@ -440,7 +440,7 @@ def escrever_resumo(
         [
             f"- {a}"
             for a in (
-                *esteira.alarme(d["chegou"], fora=True),
+                *esteira.alarme(d["chegou"], d["a_validar"], fora=True),
                 *(x for x in esteira.alertas(con) if x in d["alertas"]),
             )
         ],

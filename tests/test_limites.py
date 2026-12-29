@@ -24,6 +24,7 @@ from prumo import (
     pessoas,
     trabalho,
     views,
+    voltar,
 )
 from prumo.config import Config
 from prumo.erros import Devagar, Invalido, SemEspaco
@@ -196,15 +197,15 @@ def test_desfazer_volta_uma_mudanca_por_vez(esc):
     caderno.atualizar(esc.banco, esc.bruno, n["id"], 1, acrescentar_ao_corpo="dois")
     caderno.atualizar(esc.banco, esc.bruno, n["id"], 2, {"titulo": "Outra"}, corpo_md="apaguei")
     ler = lambda: caderno.ler(esc.banco, esc.bruno, n["id"])  # noqa: E731
-    caderno.desfazer(esc.banco, esc.bruno, n["id"])
+    voltar.itens(esc.banco, esc.bruno, [n["id"]])
     assert (ler()["corpo_md"], ler()["titulo"]) == ("um\n\ndois", "Juros")
-    caderno.desfazer(esc.banco, esc.bruno, n["id"])
+    voltar.itens(esc.banco, esc.bruno, [n["id"]])
     assert ler()["corpo_md"] == "um"
     with pytest.raises(Invalido) as erro:  # chegou no registro
-        caderno.desfazer(esc.banco, esc.bruno, n["id"])
+        voltar.itens(esc.banco, esc.bruno, [n["id"]])
     assert erro.value.regra == "R-253"
     caderno.atualizar(esc.banco, esc.bruno, n["id"], 5, corpo_md="de novo")
-    caderno.desfazer(esc.banco, esc.bruno, n["id"])
+    voltar.itens(esc.banco, esc.bruno, [n["id"]])
     assert ler()["corpo_md"] == "um"
 
 
@@ -228,7 +229,7 @@ def test_desfazer_nao_devolve_a_conferencia_do_prazo(esc):
     v = caderno.ler(esc.banco, esc.bruno, p["id"])["versao"]
     muda = {**CONTA_REFEITA, "data_fatal": "2027-03-20"}
     caderno.atualizar(esc.banco, esc.bruno, p["id"], v, muda)
-    caderno.desfazer(esc.banco, esc.bruno, p["id"])
+    voltar.itens(esc.banco, esc.bruno, [p["id"]])
     campos = caderno.ler(esc.banco, esc.bruno, p["id"])["campos"]
     assert campos["data_fatal"] == "2027-03-10" and campos["situacao"] == "cadastrado"
 
@@ -236,7 +237,7 @@ def test_desfazer_nao_devolve_a_conferencia_do_prazo(esc):
 def test_so_desfaz_quem_poderia_mudar(esc):
     _, caso, _ = esc.caso_completo(sigiloso=True)
     with pytest.raises(Exception, match="Não encontrei"):
-        caderno.desfazer(esc.banco, esc.carla, caso["id"])
+        voltar.itens(esc.banco, esc.carla, [caso["id"]])
 
 
 # ---------------------------------------------------------------- pessoas, ritmo e massa

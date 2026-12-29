@@ -57,10 +57,12 @@ def link_de_envio(
     horas: int = 168,
     url_publica: str = "",
     canal: str = "",
+    pasta: str = "",
 ) -> dict[str, Any]:
     """O link que vai ao cliente, e a anotação de que se pediu (R-314). `pedido`: os documentos,
     separados por `;`; sem ele, tudo o que falta. `alvo` pode ser o prazo que depende deles. Sem
-    pasta de envio, quem gerou fica sabendo e o que fazer."""
+    pasta de envio, quem gerou fica sabendo e o que fazer. `pasta`: a que a IA acabou de criar no
+    Drive da pessoa, que fica anotada no caso ou no cliente (R-463)."""
     nomes, prazo = cobrancas.nomes_de(pedido), None
     if alvo.strip().startswith("prz_"):
         with db.leitura(banco) as con:
@@ -69,9 +71,12 @@ def link_de_envio(
     r = views.gerar(banco, ator, "envio_documentos", {"caso": alvo}, horas, None, url_publica)
     with db.transacao(banco) as con:
         nota = views.quem_recebe(con, ator, alvo)
+        if pasta.strip():
+            onde = {"pasta_envio": pasta.strip()}
+            caderno.aplicar_mudanca(con, ator, nota, onde, acao="anotou a pasta de envio")
         lugar = remessas.onde(con, nota["id"]) | ({"prazo": prazo} if prazo else {})
         pedidos = cobrancas.cobrar(con, ator, nota, lugar, nomes, canal)
-        pasta = onde_mandar(con, ator, {nota["tipo"]: nota["id"]})
+        ha_pasta = onde_mandar(con, ator, {nota["tipo"]: nota["id"]})
         email = _por_email(con, nota["id"])
     r["pedidos"] = [
         {"id": x["id"], "documento": x["arquivo"], "historico": cobrancas.dizer(x)} for x in pedidos
@@ -95,12 +100,12 @@ def link_de_envio(
         r["mensagem"] += (
             f"\nSe preferir e-mail, escreva para {email['para']} com {email['codigo']} no assunto."
         )
-    if not pasta and not email:
+    if not ha_pasta and not email:
         r["alertas"] = [
             "Ainda não há pasta para ele mandar os arquivos: a página vai pedir que use o WhatsApp "
             "ou o e-mail. Para receber por ela, crie uma pasta no Drive em que só ele possa pôr "
-            "arquivos (no OneDrive e no Dropbox, “Solicitar arquivos”) e anote em `pasta_envio` do "
-            "caso ou do cliente. O link já enviado passa a mostrar a pasta. Ou receba por e-mail: "
+            "arquivos (no OneDrive e no Dropbox, “Solicitar arquivos”) e repita com `pasta`. O "
+            "link já enviado passa a mostrar a pasta. Ou receba por e-mail: "
             "um sócio anota `email_documentos` no tipo organizacao, ou na tela Equipe."
         ]
     return r

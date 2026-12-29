@@ -28,6 +28,7 @@ from prumo import (
     levar,
     markdown,
     views,
+    voltar,
     wiki,
 )
 from prumo.config import Config
@@ -64,12 +65,12 @@ def test_sai_da_vista_e_volta_inteiro(esc: Escritorio):
     assert "Não foi apagado" in r["mensagem"] and c in r["mensagem"]
     assert "Perito Jonas" not in titulos(esc, esc.bruno, "contato")
     assert f"`{c}`" in apaguei(esc, esc.bruno) and "Bruno Costa" in apaguei(esc, esc.ana)
-    assert "voltou" in caderno.desfazer(esc.banco, esc.bruno, c)["mensagem"]
+    assert "voltou" in voltar.itens(esc.banco, esc.bruno, [c])["voltam"][0]["mensagem"]
     assert caderno.ler(esc.banco, esc.bruno, c)["campos"] == antes
     assert f"`{c}`" not in apaguei(esc, esc.bruno)
     # de novo na lista, `desfazer` volta a tratar da última mudança
     with pytest.raises(Invalido, match="Não há o que desfazer"):
-        caderno.desfazer(esc.banco, esc.bruno, c)
+        voltar.itens(esc.banco, esc.bruno, [c])
 
 
 def test_o_que_tem_ligacao_nao_sai(esc: Escritorio):
@@ -83,9 +84,9 @@ def test_o_que_tem_ligacao_nao_sai(esc: Escritorio):
     for n in (processo, caso, cliente):
         caderno.tirar(esc.banco, esc.bruno, n["id"])
     with pytest.raises(Conflito, match="Antes, traga"):
-        caderno.desfazer(esc.banco, esc.bruno, processo["id"])
+        voltar.itens(esc.banco, esc.bruno, [processo["id"]])
     for n in (cliente, caso, processo):
-        caderno.desfazer(esc.banco, esc.bruno, n["id"])
+        voltar.itens(esc.banco, esc.bruno, [n["id"]])
     assert caderno.ler(esc.banco, esc.bruno, processo["id"])["campos"]["caso"] == caso["id"]
 
 
@@ -121,7 +122,7 @@ def test_quem_tira_e_quem_criou_ou_quem_controla(esc: Escritorio):
     with db.leitura(esc.banco) as con:  # quem ia fazer fica sabendo, e não a vê sumir calada
         [n] = avisos.novos(con, esc.carla)
     assert "tirou da lista" in n["frase"] and n["titulo"] == "Pedir a certidão"
-    caderno.desfazer(esc.banco, esc.dora, t)
+    voltar.itens(esc.banco, esc.dora, [t])
     with db.leitura(esc.banco) as con:
         assert [n["motivo"] for n in avisos.novos(con, esc.carla)] == ["voltou"]
 
@@ -131,7 +132,7 @@ def test_o_sigilo_vale_tambem_para_o_que_saiu(esc: Escritorio):
     caderno.tirar(esc.banco, esc.ana, processo["id"])
     assert f"`{processo['id']}`" not in apaguei(esc, esc.dora)
     with pytest.raises(NaoEncontrado):
-        caderno.desfazer(esc.banco, esc.dora, processo["id"])
+        voltar.itens(esc.banco, esc.dora, [processo["id"]])
     assert caso
 
 
@@ -149,7 +150,7 @@ def test_texto_que_encolheu_avisa_e_volta(esc: Escritorio):
     n = caderno.registrar(esc.banco, esc.bruno, "nota", {"titulo": "FIES"}, corpo_md=longo)
     r = caderno.atualizar(esc.banco, esc.bruno, n["id"], 1, corpo_md="Só o trecho novo.")
     assert any("encolheu" in a and "desfazer" in a for a in r["alertas"])
-    caderno.desfazer(esc.banco, esc.bruno, n["id"])
+    voltar.itens(esc.banco, esc.bruno, [n["id"]])
     assert caderno.ler(esc.banco, esc.bruno, n["id"])["corpo_md"] == longo
 
 

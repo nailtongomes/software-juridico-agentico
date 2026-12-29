@@ -21,6 +21,7 @@ from prumo import (
     novidades,
     painel,
     trabalho,
+    voltar,
 )
 from prumo.erros import Conflito
 
@@ -287,7 +288,7 @@ def test_painel_do_socio_mostra_por_pessoa(esc, monkeypatch):
 def test_a_marca_nao_volta_no_desfazer(esc, monkeypatch):
     p = vencido(esc, monkeypatch)
     mudar(esc, esc.bruno, p, data_fatal="2027-03-21")
-    caderno.desfazer(esc.banco, esc.bruno, p["id"])
+    voltar.itens(esc.banco, esc.bruno, [p["id"]])
     campos = caderno.ler(esc.banco, esc.bruno, p["id"])["campos"]
     assert campos["data_fatal"] == "2027-03-09" and not any(c.startswith("_") for c in campos)
 

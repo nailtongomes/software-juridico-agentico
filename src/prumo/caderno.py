@@ -1195,7 +1195,9 @@ def atualizar_em(
         campos, espera_ok = _abrir_o_sigilo(con, ator, linha, campos)
         da_casa = [*da_casa, *espera_ok]
     if linha["tipo"] == "prazo":
-        contagem.exigir_causa(json.loads(linha["campos_json"]), campos)
+        atuais = json.loads(linha["campos_json"])
+        if not atuais.get("a_validar"):  # a data mais próxima, posta na dúvida, ainda se escolhe
+            contagem.exigir_causa(atuais, campos)
     reabrir = _data_mudou_depois_de_conferida(linha, campos)
     r = aplicar_mudanca(
         con,
@@ -1300,60 +1302,59 @@ NAO_MUDA = ("leu_arquivo", "baixou", "vinculou")
 DESFEZ = "desfez a última mudança"
 
 
-def desfazer(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
+def desfazer_em(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, Any]:
     """Volta a nota a como estava antes do último `atualizar`. Chamado de novo, volta mais um.
     A que foi tirada da vista volta às listas (R-385)."""
-    with db.transacao(banco) as con:
-        if voltou := _devolver(con, ator, nota_id):
-            return voltou
-        linha = nota_visivel(con, ator, nota_id)
-        _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
-        eventos = con.execute(
-            "SELECT id, acao, antes_json, quando FROM evento WHERE nota_id = ? "
-            f"AND acao NOT IN ({', '.join('?' * len(NAO_MUDA))}) ORDER BY id DESC",
-            (nota_id, *NAO_MUDA),
+    if voltou := devolver_tirada(con, ator, nota_id):
+        return voltou
+    linha = nota_visivel(con, ator, nota_id)
+    _so_pela_ferramenta(catalogo.tipo(linha["tipo"]))
+    eventos = con.execute(
+        "SELECT id, acao, antes_json, quando FROM evento WHERE nota_id = ? "
+        f"AND acao NOT IN ({', '.join('?' * len(NAO_MUDA))}) ORDER BY id DESC",
+        (nota_id, *NAO_MUDA),
+    )
+    ate = None
+    for x in eventos:
+        if ate is not None and x["id"] >= ate:
+            continue
+        if x["acao"] != DESFEZ:
+            break
+        ate = json.loads(x["antes_json"])["_ate"]
+    else:
+        x = None
+    if not x or x["acao"] != "atualizou":
+        raise Invalido(
+            "Não há o que desfazer: a última mudança desta nota não foi por `atualizar`.",
+            'Veja o que houve: `painel` com `relatorio` {"tipo": "historico", "id": …}.',
+            regra="R-253",
         )
-        ate = None
-        for x in eventos:
-            if ate is not None and x["id"] >= ate:
-                continue
-            if x["acao"] != DESFEZ:
-                break
-            ate = json.loads(x["antes_json"])["_ate"]
-        else:
-            x = None
-        if not x or x["acao"] != "atualizou":
-            raise Invalido(
-                "Não há o que desfazer: a última mudança desta nota não foi por `atualizar`.",
-                'Veja o que houve: `painel` com `relatorio` {"tipo": "historico", "id": …}.',
-                regra="R-253",
-            )
-        # o que começa por _ é do histórico, e não campo
-        antes = {k: v for k, v in json.loads(x["antes_json"]).items() if k[0] != "_"}
-        titulo, corpo = antes.pop("titulo", None), antes.pop("corpo_md", None)
-        # a conferência não volta com a data: outra pessoa confere de novo (R-03)
-        antes.pop("situacao", None)
-        if da_agenda := set(antes) & set(catalogo.tipo(linha["tipo"]).protegidos):
-            raise Invalido(
-                f"Mudou também {' e '.join(sorted(da_agenda))}, que não volta por aqui.",
-                "Use `mover_compromisso` com o valor de antes.",
-                regra="R-96",
-            )
-        if isinstance(corpo, dict):
-            corpo = linha["corpo_md"][: corpo["letras"]]
-        _entregue_nao_muda(linha, antes, corpo)
-        reabrir = _data_mudou_depois_de_conferida(linha, antes)
-        r = aplicar_mudanca(
-            con,
-            ator,
-            linha,
-            {**antes, "situacao": "cadastrado"} if reabrir else antes,
-            titulo,
-            corpo,
-            liberar=("situacao",) if reabrir else (),
-            acao=DESFEZ,
-            marca={"_ate": x["id"]},
+    # o que começa por _ é do histórico, e não campo
+    antes = {k: v for k, v in json.loads(x["antes_json"]).items() if k[0] != "_"}
+    titulo, corpo = antes.pop("titulo", None), antes.pop("corpo_md", None)
+    # a conferência não volta com a data: outra pessoa confere de novo (R-03)
+    antes.pop("situacao", None)
+    if da_agenda := set(antes) & set(catalogo.tipo(linha["tipo"]).protegidos):
+        raise Invalido(
+            f"Mudou também {' e '.join(sorted(da_agenda))}, que não volta por aqui.",
+            "Use `mover_compromisso` com o valor de antes.",
+            regra="R-96",
         )
+    if isinstance(corpo, dict):
+        corpo = linha["corpo_md"][: corpo["letras"]]
+    _entregue_nao_muda(linha, antes, corpo)
+    reabrir = _data_mudou_depois_de_conferida(linha, antes)
+    r = aplicar_mudanca(
+        con,
+        ator,
+        linha,
+        {**antes, "situacao": "cadastrado"} if reabrir else antes,
+        titulo,
+        corpo,
+        liberar=("situacao",) if reabrir else (),
+        acao=DESFEZ,
+        marca={"_ate": x["id"]},
+    )
     return {**r, "mensagem": f"{r['titulo']}: voltou a como estava antes da última mudança."}
 
 
@@ -1450,14 +1451,14 @@ def pode_sair(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> None:
     campo, valores, porque = JA_VALEU.get(linha["tipo"], ("", (), ""))
     if json.loads(linha["campos_json"]).get(campo) in valores:
         raise Conflito(porque, "Foi engano? Corrija a situação antes.", regra="R-385")
-    _nada_depende(con, ator, linha)
+    nada_depende(con, ator, linha)
 
 
 def _ha_um_dia() -> str:
     return (datetime.fromisoformat(agora()) - timedelta(days=1)).isoformat()
 
 
-def _nada_depende(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> None:
+def nada_depende(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> None:
     """Tirar o cliente com caso aberto deixaria o caso sem dono: primeiro o que está ligado."""
     clausula, p = clausula_visivel(ator)
     ligadas = con.execute(
@@ -1479,7 +1480,7 @@ def _nada_depende(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row) -> No
     )
 
 
-def _devolver(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, Any] | None:
+def devolver_tirada(con: sqlite3.Connection, ator: Ator, nota_id: str) -> dict[str, Any] | None:
     clausula, p = clausula_visivel(ator, tirada=True)
     linha = con.execute(
         f"SELECT n.* FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": nota_id}

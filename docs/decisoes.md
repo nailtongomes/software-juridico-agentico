@@ -1030,3 +1030,13 @@ Segunda das três entregas, com a primeira conversa junto.
 **D-299 · Comprimir o texto antigo, em vez de aumentar o espaço ou apagar.** Quinhentas publicações por dia enchem 200 MB em cerca de um mês. A busca continua no texto inteiro. Rever com o banco do primeiro escritório que passar de 100 publicações por dia.
 
 **D-300 · A IA se apresenta uma vez, e a oferta também.** Quem chega ouve o que é o Prumo, que é gratuito, quem criou, onde está o código e que os arquivos ficam no Drive. Que existe serviço contratado, uma vez, no fim, em nome da empresa e não do advogado. Rever se alguém reclamar de propaganda, ou depois da consulta ao Tribunal de Ética.
+
+## A IA da pessoa cadastra, valida e desfaz (2.19.0)
+
+**D-301 · A IA cadastra antes, e a pessoa olha depois.** Revê a D-294. O dono do projeto foi claro: agenda cheia a pessoa reclama e arruma; publicação esquecida não tem conserto. Por isso a dúvida também entra, pela data mais próxima. O custo: haverá prazo que não existe, e a marca “a confirmar” precisa ser lida. Rever se mais de 3 em 10 forem desfeitos: a regra que os marca está ruim, e a agenda vira ruído.
+
+**D-302 · Quem cadastrou pela IA também valida.** Revê a D-295 e abre exceção à R-03, só para prazo que veio de publicação. Exigir outra pessoa travava quem trabalha só. O risco é a mesma IA errar duas vezes; o que segura é a conta à vista, a marca do que há a confirmar e o histórico. Rever no primeiro prazo perdido que uma IA tenha validado: aí a dúvida volta a pedir uma pessoa.
+
+**D-303 · Cinco dias quando o texto não diz.** É o prazo que o CPC dá na falta de outro, e é curto: errar para antes custa uma olhada. Em processo penal e em alguns ritos há prazo menor, e por isso fica sempre a confirmar. Rever se algum caso real tiver vencido antes dos cinco dias.
+
+**D-304 · Desfazer é devolver, e não apagar.** O prazo sai, e a publicação volta a cobrar. Assim a IA pode errar em lote sem que nada se perca. Nenhuma ferramenta nova: `decidir` e `conferir` passaram a aceitar lista, e `triar` ganhou `simular`. Rever se as IAs confundirem desfazer com descartar.

@@ -22,7 +22,7 @@ recesso. Perto da volta do recesso pode não haver dois: fica o primeiro dia út
 
 **R-03 · Dupla conferência.** Um prazo só passa de `cadastrado` para `conferido` quando uma
 **segunda pessoa**, diferente de quem cadastrou, confere a data fatal. Valem a controladoria,
-o advogado responsável ou um sócio. Isso vale também quando quem cadastrou foi a IA de alguém.
+o advogado responsável ou um sócio. Isso vale também quando quem cadastrou foi a IA de alguém, menos no prazo que veio de publicação: ver R-461.
 Se a data fatal mudar depois, o prazo volta a `cadastrado`, e quem mudou não pode conferir. Quem vê
 erro na data escreve qual é, e quem cadastrou é avisado.
 
@@ -1215,7 +1215,7 @@ de que fluxo veio.
 - IA recebe tarefa, e nunca prazo nem caso sigiloso. O que ela entrega, uma pessoa confere (R-106).
 
 **R-304 · Fluxo com prazo espera a validação.** Até a 2.17.0, o prazo da publicação abria sozinho na agenda, marcado “falta escolher a data”. Agora ela fica na esteira (R-453), e
-os outros passos do fluxo só abrem quando alguém a transforma em prazo, contados da data que ficou.
+os outros passos do fluxo só abrem quando alguém, ou a IA de alguém, a transforma em prazo, contados da data que ficou.
 - O fluxo diz o que fazer e quem cuida. Os dias que o escritório pôs nele entram entre as opções, sem esconder os do texto.
 - Dois fluxos pegaram a mesma publicação: um prazo só, e as tarefas dos dois presas a ele.
 - “Só ciência” ou “não é nosso”: nada do fluxo abre.
@@ -1458,7 +1458,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 **R-393 · O histórico só cresce.** O banco recusa mudar ou apagar uma linha, venha o pedido de onde vier. O histórico de um item diz quem fez, por qual IA ou tela, de que valor para qual, o motivo escrito, o que o Prumo avisou na hora, quem recebeu aviso e se viu.
 
-**R-394 · O que uma pessoa fez num período se desfaz de uma vez.** Cada um desfaz o que é seu; o dos outros, sócio ou controladoria. O Prumo mostra antes. Fica como está, numa lista: o que outra pessoa mexeu depois, prazo criado ou cumprido com comprovante, o que veio de importação e o que mudou na equipe. São até 31 dias e 500 itens por vez. A pessoa é avisada, e isto também se desfaz.
+**R-394 · O que uma pessoa fez num período se desfaz de uma vez.** Cada um desfaz o que é seu; o dos outros, sócio ou controladoria. O Prumo mostra antes. Fica como está, numa lista: o que outra pessoa mexeu depois, prazo cumprido com comprovante, o que veio de importação e o que mudou na equipe. São até 31 dias e 500 itens por vez. A pessoa é avisada, e isto também se desfaz.
 
 **R-395 · O texto e o dia da publicação não mudam.** São a prova do que saiu. A correção é um comentário ligado a ela, com autor. Só quem a digitou à mão corrige, e só até ela receber destino.
 
@@ -1602,18 +1602,18 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 ## A esteira e a conta do dia (2.18.0)
 
-**R-453 · Publicação só vira prazo quando uma pessoa valida.** Ela entra classificada num de três montes, e nada vai para a agenda sozinho:
+**R-453 · Publicação chega classificada.** Ela entra num de três montes, e o servidor não cria prazo sozinho: quem cria é a pessoa ou a IA dela (R-461).
 - **É com você:** a intimação é para o lado do cliente, ou para as partes, e o texto só permite uma data. Vem com o que fazer, a data e quem cuida.
 - **Só ciência:** andamento, sem ordem nem prazo.
 - **Dúvida:** todo o resto, sempre com o motivo: mais de uma data, prazo da outra parte, do perito ou de quem recorre, sentença, audiência, horas, “prazo legal”, data que já passou, processo fora da carteira, caso sem `polo`.
 
 Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os outros custa um prazo.
 
-**R-454 · A IA opina, e a pessoa decide.** Cada IA da triagem vê uma vez cada publicação e deixa a sugestão com o motivo. Se duas discordam, ou se uma discorda da regra, a publicação vai para Dúvida com o que cada uma disse. Os dias que a IA disser entram como opção, com o nome dela. IA sozinha não valida, nem uma a uma nem em bloco.
+**R-454 · A IA opina, e a pessoa decide.** Cada IA da triagem vê uma vez cada publicação e deixa a sugestão com o motivo. Se duas discordam, ou se uma discorda da regra, a publicação vai para Dúvida com o que cada uma disse. Os dias que a IA disser entram como opção, com o nome dela. IA de fora, ligada sem pessoa por trás, não valida, nem uma a uma nem em bloco. A IA com que a pessoa conversa, sim (R-461).
 
-**R-455 · Validar em bloco, com as datas à vista.** Até 20 por “ok”, só de “É com você” e de “Só ciência”. Cada uma é gravada separada: se a data mudou desde que foi mostrada, se ela mudou de monte ou se alguém passou na frente, só ela fica, com o motivo. O prazo guarda quem validou. O que sai de “É com você” com a data contada nasce **conferido**: a máquina contou e a pessoa conferiu, são dois olhares. Data escolhida na Dúvida, ou diferente da contada, ainda pede outra pessoa (R-03).
+**R-455 · Validar em bloco, com as datas à vista.** Até 20 por vez. Na tela, só de “É com você” e de “Só ciência”; pela IA, prazo também de “Dúvida” (R-461). Cada uma é gravada separada: se a data mudou desde que foi mostrada, se ela mudou de monte ou se alguém passou na frente, só ela fica, com o motivo. O prazo guarda quem validou. Na tela, o que sai de “É com você” com a data contada nasce **conferido**: a máquina contou e a pessoa conferiu, são dois olhares. Data escolhida na tela a partir da Dúvida, ou diferente da contada, ainda pede outra pessoa (R-03).
 
-**R-456 · Um dia útil sem validação vira alarme.** Aparece para quem controla, para os sócios e para o responsável pelo caso, com a data provável mais próxima e o aviso de que nada daquilo está na agenda. Vai também no alto do e-mail da manhã, sem dizer o caso. A que entrou na sexta vira alarme na segunda.
+**R-456 · Um dia útil sem validação vira alarme.** Aparece para quem controla, para os sócios e para o responsável pelo caso, com a data provável mais próxima. Vale também para o prazo que a IA cadastrou e ninguém validou. Vai também no alto do e-mail da manhã, sem dizer o caso. A que entrou na sexta vira alarme na segunda.
 
 **R-457 · A conta do dia fecha, ou vira alarme.** Lidas no diário = viraram trabalho + só ciência + repetidas + sem texto + esperando você. Aparece em “Chegou”, em `triar` sem id e em `diario`, por 7 dias. As repetidas ficam numa lista, com a que ficou no lugar. Se sobra alguma, o Prumo diz o dia, quantas são e manda conferir em comunica.pje.jus.br. Depois de ler o DJEN, ele confere se tudo o que o CNJ mandou está gravado; se não está, a leitura falha e é refeita.
 
@@ -1622,3 +1622,17 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-459 · Texto antigo é guardado comprimido.** Publicação tratada há mais de 180 dias fica com o começo à vista e o resto comprimido. Quem a abre, busca, pergunta por SQL ou leva os dados embora vê o texto inteiro, sem perceber.
 
 **R-460 · O servidor lê o diário só por OAB.** Uma pergunta por advogado, uma por vez entre todos os escritórios. Cadernos inteiros e os cinco anos de histórico são lidos pelo computador do escritório, ou por captura contratada. Quem tem servidor próprio liga em `PRUMO_DIARIO_TRIBUNAIS` e `PRUMO_DIARIO_HISTORICO`.
+
+## A IA da pessoa cadastra, valida e desfaz (2.19.0)
+
+**R-461 · Pela IA, a publicação entra já na agenda, e a dúvida também.** A IA com que a pessoa conversa cadastra até 20 por vez. A dúvida entra pela data mais próxima que ainda não passou, marcada com o que há a confirmar. Se o texto não diz quantos dias são, valem os 5 que a lei dá quando ninguém fixou (CPC, art. 218, § 3º). A marca aparece na lista do dia, na agenda e no calendário (“data a conferir”) até alguém validar.
+- Quem cadastrou pela IA também valida, uma ou várias, mesmo que o prazo seja de um colega, porque a máquina contou e a conta está à vista. Fica gravado quem foi, e que foi pela IA.
+- A data que entrou na dúvida muda sem pedir causa (R-376), e continua a validar.
+- `simular` faz tudo, mostra e volta atrás.
+- Protocolar, mandar para fora e encerrar prazo continuam só com a palavra da pessoa: não têm volta, ou custam caro.
+
+**R-462 · Desfazer em lote devolve a publicação à esteira.** Até 50 por vez: o destino da publicação, o prazo que entrou, a validação ou a última mudança. Sai junto o que nasceu dela e o que os fluxos abriram por aquele prazo, se ninguém fez. Ela volta para “Dúvida”, com o motivo: nunca some, e nunca volta como “Só ciência”. Quem tinha o prazo é avisado. Cada um desfaz o que é seu; o dos outros, sócio ou controladoria. Não volta o prazo encerrado, nem o que já tem trabalho ligado.
+
+**R-463 · Publicação sem destino aparece na agenda.** No dia em que o prazo dela pode vencer, com o nome de quem responde pelo caso, mesmo que nenhuma IA tenha passado por ela. “Só ciência” não aparece.
+
+**R-464 · O link para o cliente leva a pasta.** A IA cria a pasta no Drive da pessoa e a manda em `pasta`: fica anotada no caso ou no cliente, e a página já abre com ela.
