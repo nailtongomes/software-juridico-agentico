@@ -58,6 +58,11 @@ def novo_perfil() -> str:
     return secrets.token_urlsafe(9)
 
 
+def avulsa() -> str:
+    """Chave que não é de escritório nenhum: a das máquinas, ou o link de um teste cego."""
+    return secrets.token_urlsafe(32)
+
+
 def comeco(chave: str) -> str:
     """O pedaço que se guarda e se mostra, para reconhecer a chave sem tê-la."""
     antes = "prumo_" if chave.startswith("prumo_") else ""

@@ -23,6 +23,7 @@ from prumo import (
     fio,
     fluxos,
     limites,
+    medidas,
     organizacao,
     pedidos,
     pessoas,
@@ -1212,6 +1213,8 @@ def atualizar_em(
         acrescentar_ao_corpo,
         liberar=("situacao",) if reabrir else (),
     )
+    if linha["tipo"] == "prazo" and "data_fatal" in r["mudou"] and atuais.get("a_validar"):
+        medidas.contar(con, f"{medidas.TROCADA}: {medidas.motivo(atuais['a_validar'])}")
     if r["mudou"] and linha["tipo"] in ("caso", "processo"):
         nova = (campos or {}).get("situacao")
         if "situacao" in r["mudou"] and nova in ("encerrado", "arquivado"):

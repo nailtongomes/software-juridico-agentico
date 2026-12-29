@@ -53,7 +53,7 @@ def dizer_de(cfg: Config) -> Callable[[str], None]:
 
 
 def leitor(cfg: Config) -> Passo:
-    cnj = diario.Cnj(cfg.djen_url)
+    cnj = diario.do_servidor(cfg)
     return captura.Robo(
         Path(cfg.banco),
         cnj,

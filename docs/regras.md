@@ -1656,3 +1656,23 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-472 · Defeito guarda onde, que tipo, que versão e quantas vezes.** Nunca a mensagem, que pode trazer dado de cliente.
 
 **R-473 · Escritório é número, e servidor próprio não envia nada.** As medidas são lidas de quem hospeda, por quem hospeda. Não existe envio automático.
+
+## O teste com 50 contas (2.21.0)
+
+**R-474 · Quem hospeda pode pôr outras máquinas para consultar o DJEN.** Elas se revezam. A que falha descansa, a seguinte atende, e por último o servidor tenta sozinho. Se nada serviu, o aviso é o mesmo de sempre. Só a consulta sai do servidor: classificar e guardar continua nele.
+
+**R-475 · A máquina só faz a consulta do diário.** Com a chave, dois caminhos do CNJ e uma lista fechada de campos; o resto é recusado. Não guarda nada e não registra a OAB. Fora da rede de quem hospeda, só por HTTPS: sem isso o Prumo não sobe.
+
+**R-476 · O código do dia só lê, e vence sozinho.** Muda à meia-noite, e o da véspera vale até as 6h. Abre as medidas e os testes cegos, e nada mais. Quem hospeda troca o de hoje quando quiser.
+
+**R-477 · De escritório de verdade sai a ordem das chamadas, e não o conteúdo.** Ferramenta, nome dos campos, se deu certo, quanto levou, e um código que separa as pessoas sem dizer quem são. Campo ou ferramenta que a IA inventou aparece como “(outro)”. Fica num arquivo pequeno, fora do banco e das cópias. No escritório do teste cego, que é inventado, fica tudo.
+
+**R-478 · O teste cego é sorteado.** Nomes, números, datas, valores e situações mudam a cada link; os temas são os mesmos, para comparar. As respostas esperadas não ficam no projeto. A OAB sorteada é de uma faixa que não existe, e a busca no diário devolve publicações inventadas, sem consultar o CNJ.
+
+**R-479 · Teste não ocupa vaga de gente.** As contas do teste cego não contam nas liberadas, não aparecem para escritório de verdade e não veem os outros testes. Só cria conta assim quem usa a OAB sorteada, enquanto o link vale.
+
+**R-480 · Limpar apaga só o que é inventado.** O escritório precisa ter a marca daquele teste, com o código dele. Primeiro mostra; apagar pede confirmação. O relatório fica.
+
+**R-481 · O Prumo diz onde erra.** Prazo que entrou pela IA e foi desfeito, ou teve a data trocada, conta contra o motivo que o pôs na agenda. Com 3 casos e 3 em 10 errados naquele escritório, o próximo igual vem com “Atenção”. Ele não muda a regra nem a data sozinho. Quem hospeda recebe a lista do que melhorar primeiro, feita sempre com a mesma conta.
+
+**R-482 · Diretriz é informação datada, e não ordem.** Só quem hospeda escreve. Tem assunto ou tribunal, data, e pode ter fonte e fim. Não dispensa conferência, ok nem comprovante, e isso vai escrito junto. Vencida, some da leitura.

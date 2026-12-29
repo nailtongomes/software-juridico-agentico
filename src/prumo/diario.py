@@ -33,12 +33,15 @@ from prumo import (
     contagem,
     db,
     diario_leitor,
+    ensaio,
     limites,
+    maquinas,
     pessoas,
     radar,
     vigiados,
 )
 from prumo.acesso import Ator, exigir_decisao
+from prumo.config import Config
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from prumo.leitura import isolado
 from prumo.relogio import agora, hoje
@@ -198,6 +201,23 @@ class Cnj:
         except httpx.HTTPError:
             raise Falhou("A internet caiu ao baixar o caderno") from None
         return destino
+
+
+def do_servidor(
+    cfg: Config,
+    transporte: httpx.BaseTransport | None = None,
+    esperar: Callable[[float], None] = time.sleep,
+) -> Cnj:
+    """O CNJ, pelas máquinas de quem hospeda, se há (R-474). O escritório do teste cego lê
+    publicações inventadas, e nunca o diário de verdade (R-479)."""
+    if inventado := ensaio.de(Path(cfg.banco)):
+        return Cnj(cfg.djen_url, inventado, esperar)
+    if cfg.maquinas and cfg.djen_url:
+        dele = maquinas.Revezar(
+            cfg.djen_url, tuple(cfg.maquinas.split(",")), cfg.maquinas_chave, cfg.mestre, transporte
+        )
+        return Cnj(cfg.djen_url, dele, esperar)
+    return Cnj(cfg.djen_url, transporte, esperar)
 
 
 def _json(r: httpx.Response) -> dict[str, Any]:
@@ -776,16 +796,14 @@ def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
         }
 
 
-def buscar(
-    banco: Path, ator: Ator, url: str, desde: str | None = None, cnj: Cnj | None = None
-) -> dict[str, Any]:
+def buscar(banco: Path, ator: Ator, cfg: Config, desde: str | None = None) -> dict[str, Any]:
     """Busca na hora, a pedido: só por OAB, que responde em segundos."""
     exigir_papel(ator)
     try:
         de = date.fromisoformat(desde) if desde else None
     except ValueError:
         raise Invalido("`desde` deve ser uma data AAAA-MM-DD.") from None
-    return coletar(banco, cnj or Cnj(url), de, com_cadernos=False)
+    return coletar(banco, do_servidor(cfg), de, com_cadernos=False)
 
 
 # ---------------------------------------------------------------- padrões do escritório

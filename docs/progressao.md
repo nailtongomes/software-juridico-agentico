@@ -102,3 +102,13 @@ Na véspera de abrir, o dono pediu um último passo, com uma frase: “a primeir
 | a lista mostrava o cabeçalho de cada decisão | mostra a ordem |
 
 E uma falta: nada dizia, de longe, se funcionava. Daí as medidas, só em números.
+
+## O teste com 50 contas (2.21.0)
+
+O dono fixou como quer abrir: 50 contas, o teste dele com um escritório de verdade, e as IAs em teste cego no endereço de produção. E pediu três coisas que faltavam:
+
+- **Dados úteis de longe, sem entregar o escritório de ninguém.** Um código que muda todo dia lê os números e, dos testes, tudo.
+- **Teste que não se decora.** Cada IA recebe nomes, datas e situações só dela.
+- **Servidor leve.** As consultas ao diário saem pelas máquinas dele.
+
+“Autoaprimoramento” ficou com um limite: o Prumo mostra onde erra e avisa quem valida, mas não muda regra sozinho. Quem corrige é uma versão, com teste.

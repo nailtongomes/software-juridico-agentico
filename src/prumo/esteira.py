@@ -24,7 +24,7 @@ from prumo.relogio import hoje, local
 
 COM_VOCE, CIENCIA, DUVIDA = "com_voce", "ciencia", "duvida"
 NOME = {COM_VOCE: "É com você", CIENCIA: "Só ciência", DUVIDA: "Dúvida"}
-CLARA = "a IA cadastrou pela publicação"
+CLARA = medidas.CLARA
 SEM_DIAS = 5  # o texto não diz quantos: o que a lei dá quando ninguém fixou (CPC, art. 218, §3º)
 MAX_POR_OK = 20  # mais do que isto por vez, ninguém lê: só aperta (R-455)
 
@@ -455,7 +455,7 @@ def a_validar(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     if ator.papel == "agente":
         return []
     clausula, p = clausula_visivel(ator)
-    nomes, itens = pessoas.nomes(con), []
+    nomes, itens, acertos = pessoas.nomes(con), [], medidas.acertos(con)
     for x in con.execute(
         "SELECT n.id, n.titulo, n.campos_json, n.criada_em, c.titulo AS caso FROM nota n "
         f"LEFT JOIN nota c ON c.id = n.caso_id WHERE n.tipo = 'prazo' AND {clausula} "
@@ -475,10 +475,22 @@ def a_validar(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "responsavel": nomes.get(c["responsavel"], ""),
                 "conta": c.get("memoria_calculo") or "",
                 "duvida": "" if c["a_validar"] == CLARA else c["a_validar"],
+                "antes": _ja_errou(acertos, c["a_validar"]),
                 "atraso": atrasada(date.fromisoformat(local(x["criada_em"])[:10])),
             }
         )
     return itens
+
+
+def _ja_errou(acertos: dict[str, dict[str, int]], a_validar: str) -> str:
+    """Só avisa para conferir com mais cuidado; nunca que dá para confiar mais (R-481)."""
+    dele = acertos.get(medidas.motivo(a_validar))
+    if not medidas.erra(dele):
+        return ""
+    return (
+        f"aqui, {dele['mudou']} de {dele[medidas.CADASTRADO]} como este foram desfeitos ou tiveram "
+        "a data trocada"
+    )
 
 
 def alarme(
@@ -532,6 +544,7 @@ def tirar_da_agenda(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, mot
         raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar` se for erro.")
     pub = c["publicacao"]
     medidas.espera(con, "minutos até: tirar o prazo da agenda", linha["criada_em"])
+    medidas.contar(con, f"{medidas.DESFEITO}: {medidas.motivo(c.get('a_validar'))}")
     fluxos.desfazer(con, ator, pub, linha["id"])
     caderno.nada_depende(con, ator, linha)
     caderno.arquivar_em(con, ator, linha["id"], "tirou da agenda", {"motivo": motivo})

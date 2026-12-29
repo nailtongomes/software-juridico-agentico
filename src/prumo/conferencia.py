@@ -17,6 +17,7 @@ from prumo import (
     db,
     diario,
     escritorios,
+    maquinas,
     pessoas,
 )
 from prumo.config import Config
@@ -158,7 +159,7 @@ def _json(r: httpx.Response) -> dict[str, Any]:
 
 
 def _cnj(cfg: Config, transporte: httpx.BaseTransport | None) -> Item:
-    cnj = diario.Cnj(cfg.djen_url, transporte, esperar=lambda _: None)
+    cnj = diario.do_servidor(cfg, transporte, esperar=lambda _: None)
     try:
         cnj.responde()
     except diario.Bloqueado:
@@ -179,6 +180,18 @@ def _cnj(cfg: Config, transporte: httpx.BaseTransport | None) -> Item:
     except diario.Falhou as erro:
         return Item("aviso", f"Diário: {erro}", "Rode de novo daqui a pouco.")
     return Item("ok", "O CNJ atende este servidor: o diário é lido sozinho, todo dia")
+
+
+def das_maquinas(cfg: Config, transporte: httpx.BaseTransport | None) -> list[Item]:
+    """Uma consulta de verdade por cada máquina que lê o DJEN por este servidor (R-474)."""
+    itens = []
+    for n, url in enumerate(cfg.maquinas.split(",") if cfg.maquinas else (), 1):
+        if porque := maquinas.conferir(url, cfg.maquinas_chave, transporte):
+            fazer = "Veja se ela está ligada e com a mesma chave: docs/maquinas.md."
+            itens.append(Item("aviso", f"Máquina {n} do diário: {porque}", fazer))
+        else:
+            itens.append(Item("ok", f"Máquina {n} do diário: o CNJ a atende"))
+    return itens
 
 
 def primeiro_dia(cfg: Config) -> list[Item]:
@@ -390,7 +403,7 @@ def dos_escritorios(cfg: Config, transporte: httpx.BaseTransport | None = None) 
             itens.append(
                 Item("ok", f"Contas abertas: {contas.porta(cfg).vagas} de {cfg.contas} vagas")
             )
-    itens += para_abrir(cfg, d)
+    itens += [*das_maquinas(cfg, transporte), *para_abrir(cfg, d)]
     with httpx.Client(transport=transporte, timeout=15) as http:
         return [*itens, *_endereco(cfg, http)]
 
@@ -404,7 +417,8 @@ def conferir(
     if dados[0].situacao == "falha":  # o banco não abre: o resto depende dele
         return dados
     with httpx.Client(transport=transporte, timeout=15) as http:
-        return [*dados, *_endereco(cfg, http), _cnj(cfg, transporte_cnj)]
+        fora = das_maquinas(cfg, transporte_cnj)
+        return [*dados, *_endereco(cfg, http), *(fora or [_cnj(cfg, transporte_cnj)])]
 
 
 def resumo(itens: list[Item]) -> str:

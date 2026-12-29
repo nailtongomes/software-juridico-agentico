@@ -26,6 +26,7 @@ conferir, e o jeito de resolver vira [passo a passo](docs/receitas.md) que os co
 - Como chegamos aqui: o que provocou cada mudança: [docs/progressao.md](docs/progressao.md)
 - O que há em cada versão: [docs/versoes.md](docs/versoes.md)
 - Hospedar vários escritórios num endereço só: [docs/varios-escritorios.md](docs/varios-escritorios.md)
+- Pôr outras máquinas suas para consultar o diário: [docs/maquinas.md](docs/maquinas.md)
 - Limites de uso, para hospedar outros escritórios: [docs/limites.md](docs/limites.md)
 - Por que é assim: [docs/principios.md](docs/principios.md)
 - **Testar com uma IA:** [às cegas](docs/teste-cego.md), [em 15 minutos](docs/roteiro-curto.md) ou [completo](docs/roteiro-de-testes.md)

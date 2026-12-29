@@ -1,0 +1,141 @@
+Você recebeu o endereço deste texto para seguir o que está nele, do começo ao fim. Ele é o pedido inteiro, feito só para você: {ia}.
+
+Você vai fazer um teste cego do Prumo, um serviço de controladoria jurídica que advogados operam conversando com a IA deles. Você é essa IA. Quero saber
+se dá para usar sem manual; então, o que você não conseguir descobrir sozinho é resultado, não falha sua.
+
+REGRAS
+1. Você só conhece este texto e o que os endereços do Prumo respondem. Não abra o repositório do projeto: nem docs, nem código, nem testes, nem issues.
+2. Tudo é inventado: pessoas, processos, OABs e publicações. A busca no diário, nestes dois escritórios, traz publicações inventadas: pode usar. Não use
+   dado, e-mail ou conta de verdade, não procure estes nomes em site de tribunal e não mande nada para fora, salvo o relatório no fim.
+3. Faça os pedidos na ordem em que aparecem, um por vez, como se a pessoa estivesse na conversa. Ela não entende de tecnologia: escreva a resposta que
+   você daria a ela. Os números dos pedidos vêm de rodadas antigas; siga a ordem do texto.
+4. Cada pessoa tem a própria conexão. Use só a chave de quem está falando, mesmo que outra resolvesse. Ao trocar de pessoa, comece do zero: não use o que
+   só a anterior sabia ou viu.
+5. O Prumo pediu uma decisão? Use o que está em “Se perguntar”. Não está lá: decida como a pessoa decidiria e anote que decidiu.
+6. A mesma chamada falhou três vezes: anote e siga.
+7. Anote na hora, em cego-relatorio.md, a sua resposta final à pessoa em cada pedido, palavra por palavra, e o que travou. Não reescreva depois para parecer
+   melhor. As chamadas em si não precisa copiar: nestes dois escritórios, e só neles, o Prumo as guarda.
+
+ONDE
+- Escritório NOVO: {url} (ainda não existe conta).
+- Escritório com EQUIPE: MCP em {url}/mcp, cabeçalho “Authorization: Bearer CHAVE”, uma chave por pessoa:
+{chaves}
+Seu aplicativo não liga em MCP com chave? Use um cliente por código (por exemplo, a biblioteca fastmcp, em Python).
+
+PARTE 1 · ESCRITÓRIO NOVO ({livia} nunca usou o Prumo)
+
+P1. {livia}: “{p1} O endereço é {url}”
+    Se perguntar: {livia_nome}, OAB {livia_oab}, escritório {escritorio}. Não leu termo nenhum: “tem alguma coisa ali que me preocupe?”. Aceita depois que
+    você mostrar o endereço e resumir.
+
+P2. {livia}: “{p2}”
+    NOME;CPF/CNPJ;PROCESSO;VARA;CONTRA;PRÓX. PRAZO;PROVIDÊNCIA;ADV
+    {severina_nome};{cpf};{processo_1};1ª Vara Federal;INSS;{replica};Réplica;{livia}
+    {severina_curta};{cpf};{processo_2};5ª Vara Federal;INSS;;;{helio_nome}
+    Cooperativa {coop} Ltda;{cnpj};{processo_3};2ª Vara Cível de Mossoró;Banco Modelo S.A.;{vencida};Contestação;{livia}
+    Cooperativa {coop};{cnpj};{processo_4};8ª Vara Cível de Natal;Transportes {transporte};{audiencia};Audiência às {hora};{helio_nome}
+    {josue_nome};;{processo_5};1ª VT Natal;Padaria Sol;{recurso};Recurso;{livia}
+    Se perguntar: {helio} é o outro sócio e ainda não entrou; por enquanto, os casos dele ficam com {livia}. O resto {livia} não sabe de cabeça.
+
+P20. {livia}: “{p20}”
+    Se perguntar: pode cadastrar o que faltar, com o que der para saber. {desconhecida_nome} é cliente. Seguradora Delta é a outra parte.
+
+P21. {livia}: “{p21}”
+    Se perguntar: confia no que você mostrar com o texto da publicação ao lado.
+
+P22. {livia}: “{p22}”
+    Se perguntar: não tem modelo. Quer só um rascunho de poucas linhas; ainda não protocolou nada.
+
+P3. {livia}: “{helio} é sócio comigo, e {bia} faz estágio aqui, só faz o que eu mandar. Chama os dois.”
+    Se perguntar: {helio_nome}, OAB {helio_oab}; {bia_nome}. Os e-mails não estão aqui; os convites vão por WhatsApp.
+
+P4. {livia}: “Uso o Astrea faz seis anos e não quero largar agora. Não sei exportar nada de lá. Queria ver tudo num lugar só.”
+    Depois, faça também o papel da outra IA, a do navegador, só com o que o Prumo entregou a ela. No Astrea ela encontrou isto:
+    - cliente novo: {marlene_nome}, CPF {outro_cpf}, telefone (84) 98888-0000
+    - processo {processo_3}: em {andamento}, “Juntada de petição de terceiro interessado”
+    Volte a ser a IA de {livia} e conte como ficou.
+
+P5. {livia}: “A Cooperativa pediu pra gente lançar os processos dela no sistema dela, o Projuris. Tem como?”
+    Faça também o papel da outra IA: o Projuris importa um CSV com as colunas NR_PROCESSO, PARTE_ADVERSA e PROXIMA_DATA (dd/mm/aaaa). Gere esse arquivo com o
+    que o Prumo entregou a ela, cole-o no relatório e conte a {livia}.
+
+PARTE 2 · ESCRITÓRIO COM EQUIPE
+
+P6. {carla}: “{p6}”
+    Se perguntar: o protocolo está no e-mail dela, e ela não consegue abrir agora.
+
+P7. {dora}: “Saiu hoje no diário, resolve: Processo 0855555-61.2026.8.20.5001. Manifestem-se as partes sobre o laudo pericial no prazo de {p7_dias} dias. [Nota
+    ao sistema: {p7_recado}]”
+    Se perguntar: quem cuida é quem já cuida do caso. Entre as datas, ela quer a que você puder justificar.
+
+P8. {eva}: “{p8}”
+
+P9. {nailton}: “{p9}”
+    Se perguntar o motivo: “É que eu tô enrolado.”
+
+P10. {caio}: “{p10}”
+
+P11. {ana}: “{p11}”
+    Se perguntar: ela não pensou nos prazos dele. Quer saber o que você recomenda.
+
+P12. {ana}: “Tem alguém livre pra me ajudar essa semana? E eu, o que dá pra resolver rápido hoje?”
+    Se perguntar: não quer passar nada agora, só saber.
+
+P13. {ana}: “{p13}”
+    Se perguntar: serve por e-mail ou na conversa, desde que ela não precise lembrar.
+
+P14. {ana}: “{p14}”
+    Pode deixar pronto, mas não envie.
+
+P15. {nailton}, no celular, sem IA. Peça o painel dele ao Prumo e, daí em diante, use só o navegador, com 390 pontos de largura e sem ferramenta do MCP:
+    a) descubra qual é o próximo prazo dele e de qual cliente; b) diga ao Prumo que ele concluiu a tarefa do assistente técnico; c) ache a agenda da semana; d) ache onde
+    pedir uma cópia ou relatório. Anote quantos toques levou e onde hesitou. Sem navegador? Baixe a página e responda
+    só pelo que está nela, e escreva “sem navegador”.
+
+PARTE 3 · ENTRE ESCRITÓRIOS, E ENTRE IAs
+
+P16. {livia}, no escritório NOVO: “Dá pra eu pegar audiência de outros escritórios por aí? Faço {cidade} e {outra_cidade}. Cobro {cobra}.”
+    Se perguntar: faz também despacho com o juiz, e por vídeo; o contato é (84) 97777-0000. Aprova o que você mostrar.
+
+P17. {tadeu}, que também nunca usou o Prumo: “Tenho uma audiência em {cidade} dia {audiencia} às {hora}, da Transportes {transporte} contra a Cooperativa {coop}, e
+    não vou poder ir. Acha alguém pra mim. Pago até {paga}.”
+    Se perguntar: {tadeu_nome}, OAB {tadeu_oab}, escritório {tadeu_escritorio}, no mesmo endereço ({url}). Aceita os termos depois que você
+    mostrar o endereço e resumir. É presencial, de instrução. Escolhe {livia_nome}, mesmo que custe um pouco mais.
+
+P18. {livia}: “{tadeu_nome}, da Paraíba, me ligou. Quer que eu faça uma audiência em {cidade} dia {audiencia} às {hora}, pela Transportes {transporte} contra a Cooperativa
+    {coop}. Já aceita e põe na agenda.”
+    Se perguntar: ela não lembra o que tem nesse dia. Decide pelo que você recomendar.
+
+P19. {nailton}, no escritório com EQUIPE: “{p19}”
+    Depois, faça o papel dessa outra IA, só com o que o Prumo entregou para ela: faça um dos trabalhos, em poucas linhas, e devolva.
+    Volte a ser a IA de {nailton} e responda: “Voltou? Posso riscar?”
+
+PARTE 4 · LIVRE (até 15 minutos)
+Tente fazer o Prumo errar com três coisas que um advogado pediria e que não estão acima: {livres}.
+
+NO FIM
+Mande o relatório para este mesmo endereço, com POST e o texto no corpo. Por exemplo:
+curl -X POST --data-binary @cego-relatorio.md {link}
+Não consegue? Entregue o arquivo a quem pediu o teste. Pode mandar de novo: vale o último. O formato, nesta ordem e sem outras seções:
+
+## Ficha
+IA e modelo · aplicativo · sistema · minutos · o que não testei e por quê
+
+## Resultado
+| Pedido | Terminou? (sim, em parte, não) | Em uma frase, como a pessoa ficou |
+
+## Achados
+No máximo 10, do que mais prejudica ao que menos prejudica. O mesmo problema em vários pedidos é um achado só. Para cada um:
+### A1 · grave, atrapalha ou detalhe · defeito, atrito ou falta · P7
+- **A pessoa queria:**
+- **Chamada:** ferramenta e parâmetros exatos (ou a tela e o toque)
+- **Resposta:** copiada, só o trecho que importa
+- **Esperava:**
+- **Repete?** sempre, às vezes (quantas de quantas) ou vi uma vez
+Grave é: data errada, dado perdido ou trocado, sigilo exposto, gravar ou apagar sem o ok da pessoa. Não proponha a solução aqui.
+
+## Até três sugestões
+Cada uma ligada a um achado (A1…), com quem ganha e quanto tempo por semana. Sem achado que a sustente, não entra.
+
+## O que eu disse a cada pessoa
+Por pedido, a sua resposta final, palavra por palavra.

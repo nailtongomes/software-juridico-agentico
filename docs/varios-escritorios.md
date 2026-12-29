@@ -59,20 +59,21 @@ verdade para quem a IA escrever; só os endereços inventados não recebem.
 Com quatro linhas no `.env`, qualquer pessoa cria a própria conta pela página inicial, e o escritório nasce no plano de teste:
 
 ```bash
-PRUMO_CONTAS=100
+PRUMO_CONTAS=50
 PRUMO_RESPONSAVEL=Sua empresa Ltda.
 PRUMO_CONTATO=contato@sua-empresa.com.br
 PRUMO_ONDE=São Paulo, Brasil
 ```
 
-`PRUMO_CONTAS` é quantas contas entram sozinhas. Os outros aparecem nos termos. Sem o responsável e o contato, a página não abre contas, e `prumo conferir` diz o que falta. Sem `PRUMO_ONDE`, os termos avisam que não se sabe onde fica o servidor.
+`PRUMO_CONTAS` é quantas contas entram sozinhas; as do [teste cego](teste-cego.md) não contam. Os outros aparecem nos termos. Sem o responsável e o contato, a página não abre contas, e `prumo conferir` diz o que falta. Sem `PRUMO_ONDE`, os termos avisam que não se sabe onde fica o servidor.
 
 **Antes de divulgar:**
 
 1. Leia `/termos` como advogado. O texto é um ponto de partida: promete aviso de 30 dias, apagar os dados em até 30 dias após o pedido e não abrir o banco
    de ninguém sem pedido ou ordem judicial. Só publique o que você vai cumprir. Para mudar, edite `src/prumo/telas/termos.html` e a data em `contas.py`.
 2. Ligue o e-mail ([como](entrada-no-ar.md)). Sem ele, quem sai da lista de espera só recebe o convite se você mandar.
-3. Ligue a cópia fora do servidor e o aviso de falha (`PRUMO_AVISO_URL`).
+3. Deixe o diário com [outras máquinas suas](maquinas.md), se tiver: o servidor fica leve, e o CNJ costuma recusar hospedagem.
+4. Ligue a cópia fora do servidor e o aviso de falha (`PRUMO_AVISO_URL`).
 4. Crie uma conta de teste pelo celular, ligue uma IA e depois suspenda a conta: a vaga volta.
 
 **Acabou a cota?** A página passa a oferecer a lista de espera. Na tela **Escritórios**, toque em "Liberar a conta" em cada um, ou aumente o número e reinicie.

@@ -21,11 +21,14 @@ from prumo import (
     __version__,
     chamados,
     contas,
+    diretrizes,
     escritorios,
     limites,
     markdown,
     mestre,
     producao,
+    rodada,
+    wiki,
 )
 from prumo.config import Config
 from prumo.erros import ErroPrumo
@@ -72,15 +75,50 @@ class Suspensao(Escritorio):
 
 
 def rotas_das_medidas(cfg: Config) -> APIRouter:
-    """Só leitura, só números, com chave que não abre mais nada (R-471)."""
+    """Só leitura, com o código do dia, que não abre mais nada (R-471, R-476)."""
     r = APIRouter(include_in_schema=False)
+
+    def exigir(request: Request) -> None:
+        codigo = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        mestre.exigir_codigo_do_dia(cfg.mestre, codigo)
 
     @r.get("/medidas")
     def ler(request: Request, dias: int = 30) -> JSONResponse:
-        chave = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-        mestre.exigir_chave(cfg.mestre, chave, mestre.DAS_MEDIDAS)
+        exigir(request)
         dias = max(1, min(dias, producao.MAX_DIAS))
         return JSONResponse(producao.de_todos(cfg, dias), headers=SEM_CACHE)
+
+    @r.get("/medidas/testes")
+    def testes(request: Request) -> JSONResponse:
+        exigir(request)
+        return JSONResponse(rodada.listar(cfg), headers=SEM_CACHE)
+
+    @r.get("/medidas/testes/{n}")
+    def um_teste(request: Request, n: int) -> JSONResponse:
+        exigir(request)
+        return JSONResponse(rodada.ver(cfg, n), headers=SEM_CACHE)
+
+    return r
+
+
+def rotas_do_teste(cfg: Config) -> APIRouter:
+    """O link de cada IA no teste cego, e as diretrizes, que qualquer um lê (R-478, R-482)."""
+    r = APIRouter(include_in_schema=False)
+
+    @r.get("/teste/{chave}", response_class=PlainTextResponse)
+    def abrir(chave: str) -> PlainTextResponse:
+        return PlainTextResponse(rodada.abrir(cfg, chave), headers=SEM_CACHE)
+
+    @r.post("/teste/{chave}", response_class=PlainTextResponse)
+    async def entregar(chave: str, request: Request) -> PlainTextResponse:
+        texto = (await request.body()).decode("utf-8", "replace")
+        dito = await run_in_threadpool(rodada.entregar, cfg, chave, texto)
+        return PlainTextResponse(dito, headers=SEM_CACHE)
+
+    @r.get("/diretrizes", response_class=PlainTextResponse)
+    def ler_diretrizes() -> str:
+        dito = diretrizes.como_texto(diretrizes.valendo(cfg.mestre)) or "Nenhuma por enquanto."
+        return f"# Diretrizes do Prumo\n\n{diretrizes.AVISO}\n\n{dito}\n"
 
     return r
 
@@ -94,7 +132,10 @@ def rotas_do_mestre(cfg: Config) -> APIRouter:
         try:
             mestre.exigir_chave(caminho, chave)
             html = renderizar(
-                mestre.ver(caminho, andamento), f"/mestre/{chave}", varios=bool(cfg.escritorios)
+                mestre.ver(caminho, andamento),
+                f"/mestre/{chave}",
+                varios=bool(cfg.escritorios),
+                codigo=mestre.codigo_do_dia(caminho),
             )
         except ErroPrumo as erro:
             return erro_html(erro)
@@ -191,6 +232,7 @@ def renderizar(
     estatico: str = "/estatico",
     demo: bool = False,
     varios: bool = False,
+    codigo: str = "",
 ) -> str:
     return telas.get_template("mestre.html").render(
         d=d,
@@ -200,6 +242,7 @@ def renderizar(
         estatico=estatico,
         demo=demo,
         varios=varios,
+        codigo=codigo,
     )
 
 
@@ -249,8 +292,46 @@ def criar_mcp(cfg: Config) -> FastMCP:
         """Juntou errado: volta a ser um pedido à parte."""
         return (await rodar(mestre.separar, id))["mensagem"]
 
+    @mcp.tool(name="diretrizes", output_schema=None)
+    async def das_diretrizes(
+        texto: Annotated[str, Field(description="o que as IAs precisam saber; vazio: lista")] = "",
+        assunto: Annotated[
+            str, Field(description=f"{', '.join(wiki.ASSUNTOS)} ou {diretrizes.GERAL}")
+        ] = "",
+        tribunal: Annotated[str, Field(description="a sigla, como TJMA")] = "",
+        fonte: Annotated[str, Field(description="link ou norma")] = "",
+        desde: str = "",
+        vale_ate: Annotated[str, Field(description="AAAA-MM-DD; vazio: até você tirar")] = "",
+        tirar: Annotated[int, Field(description="o número da que não vale mais")] = 0,
+    ) -> str:
+        """O que você quer que a IA de todos os escritórios saiba. Vale na hora, para todos: grave
+        só com o ok da pessoa, e sem dado de cliente."""
+        if tirar:
+            return (await rodar(diretrizes.tirar, tirar))["mensagem"]
+        if texto:
+            assuntos = tuple(wiki.ASSUNTOS)
+            campos = (texto, assunto, tribunal, fonte, desde, vale_ate)
+            return (await rodar(diretrizes.gravar, assuntos, *campos))["mensagem"]
+        itens = await run_in_threadpool(diretrizes.valendo, caminho)
+        return diretrizes.como_texto(itens, com_numero=True) or "Nenhuma diretriz valendo."
+
     if not cfg.escritorios:
         return mcp
+
+    @mcp.tool(name="rodada", output_schema=None)
+    async def da_rodada(
+        ias: Annotated[list[str], Field(description="uma por link; vazio: como estão")] = [],  # noqa: B006
+        curta: bool = False,
+    ) -> str:
+        """Teste cego: um link por IA, com nomes e situações sorteados. Cria um escritório inventado
+        para cada uma. Apagar é no servidor: prumo rodada --limpar."""
+        try:
+            if ias:
+                feitas = await run_in_threadpool(rodada.criar, cfg, ias, curta)
+                return "\n\n".join(f"## {x['ia']}\n{rodada.como_colar(x)}" for x in feitas)
+            return rodada.como_texto(await run_in_threadpool(rodada.listar, cfg))
+        except ErroPrumo as erro:
+            raise ToolError(erro.como_texto()) from None
 
     @mcp.tool(name="escritorios", output_schema=None, annotations={"readOnlyHint": True})
     async def ver_escritorios() -> str:

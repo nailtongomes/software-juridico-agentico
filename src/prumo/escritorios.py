@@ -152,10 +152,12 @@ def criar(
     plano: str = "teste",
     pacote: Path | None = None,
     de_laboratorio: bool = False,
+    trocas: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """O banco pronto e o convite de um sócio. Já atende: não é preciso reiniciar nada.
 
-    `de_laboratorio`: com a equipe inventada, para testar e limpar em produção (R-350)."""
+    `de_laboratorio`: com a equipe inventada, para testar e limpar em produção (R-350). `trocas`: os
+    nomes que o teste cego sorteou para ela (R-478)."""
     if not cfg.escritorios:
         raise Invalido(
             "Este servidor é de um escritório só.",
@@ -196,7 +198,7 @@ def criar(
             )
         conexoes = {}
         if de_laboratorio:
-            conexoes = laboratorio.montar(banco)
+            conexoes = laboratorio.montar(banco, trocas)
             quem = _um_socio(banco, "")
         limites.definir(banco, plano)  # o pacote veio de fora: não é ele que diz o plano
         convite = convites.convidar(
@@ -319,7 +321,7 @@ def listar(cfg: Config) -> dict[str, Any]:
             banco = cfg.escritorios / codigo / BANCO
             x["nome"] = config_de(cfg, codigo).escritorio
             x["suspenso"] = suspenso(cfg, codigo)
-            x["laboratorio"] = bool(laboratorio.equipe(banco))
+            x["laboratorio"] = bool(laboratorio.grupo(banco))
             x |= limites.situacao(banco)
             with db.leitura(banco) as con:
                 x["desde"] = con.execute("SELECT criada_em FROM casa").fetchone()["criada_em"]

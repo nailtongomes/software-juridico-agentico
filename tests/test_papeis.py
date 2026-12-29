@@ -78,7 +78,7 @@ async def test_um_prazo_quatro_papeis_quatro_ias(esc: Escritorio, tmp_path):
 
     assert campos(esc, peca)["link"] == DRIVE + "minuta"
     # quatro pessoas trabalharam e nenhum arquivo ficou no servidor
-    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"prumo.db"}
+    assert {x.name.split("-")[0] for x in tmp_path.iterdir()} <= {"prumo.db", "chamadas.jsonl"}
 
 
 async def test_duas_ias_da_mesma_pessoa_se_distinguem(esc: Escritorio):

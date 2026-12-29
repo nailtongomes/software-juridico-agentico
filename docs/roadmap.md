@@ -65,6 +65,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | A esteira e a primeira conversa (2.18.0), entrega 2 de 3 | publicação em três montes, validada por uma pessoa, em bloco quando não há dúvida; opinião de mais de uma IA; conta do dia que fecha ou vira alarme; prazo e publicação nunca recusados; a IA se apresenta, tenta o DJEN e oferece trazer do sistema antigo ([R-453 a R-460](regras.md), D-294 a D-300) | 130 |
 | A IA da pessoa cadastra, valida e desfaz (2.19.0) | publicação entra em lote na agenda, a dúvida pela data mais próxima e a confirmar; simular; validar e desfazer em lote; publicação sem destino aparece na agenda; pasta do Drive junto do link ([R-461 a R-464](regras.md), D-301 a D-304) | 131 |
 | A primeira impressão (2.20.0) | página de entrada com o pedido pronto; o escritório se monta pelo diário, com cadastro mínimo e uma pergunta por nome; audiência no dia dela; recurso com as datas; o que falta, contado; números de uso para quem hospeda; ensaio de 30 publicações como teste ([R-465 a R-473](regras.md), D-305 a D-310) | 132 |
+| O teste com 50 contas (2.21.0) | consultas ao DJEN por máquinas de quem hospeda; código que muda todo dia para ler as medidas; teste cego por link, com nomes e situações sorteados; aviso onde a leitura mais erra e lista do que melhorar; diretrizes para todas as IAs ([R-474 a R-482](regras.md), D-311 a D-317) | 133 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -74,7 +75,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.20.0`). O nome está fechado. Traz também da 2.18.0 e da 2.19.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.21.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
@@ -82,10 +83,9 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
-| 2 | Uma IA com acesso faz as [verificações V01 a V32](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
-| 3 | Publicar a versão, pôr o endereço no ar e convidar as 100 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
-| 4 | Muse e Hermes, as que acertaram menos pedidos, refazem P4, P6, P15, P18 e P19 do [teste cego](teste-cego.md) na 2.20.0. Meta: 4 de 5 em cada uma, nenhuma falha grave e até 5% de chamadas com erro. Quem passar disso não precisa refazer os 19 | diz se a lista única resolveu, com um quarto do trabalho | nada |
-| 4b | **Base de diretrizes de quem mantém.** Você diz à sua IA “o Projudi do TJMA passou a exigir certificado, desde 01/02/2026”, e ela grava no banco mestre: assunto, texto, data, fonte e até quando vale. A IA de qualquer escritório consulta quando estiver insegura, e também a de quem hospeda o próprio, num endereço público de leitura. Cuidados: é informação datada e assinada, e não ordem; script citado só roda com o ok da pessoa; servidor próprio pode desligar | uma novidade de tribunal chega a todos sem versão nova, e os pedidos que você recebe viram resposta para todos | aprovar o desenho |
+| 2 | Uma IA com acesso faz as [verificações V01 a V35](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 3 | Publicar a versão, pôr o endereço no ar e convidar as 50 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
+| 4 | [Teste cego](teste-cego.md) pelo endereço, com `prumo rodada`, para as IAs que você usa; Muse e Hermes, que acertaram menos, primeiro. Meta: 4 de 5 pedidos em cada uma, nenhuma falha grave e até 5% de chamadas com erro | diz se dá para usar sem manual, no lugar em que o advogado vai usar | o endereço no ar |
 | 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | nada |
 | 4d | Um escritório seu, com publicações reais do DJEN. Dado real fica no servidor, nunca aqui | é a prova das metas acima, com quem sabe a resposta | o endereço no ar |
 | 5 | Piloto com 1 a 3 advogados com equipe pequena, 2 a 4 semanas | é o que diz o que cortar, e que relatório falta | item 3 |
@@ -121,7 +121,11 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 
 Boa parte já sai de `prumo medidas`: minutos até o primeiro prazo na agenda (meta: 15), publicações desfeitas por motivo, tempo de cada ferramenta e defeitos. **Nunca verificado (2.20.0):** a primeira conversa inteira com uma IA comercial e publicações reais; a leitura dos números com o endereço no ar; a página de entrada diante de quem não conhece o Prumo.
 
-**Adiado nesta versão:** a base de diretrizes (4b) e o batimento da carteira (4c), para depois de abrir: nenhum dos dois muda o primeiro dia. **Descartado:** ferramenta de análise de fora (D-308).
+**Nunca verificado (2.21.0):** as máquinas com o CNJ de verdade, um teste cego por link com IA comercial e a primeira diretriz usada (V33 a V35).
+
+**Adiado:** o batimento da carteira (4c), para depois de abrir: não muda o primeiro dia. Rever com 30 dias de uso, que é quando ele teria o que mostrar. **Descartado, com o motivo:** ferramenta de análise de fora (D-308); fila de tarefas para as máquinas, IA no servidor e regra que se ajusta sozinha (D-311, D-315, D-317). Rever depois do piloto.
+
+Do teste com 50 contas: contas criadas e quantas chegam ao primeiro prazo (meta: 7 em cada 10), quantas voltam no segundo dia (meta: metade), consultas ao diário que falharam (meta: até 1 em cada 20) e itens de `melhorar` que somem de uma versão para a outra.
 
 Do cadastro pela IA: publicações sem destino no fim do dia (meta: nenhuma), prazos desfeitos (acima de 3 em 10, a regra está ruim) e datas ainda a confirmar a três dias do fatal (meta: nenhuma). **Nunca verificado:** uma IA comercial fazendo o lote inteiro sozinha, e com publicações reais.
 
@@ -241,7 +245,7 @@ foi medido: falta refazer o teste.
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 32 itens (V01 a V32), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 35 itens (V01 a V35), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 

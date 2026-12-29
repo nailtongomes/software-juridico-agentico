@@ -1,8 +1,10 @@
 """Configuração por variáveis de ambiente (prefixo PRUMO_)."""
 
+import ipaddress
 import os
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, ValidationError, field_validator, model_validator
@@ -11,6 +13,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from prumo.erros import Invalido
 
 _CADERNOS = ("computador", "carteira", "nenhum")
+
+
+def _de_casa(host: str | None) -> bool:
+    try:
+        return not ipaddress.ip_address(host or "").is_global
+    except ValueError:  # nome sem ponto é de outro contêiner da mesma rede
+        return "." not in (host or ".")
 
 
 class Config(BaseSettings):
@@ -27,6 +36,9 @@ class Config(BaseSettings):
     validade_view_horas: int = 24
     validade_envio_dias: int = 7
     djen_url: str = "https://comunicaapi.pje.jus.br"
+    # quem consulta o DJEN por este servidor, separados por vírgula (docs/maquinas.md, R-474)
+    maquinas: str = ""
+    maquinas_chave: str = ""
     diario_horas: str = "07:00"  # horário de Brasília; aceita mais de um: 07:00,13:00
     # cadernos inteiros: "computador" (o servidor não lê), "carteira" ou TJRN,TRT21 (o servidor
     # também lê), "nenhum" (ninguém lê). Pesa: veja docs/instalacao.md
@@ -69,6 +81,24 @@ class Config(BaseSettings):
     def _quem_hospeda_tem_mestre(self) -> "Config":
         if self.escritorios and not self.mestre:
             self.mestre = self.escritorios / "mestre.db"
+        return self
+
+    @field_validator("maquinas")
+    @classmethod
+    def _enderecos_certos(cls, valor: str) -> str:
+        """A chave vai no cabeçalho: fora da rede de casa, só com HTTPS."""
+        lista = [x.strip().rstrip("/") for x in valor.split(",") if x.strip()]
+        for url in lista:
+            x = urlsplit(url)
+            serve = x.scheme == "https" or (x.scheme == "http" and _de_casa(x.hostname))
+            if not serve or not x.hostname or x.query:
+                raise ValueError("Cada máquina precisa de um endereço https://, separados por ,")
+        return ",".join(lista)
+
+    @model_validator(mode="after")
+    def _maquina_tem_chave(self) -> "Config":
+        if self.maquinas and len(self.maquinas_chave.strip()) < 20:
+            raise ValueError("Falta PRUMO_MAQUINAS_CHAVE. Crie com: prumo maquina --nova-chave")
         return self
 
     @field_validator("diario_tribunais")
@@ -117,10 +147,11 @@ def em_portugues(erro: ValidationError) -> Invalido:
     linhas = []
     for e in erro.errors():
         campo = str(e["loc"][0]) if e["loc"] else ""
-        segredo = any(x in campo for x in ("senha", "token", "url"))
-        veio = "" if segredo else f" (veio “{str(e['input'])[:60]}”)"
+        segredo = any(x in campo for x in ("senha", "token", "url", "maquinas", "chave"))
+        veio = "" if segredo or not campo else f" (veio “{str(e['input'])[:60]}”)"
         ajuda = next((v for k, v in _ESPERADO.items() if e["type"].startswith(k)), "")
         if e["type"] == "value_error":
             ajuda = str(e["ctx"]["error"])
-        linhas.append(f"PRUMO_{campo.upper()} não serve{veio}. {ajuda}".strip())
+        nome = f"PRUMO_{campo.upper()} não serve{veio}." if campo else ""
+        linhas.append(f"{nome} {ajuda}".strip())
     return Invalido("\n".join(linhas), "Corrija no .env e suba de novo.")

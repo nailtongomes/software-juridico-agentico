@@ -176,6 +176,7 @@ def _ligar_mestre(app: FastAPI, cfg: Config) -> None:
 
     app.router.lifespan_context = os_dois
     app.include_router(porta_mestre.rotas_das_medidas(cfg))
+    app.include_router(porta_mestre.rotas_do_teste(cfg))
     app.include_router(porta_mestre.rotas_do_mestre(cfg))
     app.mount("/mestre/{chave}", porta_mestre.ComChave(dele, caminho))
 

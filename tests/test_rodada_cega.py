@@ -345,12 +345,13 @@ def test_o_que_a_ia_de_fora_trouxe_vira_novidade_do_socio(esc: Escritorio):
 
 
 def test_o_pedido_do_teste_cego_se_cola_numa_frase():
-    """O que se cola leva a um arquivo que existe, completo e sem as respostas (D-233, D-274)."""
+    """O que se cola leva a um arquivo que existe e a um comando de verdade, sem as respostas
+    (D-233, D-313)."""
     docs = Path(__file__).parents[1] / "docs"
     guia, pedido = (docs / "teste-cego.md").read_text(), (docs / "teste-cego.txt").read_text()
     colar = re.search(r"```text\n(.*?)```", guia, re.S)[1]
     assert colar.count("\n") <= 4
     (caminho,) = re.findall(r"/main/(\S+)", colar)
     assert (docs.parent / caminho).read_text() == pedido
-    assert re.findall(r"^P(\d+)\.", pedido, re.M) == [str(n) for n in range(1, 20)]
+    assert "prumo rodada --ias" in pedido and "prumo servir --porta 8002" in pedido
     assert "certo quando" not in (guia + pedido).lower()

@@ -77,6 +77,41 @@ def da_triagem(con: sqlite3.Connection, lida: dict[str, Any], destino: str, via:
     contar(con, f"destino: {destino}, {'pela IA' if via == 'ia' else 'na tela'}")
 
 
+# ---------------------------------------------------------------- aprender com o desfeito (R-481)
+
+CLARA = "a IA cadastrou pela publicação"  # o prazo que entrou sem dúvida nenhuma
+SEM_DUVIDA, JA_VALIDADO = "sem dúvida", "já validado"
+CADASTRADO, DESFEITO, TROCADA = "cadastrado", "desfeito", "data trocada"
+AVISAR_COM, AVISAR_SE = 3, 0.3  # vezes, e que parte do total
+
+
+def motivo(a_validar: str | None) -> str:
+    if not a_validar:
+        return JA_VALIDADO
+    return SEM_DUVIDA if a_validar == CLARA else duvida(a_validar)
+
+
+def acertos(con: sqlite3.Connection, desde: str = "") -> dict[str, dict[str, int]]:
+    """Por motivo: quantos prazos a IA cadastrou, e quantos alguém desfez ou trocou a data."""
+    r: dict[str, dict[str, int]] = {}
+    for x in con.execute(
+        "SELECT nome, sum(vezes) AS vezes FROM medida WHERE dia >= ? GROUP BY nome", (desde,)
+    ):
+        que, _, porque = x["nome"].partition(": ")
+        if que in (CADASTRADO, DESFEITO, TROCADA):
+            dele = r.setdefault(porque, {CADASTRADO: 0, "mudou": 0})
+            dele[CADASTRADO if que == CADASTRADO else "mudou"] += x["vezes"]
+    return r
+
+
+def erra(dele: dict[str, int] | None) -> bool:
+    return bool(
+        dele
+        and dele["mudou"] >= AVISAR_COM
+        and dele["mudou"] >= AVISAR_SE * max(1, dele[CADASTRADO])
+    )
+
+
 # ---------------------------------------------------------------- os defeitos (R-472)
 
 _onde_guardar: list[Path] = []  # o banco de quem hospeda; vazio: só o registro do servidor

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
-from prumo import convites, correio, db, escritorios, mestre
+from prumo import convites, correio, db, escritorios, mestre, rodada
 from prumo.config import Config
 from prumo.convite_email import so_nome
 from prumo.erros import Conflito, Invalido, NaoEncontrado
@@ -99,8 +99,12 @@ def porta(cfg: Config) -> Porta:
 
 
 def _vagas(cfg: Config, con: sqlite3.Connection) -> int:
-    """Escritório suspenso devolve a vaga: robô que encheu a fila não fecha a porta."""
-    usadas = [x["codigo"] for x in con.execute("SELECT codigo FROM conta WHERE estado != 'espera'")]
+    """Escritório suspenso devolve a vaga: robô que encheu a fila não fecha a porta. A conta do
+    teste cego não gasta nenhuma (R-479)."""
+    usadas = [
+        x["codigo"]
+        for x in con.execute("SELECT codigo FROM conta WHERE estado != 'espera' AND teste IS NULL")
+    ]
     return max(0, cfg.contas - sum(not c or not escritorios.suspenso(cfg, c) for c in usadas))
 
 
@@ -143,7 +147,8 @@ def criar(
         _soltar(con, (datetime.fromisoformat(agora()) - PRESA).isoformat(timespec="seconds"))
         ja = _ja_tem(con, dados)
         if not ja:
-            espera = na_fila or not _vagas(cfg, con) or _demais(con)
+            teste = rodada.da_oab(con, dados["oab"])
+            espera = not teste and (na_fila or not _vagas(cfg, con) or _demais(con))
             if espera and not dados["email"]:
                 raise Invalido(
                     "As contas liberadas acabaram por enquanto.",
@@ -152,8 +157,8 @@ def criar(
             ident = novo_id("cta")
             con.execute(
                 "INSERT INTO conta (id, nome, escritorio, oab, email, estado, por, termos, "
-                "pediu_em, comecou_em) VALUES (:id, :nome, :escritorio, :oab, :email, :estado, "
-                ":por, :termos, :agora, :agora)",
+                "pediu_em, comecou_em, teste) VALUES (:id, :nome, :escritorio, :oab, :email, "
+                ":estado, :por, :termos, :agora, :agora, :teste)",
                 {
                     **dados,
                     "id": ident,
@@ -161,13 +166,14 @@ def criar(
                     "por": por,
                     "termos": TERMOS,
                     "agora": agora(),
+                    "teste": teste["n"] if teste else None,
                 },
             )
     if ja:
         return _de_volta(cfg, dados, ja)
     if espera:
         return _na_espera(cfg, ident)
-    return _abrir(cfg, ident, dados, enviar)
+    return _abrir(cfg, ident, dados, enviar, teste)
 
 
 def _soltar(con: sqlite3.Connection, antes: str, ident: str = "") -> None:
@@ -189,7 +195,9 @@ def _ja_tem(con: sqlite3.Connection, dados: dict[str, str | None]) -> dict[str, 
 
 def _demais(con: sqlite3.Connection) -> bool:
     limite = (datetime.fromisoformat(agora()) - timedelta(hours=1)).isoformat(timespec="seconds")
-    n = con.execute("SELECT count(*) AS n FROM conta WHERE pediu_em >= ?", (limite,)).fetchone()
+    n = con.execute(
+        "SELECT count(*) AS n FROM conta WHERE pediu_em >= ? AND teste IS NULL", (limite,)
+    ).fetchone()
     return n["n"] >= POR_HORA
 
 
@@ -231,12 +239,18 @@ def _na_espera(cfg: Config, ident: str) -> dict[str, Any]:
 
 
 def _abrir(
-    cfg: Config, ident: str, dados: dict[str, Any], enviar: correio.Enviar | None = None
+    cfg: Config,
+    ident: str,
+    dados: dict[str, Any],
+    enviar: correio.Enviar | None = None,
+    teste: sqlite3.Row | None = None,
 ) -> dict[str, Any]:
     try:
         novo = escritorios.criar(
             cfg, dados["escritorio"], dados["nome"], dados["email"], dados["oab"]
         )
+        if teste:
+            rodada.marcar(cfg, novo["codigo"], teste)
     except BaseException:
         with db.transacao(cfg.mestre, sem_teto=True) as con:
             _soltar(con, agora(), ident)
@@ -247,7 +261,8 @@ def _abrir(
         )
     r = _pronta(cfg, novo["codigo"], novo["escritorio"], novo["convite"])
     r["recado"] = novo["recado"]
-    r["erro_no_email"] = _mandar(cfg, dados, novo["convite"], enviar) if dados["email"] else ""
+    manda = dados["email"] and not teste  # o do teste cego é inventado: seria o de outra pessoa
+    r["erro_no_email"] = _mandar(cfg, dados, novo["convite"], enviar) if manda else ""
     return r
 
 

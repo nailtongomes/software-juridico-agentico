@@ -465,6 +465,7 @@ def ver_esteira(d: dict[str, Any]) -> str:
                 + (f", deixar pronto {_data_br(x['data_interna'])}" if x["data_interna"] else "")
                 + f", com {x['responsavel']}. "
                 + (f"**A confirmar: {x['duvida']}.** " if x["duvida"] else "")
+                + (f"**Atenção: {x['antes']}.** " if x["antes"] else "")
                 + x["conta"]
                 for x in ficou[: esteira.MAX_POR_OK]
             ),
@@ -901,6 +902,10 @@ def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:
         marca = " · tem regra da casa" if nome in com_regra else ""
         linhas.append(f"- **{nome}**: {wiki.quando(nome)}{marca}")
     linhas += [f"- **{x}**: página da casa" for x in sorted(com_regra - set(wiki.ASSUNTOS))]
+    linhas.append(
+        "- **diretrizes**, ou a sigla de um tribunal, como `tjma`: novidades e cuidados que quem "
+        "mantém o Prumo registrou. Olhe antes de entrar num tribunal"
+    )
     linhas += ["", "# Tipos do caderno: os campos de cada um"]
     for grupo, nomes in catalogo.GRUPOS.items():
         linhas += ["", f"**{grupo}**"]

@@ -12,7 +12,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from prumo import db, demonstracao, diario
+from prumo import db, demonstracao, diario, ensaio
 from prumo.acesso import Ator, exigir_decisao
 from prumo.erros import Invalido, SemPermissao
 from prumo.relogio import agora, local
@@ -22,18 +22,25 @@ NOME = "Laboratório"
 _um_por_vez = threading.Lock()
 
 
-def montar(banco: Path) -> dict[str, str]:
+def montar(banco: Path, trocas: dict[str, str] | None = None) -> dict[str, str]:
     """Banco novo e já migrado, com a linha de `casa`: põe a equipe e o trabalho. Devolve as
     chaves, por pessoa: só aparecem aqui."""
     with db.leitura(banco) as con:
         codigo = con.execute("SELECT codigo FROM casa").fetchone()["codigo"]
         if con.execute("SELECT 1 FROM pessoa").fetchone():
             raise Invalido("Só um escritório novo pode ser de laboratório.", regra="R-350")
-    gente, chaves = demonstracao.criar_equipe(banco)
-    demonstracao.popular(banco, gente)
+    trocas = trocas or {}
+    gente, chaves = demonstracao.criar_equipe(banco, trocas=trocas)
+    demonstracao.popular(banco, gente, trocas)
     ficha = {"codigo": codigo, "equipe": {c: a.pessoa_id for c, a in gente.items()}}
+    if trocas:  # quem recomeça recebe os mesmos nomes
+        ficha["trocas"] = trocas
     (banco.parent / FICHA).write_text(json.dumps(ficha), "utf-8")
-    return {nome: chaves[c] for c, nome, *_ in demonstracao.EQUIPE}
+    return {trocas.get(nome, nome): chaves[c] for c, nome, *_ in demonstracao.EQUIPE}
+
+
+def _trocas(banco: Path) -> dict[str, str]:
+    return json.loads((Path(banco).parent / FICHA).read_text("utf-8")).get("trocas", {})
 
 
 def equipe(banco: Path) -> dict[str, str]:
@@ -52,6 +59,14 @@ def equipe(banco: Path) -> dict[str, str]:
         }
     # a equipe inteira sumiu ou é outra: trocaram o banco da pasta
     return gente if x and x["codigo"] == codigo and set(gente.values()) <= inventados else {}
+
+
+def grupo(banco: Path) -> int:
+    """Zero: escritório de verdade. Os inventados só se veem dentro do mesmo grupo: cada teste cego
+    tem o seu, e o laboratório comum é o 1."""
+    if dela := ensaio.ficha(banco):
+        return dela["n"] + 1
+    return int(bool(equipe(banco)))
 
 
 def recomecar(banco: Path, ator: Ator, confirmar: bool = False) -> dict[str, Any]:
@@ -106,8 +121,9 @@ def _trazer(novo: Path, banco: Path, gente: dict[str, str]) -> None:
             con.execute(f"INSERT OR REPLACE INTO {tabela} SELECT * FROM viva.{tabela}")
     finally:
         con.close()
-    atores, _ = demonstracao.criar_equipe(novo, gente)
-    demonstracao.popular(novo, atores)
+    trocas = _trocas(banco)
+    atores, _ = demonstracao.criar_equipe(novo, gente, trocas)
+    demonstracao.popular(novo, atores, trocas)
     con = db.conectar(novo)
     try:
         con.execute("ATTACH ? AS viva", (str(banco),))

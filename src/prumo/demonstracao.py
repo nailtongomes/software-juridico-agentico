@@ -19,6 +19,7 @@ from prumo import (
     pessoas,
     radar,
     remessas,
+    sorteio,
     trabalho,
 )
 from prumo.acesso import Ator
@@ -55,11 +56,13 @@ def _dia_util(base: date, n: int) -> date:
 
 
 def criar_equipe(
-    banco: Path, ids: dict[str, str] | None = None
+    banco: Path, ids: dict[str, str] | None = None, trocas: dict[str, str] | None = None
 ) -> tuple[dict[str, Ator], dict[str, str]]:
-    """`ids`: os que cada um já tinha, quando a mesma equipe volta (R-350)."""
-    atores, tokens = {}, {}
+    """`ids`: os que cada um já tinha, quando a mesma equipe volta (R-350). `trocas`: os nomes que
+    o teste cego sorteou no lugar destes (R-478)."""
+    atores, tokens, t = {}, {}, sorteio.trocador(trocas)
     for chave, nome, papel, email, oab in EQUIPE:
+        nome, email = t(nome), t(email)
         p = pessoas.criar_pessoa(banco, nome, papel, email, oab)
         if ids:
             with db.transacao(banco) as con:
@@ -72,15 +75,18 @@ def criar_equipe(
     return atores, tokens
 
 
-def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
+def popular(
+    banco: Path, gente: dict[str, Ator], trocas: dict[str, str] | None = None
+) -> dict[str, Any]:
     """Clientes, casos, processos, prazos, publicações e uma semana de agenda."""
+    t = sorteio.trocador(trocas)
     ana, nailton, carla, dora, eva = (gente[k] for k in ("ana", "nailton", "carla", "dora", "eva"))
     h = _dia_util(hoje(), 0)
     # o diário não publica no fim de semana nem no recesso
     publicado = min(h, _dia_util(hoje() + timedelta(days=1), -1))
 
     def reg(quem: Ator, tipo: str, campos: dict[str, Any], **kw: Any) -> dict[str, Any]:
-        return conexao.registrar(banco, quem, tipo, campos=campos, **kw)
+        return conexao.registrar(banco, quem, tipo, campos=t(campos), **t(kw))
 
     ontem = hoje() - timedelta(days=1)
 
@@ -550,7 +556,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         banco,
         eva,
         procuracao["id"],
-        link="https://example.com/drive/joao/procuracao-assinada",
+        link=t("https://example.com/drive/joao/procuracao-assinada"),
         texto="Assinada hoje, no balcão.",
     )
     reg(
@@ -595,11 +601,11 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         banco,
         nailton,
         fies["id"],
-        "Carla",
+        t("Carla"),
         quadro="Perícia contábil marcada. O agravo está no TRF5, sem efeito suspensivo.",
         pendencias="Quesitos e nome do assistente técnico.",
         riscos="O prazo dos quesitos é curto.",
-        proximos_passos="Ligar para o perito e fechar os quesitos com o João.",
+        proximos_passos=t("Ligar para o perito e fechar os quesitos com o João."),
     )
 
     reg(
@@ -621,7 +627,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     }
     with db.transacao(banco) as con:
         robo = diario.quem_registra(con)
-        radar.descobrir(con, robo, constr["id"], [com], "diário (DJEN)")
+        radar.descobrir(con, robo, constr["id"], [t(com)], "diário (DJEN)")
     # quem ainda não contratou, e um documento por e-mail que alguém precisa conferir
     reg(
         eva,
@@ -652,7 +658,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
         eva,
         {
             "assunto": f"Re: {codigo} - Documentos",
-            "remetente": "filha.do.joao@exemplo.com",
+            "remetente": t("filha.do.joao@exemplo.com"),
             "resumo": "Manda o comprovante de renda do pai.",
             "arquivos": [
                 {
@@ -689,9 +695,7 @@ def popular(banco: Path, gente: dict[str, Ator]) -> dict[str, Any]:
     }
 
 
-def _cnj(n: int, ano: int, tribunal: str, origem: str) -> str:
-    dv = 98 - int(f"{n:07d}{ano}{tribunal}{origem}00") % 97
-    return f"{n:07d}-{dv:02d}.{ano}.{tribunal[0]}.{tribunal[1:]}.{origem}"
+_cnj = sorteio.cnj
 
 
 # como sai de uma anotação: com e sem nome, um repetido e um com número trocado

@@ -61,23 +61,6 @@ def test_o_motivo_da_duvida_so_sai_por_um_nome_nosso():
     assert medidas.duvida("segredo da Maria") == "outro motivo"
 
 
-def test_so_a_chave_das_medidas_abre_e_ela_nao_abre_o_resto(esc: Escritorio, cfg, capsys):
-    app = TestClient(criar_app(cfg))
-    assert app.get("/medidas").status_code == 404
-    do_mestre = mestre.nova_chave(cfg.mestre)
-    chave = mestre.nova_chave(cfg.mestre, True, mestre.DAS_MEDIDAS)
-
-    def ler(k):
-        return app.get("/medidas?dias=7", headers={"Authorization": f"Bearer {k}"})
-
-    assert ler(chave).json()["dias"] == 7 and ler(chave).headers["cache-control"] == "no-store"
-    assert ler(do_mestre).status_code == 404 and app.get(f"/mestre/{chave}").status_code == 404
-    nova = mestre.nova_chave(cfg.mestre, True, mestre.DAS_MEDIDAS)
-    assert ler(chave).status_code == 404 and ler(nova).status_code == 200
-    mestre.cortar_chaves(cfg.mestre, mestre.DAS_MEDIDAS)
-    assert ler(nova).status_code == 404 and app.get(f"/mestre/{do_mestre}").status_code == 200
-
-
 def test_instalacao_propria_nao_tem_o_endereco(esc: Escritorio):
     app = TestClient(criar_app(Config(banco=esc.banco, _env_file=None)))
     assert app.get("/medidas", headers={"Authorization": "Bearer x"}).status_code == 404
@@ -116,7 +99,7 @@ async def test_o_tempo_de_cada_ferramenta(esc: Escritorio, cfg):
 def test_comandos(esc: Escritorio, cfg, monkeypatch, capsys):
     monkeypatch.setattr(cli, "config", lambda: cfg)
     assert cli.main(["medidas"]) == 0
-    chave = capsys.readouterr().out.split("\n\n")[1]
-    mestre.exigir_chave(cfg.mestre, chave, mestre.DAS_MEDIDAS)
+    codigo = capsys.readouterr().out.split("\n\n")[1]
+    mestre.exigir_codigo_do_dia(cfg.mestre, codigo)
     assert cli.main(["medidas", "--ver"]) == 0 and '"escritorios"' in capsys.readouterr().out
-    assert cli.main(["medidas", "--cortar"]) == 0 and "Cortadas" in capsys.readouterr().out
+    assert cli.main(["medidas", "--cortar"]) == 0 and "Cortado" in capsys.readouterr().out

@@ -1,6 +1,6 @@
 /* Pedidos dos escritórios: responder, juntar e separar. */
 (function () {
-  const { $, avisar, enviar, recarregar, retomar } = window.Tela;
+  const { $, avisar, copiar, enviar, recarregar, retomar } = window.Tela;
 
   async function fazer(botao, caminho, corpo) {
     botao.disabled = true;
@@ -13,6 +13,9 @@
 
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
+    if (b && b.dataset.copiar) {
+      return copiar($("#" + b.dataset.copiar).textContent).then(() => avisar("Copiado."));
+    }
     if (!b || !b.closest("article")) return;
     const cartao = b.closest("article"), id = cartao.dataset.id;
     if (b.dataset.andamento) {

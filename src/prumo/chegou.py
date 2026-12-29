@@ -667,6 +667,7 @@ def _validar(
     outra pessoa (R-03, R-455)."""
     if ator.via in VIAS_DA_IA:
         falta = lida["porque"][:300] or esteira.CLARA
+        medidas.contar(con, f"{medidas.CADASTRADO}: {medidas.motivo(falta)}")
         if not lida["opcoes"] and not campos.get("dias"):
             falta += f". Contei {esteira.SEM_DIAS} dias, o que a lei dá quando ninguém fixa"
         elif len(lida["opcoes"]) > 1:

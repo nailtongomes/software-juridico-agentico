@@ -7,17 +7,18 @@ gravada no banco do escritório, onde a pessoa a lê.
 """
 
 import hashlib
+import hmac
 import json
 import secrets
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from prumo import db
 from prumo.erros import Invalido, NaoEncontrado
 from prumo.ids import novo_id
-from prumo.relogio import agora
+from prumo.relogio import agora, hoje, local
 
 ANDAMENTOS = {
     "novo": "Novo",
@@ -109,7 +110,52 @@ CREATE TABLE defeito (
     PRIMARY KEY (dia, versao, lugar, tipo, pedido)
 )
 """
-ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO, MEDIDAS)
+# o teste com até 50 contas: o código do dia, as consultas ao DJEN por máquina, o teste cego por
+# link e as diretrizes (R-474 a R-482)
+DO_TESTE = """
+DROP TABLE chave_das_medidas;
+CREATE TABLE segredo (
+    para        TEXT PRIMARY KEY,           -- medidas: de onde sai o código de cada dia
+    valor       TEXT NOT NULL
+);
+CREATE TABLE consulta (
+    dia         TEXT NOT NULL,
+    quem        TEXT NOT NULL,              -- máquina 1, máquina 2… ou este servidor
+    resultado   TEXT NOT NULL,
+    vezes       INTEGER NOT NULL,
+    ms          INTEGER NOT NULL,
+    PRIMARY KEY (dia, quem, resultado)
+);
+CREATE TABLE teste (
+    n           INTEGER PRIMARY KEY AUTOINCREMENT,
+    hash        TEXT NOT NULL UNIQUE,       -- da chave que vai no link
+    ia          TEXT NOT NULL,              -- quem vai fazer
+    curto       INTEGER NOT NULL,
+    semente     TEXT NOT NULL,              -- a mesma semente dá os mesmos nomes e situações
+    codigo      TEXT NOT NULL,              -- do escritório com equipe
+    pedido      TEXT NOT NULL,              -- o texto que ela lê, com as chaves dos inventados
+    versao      TEXT NOT NULL,
+    criado_em   TEXT NOT NULL,
+    vale_ate    TEXT NOT NULL,
+    abriu_em    TEXT,
+    relatorio   TEXT,
+    entregou_em TEXT,
+    lido_em     TEXT,                       -- quem avalia já buscou os dados
+    limpo_em    TEXT
+);
+ALTER TABLE conta ADD COLUMN teste INTEGER REFERENCES teste(n);
+CREATE TABLE diretriz (
+    n           INTEGER PRIMARY KEY AUTOINCREMENT,
+    assunto     TEXT NOT NULL,              -- o da wiki, ou geral
+    tribunal    TEXT NOT NULL,              -- a sigla, ou vazio
+    texto       TEXT NOT NULL,
+    fonte       TEXT NOT NULL,
+    desde       TEXT NOT NULL,
+    vale_ate    TEXT,
+    criada_em   TEXT NOT NULL
+)
+"""
+ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO, MEDIDAS, DO_TESTE)
 
 
 def migrar(caminho: Path) -> None:
@@ -136,23 +182,14 @@ def _hash(chave: str) -> str:
     return hashlib.sha256(chave.encode()).hexdigest()
 
 
-DO_MESTRE, DAS_MEDIDAS = "chave", "chave_das_medidas"
-
-
-def cortar_chaves(caminho: Path, qual: str = DO_MESTRE) -> None:
-    migrar(caminho)
-    with db.transacao(caminho, sem_teto=True) as con:
-        con.execute(f"DELETE FROM {qual}")
-
-
-def nova_chave(caminho: Path, cortar: bool = False, qual: str = DO_MESTRE) -> str:
+def nova_chave(caminho: Path, cortar: bool = False) -> str:
     """O endereço secreto de quem cuida. `cortar`: os anteriores deixam de valer."""
     migrar(caminho)
     chave, momento = secrets.token_urlsafe(24), agora()
     with db.transacao(caminho, sem_teto=True) as con:
         if cortar:
-            con.execute(f"DELETE FROM {qual}")
-        con.execute(f"INSERT INTO {qual} VALUES (?, ?, ?)", (_hash(chave), momento, momento))
+            con.execute("DELETE FROM chave")
+        con.execute("INSERT INTO chave VALUES (?, ?, ?)", (_hash(chave), momento, momento))
     return chave
 
 
@@ -161,18 +198,55 @@ def tem_chave(caminho: Path) -> bool:
         return bool(con.execute("SELECT 1 FROM chave").fetchone())
 
 
-def exigir_chave(caminho: Path, chave: str, qual: str = DO_MESTRE) -> None:
+def exigir_chave(caminho: Path, chave: str) -> None:
     """Vale enquanto se usa: 90 dias parada, vence."""
     limite = (datetime.fromisoformat(agora()) - SEM_USO).isoformat(timespec="seconds")
     with db.transacao(caminho, sem_teto=True) as con:
         cur = con.execute(
-            f"UPDATE {qual} SET usada_em = ? WHERE hash = ? AND usada_em > ?",
+            "UPDATE chave SET usada_em = ? WHERE hash = ? AND usada_em > ?",
             (agora(), _hash(chave), limite),
         )
     if not cur.rowcount:
-        comando = "prumo mestre" if qual == DO_MESTRE else "prumo medidas"
         raise NaoEncontrado(
-            "Este endereço não vale mais.", f"No servidor, o comando “{comando}” mostra outro."
+            "Este endereço não vale mais.", "No servidor, o comando “prumo mestre” mostra outro."
+        )
+
+
+# ---------------------------------------------------------------- o código do dia (R-476)
+
+ATE_AS = 6  # o código de ontem ainda abre até esta hora: quem lê de madrugada não fica de fora
+
+
+def _do_dia(segredo: str, dia: date) -> str:
+    return hmac.new(segredo.encode(), f"medidas {dia}".encode(), "sha256").hexdigest()[:32]
+
+
+def codigo_do_dia(caminho: Path, trocar: bool = False) -> str:
+    """Muda sozinho todo dia, e só lê. `trocar`: o de hoje deixa de valer agora."""
+    migrar(caminho)
+    with db.transacao(caminho, sem_teto=True) as con:
+        if trocar:
+            con.execute("DELETE FROM segredo WHERE para = 'medidas'")
+        con.execute(
+            "INSERT OR IGNORE INTO segredo VALUES ('medidas', ?)", (secrets.token_urlsafe(32),)
+        )
+        segredo = con.execute("SELECT valor FROM segredo WHERE para = 'medidas'").fetchone()[0]
+    return _do_dia(segredo, hoje())
+
+
+def exigir_codigo_do_dia(caminho: Path, codigo: str) -> None:
+    with db.leitura(caminho) as con:
+        x = con.execute("SELECT valor FROM segredo WHERE para = 'medidas'").fetchone()
+    dias = [hoje()]
+    if int(local(agora())[11:13]) < ATE_AS:
+        dias.append(hoje() - timedelta(days=1))
+    certo = x and any(
+        hmac.compare_digest(codigo.encode(), _do_dia(x["valor"], d).encode()) for d in dias
+    )
+    if not certo:
+        raise NaoEncontrado(
+            "Este código não vale, ou era de outro dia.",
+            "O de hoje está na página dos pedidos, ou em: prumo medidas",
         )
 
 
