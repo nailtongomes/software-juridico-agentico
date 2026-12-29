@@ -6,6 +6,7 @@ pessoa vê e faz (R-41). As ferramentas não têm regra própria: chamam o cader
 
 import logging
 import sqlite3
+import time
 from collections.abc import Callable
 from datetime import date
 from functools import partial
@@ -330,7 +331,7 @@ class ListaEnxuta(Middleware):
         return quem.papel, fora | FORA_DO_NIVEL.get(quem.escopo, set())
 
     async def on_call_tool(self, context, call_next):
-        quem, resultado = self.ator(), uso.FALHOU
+        quem, resultado, comecou = self.ator(), uso.FALHOU, time.perf_counter()
         try:
             self.freio.exigir(quem.pessoa_id, limites.plano(self.banco))
         except (BancoComDefeito, BancoOcupado) as erro:
@@ -357,11 +358,14 @@ class ListaEnxuta(Middleware):
             nome, lida = context.message.name, ""
             if nome == uso.WIKI:
                 lida = wiki.para_contar((context.message.arguments or {}).get("tipo"))
-            await anyio.to_thread.run_sync(self._contar, quem, nome, resultado, lida)
+            ms = round((time.perf_counter() - comecou) * 1000)
+            await anyio.to_thread.run_sync(self._contar, quem, nome, resultado, lida, ms)
 
-    def _contar(self, quem: Ator, ferramenta: str, resultado: str, pagina: str = "") -> None:
+    def _contar(
+        self, quem: Ator, ferramenta: str, resultado: str, pagina: str = "", ms: int = 0
+    ) -> None:
         try:
-            uso.contar(self.banco, quem, ferramenta, resultado, pagina)
+            uso.contar(self.banco, quem, ferramenta, resultado, pagina, ms)
         except (sqlite3.Error, SemEspaco) as erro:  # a medida não custa o trabalho da pessoa
             log.warning("a chamada de %s não entrou na contagem: %s", ferramenta, erro)
 
@@ -751,7 +755,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if parar:
             return (await rodar(diario.parar, parar))["mensagem"]
         if trazer is not None:
-            return markdown.importacao(await rodar(captura.trazer_processos, trazer))
+            return markdown.trazidos(await rodar(captura.trazer, trazer))
         if processos:
             return markdown.processos_achados(await rodar(captura.processos))
         if ler == "pelo_computador":
@@ -760,7 +764,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if ler == "cinco_anos":
             return markdown.historico(await rodar(captura.pedir_historico))
         if ler or desde:
-            return markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+            lido = markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+            nomes = await rodar(captura.quem_e_cliente)
+            return f"{lido}\n\n{markdown.processos_achados(nomes)}" if nomes else lido
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))
 
     @mcp.tool(name="pendencias", annotations=ESCRITA, output_schema=None)

@@ -24,7 +24,9 @@ from prumo import (
     fio,
     fluxos,
     limites,
+    medidas,
     mesmo_ato,
+    minimo,
     pendencias,
     pessoas,
     radar,
@@ -426,6 +428,14 @@ def triar_em(
         return mesmo_ato.decidir(con, ator, linha, destino == "juntar", campos.get("com"))
     atuais = json.loads(linha["campos_json"])
     de_publicacao = linha["tipo"] == "publicacao"
+    pela_ia = ator.via in VIAS_DA_IA
+    cadastrei: dict[str, Any] | None = None
+    nova = de_publicacao and atuais[ESTADO["publicacao"]] == "nova"
+    solta = nova and not (atuais.get("processo") or campos.get("processo"))
+    if solta and pela_ia and destino in CRIA:
+        cadastrei = _cadastrar_o_minimo(con, ator, atuais)
+        linha = nota_visivel(con, ator, nota_id)
+        atuais = json.loads(linha["campos_json"])
     lida: dict[str, Any] = {}
     if dos_montes and atuais[ESTADO[linha["tipo"]]] != "nova":
         raise Conflito("Já tem destino: alguém passou na frente.")
@@ -434,8 +444,18 @@ def triar_em(
         if dos_montes and lida["monte"] not in dos_montes:
             porque = f": {lida['porque']}" if lida["porque"] else ""
             raise Conflito(f"Agora está em “{esteira.NOME[lida['monte']]}”{porque}.")
+    marcada: dict[str, Any] = {}
+    if pela_ia and lida.get("marcada") and destino == "prazo" and not campos:  # (R-466)
+        marcada = _da_hora_marcada(atuais, lida)
+        if ja := _ja_na_agenda(con, linha["caso_id"], marcada):
+            marcada = {}
+            if not lida["opcoes"]:
+                destino = "ciencia"
+                motivo = motivo or f"{ja['titulo']} já está na agenda para este dia ({ja['id']})"
+        elif not lida["opcoes"]:
+            destino, campos, marcada = "compromisso", marcada, {}
     if de_publicacao and destino == "prazo":
-        perto = esteira.para_a_agenda(con, atuais, lida) if ator.via in VIAS_DA_IA else None
+        perto = esteira.para_a_agenda(con, atuais, lida) if pela_ia else None
         campos = _com_a_proposta(lida, campos, perto)
     aberto: dict[str, Any] = {}
     if destino == "caso":  # o radar achou, ou chegou uma citação: caso, processo e tarefa
@@ -471,6 +491,11 @@ def triar_em(
         acao="deu destino",
         marca=marca,
     )
+    if lida:
+        medidas.da_triagem(con, lida, destino, ator.via)
+    if cadastrei:
+        sem = ", sem cliente" if cadastrei["sem_cliente"] else ""
+        medidas.contar(con, f"cadastro mínimo: pela publicação{sem}")
     if linha["tipo"] == "chegada" and destino != "descartar":
         _levar_arquivo(con, ator, atuais, do_que_chegou)
     # a que chegou sem processo só agora sabe de que caso é
@@ -488,7 +513,7 @@ def triar_em(
     if destino not in CRIA:
         return {
             "id": nota_id,
-            "mensagem": FEITO[destino],
+            "mensagem": f"{FEITO[destino]} {motivo}".strip() if dos_montes else FEITO[destino],
             **({"alertas": pedidos} if pedidos else {}),
         }
     validado = _validar(con, ator, nota_id, lida, campos) if lida and destino == "prazo" else {}
@@ -497,6 +522,18 @@ def triar_em(
         pedidos = [*pedidos, *fluxos.validado(con, nota_id, criado["id"])]
     feito = _campos_de(con, criado["id"])
     r = {**criado, "origem": nota_id}
+    if cadastrei:
+        r["cadastrei"] = cadastrei["titulo"]
+        r["sem_cliente"] = cadastrei["sem_cliente"]
+    if destino == "compromisso":
+        r["quando"] = feito["quando"]
+        pedidos = [*pedidos, *_outras_marcadas(con, criado["id"], feito)]
+    if marcada:
+        try:
+            junto = _criar(con, ator, linha["tipo"], nota_id, "compromisso", marcada, {})
+            r["tambem"] = {"id": junto["id"], "titulo": junto["titulo"], **_quando(marcada)}
+        except ErroPrumo as erro:
+            pedidos = [*pedidos, f"{marcada['o_que']} não entrou na agenda: {erro.mensagem}"]
     if pedidos:
         r["alertas"] = [*r.get("alertas", []), *pedidos]
     if destino == "prazo":
@@ -518,6 +555,66 @@ def triar_em(
             )
         )
     return r
+
+
+def _cadastrar_o_minimo(
+    con: sqlite3.Connection, ator: Ator, c: dict[str, Any]
+) -> dict[str, Any] | None:
+    """O processo não está na carteira: nasce já, com o que o diário disse (R-468)."""
+    m = contagem.CNJ.search(c.get("teor", "").split("\n", 1)[0])
+    feito = minimo.cadastrar(con, ator, re.sub(r"\D", "", m[0])) if m else None
+    if feito:
+        ligar_ao_processo(con, ator)
+    return feito
+
+
+HORA_INCERTA = "08:00"
+
+
+def _da_hora_marcada(c: dict[str, Any], lida: dict[str, Any]) -> dict[str, Any]:
+    """A audiência, a perícia ou o julgamento que o texto marca, no dia dele (R-466)."""
+    dia, _, hora = lida["marcada"].partition("T")
+    ato = lida["ato"]
+    return {
+        "o_que": f"{ato}: {'confira hora e lugar' if not hora else 'confira o lugar'}",
+        "quando": f"{dia}T{hora or HORA_INCERTA}",
+        "tipo": {"Audiência": "audiencia", "Perícia": "pericia"}.get(ato, "outro"),
+        "detalhes": lida["trecho"],
+    }
+
+
+def _ja_na_agenda(
+    con: sqlite3.Connection, caso_id: str | None, marcada: dict[str, Any]
+) -> sqlite3.Row | None:
+    """Duas intimações da mesma audiência (uma por parte, uma por advogado) são um compromisso."""
+    return con.execute(
+        "SELECT id, titulo FROM nota WHERE tipo = 'compromisso' AND arquivada = 0 "
+        "AND caso_id = ? AND substr(json_extract(campos_json, '$.quando'), 1, 10) = ? "
+        "AND json_extract(campos_json, '$.tipo') = ?",
+        (caso_id, marcada["quando"][:10], marcada["tipo"]),
+    ).fetchone()
+
+
+def _outras_marcadas(con: sqlite3.Connection, novo: str, c: dict[str, Any]) -> list[str]:
+    """O caso já tinha outra marcada adiante: pode ser a mesma, remarcada."""
+    return [
+        f"Este caso já tinha {x['titulo']} em {_dia_e_hora(x['quando'])} ({x['id']}). Foi "
+        "remarcada? Tire a antiga: `decidir` descartar."
+        for x in con.execute(
+            "SELECT id, titulo, json_extract(campos_json, '$.quando') AS quando FROM nota WHERE "
+            "tipo = 'compromisso' AND arquivada = 0 AND id != ? AND caso_id = ? "
+            "AND json_extract(campos_json, '$.tipo') = ? AND quando >= ?",
+            (novo, c.get("caso"), c.get("tipo"), hoje().isoformat()),
+        )
+    ]
+
+
+def _quando(c: dict[str, Any]) -> dict[str, str]:
+    return {"quando": c["quando"], "dito": _dia_e_hora(c["quando"])}
+
+
+def _dia_e_hora(quando: str) -> str:
+    return f"{contagem.dizer(quando[:10])} às {quando[11:16]}"
 
 
 def _classificar(
@@ -572,6 +669,9 @@ def _validar(
         falta = lida["porque"][:300] or esteira.CLARA
         if not lida["opcoes"] and not campos.get("dias"):
             falta += f". Contei {esteira.SEM_DIAS} dias, o que a lei dá quando ninguém fixa"
+        elif len(lida["opcoes"]) > 1:
+            datas = [f"{contagem.dizer(x['data_fatal'])}, {x['leitura']}" for x in lida["opcoes"]]
+            falta += f". Datas possíveis: {'; '.join(datas[:4])}"
         return {"a_validar": falta}
     por_ela = {"validado_por": ator.pessoa_id}
     if lida["monte"] != esteira.COM_VOCE:
@@ -636,7 +736,9 @@ def validar(
             con.execute("RELEASE uma")
         for r in feitas:
             x = _campos_de(con, r["id"])
-            r["responsavel"] = pessoas.nomes(con).get(x.get("responsavel"), "")
+            r["responsavel"] = pessoas.nomes(con).get(x.get("responsavel") or x.get("dono"), "")
+            if r.get("quando"):
+                r["dito"] = _dia_e_hora(r["quando"])
             duvida = x.get("a_validar") or ""
             r["duvida"] = "" if duvida == esteira.CLARA else duvida
         if simular:
@@ -645,10 +747,7 @@ def validar(
                 r["id"] = r.get("origem", r["id"])
         con.execute("RELEASE ensaio")
     n = len(feitas)
-    if destino == "prazo":
-        dita = f"{n} {'prazo' if n == 1 else 'prazos'} na agenda"
-    else:
-        dita = f"{n} com ciência registrada"
+    dita = _entrou(feitas) if destino == "prazo" else f"{n} com ciência registrada"
     if pela_ia:
         dita += ", a validar em `conferir`; `decidir` desfazer tira."
     else:
@@ -658,6 +757,23 @@ def validar(
     if simular:
         dita = f"{ENSAIO} {dita}"
     return {"feitas": feitas, "ficaram": ficaram, "destino": destino, "mensagem": dita}
+
+
+def _entrou(feitas: list[dict[str, Any]]) -> str:
+    """O que entrou, para a IA contar à pessoa sem somar linhas."""
+    prazos = sum("data_fatal" in r for r in feitas)
+    marcados = sum("quando" in r or "tambem" in r for r in feitas)
+    novos = sum("cadastrei" in r for r in feitas)
+    vistas = len(feitas) - prazos - sum("quando" in r for r in feitas)
+    partes = [f"{prazos} {'prazo' if prazos == 1 else 'prazos'}"] if prazos or not marcados else []
+    if marcados:
+        partes.append(f"{marcados} {'compromisso' if marcados == 1 else 'compromissos'}")
+    dita = f"{' e '.join(partes)} na agenda"
+    if vistas > 0:
+        dita += f", {vistas} que já estava{'m' * (vistas > 1)} lá"
+    if novos:
+        dita += f", {novos} {'processo cadastrado' if novos == 1 else 'processos cadastrados'}"
+    return dita
 
 
 def _de_outra_pessoa(

@@ -12,11 +12,11 @@ from prumo import contas, porta_contas
 from prumo.config import Config
 from prumo.web import PASTA_ESTATICA
 
-SEM = ".barra nav, .acoes, .vagas, .folha > p, .folha li:nth-child(4)"
+SEM = ".barra nav, .acoes, .vagas, .pedido"
 ESTILO = f"""
 * {{ animation: none !important; }} {SEM} {{ display: none !important; }}
-.abertura {{ padding-top: 14px; gap: 48px; }} h1 {{ font-size: 62px !important; }}
-.mesa {{ min-height: 630px; }} .folha li:nth-child(3) {{ border: 0; }}
+.abertura {{ padding-top: 30px; gap: 48px; }} .mesa {{ min-height: 630px; }}
+.tese {{ padding: 0; }} .tese h1 {{ font-size: 80px; }} .cordel {{ min-height: 500px; }}
 """
 
 html = porta_contas.renderizar_lancamento(

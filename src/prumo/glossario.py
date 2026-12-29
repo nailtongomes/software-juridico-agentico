@@ -16,7 +16,7 @@ COMUNS = (
     ("fatal, vencimento, data limite", "prazo.data_fatal"),
     ("prazo interno, data de segurança", "prazo.data_interna"),
     ("providência, atividade, pendência, to-do, workflow", "tarefa"),
-    ("prumo de audiências, perícia, reunião", "compromisso"),
+    ("pauta de audiências, perícia, reunião", "compromisso"),
     ("cliente em prospecção, consulta", "tarefa: retornar, com o contato"),
     ("parte contrária, testemunha, perito, correspondente", "contato, com o `papel`"),
     ("baixar, dar baixa, cumprir prazo", "entregar o comprovante; é ele que encerra"),

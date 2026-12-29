@@ -17,6 +17,7 @@ from prumo import (
     copia,
     limites,
     markdown,
+    medidas,
     mestre,
     porta_contas,
     porta_mestre,
@@ -164,6 +165,7 @@ def _ligar_mestre(app: FastAPI, cfg: Config) -> None:
     except (sqlite3.Error, OSError) as erro:
         print(f"banco mestre: não abriu, e os escritórios seguem: {erro}", flush=True)
         return
+    medidas.guardar_defeitos_em(caminho)
     dele = porta_mestre.criar_mcp(cfg).http_app(path="/mcp", stateless_http=True)
     do_escritorio = app.router.lifespan_context
 
@@ -173,6 +175,7 @@ def _ligar_mestre(app: FastAPI, cfg: Config) -> None:
             yield estado
 
     app.router.lifespan_context = os_dois
+    app.include_router(porta_mestre.rotas_das_medidas(cfg))
     app.include_router(porta_mestre.rotas_do_mestre(cfg))
     app.mount("/mestre/{chave}", porta_mestre.ComChave(dele, caminho))
 

@@ -889,15 +889,18 @@ def registrar_em(
     servico: bool = True,
     avisar: bool = True,
     validado: dict[str, str] | None = None,
+    conferir_papel: bool = True,
 ) -> dict[str, Any]:
     """Registro dentro de uma transação aberta (outros serviços compõem várias gravações).
 
     `servico=False` é o registro genérico: não informa campos que só um serviço preenche.
     `avisar=False`: carga em massa, em que um aviso por nota só faria barulho.
     `validado`: o que a esteira assina no prazo que uma pessoa acabou de validar (R-453).
+    `conferir_papel=False`: o serviço já autorizou o ato de que este registro é consequência.
     """
     t = catalogo.tipo(tipo)
-    exigir_escrita(ator, t.nome)
+    if conferir_papel:
+        exigir_escrita(ator, t.nome)
     if visibilidade not in ("escritorio", "privado"):
         raise Invalido("Visibilidade deve ser 'escritorio' ou 'privado'.")
     da_equipe = ("noticia", "organizacao", "orientacao", "risco")

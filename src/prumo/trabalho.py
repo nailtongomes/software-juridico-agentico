@@ -33,6 +33,7 @@ from prumo import (
     fluxos,
     ias,
     limites,
+    medidas,
     minuta,
     noticias,
     organizacao,
@@ -1354,6 +1355,8 @@ def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: st
         )
     data = _br(campos["data_fatal"])
     if certo:
+        if pela_ia:
+            medidas.espera(con, "minutos até: validar a data", linha["criada_em"])
         r = caderno.aplicar_mudanca(
             con,
             ator,

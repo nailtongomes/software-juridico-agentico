@@ -205,6 +205,8 @@ def _de_qual(x: dict[str, Any]) -> str:
 
 
 def _resumo_curto(x: dict[str, Any]) -> str:
+    if x.get("trecho"):  # a ordem do juiz, e não o cabeçalho do tribunal (R-465)
+        return x["trecho"]
     texto = " ".join((x["texto"] or "").split())
     return texto if len(texto) <= 160 else texto[:157].rstrip() + "…"
 
@@ -508,13 +510,27 @@ def desfeitos(d: dict[str, Any]) -> str:
 def validadas(d: dict[str, Any]) -> str:
     linhas = [d["mensagem"]]
     for x in d["feitas"]:
-        if d["destino"] == "prazo":
+        if x.get("quando"):
+            linhas.append(f"- {x['titulo']}: **{x['dito']}**, com {x['responsavel']} `{x['id']}`")
+        elif d["destino"] == "prazo" and "data_fatal" not in x:
+            linhas.append(f"- `{x['id']}`: {x['mensagem']}")
+        elif d["destino"] == "prazo":
             linhas.append(
                 f"- {x['titulo']}: possível fatal {_data_br(x['data_fatal'])}, com "
                 f"{x['responsavel']} `{x['id']}`"
                 + (f". A confirmar: {x['duvida']}" if x.get("duvida") else "")
             )
+        if junto := x.get("tambem"):
+            linhas.append(f"  - e {junto['titulo']}: **{junto['dito']}** `{junto['id']}`")
+        if x.get("cadastrei"):
+            linhas.append(f"  - processo cadastrado agora: {x['cadastrei']}")
         linhas += [f"  - {a}" for a in x.get("alertas", [])]
+    if sem := sum(bool(x.get("sem_cliente")) for x in d["feitas"]):
+        linhas += [
+            "",
+            f"**{sem} sem cliente definido.** Pergunte já: `diario` com `processos` traz os nomes, "
+            "e uma resposta acerta todos os processos daquele nome.",
+        ]
     if d["ficaram"]:
         linhas += ["", "**Não entraram**, continuam esperando:"]
         linhas += [f"- `{x['id']}`: {x['porque']}" for x in d["ficaram"]]
@@ -1600,10 +1616,7 @@ def coleta(d: dict[str, Any]) -> str:
             "ler pelo computador da pessoa: `diario` com ler=pelo_computador."
         )
     if d["novas"]:
-        texto += (
-            "\nEstão na esteira, esperando validação: `triar` sem nada mostra os três montes. "
-            "Os processos delas já servem para montar a carteira: `diario` com `processos`."
-        )
+        texto += "\nEstão na esteira, esperando validação: `triar` sem nada mostra os três montes."
     return texto
 
 
@@ -1654,7 +1667,8 @@ def processos_achados(d: dict[str, Any]) -> str:
         "",
         "Para trazer (só sócio): `diario` com `trazer` "
         '{"clientes": [nomes], "contrarias": [nomes], "provaveis": true}, com os nomes como estão '
-        "aqui. Abre a conferência; nada entra antes do ok. O que ficar sem cliente vem depois.",
+        "aqui. Entram na hora, e dá para desfazer. O que ficar sem resposta não trava: a "
+        "publicação cadastra o processo, com o cliente a identificar.",
     ]
     return "\n".join(linhas)
 
@@ -1957,6 +1971,38 @@ def arrumacao(a: dict[str, Any]) -> str:
     )
 
 
+def o_que_falta(faltas: list[dict[str, Any]]) -> list[str]:
+    if not faltas:
+        return []
+    linhas = ["", "## O que falta no cadastro"]
+    for x in faltas:
+        nomes = ", ".join(f"{n['titulo']} `{n['id']}`" for n in x["nomes"])
+        linhas.append(
+            f"- **{x['dito']}** ({x['porque']}): {nomes}"
+            + (f" e mais {x['mais']}" if x["mais"] else "")
+            + (f". {x['como']}" if x["como"] else "")
+        )
+    linhas.append(
+        "Procure antes no que você alcança (e-mail, Drive, a própria publicação) e grave com "
+        "`atualizar`. À pessoa, pergunte só o que ela sabe de cor, começando por quem tem prazo "
+        "mais perto. Nada disto impede de trabalhar."
+    )
+    return linhas
+
+
+def trazidos(d: dict[str, Any]) -> str:
+    """O que a resposta da pessoa trouxe para a carteira, e o que vem depois."""
+    if "situacao" not in d:
+        return d["mensagem"]
+    if d["situacao"] == "espera":
+        return importacao(d)
+    linhas = [d["mensagem"], f"Errou? `decidir` desfazer `{d['id']}` tira tudo o que entrou."]
+    fora = [m for m in (d["resultado"] or {}).get("motivos", ())]
+    linhas += [f"Ficaram de fora {m['quantas']}: {m['motivo']}. {m['como']}" for m in fora]
+    linhas.append("Agora as publicações: `triar` sem nada mostra os montes, já com o lado certo.")
+    return "\n".join([*linhas, *o_que_falta(d["faltas"])])
+
+
 def a_arrumar(d: dict[str, Any], link: str) -> str:
     linhas = [f"# Cadastros repetidos: {d['total_repetidos']}"]
     for g in d["repetidos"]:
@@ -1973,8 +2019,9 @@ def a_arrumar(d: dict[str, Any], link: str) -> str:
     for v in d["valores"]:
         lista = ", ".join(f"{valor} ({n})" for valor, n in v["valores"])
         linhas.append(f"- {v['campo']}: {lista}{f' e mais {v["mais"]}' if v['mais'] else ''}")
+    linhas += o_que_falta(d["faltas"])
     if d["vazios"]:
-        linhas += ["", f"Falta preencher: {', '.join(d['vazios'])}."]
+        linhas += ["", f"Também falta: {', '.join(d['vazios'])}."]
     for a in d["arrumacoes"]:
         estado = "ESPERA O OK" if a["situacao"] == "espera" else "feita, dá para desfazer"
         linhas.append(f"\n## {a['id']} · {a['origem']} · {a['quem']} · {estado}: {a['resumo']}")

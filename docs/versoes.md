@@ -3,6 +3,18 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.20.0: a primeira impressão
+
+- **Página de entrada nova.** Uma frase para dizer à sua IA, o pedido pronto para copiar e um exemplo da primeira conversa.
+- **O escritório se monta pelo diário.** A IA lê as publicações, cadastra processos e partes com o que o texto diz, põe tudo na agenda e pergunta uma vez quem é cliente.
+- **Audiência, perícia e julgamento no dia e na hora certos.** Antes, viravam prazo contado.
+- **Sentença entra como “Ver se cabe recurso”,** com as datas de embargos e de recurso.
+- **A lista mostra o que o juiz mandou,** e não o cabeçalho.
+- **O que falta aparece contado:** cliente sem telefone, caso sem área, processo sem vara.
+- **Dia vazio diz o que vem depois,** com os prazos.
+- **Para quem hospeda:** `prumo medidas` mostra quantas publicações foram desfeitas, que passo demora e o que falhou, só em números. Ver [como](entrada-no-ar.md#os-números-de-uso-para-melhorar-o-que-não-funciona). Os termos mudaram para dizer isso.
+- **Quem já usava:** nada muda no que está gravado.
+
 ## 2.19.0: a sua IA cadastra, valida e desfaz
 
 - **A sua IA põe os prazos na agenda e conta depois.** Até 20 publicações por vez, sem esperar um ok para cada uma.

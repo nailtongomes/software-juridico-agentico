@@ -300,8 +300,8 @@ def test_dias_que_a_ia_disse_viram_opcao_e_nao_decisao(esc: Escritorio):
     )
     x = ver(esc)[i]
     assert x["monte"] == "duvida" and x["o_que"] == "Apelação"
-    assert "diz Agente do Escritório" in x["opcoes"][0]["leitura"]
-    r = chegou.triar(esc.banco, esc.bruno, i, "prazo", {"escolha": 1})
+    assert "diz Agente do Escritório" in x["opcoes"][-1]["leitura"]
+    r = chegou.triar(esc.banco, esc.bruno, i, "prazo", {"escolha": 2})
     assert "Apelação" in r["mensagem"] and "sugestoes" not in ler(esc, i)
 
 
@@ -559,13 +559,14 @@ def test_por_padrao_o_servidor_nao_baixa_cadernos_nem_historico(esc: Escritorio)
 
 DUAS_DATAS = "Intime-se a parte autora para, em 5 dias, emendar, e em 15 dias, juntar documentos."
 SENTENCA = "SENTENÇA. Julgo procedente o pedido."
+LEGAL = "Manifeste-se o autor em réplica no prazo legal."
 
 
 def test_pela_ia_a_duvida_tambem_entra_pela_data_mais_proxima(esc: Escritorio):
     _, _, processo = esc.caso_completo(polo="ativo")
     clara, duas, sem_dias, andamento = (
         publicar(esc, processo, t)
-        for t in (REPLICA, DUAS_DATAS, SENTENCA, "Certifico a juntada do AR.")
+        for t in (REPLICA, DUAS_DATAS, LEGAL, "Certifico a juntada do AR.")
     )
     antes = ver(esc)
     r = chegou.validar(esc.banco, esc.dora, [clara, duas, sem_dias, andamento], "prazo")

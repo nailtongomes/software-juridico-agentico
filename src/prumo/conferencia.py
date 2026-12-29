@@ -237,8 +237,8 @@ def primeiro_dia(cfg: Config) -> list[Item]:
     ver(
         len(gente) > 1,
         "Há quem confira a data que o outro cadastrou",
-        "Só uma pessoa na equipe: ninguém confere as datas",
-        "Inclua ao menos mais uma pessoa.",
+        "Só uma pessoa na equipe: não há colega para conferir as datas",
+        "Quem trabalha só confere com a própria IA, vendo a conta. Há um colega? Convide.",
     )
     ver(
         lido and not diario_falhou,

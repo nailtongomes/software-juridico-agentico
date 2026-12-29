@@ -91,7 +91,25 @@ CREATE TABLE perfil (
 )
 """
 SEM_RECADO = "DROP TABLE IF EXISTS recado; DROP TABLE IF EXISTS bloqueio"  # D-292
-ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO)
+# a chave que só lê números, e onde o programa falhou (R-471, R-472)
+MEDIDAS = """
+CREATE TABLE chave_das_medidas (
+    hash        TEXT PRIMARY KEY,
+    criada_em   TEXT NOT NULL,
+    usada_em    TEXT NOT NULL
+);
+CREATE TABLE defeito (
+    dia     TEXT NOT NULL,
+    versao  TEXT NOT NULL,
+    lugar   TEXT NOT NULL,              -- arquivo, linha e função do Prumo
+    tipo    TEXT NOT NULL,              -- o tipo do erro, sem a mensagem
+    pedido  TEXT NOT NULL,              -- a rota ou a função, sem ids
+    codigo  TEXT NOT NULL,              -- o último, o mesmo do registro do servidor
+    vezes   INTEGER NOT NULL,
+    PRIMARY KEY (dia, versao, lugar, tipo, pedido)
+)
+"""
+ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO, MEDIDAS)
 
 
 def migrar(caminho: Path) -> None:
@@ -118,14 +136,23 @@ def _hash(chave: str) -> str:
     return hashlib.sha256(chave.encode()).hexdigest()
 
 
-def nova_chave(caminho: Path, cortar: bool = False) -> str:
+DO_MESTRE, DAS_MEDIDAS = "chave", "chave_das_medidas"
+
+
+def cortar_chaves(caminho: Path, qual: str = DO_MESTRE) -> None:
+    migrar(caminho)
+    with db.transacao(caminho, sem_teto=True) as con:
+        con.execute(f"DELETE FROM {qual}")
+
+
+def nova_chave(caminho: Path, cortar: bool = False, qual: str = DO_MESTRE) -> str:
     """O endereço secreto de quem cuida. `cortar`: os anteriores deixam de valer."""
     migrar(caminho)
     chave, momento = secrets.token_urlsafe(24), agora()
     with db.transacao(caminho, sem_teto=True) as con:
         if cortar:
-            con.execute("DELETE FROM chave")
-        con.execute("INSERT INTO chave VALUES (?, ?, ?)", (_hash(chave), momento, momento))
+            con.execute(f"DELETE FROM {qual}")
+        con.execute(f"INSERT INTO {qual} VALUES (?, ?, ?)", (_hash(chave), momento, momento))
     return chave
 
 
@@ -134,17 +161,18 @@ def tem_chave(caminho: Path) -> bool:
         return bool(con.execute("SELECT 1 FROM chave").fetchone())
 
 
-def exigir_chave(caminho: Path, chave: str) -> None:
+def exigir_chave(caminho: Path, chave: str, qual: str = DO_MESTRE) -> None:
     """Vale enquanto se usa: 90 dias parada, vence."""
     limite = (datetime.fromisoformat(agora()) - SEM_USO).isoformat(timespec="seconds")
     with db.transacao(caminho, sem_teto=True) as con:
         cur = con.execute(
-            "UPDATE chave SET usada_em = ? WHERE hash = ? AND usada_em > ?",
+            f"UPDATE {qual} SET usada_em = ? WHERE hash = ? AND usada_em > ?",
             (agora(), _hash(chave), limite),
         )
     if not cur.rowcount:
+        comando = "prumo mestre" if qual == DO_MESTRE else "prumo medidas"
         raise NaoEncontrado(
-            "Este endereço não vale mais.", "No servidor, o comando “prumo mestre” mostra outro."
+            "Este endereço não vale mais.", f"No servidor, o comando “{comando}” mostra outro."
         )
 
 

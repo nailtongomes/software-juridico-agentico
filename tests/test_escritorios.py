@@ -758,3 +758,12 @@ def test_abrir_e_rapido_o_bastante(site, dois):
     antes = time.monotonic()
     assert site.get(dois[0].link()).status_code == 200
     assert time.monotonic() - antes < 5
+
+
+def test_as_medidas_juntam_todos_sem_dizer_quem_e_quem(cfg, dois, site):
+    chave = mestre.nova_chave(cfg.mestre, True, mestre.DAS_MEDIDAS)
+    r = site.get("/medidas", headers={"Authorization": f"Bearer {chave}"})
+    assert [x["n"] for x in r.json()["escritorios"]] == [1, 2]
+    for casa in dois:
+        assert casa.codigo not in r.text
+    assert "Silva" not in r.text and "Souza" not in r.text

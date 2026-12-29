@@ -38,7 +38,9 @@ PARA_A_IA = """
   {url}/conta?escritorio=NOME&nome=NOME&oab=UF+NUMERO&email=EMAIL
 - Quem recebeu convite de um colega já tem escritório: não crie outro.
 - Conta pronta e IA ligada: chame `onde_estamos` e conduza a montagem, um passo por vez. O primeiro
-  é ler o diário pela OAB dela: já traz processos, possíveis clientes e prazos para validar.
+  é ler o diário pela OAB dela. Pergunte quem é cliente e quem é a outra parte, e faça o resto:
+  cadastre clientes e processos, ponha prazos e audiências na agenda e mostre o que vence primeiro,
+  o que há a confirmar e o que falta no cadastro. Tudo o que você gravar dá para desfazer.
 - Ela já usa outro sistema? Não precisa largar: dá para trazer os dados e manter os dois.
 """
 
@@ -107,9 +109,9 @@ def pedido_a_ia(cfg: Config) -> str:
     """O que a pessoa cola na IA dela."""
     url = cfg.url_publica.rstrip("/")
     return (
-        f"Quero criar a conta do meu escritório no Prumo. Leia {url}/llms.txt e siga a parte "
-        "“Criar a conta do escritório”. Pergunte só o que faltar. Depois me ajude a ligar você ao "
-        "Prumo e a montar o escritório: processos, equipe e rotinas."
+        f"Coloca meu escritório no prumo. Leia {url}/llms.txt e siga a parte “Criar a conta do "
+        "escritório”. Pergunte só o que faltar. Depois me ajude a ligar você ao Prumo, leia as "
+        "minhas publicações e me mostre os prazos e as audiências que entraram na agenda."
     )
 
 

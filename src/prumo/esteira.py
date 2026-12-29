@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Any
 
-from prumo import caderno, contagem, fluxos, pessoas, recados, triagem, wiki
+from prumo import achados, caderno, contagem, fluxos, medidas, pessoas, recados, triagem, wiki
 from prumo.acesso import Ator, clausula_visivel
 from prumo.diario_leitor import sem_acento
 from prumo.erros import Conflito
@@ -35,7 +35,9 @@ _ATIVO = re.compile(
     r"demandantes?)\b"
 )
 _PASSIVO = re.compile(
-    r"\b(?:re|reus?|(?:executad|requerid|reclamad|impetrad|promovid|demandad)[oa]s?)\b"
+    # "nada sendo requerido", "requerido pelo autor": é o verbo, e não a parte
+    r"\b(?:re|reus?|(?:executad|reclamad|impetrad|promovid|demandad)[oa]s?"
+    r"|(?:o|a|os|as|ao|aos|pelo|pela|parte|partes) requerid[oa]s?)\b(?! pel[oa])"
 )
 _NO_RECURSO = re.compile(
     r"\b(?:apelantes?|agravantes?|recorrentes?|embargantes?|(?:apelad|agravad|recorrid|embargad)"
@@ -117,12 +119,18 @@ def classificador(
         ditas = c.get("sugestoes") or []
         prazo = next((p for _, p in servem), None)
         opcoes = _opcoes(con, c, servem, ditas, nomes) if leitura.prazos or servem or ditas else []
+        julgou = _julgou(leitura)
+        if julgou and caso_id:
+            opcoes = contagem.juntar(*_de_recurso(con, c, julgou), opcoes)
         monte, porque = _monte(c, do_caso, leitura, opcoes, servem, pergunta)
         monte, porque = _com_as_ias(monte, porque, ditas, opcoes, leitura, nomes)
         trecho = " ".join(p.trecho for p in leitura.prazos if not p.recado)
         o_que = (prazo or {}).get("o_que") or next(
             (s["o_que"] for s in reversed(ditas) if s.get("o_que")), ""
         )
+        if julgou:
+            o_que = o_que or VER_RECURSO
+        marcada = leitura.quando if leitura.quando >= hoje().isoformat() else ""
         r = {
             "monte": monte,
             "porque": porque,
@@ -131,12 +139,58 @@ def classificador(
             "quem": fluxos.quem_faria(con, prazo, caso_id) if prazo and caso_id else None,
             "mais_perto": _mais_perto(con, c, opcoes) if monte != CIENCIA else None,
             "provavel": "",
+            "marcada": marcada,
+            "ato": _que_ato(leitura.trecho) if marcada else "",
+            "trecho": leitura.trecho,
         }
-        if perto := r["mais_perto"]:
-            r["provavel"] = perto["data_fatal"]
+        if marcada and not opcoes:  # o dia da audiência é o que não se pode perder (R-466)
+            r["mais_perto"], r["provavel"] = None, marcada[:10]
+        elif perto := r["mais_perto"]:
+            r["provavel"] = min(perto["data_fatal"], marcada[:10] or "9999")
         return r
 
     return classificar
+
+
+# ---------------------------------------------------------------- sentença, audiência
+
+VER_RECURSO = "Ver se cabe recurso"
+_JUIZADO = re.compile(r"juizado|turma recursal|\bjef\b|\bjec\b")
+
+
+def _julgou(leitura: triagem.Leitura) -> str:
+    return next((g for g in ("acórdão", "sentença") if g in leitura.grupos), "")
+
+
+def _de_recurso(
+    con: sqlite3.Connection, c: dict[str, Any], julgou: str
+) -> list[list[dict[str, Any]]]:
+    """Os prazos que correm de uma decisão que julga: embargos e o recurso de cada Justiça. São
+    opções, e não resposta: qual cabe, quem diz é o advogado (R-467)."""
+    x = con.execute("SELECT campos_json FROM nota WHERE id = ?", (c.get("processo"),)).fetchone()
+    p = json.loads(x["campos_json"]) if x else {}
+    onde = " ".join(filter(None, (p.get("orgao"), p.get("classe"), c["teor"].split("\n", 1)[0])))
+    embargos, recurso, corridos = (5, "embargos de declaração"), (15, "recurso"), False
+    if _JUIZADO.search(sem_acento(onde).lower()):
+        recurso = (10, "recurso inominado") if julgou == "sentença" else recurso
+    elif re.search(r"\d{4}\.5\.\d{2}\.", p.get("numero") or ""):
+        nome = "recurso ordinário" if julgou == "sentença" else "recurso de revista"
+        recurso = (8, nome)
+    elif achados.area(onde) == "Criminal":
+        embargos, corridos = (2, "embargos de declaração"), True
+        recurso = (5, "apelação") if julgou == "sentença" else recurso
+    return [
+        contagem.para_escolher(con, c, dias, corridos, None, f"se for {nome}")
+        for dias, nome in (embargos, recurso)
+    ]
+
+
+def _que_ato(trecho: str) -> str:
+    t = sem_acento(trecho).lower()
+    for palavra, nome in (("pericia", "Perícia"), ("audiencia", "Audiência")):
+        if palavra in t:
+            return nome
+    return "Sessão de julgamento"
 
 
 def _mais_perto(
@@ -477,6 +531,7 @@ def tirar_da_agenda(con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, mot
     if c["situacao"] in ENCERRADO:
         raise Conflito("Este prazo já foi encerrado.", "Reabra com `encerrar` se for erro.")
     pub = c["publicacao"]
+    medidas.espera(con, "minutos até: tirar o prazo da agenda", linha["criada_em"])
     fluxos.desfazer(con, ator, pub, linha["id"])
     caderno.nada_depende(con, ator, linha)
     caderno.arquivar_em(con, ator, linha["id"], "tirou da agenda", {"motivo": motivo})

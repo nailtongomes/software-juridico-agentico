@@ -9,7 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import catalogo, db, pendencias, pessoas
+from prumo import catalogo, db, medidas, pendencias, pessoas
 from prumo.acesso import Ator
 from prumo.relogio import hoje
 
@@ -51,10 +51,13 @@ def _programa(con: sqlite3.Connection, ator: Ator) -> str:
     return " ".join(nome.split())[:40] or "sem nome"
 
 
-def contar(banco: Path, ator: Ator, ferramenta: str, resultado: str, pagina: str = "") -> None:
+def contar(
+    banco: Path, ator: Ator, ferramenta: str, resultado: str, pagina: str = "", ms: int = 0
+) -> None:
     """`pagina`: a que se leu na wiki. É nome do Prumo, nunca o que a pessoa escreveu."""
     if resultado == DESCONHECIDA:
         ferramenta = "(outra)"  # o nome veio de fora: não se guarda
+    tempo = f"milissegundos: {ferramenta}"
     if pagina:
         ferramenta = f"{ferramenta} {pagina}"
     with db.transacao(banco, espera=db.ANOTACAO) as con:
@@ -64,6 +67,8 @@ def contar(banco: Path, ator: Ator, ferramenta: str, resultado: str, pagina: str
             "ON CONFLICT (dia, programa, ferramenta, resultado) DO UPDATE SET vezes = vezes + 1",
             (hoje().isoformat(), _programa(con, ator), ferramenta, resultado),
         )
+        if ms:
+            medidas.contar(con, tempo, ms)
 
 
 def resumo(banco: Path, dias: int = 30) -> dict[str, Any]:

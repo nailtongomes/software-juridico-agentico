@@ -96,6 +96,18 @@ docker compose exec prumo prumo mestre
 
 O primeiro link abre a tela; o segundo, com `/mcp` no fim, liga a sua IA. Vazou? Repita com `--cortar`: os anteriores param. A cópia diária leva este banco junto.
 
+## Os números de uso, para melhorar o que não funciona
+
+Só no servidor que tem o banco mestre. O comando cria a chave e mostra o endereço:
+
+```bash
+docker compose exec prumo prumo medidas
+```
+
+A chave abre só `GET /medidas?dias=30`, com `Authorization: Bearer`, e só lê. Vêm contagens: publicações por destino e por motivo de dúvida, quantas foram desfeitas,
+minutos até o primeiro prazo na agenda, tempo de cada ferramenta e os defeitos, com lugar e versão. Cada escritório é um número. Nenhum nome, processo ou texto sai. Para
+olhar antes o que vai, `--ver`; para trocar a chave, `--cortar`. Guarde-a como senha: no cofre da IA que vai ler, nunca na conversa. Quem hospeda o próprio Prumo não envia nada a ninguém.
+
 ## Três dias antes: equipe e carteira
 
 1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Ela conduz um passo por vez: a **OAB** dele,
@@ -151,7 +163,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-PRUMO_VERSAO=2.19.0
+PRUMO_VERSAO=2.20.0
 ```
 
 ```bash

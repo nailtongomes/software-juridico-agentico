@@ -87,3 +87,18 @@ O dono descreveu como quer que comece: a pessoa diz à IA dela “coloca meu esc
 - **Captura pesada e guarda de arquivos são serviço contratado.** O servidor não foi feito para essa carga (D-298).
 - **A autoria é dele, a oferta é da empresa** (D-300).
 - **Uma base de diretrizes que ele alimenta pela IA dele**, para as outras IAs consultarem quando estiverem inseguras. Fica para o passo seguinte: ver o [roadmap](roadmap.md#o-que-falta-na-ordem).
+
+## A primeira impressão (2.20.0)
+
+Na véspera de abrir, o dono pediu um último passo, com uma frase: “a primeira experiência é a que marca”. O caminho inteiro foi ensaiado com 30 publicações inventadas e um diário de mentira, como se um escritório acabasse de nascer. O que apareceu:
+
+| O que o ensaio mostrou | O que mudou |
+|---|---|
+| audiência e perícia entravam como prazo, em outro dia | compromisso no dia e na hora do texto |
+| parte do número do processo lida como data | data só vale solta no texto |
+| “24 horas antes da audiência” virava prazo de um dia | antecedência não é prazo |
+| “nada mais sendo requerido” lido como se falasse do réu | verbo não é parte |
+| sem carteira montada, publicação ficava à espera | cadastro mínimo, e uma pergunta por nome |
+| a lista mostrava o cabeçalho de cada decisão | mostra a ordem |
+
+E uma falta: nada dizia, de longe, se funcionava. Daí as medidas, só em números.

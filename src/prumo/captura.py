@@ -28,12 +28,13 @@ from prumo import (
     diario_leitor,
     esteira,
     importacao,
+    minimo,
     pessoas,
     planilha,
     radar,
     vigiados,
 )
-from prumo.acesso import Ator
+from prumo.acesso import VIAS_DA_IA, Ator
 from prumo.erros import Invalido
 from prumo.relogio import agora, hoje
 
@@ -354,8 +355,9 @@ def _corte() -> str:
     return (hoje() - timedelta(days=ATIVO_HA_DIAS)).isoformat()
 
 
-def _de_fora(con: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Os achados ativos que ainda não estão na carteira."""
+def _de_fora(con: sqlite3.Connection, tambem: set[str] = frozenset()) -> list[dict[str, Any]]:
+    """Os achados ativos que ainda não estão na carteira. `tambem`: os que já estão, mas ainda
+    esperam a pessoa dizer quem é o cliente (R-469)."""
     ja = {
         re.sub(r"\D", "", x["numero"] or "")
         for x in con.execute(
@@ -364,14 +366,14 @@ def _de_fora(con: sqlite3.Connection) -> list[dict[str, Any]]:
         )
     }
     linhas = achados.resolver(con, _corte())
-    return [x for x in linhas if re.sub(r"\D", "", x["numero"]) not in ja]
+    return [x for x in linhas if re.sub(r"\D", "", x["numero"]) not in ja - tambem]
 
 
 def processos(banco: Path, ator: Ator) -> dict[str, Any]:
     """O que o diário já mostrou, e as poucas perguntas que faltam para virar carteira (R-188)."""
     diario.exigir_papel(ator)
     with db.leitura(banco) as con:
-        linhas = _de_fora(con)
+        linhas = _de_fora(con, minimo.a_identificar(con))
         restritos = [x for x in linhas if x["sigiloso"] and ator.papel != "socio"]
         linhas = [x for x in linhas if x not in restritos]
         return {
@@ -383,6 +385,25 @@ def processos(banco: Path, ator: Ator) -> dict[str, Any]:
         }
 
 
+def quem_e_cliente(banco: Path, ator: Ator) -> dict[str, Any] | None:
+    """Depois de ler, a pergunta que falta. Só a quem pode responder, e só se há o que perguntar."""
+    if ator.papel != "socio":
+        return None
+    d = processos(banco, ator)
+    return d if d["fora_da_carteira"] else None
+
+
+def trazer(banco: Path, ator: Ator, respostas: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Pela IA, a resposta da pessoa já basta: a carteira entra na hora, e dá para desfazer (R-469).
+    O que faltar decidir continua na conferência, como em qualquer importação."""
+    r = trazer_processos(banco, ator, respostas)
+    if ator.via not in VIAS_DA_IA or r.get("situacao") != "espera" or r["faltam"]:
+        return r
+    r = importacao.gravar(banco, ator, r["id"])
+    with db.leitura(banco) as con:
+        return {**r, "faltas": minimo.faltas(con, ator)}
+
+
 def trazer_processos(
     banco: Path, ator: Ator, respostas: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -392,6 +413,7 @@ def trazer_processos(
     with db.transacao(banco) as con:
         if respostas:
             achados.responder(con, ator.pessoa_id, _corte(), respostas)
+        identificados = minimo.identificar(con, ator)
         linhas = _de_fora(con)[:5000]
         de_quem = {p["oab"]: p["nome"] for p in pessoas.listar(con) if p["oab"]}
         velhas = [
@@ -400,6 +422,9 @@ def trazer_processos(
                 "SELECT id FROM importacao WHERE sistema = 'djen' AND situacao = 'espera'"
             )
         ]
+    dito = f"{identificados} caso(s) que já estavam na carteira ganharam o cliente certo."
+    if not linhas and identificados:
+        return {"mensagem": dito}
     if not linhas:
         raise Invalido(
             "Não há processo novo no diário: ou já estão na carteira, ou ele ainda não foi lido.",
@@ -446,6 +471,7 @@ def trazer_processos(
         planilha.Planilha("processos-do-djen.csv", io.BytesIO(saida.getvalue().encode())),
         "processos",
         avisos=(
+            *([dito] if identificados else []),
             "Processos achados nas publicações, com movimento nos últimos 2 anos. A área é palpite "
             "pelo nome da vara e da classe. Sem cliente definido, a linha fica de fora até alguém "
             "dizer quem é.",

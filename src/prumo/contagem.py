@@ -177,9 +177,9 @@ def contar(
     while parado(d):  # só em dias corridos: vencimento em dia sem expediente vai ao seguinte
         d += timedelta(days=1)
 
-    tipo = "corridos" if corridos else "úteis"
+    sao = f"São {_tantos(total, corridos)}" if total > 1 else f"É {_tantos(1, corridos)}"
     dobro = f" (em dobro: {dias} x 2)" if em_dobro else ""
-    linhas.append(f"Primeiro dia: {_dizer(primeiro)}. São {total} dias {tipo}{dobro}.")
+    linhas.append(f"Primeiro dia: {_dizer(primeiro)}. {sao}{dobro}.")
     if d != ultimo:
         linhas.append(f"Cairia em {_dizer(ultimo)}, sem expediente.")
     periodo = [marco + timedelta(days=i) for i in range(1, (d - marco).days + 1)]
@@ -654,9 +654,13 @@ def simular(
 
 def _rotulo(x: dict[str, Any]) -> str:
     dobro = ", em dobro" if x["em_dobro"] else ""
-    return (
-        f"{x['dias']} dia{'s' * (x['dias'] > 1)} {'corridos' if x['corridos'] else 'úteis'}{dobro}"
-    )
+    return f"{_tantos(x['dias'], x['corridos'])}{dobro}"
+
+
+def _tantos(dias: int, corridos: bool) -> str:
+    if dias == 1:
+        return f"1 dia {'corrido' if corridos else 'útil'}"
+    return f"{dias} dias {'corridos' if corridos else 'úteis'}"
 
 
 def _leituras(

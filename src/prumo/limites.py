@@ -299,6 +299,9 @@ def faxina(banco: Path) -> int:
         con.execute(
             "DELETE FROM uso_mcp WHERE dia < ?", ((hoje() - timedelta(days=400)).isoformat(),)
         )
+        con.execute(
+            "DELETE FROM medida WHERE dia < ?", ((hoje() - timedelta(days=400)).isoformat(),)
+        )
         return con.total_changes - antes
 
 

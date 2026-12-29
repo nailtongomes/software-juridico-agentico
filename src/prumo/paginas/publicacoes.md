@@ -1,18 +1,20 @@
 # Publicações e prazos
 > "cuida das publicações de hoje", "chegou esta publicação", "quando vence?"
 
-**A esteira.** Toda publicação chega classificada em três montes. Você lê, cadastra, valida e desfaz; no fim, conta à pessoa. Encher a agenda se conserta; esquecer publicação, não.
+**A esteira.** Toda publicação chega classificada em três montes. Você lê, cadastra, valida e desfaz. Encher a agenda se conserta; esquecer publicação, não.
 
 **Cuidar das publicações do dia**
-1. `triar` sem nada: os montes, com as datas, e a conta do dia. Leia cada uma: de quem é o cliente, o que o juiz decidiu e o que pede de nós. "Requer" é da parte; "defiro", "julgo" e "intime-se", do juízo.
-2. **É com você** e **Dúvida:** `triar` com `id` [vários, até 20] e destino prazo. Entram já na agenda; a dúvida, pela data mais próxima, com o que há a confirmar. `simular`=true mostra antes, sem gravar.
+1. `triar` sem nada: os montes, com as datas, e a conta do dia. Leia cada uma: de quem é o cliente, o que o juiz decidiu e o que pede de nós.
+2. **É com você** e **Dúvida:** `triar` com `id` [vários, até 20] e destino prazo. Entram já na agenda; a dúvida, pela data mais próxima, com o que há a confirmar; audiência, perícia e julgamento, no dia e na hora deles; processo fora da carteira é cadastrado junto. `simular`=true mostra antes, sem gravar.
 3. Resolva cada dúvida com `ler`. Outra data: `conferir` certo=false, com o motivo, e `triar` com `campos` {escolha: nº da data} ou {dias, corridos, em_dobro}. Não corre prazo para nós: o mesmo, e outro destino.
 4. **Só ciência:** nada corre mesmo? `triar` com `id` [vários] e destino ciencia.
-5. Data conferida com o texto e a conta: `conferir` com `id` [vários]. Sem certeza, deixe a confirmar.
-6. Conte: prazos, tarefas e audiências que entraram, do que vence primeiro ao último, e o que só a pessoa pode decidir. A conta do dia não fecha: diga já, e alguém confere no site do DJEN.
+5. Data conferida com o texto e a conta: `conferir` com `id` [vários]. Sem certeza, não valide.
+6. Cliente a identificar? Pergunte: uma resposta acerta todos os processos do nome.
+7. Conte: prazos, tarefas e audiências que entraram, do que vence primeiro ao último, e o que só a pessoa pode decidir. A conta do dia não fecha: diga já, e alguém confere no site do DJEN.
 **Errou?** `decidir` desfazer com `id` [vários]: a publicação volta a esperar destino, e sai o que nasceu dela.
 
 **Que destino dar**
+- Sentença ou acórdão: entra “Ver se cabe recurso”, com as datas de embargos e do recurso. Leia e diga qual cabe.
 - Manda fazer algo com data: prazo. Sem data do juízo: tarefa. Audiência ou perícia: compromisso. Pode ter mais de um: um prazo e uma audiência.
 - Só andamento: ciencia, com o motivo.
 - "Parece repetida": mostre as duas; `triar` com juntar ou separar.
