@@ -282,7 +282,7 @@ def perfil(
                 "pessoa": ator.pessoa_id,
                 "dados": json.dumps({**dados, "tipo": tipo}, ensure_ascii=False),
                 "busca": _busca(tipo, dados),
-                "lab": int(bool(laboratorio.equipe(banco))),
+                "lab": laboratorio.grupo(banco),
                 "codigo": chaves.novo_perfil(),
                 "agora": agora_,
             },
@@ -381,7 +381,7 @@ def procurar(
     with _central(central) as con:
         linhas = con.execute(
             "SELECT * FROM perfil WHERE vale_desde > ? AND laboratorio = ?",
-            (_desde(VALE), int(bool(laboratorio.equipe(banco)))),
+            (_desde(VALE), laboratorio.grupo(banco)),
         ).fetchall()
     # ao vivo, em memória: 10 mil perfis custam menos de 0,1 s
     servem, perto = [], []

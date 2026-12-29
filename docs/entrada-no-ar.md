@@ -96,17 +96,31 @@ docker compose exec prumo prumo mestre
 
 O primeiro link abre a tela; o segundo, com `/mcp` no fim, liga a sua IA. Vazou? Repita com `--cortar`: os anteriores param. A cópia diária leva este banco junto.
 
-## Os números de uso, para melhorar o que não funciona
+## Medidas
 
-Só no servidor que tem o banco mestre. O comando cria a chave e mostra o endereço:
+O que mostra se funciona, para você e para a IA que ajuda a melhorar o Prumo. Só no servidor que tem o banco mestre. O **código do dia** abre a leitura e muda sozinho à
+meia-noite; o de ontem ainda vale até as 6h. Está na página dos pedidos, que abre no celular, ou aqui:
 
 ```bash
 docker compose exec prumo prumo medidas
 ```
 
-A chave abre só `GET /medidas?dias=30`, com `Authorization: Bearer`, e só lê. Vêm contagens: publicações por destino e por motivo de dúvida, quantas foram desfeitas,
-minutos até o primeiro prazo na agenda, tempo de cada ferramenta e os defeitos, com lugar e versão. Cada escritório é um número. Nenhum nome, processo ou texto sai. Para
-olhar antes o que vai, `--ver`; para trocar a chave, `--cortar`. Guarde-a como senha: no cofre da IA que vai ler, nunca na conversa. Quem hospeda o próprio Prumo não envia nada a ninguém.
+Mande o código à IA que vai avaliar. Ele só lê, e não abre caso, pedido nem tela. Vazou? `prumo medidas --cortar` troca o de hoje.
+
+| Endereço, com `Authorization: Bearer CÓDIGO` | O que vem |
+|---|---|
+| `/medidas?dias=30` | por onde começar a melhorar (`melhorar`); publicações por destino e motivo, quantas foram desfeitas; minutos até o primeiro prazo; tempo e erro de cada ferramenta; a ordem das chamadas; consultas ao DJEN por máquina; defeitos |
+| `/medidas/testes` | os testes cegos, e em que pé estão |
+| `/medidas/testes/1` | tudo de um teste: o que foi sorteado, o relatório, cada chamada com a resposta e como ficou cada escritório. É tudo inventado |
+
+Nos escritórios de verdade, cada um é um número, e não sai nome, processo nem texto. Das chamadas vem a ferramenta, o nome dos campos, se deu certo e quanto levou. Para
+olhar antes o que vai: `prumo medidas --ver`. Quem hospeda o próprio Prumo não envia nada a ninguém.
+
+## Diretrizes: o que toda IA precisa saber
+
+Novidade de tribunal, erro a não repetir, roteiro que funciona. Diga à **sua** IA, ligada ao MCP de quem hospeda: “guarda para todos: o Projudi do TJMA passou a exigir certificado,
+desde 01/02/2026”. Vale na hora, sem versão nova. A IA de cada escritório encontra junto da página do assunto, pela sigla do tribunal ou pedindo `diretrizes`. Vai com data e fonte, e como
+informação: não dispensa conferência nem ok. `/diretrizes` é pública, para quem hospeda o próprio também ler: nunca escreva ali dado de cliente.
 
 ## Três dias antes: equipe e carteira
 
@@ -163,7 +177,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
-PRUMO_VERSAO=2.20.0
+PRUMO_VERSAO=2.21.0
 ```
 
 ```bash

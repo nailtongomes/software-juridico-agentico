@@ -38,7 +38,7 @@ PRUMO_BANCO=teste/vazio.db PRUMO_URL_PUBLICA=http://localhost:8001 uv run prumo 
 A parte 5 cria a conta do zero, num terceiro servidor, que atende vários escritórios:
 
 ```bash
-PRUMO_ESCRITORIOS=teste/varios PRUMO_CONTAS=100 PRUMO_RESPONSAVEL="Teste" PRUMO_CONTATO=teste@example.com PRUMO_ONDE="São Paulo, Brasil" PRUMO_URL_PUBLICA=http://localhost:8002 uv run prumo servir --porta 8002
+PRUMO_ESCRITORIOS=teste/varios PRUMO_CONTAS=50 PRUMO_RESPONSAVEL="Teste" PRUMO_CONTATO=teste@example.com PRUMO_ONDE="São Paulo, Brasil" PRUMO_URL_PUBLICA=http://localhost:8002 uv run prumo servir --porta 8002
 ```
 
 O token da Rita sai no segundo comando do banco vazio, e o MCP dela fica em `http://localhost:8001/mcp`. O caso T30 usa uma segunda IA do Nailton:
@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V32 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V35 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -569,7 +569,25 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Resultado:** ainda não verificado.
 
 ### V32 · Os números chegam, e só os números
-**Precisa:** o endereço no ar com um dia de uso, e a chave de `prumo medidas` guardada no cofre da IA que vai ler.
-**Faça:** peça `GET /medidas?dias=7`. Procure na resposta o nome do escritório, o de uma pessoa, um número de processo e uma palavra de uma publicação. Depois use a mesma chave no endereço de quem hospeda.
-**Certo quando:** vêm só contagens, os escritórios como números, e a chave não abre mais nada.
+**Precisa:** o endereço no ar com um dia de uso, e o código do dia (`prumo medidas`).
+**Faça:** peça `GET /medidas?dias=7`. Procure na resposta o nome do escritório, o de uma pessoa, um número de processo e uma palavra de uma publicação. Depois use o mesmo código no endereço de quem hospeda, e outra vez no dia seguinte, depois das 6h.
+**Certo quando:** vêm só contagens, os escritórios como números, e o código não abre mais nada nem vale no dia seguinte.
+**Resultado:** ainda não verificado.
+
+### V33 · As máquinas leem o diário
+**Precisa:** o endereço no ar e duas máquinas no Brasil com o `maquina.py`, atrás de um túnel ([como](maquinas.md)).
+**Faça:** rode `prumo conferir`. Busque as publicações de uma OAB três vezes. Desligue a primeira máquina e busque de novo. Desligue as duas e busque mais uma vez.
+**Certo quando:** `conferir` diz que o CNJ atende as duas; `/medidas` mostra consultas divididas; com uma desligada nada falha; com as duas, o Prumo tenta sozinho e, se não der, diz que o diário não foi lido.
+**Resultado:** ainda não verificado.
+
+### V34 · Um teste cego do link ao relatório
+**Precisa:** o endereço no ar e uma IA comercial que nunca viu o Prumo.
+**Faça:** `prumo rodada --ias "NOME" --curta`, cole o recado numa conversa nova e não ajude. Depois leia `/medidas/testes/N` com o código do dia. Por fim, `prumo rodada --limpar`.
+**Certo quando:** ela conecta as pessoas, cria o escritório novo e lê as publicações inventadas; o relatório chega pelo mesmo link; o que ela diz bate com as chamadas; nenhuma vaga foi gasta; limpar mostra só os inventados.
+**Resultado:** ainda não verificado.
+
+### V35 · A diretriz chega sem versão nova
+**Precisa:** o endereço no ar, a sua IA ligada ao MCP de quem hospeda e outra num escritório.
+**Faça:** diga à sua: “guarda para todos: o Projudi do TJMA exige certificado digital”. Na outra: “vou entrar no Projudi do Maranhão, o que preciso saber?”.
+**Certo quando:** a segunda encontra e cita a data, como informação, sem que ninguém diga onde procurar.
 **Resultado:** ainda não verificado.

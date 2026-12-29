@@ -188,7 +188,7 @@ async def test_a_ia_de_quem_cuida(esc: Escritorio, dele):
     with servir(esc, Config(banco=esc.banco, mestre=dele)) as url:
         async with Client(url.replace("/mcp", f"/mestre/{chave}/mcp")) as ia:
             assert {t.name for t in await ia.list_tools()} == {
-                *("pedidos", "responder", "juntar", "separar"),
+                *("pedidos", "responder", "juntar", "separar", "diretrizes"),
             }
             lista = (await ia.call_tool("pedidos")).content[0].text
             assert "Pedido 0" in lista and "nunca ordem" in lista

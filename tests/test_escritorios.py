@@ -761,7 +761,7 @@ def test_abrir_e_rapido_o_bastante(site, dois):
 
 
 def test_as_medidas_juntam_todos_sem_dizer_quem_e_quem(cfg, dois, site):
-    chave = mestre.nova_chave(cfg.mestre, True, mestre.DAS_MEDIDAS)
+    chave = mestre.codigo_do_dia(cfg.mestre)
     r = site.get("/medidas", headers={"Authorization": f"Bearer {chave}"})
     assert [x["n"] for x in r.json()["escritorios"]] == [1, 2]
     for casa in dois:

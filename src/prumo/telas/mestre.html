@@ -12,6 +12,10 @@
   </nav>
 </header>
 <main class="caixa-entrada">
+  {% if codigo %}<details class="depois"><summary>Código de hoje, para uma IA ler os números</summary>
+    <p>Só lê, e muda sozinho amanhã. Mande à IA que vai avaliar o teste.</p>
+    <p><code id="codigo-do-dia">{{ codigo }}</code> <button class="botao menor" type="button" data-copiar="codigo-do-dia">Copiar</button></p>
+  </details>{% endif %}
   <p class="resumo">{% if not d['itens'] %}Nenhum pedido aqui.{% elif d.andamento %}{{ d['itens']|length }} {{ 'pedido' if d['itens']|length == 1 else 'pedidos' }}.{% else %}{{ d.contas.novo }} {{ 'novo' if d.contas.novo == 1 else 'novos' }}, {{ d.contas.vou_fazer }} para fazer.{% endif %}</p>
   {% for x in d['itens'] %}
   {% set quantos = x.iguais|length + 1 %}

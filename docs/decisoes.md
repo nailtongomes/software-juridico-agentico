@@ -1054,3 +1054,19 @@ Segunda das três entregas, com a primeira conversa junto.
 **D-309 · Uma chave só para os números.** A chave de quem hospeda abre pedidos e contas; dá-la a uma IA de desenvolvimento seria demais. Nenhuma ferramenta, tipo ou dependência nova: um endereço que só lê. Rever se ninguém o ler em 60 dias: sai.
 
 **D-310 · O ensaio de 30 publicações virou teste.** Trinta textos inventados, com o destino certo de cada um. Foi o que achou os cinco erros de leitura desta versão. Regra nova de classificação entra com o caso que a provocou. Rever quando houver publicações reais: o formato delas vale mais, sem os dados.
+
+## O teste com 50 contas (2.21.0)
+
+**D-311 · A máquina responde como o CNJ, em vez de receber tarefa.** Uma fila de tarefas pediria outro serviço, estado e nova forma de falhar. Assim, o Prumo só troca o endereço da consulta, e a máquina é um arquivo sem nada para instalar. O custo: ela precisa ser alcançável, por túnel. Rever se as máquinas não puderem ficar ligadas o dia todo: aí elas passam a buscar o trabalho.
+
+**D-312 · Código do dia calculado, e não guardado.** Sai de um segredo e da data: ninguém precisa lembrar de trocar, e o que ficou numa conversa antiga não abre nada amanhã. Revê a D-309, da chave fixa. Rever se alguém precisar ler sozinho todo dia: aí volta uma chave própria, no cofre.
+
+**D-313 · Teste cego por link, e não por arquivo.** Subir o serviço em cada IA gastava metade da rodada, e muitas não têm terminal. Em produção, elas testam o que o advogado vai usar. O pedido local continua, com o mesmo texto. O custo: escritório inventado no servidor de verdade, separado por marca, faixa de OAB e grupo da rede. Rever se um teste pesar para quem trabalha: limitar as horas.
+
+**D-314 · O sorteio troca nomes e situações, e nunca o tema.** Trocar o tema impediria comparar versões; manter tudo ensinaria a resposta. A nota é dada fora daqui, com o sorteio à vista. Rever se todas as IAs acertarem tudo duas rodadas seguidas: aí faltam temas mais difíceis.
+
+**D-315 · Aprender com o desfeito é avisar, e não mudar a regra.** Regra que se ajusta sozinha pode esconder publicação sem ninguém ver, e esquecer publicação é o que não se perdoa. O aviso muda a atenção de quem valida; a regra muda numa versão, com teste. Rever quando houver mil prazos validados.
+
+**D-316 · Diretrizes sem ferramenta nova para o advogado.** Entram na página que a IA já lê. No lugar, saíram a chave fixa das medidas e o pedido longo do teste no repositório. O servidor próprio não busca nada sozinho: a IA lê o endereço público se quiser. Rever se em 60 dias ninguém escrever nenhuma: sai.
+
+**D-317 · Descartado nesta versão.** Serviço de análise de fora, fila de tarefas, IA rodando no servidor e correção automática do código: custam mais do que ajudam com 50 contas. Rever depois do piloto.

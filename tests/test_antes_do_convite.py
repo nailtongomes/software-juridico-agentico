@@ -306,7 +306,7 @@ async def test_duas_ias_ao_mesmo_tempo_uma_grava_e_a_outra_fica_sabendo(esc: Esc
 TEXTO_DOS_TERMOS = {
     "2026-12-26": "6eaef6fccd594185",
     "2026-12-27": "739375da84ffe0a9",
-    "2026-12-29": "b8db8d067c73497f",
+    "2026-12-29": "cbb98ad8d81284bc",
 }
 
 

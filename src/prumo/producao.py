@@ -11,11 +11,23 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import __version__, db, escritorios, esteira, laboratorio, minimo, uso
+from prumo import (
+    __version__,
+    db,
+    escritorios,
+    esteira,
+    laboratorio,
+    maquinas,
+    medidas,
+    minimo,
+    rastro,
+    uso,
+)
 from prumo.config import Config
 from prumo.relogio import agora, hoje
 
 MAX_DIAS = 90
+CHAMADAS = 300  # as últimas de cada escritório, sem o que foi escrito (R-477)
 
 
 def _medidas(con: sqlite3.Connection, desde: str) -> dict[str, dict[str, int]]:
@@ -63,8 +75,8 @@ def _paradas(con: sqlite3.Connection) -> dict[str, Any]:
     ontem, semana = (str(hoje() - timedelta(days=n)) for n in (1, 7))
     x = con.execute(
         "SELECT count(*) AS todas, "
-        "coalesce(sum(json_extract(campos_json, '$.data') < ?), 0) AS ha_mais_de_um_dia, "
-        "coalesce(sum(json_extract(campos_json, '$.data') < ?), 0) AS ha_mais_de_uma_semana "
+        "coalesce(sum(criada_em < ?), 0) AS ha_mais_de_um_dia, "
+        "coalesce(sum(criada_em < ?), 0) AS ha_mais_de_uma_semana "
         "FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
         "AND json_extract(campos_json, '$.destino') = 'nova'",
         (ontem, semana),
@@ -115,12 +127,13 @@ def de_um(banco: Path, dias: int = 30) -> dict[str, Any]:
     dias = max(1, min(int(dias), MAX_DIAS))
     desde = str(hoje() - timedelta(days=dias - 1))
     usos = uso.resumo(banco, dias)
+    grupo = laboratorio.grupo(banco)
     with db.leitura(banco) as con:
         de_cada = Counter()
         for d in esteira.conta(con, desde):
             de_cada.update({k: v for k, v in d.items() if k != "dia"})
         return {
-            "laboratorio": bool(laboratorio.equipe(banco)),
+            "laboratorio": bool(grupo),
             "pessoas": con.execute("SELECT count(*) FROM pessoa WHERE ativo = 1").fetchone()[0],
             "primeira_vez_em_minutos": _primeira_vez(con),
             "publicacoes": {**de_cada, "sem_destino": _paradas(con)},
@@ -134,6 +147,9 @@ def de_um(banco: Path, dias: int = 30) -> dict[str, Any]:
                 "paginas": dict(usos["paginas"]),
             },
             "tipos_de_nota": usos["serve"]["tipos"],
+            "acertos": medidas.acertos(con, desde),
+            # as do teste cego têm rota própria, com tudo
+            "chamadas": [] if grupo > 1 else rastro.ler(banco, CHAMADAS),
         }
 
 
@@ -152,13 +168,70 @@ def de_todos(cfg: Config, dias: int = 30) -> dict[str, Any]:
         except Exception as erro:  # um banco com defeito não esconde os outros
             lidos.append(("", {"nao_abriu": type(erro).__name__}))
     lidos.sort(key=lambda x: x[0])
-    return {
+    d = {
         "versao": __version__,
         "lido_em": agora(),
         "dias": dias,
         "escritorios": [{"n": n, **d} for n, (_, d) in enumerate(lidos, 1)],
         "defeitos": _defeitos(cfg.mestre, dias),
+        "consultas_ao_djen": maquinas.contas(cfg.mestre, str(hoje() - timedelta(days=dias - 1))),
     }
+    return {"melhorar": melhorar(d), **d}
+
+
+# ---------------------------------------------------------------- o que melhorar primeiro (R-481)
+
+LENTA = 3_000  # milissegundos em média
+POUCAS = 20  # chamadas: abaixo disto, um erro só já assusta
+ERRAM = 0.05
+DEMORA = 60  # minutos até o primeiro prazo na agenda
+
+
+def melhorar(d: dict[str, Any]) -> list[str]:
+    """O mesmo cálculo toda vez, do que mais prejudica ao que menos. Só escritórios de verdade."""
+    de_verdade = [e for e in d["escritorios"] if "nao_abriu" not in e and not e["laboratorio"]]
+    r = [f"escritório {e['n']}: o banco não abriu" for e in d["escritorios"] if "nao_abriu" in e]
+    for e in de_verdade:
+        if n := e["publicacoes"]["sem_destino"]["ha_mais_de_um_dia"]:
+            r.append(f"escritório {e['n']}: {n} publicações sem destino há mais de um dia")
+    r += [f"defeito em {x['lugar']} ({x['tipo']}): {x['vezes']}x" for x in d["defeitos"][:5]]
+    r += [
+        f"diário: {x['quem']} {x['resultado']} {x['vezes']}x"
+        for x in d["consultas_ao_djen"]
+        if x["resultado"] != maquinas.SERVIU
+    ]
+    acertos: dict[str, dict[str, int]] = {}
+    tempos: dict[str, list[tuple[int, int]]] = {}
+    usos: dict[str, Counter] = {}
+    for e in de_verdade:
+        for porque, dele in e["acertos"].items():
+            soma = acertos.setdefault(porque, {k: 0 for k in dele})
+            for k, v in dele.items():
+                soma[k] += v
+        for nome, t in e["medidas"].get("milissegundos", {}).items():
+            tempos.setdefault(nome, []).append((t["vezes"], t["em_media"]))
+        for x in e["ias"]["ferramentas"]:
+            dela = usos.setdefault(x["nome"], Counter())
+            dela["chamadas"] += x["chamadas"]
+            dela["erros"] += x["erros"]
+    for porque, dele in sorted(acertos.items(), key=lambda x: -x[1]["mudou"]):
+        if medidas.erra(dele):
+            r.append(
+                f"leitura da publicação, “{porque}”: {dele['mudou']} de "
+                f"{dele[medidas.CADASTRADO]} desfeitos ou com a data trocada"
+            )
+    for nome, dela in sorted(usos.items(), key=lambda x: -x[1]["erros"]):
+        if dela["chamadas"] >= POUCAS and dela["erros"] > ERRAM * dela["chamadas"]:
+            r.append(f"ferramenta {nome}: {dela['erros']} erros em {dela['chamadas']} chamadas")
+    for nome, vezes in tempos.items():
+        media = sum(n * t for n, t in vezes) / sum(n for n, _ in vezes)
+        if media > LENTA:
+            r.append(f"ferramenta {nome}: {media / 1000:.1f} s em média")
+    for e in de_verdade:
+        ate = e["primeira_vez_em_minutos"]["pos_prazo_na_agenda"]
+        if ate and ate > DEMORA:
+            r.append(f"escritório {e['n']}: {ate} minutos até o primeiro prazo na agenda")
+    return r
 
 
 def _defeitos(caminho: Path | None, dias: int) -> list[dict[str, Any]]:

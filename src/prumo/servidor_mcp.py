@@ -4,6 +4,7 @@ Cada chamada traz o token da pessoa (Authorization: Bearer). A IA vê e faz exat
 pessoa vê e faz (R-41). As ferramentas não têm regra própria: chamam o caderno.
 """
 
+import contextlib
 import logging
 import sqlite3
 import time
@@ -41,6 +42,7 @@ from prumo import (
     convite_email,
     correio,
     diario,
+    diretrizes,
     documentos,
     escritorio,
     fluxos,
@@ -57,6 +59,7 @@ from prumo import (
     pessoas,
     precedentes,
     protocolos,
+    rastro,
     rede,
     relatorios,
     saida,
@@ -332,6 +335,7 @@ class ListaEnxuta(Middleware):
 
     async def on_call_tool(self, context, call_next):
         quem, resultado, comecou = self.ator(), uso.FALHOU, time.perf_counter()
+        dito = ""
         try:
             self.freio.exigir(quem.pessoa_id, limites.plano(self.banco))
         except (BancoComDefeito, BancoOcupado) as erro:
@@ -345,9 +349,10 @@ class ListaEnxuta(Middleware):
         try:
             r = await self._chamar(quem, context, call_next)
             resultado = uso.CERTA
+            dito = "\n".join(getattr(x, "text", "") for x in r.content)
             return r
         except Recusa as recusa:
-            resultado = recusa.motivo
+            resultado, dito = recusa.motivo, str(recusa)
             raise
         except NotFoundError as erro:
             resultado = uso.DESCONHECIDA
@@ -355,18 +360,35 @@ class ListaEnxuta(Middleware):
                 "Essa ferramenta não existe no Prumo. Próximo passo: use uma da lista.", resultado
             ) from erro
         finally:
-            nome, lida = context.message.name, ""
+            nome, lida, dados = context.message.name, "", context.message.arguments or {}
             if nome == uso.WIKI:
-                lida = wiki.para_contar((context.message.arguments or {}).get("tipo"))
+                lida = wiki.para_contar(dados.get("tipo"))
             ms = round((time.perf_counter() - comecou) * 1000)
-            await anyio.to_thread.run_sync(self._contar, quem, nome, resultado, lida, ms)
+            f = None
+            with contextlib.suppress(Exception):  # é só medida: nunca troca a resposta
+                f = await context.fastmcp_context.fastmcp.get_tool(nome)
+            conhecidos = set(f.parameters.get("properties", {})) if f else set()
+            chamada = (nome, dados, conhecidos, f is not None, resultado, dito, ms)
+            await anyio.to_thread.run_sync(self._contar, quem, nome, resultado, lida, ms, chamada)
 
     def _contar(
-        self, quem: Ator, ferramenta: str, resultado: str, pagina: str = "", ms: int = 0
+        self,
+        quem: Ator,
+        ferramenta: str,
+        resultado: str,
+        pagina: str = "",
+        ms: int = 0,
+        chamada: tuple[Any, ...] = (),
     ) -> None:
         try:
             uso.contar(self.banco, quem, ferramenta, resultado, pagina, ms)
-        except (sqlite3.Error, SemEspaco) as erro:  # a medida não custa o trabalho da pessoa
+            if chamada:
+                rastro.anotar(self.banco, quem, *chamada)
+        except (
+            sqlite3.Error,
+            SemEspaco,
+            OSError,
+        ) as erro:  # a medida não custa o trabalho da pessoa
             log.warning("a chamada de %s não entrou na contagem: %s", ferramenta, erro)
 
     async def _chamar(self, quem: Ator, context, call_next):
@@ -454,7 +476,13 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         tipo: Annotated[str | None, Field(description="assunto ou tipo de nota")] = None,
     ) -> str:
         """Wiki: como conduzir cada assunto. E os campos dos tipos."""
-        return markdown.pagina(await rodar(wiki.ler, tipo), cfg.url_publica)
+        nome = wiki.arrumar_nome(tipo or "")
+        nome = wiki.PALAVRAS.get(nome, nome)
+        dita = await anyio.to_thread.run_sync(diretrizes.pagina, cfg.mestre, nome) if nome else ""
+        if dita and nome not in wiki.paginas():  # a sigla de um tribunal, ou `diretrizes`
+            return dita
+        pagina = markdown.pagina(await rodar(wiki.ler, tipo), cfg.url_publica)
+        return f"{pagina}\n\n{dita}".rstrip()
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def equipe(
@@ -764,7 +792,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if ler == "cinco_anos":
             return markdown.historico(await rodar(captura.pedir_historico))
         if ler or desde:
-            lido = markdown.coleta(await rodar(diario.buscar, cfg.djen_url, desde))
+            lido = markdown.coleta(await rodar(diario.buscar, cfg, desde))
             nomes = await rodar(captura.quem_e_cliente)
             return f"{lido}\n\n{markdown.processos_achados(nomes)}" if nomes else lido
         return markdown.diario(await rodar(captura.situacao, cfg.diario_tribunais))

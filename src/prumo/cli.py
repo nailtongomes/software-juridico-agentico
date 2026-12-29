@@ -91,9 +91,10 @@ def _diario(banco: Path, args: argparse.Namespace) -> int:
     from prumo import diario
 
     cfg = config()
+    dele = cfg.model_copy(update={"banco": banco})
 
     def ler() -> int:
-        r = diario.coletar(banco, diario.Cnj(cfg.djen_url), args.desde, cfg.diario_tribunais)
+        r = diario.coletar(banco, diario.do_servidor(dele), args.desde, cfg.diario_tribunais)
         print(
             f"{datetime.now():%d/%m %H:%M} {r['novas']} novas, {r['repetidas']} repetidas, "
             f"{r.get('conferir', 0)} para conferir, {r['lidos']} lidas em cadernos. "
@@ -106,7 +107,7 @@ def _diario(banco: Path, args: argparse.Namespace) -> int:
 
     if not args.repetir:
         return ler()
-    _repetir([rotinas.leitor(cfg.model_copy(update={"banco": banco}))], cfg)
+    _repetir([rotinas.leitor(dele)], cfg)
 
 
 def _copia(banco: Path, args: argparse.Namespace) -> int:
@@ -316,16 +317,40 @@ def _medidas(args: argparse.Namespace) -> int:
     if not cfg.mestre:
         raise Invalido("PRUMO_MESTRE está vazio.", "Para ver aqui mesmo: prumo medidas --ver.")
     if args.cortar:
-        mestre.cortar_chaves(cfg.mestre, mestre.DAS_MEDIDAS)
-        print("Cortadas. Ninguém mais lê as medidas de fora, até você criar outra chave.")
+        mestre.codigo_do_dia(cfg.mestre, trocar=True)
+        print("Cortado. O código de hoje deixou de valer; o novo sai em: prumo medidas")
         return 0
-    chave = mestre.nova_chave(cfg.mestre, True, mestre.DAS_MEDIDAS)
     print(
-        "Chave que só lê números deste servidor (a anterior deixou de valer). Guarde no lugar "
-        "seguro da ferramenta que vai ler, e não numa conversa:\n\n"
-        f"{chave}\n\nEndereço: {cfg.url_publica.rstrip('/')}/medidas\n"
-        "Cabeçalho: Authorization: Bearer CHAVE\nPara cortar: prumo medidas --cortar"
+        "Código de hoje. Só lê os números deste servidor e os testes cegos, e muda sozinho "
+        f"amanhã:\n\n{mestre.codigo_do_dia(cfg.mestre)}\n\n"
+        f"Endereço: {cfg.url_publica.rstrip('/')}/medidas (e /medidas/testes)\n"
+        "Cabeçalho: Authorization: Bearer CÓDIGO\nNo celular: na página dos pedidos "
+        "(prumo mestre)\nPara cortar agora: prumo medidas --cortar"
     )
+    return 0
+
+
+def _rodada(args: argparse.Namespace) -> int:
+    from prumo import rodada
+
+    cfg = config()
+    if args.limpar:
+        print(rodada.limpar(cfg, args.sim))
+    elif args.ias:
+        for x in rodada.criar(cfg, args.ias.split(","), args.curta):
+            print(f"--- {x['ia']}: cole numa conversa nova\n\n{rodada.como_colar(x)}\n")
+    else:
+        print(rodada.como_texto(rodada.listar(cfg)))
+    return 0
+
+
+def _maquina(args: argparse.Namespace) -> int:
+    from prumo import maquina
+
+    if args.nova_chave:
+        print(f"PRUMO_MAQUINAS_CHAVE={chaves.avulsa()}")
+        return 0
+    maquina.servir(config().maquinas_chave.strip(), args.porta, args.host).serve_forever()
     return 0
 
 
@@ -439,9 +464,19 @@ def main(argv: list[str] | None = None) -> int:
     dele = sub.add_parser("mestre", help="o endereço dos pedidos de todos os escritórios")
     dele.add_argument("--cortar", action="store_true", help="os endereços anteriores param")
 
-    numeros = sub.add_parser("medidas", help="a chave que lê, de fora, só os números do servidor")
+    numeros = sub.add_parser("medidas", help="o código de hoje, que lê de fora só os números")
     numeros.add_argument("--ver", action="store_true", help="mostra os números aqui mesmo")
-    numeros.add_argument("--cortar", action="store_true", help="a chave deixa de valer")
+    numeros.add_argument("--cortar", action="store_true", help="o código de hoje deixa de valer")
+
+    cego = sub.add_parser("rodada", help="teste cego: um link por IA, com nomes sorteados")
+    cego.add_argument("--ias", default="", help='nomes, separados por vírgula: "Grok, Muse"')
+    cego.add_argument("--curta", action="store_true", help="só os pedidos principais")
+    cego.add_argument("--limpar", action="store_true", help="mostra o que dá para apagar")
+    cego.add_argument("--sim", action="store_true", help="com --limpar: apaga os inventados")
+    fora = sub.add_parser("maquina", help="este computador consulta o DJEN para o Prumo")
+    fora.add_argument("--porta", type=int, default=8200)
+    fora.add_argument("--host", default="127.0.0.1")
+    fora.add_argument("--nova-chave", action="store_true", help="cria a chave e termina")
 
     medir = sub.add_parser("uso", help="em quais ferramentas as IAs erram")
     medir.add_argument("--dias", type=int, default=30)
@@ -475,6 +510,10 @@ def _rodar(args: argparse.Namespace) -> int:
         _entrar(args.em, args.comando)
     if args.comando == "novo":
         return _novo(args)
+    if args.comando == "rodada":
+        return _rodada(args)
+    if args.comando == "maquina":
+        return _maquina(args)
     if args.comando == "apagar":
         r = escritorios.apagar(config(), args.codigo, args.nome)
         print(r["mensagem"], r["falta"], sep="\n")
