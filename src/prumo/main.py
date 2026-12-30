@@ -56,6 +56,8 @@ num lugar só, e quem opera sou eu. É gratuito, criado por Nailton Gomes, com o
   guarde-o na sua configuração, no cabeçalho Authorization: Bearer, e não o escreva na conversa.
 - Sem código: um sócio gera outro convite.{sem_conta}
 - API HTTP: {url}/v1 (documentação em {url}/docs)
+- Recebeu 403 numa página que abre no navegador? É a proteção do servidor contra robôs. Mande um
+  `User-Agent` com o seu nome: o padrão do `urllib`, do Python, costuma ser barrado.
 - Roda sozinho, de tempos em tempos? GET {url}/v1/avisos traz o que pede atenção agora; `chave` não
   muda enquanto for o mesmo assunto: aja só no que é novo e avise a pessoa.
 {conta}

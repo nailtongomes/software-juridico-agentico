@@ -22,6 +22,7 @@ from prumo import (
 )
 from prumo.config import Config
 from prumo.erros import ErroPrumo
+from prumo.plural import conta
 
 SINAL = {"ok": "ok     ", "aviso": "atenção", "falha": "FALTA  "}
 LOCAIS = ("localhost", "127.0.0.1")
@@ -147,7 +148,25 @@ def _endereco(cfg: Config, http: httpx.Client) -> list[Item]:
                 "servidor",
             )
         )
+    if _barra_robo(http, url):
+        itens.append(
+            Item(
+                "aviso",
+                "A proteção contra robôs recusa programas simples (403)",
+                "Uma IA que use o Python puro não cria conta nem entrega dados. No Cloudflare, "
+                "desligue a verificação de integridade do navegador só para este endereço.",
+                "servidor",
+            )
+        )
     return itens
+
+
+def _barra_robo(http: httpx.Client, url: str) -> bool:
+    try:
+        r = http.get(f"{url}/saude", headers={"User-Agent": "Python-urllib/3.13"})
+    except httpx.HTTPError:
+        return False
+    return r.status_code == 403
 
 
 def _json(r: httpx.Response) -> dict[str, Any]:
@@ -299,12 +318,12 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         ver(
             False,
             "",
-            f"{sem_sair} pessoas com e-mail falhando",
+            f"{conta(sem_sair, 'pessoa')} com e-mail falhando",
             "Elas veem o motivo na lista delas.",
         )
     ver(
         processos,
-        f"Carteira com {processos} processos",
+        f"Carteira com {conta(processos, 'processo')}",
         "Nenhum processo cadastrado",
         "Peça à IA: “trazer os dados do outro sistema”.",
         "passo",
@@ -312,7 +331,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
     ver(
         not sem_conferir,
         "Nenhum prazo com data por conferir",
-        f"{sem_conferir} prazos com a data por conferir",
+        f"{conta(sem_conferir, 'prazo')} com a data por conferir",
         "Outra pessoa confere, na lista de hoje dela.",
     )
     ver(

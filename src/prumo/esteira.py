@@ -106,6 +106,7 @@ def classificador(
 ) -> Callable[..., dict[str, Any]]:
     """Lê uma vez o que vale para todas: numa manhã de 500 publicações, é o que pesa."""
     dos_fluxos = fluxos.com_prazo(con)
+    de_lado = achados.deixados(con)
 
     def classificar(
         c: dict[str, Any],
@@ -123,6 +124,10 @@ def classificador(
         if julgou and caso_id:
             opcoes = contagem.juntar(*_de_recurso(con, c, julgou), opcoes)
         monte, porque = _monte(c, do_caso, leitura, opcoes, servem, pergunta)
+        if de_lado and not c.get("processo") and (m := contagem.CNJ.search(c["teor"][:600])):
+            motivo = de_lado.get(re.sub(r"\D", "", m[0]))
+            aviso = f"é de processo marcado como “{motivo}”: veja se ainda é com vocês"
+            porque = aviso if motivo else porque
         monte, porque = _com_as_ias(monte, porque, ditas, opcoes, leitura, nomes)
         trecho = " ".join(p.trecho for p in leitura.prazos if not p.recado)
         o_que = (prazo or {}).get("o_que") or next(

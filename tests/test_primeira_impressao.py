@@ -165,7 +165,7 @@ def test_sem_saber_quem_e_o_cliente_o_prazo_entra_e_a_resposta_conserta(esc: Esc
     r = captura.trazer_processos(
         esc.banco, esc.ana, {"clientes": [], "contrarias": ["BANCO SOL S.A."]}
     )
-    assert "ganharam o cliente certo" in markdown.trazidos(r)
+    assert "ganhou o cliente certo" in markdown.trazidos(r)
     caso = unico(esc, "caso")
     assert caso["campos"]["polo"] == "ativo"
     assert caso["campos"]["parte_contraria"] == "BANCO SOL S.A."

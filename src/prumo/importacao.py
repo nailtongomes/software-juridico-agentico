@@ -36,6 +36,7 @@ from prumo.colunas import DESTINOS, EXIGE, GUARDAR, IGNORAR, PRINCIPAL, Fora, di
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 from prumo.ids import novo_id
 from prumo.pessoas import normalizar
+from prumo.plural import conta
 from prumo.relogio import agora, hoje
 
 MAX_EXEMPLOS = 8
@@ -1588,7 +1589,10 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         ) from None
     mensagem = f"Pronto: {dizer_tipos(r)}."
     if ligadas:
-        mensagem += f" {ligadas} publicações que esperavam destino já estão no caso certo."
+        mensagem += (
+            f" {conta(ligadas, 'publicação que esperava', 'publicações que esperavam')} destino já "
+            f"{'está' if ligadas == 1 else 'estão'} no caso certo."
+        )
     return {**ver(banco, ator, importacao_id), "mensagem": mensagem}
 
 
