@@ -3,6 +3,31 @@
   const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
   const demo = window.PRUMO.demo;
 
+  const revisao = $("#minha-revisao");
+  if (revisao) {
+    $$('a[href="#minha-revisao"]').forEach(a => a.addEventListener("click", () => {
+      revisao.open = true;
+    }));
+    const campo = $("input", revisao);
+    const botoes = $$("[data-revisao]", revisao);
+    botoes.forEach(b => b.addEventListener("click", async () => {
+      const padrao = b.dataset.revisao === "padrao";
+      if (!padrao && !campo.reportValidity()) return;
+      botoes.forEach(x => x.disabled = true);
+      try {
+        const r = await enviar("/painel", { mudar: { dias_revisao: padrao ? "padrao" : campo.valueAsNumber } });
+        campo.value = r.dias_revisao;
+        $$("[data-margem]").forEach(x => x.textContent = r.descricao);
+        $$("[data-planejar]").forEach(f => f.dispatchEvent(new Event("input")));
+        avisar(r.mensagem);
+      } catch (e) {
+        avisar(e.message, { erro: true });
+      } finally {
+        botoes.forEach(x => x.disabled = false);
+      }
+    }));
+  }
+
   $$("[data-planejar]").forEach((form) => {
     const aviso = $("[role=status]", form);
     const botao = $("button", form);

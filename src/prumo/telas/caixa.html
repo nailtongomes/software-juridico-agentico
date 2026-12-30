@@ -33,7 +33,8 @@
         <div role="status"></div>
         <button type="submit" class="botao">Ver datas sugeridas</button>
       </form>
-      <p class="meta">Para mudar as datas ou dividir com a equipe, peça à sua IA.</p>
+      <p class="meta">Revisão prevista com <span data-margem>{{ dizer_margem(margem) }}</span> de antecedência.
+        <a href="#minha-revisao">Mudar para os próximos planos</a></p>
     </details>
     {% endif %}
     {{ do_item(pedir(x.tipo if f.tipo == 'cobertura' else f.tipo, f.id, f.titulo)) }}
@@ -221,6 +222,15 @@
     {% elif pode %}<button class="botao menor" data-painel="tirar" data-nome="{{ b.nome }}">Tirar esta lista daqui</button>{% endif %}
   </details>
   {% endfor %}
+  {% if planejar and not demo %}
+  <details class="depois" id="minha-revisao">
+    <summary>Tempo para revisar · <span data-margem>{{ dizer_margem(margem) }}</span></summary>
+    <p>Quanto tempo quer reservar antes da data fatal? A escolha vale só para seus novos planos. Nenhum prazo já salvo muda.</p>
+    <label>Dias úteis<input type="number" inputmode="numeric" min="1" max="30" required value="{{ margem }}"></label>
+    <button class="botao forte" type="button" data-revisao="salvar">Salvar preferência</button>
+    <button class="botao" type="button" data-revisao="padrao">Voltar a 2 dias úteis</button>
+  </details>
+  {% endif %}
   <div class="atalhos"><a class="botao menor" href="{{ base_comandos }}">Comandos prontos para a sua IA</a></div>
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>

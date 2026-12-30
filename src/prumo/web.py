@@ -75,6 +75,7 @@ from prumo import (
     relatorios,
     relogio,
     remessas,
+    revisao,
     saida,
     trabalho,
     views,
@@ -217,6 +218,7 @@ def renderizar_caixa(
     with db.leitura(banco) as con:
         d = conexao.onde_estamos(banco, ator)
         fixadas = meu_painel.fixadas(con, ator)
+        margem = revisao.dias(con, ator)
         passos = primeiros_dias.cartoes(con)
     manchete = dia.manchete(d["dia"])
     primeiros = dia.separar(d["dia"], passos)
@@ -227,7 +229,9 @@ def renderizar_caixa(
         d=d,
         fixadas=fixadas,
         manchete=manchete,
-        planejar=ator.papel in ("advogado", "socio", "controladoria") and ator.escopo == "total",
+        planejar=ator.papel in revisao.PAPEIS and ator.escopo == "total",
+        margem=margem,
+        dizer_margem=revisao.descricao,
         primeiros=primeiros,
         hoje=h.isoformat(),
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",

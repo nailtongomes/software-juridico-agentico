@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from prumo import consultas, db, mesa, painel
+from prumo import consultas, db, mesa, painel, revisao
 from prumo.acesso import Ator, exigir_decisao
 from prumo.consultas import EU, VENCIDOS
 from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
@@ -83,6 +83,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     _exigir_pessoa(ator)
     with db.leitura(banco) as con:
         return {
+            "dias_revisao": revisao.dias(con, ator) if ator.papel in revisao.PAPEIS else None,
             "numeros": [
                 {"nome": nome, "filtro": f, "valor": consultas.contar(con, ator, f)}
                 for nome, f in NUMEROS.get(ator.papel, NUMEROS["advogado"])
@@ -161,6 +162,10 @@ def mudar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
     """Aplica tudo ou nada, e devolve o que mudou em português, para a IA repetir à pessoa."""
     _exigir_pessoa(ator)
     exigir_decisao(ator)
+    if isinstance(pedido, dict) and "dias_revisao" in pedido:
+        if len(pedido) != 1:
+            raise Invalido("Ajuste os dias de revisão separadamente das demais mudanças.")
+        return revisao.guardar(banco, ator, pedido["dias_revisao"])
     if isinstance(pedido, dict) and "para" in pedido:
         with db.transacao(banco) as con:
             ditos = mesa.mudar_em(con, ator, pedido)

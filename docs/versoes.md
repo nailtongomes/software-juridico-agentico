@@ -3,6 +3,12 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.34.0 — Tempo para revisar
+
+Em Hoje, abra **Tempo para revisar** e salve de 1 a 30 dias úteis. O padrão é dois.
+Também pode pedir à IA “Reserve quatro dias úteis para eu revisar nos próximos planos”.
+Isso não altera os prazos já salvos. Para voltar, toque em **Voltar a 2 dias úteis**.
+
 ## 2.33.0 — Organizar meu prazo
 
 Em Hoje, abra o prazo e toque em Organizar meu prazo. Ajuste as etapas se quiser, veja
