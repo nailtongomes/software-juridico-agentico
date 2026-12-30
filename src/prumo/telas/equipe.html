@@ -9,9 +9,14 @@
   <form class="item" id="chamar">
     <h3>Convidar alguém</h3>
     <label>Nome<input type="text" name="nome" maxlength="120" autocomplete="off" required placeholder="Ex.: Maria Alves"></label>
-    <label>Função<select name="papel">{% for k, f in funcoes.items() %}<option value="{{ k }}"{{ ' selected' if k == 'advogado' }}>{{ f.nome }}</option>{% endfor %}</select></label>
+    <label>Função<select name="papel">{% for k, f in funcoes.items() %}<option data-pode="{{ f.pode }}" value="{{ k }}"{{ ' selected' if k == 'advogado' }}>{{ f.nome }}</option>{% endfor %}</select></label>
+    <p class="meta" data-permissoes role="status"></p>
     <button class="botao forte" type="submit">Criar o convite</button>
-    <p class="meta">A função já diz o que a pessoa vê e faz. Dá para mudar depois.</p>
+    <details class="meta"><summary>Quero adicionar uma IA</summary>
+      <p>Para usar sua própria IA, conecte-a à sua conta. Para delegar prazos internos a uma IA autônoma, copie o pedido e preencha os nomes.</p>
+      {% set pedido_ia = 'No Prumo, prepare o cadastro da IA [nome] para [atividade], sob responsabilidade de [pessoa]. Mostre o plano e espere minha confirmação antes de cadastrar.' %}
+      <p>{{ pedido_ia }}</p><button class="botao" type="button" data-copiar="{{ pedido_ia }}">Copiar pedido</button>
+    </details>
   </form>
   <section class="item destaque" id="chamado" hidden>
     <b></b><p>Mande o link: é só dessa pessoa e vale 7 dias.</p>
@@ -44,7 +49,8 @@
       <button class="botao" type="button" data-copiar="">Copiar a mensagem</button>
     </div>
     {% if not p.ia and not p.eu %}<details class="meta"><summary>Mudar a função</summary>
-    <form data-funcao><label>Função<select name="papel">{% for k, f in funcoes.items() %}<option value="{{ k }}"{{ ' selected' if k == p.papel }}>{{ f.nome }}</option>{% endfor %}</select></label>
+    <form data-funcao><label>Função<select name="papel">{% for k, f in funcoes.items() %}<option data-pode="{{ f.pode }}" value="{{ k }}"{{ ' selected' if k == p.papel }}>{{ f.nome }}</option>{% endfor %}</select></label>
+    <p class="meta" data-permissoes role="status"></p>
     <button class="botao" type="submit">Mudar</button></form></details>{% endif %}
     <div class="escolhas">
       {% if p.por_email %}<button class="botao {{ 'forte' if not feito }}" type="button" data-por-email="{{ p.id }}">{{ 'Convidar de novo por e-mail' if feito else 'Enviar o convite por e-mail' }}</button>{% endif %}

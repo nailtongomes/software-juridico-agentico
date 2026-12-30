@@ -109,6 +109,8 @@ def test_num_servidor_de_um_escritorio_nada_muda(tmp_path):
 
 def test_pela_tela_ate_a_ia_ligada(site, cfg):
     tela = site.get("/conta", params=EU).text  # o link que a IA preenche
+    assert "Recuperar acesso" in tela and "/contas/voltar" in tela
+    assert "Pode começar sozinho" in tela
     assert 'value="Prado Advocacia"' in tela and 'value="OAB/RN 1.234"' in tela
     assert "checked" not in tela  # os termos, só a pessoa aceita
     r = site.post("/conta", data=EU)

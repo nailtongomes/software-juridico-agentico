@@ -3,6 +3,19 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.31.0 — Começar sozinho e dividir o trabalho
+
+Recupere seu acesso em Criar conta. Confira as permissões em Equipe antes de convidar
+alguém e copie o pedido de cadastro de uma IA. Na fila, acompanhe a data interna, a
+fatal e as entregas por IA. Uma peça devolvida volta à fila com o pedido de correção.
+
+Para publicar, avance a versão em `pyproject.toml`, `uv.lock`, `src/prumo/__init__.py`
+e `versao_vista.py`. Ao integrar na main, a CI testa e, para uma versão maior que as
+tags vX.Y.Z existentes, valida e publica a imagem e cria a release do mesmo commit.
+As sete publicações mais recentes por data permanecem, incluindo pré-releases.
+A limpeza apaga releases anteriores com seus anexos, preservando rascunhos, tags e imagens.
+A implantação no servidor é separada.
+
 ## 2.30.0: o celular refeito
 
 - **O alto da tela já diz o seu dia:** “4 para hoje e 9 para decidir”.

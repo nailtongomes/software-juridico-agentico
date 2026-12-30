@@ -25,9 +25,13 @@ SITE = "https://nailtongomes.github.io/software-juridico-agentico/"
 PARA_A_IA = """
 ## Criar a conta do escritório
 {situacao}
+- Antes de cadastrar, confirme se a pessoa já tem escritório. Se sim, use a conexão guardada
+  ou recupere o acesso conforme abaixo. Quem entrou por convite pede outro ao sócio.
 - Pergunte à pessoa, se ainda não disse: o nome completo dela e a OAB (estado e
   número) ou o e-mail. Mais nada. Sem `escritorio`, fica “Escritório de” com o nome dela, e muda
-  depois.
+  depois. Informe que o e-mail permite recuperar o acesso. Para começar sozinho, deixe a equipe
+  para depois. Ao incluir colegas ou IAs autônomas, apresente a função e quem responde pela IA
+  antes de pedir confirmação em `montar_escritorio`.
 - A equipe é de dentro de um escritório maior? Diga, antes de criar: os dados dos clientes são do
   escritório, e levá-los para outro sistema depende de autorização dele. Para experimentar sem isso,
   só com dados inventados.

@@ -16,6 +16,11 @@ fila do responsável, um prazo reúne as tarefas vinculadas, agrupadas por IA. A
 A primeira página mostrou dez de 12, agrupados por IA. Uma conexão revogada recebeu HTTP 401.
 A mediana das 20 consultas pelo cliente de teste foi 18 ms, sem rede externa.
 
+**2.31.0.** Cadastro solo com recuperação pelo e-mail do titular e orientação para a IA
+reutilizar a conta. Equipe antecipa permissões, pede confirmação para acesso de sócio e
+oferece um pedido copiável para cadastrar IA autônoma. A CI publica versões novas e
+conserva sete releases. O roteiro local usa e-mail simulado.
+
 **Próximos PRs, em ordem**
 
 1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.

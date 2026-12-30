@@ -73,12 +73,15 @@ jobs:
       TAG: v${{ needs.versao.outputs.numero }}
     steps:
       - name: Publicar o mesmo commit testado
+        id: publicar
         run: |
           set -euo pipefail
           atual=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [[ "$atual" != "$GITHUB_SHA" ]]; then exit 0; fi
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Prumo $TAG" --generate-notes
+          echo "publicada=sim" >> "$GITHUB_OUTPUT"
       - name: Manter as sete últimas publicações sem apagar tags ou rascunhos
+        if: steps.publicar.outputs.publicada == 'sim'
         run: |
           set -euo pipefail
           gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
