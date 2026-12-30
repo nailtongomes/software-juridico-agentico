@@ -1,6 +1,13 @@
 # Fazer, conferir e protocolar
 > "vamos fazer o prazo X", "faz uma inicial para a Maria", "a peça está boa", "protocolei"
 
+**Um prazo com várias IAs**. Mantenha o advogado responsável. Consulte a fila com
+`pegar_trabalho` sem id ou `GET /v1/fila`. Veja o que já foi distribuído e confirme o plano
+com a pessoa. Para cada entrega, use `registrar` tipo `prazo interno`, com `origem` igual ao id do
+prazo, o mesmo `caso`, `quem` igual à IA cadastrada e `o_que` específico. Combine
+`antes_do_fatal` em dias úteis. Se uma entrega depende da primeira, use `depois_de` com o id
+dela. Cada IA pega seu prazo interno e entrega o resultado. Para retomar, use `ler` na última entrega visível.
+
 **Fazer um prazo ou pedido**
 1. `pegar_trabalho` traz o caso, os modelos da casa, as peças já escritas sobre o assunto e onde escrever. A equipe vê que começou. Leia as peças antes: do mesmo caso, para não se contradizer; de outro, só a estrutura e o estilo.
 2. Escreva no Drive, na `pasta` do caso. Criou o arquivo: `pegar_trabalho` de novo, com o `link`.

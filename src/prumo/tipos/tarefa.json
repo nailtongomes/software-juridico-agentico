@@ -51,7 +51,7 @@
     "origem": {
       "type": "string",
       "x-ref": "*",
-      "description": "publicação ou avulso que gerou isto"
+      "description": "prazo, publicação ou avulso que gerou isto. Use o mesmo prazo para agrupar os prazos internos das IAs"
     },
     "minuta": {
       "type": "string",

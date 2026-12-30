@@ -1798,3 +1798,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-532 · Onde a tela pede algo, há um comando para copiar.** Nas publicações, em “Distribuir”, nos primeiros dias e no acervo, o texto fica à vista com “Copiar”. No item aberto, um toque copia o pedido com o nome e o código dele, e o aviso mostra o que foi copiado. O comando nunca manda gravar em lote sem mostrar antes.
 
 **R-533 · “Comandos prontos” é uma página, por assunto e por papel.** Cada pessoa vê o que serve ao trabalho dela, com um guia curto para um resultado melhor. Ler o e-mail ou o Drive é da IA da pessoa, com o conector dela: o Prumo só recebe o que ela cadastra.
+
+**R-534 · Um prazo, várias IAs.** O prazo permanece com a pessoa. Cada IA recebe tarefas próprias com o prazo em `origem`. A fila do responsável e a tela Hoje agrupam as tarefas visíveis por IA. A consulta separa data interna e fatal e não inicia o trabalho. A entrega da tarefa não cumpre o prazo. Enquanto aguarda revisão, ela sai da fila de execução da IA e volta em caso de recusa.

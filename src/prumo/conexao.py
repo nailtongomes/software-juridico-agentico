@@ -225,6 +225,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             ]
             for quais, limite in (("=", 20), (">", PROXIMOS))
         )
+        trabalho.agrupar_ias(con, ator, meus_prazos)
         for lista in (meus_prazos, minhas_tarefas):
             for x in lista:
                 x.update(trabalho.passo(con, ator, x))
