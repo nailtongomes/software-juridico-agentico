@@ -8,7 +8,7 @@
 {% endmacro %}
 {% block corpo %}
 <header class="topo">
-  <h1>{{ nome }}</h1>
+  <h1>{{ nome }}{% if r.total %}: {{ r.total }}{% endif %}</h1>
   <div class="sub">{{ escritorio }}</div>
   {% include "abas.html" %}
 </header>
@@ -16,7 +16,7 @@
   {% for t in tipos %}<a href="{{ t.link }}" class="{{ 'ativo' if t.ativo }}">{{ t.nome }}</a>{% endfor %}
 </nav>
 <main class="caixa-entrada">
-  <p class="resumo">{{ 'Nada encontrado.' if not r.total else '1 item' if r.total == 1 else r.total ~ ' itens' }}</p>
+  {% if not r.total %}<p class="resumo">Nada encontrado.</p>{% endif %}
   <p class="meta">{{ dito[0]|upper }}{{ dito[1:] }}. Só aparece o que você pode ver.</p>
   {% if ligados %}<p class="chips">{% for x in ligados %}<a class="chip ligado" href="{{ x.sem }}">{{ x.texto }} ✕</a>{% endfor %}</p>{% endif %}
   <details class="depois"><summary>Filtrar por pessoa, data ou situação</summary>

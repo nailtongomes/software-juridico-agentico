@@ -1186,3 +1186,19 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-361 · Sem gráfico e sem atualização sozinha.** Gráfico não decide nada aqui. A página se refaz ao voltar a ela depois de cinco minutos. **Rever** se alguém deixar o painel aberto numa TV.
 
 **Medidas:** a pessoa responde “o que vence amanhã e com quem está” em cinco segundos; vinte publicações claras validadas em menos de dois minutos; e menos ligações de cliente perguntando do processo, contadas pela secretária por duas semanas antes e depois.
+
+## O celular (2.30.0)
+
+**D-362 · Sem cara de feito em série.** Pedido de quem usa. Saíram a caixa branca em volta de tudo, os botões em forma de pílula, os fundos em tom pastel, a tarja colorida na lateral e os quadros de número grande. No lugar, papel branco, tamanho de letra e espaço. Uma marca só: o fio de prumo em latão, que desce do cabeçalho e separa o dia do que fazer. Só aparece onde há tempo: lista do dia e agenda. **Rever** se, no piloto, alguém não souber onde um item acaba e outro começa.
+
+**D-363 · As quatro telas ficam embaixo.** É onde o polegar alcança. Só palavras, sem ícone: “Chegou” não tem desenho que todos entendam. No computador, continuam no alto.
+
+**D-364 · Publicação sem dúvida não desliza.** O padrão previa cartões para tudo o que se valida. Vinte cartões para dar um ok só seria pior do que uma lista que se lê de uma vez. **Rever** se a pessoa validar sem ler: publicação desfeita logo depois do ok.
+
+**D-365 · Trazer dados: três pedidos em cartões, o resto em dobras.** Os pedidos para a IA são escolha de um entre três. Planilha e lista de números têm formulário, e formulário escondido ao lado parece que não existe. Descartado: um assistente em etapas.
+
+**D-366 · Letra do sistema, sem fonte própria.** Fonte baixada atrasa a tela em celular fraco e em sala de fórum. A personalidade vem do tamanho e do espaço. Descartados também: modo escuro e animação. **Rever** o modo escuro se alguém usar à noite e reclamar.
+
+**D-367 · O comando pronto no lugar de “diga à sua IA”.** Pedido de quem usa. Frase entre aspas a pessoa lia e não digitava. O código da nota vai junto porque dois casos podem ter o mesmo nome. Os textos moram num arquivo só, `comandos.py`, sem banco, ferramenta ou tipo novo. Descartados: abrir a IA direto por link, porque cada uma tem o seu e nem todas aceitam; e deixar o escritório escrever os próprios comandos na tela, porque as receitas da casa já fazem isso. **Rever** se um escritório pedir comandos dele nessa página.
+
+**Medidas:** 8 em 10 pessoas chegam ao último cartão sem ajuda; a pessoa diz o que tem para hoje em três segundos; “Chegou” com pouco mais da metade da altura de antes (de 5.750 para 3.232 pontos, na demonstração); e metade das pessoas do piloto copia um comando na primeira semana, perguntado a elas.

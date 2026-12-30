@@ -44,6 +44,7 @@ header form { margin-left: auto; } header input[type=search] { width: 280px; pad
 .abre { display: block; background: none; border: 0; padding: 0; text-align: left; font-weight: 600; color: var(--tinta); text-decoration: none; } .abre:hover { text-decoration: underline; }
 .bt { display: inline-block; border: 1px solid #b9c3d1; background: #fff; border-radius: 8px; padding: 6px 11px; margin-top: 6px; text-decoration: none; color: var(--tinta); }
 .bt:hover { background: var(--clara); } .bt.f { background: var(--marca); border-color: var(--marca); color: #fff; font-weight: 600; } .bt:disabled { opacity: .5; }
+.comando { border: 1px solid #b9c3d1; border-radius: 8px; padding: 10px 12px; margin-top: 12px; } .comando p { margin: 0; }
 .acoes { display: flex; flex-wrap: wrap; gap: 6px; }
 /* a semana */
 .semana { display: grid; overflow: auto; flex: 1; min-height: 0; align-content: start; }

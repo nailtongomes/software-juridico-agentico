@@ -351,16 +351,16 @@ def test_lista_com_filtros_e_paginas(esc: Escritorio, web):
         prazo(esc, processo, esc.bruno, n + 1, f"Peça {n:02d}.")
     v = raiz(esc, esc.ana)
     um = web.get(v + "/lista?tipo=prazo").text
-    assert "23 itens" in um and "Página 1 de 2" in um and "Peça 00." in um
+    assert ": 23</h1>" in um and "Página 1 de 2" in um and "Peça 00." in um
     dois = web.get(v + "/lista?tipo=prazo&pagina=2").text
     assert "Peça 22." in dois and "Peça 00." not in dois and "Anterior" in dois
     # passou do fim: fica na última, em vez de uma página vazia
     assert "Página 2 de 2" in web.get(v + "/lista?tipo=prazo&pagina=99").text
-    assert "5 itens" in web.get(v + "/lista?tipo=prazo&quando=5&quem=todos&situacao=abertas").text
+    assert ": 5</h1>" in web.get(v + "/lista?tipo=prazo&quando=5&quem=todos&situacao=abertas").text
     # campo vazio do formulário é não filtrar
-    assert "23 itens" in web.get(v + "/lista?tipo=prazo&quando=&texto=&parado_ha=").text
+    assert ": 23</h1>" in web.get(v + "/lista?tipo=prazo&quando=&texto=&parado_ha=").text
     varias = web.get(v + "/lista?tipo=prazo&situacao=cadastrado,conferido").text
-    assert "23 itens" in varias and "Data sem conferência ou data conferida" in varias
+    assert ": 23</h1>" in varias and "Data sem conferência ou data conferida" in varias
     assert "Nada encontrado" in web.get(v + "/lista?tipo=prazo&quem=eu").text
     ruim = web.get(v + "/lista?tipo=segredo")
     assert ruim.status_code == 422 or ruim.status_code == 400

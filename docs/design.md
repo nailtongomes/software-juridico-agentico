@@ -28,7 +28,22 @@ Página comprida cansa e esconde o que está embaixo. Blocos do mesmo nível vir
 5. Resolveu, o próximo ocupa o lugar. Não anda sozinho.
 6. Funciona sem o gesto: pelo teclado e pelo leitor de tela, na ordem em que aparecem.
 
+**Sem cartão:** o que se valida junto, com um ok só, fica em lista (D-364).
+
 No código, a classe é `deslizam`, em `prumo.css`: só CSS, sem biblioteca. No computador os mesmos cartões ficam lado a lado, sozinhos.
+
+## A cara do Prumo, e o que não entra
+
+O nome já diz: a referência é o fio de prumo e a pauta de audiências, e não um aplicativo qualquer.
+
+- **O fio de latão** desce do cabeçalho e separa o dia (ou a hora) do que fazer. Só onde há tempo. Latão não se usa para mais nada.
+- **O alto da tela é uma frase** que diz como está o dia, e não o nome da página.
+- **As quatro telas ficam embaixo,** em palavras.
+- **O que separa é espaço, tamanho de letra e uma linha fina.** Caixa com borda, só no cartão que desliza, no campo de digitar e no comando para copiar.
+- **Diga o que fazer, e entregue o comando.** Em vez de “diga à sua IA que…”, o texto pronto com “Copiar” (R-532).
+- **Um botão cheio por assunto.** Os outros têm só o contorno.
+
+**Não entra**, porque é o que toda tela feita em série tem: caixa branca arredondada em volta de tudo, caixa dentro de caixa, botão em pílula, fundo pastel para cada aviso, tarja colorida na lateral, etiqueta em maiúsculas, círculo com iniciais, quadro de número grande, sombra, degradê, ícone de enfeite e emoji.
 
 ## Computador: o painel numa página só
 
@@ -44,7 +59,7 @@ As outras telas, no computador, seguem o painel quando mostram o conjunto. Formu
 
 ## Vale para as duas
 
-Marinho para gente, verde-azulado só para o que uma IA fez, vermelho só para risco de prazo. Letra do sistema, nunca menor que 14 pontos. Frase curta, na língua do advogado. A tela é o apoio: o caminho principal é pedir à IA.
+Marinho para gente, verde-azulado só para o que uma IA fez, vermelho só para risco de prazo. Letra do sistema, nunca menor que 14 pontos; o texto que se lê tem 16 ou 17. Frase curta, na língua do advogado. A tela é o apoio: o caminho principal é pedir à IA.
 
 ## Onde aplicar
 
@@ -53,7 +68,8 @@ Marinho para gente, verde-azulado só para o que uma IA fez, vermelho só para r
 | Listas do escritório e de quem hospeda | já deslizam (2.28.0) |
 | Painel de sócio, controladoria, secretaria e operacional no computador | pronto (2.29.0), em `mesa.html` |
 | Página do cliente | processos deslizam no celular e ficam ao lado das notícias no computador (2.29.0) |
-| Para decidir; publicações a validar; primeiros dias; trazer dados | a passar para cartões no próximo PR |
-| Processos, clientes, agenda, formulários | ficam como estão no celular |
+| Para decidir; publicações em dúvida; outras coisas que chegaram; primeiros dias; pedidos para trazer e levar dados | deslizam (2.30.0) |
+| Publicações sem dúvida, com um ok só | lista na vertical (D-364) |
+| Processos, clientes, agenda, formulários | na vertical, com a cara nova (2.30.0) |
 
 **Como saber se deu certo:** no celular, 8 em 10 pessoas chegam ao último cartão sem ajuda; no computador, a pessoa responde “o que vence amanhã e com quem está” em cinco segundos.

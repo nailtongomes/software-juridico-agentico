@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "comando.html" import comando, do_item %}
 {% block titulo %}Chegou · {{ escritorio }}{% endblock %}
 {% macro pessoas(nome, padrao) %}
 <select name="{{ nome }}" required>
@@ -12,11 +13,12 @@
   {% for p in d.processos %}<option value="{{ p.id }}">{{ p.caso }} · {{ p.titulo }}</option>{% endfor %}
 </select></label>
 {% endmacro %}
-{% macro cartao(x) %}
+{% macro cartao(x, posicao='') %}
   <article class="item" id="{{ x.id }}" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
+    {% if posicao %}<p class="meta posicao">{{ posicao }}</p>{% endif %}
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
     <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
-    {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
+    {% if x.texto|length > 190 %}<details class="teor"><summary>{{ x.texto[:170] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
     {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}
     {% if x.monte == 'duvida' %}<p class="porque"><b>Por que está em dúvida:</b> {{ x.porque }}.</p>{% endif %}
@@ -39,6 +41,7 @@
     {% for l in x.links %}<a class="botao menor" href="{{ l.url }}" rel="noopener noreferrer" target="_blank">Abrir {{ l.nome }}</a> {% endfor %}
     {% if x.conferir %}<p class="atencao">{{ x.conferir }}</p>{% endif %}
     {% if x.sugestao %}<p class="de-ia">A IA do escritório sugere: {{ x.sugestao }}</p>{% endif %}
+    {% if x.monte == 'duvida' or x.tipo != 'publicacao' %}{{ do_item(pedir(x.tipo, x.id, x.caso or '')) }}{% endif %}
     {% if pode %}
     {% if x.caso_sugerido %}
     <p>{{ 'É mesmo de' if x.conferir else 'Parece ser de' }} <b>{{ x.caso_sugerido_titulo }}</b>{{ '?' if x.conferir else '.' }}</p>
@@ -48,9 +51,9 @@
     <div class="datas">
       <p><b>{{ 'Corre prazo? Qual destas datas vale?' if x.opcoes|length > 1 else 'Corre prazo? Esta é a data:' }}</b> {{ x.o_que }}{% if x.responsavel_nome %}, com {{ x.responsavel_nome }}{% endif %}.</p>
       {% for o in x.opcoes %}<div class="data-possivel">
-        <button class="botao" type="button" data-escolha="{{ loop.index }}" data-vista="{{ o.data_fatal }}" data-dita="{{ dia_curto(o.data_fatal) }}">Usar {{ dia_curto(o.data_fatal) }}</button>
-        <div><p>{{ o.leitura }}</p><details><summary>Como contei</summary><p>{{ o.conta }}</p></details>{% for a in o.avisos %}<p class="meta">{{ a }}</p>{% endfor %}</div>
+        <button class="botao" type="button" data-escolha="{{ loop.index }}" data-vista="{{ o.data_fatal }}" data-dita="{{ dia_curto(o.data_fatal) }}">Usar {{ dia_curto(o.data_fatal) }}<small>{{ o.leitura }}</small></button>
       </div>{% endfor %}
+      <details><summary>Como contei</summary>{% for o in x.opcoes %}<p>{{ o.conta }}</p>{% for a in o.avisos %}<p class="meta">{{ a }}</p>{% endfor %}{% endfor %}</details>
     </div>
     {% endif %}
     {% if x.processo_novo %}
@@ -116,6 +119,10 @@
     {% endif %}
   </article>
 {% endmacro %}
+{% macro deslizam(lista, nome) %}
+<div class="deslizam" tabindex="0" role="group" aria-label="{{ nome }}">{% for x in lista[:8] %}{{ cartao(x, loop.index ~ ' de ' ~ lista|length if lista|length > 1) }}{% endfor %}</div>
+{% if lista|length > 8 %}<details class="depois"><summary>Ver as outras {{ lista|length - 8 }}</summary>{% for x in lista[8:] %}{{ cartao(x) }}{% endfor %}</details>{% endif %}
+{% endmacro %}
 {% macro bloco(monte, destino, titulo, explica, botao) %}
 {% set lista = d.montes[monte] %}
 {% if lista %}
@@ -142,20 +149,19 @@
 {% endmacro %}
 {% block corpo %}
 <header class="topo">
-  <h1>Chegou</h1>
-  <div class="sub">{{ escritorio }}</div>
+  <h1>{% if d['itens']|length == 1 %}1 item espera você{% elif d['itens'] %}{{ d['itens']|length }} itens esperam você{% else %}Tudo tem destino{% endif %}</h1>
+  <div class="sub">O que chegou, {{ escritorio }}</div>
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
-  <p class="resumo">{% if d['itens']|length == 1 %}1 item espera você.{% elif d['itens'] %}{{ d['itens']|length }} itens esperam você.{% else %}Tudo tem destino.{% endif %}</p>
-
-  {% for a in d.alarme %}<p class="atencao">{{ a }}</p>{% endfor %}
+  {% for a in d.alarme %}<p class="atencao grave"><b>Atenção:</b> {{ sem_codigo(a) }}</p>{% endfor %}
+  {% if d['itens'] %}{{ comando(comandos.PUBLICACOES) }}{% endif %}
   {{ bloco('com_voce', 'prazo', 'É com você', 'Prazo do nosso cliente, com uma data só. Desmarque o que não for. Nada está na agenda antes do seu ok.', 'Colocar na agenda') }}
   {% if d.montes.duvida %}
   <section class="monte" id="duvida">
     <h2>Dúvida <span class="conta-monte">{{ d.montes.duvida|length }}</span></h2>
     <p class="meta">Uma a uma. Cada uma diz por que o Prumo não decidiu.</p>
-    {% for x in d.montes.duvida[:50] %}{{ cartao(x) }}{% endfor %}
+    {{ deslizam(d.montes.duvida[:50], 'Publicações em dúvida') }}
     {% if d.montes.duvida|length > 50 %}<p class="meta">Mais {{ d.montes.duvida|length - 50 }} aparecem depois destas.</p>{% endif %}
   </section>
   {% endif %}
@@ -163,12 +169,12 @@
   {% if d.outros %}
   <section class="monte" id="outros">
     {% if d.montes.com_voce or d.montes.duvida or d.montes.ciencia %}<h2>Outras coisas que chegaram <span class="conta-monte">{{ d.outros|length }}</span></h2>{% endif %}
-    {% for x in d.outros %}{{ cartao(x) }}{% endfor %}
+    {{ deslizam(d.outros, 'O que mais chegou') }}
   </section>
   {% endif %}
 
   {% if d.conta %}
-  <details class="item conta-do-dia"><summary><b>A conta dos últimos dias</b>: {{ 'há publicação sem explicação' if d.conta|sum(attribute='perdidas') else 'tudo o que chegou tem explicação' }}</summary>
+  <details class="depois conta-do-dia"><summary><b>A conta dos últimos dias</b>: {{ 'há publicação sem explicação' if d.conta|sum(attribute='perdidas') else 'tudo o que chegou tem explicação' }}</summary>
     <ul class="lista-simples">{% for x in d.conta %}<li{% if x.perdidas %} class="atencao"{% endif %}>{{ x.dita[0]|upper }}{{ x.dita[1:] }}</li>{% endfor %}</ul>
     {% if d.repetidas %}<p><b>Repetidas, que não entraram de novo</b></p>
     <ul class="lista-simples">{% for x in d.repetidas %}<li>{{ dia_curto(x.dia) }}: {{ 'igual a ' ~ x.titulo if x.titulo else 'já estava no Prumo' }}<small>Achada por {{ x.achada_por }}</small></li>{% endfor %}</ul>{% endif %}
@@ -176,8 +182,7 @@
   {% endif %}
 
   {% if pode %}
-  <section class="item">
-    <h3>Chegou outra coisa?</h3>
+  <details class="depois" id="outra"><summary>Chegou outra coisa?</summary>
     <p class="meta">Cole a mensagem. Se veio um arquivo, salve no Drive e cole o link. Depois você diz de quem é.</p>
     <form id="novo" data-rascunho>
       <label>O que chegou?<textarea name="resumo" rows="3" required maxlength="20000" placeholder="Cole aqui a mensagem do WhatsApp ou do e-mail"></textarea></label>
@@ -185,11 +190,11 @@
       <label>Link do arquivo, se veio um<input type="url" name="link" pattern="https?://.+" placeholder="https://…"></label>
       <button class="botao forte" type="submit">Guardar</button>
     </form>
-  </section>
+  </details>
   {% endif %}
 
   {% if d.tratadas %}
-  <h2>No que deu</h2>
+  <details class="depois" id="deu"><summary>No que deu ({{ d.tratadas|length }})</summary>
   <ul class="lista-simples">
     {% for t in d.tratadas %}
     <li>{% if t.caso %}<small>{{ t.caso }}</small>{% endif %}<b>{{ t.texto[:110] }}{{ '…' if t.texto|length > 110 }}</b>
@@ -197,7 +202,7 @@
       {% for p in t.passos %}<small class="passo n{{ p.nivel }}">{{ p.titulo|replace('Prazo: ', '') }}: {{ p.frase }}</small>{% endfor %}
     </li>
     {% endfor %}
-  </ul>
+  </ul></details>
   {% endif %}
 </main>
 <div class="aviso" id="aviso" role="status"></div>

@@ -476,7 +476,7 @@ def pedir(esc: Escritorio, sistema: str = "Astrea") -> dict:
 def test_o_pedido_pronto_traz_do_outro_sistema(esc: Escritorio, site: TestClient):
     """Um campo na tela, um texto para colar, e o endereço que recebe tudo."""
     tela = views.gerar(esc.banco, esc.ana, "importacao")["caminho"]
-    assert "Peça para uma IA trazer" in site.get(tela).text
+    assert "Trazer de outro sistema" in site.get(tela).text
     r = site.post(f"{tela}/pedido", json={"sistema": "https://app.exemplo.com.br/painel?x=1"})
     dito = r.json()["recado"]
     assert r.headers["cache-control"] == "no-store" and "app.exemplo.com.br/painel" in dito

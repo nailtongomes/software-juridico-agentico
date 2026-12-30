@@ -9,7 +9,7 @@ from datetime import timedelta
 from typing import Any
 
 from prumo import tempo
-from prumo.relogio import hoje
+from prumo.relogio import dizer_dia, hoje
 
 PERTO = 7  # dias: o que vence até aqui não se dobra
 AO_MENOS = 3  # o que há mais adiante, para ninguém ser pego de surpresa
@@ -55,6 +55,32 @@ def montar(d: dict[str, Any]) -> dict[str, Any]:
         "mudou": mudou[:MUDANCAS],
         "mudou_depois": mudou[MUDANCAS:],
     }
+
+
+def manchete(dia: dict[str, Any]) -> str:
+    """O dia numa frase, no alto da tela do celular (R-529). Só conta o que a lista mostra."""
+    fios, agora = [*dia["vence"], *dia["vence_depois"]], hoje().isoformat()
+    vencidos = sum(f["atrasado"] for f in fios)
+    de_hoje = sum(f["data"][:10] == agora and not f["atrasado"] for f in fios)
+    decidir = len(dia["espera"])
+    partes = [f"{vencidos} {'atrasado' if vencidos == 1 else 'atrasados'}"] if vencidos else []
+    partes += [f"{de_hoje} para hoje"] if de_hoje else []
+    partes += [f"{decidir} para decidir"] if decidir else []
+    if vencidos or de_hoje:
+        return ", ".join(partes[:-1]) + (" e " if partes[:-1] else "") + partes[-1]
+    proximo = min((f["data"][:10] for f in fios if f["data"]), default="")
+    if proximo:
+        partes.append(f"o próximo é {dizer_dia(proximo)}")
+    return ", ".join(["Nada com data para hoje", *partes])
+
+
+def separar(dia: dict[str, Any], passos: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Os primeiros dias viram cartões. O que atrasou continua na lista, à vista (R-530)."""
+    fios = [*dia["vence"], *dia["vence_depois"]]
+    saem = [f for f in fios if f["id"] in passos and not (f["atrasado"] or f["pede"])]
+    for bloco in ("vence", "vence_depois"):
+        dia[bloco] = [f for f in dia[bloco] if f not in saem]
+    return sorted((f | passos[f["id"]] for f in saem), key=lambda f: f["n"])
 
 
 def _fio(tipo: str, x: dict[str, Any], titulo: str, **extra: Any) -> dict[str, Any]:

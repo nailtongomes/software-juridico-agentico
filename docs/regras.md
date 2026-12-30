@@ -1786,3 +1786,15 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-527 · A lista do escritório vale no celular também.** Aparece embaixo da lista do dia, antes das listas da pessoa, e só um sócio tira.
 
 **R-528 · O cliente vê os processos dele.** Na página que ele já recebe: caso, número, onde corre, parte contrária, assunto, situação e a próxima audiência, perícia ou julgamento, com dia, hora e lugar. Nunca prazo, risco, valor, anotação, nome interno do compromisso, caso sigiloso ou o que é pessoal de alguém. O sócio pode desligar os processos ou só as audiências.
+
+## O celular (2.30.0)
+
+**R-529 · O alto da tela diz o dia numa frase.** “2 atrasados, 4 para hoje e 9 para decidir”. Conta só o que a lista mostra embaixo, e o atrasado vem primeiro. Sem nada para hoje, diz quando é o próximo.
+
+**R-530 · Os primeiros dias viram cartões, e o que atrasou não.** Cada passo ainda aberto é um cartão, com o que dizer à IA. Passo atrasado, ou que espera resposta da pessoa, continua na lista do dia, à vista.
+
+**R-531 · O que se resolve um por vez desliza; o que se valida junto, não.** Dúvidas, perguntas e “Distribuir” são cartões, até 8, e o resto abre em “Ver as outras”. As publicações sem dúvida continuam numa lista vertical, com um ok só. Atraso aparece no alto, fora dos cartões.
+
+**R-532 · Onde a tela pede algo, há um comando para copiar.** Nas publicações, em “Distribuir”, nos primeiros dias e no acervo, o texto fica à vista com “Copiar”. No item aberto, um toque copia o pedido com o nome e o código dele, e o aviso mostra o que foi copiado. O comando nunca manda gravar em lote sem mostrar antes.
+
+**R-533 · “Comandos prontos” é uma página, por assunto e por papel.** Cada pessoa vê o que serve ao trabalho dela, com um guia curto para um resultado melhor. Ler o e-mail ou o Drive é da IA da pessoa, com o conector dela: o Prumo só recebe o que ela cadastra.

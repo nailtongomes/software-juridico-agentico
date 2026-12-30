@@ -421,10 +421,12 @@ def main() -> int:
         recado = p.locator("article", has_text="boleto de fevereiro")
         with p.expect_navigation():
             recado.get_by_role("button", name="Sim, guardar nesse caso").click()
+        p.get_by_text("Chegou outra coisa?").click()
         p.locator("#novo [name=resumo]").fill("Cliente novo perguntou sobre pensão")
         with p.expect_navigation():
             p.locator("#novo [type=submit]").click()
         p.locator("article", has_text="pensão").wait_for()
+        p.locator("#deu > summary").click()
         foto(p, "22-no-que-deu", "No que deu: da publicação ao prazo e ao comprovante", True)
         ctx.close()
 
@@ -478,6 +480,7 @@ def main() -> int:
         # sem planilha: só os números, um por linha
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "importacao")["caminho"])
+        p.locator("#so-numeros > summary").click()
         p.fill("#lista textarea", demonstracao.LISTA_EXEMPLO)
         with p.expect_navigation():
             p.locator("#lista [type=submit]").click()
@@ -637,6 +640,11 @@ def main() -> int:
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"] + "?ver=lista")
         foto(p, "33-painel", "A lista do dia da sócia, com o que parou no escritório", True)
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "mais"))
+        p.get_by_role("link", name="Comandos prontos para a sua IA").click()
+        p.locator("[data-comando]").first.click()
+        p.get_by_text("Copiado.").wait_for()
+        foto(p, "99-comandos-prontos", "Comandos prontos: copiar, colar na IA e resolver", True)
+        p.go_back()
         foto(p, "33-mais", "Mais: o que parou, os números, a equipe e os ajustes", True)
         # o computador: o escritório numa página, um painel por perfil
         tela = navegador.new_context(viewport={"width": 1440, "height": 900}, locale="pt-BR")
@@ -838,6 +846,7 @@ def main() -> int:
         abrir(p, "precisa que você decida").click()
         p.get_by_role("button", name="É do FIES", exact=True).wait_for()
         foto(p, "61-para-decidir", "Para decidir: a IA ficou em dúvida e pergunta", True)
+        p.get_by_text("Falta algo no Prumo?").click()
         p.get_by_label("Conte com as suas palavras").fill(
             "Queria ver os prazos separados por comarca. Hoje eu rolo a lista inteira."
         )
@@ -1180,6 +1189,12 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
             base_trabalho="trabalho",
         )
         (site / "demo" / f"{arquivo}.html").write_text(pagina, encoding="utf-8")
+    (site / "demo" / "comandos.html").write_text(
+        web.renderizar_comandos(
+            g["ana"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
+        ),
+        encoding="utf-8",
+    )
     (site / "demo" / "chegou.html").write_text(
         web.renderizar_chegou(
             demo_db, g["nailton"], cfg.escritorio, "#", abas, estatico="../estatico", demo=True
@@ -1231,6 +1246,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         "lista_do_dia": "painel.html",
         "agenda": "agenda-escritorio.html",
         "mais": "mais-escritorio.html",
+        "comandos": "comandos.html",
     }
     for quem, vista, arquivo in mesas.values():
         pagina = web.renderizar_mesa(

@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V43 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V44 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -658,4 +658,17 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 5. Mande a página a quem faz o cliente. Pergunte em que pé está o processo e quando é a audiência.
 6. Procure, na página do cliente, algum prazo, valor, anotação ou caso sigiloso.
 **Certo quando:** 1 em cinco segundos; 2 em menos de um minuto; nada cortado em 3; 5 respondido sem ajuda; e 6 sem achar nada.
+**Resultado:** ainda não verificado.
+
+### V44 · O celular na mão
+**Precisa:** um iPhone e um Android comum, um escritório de teste com publicações em dúvida e perguntas, e cinco pessoas que não conheçam a versão nova.
+**Faça:**
+1. Mostre “Hoje” por três segundos e esconda. A pessoa diz quanto tem para hoje?
+2. Peça que ela resolva a última dúvida de “Chegou”. Ela acha os cartões do lado, sem ajuda?
+3. Com uma mão só, passe pelas quatro telas. A barra de baixo cobre algum botão, ou briga com a do navegador?
+4. Aumente a letra do aparelho ao máximo. Algo se corta?
+5. Numa dúvida, toque em “É outro prazo” e escreva com o teclado aberto. Dá para ver o campo e o botão?
+6. Copie o comando de um prazo e cole no Claude, no ChatGPT e em outra IA ligada ao Prumo. Ela abre o prazo certo? Repita com o dos e-mails: ela mostra a lista antes de gravar?
+7. Abra ao sol, com o brilho automático. Dá para ler a letra cinza?
+**Certo quando:** 4 de 5 pessoas acertam 1 e 2, nada se corta nem fica coberto, e em 6 a IA abre o prazo certo e nada grava sem mostrar.
 **Resultado:** ainda não verificado.

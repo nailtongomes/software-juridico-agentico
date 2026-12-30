@@ -243,7 +243,7 @@ def test_as_telas_de_quem_prepara(esc: Escritorio):
     with TestClient(app) as c:
         base = views.gerar(esc.banco, esc.eva, "importacao")["caminho"]
         lista = c.get(base).text
-        assert "Peça para uma IA levar" not in lista and "Falta o ok de um sócio" in lista
+        assert "Levar para outro sistema" not in lista and "Falta o ok de um sócio" in lista
         uma = c.get(f"{base}/{d['id']}").text
         assert 'data-acao="gravar"' not in uma and "Falta o ok de um sócio" in uma
         assert c.post(f"{base}/{d['id']}/gravar").status_code == 403
