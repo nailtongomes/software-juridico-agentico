@@ -166,7 +166,7 @@ RESTO = (
     "parte_contraria; ausencia: inicio, fim, cobre; pendencia: sobre, opcoes. Outros: `tipos`"
 )
 SO_DE = {
-    "importar": ("socio",),
+    "importar": importacao.PREPARAM,
     "montar_escritorio": ("socio",),
     "arrumar": ("socio", "controladoria", "secretaria"),
     "decidir": ("socio", "controladoria", "secretaria"),
@@ -897,6 +897,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             so = "" if levar.strip().lower() in ("tudo", "true", "sim") else levar
             para = (sistema, so, cfg.escritorio, cfg.url_publica)
             return markdown.pedido_de_levar(await rodar(agentes.levar_para, *para))
+        if sistema and ator().papel != "socio":  # a chave para uma IA de fora é o sócio quem dá
+            return markdown.trazer_sem_chave(sistema)
         if sistema:
             de = (sistema, cfg.escritorio, cfg.url_publica)
             return markdown.pedido_de_trazer(await rodar(agentes.trazer_de, *de))

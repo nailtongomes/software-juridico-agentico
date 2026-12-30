@@ -18,7 +18,6 @@ from prumo import (
     etiquetas,
     minimo,
     pessoas,
-    primeiros_dias,
     views,
 )
 from prumo.acesso import Ator
@@ -92,63 +91,6 @@ def test_conta_sem_o_nome_do_escritorio(site, cfg):  # noqa: F811
     assert site.post(f"{base}/nome", json={"nome": "Prado e Filhas"}).status_code == 200
     assert "Prado e Filhas" in site.get(base).text  # na hora, sem reiniciar
     assert escritorios.config_de(cfg, c).escritorio == "Prado e Filhas"
-
-
-# ---------------------------------------------------------------- as primeiras tarefas
-
-
-def abrir_conta(site, cfg) -> tuple:  # noqa: F811
-    r = site.post("/conta", data={**EU, "termos": "1"})
-    convite = urlsplit(r.headers["location"]).path
-    (c,) = escritorios.codigos(cfg)
-    banco = escritorios.config_de(cfg, c).banco
-    return banco, site, convite
-
-
-def test_a_conta_nova_ja_tem_o_que_fazer(site, cfg):  # noqa: F811
-    banco, _, convite = abrir_conta(site, cfg)
-    with db.leitura(banco) as con:
-        assert not con.execute("SELECT 1 FROM nota").fetchone()  # só quando a pessoa entra
-    token = site.post(f"{convite}/token", json={}).json()["token"]
-    dito = mcp(site, token, "onde_estamos").text
-    assert "Conferir os processos que o diário trouxe" in dito
-    assert "Primeira conversa" in dito  # quem criou foi o Prumo, e não a pessoa
-    eu = pessoas.autenticar(banco, token, "ia")
-    d = conexao.onde_estamos(banco, eu)
-    assert len(d["minhas_tarefas"]) == len(primeiros_dias.TAREFAS)
-    datas = [t["data"] for t in d["minhas_tarefas"]]
-    assert datas == sorted(datas) and all(datas)
-
-    # a que já aconteceu se encerra sozinha; a que não, continua
-    escritorio.incluir(banco, eu, "Rita Luz", "secretaria", "X", "http://x")
-    abertas = [t["titulo"] for t in conexao.onde_estamos(banco, eu)["minhas_tarefas"]]
-    assert "Convidar sócios e auxiliares" not in abertas and len(abertas) == 4
-
-    # trocar de aparelho não traz tudo de volta
-    with db.transacao(banco) as con:
-        primeiros_dias.criar(con, eu)
-    assert len(conexao.onde_estamos(banco, eu)["minhas_tarefas"]) == 4
-
-
-def test_o_acervo_completo_encerra_a_tarefa(esc: Escritorio):
-    with db.transacao(esc.banco) as con:
-        primeiros_dias.criar(con, esc.ana)
-    with db.transacao(esc.banco) as con:
-        primeiros_dias.criar(con, esc.ana)
-        assert con.execute("SELECT count(*) AS n FROM nota").fetchone()["n"] == 5
-
-    def abertas() -> set[str]:
-        d = conexao.onde_estamos(esc.banco, esc.ana)
-        return {t["titulo"] for t in d["minhas_tarefas"]}
-
-    _, caso, _ = esc.caso_completo()
-    assert "Conferir os processos que o diário trouxe" in abertas()
-    assert "Dizer quem é cliente e o que não acompanhar" not in abertas()
-    cad.atualizar(
-        esc.banco, esc.ana, caso["id"], caso["versao"],
-        {"polo": "ativo", "parte_contraria": "Banco Azul"},
-    )  # fmt: skip
-    assert "Conferir os processos que o diário trouxe" not in abertas()
 
 
 # ---------------------------------------------------------------- etiquetas

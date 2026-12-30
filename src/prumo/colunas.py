@@ -47,7 +47,10 @@ _CLIENTE = {
     ),
     "cliente.cpf_cnpj": Destino(
         "CPF ou CNPJ do cliente",
-        ("cpf cnpj", "cpf", "cnpj", "cpf cnpj do cliente", "cpf do cliente", "documento"),
+        (
+            *("cpf cnpj", "cpf", "cnpj", "cpf cnpj do cliente", "cpf do cliente", "documento"),
+            *("cpf ou cnpj do cliente", "cpf ou cnpj"),
+        ),
     ),
 }
 _LINK_DO_CLIENTE = {
@@ -121,7 +124,9 @@ DESTINOS: dict[str, dict[str, Destino]] = {
                 *("ex adverso", *DO_OUTRO_LADO),
             ),
         ),
-        "caso.polo": Destino("De que lado o cliente está", ("polo do cliente", "polo", "lado")),
+        "caso.polo": Destino(
+            "De que lado o cliente está", ("polo do cliente", "lado do cliente", "polo", "lado")
+        ),
         "caso.area": Destino(
             "Área",
             (
@@ -302,6 +307,7 @@ PRINCIPAL = {
 # sem estas colunas, nenhuma linha entra
 # como a pessoa lê
 ASSUNTOS = {a: a for a in PRINCIPAL}
+SUGESTOES = "sugestões de cadastro"  # do assento Cadastro: cada linha se vê e se tira (R-492)
 EXIGE = {
     "clientes": ("cliente.nome",),
     "processos": ("processo.numero",),  # sem o cliente, completa o que já está aqui (R-261)

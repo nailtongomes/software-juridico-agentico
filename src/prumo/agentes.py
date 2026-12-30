@@ -37,6 +37,7 @@ from prumo import (
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, LimiteDoDia, NaoEncontrado, SemPermissao
 from prumo.nomes import Trocas
+from prumo.plural import conta
 from prumo.relogio import agora, dizer_dia, hoje, local
 
 PODE = {
@@ -494,6 +495,15 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         for x in con.execute(
             "SELECT p.nome, count(*) AS n FROM importacao i JOIN pessoa p ON p.id = i.ia_id "
             "WHERE i.situacao = 'espera' GROUP BY p.id ORDER BY p.nome"
+        )
+    ]
+    r += [
+        f"{x['nome']} preparou {conta(x['n'], 'importação', 'importações')}: falta o ok final de "
+        "um sócio. Nada entrou ainda. `importar` mostra; na tela, “Trazer ou levar dados”."
+        for x in con.execute(
+            "SELECT p.nome, count(*) AS n FROM importacao i JOIN pessoa p ON p.id = i.criada_por "
+            "WHERE i.situacao = 'espera' AND i.ia_id IS NULL AND p.papel != 'socio' "
+            "GROUP BY p.id ORDER BY p.nome"
         )
     ]
     for x in ias.listar(con):

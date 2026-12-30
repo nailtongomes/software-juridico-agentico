@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from prumo import (
+    __version__,
     boletim,
     catalogo,
     chamados,
@@ -15,6 +16,7 @@ from prumo import (
     guia,
     ias,
     mestre,
+    primeiros_dias,
     subtipos,
     visitas,
     wiki,
@@ -262,6 +264,13 @@ def onde_estamos(dados: dict[str, Any], escritorio: str) -> str:
     ]
     if eu["escopo"] == "prepara":
         linhas += ["", PREPARA]
+    if dados["versao_nova"]:
+        linhas += [
+            "",
+            f"**O Prumo mudou desde a sua última vez (agora {__version__}):** "
+            f"{dados['versao_nova']} Conte à pessoa em uma frase, depois do que ela pediu. Falta "
+            "uma ferramenta, ou uma recusou o que você sabia? Recarregue a lista de ferramentas.",
+        ]
 
     papel = PAPEIS.get(eu["papel"]) and guia_do_papel(eu["papel"], eu["ve_tudo"])
     if dados["primeira_vez"] and papel:
@@ -1629,6 +1638,8 @@ def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
     linhas = ["# Montar o escritório", ""]
     for e in d["etapas"]:
         estado = "pronta" if e["pronta"] else "pulada" if e["pulada"] else "falta"
+        if e["com"] and not e["pronta"]:
+            estado = f"com {e['com']}"
         linhas.append(f"- [{estado}] **{e['id']}**: {e['titulo']} ({e['detalhe']})")
     if da_pessoa := [x for x in falta if x.com == "pessoa"]:
         linhas += ["", "## Também falta", *(f"- {x.texto}. {x.fazer}" for x in da_pessoa)]
@@ -2637,12 +2648,26 @@ def importacoes(
     if itens:
         linhas += ["", "## Arquivos"]
         linhas += [
-            f"- {x['arquivo']} ({x['sistema']}, {x['assunto']}): {x['situacao']}"
+            f"- {x['arquivo']} ({x['sistema']}, {x['assunto']}"
+            + (f", preparado por {x['de']}" if x["de"] else "")
+            + f"): {x['situacao']}"
             + (f", {x['entram']} de {x['linhas']} linhas entram" if x["linhas"] else "")
             + f" `{x['id']}`"
             for x in itens
         ]
     return "\n".join(linhas)
+
+
+def trazer_sem_chave(sistema: str) -> str:
+    """Para a secretaria e a controladoria: a mesma busca, sem abrir uma porta nova (R-514)."""
+    return (
+        f"Para trazer os dados de {sistema}: a chave que deixa uma IA de fora gravar direto é o "
+        "sócio quem dá. Sem ela, dá para fazer assim: leia no sistema, com o navegador da pessoa, "
+        f"e mande em `importar` com `tabela` e sistema “{sistema}”; ou ela exporta a planilha e "
+        "envia pelo link que `importar`, sem nada, dá. O pedido pronto para outra IA está em "
+        f"{primeiros_dias.GUIA}#sistema. Mostre a conferência a ela. O ok final é de um sócio, que "
+        "já fica avisado."
+    )
 
 
 def pedido_de_trazer(d: dict[str, Any]) -> str:

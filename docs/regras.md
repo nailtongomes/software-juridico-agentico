@@ -348,8 +348,8 @@ publicação, e da publicação a tudo que ela gerou. O que a pessoa não pode v
 
 ## Importação de outro sistema (semana 6)
 
-**R-114 · Só sócio importa.** A importação mexe na carteira inteira, sigilosos inclusive. Vale para a
-pessoa e para a IA dela.
+**R-114 · Só sócio dá o ok final na importação.** Gravar e desfazer mexem na carteira inteira, sigilosos inclusive. Vale para a
+pessoa e para a IA dela. Desde a 2.27.0, a secretaria e a controladoria preparam (R-514).
 
 **R-115 · Nada entra sem ser visto.** O arquivo fica numa área de espera. O sócio vê quantas linhas
 entram, quantas ficam de fora e por quê, e só então grava. Se o Prumo mudou nesse meio-tempo e o
@@ -645,7 +645,7 @@ jeito da casa aparecem um por vez, como oferta, sem número nem pressa. A equipe
 estão conectados ou com convite valendo; equipe gravada e sem convite pede só o convite, e convite que vence sem uso traz o passo de volta. As outras pessoas têm um só: o que já usam. Prazo, pedido e
 alerta vêm sempre antes.
 
-**R-186 · "Agora não" adia por 7 dias.** Na segunda vez, o passo não volta sozinho. Continua em `montar_escritorio`.
+**R-186 · "Agora não" adia por 7 dias.** O prazo do passo muda de data junto. Na segunda vez, ele se encerra, e o passo não volta sozinho. Continua em `montar_escritorio`.
 
 **R-187 · Ferramenta sem ter sobre o que agir devolve o passo de agora.** Vale enquanto não há cliente, caso,
 publicação nem tarefa. Registrar, importar, ler o diário e montar a equipe funcionam sempre, e rotina também se cria antes do primeiro caso.
@@ -1695,7 +1695,7 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 
 **R-489 · O caso diz quem é quem.** Cliente, de que lado está e contra quem, numa linha. Etiquetas dizem o lado, de onde veio o cadastro (se não foi da equipe) e o que falta. Tocar filtra, e a IA filtra igual (`polo`, `falta`, `origem`). Caso sem processo não tem lado nem parte contrária, e isso não é falta.
 
-**R-490 · A conta nova já tem o que fazer.** Quando o primeiro sócio entra, nascem cinco tarefas com data: conferir o acervo, dizer quem é cliente, convidar a equipe, escolher uma IA para o cadastro e conferir a configuração. As quatro primeiras se encerram sozinhas quando o que pedem acontece. Nascem uma vez só.
+**R-490 · A conta nova já tem o que fazer** (trocada pela R-512 na 2.27.0)**.** Quando o primeiro sócio entra, nascem cinco tarefas com data: conferir o acervo, dizer quem é cliente, convidar a equipe, escolher uma IA para o cadastro e conferir a configuração. As quatro primeiras se encerram sozinhas quando o que pedem acontece. Nascem uma vez só.
 
 ## Assentos, conferência no tribunal e o passado (2.24.0)
 
@@ -1746,3 +1746,15 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-510 · O caso nasce do processo.** Registrar um processo com o cliente cria o caso que junta os dois. O caso só se cria à mão para trabalho sem processo, ou para juntar mais de um. O mesmo número não entra duas vezes.
 
 **R-511 · De qualquer um se chega aos outros.** Em cada lista, o cliente e o processo do item são um toque, e trocar de lista não perde o filtro. A IA filtra igual (`cliente`, `processo`).
+
+## O primeiro dia em cinco prazos (2.27.0)
+
+**R-512 · Cinco prazos internos nascem com a conta, em ordem.** Diário (hoje), sistema atual ou tribunal (2 dias), planilha (3), equipe (4) e IAs (7), só em dia útil. A IA conduz o próximo e não precisa saber a ordem. Cada um se encerra sozinho quando acontece: nenhuma publicação sem destino, importação gravada, alguém entrou, assento ocupado. Quem não precisa encerra com “Já fiz”. Nascem uma vez só.
+
+**R-513 · Um passo só passa a quem já entrou.** Cadastrado que nunca abriu o Prumo não recebe: o prazo sumiria na lista dele. Quando entra alguém da secretaria ou da controladoria, o sócio é avisado de que pode passar os de sistema e planilha. Passa na hora, sem a nota de passagem, e vira o passo de quem recebeu.
+
+**R-514 · A secretaria e a controladoria preparam a importação; o sócio dá o ok.** Elas trazem, corrigem colunas e descartam o que elas mesmas trouxeram. Gravar e desfazer são do sócio, que é avisado. Se uma linha bate com caso sigiloso, quem prepara não vê o nome: só que há algo para o sócio conferir. A chave que deixa uma IA de fora enviar direto continua sendo dada só pelo sócio.
+
+**R-515 · Quem perdeu a ligação recebe o link no e-mail do cadastro.** Vale para quem abriu a conta, pela página ou pela IA (`POST /contas/voltar`). O link e o endereço nunca aparecem na resposta: saber a OAB de alguém não abre nada. Um pedido a cada 10 minutos. A pessoa fica sabendo que pediram. Sem e-mail no cadastro, ou se ele não sair, o Prumo diz isso e o que fazer.
+
+**R-516 · Cada IA ouve uma vez o que mudou.** Na primeira conversa depois de uma versão nova, uma frase. Quem acabou de se ligar não ouve.

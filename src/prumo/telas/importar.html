@@ -7,6 +7,7 @@
   <div class="sub">{{ escritorio }}</div>
 </header>
 <main class="caixa-entrada">
+  {% if not socio %}<p class="meta">Você traz e confere. O ok final é de um sócio, que fica avisado. O pedido pronto para a sua IA está no <a href="{{ guia }}#sistema">passo a passo</a>.</p>{% else %}
   <section class="item">
     <h3>Peça para uma IA trazer</h3>
     <p>Ela entra no sistema, lê, manda para cá e depois acompanha o que mudar. Serve para o sistema do escritório, o de um cliente e o do tribunal. Você pode continuar usando todos.</p>
@@ -50,6 +51,7 @@
       <p class="meta">A cópia tem todos os clientes, também os sigilosos: escolha uma pasta que só você abre. Se ela parar de ser feita, avisamos aqui. Criar de novo troca o endereço, e o anterior para.</p>
     </div>
   </section>
+  {% endif %}
   {% if prontos > 1 %}
   <section class="item">
     <h3>{{ prontos }} envios sem nenhuma dúvida</h3>
@@ -75,7 +77,7 @@
     <h3>1. Exporte do sistema antigo</h3>
     <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
     <p><b>clientes, processos</b> e depois <b>prazos e compromissos</b>.</p>
-    <p class="meta">Coluna com link do Drive entra como link.</p>
+    <p class="meta">Coluna com link do Drive entra como link. Quer começar uma? Há um <a href="{{ guia }}#planilha">modelo pronto</a>.</p>
     <p class="meta">Não tem planilha? Abra o processo ou a lista no site do tribunal, salve a página (Ctrl+S) e envie o arquivo .html: leio a vara, a classe e as partes. Salvar a página não abre intimação.</p>
   </section>
   <section class="item">
@@ -100,8 +102,8 @@
   <ul class="lista-simples">
     {% for x in itens %}
     <li><a href="{{ link(x.id) }}"><b>{{ x.arquivo }}</b></a>
-      <small>{% if x.da_ia %}IA {{ x.da_ia }} · {% endif %}{{ x.sistema }} · {{ assuntos[x.assunto] }} · {{ dia_curto(x.criada_em) }}</small>
-      <small>{{ {'espera': 'Falta você conferir', 'gravada': 'Já está no Prumo', 'desfeita': 'Desfeita'}[x.situacao] }}{% if x.linhas and x.situacao != 'desfeita' %}: {{ x.entram }} de {{ x.linhas }} linhas{% endif %}</small></li>
+      <small>{% if x.da_ia %}IA {{ x.da_ia }} · {% elif x.de %}{{ x.de }} · {% endif %}{{ x.sistema }} · {{ assuntos[x.assunto] }} · {{ dia_curto(x.criada_em) }}</small>
+      <small>{{ {'espera': 'Falta você conferir' if socio else 'Falta o ok de um sócio', 'gravada': 'Já está no Prumo', 'desfeita': 'Desfeita'}[x.situacao] }}{% if x.linhas and x.situacao != 'desfeita' %}: {{ x.entram }} de {{ x.linhas }} linhas{% endif %}</small></li>
     {% endfor %}
   </ul>
   {% endif %}

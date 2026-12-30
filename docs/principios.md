@@ -88,6 +88,7 @@ Sustentam o núcleo e ficam: agenda, sigilo, conferência, histórico, contagem,
 | criar o caso antes do processo | registrar o processo com o cliente (R-510) | o caso fica, para sigilo e para juntar processos |
 | “data interna” do prazo processual (`data_interna`) | na tela, “deixar pronto até” | o nome do campo fica |
 | ficar com a primeira OAB da publicação | cliente, OAB única, fila (R-507) | já saiu |
+| as etapas de montagem separadas da lista do dia | os cinco prazos do primeiro dia (R-512) | já saiu |
 | “Outros agentes”, com cinco permissões | assentos (D-328) | sai em 60 dias, se ninguém usar |
 
 Código novo que escreve “tarefa” para alguém ler é defeito: `tests/test_nucleo.py` confere as telas e as respostas principais.

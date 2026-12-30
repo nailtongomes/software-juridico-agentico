@@ -217,6 +217,9 @@ def usar_codigo(con: sqlite3.Connection, codigo: str) -> tuple[str, str]:
 
 
 def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
+    from prumo import primeiros_dias  # ele lê o caderno, que usa este módulo
+
+    antes = pessoa_id in primeiros_dias.entraram(con)
     con.execute(
         "UPDATE link SET parametros = json_set(parametros, '$.usado', 1) WHERE hash = ?", (convite,)
     )
@@ -225,10 +228,10 @@ def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
         "UPDATE casa SET entrou_em = ? WHERE entrou_em IS NULL", (agora(),)
     ).rowcount
     if primeira:
-        from prumo import primeiros_dias  # ele lê o caderno, que usa este módulo
-
         p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone()
         primeiros_dias.criar(con, Ator(pessoa_id, p["nome"], p["papel"], "total", "extensao"))
+    elif not antes:
+        primeiros_dias.ao_entrar(con, pessoa_id)
 
 
 def ja_entraram(con: sqlite3.Connection) -> bool:

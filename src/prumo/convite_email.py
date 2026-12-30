@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, chaves, convites, correio, db, views
+from prumo import caderno, chaves, convites, correio, db, recados, views
 from prumo.acesso import Ator
 from prumo.config import Config
 from prumo.relogio import agora, hoje, local
@@ -109,12 +109,7 @@ def _um(
     """O convite nasce fechado e só abre depois que o e-mail saiu: se cair no meio, nada vale."""
     with db.transacao(banco) as con:
         token = chaves.nova(con)
-        n = con.execute(
-            "SELECT count(*) AS n FROM link WHERE modelo = 'convite' AND criado_em >= ? "
-            "AND json_extract(parametros, '$.email') IS NOT NULL",
-            ((datetime.fromisoformat(agora()) - timedelta(days=1)).isoformat(timespec="seconds"),),
-        ).fetchone()["n"]
-        if n >= POR_DIA:
+        if _hoje(con) >= POR_DIA:
             return f"o limite é de {POR_DIA} convites por e-mail por dia; use a tela Equipe"
         convites.guardar(con, ator, x["id"], token, "total", x["email"], aberto=False)
     url = cfg.url_publica.rstrip("/") + views.MODELOS["convite"].format(token=token)
@@ -141,6 +136,62 @@ def _um(
 def so_nome(nome: str) -> str:
     """O nome vem da conversa: sem isto, daria para pôr um endereço no e-mail que o Prumo manda."""
     return " ".join(re.sub(r"[^\w\s'’-]|_", " ", nome).split())[:60]
+
+
+def _hoje(con: sqlite3.Connection) -> int:
+    return con.execute(
+        "SELECT count(*) AS n FROM link WHERE modelo = 'convite' AND criado_em >= ? "
+        "AND json_extract(parametros, '$.email') IS NOT NULL",
+        ((datetime.fromisoformat(agora()) - timedelta(days=1)).isoformat(timespec="seconds"),),
+    ).fetchone()["n"]
+
+
+def de_novo(
+    cfg: Config, conta: dict[str, Any], enviar: Callable[[Config, str, str, str], str] | None = None
+) -> str:
+    """Quem abriu a conta perdeu a ligação: sai um link novo, só para o e-mail do cadastro dela.
+    Quem pediu nunca vê o link nem o endereço: saber a OAB de alguém não abre nada (R-515).
+
+    Devolve o que impediu; vazio, saiu."""
+    if not ligado(cfg):
+        return "este servidor não manda e-mail"
+    with db.transacao(cfg.banco) as con:
+        p = con.execute(
+            "SELECT id, nome, email FROM pessoa WHERE ativo = 1 AND papel != 'agente' "
+            "AND (oab = ? OR lower(email) = ?) ORDER BY rowid LIMIT 1",
+            (conta["oab"], (conta["email"] or "").lower()),
+        ).fetchone()
+        if not p or not p["email"]:
+            return "o cadastro não tem e-mail"
+        ultimo = convites.abertos(con).get(p["id"]) or {}
+        if ultimo.get("email") == p["email"] and _ha_pouco(ultimo["quando"]):
+            return ""  # já saiu um agora há pouco: é o mesmo que a pessoa vai achar
+        if _hoje(con) >= POR_DIA:
+            return "saíram convites demais hoje"
+        token = chaves.nova(con)
+        convites.guardar(con, None, p["id"], token, "total", p["email"], aberto=False)
+    url = cfg.url_publica.rstrip("/") + views.MODELOS["convite"].format(token=token)
+    texto = (
+        f"Oi, {so_nome(p['nome']).split()[0]}!\n\n"
+        "Pediram para ligar de novo a sua IA ao Prumo. Foi você? Abra este link no aparelho em que "
+        f"você usa a sua IA, e siga o passo a passo:\n{url}\n\n"
+        "O link é só seu e vale 7 dias. Não encaminhe: quem abrir entra como você.\n"
+        "Não foi você? Não abra e não responda: sem este link, ninguém entra."
+    )
+    if erro := (enviar or correio.por_smtp)(cfg, p["email"], "Ligar a sua IA ao Prumo", texto):
+        return erro
+    with db.transacao(cfg.banco) as con:
+        convites.abrir(con, p["id"], token)
+        aqui = local(agora())
+        recados.avisar(
+            con,
+            None,
+            p["id"],
+            f"Em {aqui[8:10]}/{aqui[5:7]}, às {aqui[11:16]}, pediram um link novo para a sua "
+            f"conta. "
+            "Ele foi só para o seu e-mail. Não foi você? Não abra o link.",
+        )
+    return ""
 
 
 def escrever(cfg: Config, de: str, para: str, url: str) -> tuple[str, str]:

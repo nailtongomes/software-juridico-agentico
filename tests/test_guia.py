@@ -10,6 +10,7 @@ from test_mcp import servir, texto
 
 from prumo import (
     achados,
+    assentos,
     captura,
     conexao,
     conferencia,
@@ -62,12 +63,13 @@ def test_um_passo_por_vez_do_comeco_ao_fim(esc, monkeypatch):
     oab(esc, esc.ana, "RN 2002")
     assert "falta ler os últimos 45 dias" in abertura(esc, esc.ana)
     diario.marcar(esc.banco, "OAB RN 2002")
-    assert passo(esc) == "carteira" and "cinco_anos" in abertura(esc, esc.ana)
-    esc.caso_completo()
-    assert passo(esc) == "rotinas"  # a equipe já está conectada
+    assert passo(esc) == "sistema" and "cinco_anos" in abertura(esc, esc.ana)
+    esc.caso_completo()  # a carteira existe, e a equipe já está conectada
+    assert "(5 de 5): As IAs que trabalham com você" in abertura(esc, esc.ana)
+    assentos.ocupar(esc.banco, esc.ana, "cadastro", "Muse")
+    assert passo(esc) == "rotinas"
     fluxos.salvar(esc.banco, esc.ana, "todo dia 5", "Cobrar os honorários", confirmar=True)
-    a = abertura(esc, esc.ana)
-    assert "(5 de 5): Pasta do escritório" in a and "Peças de referência" in a
+    assert passo(esc) == "modelos"
     pasta = {"titulo": "Modelos e referências", "categoria": "pasta", "link": "https://d.exemplo/m"}
     conexao.registrar(esc.banco, esc.ana, "conhecimento", campos=pasta)
     # o essencial acabou: daqui em diante é oferta, sem número nem pressa
@@ -91,14 +93,15 @@ def test_equipe_ja_gravada_so_pede_o_convite(banco):
     eu = escritorio.montar_equipe(banco, ana, [{"nome": "Ana Lima", "oab": "RN 1001"}], True)
     assert eu["alertas"] == []  # é ela dizendo a própria OAB: nada a confirmar
     escritorio.pular(banco, ana, "publicacoes")
-    escritorio.pular(banco, ana, "carteira")
-    assert (agora()["id"], agora()["n"], agora()["pagina"]) == ("equipe", 3, "equipe")
+    escritorio.pular(banco, ana, "sistema")
+    escritorio.pular(banco, ana, "planilha")
+    assert (agora()["id"], agora()["n"], agora()["pagina"]) == ("equipe", 4, "equipe")
     time = [{"nome": "Bruno Costa", "papel": "advogado", "oab": "RN 2002"}]
     escritorio.montar_equipe(banco, ana, time, True)
     assert agora()["pagina"] == "convites" and "falta convidar: Bruno Costa" in agora()["detalhe"]
     assert "não pergunte de novo" in markdown.onde_estamos(conexao.onde_estamos(banco, ana), "L")
     convites.convidar_todos(banco, ana)
-    assert agora()["id"] == "rotinas"
+    assert agora()["id"] == "ias"
     assert "falta conectar: Bruno Costa" in markdown.montagem(escritorio.situacao(banco, ana))
     # o convite venceu sem uso: o passo volta sozinho
     with db.transacao(banco) as con:
@@ -119,7 +122,7 @@ def test_o_que_e_do_servidor_vai_num_recado_so(esc):
 
 def test_agora_nao_volta_em_uma_semana_e_na_segunda_vez_nao(esc, monkeypatch):
     escritorio.pular(esc.banco, esc.ana, "publicacoes")
-    assert passo(esc) == "carteira"
+    assert passo(esc) == "sistema"
     with db.transacao(esc.banco) as con:
         soltar_historico(con)
         con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
@@ -128,7 +131,7 @@ def test_agora_nao_volta_em_uma_semana_e_na_segunda_vez_nao(esc, monkeypatch):
     with db.transacao(esc.banco) as con:
         soltar_historico(con)
         con.execute("UPDATE evento SET quando = '2026-01-01T00:00:00+00:00'")
-    assert passo(esc) == "carteira"
+    assert passo(esc) == "sistema"
 
 
 def test_quem_nao_e_socio_so_conta_o_que_usa(esc):
@@ -175,7 +178,7 @@ def test_todo_passo_tem_como_conduzir(esc):
     texto_ = markdown.montagem(escritorio.situacao(esc.banco, esc.ana))
     assert "Passo de agora: publicacoes" in texto_ and "**termos**" in texto_
     # só o passo de agora: os outros se pedem pelo nome
-    assert guia.como("publicacoes") in texto_ and guia.como("carteira") not in texto_
+    assert guia.como("publicacoes") in texto_ and guia.como("sistema") not in texto_
     assert len(texto_) < 4_000
 
 

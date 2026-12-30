@@ -346,7 +346,8 @@ def test_o_que_falta_montar(esc: Escritorio):
     )
     escritorio.pular(esc.banco, esc.ana, "ferramentas")
     escritorio.pular(esc.banco, esc.ana, "rotinas")
-    escritorio.pular(esc.banco, esc.ana, "carteira")
+    for etapa in ("sistema", "planilha", "ias"):
+        escritorio.pular(esc.banco, esc.ana, etapa)
     escritorio.pular(esc.banco, esc.ana, "publicacoes")
     escritorio.pular(esc.banco, esc.ana, "modelos")
     escritorio.pular(esc.banco, esc.ana, "pastas")

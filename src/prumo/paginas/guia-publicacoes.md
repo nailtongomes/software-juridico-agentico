@@ -8,4 +8,4 @@
 7. **O que falta.** `arrumar` diz: cliente a identificar, telefone, CPF, vara. Procure você primeiro no e-mail e no Drive dela, com licença. À pessoa, só o que ela sabe de cor. Nada disso impede de trabalhar.
 8. **Amanhã.** O servidor tenta sozinho; se o CNJ recusar, o computador do escritório lê, e dá para agendar. Não quer cuidar disso: há captura contratada (página `comecar`). Ensine a frase: "pega as publicações que chegaram".
 
-Não advoga, não deu para ler ou não veio nada: `pular` e siga para a carteira. O resto da equipe fica para depois.
+Não advoga, não deu para ler ou não veio nada: `pular` e siga para o próximo passo. O resto da equipe fica para depois.

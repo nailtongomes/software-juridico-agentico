@@ -1142,3 +1142,19 @@ O advogado entende três palavras: prazo, publicação e processo. O cliente se 
 **D-343 · Dividir por cliente, depois pela OAB, e nada mais.** Nenhum escritório ouvido divide por fim de número, vara ou matéria: ficaram fora. O cliente vem antes da OAB porque na publicação costuma estar o nome do sócio, e não o de quem faz. Um campo novo no caso (`a_distribuir`), sem mudar o banco; nenhuma ferramenta, tipo ou dependência nova. Rever se um escritório pedir outra divisão. **Medida:** 9 em 10 publicações já com o advogado certo, sem passar pela fila, no segundo mês.
 
 **D-344 · Duas OABs da casa na mesma publicação perguntam.** Antes, ficava a primeira. Sócios que assinam tudo juntos responderão uma vez por cliente. Rever se a fila tiver mais de 1 em 5 processos novos.
+
+## O primeiro dia em cinco prazos (2.27.0)
+
+O advogado entende prazo. A montagem do escritório passou a ser isso: cinco prazos com data, na lista do dia, e não um assistente à parte.
+
+**D-345 · Uma lista só de passos.** Antes havia dois caminhos: as etapas de `montar_escritorio` e as cinco tarefas da conta nova. Agora as cinco primeiras etapas **são** os prazos: encerrar, adiar ou passar um muda o outro. Rotinas, pasta do escritório e o resto viram oferta para depois. Saíram as tarefas “conferir a configuração” e “dizer quem é cliente”: a segunda já faz parte do diário. **Medida:** os cinco resolvidos em 7 dias. Rever se menos de metade das contas chegar lá.
+
+**D-346 · O passo a passo mora no repositório, com link.** Serve à pessoa e a qualquer IA, sem gastar contexto do MCP. O prompt público não tem chave: os dados entram pela conexão que a pessoa já tem. O modelo de planilha está lá, e um teste garante que o Prumo entende todas as colunas. Rever se alguém ficar sem acesso ao GitHub.
+
+**D-347 · O nome do que se trouxe diz qual passo se encerra.** “Planilha” ou “lista” no nome encerra o 3; qualquer outro, o 2. É simples e às vezes erra; o erro custa um “Já fiz”. Descartado: perguntar.
+
+**D-348 · O ensaio da secretaria roda com o alcance do sócio, e o resultado sai filtrado.** Com o alcance dela, nenhum caso novo entraria, e a conferência não serviria para nada. Descartado: deixá-la gravar. Rever se o sócio virar gargalo: mais de 2 dias entre o preparo e o ok.
+
+**D-349 · A reconexão confia no e-mail, e não em pergunta.** Nome e OAB são públicos. Descartados: senha própria, pergunta secreta e código por WhatsApp. Quem não deixou e-mail depende de outro sócio ou de quem hospeda. Quem hospeda continua sem poder gerar convite para escritório em uso (R-292). Rever se mais de 1 em 10 contas ficar sem e-mail.
+
+**D-350 · A versão vista por cada IA fica no histórico.** Sem tabela, ferramenta ou dependência nova. A frase é trocada a cada versão, e um teste cobra.

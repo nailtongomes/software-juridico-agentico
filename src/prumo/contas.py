@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, NamedTuple
 
-from prumo import convites, correio, db, escritorios, mestre, rodada
+from prumo import convite_email, convites, correio, db, escritorios, mestre, rodada
 from prumo.config import Config
 from prumo.convite_email import so_nome
 from prumo.erros import Conflito, Invalido, NaoEncontrado
@@ -169,7 +169,7 @@ def criar(
                 },
             )
     if ja:
-        return _de_volta(cfg, dados, ja)
+        return _de_volta(cfg, dados, ja, enviar)
     if espera:
         return _na_espera(cfg, ident)
     return _abrir(cfg, ident, dados, enviar, teste)
@@ -200,9 +200,54 @@ def _demais(con: sqlite3.Connection) -> bool:
     return n["n"] >= POR_HORA
 
 
-def _de_volta(cfg: Config, dados: dict[str, str | None], ja: dict[str, Any]) -> dict[str, Any]:
+def voltar(
+    cfg: Config, oab: str, email: str, enviar: correio.Enviar | None = None
+) -> dict[str, Any]:
+    """A IA perdeu a ligação e não tem mais a chave guardada (R-515)."""
+    dados = {"oab": ler_oab(oab), "email": email.strip().lower() or None}
+    if not any(dados.values()):
+        raise Invalido("Diga a OAB ou o e-mail de quem abriu a conta.")
+    ja = None
+    if cfg.contas and cfg.mestre and cfg.mestre.exists():
+        with db.leitura(cfg.mestre) as con:
+            ja = _ja_tem(con, dados)
+    if not ja or ja["estado"] != "criada":
+        raise NaoEncontrado(
+            "Não achei conta aberta com esta OAB ou este e-mail.",
+            "Quem entrou por convite de um colega pede outro a um sócio, na tela Equipe.",
+        )
+    return _para_o_email(cfg, ja, enviar)
+
+
+def _para_o_email(cfg: Config, ja: dict[str, Any], enviar: correio.Enviar | None) -> dict[str, Any]:
+    try:
+        erro = convite_email.de_novo(escritorios.config_de(cfg, ja["codigo"]), ja, enviar)
+    except (Invalido, NaoEncontrado):
+        erro = "o escritório não está no ar"
+    if erro:
+        raise Conflito(
+            f"Esta conta já existe e está em uso, e não deu para mandar um link novo: {erro}.",
+            "Tem uma IA ainda ligada? Peça a ela o link da tela Equipe. Há outro sócio? Ele "
+            f"convida de novo. Senão, fale com {cfg.contato}.",
+            regra="R-515",
+        )
+    return {
+        "situacao": "no_email",
+        "mensagem": "Esta conta já existe e está em uso. Um link novo foi para o e-mail do "
+        "cadastro dela.",
+        "proximo_passo": "Peça à pessoa que abra o e-mail (veja também o spam) e siga a página. "
+        "Não peça o link na conversa e não crie outra conta.",
+    }
+
+
+def _de_volta(
+    cfg: Config,
+    dados: dict[str, str | None],
+    ja: dict[str, Any],
+    enviar: correio.Enviar | None = None,
+) -> dict[str, Any]:
     """A mesma pessoa perdeu o link antes de entrar: sai outro. Escritório em uso não se reabre
-    assim: quem soubesse a OAB de alguém entraria nos casos dele."""
+    na conversa: quem soubesse a OAB de alguém entraria nos casos dele. O link vai ao e-mail."""
     mesma = normalizar(ja["nome"]) == normalizar(dados["nome"])
     if mesma and ja["estado"] == "espera":
         return _na_espera(cfg, ja["id"])
@@ -213,11 +258,11 @@ def _de_volta(cfg: Config, dados: dict[str, str | None], ja: dict[str, Any]) -> 
             r = escritorios.convite_de_novo(cfg, ja["codigo"])
             return _pronta(cfg, ja["codigo"], ja["escritorio"], r["convite"], nova=False)
         except (Invalido, NaoEncontrado):
-            pass
+            return _para_o_email(cfg, ja, enviar)
     raise Conflito(
         "Já existe uma conta com esta OAB ou este e-mail.",
-        "Se é sua, peça à IA que você ligou o link da sua caixa, ou um convite novo a um sócio. "
-        f"Se não é, fale com {cfg.contato}.",
+        "Se é sua, confira o nome: tem de ser o do cadastro. Quem entrou por convite pede outro a "
+        f"um sócio. Se não é, fale com {cfg.contato}.",
     )
 
 

@@ -12,6 +12,7 @@ import re
 import sqlite3
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,16 @@ from prumo import (
     planilha,
 )
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao
-from prumo.colunas import DESTINOS, EXIGE, GUARDAR, IGNORAR, PRINCIPAL, Fora, digitos
+from prumo.colunas import (
+    DESTINOS,
+    EXIGE,
+    GUARDAR,
+    IGNORAR,
+    PRINCIPAL,
+    SUGESTOES,
+    Fora,
+    digitos,
+)
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 from prumo.ids import novo_id
 from prumo.pessoas import normalizar
@@ -57,7 +67,6 @@ SO_COMPARA = (
 ENCERRADO = ("cumprido", "dispensado", "perdido", "feito")
 TRANSCRITO = "transcrito-pela-ia.csv"
 LISTA = "lista-colada.txt"
-SUGESTOES = "sugestões de cadastro"  # do assento Cadastro: cada linha se vê e se tira (R-492)
 LADOS = {"ativo": "Autor", "passivo": "Réu", "terceiro": "Terceiro"}
 RECUSOU = "recusou a sugestão"
 MAX_LISTA = 2_000  # processos de uma vez
@@ -75,12 +84,36 @@ VELHO = timedelta(days=30)  # "próximo prazo" mais antigo que isto é planilha 
 SEM_DESCRICAO = "Prazo sem descrição no sistema antigo"
 
 
+PREPARAM = ("socio", "secretaria", "controladoria")
+# do que o sócio gravou, quem preparou vê os totais: aqui poderia haver nome de caso sigiloso
+COM_NOMES = (
+    "diferencas",
+    "ausentes_exemplos",
+    "amostra",
+    "prazos_a_mao",
+    "alertas",
+    "sem_cliente",
+    "motivos",
+)
+
+
 def exigir_socio(ator: Ator) -> None:
     if ator.papel != "socio":
         raise SemPermissao(
-            "Só um sócio importa dados de outro sistema.",
-            "A importação mexe na carteira inteira, sigilosos inclusive. Peça a um sócio.",
+            "Só um sócio dá o ok final na importação.",
+            "Ela mexe na carteira inteira, sigilosos inclusive. Peça a um sócio.",
             regra="R-114",
+        )
+    exigir_decisao(ator)
+
+
+def exigir_quem_prepara(ator: Ator) -> None:
+    """Quem cuida do cadastro traz e confere; gravar e desfazer continuam com o sócio (R-514)."""
+    if ator.papel not in PREPARAM:
+        raise SemPermissao(
+            "Quem traz dados é um sócio, a secretaria ou a controladoria.",
+            "Peça a um deles.",
+            regra="R-514",
         )
     exigir_decisao(ator)
 
@@ -1142,9 +1175,16 @@ _ORDEM = (
 # ---------------------------------------------------------------- serviço
 
 
-def _ler(con: sqlite3.Connection, importacao_id: str, situacao: str | None = None) -> sqlite3.Row:
+def _ler(
+    con: sqlite3.Connection,
+    importacao_id: str,
+    situacao: str | None = None,
+    ator: Ator | None = None,
+) -> sqlite3.Row:
+    """Com `ator`, quem não é sócio só alcança o que ele mesmo trouxe (R-514)."""
     imp = con.execute("SELECT * FROM importacao WHERE id = ?", (importacao_id,)).fetchone()
-    if not imp:
+    alheia = imp and ator and ator.papel != "socio" and imp["criada_por"] != ator.pessoa_id
+    if not imp or alheia:
         raise NaoEncontrado("Não encontrei esta importação.", "Veja a lista com `importar`.")
     if situacao and imp["situacao"] != situacao:
         dizer = {
@@ -1189,22 +1229,62 @@ def _faltam(imp: sqlite3.Row, linhas: list[tuple[int, list[str]]]) -> list[str]:
     return faltam
 
 
+def _sem_o_que_nao_ve(
+    con: sqlite3.Connection, ator: Ator, resultado: dict[str, Any]
+) -> dict[str, Any]:
+    """Quem prepara não fica sabendo do caso sigiloso porque uma linha bateu com ele (R-514)."""
+    clausula, p = clausula_visivel(ator)
+    escondidos = [
+        x["titulo"]
+        for x in con.execute(
+            "SELECT DISTINCT n.titulo FROM nota n WHERE n.titulo != '' "
+            f"AND n.id NOT IN (SELECT n.id FROM nota n WHERE {clausula})",
+            p,
+        )
+    ]
+    limpo, tirados = dict(resultado), 0
+    for campo in COM_NOMES:
+        itens = resultado.get(campo) or []
+        ficam = [x for x in itens if not any(t in str(x) for t in escondidos)]
+        tirados += len(itens) - len(ficam)
+        limpo[campo] = ficam
+    if tirados:
+        aviso = "Parte do arquivo bate com algo que só um sócio vê: ele confere no ok final"
+        limpo["alertas"] = [*limpo["alertas"], {"texto": aviso, "linhas": tirados}]
+    return limpo
+
+
 def _conferir(banco: Path, ator: Ator, importacao_id: str) -> None:
     with db.copia_descartavel(banco) as copia:
         imp = _ler(copia, importacao_id, "espera")
         linhas = _linhas(copia, importacao_id)
         faltam = _faltam(imp, linhas)
-        resultado = {"faltam": faltam} if faltam else _Carga(copia, ator, imp).rodar(linhas)
+        # o ensaio é o do ok final: com o alcance da secretaria, nem o caso novo entraria
+        do_ok = replace(ator, papel="socio")
+        resultado = {"faltam": faltam} if faltam else _Carga(copia, do_ok, imp).rodar(linhas)
+    if ator.papel != "socio" and not faltam:
+        with db.leitura(banco) as con:
+            resultado = _sem_o_que_nao_ve(con, ator, resultado)
     with db.transacao(banco) as con:
         con.execute(
             "UPDATE importacao SET conferencia = ? WHERE id = ? AND mapa = ? AND ajustes = ?",
             (
-                json.dumps(resultado, ensure_ascii=False),
+                json.dumps({**resultado, "por": ator.pessoa_id}, ensure_ascii=False),
                 importacao_id,
                 imp["mapa"],
                 imp["ajustes"],
             ),
         )
+
+
+def _ensaiado_por_outro(banco: Path, ator: Ator, importacao_id: str) -> bool:
+    with db.leitura(banco) as con:
+        imp = _ler(con, importacao_id, ator=ator)
+        por = json.loads(imp["conferencia"] or "{}").get("por")
+        if imp["situacao"] != "espera" or por in (None, ator.pessoa_id):
+            return False
+        papel = {p["id"]: p["papel"] for p in pessoas.listar(con)}
+    return ator.papel != "socio" or papel.get(por) != "socio"
 
 
 def trazer(
@@ -1217,7 +1297,7 @@ def trazer(
     ia_id: str | None = None,
 ) -> dict[str, Any]:
     """Lê a planilha, propõe o mapa das colunas e ensaia. Nada entra no caderno."""
-    exigir_socio(ator)
+    exigir_quem_prepara(ator)
     rotulo = _de_onde(sistema, assunto)
     tabela = planilha.abrir(arquivo)
     nome = Path(arquivo.nome).name[-120:]
@@ -1408,7 +1488,7 @@ def colar(banco: Path, ator: Ator, texto: str, sistema: str = "") -> dict[str, A
     """Uma lista de números de processo, um por linha; ao lado, se quiser, o nome do cliente.
 
     O diário completa o que já sabe: quem é o cliente, a vara e o advogado (R-214)."""
-    exigir_socio(ator)
+    exigir_quem_prepara(ator)
     linhas = [(n, x.strip()) for n, x in enumerate(texto.splitlines(), 1) if x.strip()]
     if not linhas:
         raise Invalido("Cole os números dos processos.", "Um por linha.")
@@ -1453,9 +1533,13 @@ def colar(banco: Path, ator: Ator, texto: str, sistema: str = "") -> dict[str, A
 
 
 def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
-    exigir_socio(ator)
+    """O ensaio compara com o que existe, e cada um só vê o que pode: o que a secretaria preparou se
+    confere de novo com os olhos do sócio, e o do sócio não mostra a ela o caso sigiloso (R-514)."""
+    exigir_quem_prepara(ator)
+    if _ensaiado_por_outro(banco, ator, importacao_id):
+        _conferir(banco, ator, importacao_id)
     with db.leitura(banco) as con:
-        imp = _ler(con, importacao_id)
+        imp = _ler(con, importacao_id, ator=ator)
         mapa = json.loads(imp["mapa"])
         nomes = json.loads(imp["colunas"])
         amostra = [
@@ -1468,15 +1552,19 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         ]
         equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
         enviou = pessoas.nomes(con).get(imp["ia_id"], "")
+        de = "" if imp["criada_por"] == ator.pessoa_id else pessoas.nomes(con)[imp["criada_por"]]
         sugestoes = _sugestoes(con, ator, imp) if imp["arquivo"] == SUGESTOES else []
     destinos = DESTINOS[imp["assunto"]]
     resultado = json.loads(imp["conferencia"] or "{}")
+    if ator.papel != "socio" and resultado.get("por") != ator.pessoa_id:
+        resultado |= {k: [] for k in COM_NOMES if k in resultado}
     return {
         "id": imp["id"],
         "sistema": imp["rotulo"],
         "arquivo": imp["arquivo"],
         "assunto": imp["assunto"],
         "situacao": imp["situacao"],
+        "pode_gravar": ator.papel == "socio",
         "criada_em": imp["criada_em"],
         "gravada_em": imp["gravada_em"],
         "avisos": json.loads(imp["avisos"]),
@@ -1493,6 +1581,7 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         "destinos": {k: d.rotulo for k, d in destinos.items()},
         "assuntos": colunas.ASSUNTOS,
         "da_ia": enviou,
+        "de": de,
         "da_lista": imp["arquivo"] == LISTA,
         "sugestoes": sugestoes,
         "equipe": equipe,
@@ -1567,10 +1656,10 @@ def ajustar(
     ajustes: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Corrige o mapa das colunas, o assunto e quem é quem, e ensaia de novo."""
-    exigir_socio(ator)
+    exigir_quem_prepara(ator)
     ajustes = dict(ajustes or {})
     with db.transacao(banco) as con:
-        imp = _ler(con, importacao_id, "espera")
+        imp = _ler(con, importacao_id, "espera", ator)
         if tirar := ajustes.pop("tirar", None):
             if imp["arquivo"] != SUGESTOES or not isinstance(tirar, list):
                 raise Invalido("Só dá para tirar linha das sugestões de cadastro.")
@@ -1698,6 +1787,7 @@ def _sem_duvida(situacao: str, r: dict[str, Any]) -> bool:
 
 def gravar_prontos(banco: Path, ator: Ator) -> dict[str, Any]:
     """De uma vez, só o que não tem dúvida nenhuma. O resto continua esperando (R-362)."""
+    exigir_socio(ator)
     prontos = [x["id"] for x in reversed(listar(banco, ator)) if x["pronto"]]
     feitos, ficaram = 0, 0
     for i in prontos:  # do mais antigo ao mais novo: o cliente entra antes do processo dele
@@ -1829,9 +1919,9 @@ def _voltar(
 
 def descartar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
     """Apaga da área de espera um arquivo que não vai ser usado."""
-    exigir_socio(ator)
+    exigir_quem_prepara(ator)
     with db.transacao(banco) as con:
-        imp = _ler(con, importacao_id, "espera")
+        imp = _ler(con, importacao_id, "espera", ator)
         if imp["arquivo"] == SUGESTOES:
             _recusar(con, ator, imp)
         con.execute("DELETE FROM importacao_linha WHERE importacao_id = ?", (importacao_id,))
@@ -1865,12 +1955,13 @@ def a_sumir(con: sqlite3.Connection) -> list[str]:
 
 
 def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
-    exigir_socio(ator)
+    exigir_quem_prepara(ator)
     with db.leitura(banco) as con:
         linhas = con.execute(
-            "SELECT id, rotulo, arquivo, assunto, situacao, criada_em, conferencia, ia_id "
-            "FROM importacao WHERE situacao != 'descartada' ORDER BY criada_em DESC, rowid DESC "
-            "LIMIT 30"
+            "SELECT id, rotulo, arquivo, assunto, situacao, criada_em, conferencia, ia_id, "
+            "criada_por FROM importacao WHERE situacao != 'descartada' "
+            "AND (:todas OR criada_por = :eu) ORDER BY criada_em DESC, rowid DESC LIMIT 30",
+            {"todas": ator.papel == "socio", "eu": ator.pessoa_id},
         ).fetchall()
         quem = pessoas.nomes(con)
     itens = []
@@ -1888,6 +1979,7 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                 "entram": r.get("entram"),
                 "fora": r.get("fora"),
                 "da_ia": quem.get(x["ia_id"], ""),
+                "de": "" if x["criada_por"] == ator.pessoa_id else quem.get(x["criada_por"], ""),
                 "pronto": _sem_duvida(x["situacao"], r),
             }
         )
