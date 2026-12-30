@@ -132,6 +132,25 @@ def listar(con: sqlite3.Connection) -> list[dict[str, Any]]:
     return [dict(linha) for linha in linhas]
 
 
+NAO_ADVOGA = "nao advoga"
+
+
+def nao_advogam(con: sqlite3.Connection) -> set[str]:
+    """Quem só administra: já disse uma vez, e não se cobra a OAB de novo (R-498)."""
+    return {
+        x["pessoa"]
+        for x in con.execute(
+            "SELECT json_extract(depois_json, '$.pessoa') AS pessoa FROM evento WHERE acao = ?",
+            (NAO_ADVOGA,),
+        )
+    }
+
+
+def e_da_equipe(con: sqlite3.Connection, nome: str) -> bool:
+    """O cliente é alguém da casa: causa própria."""
+    return normalizar(nome) in {normalizar(p["nome"]) for p in listar(con)}
+
+
 def padrao_de_quem_entra(con: sqlite3.Connection, papel: str) -> int:
     """Só os próprios casos. Onde um sócio já abriu para todos, quem chega também vê (R-190)."""
     x = con.execute(

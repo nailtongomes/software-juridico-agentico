@@ -1,7 +1,7 @@
 # Agentes de IA de fora
 > "manda esta tarefa para outra IA", "quero que outra IA leia minha pasta", "cria um agente"
 
-**Assistente que trabalha sozinho e aceita conector** (Claude Duet, ChatGPT Dots, Grok Bot): não precisa de agente. A pessoa liga pelo convite dela e escolhe "Ela trabalha sozinha": ele anota, escreve e sugere, e ela decide. Já usou o convite? O sócio manda outro.
+**Assistente que trabalha sozinho e aceita conector** (Claude Duet, ChatGPT Dots, Grok Bot): não precisa de agente. A pessoa liga pelo convite dela.
 
 **Só levar um trabalho a outra IA e trazer pronto**, sem criar agente nem esperar um sócio:
 1. `link_da_tela` "fora", com `de` igual ao id do prazo ou da tarefa; vários, separados por vírgula; vazio, os 10 mais urgentes dela. Só vai o que está com ela.
@@ -9,11 +9,13 @@
 3. Voltou: a peça vai para conferência. Sem arquivo, o trabalho aparece como “voltou pronto”: mostre à pessoa o que foi dito. Deu o ok, `atualizar` a tarefa para feito; prazo, só com o comprovante.
 4. Não voltou em 7 dias: `onde_estamos` mostra. Quer fazer aqui? `pegar_trabalho`.
 
+**Dar um trabalho fixo a uma IA de fora** (completar cadastros, olhar processos no tribunal): `link_da_tela` "agentes". O sócio escolhe o assento, diz qual IA, copia o recado e cola nela. Função, limite e entrega já vêm prontos. Ele confere o lote do Cadastro em `importar`. Menos de 8 em 10 aceitas, o assento para sozinho.
+
+**Você mesma fazer, por um momento:** `pegar_trabalho` “cadastro” ou “tribunal”, com o ok da pessoa.
+
 **Que IAs montar, e a rotina de cada uma:** receita-equipe-de-ias.
 
-**Agente:** uma IA de fora que trabalha sempre para o escritório, por um endereço: lê, faz e envia pela internet. Quem cria é um sócio, na tela.
-
-**Criar:** `link_da_tela` "agentes". Lá a pessoa dá um nome, marca o que o agente pode (fazer tarefas, trazer dados, trazer do tribunal), o limite por dia, e copia o recado para colar na outra IA. O endereço é uma chave: não o peça na conversa.
+**Agente à sua escolha:** na mesma tela, em "Outros agentes", o sócio dá um nome, marca o que ele pode (fazer tarefas, trazer dados, trazer do tribunal) e copia o recado. O endereço é uma chave: não o peça na conversa.
 
 **Dar uma tarefa**
 1. `equipe` mostra se já há um agente. Sem nenhum, crie antes.
@@ -27,7 +29,7 @@
 3. Nada entra sozinho. `importar` mostra o que chegou; com o ok do sócio, `decidir` gravar. Saiu errado: `decidir` desfazer.
 4. Mandar de novo atualiza, não repete.
 
-**Programa ou extensão que lê o tribunal** entrega publicações, movimentações e processos novos direto em “Chegou” (publicação, processo novo) ou “Mudou” (andamento): `tipos` "receita-coletor".
+**Programa que lê o tribunal:** `tipos` "receita-coletor".
 
 **O que protege o cliente**
 - Nas tarefas, nomes e números viram rótulos, como [Cliente 1], e voltam ao normal na entrega. Um nome solto no texto pode escapar: na tela, "Ver o que ela recebe".

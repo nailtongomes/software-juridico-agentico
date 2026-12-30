@@ -55,6 +55,9 @@ SO_COMPARA = (
 ENCERRADO = ("cumprido", "dispensado", "perdido", "feito")
 TRANSCRITO = "transcrito-pela-ia.csv"
 LISTA = "lista-colada.txt"
+SUGESTOES = "sugestões de cadastro"  # do assento Cadastro: cada linha se vê e se tira (R-492)
+LADOS = {"ativo": "Autor", "passivo": "Réu", "terceiro": "Terceiro"}
+RECUSOU = "recusou a sugestão"
 MAX_LISTA = 2_000  # processos de uma vez
 MAX_PERGUNTAS = 40
 NUMEROS_A_PERGUNTAR = 10  # mais que isso é a coluna que veio ruim, e não o número
@@ -360,6 +363,10 @@ class _Carga:
             return colunas.endereco(bruto)
         if campo == "participantes":
             return self._varias_pessoas(bruto)
+        if campo == "polo":
+            if not (lado := colunas.polo(bruto)):
+                self._alertar(f"Lado “{bruto[:40]}” não reconhecido: ficou como observação")
+            return lado
         if campo == "numero" and self.imp["arquivo"] == LISTA:
             return self._numero_da_lista(bruto)
         if campo == "numero":
@@ -1169,7 +1176,11 @@ def _faltam(imp: sqlite3.Row, linhas: list[tuple[int, list[str]]]) -> list[str]:
         f"Diga qual coluna é “{destinos[x].rotulo}”." for x in EXIGE[imp["assunto"]] if x not in tem
     ]
     cria_caso = imp["assunto"] in ("processos", "prazos")
-    if cria_caso and not json.loads(imp["ajustes"]).get("controlador"):
+    if (
+        cria_caso
+        and imp["arquivo"] != SUGESTOES
+        and not json.loads(imp["ajustes"]).get("controlador")
+    ):
         faltam.append("Escolha quem controla os prazos dos casos novos.")
     return faltam
 
@@ -1219,7 +1230,13 @@ def _de_onde(sistema: str, assunto: str | None) -> str:
 
 
 def receber(
-    banco: Path, ator: Ator, sistema: str, assunto: str, linhas: list[dict[str, Any]], ia_id: str
+    banco: Path,
+    ator: Ator,
+    sistema: str,
+    assunto: str,
+    linhas: list[dict[str, Any]],
+    ia_id: str,
+    arquivo: str = "",
 ) -> dict[str, Any]:
     """Os mesmos dados, em lista de campos, de uma IA que leu uma pasta ou outro sistema (R-230).
 
@@ -1251,7 +1268,7 @@ def receber(
         banco,
         ator,
         rotulo,
-        f"{assunto}, enviado por uma IA",
+        arquivo or f"{assunto}, enviado por uma IA",
         {"colunas": nomes, "linhas": tabela, "avisos": []},
         assunto,
         ia_id=ia_id,
@@ -1447,6 +1464,7 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         ]
         equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
         enviou = pessoas.nomes(con).get(imp["ia_id"], "")
+        sugestoes = _sugestoes(con, ator, imp) if imp["arquivo"] == SUGESTOES else []
     destinos = DESTINOS[imp["assunto"]]
     resultado = json.loads(imp["conferencia"] or "{}")
     return {
@@ -1472,10 +1490,64 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
         "assuntos": colunas.ASSUNTOS,
         "da_ia": enviou,
         "da_lista": imp["arquivo"] == LISTA,
+        "sugestoes": sugestoes,
         "equipe": equipe,
         "faltam": resultado.get("faltam", []),
         "resultado": None if resultado.get("faltam") or not resultado else resultado,
     }
+
+
+def _sugestoes(con: sqlite3.Connection, ator: Ator, imp: sqlite3.Row) -> list[dict[str, Any]]:
+    """O lote, processo a processo: o que mudaria e a frase que prova."""
+    nomes, destinos, r = json.loads(imp["colunas"]), DESTINOS["processos"], []
+    clausula, p = clausula_visivel(ator)
+    casos = {
+        digitos(x["numero"]): x["caso"]
+        for x in con.execute(
+            "SELECT json_extract(n.campos_json, '$.numero') AS numero, c.titulo AS caso "
+            "FROM nota n JOIN nota c ON c.id = n.caso_id "
+            f"WHERE n.tipo = 'processo' AND {clausula}",
+            p,
+        )
+    }
+    for n, valores in _linhas(con, imp["id"]):
+        linha = dict(zip(nomes, valores, strict=True))
+        numero = linha.pop("processo.numero")
+        r.append(
+            {
+                "linha": n,
+                "numero": numero,
+                "caso": casos.get(digitos(numero), ""),
+                "trecho": linha.pop("trecho", ""),
+                "campos": [(destinos[k].rotulo, LADOS.get(x, x)) for k, x in linha.items() if x],
+            }
+        )
+    return r
+
+
+def _recusar(
+    con: sqlite3.Connection, ator: Ator, imp: sqlite3.Row, linhas: list[int] | None = None
+) -> int:
+    """Quem tira uma sugestão diz que ela não serviu: conta para o assento, e o processo só volta
+    à fila depois de um tempo (R-493)."""
+    tiradas = [x for x in _linhas(con, imp["id"]) if linhas is None or x[0] in linhas]
+    clausula, p = clausula_visivel(ator)
+    ids = {
+        digitos(x["numero"]): x["id"]
+        for x in con.execute(
+            "SELECT n.id, json_extract(n.campos_json, '$.numero') AS numero FROM nota n "
+            f"WHERE n.tipo = 'processo' AND {clausula}",
+            p,
+        )
+    }
+    qual = json.loads(imp["colunas"]).index("processo.numero")
+    for n, valores in tiradas:
+        dito = {"ia": imp["ia_id"], "processo": ids.get(digitos(valores[qual]))}
+        caderno.evento(con, ator, RECUSOU, None, None, dito)
+        con.execute(
+            "DELETE FROM importacao_linha WHERE importacao_id = ? AND numero = ?", (imp["id"], n)
+        )
+    return len(tiradas)
 
 
 def ajustar(
@@ -1490,6 +1562,10 @@ def ajustar(
     ajustes = dict(ajustes or {})
     with db.transacao(banco) as con:
         imp = _ler(con, importacao_id, "espera")
+        if tirar := ajustes.pop("tirar", None):
+            if imp["arquivo"] != SUGESTOES or not isinstance(tirar, list):
+                raise Invalido("Só dá para tirar linha das sugestões de cadastro.")
+            _recusar(con, ator, imp, tirar)
         nomes = json.loads(imp["colunas"])
         assunto = ajustes.pop("assunto", None) or imp["assunto"]
         if assunto not in PRINCIPAL:
@@ -1743,7 +1819,9 @@ def descartar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
     """Apaga da área de espera um arquivo que não vai ser usado."""
     exigir_socio(ator)
     with db.transacao(banco) as con:
-        _ler(con, importacao_id, "espera")
+        imp = _ler(con, importacao_id, "espera")
+        if imp["arquivo"] == SUGESTOES:
+            _recusar(con, ator, imp)
         con.execute("DELETE FROM importacao_linha WHERE importacao_id = ?", (importacao_id,))
         con.execute(
             "UPDATE importacao SET situacao = 'descartada', conferencia = NULL WHERE id = ?",

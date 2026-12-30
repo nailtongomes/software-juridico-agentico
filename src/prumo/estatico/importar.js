@@ -71,6 +71,7 @@
     fazer(botao, "/ajustar", qual === "mapa" ? { mapa: mudou } : { ajustes: qual === "pessoas" || qual === "clientes" ? { [qual]: mudou } : mudou });
   }));
 
+  $$("[data-tirar]").forEach((b) => b.addEventListener("click", () => fazer(b, "/ajustar", { ajustes: { tirar: [Number(b.dataset.tirar)] } })));
   $$("[data-acao]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.certeza && !window.confirm(b.dataset.certeza)) return;
     fazer(b, "/" + b.dataset.acao, b.dataset.ia ? { ia: b.dataset.ia } : {});

@@ -39,9 +39,10 @@ def calados(
         sql = (
             "SELECT n.id, n.titulo || ' · ' || c.titulo AS titulo, c.id AS caso, c.sigiloso, "
             "json_extract(c.campos_json, '$.responsavel') AS responsavel, "
-            "max(n.atualizada_em, coalesce((SELECT max(b.criada_em) FROM nota b WHERE "
+            "max(n.criada_em, coalesce((SELECT max(b.criada_em) FROM nota b WHERE "
             "b.caso_id = c.id AND b.tipo IN ('publicacao', 'prazo', 'documento', 'chegada') "
             "AND coalesce(json_extract(b.campos_json, '$.processo'), n.id) = n.id), ''), "
+            "coalesce(json_extract(n.campos_json, '$.conferido_em'), ''), "
             "coalesce((SELECT max(a.data) FROM andamento a WHERE a.processo_id = n.id), ''), "
             f"coalesce({_FEITA.format('n.id')}, '')) AS ultima "
             "FROM nota n JOIN nota c ON c.id = n.caso_id WHERE n.tipo = 'processo' "

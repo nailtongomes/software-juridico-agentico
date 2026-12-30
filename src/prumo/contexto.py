@@ -24,6 +24,7 @@ from prumo import (
     pessoas,
     propositura,
     provisao,
+    visitas,
 )
 from prumo.acesso import Ator, clausula_visivel
 from prumo.caderno import achar, nota_visivel
@@ -154,6 +155,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
         cliente = achado[0] if achado else None
 
     processos = _notas(con, ator, "n.caso_id = :caso AND n.tipo = 'processo'", do_caso, "n.id")
+    olhados = {x["id"]: x for x in visitas.todos(con, ator, casos=[caso_id])}
     prazos = _notas(
         con,
         ator,
@@ -201,6 +203,7 @@ def _caso(con: sqlite3.Connection, ator: Ator, caso_id: str, para: str) -> dict[
                 "com_quem": p["campos"].get("com_quem"),
                 "proxima_revisao": p["campos"].get("proxima_revisao"),
                 "situacao": p["campos"].get("situacao"),
+                "olhado": olhados.get(p["id"]),
             }
             for p in processos
         ],

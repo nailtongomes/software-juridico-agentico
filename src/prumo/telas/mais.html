@@ -74,6 +74,7 @@
     <div class="bloco">
       <a class="fio" href="{{ lista({'tipo': 'caso'}) }}"><span class="o-que"><b>{{ acervo.casos }} {{ 'caso em aberto' if acervo.casos == 1 else 'casos em aberto' }}</b><small>{{ acervo.casos - acervo.incompletos }} com cliente, lado e parte contrária</small></span><span class="ir">Ver</span></a>
       {% if acervo.incompletos %}<a class="fio" href="{{ lista({'tipo': 'caso', 'falta': 'algo'}) }}"><span class="o-que"><b>{{ acervo.incompletos }} com algo por dizer</b><small>Diga à IA: “completa os cadastros”</small></span><span class="ir">Ver</span></a>{% endif %}
+      {% if acervo.atrasados %}<a class="fio" href="{{ lista({'tipo': 'caso', 'conferencia': 'atrasada'}) }}"><span class="o-que"><b>{{ acervo.atrasados }} de {{ acervo.processos }} processos sem ninguém olhar no tribunal</b><small>O diário não traz tudo. Diga à IA: “olha no tribunal”</small></span><span class="ir">Ver</span></a>{% endif %}
     </div>
   </section>{% endif %}
   {{ numeros() }}

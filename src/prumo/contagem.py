@@ -20,7 +20,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from prumo import db
+from prumo import colunas, db
 from prumo.acesso import Ator
 from prumo.erros import Invalido
 from prumo.pessoas import normalizar
@@ -229,6 +229,18 @@ def tribunal_do(numero: str) -> str | None:
     return {"3": "STJ", "1": "STF", "5": "TST"}.get(ramo)
 
 
+def _sigla(texto: str) -> str:
+    if not (sigla := colunas.tribunal(texto)):
+        raise Invalido(f"Não conheço o tribunal “{texto[:40]}”.", "Use a sigla: TJRN, TRT21, TRF5.")
+    return sigla
+
+
+def _tribunal(processo: dict[str, Any] | None) -> str | None:
+    """O do número; na conta solta, o que a pessoa disse."""
+    x = processo or {}
+    return x.get("tribunal") or tribunal_do(x.get("numero", ""))
+
+
 def suspensoes(tribunal: str | None) -> list[Feriado]:
     return [
         Feriado(ini, fim, nome)
@@ -261,7 +273,7 @@ def do_tribunal(tribunal: str | None, conta: Conta, feriados: list[Feriado]) -> 
 def feriados_de(con: sqlite3.Connection, processo: dict[str, Any] | None) -> list[Feriado]:
     """Os que valem para o processo. Nota privada não conta: a data é a mesma para todos."""
     processo = processo or {}
-    tribunal, orgao = tribunal_do(processo.get("numero", "")), normalizar(processo.get("orgao", ""))
+    tribunal, orgao = _tribunal(processo), normalizar(processo.get("orgao", ""))
     achados = suspensoes(tribunal)
     for x in con.execute(
         "SELECT campos_json FROM nota WHERE tipo = 'feriado' AND arquivada = 0 "
@@ -320,7 +332,7 @@ def afetados(con: sqlite3.Connection, feriado_id: str) -> list[sqlite3.Row]:
         (ini.isoformat(),),
     ):
         processo = json.loads(x["processo"] or "{}")
-        onde = tribunal_do(processo.get("numero", "")), normalizar(processo.get("orgao", ""))
+        onde = _tribunal(processo), normalizar(processo.get("orgao", ""))
         if x["desde"] <= fim.isoformat() and _vale_para(f, *onde):
             r.append(x)
     return r
@@ -421,7 +433,7 @@ def preencher_prazo(
         primeiro = conta.primeiro
         campos["data_fatal"] = conta.fatal.isoformat()
         campos["memoria_calculo"] = conta.memoria
-        do_tj = do_tribunal(tribunal_do(processo.get("numero", "")), conta, feriados)
+        do_tj = do_tribunal(_tribunal(processo), conta, feriados)
         alertas = [*conta.alertas, *do_tj]
         alertas = [*_nao_bate(con, pub, dias), *alertas]
         if pub.get("data_incerta"):
@@ -489,7 +501,7 @@ def opcoes(
         feriados=feriados,
     )
     para_cumprir = interna(conta.fatal, feriados)
-    tribunal = tribunal_do((processo or {}).get("numero", ""))
+    tribunal = _tribunal(processo)
     return {
         "data_inicial": inicial(conta.primeiro, para_cumprir, feriados).isoformat(),
         "data_interna": para_cumprir.isoformat(),
@@ -614,6 +626,7 @@ def simular(
     corridos: bool = False,
     em_dobro: bool = False,
     sem_recesso: bool = False,
+    tribunal: str = "",
 ) -> dict[str, Any]:
     """As datas possíveis, sem gravar nada. Com a publicação em `de` e sem `dias`, uma opção para
     cada prazo que o texto traz."""
@@ -628,6 +641,10 @@ def simular(
         campos = json.loads(alvo["campos_json"]) if alvo else {}
         publicacao = campos if alvo and alvo["tipo"] == "publicacao" else None
         processo = _campos(con, campos.get("processo")) if publicacao else campos
+        if tribunal and alvo:
+            raise Invalido("Com `de`, o tribunal já é o do processo.", "Mande só um dos dois.")
+        if tribunal:
+            processo = {"tribunal": _sigla(tribunal)}
         inicio = a_partir_de or (publicacao or {}).get("data")
         if not inicio:
             raise Invalido("Falta o dia em que o prazo começou.", "Informe `a_partir_de`.")

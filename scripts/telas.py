@@ -33,17 +33,20 @@ from playwright.sync_api import TimeoutError as Demorou  # noqa: E402
 
 from prumo import (  # noqa: E402
     agentes,
+    assentos,
     caderno,
     chaves,
     chegou,
     contexto,
     copia,
     correio,
+    db,
     demonstracao,
     documentos,
     escritorio,
     escritorios,
     fluxos,
+    importacao,
     markdown,
     mestre,
     meu_painel,
@@ -64,6 +67,29 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 
 AGENTE_DEMO = "Agente de minutas"
+
+
+def sugestoes(banco: Path, ana: Ator) -> None:
+    """A IA do assento Cadastro devolve um lote, que espera a sócia."""
+    r = assentos.ocupar(banco, ana, "cadastro", "Grok")
+    acesso = agentes.abrir(banco, r["url"].rsplit("/", 1)[1])
+    with db.leitura(banco) as con:
+        falta = assentos.sem_cadastro(con, ana, True)[:3]
+    ditos = {
+        "polo": "ativo",
+        "parte_contraria": "Banco Horizonte S.A.",
+        "orgao": "3ª Vara Cível de Natal",
+        "classe": "Procedimento Comum Cível",
+    }
+    linhas = [
+        {
+            "processo": x["numero"],
+            **{k: ditos[k] for k in x["falta"]},
+            "trecho": "PROCEDIMENTO COMUM CÍVEL. A parte autora requereu a tutela de urgência.",
+        }
+        for x in falta
+    ]
+    assentos.sugerir(banco, acesso, linhas)
 
 
 def agente_demo(banco: Path, ana: Ator, caso: str, url: str = "https://exemplo") -> str:
@@ -183,7 +209,6 @@ def main() -> int:
         url_publica="https://prumo.escritorio.example",
         mestre=tmp / "mestre.db",
     )
-    from prumo import db
 
     db.migrar(cfg.banco)
     gente, _ = demonstracao.criar_equipe(cfg.banco)
@@ -626,10 +651,15 @@ def main() -> int:
         # uma IA de fora: o sócio cria o endereço, ela faz tarefa e traz dados
         fora = agente_demo(cfg.banco, ana, fies, base)
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"] + "/agentes")
-        cartao = p.locator(".item", has_text=AGENTE_DEMO)
-        cartao.get_by_text("Mudar o que ela alcança").click()
-        cartao.evaluate("c => scrollTo(0, c.offsetTop - 130)")
-        foto(p, "54-agentes-de-ia", "Agente de IA de fora: o sócio marca o que ele alcança")
+        foto(p, "54-agentes-de-ia", "Assentos: escolha o trabalho e diga qual IA vai fazer", True)
+        sugestoes(cfg.banco, ana)
+        importar = views.gerar(cfg.banco, ana, "importacao")["caminho"]
+        do_grok = importacao.listar(cfg.banco, ana)[0]["id"]
+        p.goto(f"{base}{importar}/{do_grok}")
+        foto(p, "54b-sugestoes", "O que a IA achou, com a frase que prova", True)
+        r = assentos.ocupar(cfg.banco, ana, "tribunal", "Muse", cfg.escritorio, base)
+        p.goto(r["url"])
+        foto(p, "54c-assento-tribunal", "Assento Tribunal: o endereço que a IA recebe", True)
         p.goto(fora)
         p.get_by_text("Mandar para conferência").wait_for()
         foto(p, "55-ponte-com-a-ia", "A outra IA não consegue enviar? A pessoa copia e cola aqui")
@@ -703,7 +733,7 @@ def main() -> int:
             lambda r: r.fulfill(json=resposta, headers={"Access-Control-Allow-Origin": "*"}),
         )
         p.get_by_role("button", name="Tentar de novo").click()
-        p.get_by_text("Tudo lido até hoje").wait_for()
+        p.get_by_text("Tudo lido até hoje").wait_for(timeout=45_000)
         if "1 publicação nova" not in p.locator("#andamento").inner_text():
             raise SystemExit(f"o navegador não entregou: {p.locator('#andamento').inner_text()}")
         ctx.close()
@@ -1070,7 +1100,6 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
 
     # telas vivas em modo demonstração (sem servidor)
     demo_db = Path(tempfile.mkdtemp()) / "demo.db"
-    from prumo import db
 
     db.migrar(demo_db)
     g, _ = demonstracao.criar_equipe(demo_db)
@@ -1114,7 +1143,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
-    from prumo import importacao, planilha
+    from prumo import planilha
 
     exportada = planilha.Planilha("processos.csv", io.BytesIO(demonstracao.planilha_exemplo()))
     trazida = importacao.trazer(demo_db, g["ana"], "Sistema antigo", exportada)
@@ -1200,6 +1229,7 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         c for c in casos_demo if not caderno.ler(demo_db, g["ana"], c)["campos"].get("sigiloso")
     )
     agente_demo(demo_db, g["ana"], aberto)
+    sugestoes(demo_db, g["ana"])
     (site / "demo" / "agentes.html").write_text(
         renderizar_agentes(
             demo_db,

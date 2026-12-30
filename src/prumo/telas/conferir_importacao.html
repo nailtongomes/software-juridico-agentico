@@ -14,7 +14,16 @@
   <div class="sub">{{ d.arquivo }} · {{ d.sistema }}</div>
 </header>
 <main class="caixa-entrada">
-  {% if d.da_ia and espera %}<p class="meta">Quem trouxe foi a IA {{ d.da_ia }}. Nada entra sem o seu ok.</p>{% endif %}
+  {% if d.sugestoes and espera %}
+  <p class="meta">Quem achou foi a IA {{ d.da_ia }}. Tire o que estiver errado e grave o resto. Só entra no que está vazio.</p>
+  {% for s in d.sugestoes %}<section class="item">
+    <h3>{{ s.caso or s.numero }}</h3>
+    {% if s.caso %}<p class="meta">{{ s.numero }}</p>{% endif %}
+    <ul class="lista-simples">{% for rotulo, valor in s.campos %}<li><b>{{ valor }}</b><small>{{ rotulo }}</small></li>{% endfor %}</ul>
+    <p class="meta">Onde está escrito: “{{ s.trecho }}”</p>
+    <button class="botao" type="button" data-tirar="{{ s.linha }}">Tirar</button>
+  </section>{% endfor %}
+  {% elif d.da_ia and espera %}<p class="meta">Quem trouxe foi a IA {{ d.da_ia }}. Nada entra sem o seu ok.</p>{% endif %}
   {% for a in d.avisos %}<p class="atencao">{{ a }}</p>{% endfor %}
 
   {% if d.situacao in ('desfeita', 'descartada') %}
@@ -26,14 +35,14 @@
   <p class="resumo">Falta decidir antes de conferir.</p>
   <ul class="lista-simples">{% for f in d.faltam %}<li>{{ f }}</li>{% endfor %}</ul>
   {% elif r %}
-  <p class="resumo">{{ r.entram }} de {{ linhas(r.linhas) }} {{ 'entram' if espera else 'entraram' }}.</p>
+  {% if not d.sugestoes %}<p class="resumo">{{ r.entram }} de {{ linhas(r.linhas) }} {{ 'entram' if espera else 'entraram' }}.</p>
   <ul class="lista-simples numeros">
     {% for tipo, n in r.tipos.items() %}
     <li><b>{{ plural[tipo][1].rsplit(' ', 1)[0]|capitalize }}</b><small>{{ n.novos }} {{ plural[tipo][n.novos != 1].rsplit(' ', 1)[1] }}{% if n.mudam %} · {{ n.mudam }} com dado atualizado{% endif %}{% if n.iguais %} · {{ n.iguais }} já {{ 'estava igual' if n.iguais == 1 else 'estavam iguais' }}{% endif %}</small></li>
     {% endfor %}
     {% if r.repetidas %}<li><b>{{ 'Repetidas na lista' if d.da_lista else 'Repetidas no arquivo' }}</b><small>{{ linhas(r.repetidas) }}, sem efeito{% if r.linhas_repetidas %}: {{ r.linhas_repetidas|join(', ') }}{{ '…' if r.repetidas > r.linhas_repetidas|length }}{% endif %}</small></li>{% endif %}
     {% if r.fora %}<li><b>Ficam de fora</b><small>{{ linhas(r.fora) }}, com o motivo abaixo</small></li>{% endif %}
-  </ul>
+  </ul>{% endif %}
   {% endif %}
 
   {% if r and r.pessoas %}
@@ -97,7 +106,7 @@
   {% endif %}
 
   {% if espera %}
-  <section class="item">
+  {% if not d.sugestoes %}<section class="item">
     <h3>Padrões</h3>
     <form data-ajuste="padroes">
       <label>O arquivo tem<select name="assunto">{% for a, nome in d.assuntos.items() %}<option value="{{ a }}"{{ ' selected' if a == d.assunto }}>{{ nome }}</option>{% endfor %}</select></label>
@@ -119,14 +128,14 @@
       {% endfor %}
       <button class="botao" type="submit">Conferir de novo</button>
     </form>
-  </details>
+  </details>{% endif %}
 
   {% if r and r.entram %}
   <section class="item">
     <h3>Tudo certo?</h3>
     <p>{% if d.assunto == 'prazos' %}Os prazos entram pedindo conferência: data errada no sistema antigo não vira certa aqui. {% endif %}Dá para desfazer depois.</p>
     <button class="botao forte" data-acao="gravar">Gravar no Prumo</button>
-    <button class="botao" data-acao="descartar">Descartar este arquivo</button>
+    <button class="botao" data-acao="descartar">{{ 'Não gravar nenhuma' if d.sugestoes else 'Descartar este arquivo' }}</button>
   </section>
   {% else %}<button class="botao" data-acao="descartar">Descartar este arquivo</button>{% endif %}
   {% else %}

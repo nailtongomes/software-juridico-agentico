@@ -71,6 +71,27 @@ Pode mandar os últimos dias inteiros a cada vez, que é mais seguro do que tent
 - **Senha, certificado, token, cookie.** Um campo com nome de credencial recusa o envio inteiro, e nada é guardado. A pessoa entra no tribunal no computador dela.
 - **Campo que o assunto não conhece.** É recusado, para um erro de nome não passar calado.
 
+## Captura contratada, de ponta a ponta
+
+O Prumo não tem robô de tribunal. Quem não quer olhar processo por processo contrata a captura, ou põe uma IA com navegador, e ela entra por aqui. É o assento **Tribunal**:
+
+1. Um sócio abre **Agentes de IA**, dá o assento Tribunal e passa o endereço a quem vai capturar.
+2. **O que olhar.** `GET {endereço}` devolve até 10 processos, os que estão há mais tempo sem ninguém olhar. Olhou e avisou, os próximos aparecem.
+3. **O que achou.** `POST {endereço}/dados`, com os assuntos acima.
+4. **O que olhou, com ou sem novidade.** É o que faz a carteira ficar em dia:
+
+```json
+{"situacao": "feita", "recado": "", "processos": ["0801234-56.2025.8.20.0001"]}
+```
+
+vai em `POST {endereço}/visita`. A resposta diz quantos contaram (`olhados`), quais o Prumo não conhece (`nao_conheco`) e quantos faltam. Não conseguiu entrar: `"situacao": "parou"`, com o motivo em `recado`, e só os que chegou a olhar.
+
+**Para demonstrar sem gravar:** mande `"ensaio": true` em `/dados`. A resposta é a mesma, e nada fica. Dá para mostrar ao escritório o que chegaria, com processos de verdade, antes de fechar negócio.
+
+**Para continuar todo dia:** repita os passos 2 a 4 até a lista vir vazia. O limite é de 100 usos por dia. O endereço vale 30 dias, e um sócio renova com um toque. Se a captura sumir por mais de 10 dias com processo esperando, o Prumo avisa o sócio.
+
+O processo cadastrado à mão, com número válido, busca sozinho o próprio passado no DJEN (R-495): a captura não precisa trazê-lo.
+
 ## Cuidados de quem escreve o coletor
 
 - **Não abra intimação pendente.** No processo eletrônico, a consulta ao teor pode valer como intimação e começar o prazo (Lei 11.419/2006, art. 5º).

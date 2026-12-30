@@ -44,8 +44,8 @@ TAREFAS = (
         "ias",
         5,
         "Escolher uma IA para cuidar do cadastro",
-        "Uma IA que trabalha sozinha completa o que falta, e você confere. Não vai usar? Toque em "
-        "“Já fiz”.",
+        "Em Equipe › Agentes de IA, dê o assento Cadastro a uma IA: ela completa o que falta, e "
+        "você confere. Não vai usar? Toque em “Já fiz”.",
     ),
     (
         "configuracao",

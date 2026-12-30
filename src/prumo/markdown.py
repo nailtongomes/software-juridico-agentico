@@ -15,6 +15,7 @@ from prumo import (
     guia,
     ias,
     mestre,
+    visitas,
     wiki,
 )
 from prumo import saida as regras_de_saida
@@ -1009,8 +1010,73 @@ def _peca_anterior(x: dict[str, Any]) -> str:
     return f"- {x['titulo']} ({onde}, {_data_br(x['quando'])}, {situacao}{volta}): {abrir}"
 
 
+def fila(d: dict[str, Any]) -> str:
+    """O que a pessoa pode começar já, na ordem, e os trabalhos que a IA dela pode assumir."""
+    linhas = [f"# Na sua fila: {d['total']}"]
+    linhas += [
+        f"- {x['titulo']}" + (f", até {_data_br(x['ate'])}" if x["ate"] else "") + f" `{x['id']}`"
+        for x in d["fila"]
+    ]
+    if d["fila"]:
+        linhas.append("\nComece pelo primeiro: `pegar_trabalho` com o id.")
+    ditos = {
+        "cadastro": "completar o cadastro de {}",
+        "tribunal": "olhar no tribunal {}",
+    }
+    if d["assentos"]:
+        linhas += ["", "## Você também pode, com o ok da pessoa"]
+        linhas += [
+            f"- `pegar_trabalho` “{k}”: " + ditos[k].format(conta(n, "processo", "processos"))
+            for k, n in d["assentos"].items()
+        ]
+    return "\n".join(linhas)
+
+
+def lote(d: dict[str, Any]) -> str:
+    """O trabalho de um assento, para a IA da pessoa fazer agora e largar (R-494)."""
+    if not d["itens"]:
+        return "Nada a fazer aqui: está em dia."
+    linhas = [f"# {len(d['itens'])} de {conta(d['total'], 'processo', 'processos')}"]
+    if d["assento"] == "cadastro":
+        for x in d["itens"]:
+            linhas += [
+                f"\n## {x['numero']} `{x['id']}` (versão {x['versao']})",
+                f"Cliente: {x['cliente']}. Caso `{x['caso_id']}` (versão {x['versao_do_caso']}). "
+                f"Falta: {', '.join(x['falta'])}",
+            ]
+            if x["partes"]:
+                linhas.append(f"No diário (A: autor, P: réu): {x['partes']}")
+            linhas += de_fora("\n".join(x["provas"])) if x["provas"] else []
+        return "\n".join(
+            [
+                *linhas,
+                "",
+                "Mostre à pessoa, numa lista só, o que achou e a frase que prova. Com o ok, "
+                "`atualizar`: `polo` e `parte_contraria` no caso, `orgao` e `classe` no processo. "
+                "Não achou, diga: não invente. Depois, chame de novo para o próximo lote.",
+            ]
+        )
+    for x in d["itens"]:
+        onde = " · ".join(filter(None, (x["numero"], x["orgao"], x["sistema"], x["dito"])))
+        linhas.append(f"- {onde} `{x['id']}` (versão {x['versao']})")
+    return "\n".join(
+        [
+            *linhas,
+            "",
+            "Olhe cada um no tribunal, no navegador da pessoa. **Não abra intimação nem citação "
+            "pendente:** pode começar o prazo. Ato novo: `registrar` publicacao. Olhou, com ou sem "
+            "novidade: `atualizar` o processo com `conferido_em` de hoje. O que não abriu, não "
+            "marque.",
+        ]
+    )
+
+
 def trabalho(d: dict[str, Any]) -> str:
     """O que a IA precisa para executar: o quê, até quando, em que pé está e o caso."""
+    if "fila" in d:
+        return fila(d)
+    if "assento" in d:
+        return lote(d)
     linhas = [f"# {d['titulo']} `{d['id']}`"]
     pedido = d["tipo"] == "pedido"
     if pedido:
@@ -1216,6 +1282,8 @@ def _um_caso(c: dict[str, Any], para: str) -> str:
                 extra.append(f"desdobramento: {p['tipo_desdobramento']}")
             if p.get("valor_da_causa"):
                 extra.append(f"valor da causa R$ {catalogo.reais(p['valor_da_causa'])}")
+            if para == "equipe" and (x := p.get("olhado")):
+                extra.append(visitas.dizer(x) + (". O diário não traz tudo" * x["avisar"]))
             onde = ", ".join(filter(None, (p.get("classe"), p.get("orgao"))))
             desc = f"- {p.get('numero') or p['id']} ({onde or 'órgão não informado'})"
             linhas.append(desc + (" — " + ", ".join(extra) if extra else ""))

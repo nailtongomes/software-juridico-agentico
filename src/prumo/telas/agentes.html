@@ -12,13 +12,35 @@
   <div class="sub">{{ escritorio }}</div>
 </header>
 <main class="caixa-entrada">
-  <p class="resumo">Uma IA de fora trabalha para o escritório. Ela só alcança o que você marcar.</p>
+  <p class="resumo">Escolha um trabalho e diga qual IA vai fazer.</p>
   <section class="item" id="pronto" hidden>
     <h3>Endereço pronto</h3>
     <p>Copie o recado e cole na conversa da outra IA. Ele aparece uma vez só.</p>
     <p class="recado"></p>
     <button class="botao forte" type="button" data-copiar="">Copiar o recado</button>
   </section>
+  {% for s in assentos %}
+  <article class="item" data-id="{{ s.ia_id }}">
+    <div class="linha"><span>{% if s.ia %}{{ s.ia }}{% else %}Livre{% endif %}</span><span class="quando{{ ' atrasado' if s.vencida or s.parou }}">{% if s.parou %}Parou{% elif s.vencida %}Venceu em {{ s.ate }}{% elif s.ia %}Vale até {{ s.ate }}{% endif %}</span></div>
+    <h3>{{ s.nome }}</h3>
+    <p>{{ s.conta }}</p>
+    <p class="meta">{% if s.ha %}{{ s.ha }} {{ 'processo espera' if s.ha == 1 else 'processos esperam' }}{% else %}Tudo em dia{% endif %}{% if s.ia %} · {{ 'veio ' ~ s.veio if s.veio else 'ainda não veio' }}{% endif %}{% if s.total %} · {{ s.aceitas }} de {{ s.total }} sugestões aceitas{% endif %}</p>
+    {% if s.parou %}<p class="atencao">Menos de 8 em 10 sugestões foram aceitas, e o assento parou sozinho. Troque a IA, ou renove para dar outra chance.</p>{% endif %}
+    {% if s.ia %}
+    <div class="escolhas">
+      <button class="botao{{ ' forte' if s.parou or s.vencida }}" type="button" data-acao="renovar">Renovar por {{ padrao.dias }} dias</button>
+      <button class="botao" type="button" data-acao="cortar">Liberar o assento</button>
+    </div>
+    <details><summary>Trocar a IA</summary>{% else %}<div>{% endif %}
+      <form data-ocupar="{{ s.chave }}">
+        <label>Qual IA?<input type="text" name="qual" maxlength="30" required placeholder="Ex.: Grok, Muse, Claude"></label>
+        <button class="botao{{ ' forte' if not s.ia }}" type="submit">Dar o assento a ela</button>
+      </form>
+    {{ '</details>'|safe if s.ia else '</div>'|safe }}
+  </article>
+  {% endfor %}
+  <p class="meta">Os nomes dos clientes vão para a empresa dessa IA. Use uma conta que não treine com as suas conversas. Caso sigiloso nunca sai.</p>
+  <details class="depois"{{ ' open' if agentes }}><summary>Outros agentes, com permissões à sua escolha</summary>
   {% for a in agentes %}
   <article class="item" data-id="{{ a.id }}">
     <div class="linha"><span>Responde por ela: {{ a.responsavel }}</span><span class="quando{{ ' atrasado' if a.vencida }}">{% if a.vencida %}Venceu em {{ a.ate }}{% elif a.ligada %}Vale até {{ a.ate }}{% else %}Sem endereço{% endif %}</span></div>
@@ -56,6 +78,7 @@
     </form>
   </section>
   <p class="meta">O que está na tarefa vai para a empresa dessa IA. Use uma conta que não treine com as suas conversas e confira “Ver o que ela recebe”. Caso sigiloso nunca sai.</p>
+  </details>
   <p class="meta">Para dar trabalho, peça à sua IA: “pede ao Agente de minutas a contestação do João”.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

@@ -193,7 +193,7 @@ def _papel(texto: Any) -> str:
 
 def ler_oab(texto: Any) -> str | None:
     """'OAB/RN 1.234', '1234-RN' ou 'RN1234' → 'RN 1234'."""
-    if not (t := str(texto or "").upper().strip()):
+    if not (t := str(texto or "").upper().strip()) or pessoas.NAO_ADVOGA in normalizar(t):
         return None
     ufs = [u for u in re.findall(r"(?<![A-Z])[A-Z]{2}(?![A-Z])", t) if u in UFS]
     numeros = re.findall(r"\d+", re.sub(r"(?<=\d)\.(?=\d{3})", "", t))
@@ -255,6 +255,7 @@ def montar_equipe(
             if chave in vistos:
                 raise Invalido(f"{nome} aparece duas vezes.", "Diferencie pelo nome completo.")
             vistos.add(chave)
+            disse = pessoas.NAO_ADVOGA in normalizar(str(bruto.get("oab") or ""))
             novo = {
                 "nome": nome,
                 "papel": _papel(bruto.get("papel"))
@@ -262,7 +263,9 @@ def montar_equipe(
                 else atual["papel"],
                 "email": str(bruto.get("email") or "").strip().lower()
                 or (atual["email"] if atual else None),
-                "oab": ler_oab(bruto.get("oab")) or (atual["oab"] if atual else None),
+                "oab": None
+                if disse
+                else ler_oab(bruto.get("oab")) or (atual["oab"] if atual else None),
             }
             if novo["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", novo["email"]):
                 raise Invalido(f"O e-mail de {nome} parece errado: {novo['email']}.")
@@ -286,6 +289,8 @@ def montar_equipe(
                 {
                     **novo,
                     "id": atual["id"] if atual else None,
+                    "disse": disse,
+                    "nao_advoga": disse or bool(atual and atual["id"] in pessoas.nao_advogam(con)),
                     "situacao": "volta"
                     if volta
                     else "muda"
@@ -303,7 +308,7 @@ def montar_equipe(
                 del depois[x["id"]]
         if "socio" not in depois.values():
             raise Invalido("O escritório precisa de pelo menos um sócio.", regra="R-120")
-        alertas = [*do_papel, *_alertas(itens, list(depois.values()))]
+        alertas = [*do_papel, *_alertas(itens, list(depois.values()), confirmar)]
         for x in itens:
             if outros := _de_outro_socio(con, ator, x):
                 frase = _dizer_do_socio(x)
@@ -317,6 +322,8 @@ def montar_equipe(
                     )
             elif confirmar:
                 _guardar(con, ator, x)
+                if x.get("disse"):
+                    caderno.evento(con, ator, pessoas.NAO_ADVOGA, None, None, {"pessoa": x["id"]})
         # depois das pessoas: quem responde pela IA pode estar entrando agora
         chegando = {normalizar(x["nome"]): x["papel"] for x in itens if not x["id"]}
         prontas = [ias.cadastrar(con, ator, x, confirmar, chegando) for x in das_ias]
@@ -484,7 +491,7 @@ def _contar_a_quem_mudou(con: sqlite3.Connection, ator: Ator, x: dict[str, Any])
         recados.aos_socios(con, ator, texto, (x["id"],))
 
 
-def _alertas(itens: list[dict[str, Any]], papeis: list[str]) -> list[str]:
+def _alertas(itens: list[dict[str, Any]], papeis: list[str], feito: bool) -> list[str]:
     r = [x["resta"] for x in itens if x.get("resta")]
     itens = [x for x in itens if x["situacao"] != "sai"]
     socios = [
@@ -494,11 +501,19 @@ def _alertas(itens: list[dict[str, Any]], papeis: list[str]) -> list[str]:
     ]
     if socios:
         r.append(
-            f"{', '.join(socios)}: sócio vê até os casos sigilosos e mexe na equipe. Confirme."
+            f"{', '.join(socios)}: sócio vê até os casos sigilosos e mexe na equipe."
+            + ("" if feito else " Confirme.")
         )
-    sem_oab = [x["nome"] for x in itens if x["papel"] in ("socio", "advogado") and not x["oab"]]
+    sem_oab = [
+        x["nome"]
+        for x in itens
+        if x["papel"] in ("socio", "advogado") and not x["oab"] and not x["nao_advoga"]
+    ]
     if sem_oab:
-        r.append(f"Sem OAB não dá para buscar as publicações de {', '.join(sem_oab)}.")
+        r.append(
+            f"Sem OAB não dá para buscar as publicações de {', '.join(sem_oab)}. Não advoga? Mande "
+            "`oab`: “não advoga”."
+        )
     if len(papeis) > 1 and "controladoria" not in papeis:
         r.append("Ninguém na controladoria: diga em cada caso quem controla os prazos.")
     return r

@@ -13,6 +13,7 @@ from typing import Any
 from prumo import (
     agentes,
     arrumacao,
+    assentos,
     conexao,
     contagem,
     copia,
@@ -78,7 +79,7 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
         *triagem.alertas(con, ator),
         *ias.alertas(con, ator, todas=True),
     ]
-    r += agentes.alertas(con, ator)
+    r += [*agentes.alertas(con, ator), *assentos.alertas(con, ator)]
     r += arrumacao.alertas(con, ator)
     r += noticias.alertas(con, ator, todas=True)
     if ator.papel == "socio" and not limites.hospedado(con):

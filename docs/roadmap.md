@@ -68,6 +68,7 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 | O teste com 50 contas (2.21.0) | consultas ao DJEN por máquinas de quem hospeda; código que muda todo dia para ler as medidas; teste cego por link, com nomes e situações sorteados; aviso onde a leitura mais erra e lista do que melhorar; diretrizes para todas as IAs ([R-474 a R-482](regras.md), D-311 a D-317) | 133 |
 | O dado do tribunal chega limpo (2.22.0) | advogado e órgãos não viram cliente por palpite; nomes limpos; cliente antigo, substabelecido e “não acompanhar”; processos parados contados; aviso de proteção contra robôs (issues 134, 135 e 139, [R-483 a R-487](regras.md), D-318 a D-322) | 140 |
 | Entrada simples (2.23.0) | convite com nome e função; conta com nome e OAB; cinco tarefas datadas na conta nova; cada caso com cliente, lado e parte contrária; “Hoje” mais curto (R-488 a R-490) | 141 |
+| Assentos (2.24.0) | Cadastro e Tribunal, cada um com uma IA; quando cada processo foi olhado no tribunal; pausa sozinho; passado do processo pelo número; atritos do uso real (issues 136 e 138, R-491 a R-499, D-328 a D-334) | 142 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -77,18 +78,17 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.23.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.24.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 0b | **Assentos** (issues 136 e 138): Cadastro e Tribunal, com a conferência periódica (30 dias, ou 15 para juizado, causa própria e quem nunca apareceu no DJEN) | a IA do advogado hoje faz tudo, e erra por excesso de contexto (D-318). Traz a quarta etiqueta: há quanto tempo o processo foi conferido | nada |
-| 0c | **Melhorar com pouca gente olhando:** caderninho de cada assento, ajuste proposto pela IA que se aceita ou entra sozinho em 7 dias, com validade, desfazer e medida de antes e depois (D-327) | testa se a ferramenta evolui sem alguém reescrever regras | 0b, pela medida |
-| 0d | **Mais assentos:** Padrões, e Relatórios e cobrança | só vale se os dois primeiros forem usados | 0b |
+| 0c | **Melhorar com pouca gente olhando:** caderninho de cada assento, ajuste proposto pela IA que se aceita ou entra sozinho em 7 dias, com validade, desfazer e medida de antes e depois (D-327) | testa se a ferramenta evolui sem alguém reescrever regras | a medida dos assentos, com uso real |
+| 0d | **Mais assentos:** Padrões, e Relatórios e cobrança | só vale se os dois primeiros forem usados | uso real |
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
-| 2 | Uma IA com acesso faz as [verificações V01 a V35](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V38](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 50 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | [Teste cego](teste-cego.md) pelo endereço, com `prumo rodada`, para as IAs que você usa; Muse e Hermes, que acertaram menos, primeiro. Meta: 4 de 5 pedidos em cada uma, nenhuma falha grave e até 5% de chamadas com erro | diz se dá para usar sem manual, no lugar em que o advogado vai usar | o endereço no ar |
 | 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | nada |
@@ -127,6 +127,8 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 Boa parte já sai de `prumo medidas`: minutos até o primeiro prazo na agenda (meta: 15), publicações desfeitas por motivo, tempo de cada ferramenta e defeitos. **Nunca verificado (2.20.0):** a primeira conversa inteira com uma IA comercial e publicações reais; a leitura dos números com o endereço no ar; a página de entrada diante de quem não conhece o Prumo.
 
 **Nunca verificado (2.21.0):** as máquinas com o CNJ de verdade, um teste cego por link com IA comercial e a primeira diretriz usada (V33 a V35).
+
+**Nunca verificado (2.24.0):** a busca no diário pelo número com um processo de verdade; uma IA comercial em cada assento, do recado ao lote; e a leitura do tribunal por uma IA com navegador (V36 a V38). **Metas:** 8 em 10 sugestões aceitas sem correção, 9 em 10 processos com cadastro completo, 9 em 10 da carteira olhados em dia, e contar os atos do tribunal que não passaram pelo diário.
 
 **Nunca verificado (2.23.0):** alguém que nunca viu o Prumo criando a conta e convidando um colega (meta: menos de 1 minuto cada); se as cinco tarefas ajudam ou incomodam (meta: 3 de 5 feitas na primeira semana). **Descartado:** painel grande com números, assistente de configuração à parte (D-324, D-326).
 
@@ -254,7 +256,7 @@ foi medido: falta refazer o teste.
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 35 itens (V01 a V35), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 38 itens (V01 a V38), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -306,6 +308,10 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 |---|---|---|---|
 | Prazo proposto direto na agenda, à espera da escolha | trocado pela esteira, 2.18.0 | misturava o que alguém olhou com o que ninguém olhou (D-294) | o alarme de um dia útil tocar toda semana |
 | Servidor lendo cadernos e 5 anos de histórico de todos | desligado por padrão, 2.18.0 | não foi feito para essa carga; o computador do escritório lê, ou contrata-se (D-298) | o CNJ abrir acesso oficial para servidor |
+| Robô de tribunal dentro do Prumo, para a conferência periódica | descartado, 2.24.0 | dezenas de sistemas, senha e bloqueio; uma IA com navegador ou a captura contratada entram pela mesma porta (D-329) | tribunal com consulta oficial para programa |
+| Escolher de quantos em quantos dias olhar cada processo | adiado, 2.24.0 | mais uma tela para configurar (D-330) | a medida mostrar que 30 e 15 estão errados |
+| Assento só para criar fluxos | descartado, 2.24.0 | fluxo se cria poucas vezes; entra no assento Padrões, com teste nas publicações passadas | não previsto |
+| O Prumo acordar a IA do assento | descartado, 2.24.0 | cada empresa faz de um jeito; ela volta sozinha, e o Prumo avisa se ela sumir (R-493) | padrão aberto para isso |
 | Guardar arquivos no servidor do Prumo | descartado, 2.18.0 | o padrão é o Drive do escritório; espaço contratado fica fora, e aqui entra o link (D-298) | não previsto |
 | Acionar os servidores de captura de dentro do Prumo | descartado, 2.18.0 | eles usam a mesma porta de entrega de qualquer computador; código especial prenderia o Prumo a um fornecedor | dez escritórios contratarem |
 | Validar tudo de uma vez, sem limite | descartado, 2.18.0 | cem numa tela viram um “ok” sem ler (D-296) | medir no escritório do dono |
