@@ -80,7 +80,7 @@ class Falso:
                 return httpx.Response(404, json={"message": "não há"})
             return httpx.Response(200, json={"url": f"https://arquivos.exemplo/{tribunal}/{d}"})
         q = r.url.params
-        todos = self.oabs.get(q["numeroOab"], [])
+        todos = self.oabs.get(q.get("numeroOab"), [])  # pelo número do processo: nada
         ini = (int(q["pagina"]) - 1) * int(q["itensPorPagina"])
         return httpx.Response(
             200,

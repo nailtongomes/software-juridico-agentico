@@ -8,6 +8,7 @@ import json
 import sqlite3
 from typing import Any
 
+from prumo import visitas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.minimo import A_IDENTIFICAR
 
@@ -67,7 +68,7 @@ def dos_casos(con: sqlite3.Connection, ator: Ator, ids: list[str]) -> dict[str, 
             f"SELECT n.id, n.titulo FROM nota n WHERE n.tipo = 'cliente' AND {clausula}", p
         )
     }
-    r = {}
+    olhados, r = visitas.por_caso(con, ator, ids), {}
     for x in con.execute(
         f"SELECT n.id, n.campos_json, {_SQL_ORIGEM} AS origem, {colunas} "
         "FROM nota n WHERE n.tipo = 'caso' AND n.id IN (SELECT value FROM json_each(:ids)) "
@@ -86,6 +87,15 @@ def dos_casos(con: sqlite3.Connection, ator: Ator, ids: list[str]) -> dict[str, 
             for k, dito in FALTA.items()
             if x[f"sem_{k}"]
         ]
+        olhado = olhados.get(x["id"])
+        if olhado and (olhado["avisar"] or olhado["conferido_em"]):
+            chips.append(
+                {
+                    "texto": visitas.dizer(olhado),
+                    "filtro": {"conferencia": "atrasada"} if olhado["avisar"] else {},
+                    "falta": olhado["avisar"],
+                }
+            )
         r[x["id"]] = {
             "cliente": "" if x["sem_cliente"] else visiveis.get(c["cliente"], ""),
             "lado": LADO.get(polo, ""),
@@ -106,4 +116,5 @@ def acervo(con: sqlite3.Connection, ator: Ator) -> dict[str, int]:
     return {
         "casos": con.execute(base, p).fetchone()["n"],
         "incompletos": con.execute(f"{base} AND {falta}", p).fetchone()["n"],
+        **visitas.resumo(con, ator),
     }

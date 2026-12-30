@@ -17,6 +17,7 @@
 `onde_estamos` com `desde`: o `cursor` da última vez, ou uma data. Traz só o que mudou; guarde o cursor novo. Nada mudou: não incomode a pessoa.
 
 **Outros pedidos**
+- "Olha no tribunal", "algum processo parado?": o diário não traz tudo. `pegar_trabalho` “tribunal” dá os que ninguém olha há mais tempo. "Completa os cadastros": “cadastro”.
 - "O que tenho na semana?": `agenda`; do escritório inteiro, pessoa="escritorio".
 - "Abre minha tela", "me manda a agenda": `link_da_tela`, e entregue o link. É só da pessoa: não se encaminha. O que não é do dia (números, carga, ajustes) fica na aba Mais.
 - "Me avisa por e-mail", "resumo toda manhã": `avisos`. Só na segunda, com a carga da equipe: resumo="segunda 08:00".

@@ -76,6 +76,7 @@ class Acesso(NamedTuple):
     sistema: str = ""  # de onde ela traz ou para onde leva, quando o endereço nasceu para isso
     cliente: str = ""  # só leva o que é dele
     nome_do_cliente: str = ""
+    assento: str = ""  # ocupa um assento: só faz aquele trabalho (R-492)
 
 
 # ---------------------------------------------------------------- o que o sócio decide
@@ -268,9 +269,9 @@ def copiar_para(
 def baixar_copia(banco: Path, x: Acesso, escritorio: str) -> BinaryIO:
     if x.cliente:  # endereço feito para o sistema de um cliente nunca leva os outros (R-367)
         raise SemPermissao("Este endereço é só de um cliente.", regra="R-386")
-    _gastar(banco, x, "copiou")
+    gastar(banco, x, "copiou")
     with db.leitura(banco) as con:
-        socio = _socio(con, x)
+        socio = socio_de(con, x)
     return levar.baixar(banco, socio, escritorio, sozinha=True)
 
 
@@ -304,6 +305,12 @@ def mudar(
             raise NaoEncontrado("Esta IA não tem endereço valendo.", "Crie um novo.")
         novos = {"pode": pode, "nomes": bool(nomes), "por_dia": por_dia, "por": ator.pessoa_id}
         antes = json.loads(x["parametros"])
+        if antes.get("assento"):
+            raise Invalido(
+                "Esta IA ocupa um assento, e o que ela pode vem dele.",
+                "Libere o assento e dê outro endereço a ela.",
+                regra="R-492",
+            )
         novos = {**antes, **novos}
         if _leva_tudo([p for p in pode if p not in antes["pode"]], antes):
             espera.exigir_dados(con, ator)
@@ -332,7 +339,7 @@ def renovar(banco: Path, ator: Ator, ia_id: str, dias: int = DIAS) -> dict[str, 
             levar.abriu(con, ator, p.get("sistema") or "outro sistema")
         con.execute("UPDATE link SET expira_em = ? WHERE hash = ?", (fim, x["hash"]))
         caderno.evento(con, ator, "renovou_agente", None, None, {"pessoa": ia_id, "ate": fim})
-    return {"mensagem": f"Vale até {_dia(fim)}, no mesmo endereço."}
+    return {"mensagem": f"Vale até {dia_de(fim)}, no mesmo endereço."}
 
 
 def reabrir(banco: Path, ator: Ator, ia_id: str) -> dict[str, Any]:
@@ -393,7 +400,7 @@ def _cortar(con: sqlite3.Connection, ia_id: str) -> int:
     ).rowcount
 
 
-def _dia(quando: str) -> str:
+def dia_de(quando: str) -> str:
     d = local(quando)[:10]
     return f"{d[8:]}/{d[5:7]}/{d[:4]}"
 
@@ -454,8 +461,9 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                     **x,
                     "ligada": bool(link),
                     "vencida": bool(link and convites.venceu(link["expira_em"])),
-                    "ate": _dia(link["expira_em"]) if link else "",
+                    "ate": dia_de(link["expira_em"]) if link else "",
                     "pode": p.get("pode", []),
+                    "assento": p.get("assento", ""),
                     "nomes": bool(p.get("nomes")),
                     "por_dia": p.get("por_dia", POR_DIA),
                     "hoje": _usou_hoje(con, x["id"]),
@@ -512,6 +520,8 @@ def abrir(banco: Path, token: str, url_publica: str = "", precisa: str = "") -> 
     except NaoEncontrado:
         raise _fechado(banco, token) from None
     base = url_publica.rstrip("/") + views.MODELOS["agente"].format(token=token)
+    if precisa == "dados" and p.get("assento"):
+        raise _so_o_lote(base)
     if precisa and precisa not in p["pode"]:
         raise SemPermissao(
             "Este endereço não abre isto.",
@@ -533,6 +543,15 @@ def abrir(banco: Path, token: str, url_publica: str = "", precisa: str = "") -> 
         p.get("sistema", ""),
         cliente,
         dele["titulo"] if dele else "",
+        p.get("assento", ""),
+    )
+
+
+def _so_o_lote(base: str) -> SemPermissao:
+    return SemPermissao(
+        "Este endereço é de um assento: só recebe o lote dele.",
+        f"GET em {base} diz o que fazer e onde entregar.",
+        regra="R-492",
     )
 
 
@@ -556,7 +575,7 @@ def _fechado(banco: Path, token: str) -> NaoEncontrado:
         else "renova na tela Agentes de IA"
     )
     return NaoEncontrado(
-        f"Este endereço venceu em {_dia(x['expira_em'])}.",
+        f"Este endereço venceu em {dia_de(x['expira_em'])}.",
         f"Diga à pessoa: um sócio {como}. Depois disso, este mesmo endereço volta a valer.",
     )
 
@@ -568,7 +587,7 @@ def _usou_hoje(con: sqlite3.Connection, ia_id: str) -> int:
     ).fetchone()["n"]
 
 
-def _gastar(
+def gastar(
     banco: Path, x: Acesso, acao: str, nota_id: str | None = None, recado: str | None = None
 ) -> int:
     """Conta antes de fazer: tentativa que dá errado também gasta, e um laço para sozinho."""
@@ -609,7 +628,7 @@ def guia(banco: Path, x: Acesso) -> str:
         fila = _fila(con, x.ator.pessoa_id, x.ator) if "tarefas" in x.pode else []
         usou = _usou_hoje(con, x.ator.pessoa_id)
         ultima = _ultima_visita(con, x) if x.sistema else ""
-        fora = leitura_sql.sigilosos(con, _socio(con, x), x.cliente) if "levar" in x.pode else 0
+        fora = leitura_sql.sigilosos(con, socio_de(con, x), x.cliente) if "levar" in x.pode else 0
     linhas = [
         f"# {x.ator.nome}: IA de um escritório de advocacia",
         "",
@@ -632,7 +651,7 @@ def guia(banco: Path, x: Acesso) -> str:
     if x.sistema and "tribunal" in x.pode:
         linhas += ["", *acompanhar.guia(x.sistema, x.base, ultima)]
     if "tribunal" in x.pode:
-        linhas += ["", *_guia_tribunal(x)]
+        linhas += ["", *guia_tribunal(x)]
     if "dados" in x.pode:
         linhas += ["", *_guia_dados(x)]
     return "\n".join(linhas) + "\n"
@@ -655,9 +674,9 @@ def _ultima_visita(con: sqlite3.Connection, x: Acesso) -> str:
 
 def consultar(banco: Path, x: Acesso, sql: str) -> dict[str, list[Any]]:
     """SQL livre, só leitura, sobre uma cópia do que este endereço pode ver (R-366)."""
-    _gastar(banco, x, "consultou", recado=" ".join((sql or "").split())[:300])
+    gastar(banco, x, "consultou", recado=" ".join((sql or "").split())[:300])
     with db.leitura(banco) as con:
-        return leitura_sql.perguntar(con, _socio(con, x), sql, x.cliente)
+        return leitura_sql.perguntar(con, socio_de(con, x), sql, x.cliente)
 
 
 def _exigir_sistema(x: Acesso) -> None:
@@ -672,9 +691,9 @@ def _exigir_sistema(x: Acesso) -> None:
 def a_acompanhar(banco: Path, x: Acesso) -> dict[str, Any]:
     """De que processos o escritório quer notícia, e desde quando."""
     _exigir_sistema(x)
-    _gastar(banco, x, "leu")
+    gastar(banco, x, "leu")
     with db.leitura(banco) as con:
-        itens = acompanhar.processos(con, _socio(con, x))
+        itens = acompanhar.processos(con, socio_de(con, x))
         ultima = _ultima_visita(con, x)
     return {
         "sistema": x.sistema,
@@ -689,8 +708,12 @@ def a_acompanhar(banco: Path, x: Acesso) -> dict[str, Any]:
 def visitou(banco: Path, x: Acesso, situacao: str, recado: str = "") -> dict[str, Any]:
     """Como foi a visita, mesmo sem novidade: silêncio não quer dizer que está tudo bem (R-361)."""
     _exigir_sistema(x)
+    return anotar_visita(banco, x, situacao, recado)
+
+
+def anotar_visita(banco: Path, x: Acesso, situacao: str, recado: str = "") -> dict[str, Any]:
     acao, recado = acompanhar.ler_visita(situacao, recado)
-    _gastar(banco, x, acao, recado=recado)
+    gastar(banco, x, acao, recado=recado)
     if acao == "parou":
         return {"mensagem": "Avisei o escritório. Diga também à pessoa o que falta, e pare aqui."}
     return {"mensagem": "Anotado. Conte à pessoa, em poucas linhas, como foi."}
@@ -751,7 +774,7 @@ def _trocas(banco: Path, x: Acesso, tarefa_id: str) -> tuple[Trocas, list[tuple[
             "SELECT trocas FROM ia_nomes WHERE pessoa_id = ? AND nota_id = ?",
             (x.ator.pessoa_id, tarefa_id),
         ).fetchone()
-        socio = _socio(con, x)
+        socio = socio_de(con, x)
         clausula, p = clausula_visivel(socio)
         linhas = con.execute(
             "SELECT DISTINCT n.tipo, json_extract(n.campos_json, '$.nome') AS nome, "
@@ -800,7 +823,7 @@ def tarefa(banco: Path, x: Acesso, tarefa_id: str, contar: bool = True) -> str:
     with db.leitura(banco) as con:
         _exigir_na_fila(con, x, tarefa_id)
     if contar:
-        _gastar(banco, x, "leu", tarefa_id)
+        gastar(banco, x, "leu", tarefa_id)
     return para_fazer(
         banco,
         x,
@@ -955,7 +978,7 @@ def entregar(
         raise Invalido("Falta o `texto`.", "Mande a minuta inteira, em Markdown.")
     with db.leitura(banco) as con:
         _exigir_na_fila(con, x, tarefa_id)
-    _gastar(banco, x, "entregou", tarefa_id)
+    gastar(banco, x, "entregou", tarefa_id)
     aviso = ["Feito por uma IA de fora."]
     texto, recado, dela = de_volta(banco, x, tarefa_id, texto, recado)
     aviso += dela
@@ -1006,7 +1029,7 @@ def perguntar(banco: Path, x: Acesso, tarefa_id: str, texto: str) -> dict[str, A
         raise Invalido("A pergunta é longa demais.", "Resuma em até 4.000 letras.")
     with db.leitura(banco) as con:
         _exigir_na_fila(con, x, tarefa_id)
-    _gastar(banco, x, "perguntou", tarefa_id)
+    gastar(banco, x, "perguntou", tarefa_id)
     if not x.nomes:
         texto, _ = _trocas(banco, x, tarefa_id)[0].devolver(texto)
     with db.transacao(banco) as con:
@@ -1109,7 +1132,7 @@ def _guia_dados(x: Acesso) -> list[str]:
     ]
 
 
-def _guia_tribunal(x: Acesso) -> list[str]:
+def guia_tribunal(x: Acesso) -> list[str]:
     raiz = x.base.rsplit("/", 2)[0]
     linhas = [
         "## Trazer do tribunal",
@@ -1140,7 +1163,7 @@ def _guia_tribunal(x: Acesso) -> list[str]:
     ]
 
 
-def _socio(con: sqlite3.Connection, x: Acesso) -> Ator:
+def socio_de(con: sqlite3.Connection, x: Acesso) -> Ator:
     """Quem deu o aval, com o papel de hoje: deixou de ser sócio, o aval acaba."""
     s = avisos.como_ator(con, x.por)
     if not s or s.papel != "socio":
@@ -1150,6 +1173,11 @@ def _socio(con: sqlite3.Connection, x: Acesso) -> Ator:
             regra="R-227",
         )
     return Ator(s.pessoa_id, s.nome, s.papel, "total", "link", f"IA {x.ator.nome}")
+
+
+def de_fora(socio: Ator, x: Acesso) -> Ator:
+    """Em nome do sócio que liberou, mas por um sistema: para ele também é novidade."""
+    return Ator(socio.pessoa_id, socio.nome, socio.papel, "total", "extensao", x.ator.nome)
 
 
 def _so_dela(con: sqlite3.Connection, x: Acesso, importacao_id: str) -> None:
@@ -1162,6 +1190,8 @@ def _so_dela(con: sqlite3.Connection, x: Acesso, importacao_id: str) -> None:
 def exigir_assunto(x: Acesso, assunto: str) -> bool:
     """O endereço recebe isto? Devolve se é do que vem do tribunal."""
     do_tribunal = assunto in entrada.CAMPOS
+    if x.assento and not (do_tribunal and "tribunal" in x.pode):
+        raise _so_o_lote(x.base)
     if (pede := "tribunal" if do_tribunal else "dados") not in x.pode:
         raise SemPermissao(
             f"Este endereço não recebe {assunto[:40] or 'dados'}.",
@@ -1190,7 +1220,7 @@ def enviar(
             entrada.recusar_segredo(linhas)
         return _do_tribunal(banco, x, sistema, assunto, linhas or [], ensaio)
     with db.leitura(banco) as con:
-        socio = _socio(con, x)
+        socio = socio_de(con, x)
         if no_lugar_de:
             _so_dela(con, x, no_lugar_de)
     if arquivo is None and assunto not in colunas.PRINCIPAL:
@@ -1198,7 +1228,7 @@ def enviar(
             f"Não recebo '{assunto}'." if assunto else "Falta o `assunto`.",
             f"Assuntos: {', '.join(colunas.PRINCIPAL)}.",
         )
-    uso = _gastar(banco, x, "enviou")
+    uso = gastar(banco, x, "enviou")
     eu = x.ator.pessoa_id
     if arquivo is not None:
         d = importacao.trazer(banco, socio, sistema, arquivo, assunto or None, ia_id=eu)
@@ -1213,8 +1243,7 @@ def enviar(
         }
     with db.transacao(banco) as con:
         con.execute("UPDATE ia_uso SET importacao_id = ? WHERE id = ?", (d["id"], uso))
-        # em nome do sócio que liberou, mas por um sistema: para ele também é novidade
-        quem = Ator(socio.pessoa_id, socio.nome, socio.papel, "total", "extensao", x.ator.nome)
+        quem = de_fora(socio, x)
         trouxe = {"importacao": d["id"], "assunto": d["assunto"], "de": sistema}
         caderno.evento(con, quem, "trouxe dados", None, None, trouxe)
     aviso = ""
@@ -1234,8 +1263,8 @@ def _do_tribunal(
     banco: Path, x: Acesso, sistema: str, assunto: str, linhas: list[dict[str, Any]], ensaio: bool
 ) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        s = _socio(con, x)
-    _gastar(banco, x, "enviou")
+        s = socio_de(con, x)
+    gastar(banco, x, "enviou")
     # em nome do sócio que liberou, mas por um sistema: para ele também é novidade
     ator = Ator(s.pessoa_id, s.nome, s.papel, "total", "extensao", f"IA {x.ator.nome}")
     r: dict[str, Any] = {}
@@ -1266,15 +1295,15 @@ def corrigir(
     ajustes: dict[str, Any] | None,
 ) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        socio = _socio(con, x)
+        socio = socio_de(con, x)
         _so_dela(con, x, importacao_id)
-    _gastar(banco, x, "enviou")
+    gastar(banco, x, "enviou")
     return _para_a_ia(importacao.ajustar(banco, socio, importacao_id, mapa, ajustes))
 
 
 def ver(banco: Path, x: Acesso, importacao_id: str) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        socio = _socio(con, x)
+        socio = socio_de(con, x)
         _so_dela(con, x, importacao_id)
     return _para_a_ia(importacao.ver(banco, socio, importacao_id))
 

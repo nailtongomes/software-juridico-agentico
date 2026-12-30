@@ -188,6 +188,8 @@ def procuracao_e_contrato(con: sqlite3.Connection, ator: Ator, caso_id: str) -> 
     """Ao cadastrar um caso: a tarefa de mandar os dois ao cliente, com os que servem de base
     (R-449). O arquivo mora no Drive; aqui fica quem manda, até quando e os links."""
     caso = json.loads(caderno.nota_visivel(con, ator, caso_id)["campos_json"])
+    if pessoas.e_da_equipe(con, caderno.nota_visivel(con, ator, caso["cliente"])["titulo"]):
+        return []  # causa própria: o advogado não manda procuração a si mesmo (R-497)
     clausula, p = clausula_visivel(ator)
     base = []
     for x in con.execute(

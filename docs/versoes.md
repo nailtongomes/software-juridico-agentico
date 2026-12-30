@@ -3,6 +3,17 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.24.0: assentos para as suas IAs
+
+- **Assento Cadastro.** Escolha uma IA, copie um recado, e ela completa lado do cliente, parte contrária, vara e classe, com o trecho que prova. Você confere o lote de uma vez.
+- **Assento Tribunal.** Uma IA com navegador olha os processos que ninguém confere há mais tempo e conta também quando não havia nada.
+- **Quando foi a última vez que alguém olhou?** Cada processo tem essa data. Passou de 30 dias (15 para juizado, causa própria e o que nunca saiu no diário), aparece no caso e em Mais › Acervo.
+- **O assento para sozinho** se menos de 8 em 10 sugestões forem aceitas, e avisa se a IA sumir.
+- **A sua própria IA também pode:** peça “completa os cadastros” ou “olha no tribunal”. Sem dizer qual trabalho, ela mostra a sua fila.
+- **Processo cadastrado à mão busca o passado** no diário, pelo número.
+- **Menos atrito:** sócio que não advoga, causa própria sem pedido de procuração, conta de prazo solta com o calendário do tribunal, e caso achado sem falsa dúvida.
+- **Quem já usava:** nada muda no que está gravado, e os agentes atuais continuam. Todo processo aparece como “ninguém olhou ainda” até a primeira vez. Quem lê o diário por um computador do escritório precisa baixar o programa de novo para buscar o passado.
+
 ## 2.23.0: entrar sem pensar demais
 
 - **Convidar é nome e função.** Sai o link, pronto para o WhatsApp. As permissões vêm da função e mudam depois, no nome da pessoa.

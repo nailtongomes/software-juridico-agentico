@@ -549,7 +549,9 @@ def test_por_padrao_o_servidor_nao_baixa_cadernos_nem_historico(esc: Escritorio)
     )
     robo.passo(datetime.now(FUSO))
     assert falso.pedidos and not any("/caderno/" in str(p.url) for p in falso.pedidos)
-    assert len(falso.pedidos) == 1  # uma OAB, uma pergunta: sem os 5 anos
+    por_oab = [p for p in falso.pedidos if "numeroOab" in p.url.params]
+    assert len(por_oab) == 1  # uma OAB, uma pergunta: sem os 5 anos
+    assert len(falso.pedidos) == 2  # e o passado do processo cadastrado à mão (R-495)
     with db.leitura(esc.banco) as con:  # o computador do escritório continua sabendo o que ler
         assert captura.procura(con, cfg.diario_tribunais)["cadernos"]
     assert len(diario.alvos(db.conectar(esc.banco), "carteira")["tribunais"]) == 1

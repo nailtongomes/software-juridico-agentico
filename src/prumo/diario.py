@@ -145,6 +145,9 @@ class Cnj:
     def por_nome(self, nome: str, de: date, ate: date) -> list[dict[str, Any]]:
         return self._ler({"nomeParte": nome}, de, ate, vigiados.MAX_ITENS)
 
+    def por_processo(self, numero: str, de: date, ate: date) -> list[dict[str, Any]]:
+        return self._ler({"numeroProcesso": numero}, de, ate)
+
     def _ler(
         self, quem: dict[str, str], de: date, ate: date, teto: int | None = None
     ) -> list[dict[str, Any]]:
@@ -303,11 +306,14 @@ def coletar(
     com_cadernos: bool = True,
 ) -> dict[str, Any]:
     """Lê todas as fontes. Uma que falhe não impede as outras, e fica marcada."""
+    from prumo import passado  # ele guarda por aqui o que achar
+
     if desde and not hoje() - timedelta(days=MAX_DIAS) <= desde <= hoje():
         raise Invalido(f"Busco publicações de até {MAX_DIAS} dias atrás.")
     with db.leitura(banco) as con:
         procura = alvos(con, tribunais)
         ator = quem_registra(con)
+        passados = passado.janelas(con)
         cobertas = {
             x["chave"]: date.fromisoformat(x["coberta_ate"])
             for x in con.execute("SELECT * FROM diario_fonte WHERE coberta_ate IS NOT NULL")
@@ -403,6 +409,17 @@ def coletar(
             fonte(f"caderno {sigla}", lambda sigla=sigla: por_caderno(sigla))
         for nome in procura["radar"] if com_cadernos else ():
             fonte(f"{vigiados.CHAVE}{nome}", lambda nome=nome: por_nome(nome))
+        for x in passados:  # por último, e poucos por vez: é passado, e o dia já está lido
+            datas = (date.fromisoformat(x["de"]), date.fromisoformat(x["ate"]))
+            try:
+                itens = cnj.por_processo(x["processo"], *datas)
+                r["falhas"] += passado.receber(banco, x["processo"], itens)["falhas"]
+            except Bloqueado:
+                raise
+            except Invalido:
+                continue  # outro computador do escritório leu este enquanto isso
+            except Falhou as erro:
+                r["falhas"].append(f"processo {x['processo']}: {erro}.")
     except Bloqueado as erro:
         r["bloqueado"] = True
         # as que nem foram tentadas também não foram lidas: sem marca, ninguém saberia (R-162)
@@ -789,7 +806,9 @@ def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
             "sem_oab": [
                 p["nome"]
                 for p in pessoas.listar(con)
-                if p["papel"] in ("socio", "advogado") and not p["oab"]
+                if p["papel"] in ("socio", "advogado")
+                and not p["oab"]
+                and p["id"] not in pessoas.nao_advogam(con)
             ],
             "alertas": alertas(con),
             "entrega": ultima_entrega(con),

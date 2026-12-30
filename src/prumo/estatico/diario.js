@@ -23,12 +23,12 @@
   if (!botao) return;
 
   const MAX_POR_NOME = 1000;
-  const deQuem = (j) => (j.nome ? `processos novos de ${j.nome}` : `OAB ${j.oab}`);
+  const deQuem = (j) => (j.nome ? `processos novos de ${j.nome}` : j.processo ? `processo ${j.processo}` : `OAB ${j.oab}`);
 
   function endereco(j, pagina) {
     const [ufOab, numeroOab] = (j.oab || "").split(" ");
     return window.PRUMO.cnj + "/api/v1/comunicacao?" + new URLSearchParams({
-      ...(j.nome ? { nomeParte: j.nome } : { numeroOab, ufOab }), dataDisponibilizacaoInicio: j.de, dataDisponibilizacaoFim: j.ate,
+      ...(j.nome ? { nomeParte: j.nome } : j.processo ? { numeroProcesso: j.processo } : { numeroOab, ufOab }), dataDisponibilizacaoInicio: j.de, dataDisponibilizacaoFim: j.ate,
       itensPorPagina: POR_PAGINA, pagina,
     });
   }
@@ -56,8 +56,8 @@
     }
   }
 
-  async function faltam() {
-    const r = await fetch(window.PRUMO.base + "/janelas").catch(() => null);
+  async function faltam(passado) {
+    const r = await fetch(window.PRUMO.base + "/janelas" + (passado ? "?processos=1" : "")).catch(() => null);
     if (!r || !r.ok) throw new Error("Sem conexão com o Prumo. Tente de novo.");
     return (await r.json()).janelas;
   }
@@ -68,12 +68,13 @@
     const feitas = new Set(), falhas = [];
     let novas = 0, conferir = 0, processos = 0;
     try {
-      for (;;) {
-        const fila = (await faltam()).filter((j) => !feitas.has(deQuem(j) + j.de + j.ate));
+      // o passado dos processos vai em poucos por vez: o resto fica para a próxima leitura
+      for (let vez = 0; ; vez++) {
+        const fila = (await faltam(!vez)).filter((j) => !feitas.has(deQuem(j) + j.de + j.ate));
         if (!fila.length) break;
         for (const j of fila) {
           feitas.add(deQuem(j) + j.de + j.ate);
-          andamento.textContent = `Lendo ${j.tipo === "historico" ? "o histórico até " + j.ate.split("-").reverse().join("/") : "os últimos dias"}, ${deQuem(j)}. ${quantas(novas)}. Deixe esta página aberta.`;
+          andamento.textContent = `Lendo ${j.tipo === "historico" ? "o histórico até " + j.ate.split("-").reverse().join("/") : j.tipo === "processo" ? "o passado" : "os últimos dias"}, ${deQuem(j)}. ${quantas(novas)}. Deixe esta página aberta.`;
           let lido;
           try { lido = await ler(j); } catch {
             $("#manual").hidden = false;

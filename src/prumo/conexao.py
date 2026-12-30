@@ -17,6 +17,7 @@ from prumo import (
     agenda,
     agentes,
     arrumacao,
+    assentos,
     avisos,
     boletim,
     caderno,
@@ -42,6 +43,7 @@ from prumo import (
     levar,
     limites,
     noticias,
+    passado,
     pedidos,
     pendencias,
     pessoas,
@@ -285,6 +287,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *ias.alertas(con, ator),
             *wiki.alertas(con, ator),
             *agentes.alertas(con, ator),
+            *assentos.alertas(con, ator),
             *correio.alertas(con, ator),
             *convite_email.alertas(con, ator),
             *levar.alertas(con, ator),
@@ -815,6 +818,10 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
             falta = _ninguem_cuida(con, r["id"])
         if falta:
             r["alertas"] = [*r.get("alertas", []), *falta]
+    if tipo == "processo":
+        with db.leitura(banco) as con:
+            if any(x["id"] == r["id"] for x in passado.faltam(con, -1)):
+                r["alertas"] = [*r.get("alertas", []), passado.AVISO]
     if tipo == "caso":
         with db.leitura(banco) as con:
             mandar = propositura.procuracao_e_contrato(con, ator, r["id"])

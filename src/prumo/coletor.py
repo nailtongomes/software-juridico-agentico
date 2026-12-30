@@ -74,6 +74,8 @@ def no_cnj(url):
 def ler(janela):
     if janela.get("nome"):  # o radar: processos novos contra um cliente
         quem = {"nomeParte": janela["nome"]}
+    elif janela.get("processo"):  # cadastrado à mão: o que o diário já disse dele
+        quem = {"numeroProcesso": janela["processo"]}
     else:
         uf, numero = janela["oab"].split()
         quem = {"numeroOab": numero, "ufOab": uf}
@@ -100,6 +102,8 @@ def ler(janela):
 
 
 def de_quem(janela):
+    if janela.get("processo"):
+        return f"Processo {janela['processo']}"
     return f"Radar {janela['nome']}" if janela.get("nome") else f"OAB {janela['oab']}"
 
 
@@ -108,7 +112,7 @@ def pelas_oabs():
     while True:
         janelas = [
             j
-            for j in pedir(PRUMO + "/janelas")["janelas"]
+            for j in pedir(PRUMO + "/janelas?processos=1")["janelas"]
             if (de_quem(j), j["de"], j["ate"]) not in feitas
         ]
         if not janelas:

@@ -31,6 +31,7 @@ from prumo import (
     provisao,
     textos,
     vigiados,
+    visitas,
     wiki,
 )
 from prumo.acesso import (
@@ -225,7 +226,8 @@ def achar(
     ditas = set(re.findall(r"\w+", alvo)) - NAO_DISTINGUEM
     marcas = ", ".join(f":t{i}" for i in range(len(com_nome)))
     for x in con.execute(
-        "SELECT n.id, n.tipo, n.titulo, json_extract(n.campos_json, '$.numero') AS numero, "
+        "SELECT n.id, n.tipo, n.titulo, n.caso_id, "
+        "json_extract(n.campos_json, '$.numero') AS numero, "
         "(SELECT c.titulo FROM nota c WHERE n.tipo = 'caso' "
         "AND c.id = json_extract(n.campos_json, '$.cliente')) AS cliente "
         f"FROM nota n WHERE n.tipo IN ({marcas}) AND n.arquivada = 0 AND {clausula}",
@@ -252,6 +254,14 @@ def achar(
     if len(iguais) == 1:
         return nota_visivel(con, ator, iguais[0]["id"])
     if duvida := iguais or quase:
+        # o caso com o número no nome e o processo dele são a mesma resposta (R-496)
+        do_caso = {x["caso_id"] for x in duvida}
+        if (
+            parecido
+            and len(do_caso) == 1
+            and all(x["tipo"] in ("caso", "processo") for x in duvida)
+        ):
+            return nota_visivel(con, ator, do_caso.pop())
         nomes = "; ".join(f"{x['titulo']} ({x['tipo']} {x['id']})" for x in duvida[:6])
         raise Invalido(
             f"'{ref}' pode ser: {nomes}.",
@@ -579,6 +589,8 @@ def _regras_do_tipo(
         _regras_da_noticia(con, ator, campos, antigos)
     elif tipo.nome == "caso":
         propositura.conferir(campos, antigos)
+    elif tipo.nome == "processo":
+        visitas.conferir(campos, antigos)
     elif tipo.nome == "cliente":
         vigiados.conferir(con, campos, antigos)
     elif tipo.nome == "risco":
@@ -1304,7 +1316,7 @@ def _corpo_mudou(antes: str, depois: str) -> dict[str, Any]:
     return {"antes": antes, "depois": {"letras": len(depois)}}
 
 
-NAO_MUDA = ("leu_arquivo", "baixou", "vinculou")
+NAO_MUDA = ("leu_arquivo", "baixou", "vinculou", visitas.OLHOU)
 DESFEZ = "desfez a última mudança"
 
 

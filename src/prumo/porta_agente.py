@@ -16,7 +16,18 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Res
 from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 
-from prumo import agentes, colunas, convites, db, entrada, leitura_sql, pessoas, planilha, views
+from prumo import (
+    agentes,
+    assentos,
+    colunas,
+    convites,
+    db,
+    entrada,
+    leitura_sql,
+    pessoas,
+    planilha,
+    views,
+)
 from prumo.acesso import Ator
 from prumo.config import Config
 from prumo.erros import ErroPrumo, Invalido, SemPermissao
@@ -79,6 +90,15 @@ class Pergunta(BaseModel):
 class Visita(BaseModel):
     situacao: str
     recado: str = ""
+    processos: list[str] = []
+
+
+class Lote(BaseModel):
+    linhas: list[dict[str, Any]]
+
+
+class Ocupar(BaseModel):
+    qual: str = Field("", max_length=30)
 
 
 class Consulta(BaseModel):
@@ -101,11 +121,12 @@ def renderizar_agentes(
     demo: bool = False,
     voltar: str = "",
 ) -> str:
-    itens = agentes.listar(banco, ator)
+    itens = [a for a in agentes.listar(banco, ator) if not (a["ligada"] and a["assento"])]
     with db.leitura(banco) as con:
         gente = [p for p in pessoas.listar(con) if p["papel"] not in ("agente", "estagiario")]
     return telas.get_template("agentes.html").render(
         agentes=itens,
+        assentos=assentos.listar(banco, ator),
         gente=gente,
         eu=ator.pessoa_id,
         pode=agentes.PODE,
@@ -148,7 +169,7 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
         navegador = "text/html" in request.headers.get("accept", "")
         try:
             x = entrar(request, token)
-            guia = agentes.guia(banco(request), x)
+            guia = (assentos if x.assento else agentes).guia(banco(request), x)
         except ErroPrumo as erro:
             if navegador:
                 return erro_html(erro)
@@ -159,8 +180,9 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             nome=x.ator.nome,
             guia=guia,
             tarefas=agentes.para_a_pessoa(banco(request), x),
-            assuntos=(colunas.ASSUNTOS if "dados" in x.pode else {})
-            | (entrada.NOMES if x.sistema and "tribunal" in x.pode else {}),
+            assuntos=(colunas.ASSUNTOS if "dados" in x.pode and not x.assento else {})
+            | (entrada.NOMES if (x.sistema or x.assento) and "tribunal" in x.pode else {}),
+            assento=x.assento,
             leva="levar" in x.pode,
             aceitos=",".join(planilha.EXTENSOES),
             sistema=x.sistema,
@@ -225,7 +247,16 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
     @r.post("/agente/{token}/visita")
     def terminar_visita(request: Request, token: str, corpo: Visita) -> dict[str, Any]:
         x = entrar(request, token)
+        if x.assento:
+            return assentos.visitou(
+                banco(request), x, corpo.situacao, corpo.recado, corpo.processos
+            )
         return agentes.visitou(banco(request), x, corpo.situacao, corpo.recado)
+
+    @r.post("/agente/{token}/cadastro")
+    def sugerir_cadastro(request: Request, token: str, corpo: Lote) -> dict[str, Any]:
+        entrada.recusar_segredo(corpo.linhas)
+        return assentos.sugerir(banco(request), entrar(request, token), corpo.linhas)
 
     @r.get("/agente/{token}/dados")
     def ver_envios(request: Request, token: str) -> dict[str, Any]:
@@ -308,6 +339,13 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             escritorio=cfg.escritorio,
             url_publica=cfg.url_publica,
         )
+        return JSONResponse(d, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/agentes/assento/{assento}")
+    def ocupar(request: Request, token: str, assento: str, corpo: Ocupar) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        onde = {"escritorio": cfg.escritorio, "url_publica": cfg.url_publica}
+        d = assentos.ocupar(banco(request), ator, assento, corpo.qual, **onde)
         return JSONResponse(d, headers=SEM_CACHE)
 
     @r.post("/equipe/{token}/agentes/{ia_id}/{acao}")

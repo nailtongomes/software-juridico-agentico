@@ -203,9 +203,10 @@ def test_cliente_a_identificar_e_uma_pergunta_so(esc: Escritorio):
 def test_sigiloso_nao_entra_na_conta_de_quem_nao_ve(esc: Escritorio):
     _, caso, _ = esc.caso_completo(sigiloso=True)
     with db.leitura(esc.banco) as con:
-        assert etiquetas.acervo(con, esc.carla) == {"casos": 0, "incompletos": 0}
+        assert not any(etiquetas.acervo(con, esc.carla).values())
         assert not etiquetas.dos_casos(con, esc.carla, [caso["id"]])
-        assert etiquetas.acervo(con, esc.bruno) == {"casos": 1, "incompletos": 1}
+        do_bruno = etiquetas.acervo(con, esc.bruno)
+        assert (do_bruno["casos"], do_bruno["incompletos"]) == (1, 1)
 
 
 # ---------------------------------------------------------------- a lista do dia

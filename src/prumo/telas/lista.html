@@ -23,7 +23,7 @@
   <section class="item">
     <form method="get" action="{{ '#' if demo else base_acoes ~ '/lista' }}">
       <input type="hidden" name="tipo" value="{{ filtro.tipo }}">
-      {% for k in ('polo', 'falta', 'origem') if filtro[k] %}<input type="hidden" name="{{ k }}" value="{{ filtro[k] }}">{% endfor %}
+      {% for k in ('polo', 'falta', 'origem', 'conferencia') if filtro[k] %}<input type="hidden" name="{{ k }}" value="{{ filtro[k] }}">{% endfor %}
       {{ escolha('quem', 'De quem?', quem) }}
       {{ escolha('quando', 'Até quando?', quando) }}
       {{ escolha('situacao', 'Em que situação?', situacao) }}

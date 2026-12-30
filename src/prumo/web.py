@@ -1022,6 +1022,7 @@ class Engano(BaseModel):
 
 class JanelaLida(BaseModel):
     oab: str = ""
+    processo: str = ""
     nome: str = ""
     de: str
     ate: str
@@ -1952,12 +1953,12 @@ def rotas_web(cfg: Config) -> APIRouter:
         return HTMLResponse(html, headers=DE_ACESSO)
 
     @r.get("/diario/{token}/janelas")
-    def janelas_do_diario(request: Request, token: str) -> JSONResponse:
+    def janelas_do_diario(request: Request, token: str, processos: bool = False) -> JSONResponse:
         ator, _ = views.abrir(banco(request), token, *DO_DIARIO)
         diario.exigir_papel(ator)
         views.renovar(banco(request), token)
         with db.leitura(banco(request)) as con:
-            return JSONResponse({"janelas": captura.janelas(con)}, headers=SEM_CACHE)
+            return JSONResponse({"janelas": captura.janelas(con, processos)}, headers=SEM_CACHE)
 
     @r.get("/diario/{token}/cadernos")
     def cadernos_do_diario(request: Request, token: str) -> JSONResponse:

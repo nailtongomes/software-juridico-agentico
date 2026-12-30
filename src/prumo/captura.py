@@ -30,6 +30,7 @@ from prumo import (
     esteira,
     importacao,
     minimo,
+    passado,
     pessoas,
     planilha,
     radar,
@@ -55,9 +56,12 @@ MAX_ESQUECIDOS = 60  # dias de caderno por tribunal, de uma vez
 # ---------------------------------------------------------------- o que falta ler
 
 
-def janelas(con: sqlite3.Connection) -> list[dict[str, str]]:
+def janelas(con: sqlite3.Connection, processos: bool = False) -> list[dict[str, str]]:
     """Primeiro o dia a dia, depois os nomes do radar; por fim o histórico, do mais novo para o
-    mais antigo."""
+    mais antigo.
+
+    `processos`: também o passado de quem foi cadastrado à mão, pelo número. Só para quem pede: o
+    programa antigo, já no computador do escritório, não o conhece (R-495)."""
     fontes = {x["chave"]: x for x in con.execute("SELECT * FROM diario_fonte")}
     r, alvos = [], diario.alvos(con)
     for oab in alvos["oabs"]:
@@ -82,7 +86,7 @@ def janelas(con: sqlite3.Connection) -> list[dict[str, str]]:
             (JANELAS_POR_VEZ,),
         )
     ]
-    return r
+    return [*r, *passado.janelas(con)] if processos else r
 
 
 def cadernos(con: sqlite3.Connection, tribunais: str = "") -> list[dict[str, str]]:
@@ -179,6 +183,7 @@ def receber(
     itens: list[Any] = (),
     total: int = 0,
     nome: str = "",
+    processo: str = "",
 ) -> dict[str, Any]:
     """Janela lida fora do servidor. Só vale inteira: faltando publicação, continua pendente."""
     diario.exigir_papel(ator)
@@ -200,6 +205,8 @@ def receber(
         )
     if nome:
         return _receber_radar(banco, ator, nome, fim, itens)
+    if processo:
+        return passado.receber(banco, processo, list(itens))
     with db.leitura(banco) as con:
         if oab not in diario.alvos(con)["oabs"]:
             raise Invalido(f"A OAB {oab} não é de ninguém da equipe.")

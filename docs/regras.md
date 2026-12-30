@@ -1696,3 +1696,23 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-489 · O caso diz quem é quem.** Cliente, de que lado está e contra quem, numa linha. Etiquetas dizem o lado, de onde veio o cadastro (se não foi da equipe) e o que falta. Tocar filtra, e a IA filtra igual (`polo`, `falta`, `origem`). Caso sem processo não tem lado nem parte contrária, e isso não é falta.
 
 **R-490 · A conta nova já tem o que fazer.** Quando o primeiro sócio entra, nascem cinco tarefas com data: conferir o acervo, dizer quem é cliente, convidar a equipe, escolher uma IA para o cadastro e conferir a configuração. As quatro primeiras se encerram sozinhas quando o que pedem acontece. Nascem uma vez só.
+
+## Assentos, conferência no tribunal e o passado (2.24.0)
+
+**R-491 · Cada processo tem o dia em que alguém olhou no tribunal.** O DJEN não traz tudo: há tribunal fora, ato sem publicação e erro de nome. Quem olha, pessoa ou IA, grava `conferido_em`, com ou sem novidade. Passou de 30 dias, aparece como atrasado. São 15 para juizado, causa própria e processo que nunca saiu no diário. Data futura não entra. Recém-cadastrado vai para a lista de quem olha, mas ainda não é aviso.
+
+**R-492 · Assento é um trabalho pronto, e não uma lista de permissões.** O sócio escolhe o trabalho e diz qual IA o faz. O Prumo separa até 10 processos por vez e já diz o que falta. **Cadastro** devolve o campo e o trecho que prova: sem trecho, não entra; campo já preenchido não se troca. **Tribunal** traz andamentos e diz o que olhou. O que vem do Cadastro espera o ok de um sócio, num lote, com desfazer. A chave do assento não abre outra coisa, vale 30 dias e tem um responsável. Caso sigiloso não sai.
+
+**R-493 · O assento para sozinho quando erra.** Com 10 respostas ou mais, menos de 8 em 10 aceitas fecham a porta e avisam o sócio. Renovar ou trocar a IA zera a conta. O que ela não achou, ou alguém recusou, descansa 30 dias. Sumiu por mais de 10 dias com trabalho esperando, o Prumo avisa.
+
+**R-494 · A IA da própria pessoa pode assumir o trabalho por um momento.** `pegar_trabalho` “cadastro” ou “tribunal” traz o lote do que aquela pessoa vê. Ela confirma na conversa, a IA grava no nome dela e larga o papel.
+
+**R-495 · Processo cadastrado à mão busca o próprio passado.** Uma vez, pelo número, até 5 anos no diário. O que for antigo vira histórico do caso, sem encher “Chegou”. Vara, classe, lado e parte contrária só entram onde estava vazio. Não achou nada: também fica anotado.
+
+**R-496 · Caso e processo dele são a mesma resposta.** Procurar por um nome que está no caso e no processo do mesmo caso não é dúvida. Dois casos diferentes continuam sendo.
+
+**R-497 · Causa própria não pede procuração nem contrato.** Quando o cliente é alguém da equipe, o Prumo não sugere nenhum dos dois.
+
+**R-498 · Sócio pode não advogar.** “Não advoga”, no lugar da OAB, se diz uma vez. A OAB dele não é mais cobrada em lugar nenhum. Se um dia ele der a OAB, ela vale.
+
+**R-499 · Sem dizer qual, a IA recebe a fila.** `pegar_trabalho` sem `id` traz os trabalhos da pessoa em ordem de data, e os assentos que ela pode assumir.

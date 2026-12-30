@@ -76,6 +76,11 @@
       "format": "date",
       "description": "quando alguém deve olhar este processo de novo (R-85)"
     },
+    "conferido_em": {
+      "type": "string",
+      "format": "date",
+      "description": "último dia em que alguém olhou este processo no tribunal, mesmo sem novidade (R-491)"
+    },
     "situacao": {
       "type": "string",
       "enum": [

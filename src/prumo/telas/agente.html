@@ -8,10 +8,21 @@
 <main class="caixa-entrada">
   <p class="resumo">Este endereço é para uma IA trabalhar.</p>
   <p>Cole-o na conversa dela. Se ela não conseguir abrir ou enviar, faça a ponte aqui.</p>
+  {% if assento %}
+  <section class="item">
+    <h3>Entregar o lote</h3>
+    <p class="meta">A IA não conseguiu enviar? Peça a ela o texto da entrega e cole aqui.</p>
+    <form id="lote" data-onde="{{ '/cadastro' if assento == 'cadastro' else '/visita' }}">
+      <label>O que ela escreveu<textarea name="texto" rows="8" required maxlength="200000" spellcheck="false" placeholder="{ … }"></textarea></label>
+      <button class="botao forte" type="submit">Entregar</button>
+    </form>
+    <p id="feito" role="status" class="atencao" style="margin-top: 12px" hidden></p>
+  </section>
+  {% endif %}
   {% if assuntos %}
   <section class="item">
     <h3>Mandar dados{% if sistema %} do {{ sistema }}{% endif %}</h3>
-    <p class="meta">Um assunto por vez, com o nome das colunas na primeira linha. Nada é gravado agora: um sócio confere.</p>
+    <p class="meta">Um assunto por vez, com o nome das colunas na primeira linha. {{ 'Vai direto para o histórico do caso e para “Chegou”.' if assento else 'Nada é gravado agora: um sócio confere.' }}</p>
     <form id="dados">
       <label>O que é<select name="assunto">{% for a, nome in assuntos.items() %}<option value="{{ a }}">{{ nome|capitalize }}</option>{% endfor %}</select></label>
       <label>De qual sistema<input type="text" name="sistema" required maxlength="60" value="{{ sistema }}"></label>

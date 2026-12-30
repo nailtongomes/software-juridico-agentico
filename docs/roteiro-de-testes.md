@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V35 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V38 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -590,4 +590,22 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o endereço no ar, a sua IA ligada ao MCP de quem hospeda e outra num escritório.
 **Faça:** diga à sua: “guarda para todos: o Projudi do TJMA exige certificado digital”. Na outra: “vou entrar no Projudi do Maranhão, o que preciso saber?”.
 **Certo quando:** a segunda encontra e cita a data, como informação, sem que ninguém diga onde procurar.
+**Resultado:** ainda não verificado.
+
+### V36 · O passado de um processo cadastrado à mão
+**Precisa:** o endereço no ar e um processo de verdade, com número, que não veio do diário.
+**Faça:** peça à sua IA para cadastrar o processo num caso. No dia seguinte, abra o caso.
+**Certo quando:** o histórico tem os atos antigos do diário, e vara e classe estão preenchidas. Não havia nada no diário: o caso diz que ninguém olhou no tribunal.
+**Resultado:** ainda não verificado.
+
+### V37 · Uma IA no assento Cadastro
+**Precisa:** uma IA que abra endereços e envie dados. Depois, outra que só escreva, para colar pela tela.
+**Faça:** em Agentes de IA, dê o assento Cadastro a ela, cole o recado e não explique mais nada. Abra o que chegou em “Trazer ou levar dados”, tire o que estiver errado e grave.
+**Certo quando:** ela entrega sem ajuda, cada sugestão tem o trecho, e 8 em 10 são aceitas sem correção.
+**Resultado:** ainda não verificado.
+
+### V38 · Uma IA no assento Tribunal
+**Precisa:** uma IA com navegador e o seu login já aberto no tribunal.
+**Faça:** dê o assento Tribunal a ela e cole o recado. Anote quantos atos ela achou que não tinham passado pelo diário.
+**Certo quando:** ela olha os 10, não abre intimação pendente, para se pedirem senha e avisa quais olhou. Em Mais › Acervo, o número dos que ninguém olhou diminui.
 **Resultado:** ainda não verificado.

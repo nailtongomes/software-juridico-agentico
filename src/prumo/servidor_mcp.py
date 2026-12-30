@@ -30,6 +30,7 @@ from prumo import (
     agenda,
     agentes,
     arrumacao,
+    assentos,
     caderno,
     captura,
     catalogo,
@@ -716,6 +717,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         corridos: bool = False,
         em_dobro: bool = False,
         sem_recesso: Annotated[bool, Field(description="não para de 20/12 a 20/01")] = False,
+        tribunal: Annotated[str, Field(description="sem `de`")] = "",
     ) -> str:
         """Opções de data do prazo, com feriados e a conta. Não grava."""
         d = await rodar(
@@ -727,6 +729,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             corridos,
             em_dobro,
             sem_recesso,
+            tribunal,
         )
         return markdown.opcoes_de_prazo(d)
 
@@ -946,11 +949,11 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def pegar_trabalho(
-        id: str,
+        id: str = "",
         link: Annotated[str, Field(description="onde a minuta está")] = "",
     ) -> str:
-        """Começa prazo, tarefa ou pedido e traz caso, modelos e pasta."""
-        return markdown.trabalho(await rodar(trabalho.pegar, id, link))
+        """Começa prazo, tarefa ou pedido e traz caso, modelos e pasta. Sem id, a fila."""
+        return markdown.trabalho(await rodar(assentos.pegar, id, link))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def entregar(

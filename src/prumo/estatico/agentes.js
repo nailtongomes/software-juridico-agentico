@@ -56,7 +56,7 @@
     if (perguntas[acao] && !window.confirm(perguntas[acao])) return;
     com(b, async () => {
       const f = $("form[data-mudar]", b.closest("[data-id]"));
-      const r = await enviar(`/${id(b)}/${acao}`, lido(f));
+      const r = await enviar(`/${id(b)}/${acao}`, f ? lido(f) : { pode: [] });
       if (acao === "ligar") mostrar(r); else salvou(r);
     });
   }));
@@ -148,6 +148,27 @@
       caixa.hidden = false;
     });
   });
+  // o lote de um assento, quando a IA só sabe escrever
+  const lote = $("#lote");
+  if (lote) lote.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", lote), async () => {
+      const t = lote.texto.value;
+      let corpo;
+      try { corpo = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1)); } catch { throw new Error("Não entendi. Peça à IA só o texto da entrega, que começa com { e termina com }."); }
+      const r = await enviar(lote.dataset.onde, corpo);
+      if (r.demo) return avisar("Demonstração: nada foi enviado.");
+      const feito = $("#feito");
+      feito.textContent = r.sugestoes === undefined
+        ? `${r.mensagem} Olhados: ${r.olhados}. Faltam: ${r.faltam}.`
+        : `Sugestões: ${r.sugestoes}. ${r.fora.map((x) => `Linha ${x.linha}, fora: ${x.motivo} ${x.como || ""}`).join(" ")} ${r.proximo_passo}`;
+      feito.hidden = false; lote.texto.value = "";
+    });
+  });
+  $$("form[data-ocupar]").forEach((f) => f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", f), async () => mostrar(await enviar(`/assento/${f.dataset.ocupar}`, { qual: f.qual.value })));
+  }));
   const visita = $("#visita");
   if (visita) visita.addEventListener("submit", (ev) => {
     ev.preventDefault();

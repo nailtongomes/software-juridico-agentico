@@ -1100,3 +1100,19 @@ Segunda das três entregas, com a primeira conversa junto.
 - **nunca entra sozinho** o que mexe em prazo, dispensa, sigilo, acesso, envio para fora ou outra pessoa;
 - a prova é a parte das entregas aceitas sem correção, antes e depois, com ao menos 20 entregas de cada lado. Piorou, o ajuste sai e fica registrado por quê.
 Revê em parte a D-315: a regra que classifica publicação continua mudando só com gente. Depende da medida dos assentos (PR 3). Rever com 60 dias de uso: se menos de 1 em 3 ajustes melhorar a medida, a hipótese não se confirmou, e a esteira sai.
+
+## Assentos e conferência no tribunal (2.24.0)
+
+**D-328 · O assento usa a porta dos agentes que já existia.** Mesmo endereço, mesma chave, limite por dia e responsável. Mudou o que a pessoa escolhe: o trabalho, e não cinco permissões. A tela antiga ficou dobrada, para quem monta um agente próprio. Nenhuma ferramenta, tipo, tabela ou dependência nova. Rever em 60 dias: se ninguém usar “Outros agentes”, ele sai.
+
+**D-329 · O DJEN é uma fonte incompleta, e o Prumo diz isso.** Descartado: robô de tribunal dentro do Prumo. São dezenas de sistemas, com senha, certificado e bloqueio, e o servidor é leve. No lugar, uma data por processo, uma lista do que está há mais tempo sem olhar e três jeitos de resolver: a pessoa, uma IA com navegador ou uma captura contratada, todos pela [mesma porta](entrada-aberta.md#captura-contratada-de-ponta-a-ponta). Rever se algum tribunal abrir consulta oficial para programa.
+
+**D-330 · 30 e 15 dias, fixos.** Prazos ajustáveis por processo dariam mais uma tela para configurar. O curto vale onde o diário falha mais. Rever com a medida que importa: quantos atos o tribunal mostrou que não passaram pelo diário. Se forem raros, 45 dias bastam.
+
+**D-331 · A sugestão do Cadastro usa a tela de importação.** Já tinha conferência em lote, gravar e desfazer. Ganhou o trecho que prova e o botão “Tirar”. Rever se o sócio aceitar tudo sem ler: aí amostrar três por lote.
+
+**D-332 · 8 em 10, com 10 respostas.** Menos do que isso, conferir dá mais trabalho do que fazer. Dez é o menor número em que uma recusa isolada não fecha a porta. O Tribunal não tem essa conta: andamento errado não se recusa em lote. Rever quando houver 100 respostas de verdade.
+
+**D-333 · O passado do processo vem por último e uma vez só.** Até 10 processos por leitura, depois da leitura do dia, para não gastar o limite do CNJ com o que não vence. Rever se alguém cadastrar centenas à mão: melhor importar pela OAB.
+
+**D-334 · O trabalho sem dono é oferecido, e não imposto.** A IA do advogado só fica sabendo do Cadastro e do Tribunal quando pede a fila. Pôr isso em toda conversa seria o contexto a mais que a D-318 quer tirar. Rever se ninguém assumir.

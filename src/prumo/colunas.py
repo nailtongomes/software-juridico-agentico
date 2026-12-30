@@ -121,6 +121,7 @@ DESTINOS: dict[str, dict[str, Destino]] = {
                 *("ex adverso", *DO_OUTRO_LADO),
             ),
         ),
+        "caso.polo": Destino("De que lado o cliente está", ("polo do cliente", "polo", "lado")),
         "caso.area": Destino(
             "Área",
             (
@@ -600,6 +601,17 @@ def tribunal(texto: str) -> str | None:
         return m[1] + m[2]
     m = re.search(r"\b(TJDFT|TJ[A-Z]{2}|TRE-?[A-Z]{2}|STF|STJ|TST)\b", t)
     return m[1].replace("-", "") if m else None
+
+
+def polo(texto: str) -> str | None:
+    """De que lado o cliente está, como cada sistema escreve."""
+    t = normalizar(texto).strip()
+    if t in ("terceiro", "interessado", "terceiro interessado"):
+        return "terceiro"
+    if t in DO_OUTRO_LADO or t in ("passivo", "polo passivo", "p"):
+        return "passivo"
+    do_autor = ("ativo", "polo ativo", "a", "autor", "autora", "requerente", "reclamante")
+    return "ativo" if t in (*do_autor, "exequente", "impetrante") else None
 
 
 def endereco(texto: str) -> str | None:

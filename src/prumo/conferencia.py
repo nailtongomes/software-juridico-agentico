@@ -235,6 +235,7 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         sem_conferir = quantos(
             "tipo = 'prazo' AND json_extract(campos_json, '$.situacao') = 'cadastrado'"
         )
+        dispensados = pessoas.nao_advogam(con)
     itens = []
 
     def ver(certo: Any, texto: str, falta: str, fazer: str, com: str = "pessoa") -> None:
@@ -257,7 +258,9 @@ def primeiro_dia(cfg: Config) -> list[Item]:
         "passo",
     )
     sem_oab = ", ".join(
-        p["nome"] for p in gente if p["papel"] in ("socio", "advogado") and not p["oab"]
+        p["nome"]
+        for p in gente
+        if p["papel"] in ("socio", "advogado") and not p["oab"] and p["id"] not in dispensados
     )
     ver(
         not sem_oab,

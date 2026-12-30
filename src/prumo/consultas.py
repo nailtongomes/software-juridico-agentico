@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from prumo import catalogo, contagem, etiquetas, pessoas
+from prumo import catalogo, contagem, etiquetas, pessoas, visitas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.caderno import achar, consulta_fts
 from prumo.erros import Invalido
@@ -56,6 +56,7 @@ DO_CASO = {
     "polo": tuple(etiquetas.LADO),
     "falta": (etiquetas.ALGO, *etiquetas.FALTA),
     "origem": tuple(etiquetas.ORIGEM),
+    "conferencia": ("atrasada",),
 }
 ROTULOS = {
     "a_fazer": "a fazer",
@@ -157,7 +158,9 @@ def conferir(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dic
     return limpo
 
 
-def _onde(ator: Ator, f: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
+def _onde(
+    con: sqlite3.Connection, ator: Ator, f: dict[str, Any]
+) -> tuple[str, str, dict[str, Any]]:
     """A junção, a condição e os parâmetros de um filtro já conferido."""
     lista = LISTAS[f["tipo"]]
     clausula, p = clausula_visivel(ator)
@@ -193,6 +196,9 @@ def _onde(ator: Ator, f: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
             "(SELECT value FROM json_each(:situacoes))"
         )
     onde += etiquetas.onde(f, p)
+    if f.get("conferencia"):
+        p["atrasados"] = json.dumps([x["caso_id"] for x in visitas.atrasados(con, ator)])
+        onde.append("n.id IN (SELECT value FROM json_each(:atrasados))")
     data = f"substr(json_extract(n.campos_json, '$.{lista.data}'), 1, 10)"
     if f["tipo"] == "compromisso":
         onde.append(f"{data} >= :dia")
@@ -225,7 +231,7 @@ def rodar(
     por_pagina: int = POR_PAGINA,
 ) -> dict[str, Any]:
     """Uma página da lista e quantos são ao todo. `filtro` já passou por `conferir`."""
-    juntar, onde, p = _onde(ator, filtro)
+    juntar, onde, p = _onde(con, ator, filtro)
     de = f"FROM nota n LEFT JOIN nota c ON c.id = n.caso_id {juntar}WHERE {onde}"
     total = con.execute(f"SELECT count(*) AS n {de}", p).fetchone()["n"]
     paginas = max(1, -(-total // por_pagina))
@@ -258,7 +264,7 @@ def rodar(
 
 
 def contar(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> int:
-    juntar, onde, p = _onde(ator, filtro)
+    juntar, onde, p = _onde(con, ator, filtro)
     return con.execute(
         f"SELECT count(*) AS n FROM nota n LEFT JOIN nota c ON c.id = n.caso_id {juntar}"
         f"WHERE {onde}",
@@ -348,6 +354,8 @@ def dizer(con: sqlite3.Connection, ator: Ator, f: dict[str, Any]) -> str:
         partes.append(f"falta {etiquetas.FALTA.get(falta, 'algo no cadastro')}")
     if origem := f.get("origem"):
         partes.append(etiquetas.ORIGEM[origem])
+    if f.get("conferencia"):
+        partes.append("sem ninguém olhar no tribunal há mais tempo que o combinado")
     if texto := f.get("texto"):
         partes.append(f"com “{texto}”")
     return ", ".join(partes) or "tudo o que está aberto"
