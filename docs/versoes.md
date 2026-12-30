@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.35.0 — Entregas das IAs para hoje e em atraso
+
+Em **Hoje**, abra o prazo sinalizado para ver a entrega e a IA encarregada. Copie o pedido para sua IA verificar o andamento e sugerir quem pode assumir. A transferência depende da sua confirmação. A data fatal continua igual.
+
 ## 2.34.0 — Tempo para revisar
 
 Em Hoje, abra **Tempo para revisar** e salve de 1 a 30 dias úteis. O padrão é dois.

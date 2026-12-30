@@ -11,6 +11,7 @@
     <span class="dia-curto {{ 'atrasado' if f.atrasado else 'para-hoje' if f.para_hoje }}">{% if not f.data %}<small>sem data</small>{% elif f.data[:10] == hoje and not f.atrasado %}{{ f.hora or 'hoje' }}{% else %}{{ dia_mes(f.data) }}<small>{{ f.hora or dia_semana(f.data) }}</small>{% endif %}</span>
     {{ linha(f.titulo, [
       [{'tarefa': 'Interno', 'compromisso': 'Agenda', 'cobertura': 'De ' ~ (f.de or '').split()[0] ~ ', que você cobre'}.get(f.tipo, ''), f.tempo, x.caso]|select|join(' · '),
+      x.avisos_ia|default([])|unique|join(" · "),
       frase([x.quando if f.atrasado, f.pede or x.passo]|select|join(': ')),
       'Novo: ' ~ f.novas[0].frase if f.novas,
     ], 'Conferir' if f.confere else 'Ver') }}
@@ -20,7 +21,12 @@
     {% if x.lados %}<p class="meta">{{ lados(x.lados) }}</p>{% elif x.cliente %}<p class="meta">{{ onde(x) }}</p>{% endif %}
     {% if x.frase %}<p>{{ x.frase }}</p>{% endif %}
     {% if x.acao %}<p class="meta">Próximo passo: {{ x.acao }}.</p>{% endif %}
-    {% for ia in x.ias %}<p class="meta">{{ ia.nome }}: {% for t in ia.tarefas %}{{ t.titulo }} ({{ t.situacao|replace('_', ' ') }}{% if t.ate %}, até {{ dia_curto(t.ate) }}{% endif %}){{ ", " if not loop.last }}{% endfor %}</p>{% endfor %}
+    {% for ia in x.ias %}<p class="meta">{{ ia.nome }}: {% for t in ia.tarefas %}{{ t.titulo }} ({{ t.situacao|replace('_', ' ') }}{% if t.ate %}, até {{ dia_curto(t.ate) }}{% endif %}){{ ", " if not loop.last }}{% endfor %}</p>
+      {% for t in ia.tarefas if t.aviso %}
+        <p class="atencao">{{ t.aviso }} com {{ ia.nome }} · {{ t.titulo }}</p>
+        {{ do_item("No Prumo, confira o andamento do prazo interno " ~ t.id ~ ". Se continuar pendente, sugira quem pode assumir e aguarde minha confirmação antes de transferir.") }}
+      {% endfor %}
+    {% endfor %}
     {% if x.passo %}<p class="meta">{{ frase(x.passo) }}.</p>{% endif %}
     {{ novas(f) }}
     {% if f.tipo == 'prazo' and planejar and not demo %}

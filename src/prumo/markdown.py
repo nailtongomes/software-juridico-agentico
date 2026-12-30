@@ -1046,9 +1046,10 @@ def _por_ia(d: dict[str, Any]) -> list[str]:
     for ia in d.get("ias", []):
         linhas.append(f"  - {ia['nome']}:")
         for t in ia["tarefas"]:
+            aviso = f"**{t['aviso']}** · " if t.get("aviso") else ""
             ate = f", até {_data_br(t['ate'])}" if t["ate"] else ""
             linhas.append(
-                f"    - {t['titulo']} ({t['situacao'].replace('_', ' ')}{ate}) `{t['id']}`"
+                f"    - {aviso}{t['titulo']} ({t['situacao'].replace('_', ' ')}{ate}) `{t['id']}`"
             )
     return linhas
 

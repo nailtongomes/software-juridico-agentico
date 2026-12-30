@@ -7,6 +7,9 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 
 ## Continuidade entre advogado, IAs e equipe
 
+**2.35.0.** Hoje e a fila do responsável sinalizam entregas internas de IAs para hoje ou atrasadas. O pedido copiável identifica a etapa para consultar e propor uma transferência. Próximo PR após o piloto com advogado solo — avaliar a troca direta na tela com prévia e confirmação. Adiamos a troca automática pelo risco de duplicar trabalho em andamento.
+
+
 **PR #149.** A fila pelo MCP e por `GET /v1/fila` distingue interna e fatal, situação e próxima
 ação. A retomada identifica a última entrega visível e a correção pedida. Na tela Hoje e na
 fila do responsável, um prazo reúne as tarefas vinculadas, agrupadas por IA. A tarefa em revisão sai da fila da IA e volta se houver correção. O comando em
