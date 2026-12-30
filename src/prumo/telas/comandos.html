@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "comando.html" import comando %}
+{% block titulo %}Comandos prontos · {{ escritorio }}{% endblock %}
+{% block corpo %}
+<header class="topo">
+  <h1>Copie, cole na sua IA e resolva</h1>
+  <div class="sub">Comandos prontos, {{ escritorio }}</div>
+  {% include "abas.html" %}
+</header>
+<main class="caixa-entrada">
+  <p class="meta">Troque o que está entre colchetes. Funciona em qualquer IA ligada ao Prumo.</p>
+  {% for g in grupos %}
+  <details class="depois"{{ ' open' if loop.index <= 2 }}><summary>{{ g.nome }}</summary>
+    {% for c in g.comandos %}{{ comando(c) }}{% endfor %}
+  </details>
+  {% endfor %}
+  <h2>Para um resultado melhor</h2>
+  <ul class="lista-simples">{% for faca, como in dicas %}<li><b>{{ faca }}</b><small>{{ como }}</small></li>{% endfor %}</ul>
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+{% endblock %}

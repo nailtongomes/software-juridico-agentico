@@ -31,9 +31,7 @@
   </div>
   {% endfor %}
 </div>
-{% if abas %}<p class="dica"><button type="button" class="ligacao" id="assinar">Ver a agenda no calendário do celular</button></p>{% endif %}
 {% if agenda.seguinte %}<p class="dica">Nada nesta semana. <a href="{{ link_seguinte }}">Ir para o próximo: {{ dia_curto(agenda.seguinte.data) }}, {{ agenda.seguinte.titulo }}</a></p>{% endif %}
-{% if pode_mover and not agenda.seguinte %}<p class="dica">Toque em “Mudar” para trocar o dia, a hora ou o advogado. Você também pode segurar e arrastar.</p>{% endif %}
 
 <main class="dias" id="dias">
   {% for d in agenda.dias %}
@@ -72,6 +70,8 @@
   </section>
   {% endfor %}
 </main>
+{% if pode_mover and not agenda.seguinte %}<p class="dica">Toque em “Mudar” para trocar o dia, a hora ou o advogado, ou segure e arraste.</p>{% endif %}
+{% if abas %}<p class="dica"><button type="button" class="ligacao" id="assinar">Ver a agenda no calendário do celular</button></p>{% endif %}
 
 <div class="fundo-folha" id="fundo"></div>
 <section class="folha" id="folha" aria-modal="true" role="dialog">

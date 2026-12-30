@@ -25,7 +25,7 @@
   }
 
   $$("article[data-id]").forEach((cartao) => {
-    const escolhas = $$(".escolhas", cartao).filter((e) => !e.closest("form"));
+    const escolhas = $$(".escolhas, .datas", cartao).filter((e) => !e.closest("form"));
     $$("[data-abrir]", cartao).forEach((b) => b.addEventListener("click", () => {
       escolhas.forEach((e) => (e.hidden = true));
       const f = $(`form[data-destino=${b.dataset.abrir}]`, cartao);

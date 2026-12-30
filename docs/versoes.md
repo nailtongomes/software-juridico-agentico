@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.30.0: o celular refeito
+
+- **O alto da tela já diz o seu dia:** “4 para hoje e 9 para decidir”.
+- **Hoje, Chegou, Agenda e Mais ficam embaixo,** perto do polegar.
+- **O que se decide um por vez virou cartão que desliza:** dúvidas, perguntas e os primeiros dias. O que está atrasado continua no alto, fora deles.
+- **Comandos prontos para a sua IA:** copie e cole. No prazo aberto, o comando já leva o código dele. Em “Mais”, uma página com os pedidos de todo dia e como ter um resultado melhor.
+- **Letra maior e menos caixas.** Nenhum texto tem menos de 14 pontos.
+- **Quem já usava:** o link é o mesmo. “Chegou outra coisa?”, “No que deu” e “Falta algo no Prumo?” agora abrem com um toque.
+
 ## 2.29.0: o escritório inteiro, no computador
 
 - **Abra o seu link no computador** e veja tudo numa página. Sócio: a semana da equipe. Controladoria: as publicações, para validar várias juntas. Secretaria: o dia de todos. Advogado e estagiário: o que fazer, com o caso ao lado.

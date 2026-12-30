@@ -42,6 +42,7 @@ from prumo import (
     captura,
     chamados,
     chegou,
+    comandos,
     conexao,
     consultas,
     contas,
@@ -49,6 +50,7 @@ from prumo import (
     convites,
     correio,
     db,
+    dia,
     diario,
     documentos,
     escritorio,
@@ -92,6 +94,7 @@ telas = Environment(
 CODIGO_FONTE = "https://github.com/nailtongomes/software-juridico-agentico"
 # AGPL §13: quem usa pela rede deve achar o código-fonte. Quem modificar, aponte para o seu.
 telas.globals["codigo_fonte"] = CODIGO_FONTE
+telas.globals |= {"comandos": comandos, "pedir": comandos.do_item}
 PASTA_ESTATICA = Path(__file__).parent / "estatico"
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 
@@ -213,12 +216,18 @@ def renderizar_caixa(
     with db.leitura(banco) as con:
         d = conexao.onde_estamos(banco, ator)
         fixadas = meu_painel.fixadas(con, ator)
+        passos = primeiros_dias.cartoes(con)
+    manchete = dia.manchete(d["dia"])
+    primeiros = dia.separar(d["dia"], passos)
     for n in d["novidades"]:
         n["detalhe"] = _detalhe(n)
     h = hoje()
     return telas.get_template("caixa.html").render(
         d=d,
         fixadas=fixadas,
+        manchete=manchete,
+        primeiros=primeiros,
+        hoje=h.isoformat(),
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
         dia=f"{DIAS[h.weekday()]}, {h.day} {MESES[h.month - 1]}",
         dia_mes=lambda x: f"{x[8:10]}/{x[5:7]}",
@@ -236,6 +245,7 @@ def renderizar_caixa(
         noticias=noticias.dizer(d["noticias"]),
         relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
         base_noticias="noticias.html" if demo else f"{base}/noticias",
+        base_comandos="comandos.html" if demo else f"{base}/comandos",
         abas=abas,
         aba="caixa",
         estatico=estatico,
@@ -296,6 +306,27 @@ def sem_codigo(texto: str) -> str:
     return re.sub(r" ?\(?`\w+_\w{8}`\)?", "", texto)
 
 
+def renderizar_comandos(
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    abas: dict[str, str],
+    estatico: str = "/estatico",
+    demo: bool = False,
+) -> str:
+    """O que copiar para a IA, por assunto, e como pedir melhor (R-533)."""
+    return telas.get_template("comandos.html").render(
+        grupos=comandos.pagina(ator.papel),
+        dicas=comandos.DICAS,
+        escritorio=escritorio,
+        base_acoes=base,
+        abas=abas,
+        aba="mais",
+        estatico=estatico,
+        demo=demo,
+    )
+
+
 def renderizar_mais(
     banco: Path,
     ator: Ator,
@@ -335,6 +366,7 @@ def renderizar_mais(
         base_acoes=base,
         base_trabalho=base_trabalho or f"{base}/trabalho",
         dia_curto=_dia_curto,
+        base_comandos=demo_ou("comandos"),
         base_relatorio=demo_ou("relatorio"),
         base_noticias=demo_ou("noticias"),
         abas=abas,
@@ -393,6 +425,7 @@ def renderizar_chegou(
         aba="chegou",
         hoje=hoje().isoformat(),
         dia_curto=_dia_curto,
+        sem_codigo=sem_codigo,
         pode=ator.escopo == "total",
         estatico=estatico,
         demo=demo,
@@ -1300,6 +1333,15 @@ def rotas_web(cfg: Config) -> APIRouter:
             )
         except ErroPrumo as erro:
             return erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/comandos", response_class=HTMLResponse)
+    def ver_comandos(request: Request, token: str) -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        except ErroPrumo as erro:
+            return erro_html(erro)
+        html = renderizar_comandos(ator, cfg.escritorio, f"/v/{token}", _abas(token, ator))
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.get("/v/{token}/lista", response_class=HTMLResponse)

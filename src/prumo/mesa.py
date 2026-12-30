@@ -21,6 +21,7 @@ from prumo import (
     caderno,
     chegou,
     cobrancas,
+    comandos,
     conexao,
     consultas,
     contagem,
@@ -834,6 +835,7 @@ def _esteira(x: Dados, d: dict[str, Any]) -> dict[str, Any]:
                     "caso_id": p["caso_id"],
                     "numero": numero.get(p["processo"], ""),
                     "sinal": p["sinal"],
+                    "comando": comandos.do_item("publicacao", p["id"], p["caso"] or ""),
                     "porque": p["porque"],
                     "o_que": p["o_que"],
                     "datas": datas,
@@ -1105,6 +1107,7 @@ def ao_lado(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         eventos = contexto._eventos(con, ator, caso_id or nota_id, 40)
     return {
         "id": nota_id,
+        "comando": comandos.do_item(tipo, nota_id, _sem_prefixo(linha["titulo"])),
         "titulo": _sem_prefixo(linha["titulo"]),
         "pares": [{"nome": a, "valor": b} for a, b in pares if b],
         "passo": passo[:1].upper() + passo[1:],

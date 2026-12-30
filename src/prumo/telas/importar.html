@@ -8,8 +8,11 @@
 </header>
 <main class="caixa-entrada">
   {% if not socio %}<p class="meta">Você traz e confere. O ok final é de um sócio, que fica avisado. O pedido pronto para a sua IA está no <a href="{{ guia }}#sistema">passo a passo</a>.</p>{% else %}
+  <h2>Peça a uma IA</h2>
+  <div class="deslizam" tabindex="0" role="group" aria-label="Peça a uma IA">
   <section class="item">
-    <h3>Peça para uma IA trazer</h3>
+    <p class="meta posicao">1 de 3</p>
+    <h3>Trazer de outro sistema</h3>
     <p>Ela entra no sistema, lê, manda para cá e depois acompanha o que mudar. Serve para o sistema do escritório, o de um cliente e o do tribunal. Você pode continuar usando todos.</p>
     <form id="pedido">
       <label>Qual sistema?<input type="text" name="sistema" required maxlength="300" placeholder="Ex.: Astrea ou o endereço do site"></label>
@@ -23,7 +26,8 @@
     </div>
   </section>
   <section class="item">
-    <h3>Peça para uma IA levar</h3>
+    <p class="meta posicao">2 de 3</p>
+    <h3>Levar para outro sistema</h3>
     <p>Você usa outro sistema também, ou o cliente quer os dados no dele. A IA descobre como ele recebe, tira daqui no formato certo e lança lá, com o seu ok.</p>
     <form id="levar">
       <label>Para qual sistema?<input type="text" name="sistema" required maxlength="300" placeholder="Ex.: Projuris ou o endereço do site"></label>
@@ -39,6 +43,7 @@
     </div>
   </section>
   <section class="item">
+    <p class="meta posicao">3 de 3</p>
     <h3>Cópia de segurança no seu computador</h3>
     <p>Para o dia em que alguém apagar sem querer. Uma vez por semana, tudo o que está aqui e os documentos do seu Drive vão para uma pasta sua. Nada antigo é apagado.</p>
     <form id="copia">
@@ -51,6 +56,7 @@
       <p class="meta">A cópia tem todos os clientes, também os sigilosos: escolha uma pasta que só você abre. Se ela parar de ser feita, avisamos aqui. Criar de novo troca o endereço, e o anterior para.</p>
     </div>
   </section>
+  </div>
   {% endif %}
   {% if prontos > 1 %}
   <section class="item">
@@ -73,30 +79,27 @@
   </ul>
   {% endif %}
   <h2>Ou traga você mesmo</h2>
-  <section class="item">
-    <h3>1. Exporte do sistema antigo</h3>
+  <details class="depois"><summary>Como tirar a planilha do sistema antigo</summary>
     <p>Procure “Relatórios” ou “Exportar” e salve em Excel ou CSV. Um arquivo de cada vez, nesta ordem:</p>
     <p><b>clientes, processos</b> e depois <b>prazos e compromissos</b>.</p>
     <p class="meta">Coluna com link do Drive entra como link. Quer começar uma? Há um <a href="{{ guia }}#planilha">modelo pronto</a>.</p>
     <p class="meta">Não tem planilha? Abra o processo ou a lista no site do tribunal, salve a página (Ctrl+S) e envie o arquivo .html: leio a vara, a classe e as partes. Salvar a página não abre intimação.</p>
-  </section>
-  <section class="item">
-    <h3>2. Envie aqui</h3>
+  </details>
+  <details class="depois" id="com-planilha" open><summary>Enviar a planilha ou a página salva</summary>
     <p class="meta">Nada entra no Prumo agora. Você vê tudo antes.</p>
     <form id="trazer">
       <label>De qual sistema?<input type="text" name="sistema" required maxlength="60" value="{{ itens[0].sistema if itens }}" placeholder="Ex.: Astrea, ou planilha da Ana"></label>
       <label class="soltar"><span>Escolher a planilha ou a página salva</span><input type="file" name="arquivo" required accept="{{ aceitos }}"></label>
       <button class="botao forte" type="submit">Ler o arquivo</button>
     </form>
-  </section>
-  <section class="item">
-    <h3>Só tem os números dos processos?</h3>
+  </details>
+  <details class="depois" id="so-numeros"><summary>Só tenho os números dos processos</summary>
     <p class="meta">Cole um por linha. Se quiser, escreva o cliente ao lado do número.</p>
     <form id="lista">
       <label>Processos<textarea name="texto" rows="5" required maxlength="200000" placeholder="0801234-75.2025.8.20.0001 Maria da Silva"></textarea></label>
       <button class="botao" type="submit">Conferir a lista</button>
     </form>
-  </section>
+  </details>
   {% if itens %}
   <h2>Arquivos</h2>
   <ul class="lista-simples">

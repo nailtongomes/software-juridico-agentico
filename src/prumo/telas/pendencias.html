@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "comando.html" import comando, do_item %}
 {% block titulo %}Para decidir · {{ escritorio }}{% endblock %}
-{% macro pergunta(x, responde) %}
+{% macro pergunta(x, responde, posicao='') %}
 <article class="item" data-id="{{ x.id }}">
+  {% if posicao %}<p class="meta posicao">{{ posicao }}</p>{% endif %}
   <div class="linha"><span>{{ x.de }} {{ 'pergunta' if responde else 'perguntou a ' ~ x.para }}</span><span class="quando {{ 'atrasado' if x.atrasada }}">{{ 'era para ' if x.atrasada else 'até ' }}{{ x.quando }}</span></div>
   <h3>{{ x.o_que }}</h3>
   {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
@@ -9,10 +11,11 @@
   {% if x['itens'] and not (x['itens']|length == 1 and x['itens'][0].titulo == x.caso) %}<p class="meta">Sobre: {% for i in x['itens'][:4] %}{{ i.titulo }}{{ '; ' if not loop.last }}{% endfor %}{{ ' e mais ' ~ (x['itens']|length - 4) if x['itens']|length > 4 }}</p>{% endif %}
   {% if x.resolvida_na_origem %}<p class="atencao">Isto já foi resolvido em outro lugar. Responda só para fechar a pergunta.</p>{% endif %}
   {% if x.sugestao %}<p>Sugestão: {{ x.sugestao }}</p>{% endif %}
+  {% if responde %}{{ do_item(pedir('pergunta', x.id, x.o_que)) }}{% endif %}
   {% if responde and pode %}
   <div class="escolhas">
-    {% for o in x.opcoes %}<button class="botao" type="button" data-resposta="{{ o }}">{{ o }}</button>{% endfor %}
     {% if x.sugestao and x.sugestao not in x.opcoes %}<button class="botao forte" type="button" data-resposta="{{ x.sugestao }}">Concordo com a sugestão</button>{% endif %}
+    {% for o in x.opcoes %}<button class="botao" type="button" data-resposta="{{ o }}">{{ o }}</button>{% endfor %}
     <button class="botao" type="button" data-abrir>{{ 'Outra resposta' if x.opcoes or x.sugestao else 'Responder' }}</button>
   </div>
   <form hidden data-responder>
@@ -22,18 +25,32 @@
   {% endif %}
 </article>
 {% endmacro %}
+{% macro distribuir(x, posicao='') %}
+<article class="item" data-id="{{ x.id }}">
+    {% if posicao %}<p class="meta posicao">{{ posicao }}</p>{% endif %}
+    <div class="linha"><span>{{ '1 processo' if x.quantos == 1 else x.quantos ~ ' processos' }}</span>{% if x.vence %}<span class="quando">vence {{ x.vence }}</span>{% endif %}</div>
+    <h3>{{ x.titulo }}</h3>
+    {% if x.casos != [x.titulo] %}<p class="meta">{{ x.casos|join('; ') }}{{ ' e mais ' ~ (x.quantos - x.casos|length) if x.quantos > x.casos|length }}</p>{% endif %}
+    <p class="meta">Por ora, com {{ x.com }}.</p>
+    {% if pode %}<div class="escolhas">{% for p in d.advogados[:4] %}<button class="botao" type="button" data-resposta="{{ p.id }}">{{ p.nome }}</button>{% endfor %}</div>
+    {% if d.advogados|length > 4 %}<label>Outra pessoa<select data-outro><option value="">Escolha</option>{% for p in d.advogados[4:] %}<option value="{{ p.id }}">{{ p.nome }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
+  </article>
+{% endmacro %}
 {% block corpo %}
 <header class="topo">
-  <h1>Para decidir</h1>
-  <div class="sub">{{ escritorio }}</div>
+  {% set n = d.minhas|length + d.distribuir|length %}
+  <h1>{{ 'Nenhuma pergunta esperando você' if not n else 'Uma pergunta espera a sua decisão' if n == 1 else n ~ ' perguntas esperam a sua decisão' }}</h1>
+  <div class="sub">Para decidir, {{ escritorio }}</div>
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
   {% include "cuidado.html" %}
   {% set n = d.minhas|length + d.distribuir|length %}
-  <p class="resumo">{{ 'Nenhuma pergunta esperando você.' if not n else 'Uma pergunta espera a sua decisão.' if n == 1 else n ~ ' perguntas esperam a sua decisão.' }}</p>
   {% if n %}<p class="meta">Enquanto ninguém responde, nada muda: o prazo continua contando.</p>{% endif %}
-  {% for x in d.minhas %}{{ pergunta(x, true) }}{% endfor %}
+  {% set venceu = d.minhas|selectattr('atrasada')|list|length %}
+  {% if venceu %}<p class="atencao grave"><b>{{ 'Uma já passou do dia' if venceu == 1 else venceu ~ ' já passaram do dia' }}</b> de responder.</p>{% endif %}
+  {% if d.minhas %}<div class="deslizam" tabindex="0" role="group" aria-label="Perguntas para você">{% for x in d.minhas[:8] %}{{ pergunta(x, true, loop.index ~ ' de ' ~ d.minhas|length if d.minhas|length > 1) }}{% endfor %}</div>{% endif %}
+  {% if d.minhas|length > 8 %}<details class="depois"><summary>Ver as outras {{ d.minhas|length - 8 }}</summary>{% for x in d.minhas[8:] %}{{ pergunta(x, true) }}{% endfor %}</details>{% endif %}
 
   {% if d.duvidas %}
   <h2>O Prumo ficou em dúvida</h2>
@@ -47,25 +64,21 @@
   {% if d.distribuir %}
   <h2 id="distribuir">Distribuir: de que advogado é?</h2>
   <p class="meta">Você diz uma vez. O que vier do mesmo cliente já chega ao advogado certo.</p>
-  {% for x in d.distribuir %}<article class="item" data-id="{{ x.id }}">
-    <div class="linha"><span>{{ '1 processo' if x.quantos == 1 else x.quantos ~ ' processos' }}</span>{% if x.vence %}<span class="quando">vence {{ x.vence }}</span>{% endif %}</div>
-    <h3>{{ x.titulo }}</h3>
-    {% if x.casos != [x.titulo] %}<p class="meta">{{ x.casos|join('; ') }}{{ ' e mais ' ~ (x.quantos - x.casos|length) if x.quantos > x.casos|length }}</p>{% endif %}
-    <p class="meta">Por ora, com {{ x.com }}.</p>
-    {% if pode %}<div class="escolhas">{% for p in d.advogados[:4] %}<button class="botao" type="button" data-resposta="{{ p.id }}">{{ p.nome }}</button>{% endfor %}</div>
-    {% if d.advogados|length > 4 %}<label>Outra pessoa<select data-outro><option value="">Escolha</option>{% for p in d.advogados[4:] %}<option value="{{ p.id }}">{{ p.nome }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
-  </article>{% endfor %}
+  {{ comando(comandos.DISTRIBUIR) }}
+  <div class="deslizam" tabindex="0" role="group" aria-label="Distribuir">{% for x in d.distribuir[:8] %}{{ distribuir(x, loop.index ~ ' de ' ~ d.distribuir|length if d.distribuir|length > 1) }}{% endfor %}</div>
+  {% if d.distribuir|length > 8 %}<details class="depois"><summary>Ver os outros {{ d.distribuir|length - 8 }}</summary>{% for x in d.distribuir[8:] %}{{ distribuir(x) }}{% endfor %}</details>{% endif %}
   {% endif %}
 
   {% if d.ajustes %}
   <h2>Ajustes que as suas IAs propõem</h2>
   <p class="meta">Mudam só o jeito de a IA daquele assento trabalhar. Dá para tirar depois.</p>
-  {% for x in d.ajustes %}<article class="item" data-id="{{ x.id }}">
+  <div class="deslizam" tabindex="0" role="group" aria-label="Ajustes propostos">{% for x in d.ajustes %}<article class="item" data-id="{{ x.id }}">
+    {% if d.ajustes|length > 1 %}<p class="meta posicao">{{ loop.index }} de {{ loop.length }}</p>{% endif %}
     <div class="linha"><span>{{ x.de }}</span><span class="quando">{{ x.quando }}</span></div>
     <h3>{{ x.texto }}</h3>
     <p>Por quê: {{ x.motivo }}</p>
     {% if pode %}<div class="escolhas"><button class="botao forte" type="button" data-resposta="sim">Aceitar</button><button class="botao" type="button" data-resposta="não">Recusar</button></div>{% endif %}
-  </article>{% endfor %}
+  </article>{% endfor %}</div>
   {% endif %}
 
   {% if d.falhas %}
@@ -82,7 +95,8 @@
   <ul class="lista-simples">{% for x in d.decididas %}<li><b>{{ x.o_que }}</b><small>{{ x.decidiu }}: {{ x.resposta }}</small></li>{% endfor %}</ul></details>
   {% endif %}
 
-  <h2 id="pedir">Falta algo no Prumo?</h2>
+  {% set rascunho = d.ao_prumo|selectattr('rascunho')|list %}
+  <details class="depois" id="pedir"{{ ' open' if rascunho }}><summary>Falta algo no Prumo?</summary>
   {% for x in d.ao_prumo if x.rascunho %}
   <article class="item" data-id="{{ x.id }}">
     <p class="meta">{{ 'Rascunho. Vai ficar público no GitHub do projeto: confira se não há nome de ninguém.' if x.rascunho.repo else 'Rascunho. Vai assim a quem faz o Prumo: confira se não há nome de cliente.' }}</p>
@@ -105,6 +119,7 @@
     <button class="botao forte" type="submit">Ver como vai</button>
   </form>
   {% endif %}
+  </details>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PRUMO = { base: "{{ base }}", demo: {{ 'true' if demo else 'false' }} };</script>

@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% from "item.html" import item, lados %}
 {% from "fios.html" import nota, frase, abre, linha, atalho, responder, novas, conferir %}
+{% from "comando.html" import comando, do_item %}
 {% block titulo %}Hoje · {{ escritorio }}{% endblock %}
 {% macro onde(x) %}{{ [x.cliente, x.caso]|select|join(' · ') }}{% endmacro %}
 {% macro com_data(f) %}
 {% set x = f.x %}
 {{ abre(f) }}
   <summary>
-    <span class="dia-curto {{ 'atrasado' if f.atrasado else 'para-hoje' if f.para_hoje }}">{% if f.data %}{{ dia_mes(f.data) }}<small>{{ f.hora or ('hoje' if f.para_hoje and not f.atrasado else dia_semana(f.data)) }}</small>{% else %}<small>sem data</small>{% endif %}</span>
+    <span class="dia-curto {{ 'atrasado' if f.atrasado else 'para-hoje' if f.para_hoje }}">{% if not f.data %}<small>sem data</small>{% elif f.data[:10] == hoje and not f.atrasado %}{{ f.hora or 'hoje' }}{% else %}{{ dia_mes(f.data) }}<small>{{ f.hora or dia_semana(f.data) }}</small>{% endif %}</span>
     {{ linha(f.titulo, [
       [{'tarefa': 'Interno', 'compromisso': 'Agenda', 'cobertura': 'De ' ~ (f.de or '').split()[0] ~ ', que você cobre'}.get(f.tipo, ''), f.tempo, x.caso]|select|join(' · '),
       frase([x.quando if f.atrasado, f.pede or x.passo]|select|join(': ')),
@@ -20,6 +21,7 @@
     {% if x.frase %}<p>{{ x.frase }}</p>{% endif %}
     {% if x.passo %}<p class="meta">{{ frase(x.passo) }}.</p>{% endif %}
     {{ novas(f) }}
+    {{ do_item(pedir(x.tipo if f.tipo == 'cobertura' else f.tipo, f.id, f.titulo)) }}
     {% for c in f.confere %}{{ conferir(c, pode, base_arquivo, dia_curto) }}{% endfor %}
     {% if f.tipo == 'compromisso' %}<a class="botao" href="{{ abas.agenda }}">Ver na agenda</a>
     {% elif f.tipo != 'cobertura' or x.tipo in ('prazo', 'tarefa') %}
@@ -33,11 +35,12 @@
 {% macro que_espera(f) %}
 {% set x = f.x %}
 {% if f.tipo == 'aviso' %}
-{% for a in x.lista[:1] %}<p class="atencao"><b>Atenção:</b> {{ sem_codigo(a) }}</p>{% endfor %}
+{% for a in x.lista[:1] %}<p class="atencao grave"><b>Atenção:</b> {{ sem_codigo(a) }}</p>{% endfor %}
 {% if x.lista|length > 1 %}<details class="fio" data-fio="aviso-mais"><summary>{{ linha('Mais ' ~ (x.lista|length - 1) ~ (' aviso' if x.lista|length == 2 else ' avisos'), [], 'Ver') }}</summary>
 <div class="dentro">{% for a in x.lista[1:] %}<p>{{ sem_codigo(a) }}</p>{% endfor %}</div></details>{% endif %}
 {% elif f.tipo == 'chegou' %}
 {{ atalho(f.id, f.titulo, [(x.atrasados ~ (' atrasado' if x.atrasados == 1 else ' atrasados')) if x.atrasados else 'Publicações, recados e documentos'], 'Ver', abas.chegou) }}
+<div class="com-comando">{{ comando(comandos.PUBLICACOES) }}</div>
 {% elif f.tipo == 'decidir' %}
 {{ atalho(f.id, f.titulo, [x.de.split()[0] ~ ' precisa que você decida' ~ (': ' ~ x.quando if x.atrasada else ''), 'Novo: ' ~ f.novas[0].frase if f.novas], 'Decidir', abas.pendencias) }}
 {% elif f.tipo == 'noticia' %}
@@ -64,6 +67,7 @@
     {% if x.link %}<a class="botao menor" href="{{ x.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}
     {% if x.devolvido %}<p>Voltou para corrigir: “{{ x.devolvido }}”</p>{% endif %}
     {{ novas(f) }}
+    {{ do_item(pedir('pedido', x.id, x.titulo)) }}
     {% if pode %}
     <div class="escolhas">
       <button class="botao forte largo" data-acao="abrir" data-situacao="atendido" data-pergunta="O que você fez? Uma frase basta" data-exemplo="Ex.: revisei, está tudo certo">Já fiz o que {{ de }} pediu</button>
@@ -114,21 +118,38 @@
 {% macro dobra(titulo, fios, macro) %}{% if fios %}
 <details class="fio dobra"><summary>{{ linha(titulo, [], 'Ver') }}</summary>{% for f in fios %}{{ macro(f) }}{% endfor %}</details>
 {% endif %}{% endmacro %}
+{% macro primeiro_dia(f) %}
+<article class="item" data-id="{{ f.id }}">
+  <p class="meta posicao">{{ f.n }} de {{ f.de }} · até {{ f.quando }}</p>
+  <h3>{{ f.titulo }}</h3>
+  <p>{{ f.como }}</p>
+  {{ comando(f.comando) }}
+  <div class="escolhas">{% if pode %}<button class="botao" data-acao="feito">Já fiz</button>{% endif %}<a class="botao" href="{{ f.guia }}" target="_blank" rel="noopener noreferrer">Passo a passo</a></div>
+</article>
+{% endmacro %}
 {% block corpo %}
 {% if not demo %}<script>if (matchMedia("(min-width: 1024px)").matches && !/ver=lista/.test(location.search)) location.replace("{{ base_acoes }}/painel");</script>{% endif %}
 <header class="topo">
-  <h1>Olá, {{ d.eu.nome.split()[0] }}</h1>
-  <div class="sub">{{ dia }} · {{ escritorio }}</div>
+  <h1>{{ manchete }}</h1>
+  <div class="sub">Olá, {{ d.eu.nome.split()[0] }}. {{ dia[0]|upper }}{{ dia[1:] }}, {{ escritorio }}</div>
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
   {% if d.passo and d.montagem and not d.passo.prazo %}
   <div class="item chamada">
     <b>Montar o escritório</b><span>Passo {{ d.passo.n }} de {{ d.passo.de }}: {{ d.passo.titulo }}</span>
-    <span>Diga à sua IA: “Me ajuda a montar o escritório”</span>
+    {{ comando(comandos.MONTAR) }}
   </div>
   {% endif %}
 
+  {% if primeiros %}
+  <section id="primeiros">
+    <h2>Os seus primeiros dias</h2>
+    <div class="deslizam" tabindex="0" role="group" aria-label="Os seus primeiros dias">{% for f in primeiros %}{{ primeiro_dia(f) }}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  {% if d.dia.vence or d.dia.vence_depois or not primeiros %}
   <section id="vence">
     <h2 class="bloco-titulo">Vence logo{% if d.dia.tempo_de_hoje %}<span class="quantos">hoje, cerca de {{ d.dia.tempo_de_hoje }}</span>{% endif %}</h2>
     <div class="bloco">
@@ -139,6 +160,7 @@
       {% endfor %}
     </div>
   </section>
+  {% endif %}
 
   <section id="espera">
     <h2 class="bloco-titulo">Decidir agora{% if d.dia.espera %}<span class="quantos">{{ d.dia.espera|length }}</span>{% endif %}</h2>
@@ -184,6 +206,7 @@
     {% elif pode %}<button class="botao menor" data-painel="tirar" data-nome="{{ b.nome }}">Tirar esta lista daqui</button>{% endif %}
   </details>
   {% endfor %}
+  <div class="atalhos"><a class="botao menor" href="{{ base_comandos }}">Comandos prontos para a sua IA</a></div>
   <p class="pe">Este link é só seu. Não encaminhe.</p>
 </main>
 <div class="aviso" id="aviso" role="status"></div>

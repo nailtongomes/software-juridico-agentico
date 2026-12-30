@@ -1,6 +1,6 @@
 /* O painel do computador: o item abre ao lado, e várias publicações se validam de uma vez. */
 (function () {
-  const { $, $$, avisar, enviar, recarregar, retomar } = window.Tela;
+  const { $, $$, avisar, copiar, enviar, recarregar, retomar } = window.Tela;
   const P = window.PRUMO;
   const no = (nome, texto, classe) => { const e = document.createElement(nome); if (texto) e.textContent = texto; if (classe) e.className = classe; return e; };
   const bt = (texto, fazer, forte) => { const b = no("button", texto, forte ? "bt f" : "bt"); b.type = "button"; b.addEventListener("click", () => fazer(b)); return b; };
@@ -27,6 +27,9 @@
     if (!r || !r.ok) throw new Error(typeof d.mensagem === "string" ? d.mensagem : "Não consegui abrir. Tente de novo.");
     return (P.itens[id] = d);
   }
+  function pronto(texto) {
+    const c = no("div", "", "comando"); c.append(no("p", texto), bt("Copiar para a IA", () => copiar(texto, "Copiado. Agora cole na conversa com a sua IA."))); return c;
+  }
   function desenhar(d) {
     const f = document.createDocumentFragment(), dl = no("dl");
     f.append(no("h2", d.titulo));
@@ -42,6 +45,7 @@
       const a = no("a", d.conferir ? "Corrigir, ou ver os arquivos" : "Arquivos e entrega", "bt");
       a.href = P.demo ? "#" : `${P.base}/trabalho/${d.id}`; f.append(a);
     }
+    if (d.comando) f.append(pronto(d.comando));
     const partes = no("div", "", "partes");
     if (d.teor) partes.append(no("h3", "O que a publicação diz"), no("p", d.teor, "teor"));
     if (d.texto) partes.append(no("h3", "Anotações"), no("p", d.texto, "teor"));
@@ -125,6 +129,7 @@
       }), " ");
     }
     f.append(longe);
+    if (x.comando) f.append(pronto(x.comando));
     const partes = no("div", "", "partes"); f.append(partes);
     detalhe.replaceChildren(f); detalhe.scrollTop = 0;
     if (x.caso_id) buscar(x.caso_id).then((d) => { if (d && d.historico.length) partes.append(no("h3", "O que já houve neste caso"), lista(d.historico)); }).catch(() => partes.append(no("p", "Não consegui trazer o histórico do caso.", "vazio")));

@@ -1,0 +1,4 @@
+{# o pedido pronto, para colar na IA (R-532) #}
+{% macro comando(texto) %}{% if texto %}<div class="comando"><p>{{ texto }}</p><button type="button" data-comando="{{ texto }}">Copiar</button></div>{% endif %}{% endmacro %}
+{# no item que já está à vista, só o botão: o aviso mostra o que foi copiado #}
+{% macro do_item(texto) %}{% if texto %}<button class="com-ia" type="button" data-comando="{{ texto }}">Copiar o comando para a IA</button>{% endif %}{% endmacro %}

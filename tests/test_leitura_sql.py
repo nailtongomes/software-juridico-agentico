@@ -63,7 +63,7 @@ def sql(site: TestClient, base: str, consulta: str) -> list[list]:
 
 def test_a_ia_monta_a_exportacao_no_formato_do_outro_sistema(cheio, site):
     tela = views.gerar(cheio.banco, cheio.ana, "importacao")["caminho"]
-    assert "Peça para uma IA levar" in site.get(tela).text
+    assert "Levar para outro sistema" in site.get(tela).text
     r = site.post(f"{tela}/levar", json={"sistema": "https://app.exemplo.com.br", "cliente": ""})
     dito = r.json()["recado"]
     for cuidado in ("nunca passa por esta conversa", "o que já existe", "Com o meu ok", "SQL"):

@@ -121,12 +121,12 @@ window.Tela = (function () {
     location.reload();
   }
 
-  async function copiar(texto) {
+  async function copiar(texto, dizer = "Copiado. Agora é só colar na conversa.") {
     try { await navigator.clipboard.writeText(texto); } catch {
       const t = document.createElement("textarea"); t.value = texto;
       document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
     }
-    avisar("Copiado. Agora é só colar na conversa.");
+    avisar(dizer);
   }
 
   // chamada no fim de cada tela, para mostrar o resultado da última ação
@@ -148,6 +148,10 @@ window.Tela = (function () {
       if (r.demo) { cartao.remove(); return avisar("Demonstração: nada foi salvo."); }
       recarregar(r.mensagem);
     } catch (e) { botoes.forEach((x) => (x.disabled = false)); avisar(e.message, { erro: true }); }
+  });
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-comando]");
+    if (b) copiar(b.dataset.comando, b.matches(".com-ia") ? `Copiado. Cole na sua IA: ${b.dataset.comando}` : "Copiado. Agora cole na conversa com a sua IA.");
   });
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }

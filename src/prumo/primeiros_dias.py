@@ -7,13 +7,14 @@ precisa dele encerra.
 """
 
 import json
+import re
 import sqlite3
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, colunas, convites, db, pessoas, recados
+from prumo import caderno, colunas, comandos, convites, db, pessoas, recados
 from prumo.acesso import Ator, exigir_decisao
 from prumo.contagem import nao_util
 from prumo.erros import Conflito, SemPermissao
@@ -126,6 +127,22 @@ def ver(con: sqlite3.Connection) -> dict[str, Passo]:
                 x["id"], chave, x["titulo"], feito, c.get("quem") or "", c.get("ate_quando") or ""
             )
     return r
+
+
+def cartoes(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """O que a tela mostra de cada passo ainda aberto: o número, como fazer e o passo a passo."""
+    como = {p[0]: p[3] for p in PASSOS}
+    return {
+        p.id: {
+            "n": n,
+            "de": len(PASSOS),
+            "comando": comandos.PRIMEIROS[p.chave],
+            "como": re.sub(r"^Diga à sua IA: .*?”[^.]*\. ", "", como[p.chave]),  # vem no comando
+            "guia": f"{GUIA}#{p.chave}",
+        }
+        for n, p in enumerate(ver(con).values(), 1)
+        if not p.feito
+    }
 
 
 # ---------------------------------------------------------------- encerrar sozinho
