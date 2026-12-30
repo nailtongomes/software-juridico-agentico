@@ -9,7 +9,7 @@ from test_ias import ia
 from test_mcp import servir
 from test_trabalho import prazo_de
 
-from prumo import assentos, plano_prazo, trabalho
+from prumo import assentos, plano_prazo, trabalho, views
 from prumo.config import Config
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.main import criar_app
@@ -92,3 +92,47 @@ def test_segunda_ia_espera_aprovacao(esc: Escritorio):
     assert assentos.pegar(esc.banco, outra)["total"] == 0
     trabalho.conferir(esc.banco, esc.bruno, entrega["id"], True)
     assert assentos.pegar(esc.banco, outra)["fila"][0]["id"] == segunda
+
+
+def test_plano_simples_sem_ia(esc: Escritorio):
+    _, p = prazo_de(esc)
+    lista = [plano_prazo.Entrega(o_que="Ler"), plano_prazo.Entrega(o_que="Responder", depois_de=1)]
+    r = plano_prazo.distribuir(esc.banco, esc.bruno, p["id"], lista)
+    assert [x["antes_do_fatal"] for x in r["entregas"]] == [3, 2]
+    assert all(x["executor"] == esc.bruno.pessoa_id for x in r["entregas"])
+    assert not assentos.pegar(esc.banco, esc.bruno)["fila"][0]["ias"]
+    lista[1].antes_do_fatal = 0
+    ajustado = plano_prazo.distribuir(esc.banco, esc.bruno, p["id"], lista)
+    assert "sem margem" in ajustado["para_revisar"][1]
+
+
+def test_grupo_equilibra_e_respeita_escolha(esc: Escritorio):
+    prazo, plano = preparar(esc)
+    grupo = [esc.robo.nome, "Pesquisa"]
+    for e in plano:
+        e.quem = grupo
+    r = plano_prazo.distribuir(esc.banco, esc.bruno, prazo, plano)
+    assert [x["quem"] for x in r["entregas"]] == grupo
+    plano[1].quem = esc.robo.nome
+    with pytest.raises(Conflito):
+        plano_prazo.distribuir(esc.banco, esc.bruno, prazo, plano, r["confirmar"])
+    plano[0].quem = ["Bruno", esc.robo.nome]
+    with pytest.raises(Invalido):
+        plano_prazo.distribuir(esc.banco, esc.bruno, prazo, plano)
+
+
+def test_planejar_pelo_celular(esc: Escritorio):
+    _, p = prazo_de(esc)
+    tela = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
+    with TestClient(criar_app(Config(banco=esc.banco))) as api:
+        assert "Organizar meu prazo" in api.get(tela).text
+        url = f"{tela.removesuffix('/caixa')}/trabalho/{p['id']}/planejar"
+        dados = {"etapas": ["Ler autos", "Minutar"]}
+        previa = api.post(url, json=dados).json()
+        assert previa.get("situacao") == "previa", previa
+        dados["confirmar"] = previa["confirmar"]
+        assert api.post(url, json={**dados, "etapas": ["Outro"]}).status_code == 409
+        r = api.post(url, json=dados)
+        assert r.status_code == 200, r.text
+        assert len(r.json()["ids"]) == 2
+        assert api.post(url, json=dados).status_code == 409

@@ -25,13 +25,23 @@ conserva sete releases. O roteiro local usa e-mail simulado.
 datas em dias úteis, dependências e confirmação única pelo MCP ou HTTP. O teste de duas
 confirmações simultâneas gravou um lote. [Exemplo](continuidade-do-trabalho.md#como-distribuir-um-prazo).
 
+**2.33.0.** Em Hoje, o advogado revisa duas etapas sugeridas, edita ou remove uma e salva
+com as datas calculadas. Na conversa basta descrever o trabalho. Se o advogado indicar
+várias IAs para a mesma entrega, a prévia propõe uma delas pela carga visível.
+A escolha é confirmada antes da atribuição. O ensaio em navegador móvel usou dados fictícios.
+
+**Critério para os próximos PRs.** Quem começa deve conseguir concluir o caminho comum sem
+configurar o sistema. Propor padrões reversíveis, mostrar o resultado em português e aceitar
+ajustes pela conversa. Manter explícitas as decisões jurídicas e a concessão de acesso.
+
 **Próximos PRs, em ordem**
 
 1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.
    Medir quantas consultas o advogado solo precisa fazer. Avaliar a segunda conferência sem
    equiparar duas sessões do mesmo titular a duas pessoas.
-2. Avaliar reserva de um trabalho por vários agentes elegíveis. Adiar a disputa automática
-   até testar expiração, abandono e reenvio de entregas. Hoje cada etapa tem um executor.
+2. Testar os padrões com advogados iniciantes e permitir guardar preferências por pessoa.
+   Avaliar redistribuição quando a IA não responder. A escolha pela carga evita concorrência
+   inicial. Adiar reservas com expiração até validar abandono e reenvio de entregas.
 3. Testar a [passagem entre sessões e equipes de até dez pessoas](continuidade-do-trabalho.md)
    com agentes de fornecedores diferentes. Validar acesso revogado e recuperação de diretrizes
    aprovadas por matéria. Os testes locais com dados fictícios não cobrem esse piloto.

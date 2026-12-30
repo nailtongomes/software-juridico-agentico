@@ -30,8 +30,9 @@ PRIMEIROS = {
 }
 
 _DO_ITEM = {
-    "prazo": "Pega o prazo {qual} no Prumo e vamos resolver. Me diz o que falta e prepara a minuta "
-    "para eu conferir.",
+    "prazo": "Organize o prazo {qual} no Prumo. Confira o que já foi feito, sugira as próximas "
+    "entregas e reserve tempo para eu revisar. Mostre quem faz o quê e até quando. "
+    "Só registre depois do meu ok.",
     "tarefa": "Pega o prazo interno {qual} no Prumo e vamos resolver.",
     "compromisso": "Pega o compromisso {qual} no Prumo e me prepara: o caso em resumo e o que "
     "levar.",
@@ -83,8 +84,10 @@ GRUPOS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         (),
         (
             "Pega o prazo [nome ou código] no Prumo e vamos resolver.",
-            "No Prumo, distribua a pesquisa e a minuta do prazo [código] entre [IA 1] e [IA 2]. "
-            "Use passar com plano. Mostre as datas e aguarde meu ok para cadastrar.",
+            "Organize o prazo [nome ou código] no Prumo. Sugira as etapas e datas para mim. "
+            "Antes de registrar, me mostre o plano.",
+            "No Prumo, divida o trabalho do prazo [nome ou código] entre as IAs que eu indicar. "
+            "Sugira quem está com menos trabalho e espere meu ok.",
             "Escreve a minuta do prazo [nome ou código] do Prumo, usando os modelos do escritório.",
             "Refaz a conta do prazo [nome ou código] do Prumo: em que dia começa, quantos dias e "
             "quais feriados.",

@@ -23,6 +23,18 @@ explicação, perder o prazo interno ou expor outro caso.
   versões. O escritório mantém os fatos e as decisões no caso, as práticas repetíveis
   nas receitas e os arquivos onde já trabalha.
 
+## Começar sem configurar
+
+Abra Hoje, escolha o prazo e toque em **Organizar meu prazo**. Confira os documentos
+e a minuta sugeridos. Troque o texto ou apague um campo. Toque em **Ver datas sugeridas**.
+Só **Salvar na minha lista** cria os prazos internos. A segunda etapa espera a primeira.
+
+Pela conversa, experimente “Organize minha contestação e reserve tempo para revisão”.
+Se quiser mudar, diga “Deixe a minuta pronta quatro dias úteis antes e escolha entre
+Pesquisa A e Pesquisa B para conferir os precedentes”. A lista em `quem` indica as IAs
+autorizadas para aquela etapa. Só a selecionada recebe a atribuição. A escolha considera
+a quantidade de trabalhos abertos visíveis, sem previsão de disponibilidade ou competência.
+
 ## Como distribuir um prazo
 
 Use `passar(item="ID_DO_PRAZO", plano=[...])` pelo MCP ou envie este corpo por

@@ -69,6 +69,7 @@ from prumo import (
     pedidos,
     pessoas,
     planilha,
+    plano_prazo,
     primeiros_dias,
     protocolos,
     relatorios,
@@ -226,6 +227,7 @@ def renderizar_caixa(
         d=d,
         fixadas=fixadas,
         manchete=manchete,
+        planejar=ator.papel in ("advogado", "socio", "controladoria") and ator.escopo == "total",
         primeiros=primeiros,
         hoje=h.isoformat(),
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
@@ -1179,6 +1181,11 @@ class Talvez(BaseModel):
     id: str = ""
 
 
+class PlanoPessoal(BaseModel):
+    etapas: list[str] = Field(min_length=1, max_length=2)
+    confirmar: str | None = None
+
+
 class Protocolo(BaseModel):
     anexos: list[str] = []
     confirmar: bool = False
@@ -1788,6 +1795,13 @@ def rotas_web(cfg: Config) -> APIRouter:
     def levar_o_que_e_meu(request: Request, token: str) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return fora.levar(banco(request), ator, "", cfg.url_publica)
+
+    @r.post("/v/{token}/trabalho/{nota_id}/planejar")
+    def planejar_pela_caixa(
+        request: Request, token: str, nota_id: str, corpo: PlanoPessoal
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return plano_prazo.pessoal(banco(request), ator, nota_id, corpo.etapas, corpo.confirmar)
 
     @r.post("/v/{token}/trabalho/{nota_id}/fora")
     def levar_da_caixa(request: Request, token: str, nota_id: str) -> dict[str, Any]:

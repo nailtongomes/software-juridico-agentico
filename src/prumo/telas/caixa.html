@@ -23,6 +23,19 @@
     {% for ia in x.ias %}<p class="meta">{{ ia.nome }}: {% for t in ia.tarefas %}{{ t.titulo }} ({{ t.situacao|replace('_', ' ') }}{% if t.ate %}, até {{ dia_curto(t.ate) }}{% endif %}){{ ", " if not loop.last }}{% endfor %}</p>{% endfor %}
     {% if x.passo %}<p class="meta">{{ frase(x.passo) }}.</p>{% endif %}
     {{ novas(f) }}
+    {% if f.tipo == 'prazo' and planejar and not demo %}
+    <details class="plano-pessoal">
+      <summary>Organizar meu prazo</summary>
+      <form method="post" data-planejar="{{ f.id }}">
+        <p>As duas etapas ficam com você. Pode mudar o texto ou apagar uma delas.</p>
+        <label>Primeiro<input maxlength="300" name="etapa" value="Conferir os documentos"></label>
+        <label>Depois<input maxlength="300" name="etapa" value="Preparar a minuta"></label>
+        <div role="status"></div>
+        <button type="submit" class="botao">Ver datas sugeridas</button>
+      </form>
+      <p class="meta">Para mudar as datas ou dividir com a equipe, peça à sua IA.</p>
+    </details>
+    {% endif %}
     {{ do_item(pedir(x.tipo if f.tipo == 'cobertura' else f.tipo, f.id, f.titulo)) }}
     {% for c in f.confere %}{{ conferir(c, pode, base_arquivo, dia_curto) }}{% endfor %}
     {% if f.tipo == 'compromisso' %}<a class="botao" href="{{ abas.agenda }}">Ver na agenda</a>
