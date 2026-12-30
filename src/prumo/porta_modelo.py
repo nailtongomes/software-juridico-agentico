@@ -1,6 +1,5 @@
 """Telas públicas do modelo. A visita só conhece as duas cópias da própria sessão."""
 
-import secrets
 import sqlite3
 import time
 from contextlib import closing
@@ -12,7 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from prumo import __version__, db, mesa, meu_painel, modelo, plano_prazo, trabalho, web
+from prumo import __version__, chaves, db, mesa, meu_painel, modelo, plano_prazo, trabalho, web
 from prumo.acesso import Ator
 from prumo.modelo import NOME
 from prumo.relogio import hoje
@@ -64,7 +63,7 @@ class Visitas:
             if chave not in self.ativas:
                 if len(self.ativas) >= 64:
                     self.ativas.pop(next(iter(self.ativas)))
-                chave = secrets.token_urlsafe()
+                chave = chaves.avulsa()
                 self.ativas[chave] = Visita()
             return chave
 
