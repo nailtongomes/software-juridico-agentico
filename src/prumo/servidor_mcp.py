@@ -59,6 +59,7 @@ from prumo import (
     novidades,
     pendencias,
     pessoas,
+    plano_prazo,
     precedentes,
     protocolos,
     rastro,
@@ -650,12 +651,19 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         riscos: Annotated[str, Field(description="ou 'nenhum'")] = "",
         proximos_passos: str = "",
         confirmar: Annotated[
-            str | None, Field(description="id do rascunho, com o ok da pessoa")
+            str | None, Field(description="id do rascunho ou código do plano, com o ok da pessoa")
         ] = None,
+        plano: list[plano_prazo.Entrega] | None = None,
         cancelar: str | None = None,
     ) -> dict[str, Any] | str:
         """Passa caso ou prazo a um colega. Vira rascunho; só vale com `confirmar`.
-        `item` pode ser uma pessoa: tudo dela; ou clientes: de quem são."""
+        `item` pode ser uma pessoa: tudo dela; ou clientes: de quem são.
+        Para dividir sem transferir, mande apenas item (id do prazo) e plano.
+        Mostre a prévia e repita com confirmar após o ok."""
+        if plano is not None:
+            if any((para, quadro, pendencias, riscos, proximos_passos, cancelar)):
+                raise ValueError("Use plano separadamente da transferência.")
+            return await rodar(plano_prazo.distribuir, item or "", plano, confirmar)
         entendi = ""
         so_diz_de_quem = item and para and not (quadro or pendencias or riscos or proximos_passos)
         if so_diz_de_quem and (r := await rodar(distribuicao.clientes, item, para)):

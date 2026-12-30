@@ -3,6 +3,12 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.32.0 — Distribuir um prazo de uma vez
+
+Peça à sua IA um plano de trabalho. Confira os executores, as datas e o que depende de
+outra entrega. Um único aceite cria os prazos internos. O responsável pelo processo continua
+o mesmo. [Veja um exemplo](continuidade-do-trabalho.md#como-distribuir-um-prazo).
+
 ## 2.31.0 — Começar sozinho e dividir o trabalho
 
 Recupere seu acesso em Criar conta. Confira as permissões em Equipe antes de convidar
