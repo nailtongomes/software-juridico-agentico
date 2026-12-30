@@ -13,7 +13,7 @@
 </select></label>
 {% endmacro %}
 {% macro cartao(x) %}
-  <article class="item" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
+  <article class="item" id="{{ x.id }}" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
     <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
     {% if x.texto|length > 260 %}<details class="teor"><summary>{{ x.texto[:240] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>

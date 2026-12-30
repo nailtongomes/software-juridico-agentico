@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from prumo import consultas, db, painel
+from prumo import consultas, db, mesa, painel
 from prumo.acesso import Ator, exigir_decisao
 from prumo.consultas import EU, VENCIDOS
 from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
@@ -69,9 +69,12 @@ def _lista(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dict[
 
 
 def fixadas(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    """As que um sócio fixou para o perfil inteiro (R-526) e, depois, as da pessoa."""
+    da_casa = mesa.listas_do_perfil(con, mesa.perfil_de(ator))
     return [
-        {"nome": c["titulo"], "lista": _lista(con, ator, c["filtro"])}
-        for c in _guardado(con, ator).values()
+        {"nome": c["titulo"], "lista": _lista(con, ator, c["filtro"]), "da_casa": casa}
+        for listas, casa in ((da_casa, True), (_guardado(con, ator).values(), False))
+        for c in listas
     ]
 
 
@@ -86,6 +89,7 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
             ],
             "fixadas": fixadas(con, ator),
             "escritorio": painel.ver(banco, ator) if ator.papel in painel.PAPEIS else None,
+            "telas": mesa.dizer_ajustes(con) if ator.papel == "socio" else [],
         }
 
 
@@ -157,11 +161,15 @@ def mudar(banco: Path, ator: Ator, pedido: dict[str, Any]) -> dict[str, Any]:
     """Aplica tudo ou nada, e devolve o que mudou em português, para a IA repetir à pessoa."""
     _exigir_pessoa(ator)
     exigir_decisao(ator)
+    if isinstance(pedido, dict) and "para" in pedido:
+        with db.transacao(banco) as con:
+            ditos = mesa.mudar_em(con, ator, pedido)
+            return {"mensagem": ". ".join(ditos) + ".", "telas": mesa.dizer_ajustes(con)}
     if not pedido or (estranhos := sorted(set(pedido) - set(MUDANCAS))):
         raise Invalido(
             f"Não conheço: {', '.join(estranhos)[:80]}." if pedido else "Não disse o que mudar.",
             f"`mudar` aceita: {', '.join(MUDANCAS)}, e só nas listas fixas. A lista do dia é igual "
-            "para todos. `tipos` painel traz exemplos.",
+            "para todos. `tipos` painel traz exemplos; com `para`, muda a tela de um perfil.",
             regra="R-222",
         )
     ditos: list[str] = []

@@ -2849,6 +2849,12 @@ def painel(d: dict[str, Any]) -> str:
             linhas.append(f"- e mais {r['total'] - len(r['itens'])}: na tela, em “Ver todos”")
     if d["escritorio"]:
         linhas += _do_escritorio(d["escritorio"])
+    if d["telas"]:
+        linhas += [
+            "",
+            "## Telas de cada perfil (mudar: `tipos` casa)",
+            *(f"- {t}" for t in d["telas"]),
+        ]
     linhas += [
         "",
         "O dia da pessoa é em `onde_estamos`. Listas fixas e relatórios: `tipos` painel.",
@@ -2916,6 +2922,9 @@ def relatorio(r: dict[str, Any], link: str) -> str:
 
 
 def painel_mudado(r: dict[str, Any]) -> str:
+    if "telas" in r:
+        telas = "\n".join(f"- {t}" for t in r["telas"])
+        return f"{r['mensagem']}\n\nComo ficaram as telas de cada um:\n{telas}\n"
     fixas = ", ".join(r["fixas"]) or "nenhuma"
     return f"{r['mensagem']}\n\nListas fixas agora: {fixas}. Já vale na tela: é só atualizar.\n"
 

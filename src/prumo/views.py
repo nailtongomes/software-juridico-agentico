@@ -25,7 +25,7 @@ MODELOS = {
     "chegou": "/v/{token}/chegou",  # o mesmo link pessoal da caixa, aberto nesta aba
     "pendencias": "/v/{token}/pendencias",  # idem
     "importacao": "/v/{token}/importar",  # idem; só o sócio abre
-    "painel": "/v/{token}/painel",  # o mesmo que a caixa: a página inicial da pessoa
+    "painel": "/v/{token}/painel",  # o computador: o escritório numa página (R-522)
     "calendario": "/calendario/{token}",  # assinar a agenda no celular
     "envio_documentos": "/enviar/{token}",
     "cliente": "/cliente/{token}",  # a página do cliente: notícias, documentos e dúvidas

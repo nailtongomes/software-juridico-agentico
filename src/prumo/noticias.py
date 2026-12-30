@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from prumo import caderno, cobrancas, db, documentos, pessoas, views
+from prumo import agenda, caderno, cobrancas, db, documentos, organizacao, pessoas, views
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.avisos import avisar
 from prumo.caderno import achar, nota_visivel
@@ -373,14 +373,75 @@ def pagina(banco: Path, ator: Ator, cliente_id: str) -> dict[str, Any]:
         itens = anteriores(con, ator, cliente_id, NA_PAGINA)
         pasta = documentos.onde_mandar(con, ator, {"cliente": cliente_id})
         faltam = cobrancas.pedidos_a_ele(con, ator, {"cliente": cliente_id})
+        processos = _processos(con, ator, cliente_id)
     # o que falta é o que diz a notícia mais nova: pedido antigo pode já ter sido atendido
     return {
         "nome": cliente["titulo"],
+        "processos": processos,
         "noticias": itens,
         "falta": itens[0]["falta"] if itens else "",
         "documentos": [x["arquivo"] for x in faltam],
         "pasta_envio": pasta,
     }
+
+
+PUBLICOS = ("audiencia", "pericia", "Julgamento")  # o que o cliente pode saber da agenda
+ANDA = {"suspenso": "Suspenso", "encerrado": "Encerrado", "arquivado": "Encerrado"}
+
+
+def _processos(con: sqlite3.Connection, ator: Ator, cliente_id: str) -> list[dict[str, Any]]:
+    """Os processos dele, com o que já é público. Nunca prazo, risco, valor nem anotação, e nada de
+    caso sigiloso ou pessoal (R-528). O sócio pode desligar para todos (R-526)."""
+    if not organizacao.cliente_ve(con, "processos"):
+        return []
+    aberto = "n.visibilidade = 'escritorio' AND n.sigiloso = 0"
+    casos = _ler(
+        con, ator, f"n.tipo = 'caso' AND {_campo('cliente')} = :c AND {aberto}", c=cliente_id
+    )
+    deles = {x["id"]: x for x in casos}
+    dos_casos: dict[str, list[dict[str, Any]]] = {i: [] for i in deles}
+    marcados: dict[str, dict[str, Any]] = {}
+    if deles:
+        lista = json.dumps(list(deles))
+        em = f"n.caso_id IN (SELECT value FROM json_each(:casos)) AND {aberto}"
+        for x in _ler(con, ator, f"n.tipo = 'processo' AND {em}", casos=lista):
+            dos_casos[x["caso_id"]].append(x)
+        if organizacao.cliente_ve(con, "audiencias"):
+            for x in _ler(con, ator, f"n.tipo = 'compromisso' AND {em}", casos=lista):
+                c = x["campos"]
+                if c.get("tipo") not in PUBLICOS or c["quando"][:10] < hoje().isoformat():
+                    continue
+                alvo = c.get("processo") or x["caso_id"]
+                if alvo not in marcados or c["quando"] < marcados[alvo]["quando"]:
+                    marcados[alvo] = c
+    r = []
+    for caso_id, caso in deles.items():
+        do_caso = caso["campos"]
+        for n, p in enumerate(dos_casos[caso_id] or [None]):
+            c = p["campos"] if p else {}
+            # a que só diz o caso aparece uma vez, no primeiro processo dele
+            daqui = [marcados.get(p["id"] if p else ""), marcados.get(caso_id) if n == 0 else None]
+            marcado = min(filter(None, daqui), key=lambda m: m["quando"], default=None)
+            situacao = ANDA.get(do_caso.get("situacao", "")) or ANDA.get(c.get("situacao", ""))
+            r.append(
+                {
+                    "caso": caso["titulo"],
+                    "numero": c.get("numero", ""),
+                    "onde": c.get("orgao", ""),
+                    "area": do_caso.get("area", ""),
+                    "contra": do_caso.get("parte_contraria", ""),
+                    "situacao": situacao or ("Em andamento" if p else "Em preparação"),
+                    "acabou": situacao == "Encerrado",
+                    "marcado": _marcado(marcado) if marcado else "",
+                }
+            )
+    return sorted(r, key=lambda x: (x["acabou"], not x["marcado"], x["caso"]))
+
+
+def _marcado(c: dict[str, Any]) -> str:
+    q, nome = c["quando"], agenda.rotulo_do_tipo(c.get("tipo"))
+    onde = f", {c['local']}" if c.get("local") else ""
+    return f"{nome[:1].upper()}{nome[1:]} em {q[8:10]}/{q[5:7]}/{q[:4]}, às {q[11:16]}{onde}"
 
 
 def recado_do_cliente(

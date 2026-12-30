@@ -13,7 +13,7 @@
 
 **Histórico, quem fez o quê**: {"tipo": "historico", "de": "2026-11-01"}. Aceita `caso`, `id` de uma nota, `quem` e `limite`.
 
-**Abrir**: `link_da_tela` caixa. Vale 24 horas e é só da pessoa. A aba Hoje é a lista do dia, igual à de `onde_estamos`; a aba Mais traz os números, o que parou, a carga da equipe e os ajustes.
+**Abrir**: `link_da_tela` caixa. Vale 24 horas e é só da pessoa. A aba Hoje é a lista do dia, igual à de `onde_estamos`; a aba Mais traz os números, o que parou, a carga da equipe e os ajustes. **No computador, o mesmo link abre o painel:** o escritório numa página, um por papel. Um sócio ajusta o de todos: página `casa`.
 **Contar aqui na conversa**: `painel`, sem nada.
 **Quem está livre**: `equipe`. Soma o tempo do que cada um tem nos próximos 7 dias e desconta quem está fora. Sem `duracao_min`, prazo interno conta 30 minutos e processual, 60. É previsão, não folha de ponto: confirme com a pessoa antes de passar.
 **Cancelar** (perdeu o celular, mandou a alguém): `link_da_tela` cancelar. Corta todos os links de tela dela na hora; ofereça um novo. As IAs, só na tela Equipe: o sócio usa “Trocar a minha chave” no próprio nome e “Tirar acesso” no dos outros.

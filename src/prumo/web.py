@@ -59,6 +59,7 @@ from prumo import (
     importacao,
     levar,
     listas,
+    mesa,
     meu_painel,
     noticias,
     oauth,
@@ -69,6 +70,7 @@ from prumo import (
     primeiros_dias,
     protocolos,
     relatorios,
+    relogio,
     remessas,
     saida,
     trabalho,
@@ -223,8 +225,7 @@ def renderizar_caixa(
         dia_semana=lambda x: DIAS[date.fromisoformat(x[:10]).weekday()][:3],
         dia_curto=_dia_curto,
         dizer_dia=dizer_dia,
-        # o código da nota é para a IA: na tela, só atrapalha a leitura
-        sem_codigo=lambda x: re.sub(r" ?\(?`\w+_\w{8}`\)?", "", x),
+        sem_codigo=sem_codigo,
         situacao_do_chamado=chamados.situacao,
         escritorio=escritorio,
         base_acoes=base,
@@ -241,6 +242,58 @@ def renderizar_caixa(
         demo=demo,
         pode=ator.escopo == "total",
     )
+
+
+def renderizar_mesa(
+    banco: Path,
+    ator: Ator,
+    escritorio: str,
+    base: str,
+    vista: str = "",
+    estatico: str = "/estatico",
+    demo: dict[str, str] | None = None,
+) -> str:
+    """O painel do computador. `demo`: para onde vai cada lugar, quando não há servidor."""
+    d = mesa.ver(banco, ator, vista)
+    token, h = base.rsplit("/", 1)[-1], hoje()
+    lugares = {
+        "lista_do_dia": f"{base}/caixa?ver=lista",
+        "agenda": base,
+        "arrumar": f"/arrumar/{token}",
+        "buscar": f"/diario/{token}",
+    }
+
+    def ir(lugar: str, **filtro: Any) -> str:
+        nome, _, parte = lugar.partition(":")
+        if demo is not None:
+            return demo.get(lugar) or demo.get(nome, "#")
+        if nome == "painel":
+            return f"{base}/painel?ver={parte}"
+        onde = lugares.get(nome) or f"{base}/{nome}"
+        onde += f"?{na_url(filtro)}" if filtro else ""
+        return f"{onde}#{parte}" if parte else onde
+
+    itens = {}
+    if demo is not None:  # sem servidor, o que abre ao lado vai junto da página
+        for i in set(re.findall(r"'(?:id|abre)': '((?:prz|tar|comp|cli|caso)_\w+)'", str(d))):
+            itens[i] = mesa.ao_lado(banco, ator, i)
+    return telas.get_template("mesa.html").render(
+        d=d,
+        ir=ir,
+        itens=itens,
+        sem_codigo=sem_codigo,
+        dia=f"{DIAS[h.weekday()]}, {h.day} de {relogio.MESES[h.month - 1]}",
+        escritorio=escritorio,
+        base_acoes=base,
+        estatico=estatico,
+        demo=demo is not None,
+        pode=ator.escopo == "total",
+    )
+
+
+def sem_codigo(texto: str) -> str:
+    """O código da nota é para a IA: na tela, só atrapalha a leitura."""
+    return re.sub(r" ?\(?`\w+_\w{8}`\)?", "", texto)
 
 
 def renderizar_mais(
@@ -991,6 +1044,7 @@ class Destino(BaseModel):
 class Vista(BaseModel):
     id: str
     data: str = ""  # a data que a tela mostrou: se mudou, não entra
+    quem: str = ""  # o advogado escolhido ali, só para este prazo
 
 
 class EmBloco(BaseModel):
@@ -1198,6 +1252,20 @@ def rotas_web(cfg: Config) -> APIRouter:
         return HTMLResponse(html, headers=SEM_CACHE)
 
     @r.get("/v/{token}/painel", response_class=HTMLResponse)
+    def ver_mesa(request: Request, token: str, ver: str = "") -> HTMLResponse:
+        try:
+            ator, _ = views.abrir(banco(request), token, *PESSOAL)
+            html = renderizar_mesa(banco(request), ator, cfg.escritorio, f"/v/{token}", ver)
+            views.anotar_abertura(banco(request), token)
+        except ErroPrumo as erro:
+            return erro_html(erro)
+        return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/item/{nota_id}")
+    def ver_item(request: Request, token: str, nota_id: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return JSONResponse(mesa.ao_lado(banco(request), ator, nota_id), headers=SEM_CACHE)
+
     @r.get("/v/{token}/caixa", response_class=HTMLResponse)
     def ver_caixa(request: Request, token: str) -> HTMLResponse:
         try:
@@ -1416,7 +1484,8 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         vistas = {x.id: x.data for x in corpo.itens if x.data}
         ids = [x.id for x in corpo.itens]
-        return chegou.validar(banco(request), ator, ids, corpo.destino, "", vistas)
+        quem = {x.id: x.quem for x in corpo.itens if x.quem}
+        return chegou.validar(banco(request), ator, ids, corpo.destino, "", vistas, quem=quem)
 
     @r.post("/v/{token}/contar")
     def contar(request: Request, token: str, corpo: Contagem) -> dict[str, Any]:

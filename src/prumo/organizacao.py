@@ -38,7 +38,8 @@ def conferir(
             regra="R-195",
         )
     tem = [c for c in ("pasta", "arquivo") if campos.get(c)]
-    if len(tem) == 1 or (not tem and not campos.get("email_documentos")):
+    so_isto = campos.get("email_documentos") or campos.get("telas") or antigos is not None
+    if len(tem) == 1 or (not tem and not so_isto):
         raise Invalido(
             "Falta dizer o padrão: a pasta e o nome do arquivo andam juntos.",
             "Ex.: `pasta` {cliente}/{caso} e `arquivo` {data} {peca} - {cliente}.",
@@ -88,6 +89,19 @@ def email_documentos(con: sqlite3.Connection) -> str | None:
     return x["e"] if x else None
 
 
+def telas(con: sqlite3.Connection) -> dict[str, dict[str, Any]]:
+    """O que um sócio ajustou nas telas de cada perfil (R-526). Igual para quem quer que leia."""
+    x = con.execute(
+        "SELECT json_extract(campos_json, '$.telas') AS t FROM nota "
+        "WHERE tipo = 'organizacao' AND arquivada = 0"
+    ).fetchone()
+    return json.loads(x["t"]) if x and x["t"] else {}
+
+
+def cliente_ve(con: sqlite3.Connection, o_que: str) -> bool:
+    return o_que not in telas(con).get("cliente", {}).get("tirar", [])
+
+
 def tem_nome_proprio(con: sqlite3.Connection) -> bool:
     """No servidor de vários, o nome mora no banco de cada um. No próprio, na configuração."""
     return con.execute("SELECT 1 FROM casa").fetchone() is not None
@@ -129,7 +143,9 @@ def preencher(modelo: str, valores: dict[str, str | None]) -> str:
 def exemplo(campos: dict[str, Any]) -> str:
     """O padrão como a pessoa vai vê-lo no Drive: o modelo com chaves não diz nada a ela."""
     if not campos.get("arquivo"):
-        return f"Documentos por e-mail: {campos.get('email_documentos', '')}"
+        if not campos.get("email_documentos"):
+            return "Telas do escritório"
+        return f"Documentos por e-mail: {campos['email_documentos']}"
     pasta, arquivo = (preencher(campos[c], EXEMPLO) for c in ("pasta", "arquivo"))
     dentro = f"/{campos['subpastas'][0]}" if campos.get("subpastas") else ""
     return f"Pastas e nomes: {pasta}{dentro}/{arquivo}"

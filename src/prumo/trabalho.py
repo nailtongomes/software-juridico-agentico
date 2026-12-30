@@ -281,7 +281,7 @@ def entregas_de(
     return [x for x in itens if papel is None or x["campos"].get("papel") == papel]
 
 
-def _quem_pos_a_data(con: sqlite3.Connection, prazo_id: str) -> str | None:
+def quem_pos_a_data(con: sqlite3.Connection, prazo_id: str) -> str | None:
     """Quem gravou a data fatal atual: não pode ser quem a confere (R-03)."""
     linha = con.execute(
         "SELECT pessoa_id FROM evento WHERE nota_id = ? AND (json_extract(depois_json, "
@@ -340,6 +340,16 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
     }
 
 
+def confere_a_data(con: sqlite3.Connection, ator: Ator, prazo_id: str, c: dict[str, Any]) -> bool:
+    """Se esta pessoa pode dizer que a data está certa: a mesma regra de `_conferir_data` (R-03)."""
+    if c["situacao"] != "cadastrado" or ator.papel == "agente" or ator.escopo != "total":
+        return False
+    autor, pela_ia = quem_pos_a_data(con, prazo_id), c.get("a_validar")
+    if ator.pessoa_id == autor:
+        return bool(pela_ia)
+    return ator.papel in ("socio", "controladoria") or ator.pessoa_id == c["responsavel"]
+
+
 def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list[dict[str, Any]]:
     """Entregas que esperam esta pessoa e datas de prazo que ela pode conferir."""
     if ator.papel == "agente":
@@ -384,7 +394,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
         c = json.loads(x["campos_json"])
         do_caso = json.loads(x["caso_json"] or "{}")
         meu = ator.pessoa_id in (c["responsavel"], do_caso.get("controlador"))
-        fui_eu = _quem_pos_a_data(con, x["id"]) == ator.pessoa_id
+        fui_eu = quem_pos_a_data(con, x["id"]) == ator.pessoa_id
         if fui_eu and c.get("a_validar"):  # a IA pôs, e ninguém validou ainda (R-461)
             meu, fui_eu = True, False
         if not meu or fui_eu:
@@ -1339,7 +1349,7 @@ def _marcar_documento(
 def _conferir_data(con, ator: Ator, linha, campos: dict, certo: bool, motivo: str) -> dict:
     if campos["situacao"] != "cadastrado":
         raise Conflito(f"A data deste prazo já foi conferida ({campos['situacao']}).")
-    autor = _quem_pos_a_data(con, linha["id"])
+    autor = quem_pos_a_data(con, linha["id"])
     pela_ia = campos.get("a_validar")  # quem cadastrou pode validar, com a conta à vista (R-461)
     podem = (campos["responsavel"], autor) if pela_ia else (campos["responsavel"],)
     if ator.papel not in ("socio", "controladoria") and ator.pessoa_id not in podem:

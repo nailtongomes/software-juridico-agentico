@@ -718,11 +718,12 @@ def validar(
     motivo: str = "",
     vistas: dict[str, str] | None = None,
     simular: bool = False,
+    quem: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Várias de uma vez. A IA põe na agenda também as que têm dúvida, pela data mais próxima;
     na tela, o clique já valida, e por isso só as claras. Cada uma é conferida de novo na hora: a
     que mudou fica para trás, e a resposta diz qual e por quê. `vistas`: a data que a tela mostrou
-    de cada uma."""
+    de cada uma. `quem`: o advogado escolhido na tela, só para aquele prazo."""
     ids = list(dict.fromkeys(ids))
     if destino not in EM_BLOCO:
         raise Invalido("Em bloco, só prazo ou ciencia.", "O resto é uma a uma.", regra="R-455")
@@ -747,7 +748,8 @@ def validar(
             con.execute("SAVEPOINT uma")
             try:
                 porque = motivo or ("Só andamento, na esteira" if destino == "ciencia" else "")
-                r = triar_em(con, ator, i, destino, {}, porque, montes)
+                para = {"responsavel": (quem or {}).get(i)} if destino == "prazo" else {}
+                r = triar_em(con, ator, i, destino, para, porque, montes)
                 vista = (vistas or {}).get(i)
                 if vista and r.get("data_fatal") != vista:
                     raise Conflito(f"A data mudou: agora é {contagem.dizer(r['data_fatal'])}.")

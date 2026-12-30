@@ -115,6 +115,7 @@
 <details class="fio dobra"><summary>{{ linha(titulo, [], 'Ver') }}</summary>{% for f in fios %}{{ macro(f) }}{% endfor %}</details>
 {% endif %}{% endmacro %}
 {% block corpo %}
+{% if not demo %}<script>if (matchMedia("(min-width: 1024px)").matches && !/ver=lista/.test(location.search)) location.replace("{{ base_acoes }}/painel");</script>{% endif %}
 <header class="topo">
   <h1>Olá, {{ d.eu.nome.split()[0] }}</h1>
   <div class="sub">{{ dia }} · {{ escritorio }}</div>
@@ -179,7 +180,8 @@
     </ul>
     {% if b.lista.total > b.lista['itens']|length %}<a class="botao menor" href="{{ lista(b.lista.filtro) }}">Ver todos ({{ b.lista.total }})</a>{% endif %}
     {% endif %}
-    {% if pode %}<button class="botao menor" data-painel="tirar" data-nome="{{ b.nome }}">Tirar esta lista daqui</button>{% endif %}
+    {% if b.da_casa %}<p class="meta">Um sócio deixou esta lista para todos do seu perfil.</p>
+    {% elif pode %}<button class="botao menor" data-painel="tirar" data-nome="{{ b.nome }}">Tirar esta lista daqui</button>{% endif %}
   </details>
   {% endfor %}
   <p class="pe">Este link é só seu. Não encaminhe.</p>
