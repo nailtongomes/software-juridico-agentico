@@ -161,13 +161,10 @@ def test_no_meio_do_login_da_ia(site, cfg):
     assert "Claude</b> já fica ligado" in site.get(ir).text
     dados = {**EU, "termos": "1", "pedido": tela.rsplit("/", 1)[1]}
     r = site.post("/conta", data=dados)
-    assert r.status_code == 422 and "como a IA vai trabalhar" in r.text
-    assert not escritorios.codigos(cfg)  # não cria pela metade
-    r = site.post("/conta", data={**dados, "nivel": "total"})
     c = terminar_login(site, ident, r)
     assert "Prado Advocacia" in mcp(site, c["access_token"], "onde_estamos").text
     # o pedido já foi usado: recarregar não cria outra
-    assert site.post("/conta", data={**dados, "nivel": "total"}).status_code == 404
+    assert site.post("/conta", data=dados).status_code == 404
     assert len(escritorios.codigos(cfg)) == 1
 
 
@@ -180,7 +177,6 @@ def test_login_com_endereco_desconhecido_avisa_antes_de_criar(site):
 @pytest.mark.parametrize(
     "mudanca",
     [
-        {"escritorio": " "},
         {"nome": "Íris"},
         {"oab": ""},
         {"oab": "1234"},

@@ -111,8 +111,6 @@ def _vagas(cfg: Config, con: sqlite3.Connection) -> int:
 def ler(p: Pedido) -> dict[str, str | None]:
     escritorio, nome = (" ".join(x.split()) for x in (p.escritorio, p.nome))
     email = p.email.strip().lower()
-    if not escritorio:
-        raise Invalido("Falta o nome do escritório ou da equipe.")
     if len(nome.split()) < 2:
         raise Invalido("Falta o seu nome completo.", "É o nome que a equipe vai ver.")
     if email and not EMAIL.fullmatch(email):
@@ -125,6 +123,7 @@ def ler(p: Pedido) -> dict[str, str | None]:
             "Falta aceitar os termos.",
             "A pessoa precisa lê-los em /termos antes. Não aceite por ela.",
         )
+    escritorio = escritorio or f"Escritório de {nome}"  # muda depois, em Equipe
     return {"escritorio": escritorio[:80], "nome": nome[:120], "oab": oab, "email": email or None}
 
 
@@ -294,10 +293,10 @@ def _mandar(cfg: Config, dados: dict[str, Any], convite: str, enviar: correio.En
     return (enviar or correio.por_smtp)(cfg, dados["email"], "A sua conta no Prumo", texto)
 
 
-def codigo_para_o_login(cfg: Config, conta: dict[str, Any], nivel: str) -> str:
+def codigo_para_o_login(cfg: Config, conta: dict[str, Any]) -> str:
     """Quem criou a conta no meio do login da IA não precisa copiar código nenhum."""
     dele = escritorios.config_de(cfg, conta["codigo"])
-    return convites.novo_codigo(dele.banco, conta["convite"].rsplit("/", 1)[1], nivel)
+    return convites.novo_codigo(dele.banco, conta["convite"].rsplit("/", 1)[1])
 
 
 # ---------------------------------------------------------------- quem hospeda

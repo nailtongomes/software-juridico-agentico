@@ -311,7 +311,7 @@ def _vence(d: dict[str, Any]) -> list[str]:
     """Prazo, tarefa e compromisso por data, cada um com o que falta nele (R-440)."""
     dia = d["dia"]
     cerca = f" (hoje, cerca de {dia['tempo_de_hoje']})" if dia["tempo_de_hoje"] else ""
-    linhas = ["", f"## Vence{cerca}"]
+    linhas = ["", f"## Vence logo{cerca}"]
     for f in dia["vence"]:
         linhas.append(" · ".join(filter(None, (f"- {_com_data(f)}", f["tempo"]))))
         linhas += [f"  - falta conferir (`conferir`): {_no_proprio(c)}" for c in f["confere"]]
@@ -566,7 +566,7 @@ def _cortar(itens: list[str], limite: int) -> list[str]:
 
 def _espera(d: dict[str, Any]) -> list[str]:
     """O que pede resposta, por assunto: em cada um, a ferramenta que o resolve."""
-    linhas = ["", "## Espera você"]
+    linhas = ["", "## Decidir agora"]
     fios: dict[str, list[dict[str, Any]]] = {}
     for f in d["dia"]["espera"]:
         fios.setdefault(f["tipo"], []).append(f)

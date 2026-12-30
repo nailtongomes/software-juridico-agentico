@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.23.0: entrar sem pensar demais
+
+- **Convidar é nome e função.** Sai o link, pronto para o WhatsApp. As permissões vêm da função e mudam depois, no nome da pessoa.
+- **Conta com o mínimo:** seu nome e a OAB ou o e-mail. O nome do escritório pode ficar para depois.
+- **Ninguém mais pergunta “como esta IA vai trabalhar”.**
+- **A conta nova já vem com cinco tarefas datadas:** conferir o acervo, dizer quem é cliente, convidar a equipe, escolher uma IA para o cadastro e conferir a configuração. Quatro se encerram sozinhas quando acontecem.
+- **Cada caso diz quem é o cliente, de que lado está e contra quem.** Etiquetas mostram o que falta, e tocar nelas filtra. Em “Mais”, o Acervo conta quantos casos estão completos.
+- **“Hoje” mais curto:** “Vence logo”, “Decidir agora” e “Minhas IAs”. O que mudou fica dobrado.
+- **Quem já usava:** nada muda no que está gravado. As tarefas do começo só nascem em conta nova.
+
 ## 2.22.0: o dado do tribunal chega limpo
 
 - **O advogado não vira mais cliente por engano.** Se o nome dele aparece como parte, a IA pergunta: causa própria ou erro do diário?

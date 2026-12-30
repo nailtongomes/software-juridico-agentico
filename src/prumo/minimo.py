@@ -56,6 +56,7 @@ def cadastrar(con: sqlite3.Connection, ator: Ator, numero: str) -> dict[str, Any
             "titulo": _titulo(con, nome, do_caso, x),
             "cliente": _cliente(con, ator, nome),
         },
+        origem="DJEN",
         **_CONSEQUENCIA,
     )
     processo = caderno.registrar_em(

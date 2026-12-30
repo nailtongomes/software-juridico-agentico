@@ -1082,3 +1082,21 @@ Segunda das três entregas, com a primeira conversa junto.
 **D-321 · Limpar ao ler, e não reescrever o guardado.** Os nomes sujos já lidos são limpos na hora de mostrar. Se a limpeza errar, conserta-se a regra, e o original está lá. Rever se pesar com mais de 5.000 processos achados.
 
 **D-322 · Sem nota de confiança em porcentagem.** Ninguém sabe o que fazer com “72%”. O Prumo diz a origem e o motivo, e pergunta. Rever se as IAs pedirem isso com frequência.
+
+## Entrada simples (2.23.0)
+
+**D-323 · Tirar escolhas da entrada.** A tela perguntava como a IA vai trabalhar, o nome do escritório e pedia para incluir gente pela conversa. Quem entrou disse que se sentiu intimidado. Agora vale o caso comum, e o resto se ajusta depois. O custo: uma IA que trabalha sozinha, ligada por engano com o convite de uma pessoa, faz tudo o que ela pode. Os assentos (PR 3) dão a essa IA uma porta própria. Rever se aparecer IA sozinha com convite de gente.
+
+**D-324 · O que vence continua em primeiro, e não o que há a decidir.** A lista ficou “Vence logo”, “Decidir agora” e “Minhas IAs”, com “Mudou” dobrado. Prazo escondido abaixo de dez perguntas é o erro que não se perdoa. Descartado: painel grande com números. Rever se as pessoas rolarem direto para “Decidir agora”.
+
+**D-325 · Etiquetas calculadas, e não gravadas.** Saem do que já existe, sem mudar o banco e sem nota ficar velha. A quarta etiqueta, há quanto tempo o processo foi conferido no tribunal, espera o registro da visita (PR 3): inventá-la a partir da última edição do cadastro diria “conferido” sem ninguém ter olhado. Rever quando a visita existir.
+
+**D-326 · O primeiro dia usa a própria lista do dia.** Em vez de um assistente de configuração à parte, tarefas comuns com data. A pessoa aprende o Prumo resolvendo o que ele precisa, e nada novo para manter. Datas curtas, em dias úteis, até uma semana. Rever se mais de metade vencer sem ser feita: são tarefas demais.
+
+**D-327 · Direção: a ferramenta melhora com pouca gente olhando.** Hipótese a testar: IAs em assentos propõem ajustes ao próprio trabalho, e o resultado melhora sem alguém reescrever regras. O desenho, para o PR 4, antes de Padrões e Relatórios:
+- cada assento tem um **caderninho** curto de ajustes (até 10, de até 300 letras), que a pessoa lê, edita e apaga;
+- a IA propõe um ajuste com o motivo e o caso que o provocou. Alguém aceita, ou ele **entra sozinho em 7 dias**, avisado na lista do dia;
+- todo ajuste **vence em 60 dias**. Continua se alguém renovar ou se a medida mostrar ganho, e dá para desfazer com um toque;
+- **nunca entra sozinho** o que mexe em prazo, dispensa, sigilo, acesso, envio para fora ou outra pessoa;
+- a prova é a parte das entregas aceitas sem correção, antes e depois, com ao menos 20 entregas de cada lado. Piorou, o ajuste sai e fica registrado por quê.
+Revê em parte a D-315: a regra que classifica publicação continua mudando só com gente. Depende da medida dos assentos (PR 3). Rever com 60 dias de uso: se menos de 1 em 3 ajustes melhorar a medida, a hipótese não se confirmou, e a esteira sai.

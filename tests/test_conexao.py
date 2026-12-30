@@ -331,7 +331,7 @@ def test_tela_para_voce(esc: Escritorio, app):
     url = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
     raiz = url.removesuffix("/caixa")
     pagina = app.get(url).text
-    assert "Olá, Bruno" in pagina and ">Espera você<" in pagina
+    assert "Olá, Bruno" in pagina and ">Decidir agora<" in pagina
     assert "&lt;b&gt;minuta" in pagina and "Passar para Carla" in pagina
     assert '/caixa"' in app.get(raiz).text  # abas na agenda
 

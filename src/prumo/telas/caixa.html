@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "item.html" import item %}
+{% from "item.html" import item, lados %}
 {% from "fios.html" import nota, frase, abre, linha, atalho, responder, novas, conferir %}
 {% block titulo %}Hoje · {{ escritorio }}{% endblock %}
 {% macro onde(x) %}{{ [x.cliente, x.caso]|select|join(' · ') }}{% endmacro %}
@@ -16,7 +16,7 @@
   </summary>
   <div class="dentro">
     {% if f.data %}<p>{{ {'prazo': 'Possível data fatal', 'compromisso': 'Marcado para'}.get(f.tipo, 'Até') }}: <b>{{ x.quando }}</b> ({{ dia_curto(f.data[:10]) }}{{ ', às ' ~ f.hora if f.hora }}).{% if x.interna and x.interna != x.data %} {{ 'Começar' if x.fazer == 'data_inicial' else 'Deixar pronto' }}: {{ dizer_dia(x.interna) }}.{% endif %}</p>{% endif %}
-    {% if x.cliente %}<p class="meta">{{ onde(x) }}</p>{% endif %}
+    {% if x.lados %}<p class="meta">{{ lados(x.lados) }}</p>{% elif x.cliente %}<p class="meta">{{ onde(x) }}</p>{% endif %}
     {% if x.frase %}<p>{{ x.frase }}</p>{% endif %}
     {% if x.passo %}<p class="meta">{{ frase(x.passo) }}.</p>{% endif %}
     {{ novas(f) }}
@@ -33,9 +33,9 @@
 {% macro que_espera(f) %}
 {% set x = f.x %}
 {% if f.tipo == 'aviso' %}
-{% for a in x.lista[:3] %}<p class="atencao"><b>Atenção:</b> {{ a }}</p>{% endfor %}
-{% if x.lista|length > 3 %}<details class="fio" data-fio="aviso-mais"><summary>{{ linha('Mais ' ~ (x.lista|length - 3) ~ (' aviso' if x.lista|length == 4 else ' avisos'), [], 'Ver') }}</summary>
-<div class="dentro">{% for a in x.lista[3:] %}<p>{{ a }}</p>{% endfor %}</div></details>{% endif %}
+{% for a in x.lista[:1] %}<p class="atencao"><b>Atenção:</b> {{ sem_codigo(a) }}</p>{% endfor %}
+{% if x.lista|length > 1 %}<details class="fio" data-fio="aviso-mais"><summary>{{ linha('Mais ' ~ (x.lista|length - 1) ~ (' aviso' if x.lista|length == 2 else ' avisos'), [], 'Ver') }}</summary>
+<div class="dentro">{% for a in x.lista[1:] %}<p>{{ sem_codigo(a) }}</p>{% endfor %}</div></details>{% endif %}
 {% elif f.tipo == 'chegou' %}
 {{ atalho(f.id, f.titulo, [(x.atrasados ~ (' atrasado' if x.atrasados == 1 else ' atrasados')) if x.atrasados else 'Publicações, recados e documentos'], 'Ver', abas.chegou) }}
 {% elif f.tipo == 'decidir' %}
@@ -129,7 +129,7 @@
   {% endif %}
 
   <section id="vence">
-    <h2 class="bloco-titulo">Vence{% if d.dia.tempo_de_hoje %}<span class="quantos">hoje, cerca de {{ d.dia.tempo_de_hoje }}</span>{% endif %}</h2>
+    <h2 class="bloco-titulo">Vence logo{% if d.dia.tempo_de_hoje %}<span class="quantos">hoje, cerca de {{ d.dia.tempo_de_hoje }}</span>{% endif %}</h2>
     <div class="bloco">
       {% for f in d.dia.vence %}{{ com_data(f) }}{% else %}<p class="vazio">Nada com data no seu nome.</p>{% endfor %}
       {{ dobra('Mais adiante: ' ~ d.dia.vence_depois|length, d.dia.vence_depois, com_data) }}
@@ -140,21 +140,32 @@
   </section>
 
   <section id="espera">
-    <h2 class="bloco-titulo">Espera você{% if d.dia.espera %}<span class="quantos">{{ d.dia.espera|length }}</span>{% endif %}</h2>
+    <h2 class="bloco-titulo">Decidir agora{% if d.dia.espera %}<span class="quantos">{{ d.dia.espera|length }}</span>{% endif %}</h2>
     {% include "cuidado.html" %}
     <div class="bloco">
       {% if d.diario_parado and buscar %}<a class="fio" href="{{ buscar }}">{{ linha('Falta ler o diário', [], 'Buscar') }}</a>{% endif %}
-      {% for f in d.dia.espera[:9] %}{{ que_espera(f) }}{% else %}<p class="vazio">Nada esperando por você.</p>{% endfor %}
-      {{ dobra('Ver mais ' ~ (d.dia.espera|length - 9), d.dia.espera[9:], que_espera) }}
+      {% for f in d.dia.espera[:6] %}{{ que_espera(f) }}{% else %}<p class="vazio">Nada esperando por você.</p>{% endfor %}
+      {{ dobra('Ver mais ' ~ (d.dia.espera|length - 6), d.dia.espera[6:], que_espera) }}
     </div>
   </section>
 
-  <section id="mudou">
-    <h2 class="bloco-titulo">Mudou{% if d.novidades %}<button class="so-texto" data-acao="visto" data-ate="{{ d.novidades[0].ordem }}">Já vi tudo</button>{% endif %}</h2>
+  {% if d.minhas_ias %}
+  <section id="ias">
+    <h2 class="bloco-titulo">Minhas IAs</h2>
     <div class="bloco">
-      {% for f in d.dia.mudou %}{{ mudanca(f) }}{% else %}<p class="vazio">{{ 'O que há de novo está nos itens acima.' if d.novidades else 'Nada de novo.' }}</p>{% endfor %}
-      {{ dobra('Ver mais ' ~ d.dia.mudou_depois|length, d.dia.mudou_depois, mudanca) }}
+      {% for x in d.minhas_ias %}<div class="fio parado">{{ linha(x.nome, [x.dito]) }}</div>{% endfor %}
     </div>
+  </section>
+  {% endif %}
+
+  <section id="mudou">
+    {% set n = d.dia.mudou|length + d.dia.mudou_depois|length %}
+    <details class="depois"><summary>Mudou{% if n %} ({{ n }}){% else %}: nada de novo{% endif %}</summary>
+    <div class="bloco">
+      {% for f in d.dia.mudou + d.dia.mudou_depois %}{{ mudanca(f) }}{% else %}<p class="vazio">{{ 'O que há de novo está nos itens acima.' if d.novidades else 'Nada de novo.' }}</p>{% endfor %}
+    </div>
+    {% if d.novidades %}<button class="botao menor" data-acao="visto" data-ate="{{ d.novidades[0].ordem }}">Já vi tudo</button>{% endif %}
+    </details>
   </section>
 
   {% for b in fixadas %}

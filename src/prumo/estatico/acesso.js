@@ -14,32 +14,16 @@
     botao.disabled = false;
   }
 
-  // sem escolher, não sai código: ligar no nível errado passaria despercebido
-  const niveis = $$("[name=nivel]");
-  function nivel() {
-    if (!niveis.length) return "";
-    const escolhido = niveis.find((n) => n.checked);
-    if (escolhido) return escolhido.value;
-    $("#nivel").scrollIntoView({ block: "center" });
-    throw new Error("Escolha primeiro como esta IA vai trabalhar.");
-  }
-  niveis.forEach((n) => n.addEventListener("change", () => {
-    $("#nivel-prepara").hidden = n.value !== "prepara";
-    $("#aviso").style.display = "none";
-    $("#codigo").textContent = "•••••-•••••"; $("#recado-ver").hidden = true;  // o de antes era de outro nível
-    $("#gerar").textContent = "Mostrar o meu código"; $("#recado").textContent = "Copiar o recado para a minha IA";
-  }));
-
   const gerar = $("#gerar");
   if (gerar) gerar.addEventListener("click", () => com(gerar, async () => {
-    const r = await enviar("/codigo", { nivel: nivel() });
+    const r = await enviar("/codigo", {});
     $("#codigo").textContent = r.demo ? "K7MPX-3RHTB" : r.codigo;
     gerar.textContent = "Mostrar outro código";
   }));
 
   const recado = $("#recado");
   if (recado) recado.addEventListener("click", () => com(recado, async () => {
-    const r = await enviar("/codigo", { nivel: nivel() });
+    const r = await enviar("/codigo", {});
     const texto = r.demo ? "Conecte-se ao Prumo… (exemplo: na demonstração não há código)" : r.recado;
     $("#recado-texto").textContent = texto; $("#recado-ver").hidden = false;
     if (!r.demo) $("#codigo").textContent = r.codigo;
@@ -50,9 +34,8 @@
   const token = $("#token");
   if (token) token.addEventListener("click", () => {
     com(token, async () => {
-      const escolhido = nivel();
       if (!window.confirm("O token aparece uma vez só, e este convite se encerra. Continuar?")) return;
-      const r = await enviar("/token", { nivel: escolhido });
+      const r = await enviar("/token", {});
       const v = $("#token-valor");
       v.textContent = r.demo ? "prumo_exemplo" : r.token; v.hidden = false; token.hidden = true;
       if (!r.demo) gerar.hidden = true;
@@ -65,6 +48,37 @@
     $("[data-copiar]", caixa).dataset.copiar = r.demo ? "Convite de demonstração" : r.mensagem;
     item.open = true; caixa.hidden = false; $("[data-convidar]", item).hidden = true;
   }
+  // convidar é só nome e função: o resto vem da função e se ajusta depois (R-488)
+  const chamar = $("#chamar");
+  if (chamar) chamar.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", chamar), async () => {
+      const r = await enviar("/incluir", { nome: chamar.nome.value, papel: chamar.papel.value });
+      const pronto = $("#chamado");
+      $("b", pronto).textContent = r.demo ? "Convite de exemplo" : `Convite de ${r.nome} (${r.funcao})`;
+      $("[data-whatsapp]", pronto).href = r.demo ? "#" : r.whatsapp;
+      $("[data-copiar]", pronto).dataset.copiar = r.demo ? "Convite de demonstração" : r.mensagem;
+      pronto.hidden = false; chamar.reset();
+      pronto.scrollIntoView({ block: "nearest" });
+    });
+  });
+  $$("[data-funcao]").forEach((f) => f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", f), async () => {
+      const r = await enviar("/funcao", { id: f.closest("[data-id]").dataset.id, papel: f.papel.value });
+      if (r.demo) return avisar("Demonstração: nada foi salvo.");
+      recarregar(r.mensagem);
+    });
+  }));
+  const nome = $("#nome-da-casa");
+  if (nome) nome.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", nome), async () => {
+      const r = await enviar("/nome", { nome: nome.nome.value });
+      if (r.demo) return avisar("Demonstração: nada foi salvo.");
+      recarregar(r.mensagem);
+    });
+  });
   $$("[data-convidar]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
     const item = b.closest(".item");
     const r = await enviar("/convidar", { id: item.dataset.id });

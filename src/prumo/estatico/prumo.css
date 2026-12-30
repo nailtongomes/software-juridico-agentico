@@ -306,3 +306,10 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
 .porque { margin: 8px 0; } .datas { margin: 12px 0; }
 .data-possivel:has(> .botao) { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; padding: 10px 0; }
 .data-possivel > div p { margin: 0; }
+
+/* etiquetas do caso: de que lado, de onde veio, o que falta; tocar filtra (R-489) */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.lista-simples .chip, .chip { font-size: 13px; font-weight: 500; line-height: 1.2; padding: 7px 11px; border-radius: 999px; background: var(--marca-clara); color: var(--marca); text-decoration: none; }
+.chip.falta { background: var(--aviso-claro); color: #6f4909; } .chip.ligado { background: var(--marca); color: #fff; }
+.lados { display: block; font-size: 15px; margin-top: 2px; }
+.fio > summary b + small, a.fio b + small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

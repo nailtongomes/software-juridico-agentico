@@ -15,7 +15,7 @@ from starlette.responses import RedirectResponse, Response
 
 from prumo import chaves, contas, escritorios, limites, oauth
 from prumo.config import Config
-from prumo.erros import ErroPrumo, Invalido
+from prumo.erros import ErroPrumo
 from prumo.falhas import so_le_texto
 from prumo.web import DE_ACESSO, ENTRADA, SEM_CACHE, erro_html, telas
 
@@ -25,8 +25,9 @@ SITE = "https://nailtongomes.github.io/software-juridico-agentico/"
 PARA_A_IA = """
 ## Criar a conta do escritório
 {situacao}
-- Pergunte à pessoa, se ainda não disse: o nome do escritório ou da equipe, o nome completo dela e a
-  OAB (estado e número) ou o e-mail. Mais nada.
+- Pergunte à pessoa, se ainda não disse: o nome completo dela e a OAB (estado e
+  número) ou o e-mail. Mais nada. Sem `escritorio`, fica “Escritório de” com o nome dela, e muda
+  depois.
 - A equipe é de dentro de um escritório maior? Diga, antes de criar: os dados dos clientes são do
   escritório, e levá-los para outro sistema depende de autorização dele. Para experimentar sem isso,
   só com dados inventados.
@@ -46,7 +47,7 @@ PARA_A_IA = """
 
 
 class NovaConta(BaseModel):
-    escritorio: str = Field(max_length=200)
+    escritorio: str = Field(default="", max_length=200)
     nome: str = Field(max_length=200)
     oab: str = Field(default="", max_length=40)
     email: str = Field(default="", max_length=200)
@@ -209,13 +210,10 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         f = await request.form(max_files=0, max_fields=10)
         campos = {c: str(f.get(c) or "")[:200] for c in CAMPOS}
         return await run_in_threadpool(
-            pela_tela, request, campos, bool(f.get("termos")), str(f.get("pedido") or ""),
-            str(f.get("nivel") or ""),
-        )  # fmt: skip
+            pela_tela, request, campos, bool(f.get("termos")), str(f.get("pedido") or "")
+        )
 
-    def pela_tela(
-        request: Request, campos: dict[str, str], termos: bool, pedido: str, nivel: str
-    ) -> Response:
+    def pela_tela(request: Request, campos: dict[str, str], termos: bool, pedido: str) -> Response:
         app = onde = ""
         entrada = request.app.state.entrada
         try:
@@ -224,8 +222,6 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         except ErroPrumo as erro:
             return erro_html(erro)
         try:
-            if pedido and not nivel:
-                raise Invalido("Falta dizer como a IA vai trabalhar.")
             dados = contas.Pedido(**campos, aceita_termos=termos)
             feito = criar(request, dados, "login" if pedido else "tela")
         except ErroPrumo as erro:
@@ -245,7 +241,7 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         chave = feito["convite"].rsplit("/", 1)[1]
         if not pedido:
             return RedirectResponse(f"/convite/{quote(chave)}?nova=1", 303, headers=SEM_CACHE)
-        codigo = contas.codigo_para_o_login(cfg, feito, nivel)
+        codigo = contas.codigo_para_o_login(cfg, feito)
         volta = oauth.aprovar(
             escritorios.config_de(cfg, feito["codigo"]).banco,
             pedido,
@@ -268,9 +264,9 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         if feito["situacao"] == "criada":
             dito["proximo_passo"] = (
                 "Entregue o convite à pessoa: é só dela, vale 7 dias, e a página ensina a ligar a "
-                "IA. Se você consegue se ligar sozinha, pergunte se ela vai conversar com você "
-                "(total) ou se você trabalha sozinha (prepara), e mande POST para o convite + "
-                '"/codigo" com JSON {"nivel": …}. A resposta traz o recado com o resto.'
+                'IA. Se você consegue se ligar sozinha, mande POST para o convite + "/codigo": a '
+                "resposta traz o recado com o resto. Você trabalha sem a pessoa por perto, com "
+                'hora marcada? Mande JSON {"nivel": "prepara"}: ela confere o que você deixar.'
             )
         return JSONResponse(dito, headers=SEM_CACHE)
 

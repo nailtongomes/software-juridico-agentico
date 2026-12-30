@@ -7,9 +7,11 @@ aponta o que saiu do padrão. Ninguém move nem renomeia nada sem a pessoa pedir
 import json
 import re
 import sqlite3
+from pathlib import Path
 from typing import Any
 
-from prumo.acesso import Ator, clausula_visivel
+from prumo import db
+from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.relogio import hoje
 
@@ -84,6 +86,28 @@ def email_documentos(con: sqlite3.Connection) -> str | None:
         "WHERE tipo = 'organizacao' AND arquivada = 0"
     ).fetchone()
     return x["e"] if x else None
+
+
+def tem_nome_proprio(con: sqlite3.Connection) -> bool:
+    """No servidor de vários, o nome mora no banco de cada um. No próprio, na configuração."""
+    return con.execute("SELECT 1 FROM casa").fetchone() is not None
+
+
+def mudar_nome(banco: Path, ator: Ator, nome: str) -> str:
+    """Quem abriu a conta sem dizer o nome do escritório diz depois (R-293)."""
+    if ator.papel != "socio":
+        raise SemPermissao("Quem muda o nome do escritório é um sócio.", regra="R-293")
+    exigir_decisao(ator)
+    nome = " ".join(nome.split())[:80]
+    if not nome:
+        raise Invalido("Falta o nome do escritório.")
+    with db.transacao(banco) as con:
+        if not con.execute("UPDATE casa SET nome = ?", (nome,)).rowcount:
+            raise Conflito(
+                "O nome deste escritório fica na configuração do servidor.",
+                "Peça a quem cuida dele para mudar PRUMO_ESCRITORIO.",
+            )
+    return nome
 
 
 def preencher(modelo: str, valores: dict[str, str | None]) -> str:

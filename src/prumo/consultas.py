@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from prumo import catalogo, contagem, pessoas
+from prumo import catalogo, contagem, etiquetas, pessoas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.caderno import achar, consulta_fts
 from prumo.erros import Invalido
@@ -52,6 +52,11 @@ LISTAS = {
     ),
 }
 CAMPOS = ("tipo", "quem", "cliente", "quando", "situacao", "parado_ha", "texto")
+DO_CASO = {
+    "polo": tuple(etiquetas.LADO),
+    "falta": (etiquetas.ALGO, *etiquetas.FALTA),
+    "origem": tuple(etiquetas.ORIGEM),
+}
 ROTULOS = {
     "a_fazer": "a fazer",
     "cadastrado": "data sem conferência",
@@ -101,7 +106,7 @@ def conferir(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dic
     if not isinstance(filtro, dict):
         raise _recusar("O filtro é um conjunto de campos.", f"Campos: {', '.join(CAMPOS)}.")
     f = {k: v for k, v in filtro.items() if v not in (None, "", [])}
-    if estranhos := sorted(set(f) - set(CAMPOS)):
+    if estranhos := sorted(set(f) - set(CAMPOS) - set(DO_CASO)):
         raise _recusar(
             f"Não conheço este filtro: {', '.join(estranhos)[:80]}.",
             f"Campos: {', '.join(CAMPOS)}.",
@@ -141,6 +146,12 @@ def conferir(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dic
             limpo["situacao"] = pedidas[0] if len(pedidas) == 1 else pedidas
     if "parado_ha" in f:
         limpo["parado_ha"] = _dias(f["parado_ha"], "parado_ha", 1)
+    for campo, aceitos in DO_CASO.items():
+        if campo not in f:
+            continue
+        if tipo != "caso" or f[campo] not in aceitos:
+            raise _recusar(f"Não entendi `{campo}`.", f"Só para casos: {', '.join(aceitos)}.")
+        limpo[campo] = f[campo]
     if texto := str(f.get("texto", "")).strip()[:80]:
         limpo["texto"] = texto
     return limpo
@@ -181,6 +192,7 @@ def _onde(ator: Ator, f: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
             f"json_extract(n.campos_json, '$.{lista.situacao}') IN "
             "(SELECT value FROM json_each(:situacoes))"
         )
+    onde += etiquetas.onde(f, p)
     data = f"substr(json_extract(n.campos_json, '$.{lista.data}'), 1, 10)"
     if f["tipo"] == "compromisso":
         onde.append(f"{data} >= :dia")
@@ -233,8 +245,12 @@ def rodar(
     ).fetchall()
     # na lista só da pessoa, o nome dela em cada linha não diz nada
     quem = {} if filtro.get("quem") in (EU, ator.pessoa_id) else pessoas.nomes(con)
+    itens = [_item(dict(x), lista, quem) for x in linhas]
+    if filtro["tipo"] == "caso":
+        lados = etiquetas.dos_casos(con, ator, [x["id"] for x in linhas])
+        itens = [{**x, "lados": lados.get(x["id"])} for x in itens]
     return {
-        "itens": [_item(dict(x), lista, quem) for x in linhas],
+        "itens": itens,
         "total": total,
         "pagina": pagina,
         "paginas": paginas,
@@ -326,6 +342,12 @@ def dizer(con: sqlite3.Connection, ator: Ator, f: dict[str, Any]) -> str:
         )
     if dias := f.get("parado_ha"):
         partes.append("sem mexer há 1 dia" if dias == 1 else f"sem mexer há {dias} dias")
+    if polo := f.get("polo"):
+        partes.append(f"cliente é {etiquetas.LADO[polo]}")
+    if falta := f.get("falta"):
+        partes.append(f"falta {etiquetas.FALTA.get(falta, 'algo no cadastro')}")
+    if origem := f.get("origem"):
+        partes.append(etiquetas.ORIGEM[origem])
     if texto := f.get("texto"):
         partes.append(f"com “{texto}”")
     return ", ".join(partes) or "tudo o que está aberto"

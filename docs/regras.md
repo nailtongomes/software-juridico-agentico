@@ -383,7 +383,7 @@ mudou. O que já foi alterado ou usado no Prumo fica, com o que depende disso.
 IA mostra como fica, com o que cada papel vê e faz, e só grava com o ok. Há sempre pelo menos um
 sócio. IA autônoma não entra por aqui.
 
-**R-121 · O código é a chave da pessoa.** Antes dele, ela diz como a IA vai trabalhar (R-271). A IA prepara a equipe e entrega um link ao sócio, que envia o
+**R-121 · O código é a chave da pessoa.** A IA prepara a equipe e entrega um link ao sócio, que envia o
 convite de cada um. O convite vale 7 dias e uma conexão. Quem abre recebe um código de 30 minutos e uso único,
 para digitar na tela de login ou para dar à própria IA, que o troca pelo acesso sozinha (`POST /conectar`). O
 acesso duradouro (token) vai para a configuração da IA, não para a conversa. Só o toque no botão cria o código: a
@@ -1038,7 +1038,7 @@ letra e em até 10 minutos, devolve o que já existe, com o aviso "Não duplique
 - Peça devolvida que volta com o mesmo link é versão nova: o arquivo do Drive muda sem mudar o endereço.
 - Passados os 10 minutos, tarefa, pedido e compromisso iguais entram, com um alerta que mostra o primeiro.
 
-**R-271 · Cada conexão tem um nível, e quem escolhe é a pessoa.** No convite, antes do código e sem opção já marcada:
+**R-271 · Cada conexão tem um nível, e ninguém precisa escolher.** Quem abre o convite liga a IA com que conversa: ela faz o que o papel permite. O sócio pode mandar um convite que só prepara ou só lê, e a IA que trabalha sozinha pede menos ao se ligar:
 
 | Nível | Para | O que faz |
 |---|---|---|
@@ -1164,7 +1164,7 @@ ninguém do escritório entrou: depois, quem convida é um sócio. A primeira en
 
 ## Conta criada pela própria pessoa
 
-**R-293 · Três campos, e a conta já atende.** Nome do escritório ou da equipe, nome da pessoa, e a OAB ou o e-mail. Vale pela página, pela IA dela ou no meio do login do
+**R-293 · Dois campos, e a conta já atende.** Nome da pessoa, e a OAB ou o e-mail. Sem o nome do escritório, fica “Escritório de” com o nome dela, e um sócio muda depois, em Equipe. Vale pela página, pela IA dela ou no meio do login do
 aplicativo de IA. Quem cria é sócio, no plano de teste, e sai com o próprio convite.
 - Os termos, só a pessoa aceita. A IA mostra o endereço deles e pergunta.
 - Só abre com `PRUMO_CONTAS`, e se quem hospeda disser quem é e como se fala com ele.
@@ -1570,7 +1570,7 @@ A IA só lê, não abre intimação pendente, não contorna bloqueio e compara o
 
 ## Uma lista só para o dia (2.16.0)
 
-**R-439 · O dia vem em três blocos, os mesmos em todo lugar.** **Vence:** prazos, tarefas e compromissos, por data, com o próximo prazo em primeiro. **Espera você:** tudo o que pede um sim, um não ou uma correção. **Mudou:** andamento novo, o que um colega fez e o boletim. A conversa, a tela e o e-mail da manhã saem da mesma conta (`dia.py`). Cada bloco diz quantos itens ficaram fora.
+**R-439 · O dia vem em três blocos, os mesmos em todo lugar.** **Vence logo:** prazos, tarefas e compromissos, por data, com o próximo prazo em primeiro. **Decidir agora:** tudo o que pede um sim, um não ou uma correção. **Mudou:** andamento novo, o que um colega fez e o boletim. A conversa, a tela e o e-mail da manhã saem da mesma conta (`dia.py`). Cada bloco diz quantos itens ficaram fora.
 
 **R-440 · Cada assunto aparece uma vez.** O prazo que falta conferir, o comentário feito nele e a peça que voltou ficam na linha dele, com o que falta fazer. O que pede ação nunca fica só no “mais adiante”.
 
@@ -1688,3 +1688,11 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-486 · O que ficou de fora é dito.** Processo sem publicação há mais de 2 anos não entra sozinho, mas a resposta diz quantos são, lista e traz os que a pessoa escolher.
 
 **R-487 · Contagem concorda.** “1 processo”, “2 processos”, por `plural.conta`.
+
+## Entrada simples (2.23.0)
+
+**R-488 · Convidar é nome e função.** Sai o link na hora, por WhatsApp ou cópia. O que a pessoa vê e faz vem da função, e o sócio ajusta depois, no nome dela. Quem já está na equipe não entra de novo com outro papel por aqui.
+
+**R-489 · O caso diz quem é quem.** Cliente, de que lado está e contra quem, numa linha. Etiquetas dizem o lado, de onde veio o cadastro (se não foi da equipe) e o que falta. Tocar filtra, e a IA filtra igual (`polo`, `falta`, `origem`). Caso sem processo não tem lado nem parte contrária, e isso não é falta.
+
+**R-490 · A conta nova já tem o que fazer.** Quando o primeiro sócio entra, nascem cinco tarefas com data: conferir o acervo, dizer quem é cliente, convidar a equipe, escolher uma IA para o cadastro e conferir a configuração. As quatro primeiras se encerram sozinhas quando o que pedem acontece. Nascem uma vez só.
