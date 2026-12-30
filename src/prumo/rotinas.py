@@ -12,6 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from prumo import (
+    assentos,
     captura,
     convites,
     copia,
@@ -207,6 +208,7 @@ class DosFluxos:
         try:
             meses = provisao.fechar_meses(self.banco)
             n = fluxos.rodar(self.banco)
+            assentos.acertar(self.banco)
             textos.comprimir(self.banco)
             diario.anotar_rotina(self.banco, "rotinas")
         except Exception as erro:

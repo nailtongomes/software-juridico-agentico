@@ -169,6 +169,18 @@
     ev.preventDefault();
     com($("[type=submit]", f), async () => mostrar(await enviar(`/assento/${f.dataset.ocupar}`, { qual: f.qual.value })));
   }));
+  // o caderninho: responder ao que a IA propôs, mudar, tirar ou escrever um
+  const anotar = async (ident, resposta) => salvou(await enviar("/caderninho", { id: ident, resposta }));
+  $$("form[data-caderninho]").forEach((f) => f.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    com($("[type=submit]", f), () => anotar(f.dataset.caderninho, f.texto.value.trim()));
+  }));
+  $$("[data-diz]").forEach((b) => b.addEventListener("click", () => {
+    const x = b.closest("[data-ajuste]");
+    if (b.dataset.diz !== "mudar") return com(b, () => anotar(x.dataset.ajuste, b.dataset.diz));
+    const novo = window.prompt("Como deve ficar?", $("p", x).textContent.trim());
+    if (novo && novo.trim()) com(b, () => anotar(x.dataset.ajuste, `mudar: ${novo.trim()}`));
+  }));
   const visita = $("#visita");
   if (visita) visita.addEventListener("submit", (ev) => {
     ev.preventDefault();

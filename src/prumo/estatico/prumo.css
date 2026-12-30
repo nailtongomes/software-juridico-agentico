@@ -123,6 +123,9 @@ input[type=text], textarea { width: 100%; font: inherit; padding: 11px; border-r
 .quando { font-weight: 650; font-size: 15px; color: var(--suave); }
 .quando.para-hoje { color: var(--aviso); } .quando.atrasado { color: var(--alerta); }
 .item .falhou { color: var(--alerta); }
+.ajuste { padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.ajuste p { margin: 0 0 4px; }
+.ajuste .escolhas { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 .escolhas { display: grid; gap: 8px; margin-top: 12px; }
 .escolhas .botao, .caixa-entrada section > .botao { text-align: center; font-size: 17px; min-height: 50px; }
 .primario + .botao, a.botao[href^="mailto:"] { text-align: center; margin-top: 10px; }

@@ -44,6 +44,17 @@
   </a>
   {% endif %}
 
+  {% if d.ajustes %}
+  <h2>Ajustes que as suas IAs propõem</h2>
+  <p class="meta">Mudam só o jeito de a IA daquele assento trabalhar. Dá para tirar depois.</p>
+  {% for x in d.ajustes %}<article class="item" data-id="{{ x.id }}">
+    <div class="linha"><span>{{ x.de }}</span><span class="quando">{{ x.quando }}</span></div>
+    <h3>{{ x.texto }}</h3>
+    <p>Por quê: {{ x.motivo }}</p>
+    {% if pode %}<div class="escolhas"><button class="botao forte" type="button" data-resposta="sim">Aceitar</button><button class="botao" type="button" data-resposta="não">Recusar</button></div>{% endif %}
+  </article>{% endfor %}
+  {% endif %}
+
   {% if d.falhas %}
   <h2>Falhou ou parou</h2>
   {% for a in d.falhas %}<p class="atencao">{{ a }}</p>{% endfor %}

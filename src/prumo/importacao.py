@@ -27,6 +27,7 @@ from prumo import (
     db,
     fluxos,
     limites,
+    medidas,
     pendencias,
     pessoas,
     planilha,
@@ -1542,8 +1543,13 @@ def _recusar(
     }
     qual = json.loads(imp["colunas"]).index("processo.numero")
     for n, valores in tiradas:
-        dito = {"ia": imp["ia_id"], "processo": ids.get(digitos(valores[qual]))}
+        dito = {
+            "ia": imp["ia_id"],
+            "processo": ids.get(digitos(valores[qual])),
+            "enviada_em": imp["criada_em"],
+        }
         caderno.evento(con, ator, RECUSOU, None, None, dito)
+        medidas.contar(con, "sugestão: recusada")
         con.execute(
             "DELETE FROM importacao_linha WHERE importacao_id = ? AND numero = ?", (imp["id"], n)
         )
@@ -1654,6 +1660,9 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
                 "DELETE FROM importacao_linha WHERE importacao_id = ? AND numero = ?",
                 [(importacao_id, n) for n in (*carga.entraram, *carga.repetidas)],
             )
+            if imp["arquivo"] == SUGESTOES:
+                for _ in range(r["entram"]):
+                    medidas.contar(con, "sugestão: aceita")
             caderno.evento(con, ator, "importou_arquivo", None, depois=_do_evento(imp, r))
             ligadas = chegou.ligar_ao_processo(con, ator)
     except _Mudou:

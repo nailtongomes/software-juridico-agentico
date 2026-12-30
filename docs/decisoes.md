@@ -1116,3 +1116,15 @@ Revê em parte a D-315: a regra que classifica publicação continua mudando só
 **D-333 · O passado do processo vem por último e uma vez só.** Até 10 processos por leitura, depois da leitura do dia, para não gastar o limite do CNJ com o que não vence. Rever se alguém cadastrar centenas à mão: melhor importar pela OAB.
 
 **D-334 · O trabalho sem dono é oferecido, e não imposto.** A IA do advogado só fica sabendo do Cadastro e do Tribunal quando pede a fila. Pôr isso em toda conversa seria o contexto a mais que a D-318 quer tirar. Rever se ninguém assumir.
+
+## O caderninho e a esteira de melhoria (2.25.0)
+
+**D-335 · A esteira da D-327, no menor tamanho que dá para medir.** Um só número decide: sugestões aceitas antes e depois. Sem IA avaliando IA. Nenhuma tabela, ferramenta, tipo ou dependência nova: cada passo é um registro no histórico, e a situação se calcula dele. Rever com 60 dias de uso: menos de 1 em 3 ajustes com melhora medida, e a esteira sai; fica o caderninho que a pessoa escreve.
+
+**D-336 · Uma mudança por vez.** Dois ajustes juntos não dizem qual ajudou. O custo é ir devagar: em um mês, uns dois entram sozinhos. Quem quer pressa aceita na mão. Rever se houver fila de propostas boas.
+
+**D-337 · Lista de palavras para o que é arriscado.** É grosseira e erra para o lado de perguntar. O risco que sobra é pequeno: a chave do assento só entrega sugestão, e a pessoa confere cada uma. Rever se passar uma que devia ter pedido um sim, ou se mais da metade parar na lista sem motivo.
+
+**D-338 · O que a IA de fora escreveu não chega sozinho à IA do advogado.** Ela alcança o escritório inteiro, e um texto de fora viraria ordem ali. Só passa o que uma pessoa aceitou. Não rever.
+
+**D-339 · Padrões e Relatórios esperam os dois primeiros assentos.** Estava combinado: só se Cadastro e Tribunal funcionarem. Hoje ninguém os usou. Rever quando um assento tiver 50 respostas com 8 em 10 aceitas.

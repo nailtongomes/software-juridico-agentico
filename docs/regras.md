@@ -1716,3 +1716,15 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-498 · Sócio pode não advogar.** “Não advoga”, no lugar da OAB, se diz uma vez. A OAB dele não é mais cobrada em lugar nenhum. Se um dia ele der a OAB, ela vale.
 
 **R-499 · Sem dizer qual, a IA recebe a fila.** `pegar_trabalho` sem `id` traz os trabalhos da pessoa em ordem de data, e os assentos que ela pode assumir.
+
+## O caderninho dos assentos (2.25.0)
+
+**R-500 · A IA de um assento propõe ajustes ao próprio trabalho.** Uma orientação curta (10 a 300 letras), com o motivo e o processo que mostrou o problema. Sem número de processo nem documento no texto. Até 10 por assento e 3 à espera de resposta. O que saiu não volta igual por 60 dias, a não ser que uma pessoa queira.
+
+**R-501 · O caderninho é da pessoa.** Um sócio aceita, recusa, muda, tira, renova ou volta atrás, pela tela Agentes de IA, por “Para decidir” ou pela conversa. Também escreve os seus, que valem já e não vencem. Ajuste não muda as regras fixas do assento nem a entrega.
+
+**R-502 · Sem resposta em 7 dias, entra sozinho, um por vez.** O sócio vê na lista do dia antes de entrar, e por 3 dias depois. Outro só entra quando o anterior já se mediu, ou em 14 dias. Assento vazio, vencido ou parado não recebe nada.
+
+**R-503 · O que piora sai, e o que não prova que ajudou vence em 60 dias.** Compara-se a parte das sugestões aceitas antes e depois, com 20 respostas ou mais de cada lado. Caiu mais de 5 pontos em 100: sai, com os números escritos. Subiu mais de 5: renova-se sozinho ao vencer. O assento Tribunal não tem essa medida, e ali tudo vence.
+
+**R-504 · O que mexe com risco só entra com um sim.** Prazo, dispensa, sigilo, acesso, envio para fora, a própria conferência ou o nome de alguém da equipe. Sem resposta em 30 dias, a proposta some. O que entrou sozinho fica só com a IA do assento: a IA da pessoa, que alcança mais, recebe apenas o que alguém leu e aceitou.

@@ -90,6 +90,14 @@ def sugestoes(banco: Path, ana: Ator) -> None:
         for x in falta
     ]
     assentos.sugerir(banco, acesso, linhas)
+    assentos.responder(banco, ana, "cadastro", "Na Justiça do Trabalho, a classe vai por extenso.")
+    assentos.propor(
+        banco,
+        acesso,
+        "Procure a vara no topo do texto, antes do nome das partes.",
+        "Deixei a vara em branco em três processos, e ela estava lá.",
+        falta[0]["numero"],
+    )
 
 
 def agente_demo(banco: Path, ana: Ator, caso: str, url: str = "https://exemplo") -> str:
@@ -657,6 +665,8 @@ def main() -> int:
         do_grok = importacao.listar(cfg.banco, ana)[0]["id"]
         p.goto(f"{base}{importar}/{do_grok}")
         foto(p, "54b-sugestoes", "O que a IA achou, com a frase que prova", True)
+        p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"] + "/agentes")
+        foto(p, "54d-caderninho", "O caderninho: o que a pessoa escreve e o que a IA propõe", True)
         r = assentos.ocupar(cfg.banco, ana, "tribunal", "Muse", cfg.escritorio, base)
         p.goto(r["url"])
         foto(p, "54c-assento-tribunal", "Assento Tribunal: o endereço que a IA recebe", True)

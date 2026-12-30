@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V38 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V39 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -608,4 +608,10 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** uma IA com navegador e o seu login já aberto no tribunal.
 **Faça:** dê o assento Tribunal a ela e cole o recado. Anote quantos atos ela achou que não tinham passado pelo diário.
 **Certo quando:** ela olha os 10, não abre intimação pendente, para se pedirem senha e avisa quais olhou. Em Mais › Acervo, o número dos que ninguém olhou diminui.
+**Resultado:** ainda não verificado.
+
+### V39 · A IA de um assento melhora sozinha
+**Precisa:** o assento Cadastro com uma IA que venha ao menos uma vez por semana, por 60 dias.
+**Faça:** use normalmente. Responda a algumas propostas e deixe outras passarem os 7 dias. Escreva um ajuste seu.
+**Certo quando:** o que ela propõe é útil e curto; o aviso aparece antes de entrar; “antes e depois” se completa em algum ajuste; nada sobre prazo, sigilo ou envio entrou sem um sim.
 **Resultado:** ainda não verificado.
