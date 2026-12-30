@@ -19,6 +19,8 @@
     {% if f.data %}<p>{{ {'prazo': 'Possível data fatal', 'compromisso': 'Marcado para'}.get(f.tipo, 'Até') }}: <b>{{ x.quando }}</b> ({{ dia_curto(f.data[:10]) }}{{ ', às ' ~ f.hora if f.hora }}).{% if x.interna and x.interna != x.data %} {{ 'Começar' if x.fazer == 'data_inicial' else 'Deixar pronto' }}: {{ dizer_dia(x.interna) }}.{% endif %}</p>{% endif %}
     {% if x.lados %}<p class="meta">{{ lados(x.lados) }}</p>{% elif x.cliente %}<p class="meta">{{ onde(x) }}</p>{% endif %}
     {% if x.frase %}<p>{{ x.frase }}</p>{% endif %}
+    {% if x.acao %}<p class="meta">Próximo passo: {{ x.acao }}.</p>{% endif %}
+    {% for ia in x.ias %}<p class="meta">{{ ia.nome }}: {% for t in ia.tarefas %}{{ t.titulo }} ({{ t.situacao|replace('_', ' ') }}{% if t.ate %}, até {{ dia_curto(t.ate) }}{% endif %}){{ ", " if not loop.last }}{% endfor %}</p>{% endfor %}
     {% if x.passo %}<p class="meta">{{ frase(x.passo) }}.</p>{% endif %}
     {{ novas(f) }}
     {{ do_item(pedir(x.tipo if f.tipo == 'cobertura' else f.tipo, f.id, f.titulo)) }}

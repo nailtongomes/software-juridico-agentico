@@ -83,6 +83,8 @@ GRUPOS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
         (),
         (
             "Pega o prazo [nome ou código] no Prumo e vamos resolver.",
+            "No Prumo, distribua a pesquisa e a minuta do prazo [código] entre [IA 1] e [IA 2]. "
+            "Confira o que já existe e me mostre as tarefas e datas antes de cadastrar.",
             "Escreve a minuta do prazo [nome ou código] do Prumo, usando os modelos do escritório.",
             "Refaz a conta do prazo [nome ou código] do Prumo: em que dia começa, quantos dias e "
             "quais feriados.",

@@ -5,9 +5,26 @@ Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
 
-## Em avaliação
+## Continuidade entre advogado, IAs e equipe
 
-[Continuidade do trabalho entre pessoas e IAs](continuidade-do-trabalho.md). A proposta documenta a diferença entre a data que ordena a fila e a que aparece para a IA. Primeiro vêm a fila e a retomada, depois a validação do cadastro e da administração. O percurso solo e com dez pessoas ainda precisa de teste. A disputa automática de tarefas fica para depois dos testes de concorrência.
+**PR #149.** A fila pelo MCP e por `GET /v1/fila` distingue interna e fatal, situação e próxima
+ação. A retomada identifica a última entrega visível e a correção pedida. Na tela Hoje e na
+fila do responsável, um prazo reúne as tarefas vinculadas, agrupadas por IA. A tarefa em revisão sai da fila da IA e volta se houver correção. O comando em
+“Resolver um prazo” ajuda a planejar a divisão. A conferência e o comprovante continuam valendo.
+
+**Próximos PRs, em ordem**
+
+1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.
+   Medir quantas consultas o advogado solo precisa fazer. Avaliar a segunda conferência sem
+   equiparar duas sessões do mesmo titular a duas pessoas.
+2. Preparar distribuição em lote com prévia, vínculos, datas e confirmação única. Testar
+   reenvio e concorrência antes de permitir disputa automática pela mesma tarefa.
+3. Testar a [passagem entre sessões e equipes de até dez pessoas](continuidade-do-trabalho.md)
+   com agentes de fornecedores diferentes. Validar acesso revogado e recuperação de diretrizes
+   aprovadas por matéria. Os testes locais com dados fictícios não cobrem esse piloto.
+
+Leitura de e-mail, Drive, modelos de IA e execução agendada ficam nos agentes externos.
+Rever integrações apenas se faltar uma informação compartilhada ou uma garantia jurídica.
 
 ## O que está pronto
 

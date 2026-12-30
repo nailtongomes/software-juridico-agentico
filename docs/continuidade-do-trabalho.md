@@ -1,6 +1,7 @@
 # Quem continua o trabalho amanhã?
 
-Proposta para revisão. Este rascunho não altera regras nem ativa funcionalidades.
+O PR #149 implementa a leitura da fila e a retomada descritas abaixo. O roteiro completo
+de validação com fornecedores externos segue no [roadmap](roadmap.md).
 
 Um advogado sai de uma reunião e pede à sua IA que prepare uma contestação. Na manhã
 seguinte ele abre outra IA. Ela precisa saber de qual versão partir, o que falta e
@@ -22,38 +23,33 @@ explicação, perder o prazo interno ou expor outro caso.
   versões. O escritório mantém os fatos e as decisões no caso, as práticas repetíveis
   nas receitas e os arquivos onde já trabalha.
 
-## Primeira mudança proposta para implementação
+## Como distribuir um prazo
 
-**Mostrar na fila o que fazer agora e por quê.** Em [trabalho.py](../src/prumo/trabalho.py),
-`abertos_de` prioriza a data interna. Em [assentos.py](../src/prumo/assentos.py),
-`pegar` devolve até dez itens com um único campo de data, que privilegia a fatal.
-[markdown.py](../src/prumo/markdown.py) mostra “até” e recomenda começar pelo primeiro.
-Quem consulta a fila pode interpretar a data limite do tribunal como a data de entrega
-da equipe. Abrir o trabalho só para descobrir a diferença pode registrar o início.
+No comando “Resolver um prazo”, peça a divisão e confira as datas. Cadastre uma tarefa por
+entrega. Por exemplo, para pesquisar quatro dias úteis antes da fatal, use estes campos em
+`registrar` do tipo `tarefa`, substituindo os identificadores pelos do escritório.
 
-Exemplo fictício de resposta desejada a `pegar_trabalho()`:
+```json
+{"caso":"cas_exemplo","origem":"pra_exemplo","quem":"Pesquisadora","o_que":"Conferir precedentes","antes_do_fatal":4}
+```
 
-> **Contestação · em elaboração · retomar**<br>
-> Entregar em 12/03 · fatal em 14/03 · data a conferir<br>
-> Última entrega disponível para revisão no detalhe do trabalho.
+Para redigir a minuta, use o mesmo caso e prazo, outra IA em `quem`, dois dias úteis de
+antecedência e, se precisar da pesquisa pronta, o id da pesquisa em `depois_de`.
+A dependência impede que a minuta apareça antes da hora na fila de execução. Cada agente
+puxa suas tarefas e devolve texto ou link por `entregar`. O advogado confere o resultado.
 
-Mostrar a última linha apenas quando houver entrega visível. Tratar a indicação de
-data a conferir como independente da situação da peça.
+## Como retomar
 
-1. Manter a ordem, o limite e o total da fila. Preservar o significado de `ate`
-   para os consumidores atuais. Acrescentar datas separadas, situação e indicação
-   de conferência pendente quando aplicável. Em tarefa, mostrar só a data combinada.
-2. Derivar a próxima ação no serviço a partir do estado e das permissões.
-   Na fila, distinguir começar de retomar. No detalhe, identificar a última versão
-   visível, o pedido de correção e quem deve agir, quando registrados. Se faltar
-   informação, dizer qual falta. Não inferir decisões pelo texto da conversa.
-3. Reutilizar a mesma leitura na tela do dia e no MCP. Documentar como obter a
-   mesma informação por HTTP, verificando a cobertura atual antes de ampliar a API.
-   Manter a consulta sem efeitos e a ação de pegar explícita. Não criar outra fila.
-4. Em escritório solo, sinalizar quando a segunda conferência está pendente e
-   explicar quem pode fazê-la. Preservar as exceções de publicação (R-455 e R-461).
-   Uma segunda IA do titular não é uma segunda pessoa. Qualquer mudança na R-03
-   exige decisão separada sobre o risco de trabalhar sozinho.
+- `pegar_trabalho()` sem id e `GET /v1/fila` com o token da pessoa mostram os primeiros dez
+  trabalhos e o total. Consultar não inicia nenhuma tarefa. O campo legado `ate` conserva
+  a fatal do prazo. Use `data_interna`, `data_fatal`, `a_conferir`, `situacao` e `acao`
+  para planejar. Para tarefa, use `ate`. O agrupamento `ias` reúne as tarefas visíveis
+  com origem naquele prazo por executor. Um prazo fora do lote pode ser consultado por
+  quem vai executá-lo ao começar o trabalho.
+- Para começar ou retomar, chame `pegar_trabalho(id)`. O detalhe traz a última entrega
+  visível, quando houver, e o motivo de eventual devolução. Consulte o documento com `ler`.
+- Na tela Hoje, abra o prazo para acompanhar as tarefas por IA. A segunda conferência
+  continua sujeita às regras R-03, R-455 e R-461.
 
 ## Roteiro de aceite com dados fictícios
 

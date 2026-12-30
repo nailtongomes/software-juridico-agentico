@@ -21,6 +21,7 @@ from prumo import (
     convites,
     db,
     etiquetas,
+    ias,
     importacao,
     pessoas,
     textos,
@@ -184,12 +185,30 @@ def pegar(banco: Path, ator: Ator, nota_id: str = "", link: str = "") -> dict[st
         return trabalho.pegar(banco, ator, nota_id, link)
     with db.leitura(banco) as con:
         ids = trabalho.abertos_de(con, ator)
+        if ator.papel == "agente":
+            disponiveis = ias.na_fila(con, ator.pessoa_id)
+            ids = [i for i in ids if i in disponiveis]
         fila = []
         for i in ids[:LOTE]:
             n = caderno.nota_visivel(con, ator, i)
             c = json.loads(n["campos_json"])
             ate = c.get("data_fatal") or c.get("ate_quando") or ""
-            fila.append({"id": i, "tipo": n["tipo"], "titulo": n["titulo"], "ate": ate})
+            item = {
+                "id": i,
+                "tipo": n["tipo"],
+                "titulo": n["titulo"],
+                "ate": ate,
+                "situacao": c["situacao"],
+                **trabalho.passo(con, ator, {"id": i, "tipo": n["tipo"], "campos": c}),
+            }
+            if n["tipo"] == "prazo":
+                item.update(
+                    data_interna=c.get("data_interna"),
+                    data_fatal=c.get("data_fatal"),
+                    a_conferir=c["situacao"] == "cadastrado",
+                )
+            fila.append(item)
+        trabalho.agrupar_ias(con, ator, fila)
         ha = {} if ator.papel == "agente" else quanto_ha(con, ator)
     return {"fila": fila, "total": len(ids), "assentos": {k: n for k, n in ha.items() if n}}
 

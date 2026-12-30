@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from prumo import caderno, conexao, limites, markdown, novidades, pessoas, wiki
+from prumo import assentos, caderno, conexao, limites, markdown, novidades, pessoas, wiki
 from prumo.acesso import Ator
 
 
@@ -51,6 +51,12 @@ class NovoVinculo(BaseModel):
 
 
 rotas = APIRouter(prefix="/v1")
+
+
+@rotas.get("/fila")
+def fila(banco: Banco, quem: Quem) -> dict[str, Any]:
+    """Primeiros dez trabalhos da própria fila, sem iniciar nenhum."""
+    return assentos.pegar(banco, quem)
 
 
 @rotas.get("/eu")

@@ -292,6 +292,37 @@ def quem_pos_a_data(con: sqlite3.Connection, prazo_id: str) -> str | None:
     return linha["pessoa_id"] if linha else None
 
 
+def agrupar_ias(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]) -> None:
+    """Agrupa tarefas visíveis por prazo da lista e por executor, sem transferir o prazo."""
+    prazos = {x["id"]: x for x in itens if x["tipo"] == "prazo"}
+    if not prazos or ator.papel == "agente":
+        return
+    visivel, params = clausula_visivel(ator)
+    grupos: dict[str, dict[str, Any]] = {}
+    for n in con.execute(
+        f"""SELECT n.id, n.titulo, n.campos_json, p.nome, p.id AS agente
+        FROM nota n JOIN pessoa p ON p.id = json_extract(n.campos_json, '$.quem')
+        WHERE n.tipo = 'tarefa' AND p.papel = 'agente'
+        AND json_extract(n.campos_json, '$.origem') IN (SELECT value FROM json_each(:prazos))
+        AND {visivel} ORDER BY p.nome, n.rowid""",
+        {**params, "prazos": json.dumps(list(prazos))},
+    ):
+        c = json.loads(n["campos_json"])
+        grupo = grupos.setdefault(c["origem"], {}).setdefault(
+            n["agente"], {"id": n["agente"], "nome": n["nome"], "tarefas": []}
+        )
+        grupo["tarefas"].append(
+            {
+                "id": n["id"],
+                "titulo": n["titulo"],
+                "situacao": c["situacao"],
+                "ate": c.get("ate_quando"),
+            }
+        )
+    for i, prazo in prazos.items():
+        prazo["ias"] = list(grupos.get(i, {}).values())
+
+
 def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str, Any]:
     """Em que pé está um prazo ou tarefa, numa frase. `esperando`: a vez é de outra pessoa."""
     campos, tipo = nota["campos"], nota["tipo"]
@@ -303,20 +334,27 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
             if campos.get("a_validar")
             else "data ainda sem conferência"
         )
+    acao = "começar" if campos["situacao"] in ("conferido", "a_fazer") else "retomar"
+    if campos["situacao"] == "aguardando":
+        acao = "acompanhar"
     ultimas = entregas_de(con, ator, nota["id"], "entrega")
     esperando = False
     if ultimas:
         c = ultimas[0]["campos"]
         revisor = quem.get(c.get("revisor"), "")
         if c["situacao"] == "recusado":
+            acao = "corrigir"
             frases.append(f"devolvido para corrigir: {c.get('motivo')}")
         elif c["situacao"] == "conferido":
+            acao = "acompanhar protocolo" if tipo == "prazo" else "verificar entrega"
             frases.append("aprovado, falta protocolar" if tipo == "prazo" else "aprovado")
         elif revisor:
             esperando = c["revisor"] != ator.pessoa_id
+            acao = "aguardar revisão" if esperando else "revisar"
             dele = f"esperando {revisor.split()[0]} conferir"
             frases.append(dele if esperando else "falta você conferir a peça")
         elif tipo == "prazo":
+            acao = "acompanhar protocolo"
             frases.append("minuta pronta, falta protocolar")
     elif campos.get("minuta"):
         frases.append("minuta sendo escrita")
@@ -332,8 +370,20 @@ def passo(con: sqlite3.Connection, ator: Ator, nota: dict[str, Any]) -> dict[str
             frases.append(f"está sendo feito fora do Prumo desde {_br(fora['desde'])}")
     if antes := caderno.espera_por(con, campos):
         frases.insert(0, f"depois de “{antes['titulo']}”")
+    if campos.get("travou") or antes:
+        acao = "resolver impedimento"
+    elif fora:
+        acao = "conferir retorno" if fora.get("voltou") else "acompanhar fora"
+    elif tipo == "prazo" and campos["situacao"] == "cadastrado":
+        acao = (
+            "conferir data"
+            if confere_a_data(con, ator, nota["id"], campos)
+            else "pedir conferência a outra pessoa"
+        )
     voltou = bool((campos.get("fora") or {}).get("voltou"))
     return {
+        "acao": acao,
+        "ultima_entrega": ultimas[0]["id"] if ultimas else None,
         "passo": "; ".join(frases),
         "esperando": esperando,
         "voltou": voltou,
@@ -553,7 +603,7 @@ def _pegar_trabalho(
         "de_fora": "(enviado por" in linha["origem"],
         "ate": ate(campos),
         "fatal": campos.get("data_fatal"),
-        "passo": passo(con, ator, nota)["passo"],
+        **passo(con, ator, nota),
         "origem": _origem(con, ator, nota_id),
         "arquivos": [] if linha["caso_id"] else _arquivos(entregas_de(con, ator, nota_id)),
         "minuta": nota["campos"].get("minuta"),
@@ -569,6 +619,7 @@ def _pegar_trabalho(
         "modelos": modelos_para(con, ator, linha["titulo"], campos_do_caso(con, linha).get("area")),
         "anteriores": pecas_anteriores(con, ator, linha),
     }
+    agrupar_ias(con, ator, [resultado])
     return resultado, linha["caso_id"]
 
 

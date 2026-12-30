@@ -1041,15 +1041,35 @@ def _peca_anterior(x: dict[str, Any]) -> str:
     return f"- {x['titulo']} ({onde}, {_data_br(x['quando'])}, {situacao}{volta}): {abrir}"
 
 
+def _por_ia(d: dict[str, Any]) -> list[str]:
+    linhas = []
+    for ia in d.get("ias", []):
+        linhas.append(f"  - {ia['nome']}:")
+        for t in ia["tarefas"]:
+            ate = f", até {_data_br(t['ate'])}" if t["ate"] else ""
+            linhas.append(
+                f"    - {t['titulo']} ({t['situacao'].replace('_', ' ')}{ate}) `{t['id']}`"
+            )
+    return linhas
+
+
 def fila(d: dict[str, Any]) -> str:
     """O que a pessoa pode começar já, na ordem, e os trabalhos que a IA dela pode assumir."""
     linhas = [f"# Na sua fila: {d['total']}"]
-    linhas += [
-        f"- {x['titulo']}" + (f", até {_data_br(x['ate'])}" if x["ate"] else "") + f" `{x['id']}`"
-        for x in d["fila"]
-    ]
+    for x in d["fila"]:
+        partes = [x["titulo"], x["situacao"].replace("_", " "), x["acao"]]
+        if x["tipo"] == "prazo":
+            if x["data_interna"]:
+                partes.append(f"interna {_data_br(x['data_interna'])}")
+            partes.append(f"fatal {_data_br(x['data_fatal'])}")
+            if x["a_conferir"]:
+                partes.append("data a conferir")
+        elif x["ate"]:
+            partes.append(f"até {_data_br(x['ate'])}")
+        linhas.append("- " + " · ".join(partes) + f" `{x['id']}`")
+        linhas.extend(_por_ia(x))
     if d["fila"]:
-        linhas.append("\nComece pelo primeiro: `pegar_trabalho` com o id.")
+        linhas.append("\nPara começar ou retomar: `pegar_trabalho` com o id.")
     ditos = {
         "cadastro": "completar o cadastro de {}",
         "tribunal": "olhar no tribunal {}",
@@ -1121,6 +1141,9 @@ def trabalho(d: dict[str, Any]) -> str:
         linhas.append(f"Data fatal: **{_data_br(d['fatal'])}**, {dizer_dia(d['fatal'])}")
     if d["ate"]:
         linhas.append(f"Deixar pronto: {_data_br(d['ate'])}, {dizer_dia(d['ate'])}")
+    if d.get("ultima_entrega"):
+        linhas.append(f"Última entrega: `{d['ultima_entrega']}`")
+    linhas.extend(_por_ia(d))
     if d["passo"]:
         linhas.append(f"Em que pé está: {d['passo']}")
     if d["detalhes"]:
