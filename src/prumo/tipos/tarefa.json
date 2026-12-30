@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "tarefa",
-  "description": "Trabalho a fazer: o quê, quem, até quando.",
+  "description": "Prazo do escritório, que não corre no tribunal: o quê, quem, até quando. Acaba com “já fiz” (R-505).",
   "x-prefixo": "tar",
   "x-titulo": "{o_que}",
   "type": "object",

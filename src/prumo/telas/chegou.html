@@ -62,7 +62,7 @@
     <form data-destino="caso" hidden>
       <label>Nome do caso<input type="text" name="titulo" required maxlength="200" value="{{ x.novo.titulo }}"></label>
       <label>Quem responde por ele?{{ pessoas('responsavel', x.novo.responsavel) }}</label>
-      <p class="meta">O cliente entra como réu. Abre o caso, o processo e uma tarefa: conferir se ele já foi citado.</p>
+      <p class="meta">O cliente entra como réu. Abre o caso, o processo e um prazo interno: conferir se ele já foi citado.</p>
       <div class="escolhas"><button class="botao forte" type="submit">Abrir o caso</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     {% else %}
@@ -94,7 +94,7 @@
       <label>O que fazer?<input type="text" name="o_que" required maxlength="200" placeholder="Ex.: pedir o contrato ao cliente"></label>
       <label>Quem faz?{{ pessoas('quem', x.responsavel) }}</label>
       <label>Até quando?<input type="date" name="ate_quando" required min="{{ hoje }}"></label>
-      <div class="escolhas"><button class="botao forte" type="submit">Criar a tarefa</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+      <div class="escolhas"><button class="botao forte" type="submit">Criar o prazo interno</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     {% if x.tipo == 'chegada' %}
     <form data-destino="guardar" hidden>

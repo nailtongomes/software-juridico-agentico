@@ -219,7 +219,7 @@ class DosFluxos:
         if meses:
             self.dizer(f"risco: fotografia de {', '.join(meses)}")
         if n:
-            self.dizer(f"fluxos: {n} tarefa(s) criada(s)")
+            self.dizer(f"fluxos: {n} prazo(s) interno(s) criado(s)")
 
 
 def ligar_fluxos(cfg: Config) -> None:

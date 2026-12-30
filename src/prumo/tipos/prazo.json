@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "prazo",
-  "description": "Prazo processual (R-01 a R-07). Em vez de data_fatal, informe `dias` e o sistema conta: `a_partir_de` (ou a publicação), `contado_de` (disponibilizacao, publicacao, intimacao), `corridos`, `em_dobro`, `sem_recesso`.",
+  "description": "Prazo que corre no tribunal; acaba com o comprovante (R-01 a R-07). Em vez de data_fatal, informe `dias` e o sistema conta: `a_partir_de` (ou a publicação), `contado_de` (disponibilizacao, publicacao, intimacao), `corridos`, `em_dobro`, `sem_recesso`.",
   "x-prefixo": "prz",
   "x-titulo": "Prazo: {descricao}",
   "type": "object",
@@ -29,12 +29,12 @@
     "data_interna": {
       "type": "string",
       "format": "date",
-      "description": "data interna para cumprir (R-02)"
+      "description": "deixar pronto até (R-02)"
     },
     "data_inicial": {
       "type": "string",
       "format": "date",
-      "description": "data interna das providências iniciais: ler os autos, pedir documentos (R-205)"
+      "description": "começar em: as providências iniciais: ler os autos, pedir documentos (R-205)"
     },
     "trabalhar_com": {
       "type": "string",
@@ -123,7 +123,7 @@
         "exigido",
         "dispensado"
       ],
-      "description": "recurso: há custas a pagar? exigido abre as tarefas da guia (R-305)"
+      "description": "recurso: há custas a pagar? exigido abre os prazos internos da guia (R-305)"
     },
     "motivo_da_data": {
       "type": "string",

@@ -9,7 +9,7 @@
 - Tudo o que alguém fez num período: página `mudanca-grande`.
 
 **A pessoa pediu para excluir?** Pergunte o que aconteceu; quase sempre o certo é outro:
-- foi feito ou acabou: mude a situação (tarefa feita, caso encerrado)
+- foi feito ou acabou: mude a situação (prazo interno feito, caso encerrado)
 - prazo que não corre mais: `encerrar`, com o motivo
 - cadastro em dobro: `arrumar`, que junta os dois
 - cliente que saiu: página `clientes`

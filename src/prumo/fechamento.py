@@ -142,7 +142,7 @@ def responder(
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
         if linha["tipo"] not in FAZ:
-            raise Invalido("Só prazo e tarefa entram no fechamento do dia.")
+            raise Invalido("Só prazo entra no fechamento do dia.")
         c = json.loads(linha["campos_json"])
         dele = c.get(FAZ[linha["tipo"]])
         cuida = ator.papel in ("socio", "controladoria")

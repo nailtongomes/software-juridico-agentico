@@ -11,11 +11,11 @@ import re
 import sqlite3
 from typing import Any
 
-from prumo import achados, avisos, caderno, pessoas
+from prumo import achados, avisos, caderno, distribuicao, pessoas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import SemPermissao
 
-A_IDENTIFICAR = "Cliente a identificar"
+A_IDENTIFICAR = distribuicao.SEM_NOME
 _LADO = {"A": "ativo", "P": "passivo"}
 # quem pode dar destino à publicação pode deixar nascer o que ela exige, com um só aviso
 _CONSEQUENCIA = {"servico": False, "avisar": False, "conferir_papel": False}
@@ -40,11 +40,10 @@ def cadastrar(con: sqlite3.Connection, ator: Ator, numero: str) -> dict[str, Any
     nome = x["cliente"] or x["provavel"] or x["foi_cliente"] or A_IDENTIFICAR
     orgao = " · ".join(filter(None, (x["tribunal"], x["orgao"])))
     do_caso = {**_lados(x["partes"], nome), "area": x["area"] or None}
-    quem = {p["oab"]: p["id"] for p in pessoas.listar(con) if p["oab"]}
-    deles = [quem[o] for o in dict.fromkeys([x["oab"], *x["oabs"].split(";")]) if o in quem]
-    if deles:
-        do_caso["responsavel"] = deles[0]
-        do_caso["participantes"] = deles[1:]
+    cliente = _cliente(con, ator, nome)
+    do_caso |= distribuicao.de_quem(con, ator, cliente, [x["oab"], *x["oabs"].split(";")])
+    # só o Prumo põe na fila
+    na_fila = {distribuicao.ESPERA: True} if do_caso.pop(distribuicao.ESPERA, None) else None
     if x["sigiloso"]:
         do_caso["sigiloso"] = True
     caso = caderno.registrar_em(
@@ -54,9 +53,10 @@ def cadastrar(con: sqlite3.Connection, ator: Ator, numero: str) -> dict[str, Any
         {
             **do_caso,
             "titulo": _titulo(con, nome, do_caso, x),
-            "cliente": _cliente(con, ator, nome),
+            "cliente": cliente,
         },
         origem="DJEN",
+        validado=na_fila,
         **_CONSEQUENCIA,
     )
     processo = caderno.registrar_em(
@@ -115,10 +115,15 @@ def _titulo(con: sqlite3.Connection, nome: str, do_caso: dict[str, Any], x: dict
         titulo = f"{nome} x {contra}"
     else:
         titulo = f"{nome} — {do_caso.get('area') or x['numero']}"
-    ja = con.execute(
-        "SELECT 1 FROM nota WHERE tipo = 'caso' AND arquivada = 0 AND titulo = ?", (titulo,)
-    ).fetchone()
-    return f"{titulo} ({x['numero']})" if ja else titulo
+    return f"{titulo} ({x['numero']})" if ja_ha(con, titulo) else titulo
+
+
+def ja_ha(con: sqlite3.Connection, titulo: str) -> bool:
+    return bool(
+        con.execute(
+            "SELECT 1 FROM nota WHERE tipo = 'caso' AND arquivada = 0 AND titulo = ?", (titulo,)
+        ).fetchone()
+    )
 
 
 # ---------------------------------------------------------------- quem é o cliente
@@ -175,6 +180,7 @@ def identificar(con: sqlite3.Connection, ator: Ator) -> int:
             "cliente": _cliente(con, ator, x["cliente"]),
         }
         caderno.aplicar_mudanca(con, ator, caso, novo, acao="identificou o cliente")
+        distribuicao.pelo_cliente(con, ator, caso["id"])
         feitos += 1
     return feitos
 

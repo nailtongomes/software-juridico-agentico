@@ -1,4 +1,4 @@
-/* Para você: responder pedidos, concluir tarefas, confirmar passagens. */
+/* Para você: responder pedidos, concluir prazos internos, confirmar passagens. */
 (function () {
   const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
   const demo = window.PRUMO.demo;
@@ -24,7 +24,7 @@
     if (acao === "copiar") return copiar(b.dataset.texto);
     if (acao === "visto") return agir(b.closest("section"), "/visto", { ate: Number(b.dataset.ate) }, "Novidades marcadas como vistas.");
     if (acao === "aceito") return agir(cartao, "/responder", { id, situacao: "aceito" }, "Avisamos que você vai fazer.");
-    if (acao === "feito") return agir(cartao, "/tarefa", { id, feito: true }, "Tarefa concluída.", [["/tarefa", { id, feito: false }]]);
+    if (acao === "feito") return agir(cartao, "/tarefa", { id, feito: true }, "Feito.", [["/tarefa", { id, feito: false }]]);
     if (acao === "certo") return agir(cartao, "/conferir", { id, certo: true }, "Conferido.");
     if (acao === "confirmar") return agir(cartao, "/passagem", { id, confirmar: true }, "Pronto, foi passado para " + cartao.dataset.para + ".");
     if (acao === "cancelar") return agir(cartao, "/passagem", { id, confirmar: false }, "Passagem cancelada. Continua com você.");

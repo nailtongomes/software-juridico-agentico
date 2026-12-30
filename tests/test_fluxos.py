@@ -38,6 +38,7 @@ def mudar(esc: Escritorio, quem, nota_id: str, **campos) -> dict:
 
 
 def do_tipo(esc: Escritorio, tipo: str) -> list[dict]:
+    tipo = {"prazo": "prazo processual"}.get(tipo, tipo)
     return caderno.buscar(esc.banco, esc.ana, tipo=tipo, limite=100)["itens"]
 
 
@@ -182,7 +183,7 @@ def test_um_passo_espera_o_outro_e_a_ia_so_ve_na_sua_vez(esc: Escritorio):
     mudar(esc, esc.dora, t["Pedir documentos"]["id"], situacao="feito")
     with db.leitura(esc.banco) as con:
         assert ias.na_fila(con, ia) == {t["Minutar a inicial"]["id"]}
-    with pytest.raises(Invalido, match="por ela mesma"):
+    with pytest.raises(Invalido, match="por ele mesmo"):
         i, j = t["Pedir documentos"]["id"], t["Minutar a inicial"]["id"]
         mudar(esc, esc.dora, i, depois_de=j)
 

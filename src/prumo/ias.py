@@ -22,7 +22,8 @@ CAMPOS = {"id", "nome", "papel", "responsavel", "faz", "triagem"}
 
 GUIA = {
     "nome": "IA do escritório",
-    "pode": "Vê só os casos das tarefas que recebeu, enquanto estão abertas. Entrega o trabalho e "
+    "pode": "Vê só os casos dos trabalhos que recebeu, enquanto estão abertos. Entrega o "
+    "trabalho e "
     "uma pessoa confere. Não fala com cliente, não protocola e não encerra prazo.",
     "frases": ["Veja a sua fila no Prumo e faça o que estiver aberto"],
 }
@@ -179,7 +180,7 @@ def como_vai(x: dict[str, Any]) -> str:
     partes = []
     if n := x["com_pessoas"]:
         partes.append(f"{n} esperando você conferir")
-    partes.append(f"{conta(x['fila'], 'tarefa')} na fila" if x["fila"] else "nada na fila")
+    partes.append(f"{conta(x['fila'], 'trabalho')} na fila" if x["fila"] else "nada na fila")
     partes.append(
         f"apareceu {dizer_passado(local(x['uso']))}" if x["uso"] else "ainda não apareceu"
     )
@@ -213,7 +214,7 @@ def alertas(con: sqlite3.Connection, ator: Ator, todas: bool = False) -> list[st
         if not _velho(x["uso"]) or not _velho(x["desde"]):
             continue
         visto = f"desde {dizer_dia(local(x['uso'])[:10])}" if x["uso"] else "ainda"
-        quantas = "1 tarefa" if x["fila"] == 1 else f"{x['fila']} tarefas"
+        quantas = "1 trabalho" if x["fila"] == 1 else f"{x['fila']} trabalhos"
         r.append(
             f"A IA {x['nome']} não aparece {visto}, com {quantas} na fila. Ligue-a de novo ou "
             "passe o trabalho a outra pessoa."

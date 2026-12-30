@@ -95,7 +95,8 @@ def _com_data(d: dict[str, Any]) -> list[dict[str, Any]]:
         f["tempo"] = tempo.dizer(f["minutos"]) if f["minutos"] else ""
         if f["x"].get("voltou"):
             f["pede"] = "voltou pronto: falta você conferir"
-    fios.sort(key=lambda f: (f["data"][:10] or "9999", f["hora"]))
+    fios.sort(key=lambda f: (f["data"][:10] or "9999", f["tipo"] == "tarefa", f["hora"]))
+    # no mesmo dia, o interno vem por último (R-506)
     # o próximo prazo abre a lista, ainda que haja reunião antes: é o que não se pode perder
     if proximo := next((f for f in fios if f["tipo"] == "prazo"), None):
         proximo["primeiro"] = True

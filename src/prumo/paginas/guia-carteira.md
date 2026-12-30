@@ -13,4 +13,4 @@ Pergunte primeiro: "você já usa algum sistema para isso?".
 - Print ou foto na conversa: transcreva em CSV, uma linha por item, só o que está escrito, e envie em `importar`. Dígito ilegível fica em branco: nunca complete número, data ou nome.
 - Nada disso: pergunte "o que vence primeiro?" e use `registrar`, um caso por vez, do mais urgente ao menos.
 Faltou processo antigo? `diario` com ler="cinco_anos" põe 5 anos na fila; leia de novo pelo computador.
-Depois pergunte: "tem gente que procurou o escritório e ainda não fechou?". Cada um é uma tarefa de retornar, com o contato, quem cuida e até quando.
+Depois pergunte: "tem gente que procurou o escritório e ainda não fechou?". Cada um é um prazo interno de retornar, com o contato, quem cuida e até quando.

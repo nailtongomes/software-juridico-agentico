@@ -57,7 +57,7 @@
   {% if pode and not t.encerrado %}
   <section class="item">
     <h3>Já protocolou?</h3>
-    <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra a tarefa.' }}</p>
+    <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra o prazo interno.' }}</p>
     <ol class="passos">
       <li>Salve o comprovante na pasta do caso.{% if t.pasta %} {{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</li>
       <li>{% if t.processo %}Confira se ele é do processo <b class="junto">{{ t.processo }}</b>.{% else %}Confira se ele é deste caso.{% endif %}</li>

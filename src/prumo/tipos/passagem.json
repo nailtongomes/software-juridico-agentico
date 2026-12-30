@@ -10,7 +10,7 @@
     "item": {
       "type": "string",
       "x-ref": "*",
-      "description": "o que está sendo passado (caso, prazo, tarefa)"
+      "description": "o que está sendo passado (caso ou prazo)"
     },
     "de": {
       "type": "string",

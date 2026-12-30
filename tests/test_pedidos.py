@@ -169,7 +169,7 @@ def test_quem_confere_e_quem_passou_a_tarefa_ficam_sabendo(esc: Escritorio):
     simples = caderno.registrar(esc.banco, esc.dora, "tarefa", {**t, "o_que": "Ligar"})["id"]
     conexao.concluir_tarefa(esc.banco, esc.bruno, simples)
     assert frases(novidades.consultar(esc.banco, esc.dora)) == [
-        "Ficou pronta a tarefa que você passou"
+        "Ficou pronto o prazo interno que você passou"
     ]
 
 

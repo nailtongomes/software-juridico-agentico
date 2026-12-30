@@ -223,7 +223,7 @@ def guia(sistema: str, base: str, ultima: str) -> list[str]:
         f"1. De quais processos o escritório quer notícia, e o último andamento que ele já tem: "
         f"GET {base}/acompanhar. Os que não estão nesse sistema, ignore.",
         "2. Andamento novo: assunto `movimentacoes`. Publicação ou intimação **já aberta**: "
-        "`publicacoes`. Cliente, processo, prazo ou tarefa nova, ou que mudou: veja “Trazer "
+        "`publicacoes`. Cliente, processo ou prazo novo, ou que mudou: veja “Trazer "
         "dados”, abaixo.",
         f"3. Sempre termine com POST em {base}/visita, em JSON: "
         '`{"situacao": "feita", "recado": "2 andamentos novos"}`. Não conseguiu entrar ou ler: '

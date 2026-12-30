@@ -209,12 +209,12 @@ def test_ia_nao_amplia_o_proprio_acesso(esc: Escritorio):
     eu = {"o_que": "x", "quem": esc.robo.pessoa_id, "caso": outro["id"]}
     with pytest.raises(SemPermissao, match="a si mesma"):
         caderno.registrar(esc.banco, esc.robo, "tarefa", eu)
-    with pytest.raises(SemPermissao, match="próprias tarefas"):
+    with pytest.raises(SemPermissao, match="próprios prazos internos"):
         caderno.atualizar(esc.banco, esc.robo, t["id"], 1, {"caso": outro["id"]})
     r = trabalho.entregar(esc.banco, esc.robo, t["id"], texto="Minuta.")
     trabalho.conferir(esc.banco, esc.bruno, r["id"], True)
     versao = caderno.ler(esc.banco, esc.robo, t["id"])["versao"]
-    with pytest.raises(SemPermissao, match="próprias tarefas"):
+    with pytest.raises(SemPermissao, match="próprios prazos internos"):
         caderno.atualizar(esc.banco, esc.robo, t["id"], versao, {"situacao": "fazendo"})
 
 
@@ -262,7 +262,7 @@ def test_avisa_quando_a_ia_para(esc: Escritorio, monkeypatch):
     dar_tarefa(esc, caso["id"])
     assert avisos_de(esc.bruno) == []  # acabou de receber
     monkeypatch.setenv("PRUMO_HOJE", (hoje() + timedelta(days=3)).isoformat())
-    assert "1 tarefa na fila" in avisos_de(esc.bruno)[0]
+    assert "1 trabalho na fila" in avisos_de(esc.bruno)[0]
     assert avisos_de(esc.carla) == []
 
 

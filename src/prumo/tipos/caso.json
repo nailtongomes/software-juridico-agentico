@@ -89,6 +89,10 @@
       "pattern": "^https?://[^\\s<>\\\"']+$",
       "x-link": true,
       "description": "pasta em que o cliente deposita documentos deste caso (Drive com permissão de envio, solicitação de arquivos do OneDrive ou Dropbox); vazia, vale a do cliente"
+    },
+    "a_distribuir": {
+      "type": "boolean",
+      "description": "nasceu de publicação e ninguém disse de que advogado é: está na fila, com um responsável provisório (R-507)"
     }
   },
   "required": [
@@ -102,6 +106,12 @@
       "inicial": null,
       "ferramenta": "passar",
       "regra": "R-88"
+    },
+    "a_distribuir": {
+      "inicial": null,
+      "so_servico": true,
+      "ferramenta": "passar, com o cliente e `para`",
+      "regra": "R-509"
     }
   }
 }

@@ -15,16 +15,16 @@
 
 **Abrir**: `link_da_tela` caixa. Vale 24 horas e é só da pessoa. A aba Hoje é a lista do dia, igual à de `onde_estamos`; a aba Mais traz os números, o que parou, a carga da equipe e os ajustes.
 **Contar aqui na conversa**: `painel`, sem nada.
-**Quem está livre**: `equipe`. Soma o tempo do que cada um tem nos próximos 7 dias e desconta quem está fora. Sem `duracao_min`, tarefa conta 30 minutos e prazo, 60. É previsão, não folha de ponto: confirme com a pessoa antes de passar.
+**Quem está livre**: `equipe`. Soma o tempo do que cada um tem nos próximos 7 dias e desconta quem está fora. Sem `duracao_min`, prazo interno conta 30 minutos e processual, 60. É previsão, não folha de ponto: confirme com a pessoa antes de passar.
 **Cancelar** (perdeu o celular, mandou a alguém): `link_da_tela` cancelar. Corta todos os links de tela dela na hora; ofereça um novo. As IAs, só na tela Equipe: o sócio usa “Trocar a minha chave” no próprio nome e “Tirar acesso” no dos outros.
 
 **A lista do dia é igual para todos**: não muda de ordem e nada sai dela. Quem quer outra lista à mão deixa uma fixa, embaixo.
 
-**Lista fixa**: `painel` com `mudar` {"fixar": {"titulo": "Tarefas paradas", "tipo": "tarefa", "quem": "todos", "parado_ha": 7}}. Mudar: {"ajustar": {"Tarefas paradas": {"parado_ha": 15}}}. Tirar: {"tirar": "Tarefas paradas"}. Todas: {"padrao": true}.
-- tipo: prazo, tarefa, pedido, compromisso, caso ou publicacao.
+**Lista fixa**: `painel` com `mudar` {"fixar": {"titulo": "Internos parados", "tipo": "prazo interno", "quem": "todos", "parado_ha": 7}}. Mudar: {"ajustar": {"Internos parados": {"parado_ha": 15}}}. Tirar: {"tirar": "Internos parados"}. Todas: {"padrao": true}.
+- tipo: prazo (o processual), prazo interno, pedido, compromisso, processo, caso ou publicacao.
 - quem: "eu", "todos" ou o nome de alguém. "Da minha carteira" é "eu".
 - cliente: o nome dele.
-- quando: até quantos dias (0 é hoje; traz também os vencidos) ou "vencidos". Só prazo, tarefa, pedido e compromisso.
+- quando: até quantos dias (0 é hoje; traz também os vencidos) ou "vencidos". Só prazos, pedido e compromisso.
 - situacao: uma, uma lista ou "todas". Sem ela, só o que está em aberto.
 - parado_ha: dias sem ninguém mexer nem comentar. texto: uma palavra.
 

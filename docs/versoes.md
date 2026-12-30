@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.26.0: prazo, publicação, processo e cliente
+
+- **Tudo o que tem data é prazo.** Processual, que corre no tribunal, ou interno, que é do escritório. “Tarefa” saiu das telas e da conversa; quem ainda disser é entendido.
+- **O prazo do tribunal não se esconde:** ele não vira interno, e na dúvida o Prumo pergunta.
+- **Publicação já chega ao advogado certo:** o que responde pelo processo, o que cuida do cliente ou o que está na publicação. Sem nenhum deles, vai para “Distribuir”.
+- **Diga uma vez de quem é cada cliente:** “os clientes A, B e C são do Bruno”.
+- **Processo novo só pede o cliente.** O caso nasce sozinho.
+- **Do cliente ao processo, à publicação e ao prazo com um toque,** nas listas.
+- **Quem já usava:** nada se perde. As tarefas aparecem como prazos internos, e os casos continuam com quem estavam.
+
 ## 2.25.0: a IA do assento aprende o jeito da casa
 
 - **Caderninho em cada assento.** Escreva “na Justiça do Trabalho, a classe vai por extenso”, e a IA lê antes de cada lote.

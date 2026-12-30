@@ -30,7 +30,7 @@
 </header>
 <main class="caixa-entrada">
   {% include "cuidado.html" %}
-  {% set n = d.minhas|length %}
+  {% set n = d.minhas|length + d.distribuir|length %}
   <p class="resumo">{{ 'Nenhuma pergunta esperando você.' if not n else 'Uma pergunta espera a sua decisão.' if n == 1 else n ~ ' perguntas esperam a sua decisão.' }}</p>
   {% if n %}<p class="meta">Enquanto ninguém responde, nada muda: o prazo continua contando.</p>{% endif %}
   {% for x in d.minhas %}{{ pergunta(x, true) }}{% endfor %}
@@ -42,6 +42,19 @@
     {% for x in d.duvidas[:3] %}<span>{{ x.caso or 'Sem caso' }}: {{ x.duvida }}</span>{% endfor %}
     <span class="ir">Resolver em “Chegou” ›</span>
   </a>
+  {% endif %}
+
+  {% if d.distribuir %}
+  <h2 id="distribuir">Distribuir: de que advogado é?</h2>
+  <p class="meta">Você diz uma vez. O que vier do mesmo cliente já chega ao advogado certo.</p>
+  {% for x in d.distribuir %}<article class="item" data-id="{{ x.id }}">
+    <div class="linha"><span>{{ '1 processo' if x.quantos == 1 else x.quantos ~ ' processos' }}</span>{% if x.vence %}<span class="quando">vence {{ x.vence }}</span>{% endif %}</div>
+    <h3>{{ x.titulo }}</h3>
+    {% if x.casos != [x.titulo] %}<p class="meta">{{ x.casos|join('; ') }}{{ ' e mais ' ~ (x.quantos - x.casos|length) if x.quantos > x.casos|length }}</p>{% endif %}
+    <p class="meta">Por ora, com {{ x.com }}.</p>
+    {% if pode %}<div class="escolhas">{% for p in d.advogados[:4] %}<button class="botao" type="button" data-resposta="{{ p.id }}">{{ p.nome }}</button>{% endfor %}</div>
+    {% if d.advogados|length > 4 %}<label>Outra pessoa<select data-outro><option value="">Escolha</option>{% for p in d.advogados[4:] %}<option value="{{ p.id }}">{{ p.nome }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
+  </article>{% endfor %}
   {% endif %}
 
   {% if d.ajustes %}

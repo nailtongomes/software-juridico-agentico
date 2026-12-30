@@ -1728,3 +1728,21 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-503 · O que piora sai, e o que não prova que ajudou vence em 60 dias.** Compara-se a parte das sugestões aceitas antes e depois, com 20 respostas ou mais de cada lado. Caiu mais de 5 pontos em 100: sai, com os números escritos. Subiu mais de 5: renova-se sozinho ao vencer. O assento Tribunal não tem essa medida, e ali tudo vence.
 
 **R-504 · O que mexe com risco só entra com um sim.** Prazo, dispensa, sigilo, acesso, envio para fora, a própria conferência ou o nome de alguém da equipe. Sem resposta em 30 dias, a proposta some. O que entrou sozinho fica só com a IA do assento: a IA da pessoa, que alcança mais, recebe apenas o que alguém leu e aceitou.
+
+## O núcleo: prazo, publicação, processo e cliente (2.26.0)
+
+Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde se lê tarefa, é ele.
+
+**R-505 · Tudo o que tem data para cumprir é prazo, de dois subtipos.** **Processual** corre no tribunal: tem processo, advogado e data fatal, e só termina com o comprovante ou com a dispensa justificada. **Interno** é do escritório: tem o que fazer, quem e até quando, e termina com “já fiz”. Quem registra diz qual. Sem dizer: com data fatal, dias ou publicação, é processual; com processo, ou com nome de peça (contestação, recurso, embargos…), o Prumo pergunta; o resto entra como interno, e a resposta avisa.
+
+**R-506 · Um subtipo não vira o outro.** Processual não se encerra com “já fiz”. Interno que se descobriu processual se registra de novo, com a data contada, e o antigo se conclui. Interno com nome de peça e processo entra, com o aviso de que não controla a data do tribunal. Na lista do dia, o próximo processual abre, e no mesmo dia ele vem antes do interno.
+
+**R-507 · De quem é o processo novo.** Publicação de processo da carteira vai para quem responde por ele. Processo novo: quem cuida do cliente; depois, o advogado da casa que está na publicação, se é um só; depois, o único advogado do escritório. Sem nenhum, vai para a fila **Distribuir**, com um responsável provisório: prazo nenhum fica sem dono. Outros advogados da publicação entram como participantes.
+
+**R-508 · Nome parecido não atribui.** Se o nome serve a dois clientes, o Prumo pergunta, e nada da lista se grava. “Cliente a identificar” não tem dono: cada processo dele se distribui sozinho.
+
+**R-509 · Distribui o sócio ou a controladoria, uma vez por cliente.** Em “Para decidir”, ou dizendo à IA “os clientes A, B e C são do Bruno” (`passar`). O que estava na fila muda de mãos com os prazos abertos, e o próximo processo do cliente já nasce certo. Caso que alguém já tinha escolhido fica onde está, e a resposta diz quantos são.
+
+**R-510 · O caso nasce do processo.** Registrar um processo com o cliente cria o caso que junta os dois. O caso só se cria à mão para trabalho sem processo, ou para juntar mais de um. O mesmo número não entra duas vezes.
+
+**R-511 · De qualquer um se chega aos outros.** Em cada lista, o cliente e o processo do item são um toque, e trocar de lista não perde o filtro. A IA filtra igual (`cliente`, `processo`).

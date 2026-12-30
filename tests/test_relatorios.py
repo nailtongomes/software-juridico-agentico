@@ -90,7 +90,7 @@ def test_o_que_foi_feito_para_um_cliente(esc, mes):
     assert (quando, o_que, cliente) == (dia(-1), "Contestação", "João da Silva")
     assert (caso, processo) == ("Revisional FIES", "0801234-56.2025.8.20.0001")
     assert quem == "Bruno Costa" and detalhe == f"protocolado; vencia em {br(3)}"
-    assert [x[1] for x in parte(r, "Tarefas feitas")] == ["Juntar extratos"]
+    assert [x[1] for x in parte(r, "Prazos internos feitos")] == ["Juntar extratos"]
     assert [x[1] for x in parte(r, "Audiências, reuniões e atendimentos")] == ["Audiência"]
     assert [x[1] for x in parte(r, "Publicações")] == ["Intime-se a parte."]
     assert [x[1] for x in parte(r, "Daqui para a frente")] == ["Perícia", "Réplica"]
@@ -104,9 +104,9 @@ def test_vale_o_dia_do_protocolo_e_nao_o_de_quem_anotou(esc, mes):
 
 def test_por_caso_e_por_pessoa(esc, mes):
     r = rel(esc, esc.ana, caso="Inventário")
-    assert [x[1] for x in parte(r, "Tarefas feitas")] == ["Pedir certidão"]
+    assert [x[1] for x in parte(r, "Prazos internos feitos")] == ["Pedir certidão"]
     r = rel(esc, esc.ana, quem="Bruno")
-    assert [x[1] for x in parte(r, "Tarefas feitas")] == ["Juntar extratos"]
+    assert [x[1] for x in parte(r, "Prazos internos feitos")] == ["Juntar extratos"]
     assert r["sobre"] == "Bruno Costa"
 
 
@@ -120,9 +120,9 @@ def test_noticia_mandada_entra_e_rascunho_nao(esc, mes):
 
 def test_reaberta_deixa_de_contar(esc, mes):
     t = feito(esc, esc.bruno, o_que="Ligar", caso=mes["caso"]["id"])
-    assert len(parte(rel(esc, esc.ana), "Tarefas feitas")) == 3
+    assert len(parte(rel(esc, esc.ana), "Prazos internos feitos")) == 3
     conexao.concluir_tarefa(esc.banco, esc.bruno, t["id"], False)
-    assert len(parte(rel(esc, esc.ana), "Tarefas feitas")) == 2
+    assert len(parte(rel(esc, esc.ana), "Prazos internos feitos")) == 2
 
 
 def test_registrada_ja_feita_conta_e_a_da_planilha_antiga_nao(esc, mes):
@@ -140,7 +140,7 @@ def test_registrada_ja_feita_conta_e_a_da_planilha_antiga_nao(esc, mes):
             "VALUES ('i', ?, 1, 1)",
             (t["id"],),
         )
-    feitas = [x[1] for x in parte(rel(esc, esc.ana), "Tarefas feitas")]
+    feitas = [x[1] for x in parte(rel(esc, esc.ana), "Prazos internos feitos")]
     assert "Liguei para o banco" in feitas and "De 2019" not in feitas
 
 
@@ -170,7 +170,11 @@ def test_carteira(esc, mes):
 def test_equipe(esc, mes):
     r = rel(esc, esc.dora, "equipe")
     bruno = linha(r, "Bruno Costa", "Por pessoa")
-    assert (bruno["Prazos cumpridos"], bruno["No último dia"], bruno["Tarefas feitas"]) == (1, 0, 1)
+    assert (bruno["Prazos cumpridos"], bruno["No último dia"], bruno["Internos feitos"]) == (
+        1,
+        0,
+        1,
+    )
     assert (bruno["Compromissos"], bruno["Prazos em aberto"], bruno["Vencidos"]) == (1, 1, 0)
     assert "não para comparar pessoas" in r["nota"]
     nomes = [x[0] for x in parte(r, "Por pessoa")]
@@ -191,12 +195,12 @@ def test_atraso_e_ultimo_dia(esc, mes):
     p = reg(esc, esc.carla, "tarefa", o_que="Vencida", quem="Carla", ate_quando=dia(-1),
             caso=mes["dela"]["id"])  # fmt: skip
     carla = linha(rel(esc, esc.ana, "equipe"), "Carla Dias", "Por pessoa")
-    assert (carla["Tarefas feitas"], carla["Feitas com atraso"], carla["Atrasadas"]) == (2, 1, 1)
+    assert (carla["Internos feitos"], carla["Feitos com atraso"], carla["Atrasados"]) == (2, 1, 1)
     with db.transacao(esc.banco) as con:  # quem saiu não some da conta
         con.execute("UPDATE pessoa SET ativo = 0 WHERE id = ?", (esc.carla.pessoa_id,))
     assert (
         p
-        and linha(rel(esc, esc.ana, "equipe"), "Sem ninguém da equipe", "Por pessoa")["Atrasadas"]
+        and linha(rel(esc, esc.ana, "equipe"), "Sem ninguém da equipe", "Por pessoa")["Atrasados"]
         == 1
     )
 
@@ -222,7 +226,7 @@ def test_so_conta_o_que_a_pessoa_pode_ver(esc, mes):
         )
         with pytest.raises(NaoEncontrado):
             rel(esc, quem, caso=mes["dela"]["id"])
-    assert parte(rel(esc, esc.ana, caso="Inventário"), "Tarefas feitas")
+    assert parte(rel(esc, esc.ana, caso="Inventário"), "Prazos internos feitos")
 
 
 # ---------------------------------------------------------------- o pedido
@@ -274,7 +278,7 @@ def test_planilha_traz_tudo_e_nao_executa_formula(esc, mes):
         feito(esc, esc.bruno, o_que=f"=HYPERLINK({i})", caso=mes["caso"]["id"])
     r = rel(esc, esc.ana)
     linhas = ler(relatorios.planilha(r))
-    feitas = [x for x in linhas if x["Parte"] == "Tarefas feitas"]
+    feitas = [x for x in linhas if x["Parte"] == "Prazos internos feitos"]
     assert len(feitas) == 32 and feitas[0]["Data"] == br(0)
     assert sum(x["O quê"].startswith("'=") for x in feitas) == 30
     na_conversa = markdown.relatorio(r, "https://x")

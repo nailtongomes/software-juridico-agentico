@@ -11,10 +11,10 @@
 `registrar` o processo no caso, com `numero`, `orgao`, `valor_da_causa` e `ajuizado_em`. A data limite sai da agenda. Pedido administrativo ou desdobramento não a tira: quem decide é o advogado.
 
 **Acordo, condenação, alvará, RPV, precatório, repasse**
-O Prumo não controla dinheiro: guarda o que alguém precisa fazer e até quando. Cada data vira uma `tarefa` no caso, com o valor no texto e quem cuida.
-- Acordo em parcelas: uma tarefa por vencimento, para conferir se caiu ou para avisar quem paga. Muitas iguais: um fluxo, na página `automatizar`.
-- Alvará, RPV e precatório: a tarefa de levantar, com a data prevista.
-- Dinheiro do cliente que cai na conta do escritório: a tarefa do repasse, com dia e pessoa. Confira o quanto com o contrato de honorários.
-- Venceu e a tarefa segue aberta: pergunte antes de concluir que atrasou; multa e execução são do advogado.
+O Prumo não controla dinheiro: guarda o que alguém precisa fazer e até quando. Cada data vira um prazo interno no caso, com o valor no texto e quem cuida.
+- Acordo em parcelas: um prazo interno por vencimento, para conferir se caiu ou para avisar quem paga. Muitos iguais: um fluxo, na página `automatizar`.
+- Alvará, RPV e precatório: o prazo interno de levantar, com a data prevista.
+- Dinheiro do cliente que cai na conta do escritório: o prazo interno do repasse, com dia e pessoa. Confira o quanto com o contrato de honorários.
+- Venceu e o prazo interno segue aberto: pergunte antes de concluir que atrasou; multa e execução são do advogado.
 
 Não faça sozinha: dizer que um direito prescreveu, calcular juros ou correção, cobrar a outra parte, dizer ao cliente quanto vai receber.

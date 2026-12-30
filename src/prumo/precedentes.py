@@ -47,9 +47,7 @@ def parecidas(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         nota_visivel(con, ator, nota_id)
         base = fio.raiz(con, ator, nota_id)
         if not base or base["tipo"] != "publicacao":
-            raise Invalido(
-                "Só comparo publicações, ou o prazo e a tarefa que vieram de uma.", regra="R-140"
-            )
+            raise Invalido("Só comparo publicações, ou os prazos que vieram de uma.", regra="R-140")
         alvo = _palavras(base["campos"]["teor"])
         if len(alvo) < 3:
             return {"titulo": base["titulo"], "itens": [], "resumo": []}

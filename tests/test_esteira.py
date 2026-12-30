@@ -61,7 +61,7 @@ def montes(esc: Escritorio, quem=None) -> dict:
 
 
 def prazos(esc: Escritorio) -> list[dict]:
-    return caderno.buscar(esc.banco, esc.ana, tipo="prazo", limite=100)["itens"]
+    return caderno.buscar(esc.banco, esc.ana, tipo="prazo processual", limite=100)["itens"]
 
 
 def ler(esc: Escritorio, nota_id: str) -> dict:

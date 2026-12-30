@@ -46,11 +46,11 @@
   {% call dobravel('Quem está mais livre, nos próximos 7 dias' ~ (' (' ~ cheios ~ ' com aviso)' if cheios else '')) %}
     <ul class="lista-simples">
       {% for q in casa.carga %}
-      <li><b>{{ q.nome }}</b><small>Hoje: {{ q.hoje }} · 7 dias: {{ q.semana }}{{ ' · ' ~ q.fora if q.fora }}</small><small>{{ q.prazos }} {{ 'prazo' if q.prazos == 1 else 'prazos' }}, {{ q.tarefas }} {{ 'tarefa' if q.tarefas == 1 else 'tarefas' }}, {{ q.compromissos }} {{ 'compromisso' if q.compromissos == 1 else 'compromissos' }}</small>
+      <li><b>{{ q.nome }}</b><small>Hoje: {{ q.hoje }} · 7 dias: {{ q.semana }}{{ ' · ' ~ q.fora if q.fora }}</small><small>{{ q.prazos }} {{ 'processual' if q.prazos == 1 else 'processuais' }}, {{ q.tarefas }} {{ 'prazo interno' if q.tarefas == 1 else 'prazos internos' }}, {{ q.compromissos }} {{ 'compromisso' if q.compromissos == 1 else 'compromissos' }}</small>
         {% if q.aviso %}<span class="quando para-hoje">{{ q.aviso }}</span>{% endif %}</li>
       {% endfor %}
     </ul>
-    <p class="meta">É previsão: tarefa conta 30 minutos e prazo, 1 hora, se ninguém disser outra coisa. Para passar trabalho, peça à sua IA.</p>
+    <p class="meta">É previsão: prazo interno conta 30 minutos e processual, 1 hora, se ninguém disser outra coisa. Para passar trabalho, peça à sua IA.</p>
   {% endcall %}
 {% endmacro %}
 {% macro semana() %}
@@ -82,7 +82,7 @@
   {{ pedidos() }}
   <h2>Ver e procurar</h2>
   <div class="atalhos">
-    <a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, tarefas, casos e clientes</a>
+    <a class="botao menor" href="{{ lista({'tipo': 'prazo'}) }}">Procurar em prazos, processos, casos e clientes</a>
     <a class="botao menor" href="{{ base_relatorio }}">Relatórios e planilhas</a>
     {% if importa %}<a class="botao menor" href="{{ base_acoes }}/importar">Trazer ou levar dados</a>{% endif %}
     {% if casa and not demo %}<a class="botao menor" href="{{ base_noticias }}">Notícias para clientes</a>
@@ -94,7 +94,7 @@
   {% if pode and (d.meus_prazos or d.minhas_tarefas) %}
   <details class="depois" id="levar-fora"><summary>Mandar o meu trabalho a outra IA</summary>
     <div class="item">
-      <p>Vão até 10 prazos e tarefas seus, dos mais urgentes. Nomes e números vão trocados; caso sigiloso não vai. O que ela fizer volta para cá, e você confere.</p>
+      <p>Vão até 10 prazos seus, dos mais urgentes. Nomes e números vão trocados; caso sigiloso não vai. O que ela fizer volta para cá, e você confere.</p>
       <button class="botao" type="button" data-fora>Copiar o recado</button>
       <p class="corrido" id="recado-fora" hidden></p>
     </div>

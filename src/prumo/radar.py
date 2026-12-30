@@ -315,7 +315,7 @@ def habilitar(
             corpo_md=CITACAO,
         )
         r["tarefa"] = tarefa["id"]
-        r["mensagem"] += f" {CITACAO} Ficou uma tarefa para isso, até o próximo dia útil."
+        r["mensagem"] += f" {CITACAO} Ficou um prazo interno para isso, até o próximo dia útil."
     return r
 
 

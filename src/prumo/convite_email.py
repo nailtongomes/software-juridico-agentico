@@ -149,7 +149,7 @@ def escrever(cfg: Config, de: str, para: str, url: str) -> tuple[str, str]:
         f"{de} convidou você para o Prumo",
         f"Oi, {para.split()[0] if para else 'tudo bem'}!\n\n"
         f"{de} convidou você para o Prumo, o caderno de trabalho de {cfg.escritorio}. Com ele, a "
-        "IA que você já usa passa a saber dos seus casos, prazos e tarefas.\n\n"
+        "IA que você já usa passa a saber dos seus casos e prazos.\n\n"
         f"Abra no aparelho em que você usa a sua IA. A página mostra o passo a passo:\n{url}\n\n"
         "O link é só seu e vale 7 dias. Não encaminhe: quem abrir entra como você.\n"
         f"Não esperava este convite? Fale com {de.split()[0] if de else 'o escritório'} antes de "

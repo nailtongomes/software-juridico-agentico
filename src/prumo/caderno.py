@@ -29,6 +29,7 @@ from prumo import (
     pessoas,
     propositura,
     provisao,
+    subtipos,
     textos,
     vigiados,
     visitas,
@@ -147,7 +148,7 @@ def qual_nota(banco: Path, ator: Ator, dito: str, tipos: tuple[str, ...] = ()) -
         if len(servem) != 1:
             return nota_visivel(con, ator, dito)["id"], ""
         x = servem[0]
-        return x["id"], f"“{dito}” é {x['titulo']} ({x['tipo']} {x['id']})."
+        return x["id"], f"“{dito}” é {x['titulo']} ({subtipos.dito(x['tipo'])} {x['id']})."
 
 
 def _com_todas_as_palavras(con: sqlite3.Connection, ator: Ator, dito: str) -> list[sqlite3.Row]:
@@ -282,7 +283,9 @@ def achar(
 def _quem_cuida(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> list[str]:
     """Caso novo sem dizer quem cuida: quem cadastra responde, e o sistema conta isso (R-21)."""
     faltava = [c for c in ("responsavel", "controlador") if not campos.get(c)]
-    if "responsavel" in faltava:
+    if "responsavel" in faltava and (dono := _dono_do_cliente(con, ator, campos.get("cliente"))):
+        campos["responsavel"] = dono
+    elif "responsavel" in faltava:
         if ator.papel not in ("socio", "advogado"):
             return []  # a validação pede o nome
         campos["responsavel"] = ator.pessoa_id
@@ -300,6 +303,15 @@ def _quem_cuida(con: sqlite3.Connection, ator: Ator, campos: dict[str, Any]) -> 
         for c in faltava
     ]
     return [f"Como não foi dito, ficou {'; '.join(ditos)}. Confirme com a pessoa."]
+
+
+def _dono_do_cliente(con: sqlite3.Connection, ator: Ator, cliente: Any) -> str | None:
+    from prumo import distribuicao  # ela grava pelo caderno
+
+    try:
+        return distribuicao.do_cliente(con, achar(con, ator, str(cliente), ("cliente",))["id"])
+    except ErroPrumo:
+        return None  # a validação explica
 
 
 def _de_quem_e(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str, Any]) -> list[str]:
@@ -321,7 +333,7 @@ def _de_quem_e(con: sqlite3.Connection, ator: Ator, tipo: str, campos: dict[str,
             except ErroPrumo:
                 return []  # a validação explica
         elif ator.papel == "agente":
-            return ["Ninguém vai ver esta tarefa: diga de quem é, em `quem`."]
+            return ["Ninguém vai ver este prazo interno: diga de quem é, em `quem`."]
         campos["quem"] = quem
         nome = pessoas.nomes(con).get(quem, quem)
         return [f"Ficou com {nome}, porque não foi dito de quem é. Outra pessoa: `passar`."]
@@ -516,7 +528,7 @@ def _ia_mexe_na_tarefa(ator: Ator, campos: dict[str, Any], antigos: dict[str, An
     mudou = {c for c in fixos if campos.get(c) != antigos.get(c)}
     if antigos.get("quem") != ator.pessoa_id or antigos.get("situacao") == "feito" or mudou:
         raise SemPermissao(
-            "Uma IA só muda o andamento das próprias tarefas abertas.",
+            "Uma IA só muda o andamento dos próprios prazos internos abertos.",
             "Deixe um comentário pedindo a quem responde por você.",
             regra="R-135",
         )
@@ -544,8 +556,8 @@ def _regras_do_tipo(
     elif tipo.nome == "prazo":
         if campos.get("data_interna", "") > campos["data_fatal"]:
             raise Invalido(
-                "A data interna não pode ser depois da fatal.",
-                f"Escolha um dia até {contagem.dizer(campos['data_fatal'])}. A data interna é "
+                "A data de deixar pronto não pode ser depois da fatal.",
+                f"Escolha um dia até {contagem.dizer(campos['data_fatal'])}. Deixar pronto é "
                 "quando o escritório quer estar pronto; a fatal é a do processo.",
                 regra="R-02",
             )
@@ -564,13 +576,14 @@ def _regras_do_tipo(
                 exigir_decisao(ator)
         if ator.papel == "agente" and campos.get("situacao") == "feito":
             raise SemPermissao(
-                "Uma IA não dá a própria tarefa por concluída.",
-                "Entregue o resultado com `entregar`; uma pessoa confere e a tarefa se encerra.",
+                "Uma IA não dá o próprio prazo interno por concluído.",
+                "Entregue o resultado com `entregar`; uma pessoa confere e o prazo interno se "
+                "encerra.",
                 regra="R-106",
             )
         if ator.papel == "agente" and antigos is None and campos.get("quem") == ator.pessoa_id:
             raise SemPermissao(
-                "Uma IA não dá tarefa a si mesma: a tarefa é que dá acesso ao caso.",
+                "Uma IA não dá prazo interno a si mesma: o prazo interno é que dá acesso ao caso.",
                 "Deixe um comentário pedindo a quem responde por você.",
                 regra="R-135",
             )
@@ -640,14 +653,14 @@ def _ligada_a_outra(
     if seguinte != antigos.get("depois_de"):
         while seguinte:
             if seguinte in vistos:
-                raise Invalido("Uma tarefa não pode esperar por ela mesma.", regra="R-303")
+                raise Invalido("Um prazo interno não pode esperar por ele mesmo.", regra="R-303")
             vistos.add(seguinte)
             x = con.execute(
                 "SELECT tipo, json_extract(campos_json, '$.depois_de') AS d FROM nota WHERE id = ?",
                 (seguinte,),
             ).fetchone()
             if x["tipo"] not in ("tarefa", "prazo"):
-                raise Invalido("`depois_de` aponta para uma tarefa ou um prazo.", regra="R-303")
+                raise Invalido("`depois_de` aponta para outro prazo.", regra="R-303")
             seguinte = x["d"]
     if "antes_do_fatal" not in campos:
         return
@@ -703,7 +716,7 @@ def _depois_do_fatal(
         return []
     return [
         f"**Passa da data fatal.** {x['titulo']} vence em {contagem.dizer(x['f'])}, neste caso. "
-        "Se a tarefa é para esse prazo, escolha um dia antes: confirme com a pessoa."
+        "Se o prazo interno é para esse prazo, escolha um dia antes: confirme com a pessoa."
     ]
 
 
@@ -936,7 +949,7 @@ def registrar_em(
     for campo, info in t.protegidos.items():
         if info.get("so_servico") and campo in campos and not servico:
             raise EstadoProtegido(
-                f"O campo '{campo}' de {t.nome} é preenchido pelo sistema.",
+                f"O campo '{campo}' de {subtipos.dito(t.nome)} é preenchido pelo sistema.",
                 f"Use `{info['ferramenta']}`.",
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
@@ -947,7 +960,7 @@ def registrar_em(
             continue
         if campo in campos and campos[campo] != inicial:
             raise EstadoProtegido(
-                f"Um {t.nome} sempre nasce com {campo} = '{inicial}'.",
+                f"Um {subtipos.dito(t.nome)} sempre nasce com {campo} = '{inicial}'.",
                 f"Registre sem o campo '{campo}' e depois use `{info['ferramenta']}`.",
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
             )
@@ -990,7 +1003,8 @@ def registrar_em(
             return {
                 **_resumo(ja),
                 "repetida": True,
-                "mensagem": f"Já estava registrado ({t.nome}): {titulo_final}. Não dupliquei. "
+                "mensagem": f"Já estava registrado ({subtipos.dito(t.nome)}): {titulo_final}. "
+                "Não dupliquei. "
                 "Se é mesmo outro, mande de novo com algo que o distinga.",
             }
         if t.nome in ("tarefa", "pedido", "compromisso"):
@@ -1057,7 +1071,7 @@ def registrar_em(
         )
     return {
         **_resumo(nota),
-        "mensagem": f"Registrado ({t.nome}): {titulo_final}.",
+        "mensagem": f"Registrado ({subtipos.dito(t.nome)}): {titulo_final}.",
         **({"alertas": alertas} if alertas else {}),
     }
 
@@ -1393,7 +1407,7 @@ SE_TIRA = (
     "processo",
 )
 JA_VALEU = {
-    "tarefa": ("situacao", ("feito",), "A tarefa já foi feita e conta no histórico."),
+    "tarefa": ("situacao", ("feito",), "O prazo interno já foi feito e conta no histórico."),
 }
 MAX_TIRAR = 20  # por dia, de cada pessoa: mais que isso é engano ou IA em laço
 
@@ -1606,6 +1620,9 @@ def aplicar_mudanca(
         else:
             novos[campo] = valor
 
+    if t.nome == "caso" and novos.get("responsavel") != antigos.get("responsavel"):
+        novos.pop("a_distribuir", None)  # alguém escolheu: sai da fila (R-507)
+        liberar = (*liberar, "a_distribuir")
     novos = _na_ordem(t, novos)
     t.validar(novos)
     alvos = _resolver_refs(con, ator, t, novos, antigos)  # antes da checagem: nome vira id
@@ -1613,7 +1630,7 @@ def aplicar_mudanca(
     for campo, info in t.protegidos.items():
         if campo not in liberar and novos.get(campo) != antigos.get(campo):
             raise EstadoProtegido(
-                f"O campo '{campo}' de {t.nome} não muda por aqui.",
+                f"O campo '{campo}' de {subtipos.dito(t.nome)} não muda por aqui.",
                 info.get("em_vez")
                 or f"Use a ferramenta `{info['ferramenta']}`, que aplica as regras do escritório.",
                 regra=f"R-92; {info.get('regra', '')}".strip("; "),
@@ -1957,12 +1974,15 @@ def buscar(
         onde.append("nota_busca MATCH :consulta")
         params["consulta"] = consulta
         ordem = "bm25(nota_busca, 0, 5, 1)"
+    quais: tuple[str, ...] = ()
     if tipo:
-        tipo, pelo_nome = catalogo.qual(tipo)
-        catalogo.tipo(tipo)
-        filtros = {**pelo_nome, **(filtros or {})}
-        onde.append("n.tipo = :tipo")
-        params["tipo"] = tipo
+        quais, filtros = subtipos.da_busca(tipo, filtros)
+        if len(quais) == 1:
+            de_nome, pelo_nome = catalogo.qual(quais[0])
+            catalogo.tipo(de_nome)
+            quais, filtros = (de_nome,), {**pelo_nome, **(filtros or {})}
+        onde.append("n.tipo IN (SELECT value FROM json_each(:tipos))")
+        params["tipos"] = json.dumps(quais)
     if caso:
         onde.append("n.caso_id = :caso")
         with db.leitura(banco) as con:
@@ -1995,7 +2015,7 @@ def buscar(
                 *(
                     x
                     for x in _com_todas_as_palavras(con, ator, texto)
-                    if x["id"] not in ja and tipo in (None, x["tipo"])
+                    if x["id"] not in ja and (not quais or x["tipo"] in quais)
                 ),
                 *linhas[limite:],
             ]

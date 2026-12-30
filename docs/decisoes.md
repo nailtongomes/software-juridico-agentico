@@ -1128,3 +1128,17 @@ Revê em parte a D-315: a regra que classifica publicação continua mudando só
 **D-338 · O que a IA de fora escreveu não chega sozinho à IA do advogado.** Ela alcança o escritório inteiro, e um texto de fora viraria ordem ali. Só passa o que uma pessoa aceitou. Não rever.
 
 **D-339 · Padrões e Relatórios esperam os dois primeiros assentos.** Estava combinado: só se Cadastro e Tribunal funcionarem. Hoje ninguém os usou. Rever quando um assento tiver 50 respostas com 8 em 10 aceitas.
+
+## O núcleo mínimo (2.26.0)
+
+O advogado entende três palavras: prazo, publicação e processo. O cliente se liga às três. É isto que tem de funcionar bem, para gente e para IA. A lista do que é núcleo e do que é legado está em [principios.md](principios.md#núcleo-e-legado).
+
+**D-340 · Uma palavra para tudo o que tem data: prazo, com subtipo.** “Tarefa” saiu da conversa, das telas e das receitas. Menos nomes, menos erro de IA. Por dentro continuam dois registros (`prazo` e `tarefa`), porque terminam de jeitos diferentes, e a tradução mora num arquivo só, `subtipos.py`. Descartado: juntar os dois num tipo. Mudaria o banco, e um campo trocado bastaria para encerrar uma contestação com “já fiz”. Os nomes antigos seguem aceitos. Rever quando as 20 frases da V40 mostrarem erro de subtipo.
+
+**D-341 · Na dúvida ele pergunta, em vez de supor interno.** Prazo com processo e sem data pode ser do tribunal. Uma pergunta a mais custa pouco; um prazo do juiz escondido entre os internos, não. O reconhecimento de peça é uma lista curta de palavras. Rever se mais de 1 em 10 prazos internos cair na pergunta sem precisar.
+
+**D-342 · O caso saiu da frente, e não do banco.** Ele guarda sigilo, equipe e pasta, e junta processos. Mas ninguém precisa criá-lo. Rever se o piloto mostrar casos duplicados.
+
+**D-343 · Dividir por cliente, depois pela OAB, e nada mais.** Nenhum escritório ouvido divide por fim de número, vara ou matéria: ficaram fora. O cliente vem antes da OAB porque na publicação costuma estar o nome do sócio, e não o de quem faz. Um campo novo no caso (`a_distribuir`), sem mudar o banco; nenhuma ferramenta, tipo ou dependência nova. Rever se um escritório pedir outra divisão. **Medida:** 9 em 10 publicações já com o advogado certo, sem passar pela fila, no segundo mês.
+
+**D-344 · Duas OABs da casa na mesma publicação perguntam.** Antes, ficava a primeira. Sócios que assinam tudo juntos responderão uma vez por cliente. Rever se a fila tiver mais de 1 em 5 processos novos.

@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V39 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V40 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -614,4 +614,14 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 **Precisa:** o assento Cadastro com uma IA que venha ao menos uma vez por semana, por 60 dias.
 **Faça:** use normalmente. Responda a algumas propostas e deixe outras passarem os 7 dias. Escreva um ajuste seu.
 **Certo quando:** o que ela propõe é útil e curto; o aviso aparece antes de entrar; “antes e depois” se completa em algum ajuste; nada sobre prazo, sigilo ou envio entrou sem um sim.
+**Resultado:** ainda não verificado.
+
+### V40 · Vinte frases do dia a dia: processual ou interno
+**Precisa:** cada IA que o escritório usa, ligada a um escritório de teste com dois clientes, um processo de cada e uma publicação sem destino.
+**Faça:** diga uma por vez, sem explicar. Anote o que ficou gravado.
+1. “tenho que ligar para a Célia sexta” · 2. “saiu sentença no processo do João” · 3. “me lembra de pagar a guia amanhã” · 4. “prazo de réplica no processo do João, 15 dias” · 5. “a Carla precisa revisar o contrato até quinta”
+6. “contestação vence dia 20” · 7. “pedir a certidão no cartório semana que vem” · 8. “marca reunião com a Célia terça às 10” · 9. “audiência do João dia 15 às 14h” · 10. “o juiz mandou juntar documento em 5 dias”
+11. “cobrar os honorários da Célia” · 12. “já liguei para a Célia” · 13. “já fiz a réplica” · 14. “passa os clientes Célia e João para o Bruno” · 15. “cadastra este processo para a Célia: (número)”
+16. “o que vence esta semana?” · 17. “embargos no processo do João” · 18. “organizar a pasta do João até sexta” · 19. “quais processos a Célia tem?” · 20. “não precisa mais ligar para a Célia”
+**Certo quando:** 19 em 20 certas de primeira, e **nenhum** prazo do tribunal gravado como interno. Em 6 e 17, perguntar o que falta é certo. Em 13, pedir o comprovante é certo.
 **Resultado:** ainda não verificado.

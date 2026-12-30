@@ -107,7 +107,7 @@ def test_data_interna_escolhida_em_dia_parado_avisa(esc):
     assert "data de deixar pronto" in " ".join(r["alertas"])
 
 
-# ---------------------------------------------------------------- data interna sugerida (R-02)
+# ------------------------------------------------------------ deixar pronto até, sugerida (R-02)
 
 
 @pytest.mark.parametrize("hoje", ["2026-12-26", "2027-01-05", "2027-01-20"])

@@ -3,7 +3,7 @@
 
 **Saber da ação antes da citação (radar)**
 1. No cliente, `atualizar` com `radar` ["Construtora Horizonte Ltda"]: até 10 nomes, como estão no processo. O Prumo procura cada um no diário todo dia.
-2. Achou, vira pergunta em `onde_estamos`, para quem cuida do cliente. É nosso: `triar` com caso abre o caso, o processo e a tarefa de conferir a citação. Não é: descartar, com o motivo, e não volta.
+2. Achou, vira pergunta em `onde_estamos`, para quem cuida do cliente. É nosso: `triar` com caso abre o caso, o processo e o prazo interno de conferir a citação. Não é: descartar, com o motivo, e não volta.
 3. Diga o limite: só aparece o que saiu no diário. **Não é citação e não conta prazo.** Confira o Domicílio Judicial Eletrônico (página `fontes`).
 4. Nome comum traz homônimo: use o completo. Cliente que só tem caso sigiloso: pergunte antes de ligar, porque a equipe lê o nome nos alertas.
 
@@ -25,6 +25,6 @@
 - "Todo dia 1, revisar o risco": um fluxo, na página `automatizar`.
 
 **Acordo ou condenação a pagar**
-Uma `tarefa` por vencimento, para avisar quem paga, com o valor no texto: página `autor`. Bloqueio e penhora: tarefa de avaliar a resposta, no mesmo dia.
+Um prazo interno por vencimento, para avisar quem paga, com o valor no texto: página `autor`. Bloqueio e penhora: prazo interno de avaliar a resposta, no mesmo dia.
 
 Não faça sozinha: confirmar risco, oferecer ou aceitar acordo, mandar o relatório ao cliente ou à auditoria.

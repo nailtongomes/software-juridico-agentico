@@ -26,6 +26,7 @@ from prumo import (
     leitura_sql,
     pessoas,
     planilha,
+    subtipos,
     views,
 )
 from prumo.acesso import Ator
@@ -291,7 +292,8 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             d: dict[str, Any] = {k: v for k, v in form.items() if isinstance(v, str)}
         else:
             d = await _json(request)
-        agentes.exigir_assunto(x, str(d.get("assunto") or ""))
+        d["assunto"] = subtipos.assunto(str(d.get("assunto") or ""))
+        agentes.exigir_assunto(x, d["assunto"])
         entrada.recusar_segredo({k: v for k, v in d.items() if k != "linhas"})
         linhas = d.get("linhas")
         if not arquivo and not (

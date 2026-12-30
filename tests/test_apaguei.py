@@ -104,7 +104,7 @@ def test_o_registro_do_que_houve_nao_se_tira(esc: Escritorio):
     assert "`encerrar`" in erro.value.como_texto()
     t = reg(esc, esc.bruno, "tarefa", o_que="Ligar para o perito", quem="Bruno Costa")
     conexao.concluir_tarefa(esc.banco, esc.bruno, t)
-    with pytest.raises(Conflito, match="já foi feita"):
+    with pytest.raises(Conflito, match="já foi feito"):
         caderno.tirar(esc.banco, esc.bruno, t)
 
 

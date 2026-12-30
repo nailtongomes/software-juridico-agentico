@@ -66,7 +66,7 @@ PAPEIS: dict[str, dict[str, Any]] = {
     },
     "estagiario": {
         "nome": "Estagiário(a)",
-        "pode": "Vê só os casos em que foi incluído e as tarefas que recebeu.",
+        "pode": "Vê só os casos em que foi incluído e os prazos internos que recebeu.",
         "frases": ["O que tem para mim?", "Me mostra o caso desta tarefa", "Terminei a tarefa"],
     },
 }

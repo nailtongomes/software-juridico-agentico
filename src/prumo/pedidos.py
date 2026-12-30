@@ -224,18 +224,18 @@ def conferir(
         return
     para, nome = campos["para"], pessoas.nomes(con).get(campos["para"])
     if novo and para == ator.pessoa_id:
-        raise Invalido("Pedido é para um colega.", "Para você mesmo, registre uma tarefa.")
+        raise Invalido("Pedido é para um colega.", "Para você mesmo, registre um prazo interno.")
     quem = avisos.como_ator(con, para)
     if quem and quem.papel == "agente":
         raise Invalido(
-            "Uma IA não responde pedido.", "Registre uma tarefa para ela.", regra="R-208"
+            "Uma IA não responde pedido.", "Registre um prazo interno para ela.", regra="R-208"
         )
     origem = campos.get("origem")
     if origem:
         x = con.execute("SELECT tipo, caso_id FROM nota WHERE id = ?", (origem,)).fetchone()
         if x["tipo"] not in ("prazo", "publicacao", "tarefa", "chegada"):
             raise Invalido(
-                "O pedido trata de um prazo, uma publicação, uma tarefa ou algo que chegou.",
+                "O pedido trata de um prazo, uma publicação ou algo que chegou.",
                 "Para o caso, use `caso`.",
             )
         if campos.get("caso") and x["caso_id"] not in (None, campos["caso"]):

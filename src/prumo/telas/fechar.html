@@ -15,7 +15,7 @@
   <p class="meta">É o que era para hoje e ainda está aberto.</p>
   {% for x in d.itens %}
   <article class="item" data-id="{{ x.id }}"{{ ' data-rascunho' if x.sigiloso is defined and not x.sigiloso }}>
-    <div class="linha"><span>{{ 'Prazo' if x.tipo == 'prazo' else 'Tarefa' }}{% if x.de %} de {{ x.de.split()[0] }}, que você cobre{% endif %}</span><span class="quando {{ 'atrasado' if x.urgente }}">{{ x.quando }}</span></div>
+    <div class="linha"><span>{{ 'Prazo' if x.tipo == 'prazo' else 'Interno' }}{% if x.de %} de {{ x.de.split()[0] }}, que você cobre{% endif %}</span><span class="quando {{ 'atrasado' if x.urgente }}">{{ x.quando }}</span></div>
     <h3>{{ x.titulo }}</h3>
     {% if x.caso %}<p class="meta">{{ x.caso }}</p>{% endif %}
     {% if x.travou %}<p>Estava travado: “{{ x.travou }}”</p>{% endif %}

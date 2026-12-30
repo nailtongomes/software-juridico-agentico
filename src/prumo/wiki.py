@@ -14,7 +14,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from prumo import catalogo, chamados, db
+from prumo import catalogo, chamados, db, subtipos
 from prumo.acesso import Ator, clausula_visivel
 from prumo.diario_leitor import sem_acento
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -278,6 +278,7 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
         if not nome or not nome.strip():
             return {"lista": True, "casa": da_casa(con, ator)}
         nome = arrumar_nome(nome)
+        nome = subtipos.guardado(nome) if "prazo" in nome else nome
         if nome in catalogo.tipos():
             return {"tipo": nome, "assunto": DO_TIPO.get(nome)}
         casa, sugeridas = da_casa(con, ator, nome), sugestoes(con, ator, nome)

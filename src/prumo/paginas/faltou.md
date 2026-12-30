@@ -16,7 +16,7 @@ A pergunta não para prazo nem esconde publicação: enquanto ninguém responde,
 ## Não há caminho no Prumo, ou ele deu erro
 1. Confira: `tipos` sem nada lista os assuntos e os tipos. Pode ter outro nome.
 2. Diga à pessoa, em uma frase, que não há um caminho pronto. Não finja que fez.
-3. Resolva o de agora do jeito simples: `registrar` uma nota ou tarefa, com data e responsável. O que o seu aplicativo já faz fora daqui (e-mail, Drive, agenda) pode ser feito lá, com o link aqui.
+3. Resolva o de agora do jeito simples: `registrar` uma nota ou prazo interno, com data e responsável. O que o seu aplicativo já faz fora daqui (e-mail, Drive, agenda) pode ser feito lá, com o link aqui.
 4. Ofereça pedir a quem faz o Prumo: `registrar` pendencia com para='prumo', `o_que`, tipo (erro, ideia ou receita) e, em `corpo_md`, o que a pessoa tentou, o que aconteceu e o que esperava. Sem nome de cliente nem número de processo. Mostre o texto que volta e só envie com o ok. A resposta chega na caixa de quem pediu.
 
 Recusa do sistema não é falta de caminho: é uma regra. Explique o motivo e siga o que a resposta indica.

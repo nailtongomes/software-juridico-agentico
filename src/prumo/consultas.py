@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from prumo import catalogo, contagem, etiquetas, pessoas, visitas
+from prumo import catalogo, contagem, etiquetas, pessoas, subtipos, visitas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.caderno import achar, consulta_fts
 from prumo.erros import Invalido
@@ -33,25 +33,26 @@ class Lista:
 
 LISTAS = {
     "prazo": Lista(
-        "Prazos",
+        "Prazos processuais",
         ("responsavel",),
         "data_fatal",
         abertas=("cadastrado", "conferido", "em_elaboracao", "minuta_em_revisao"),
     ),
     "tarefa": Lista(
-        "Tarefas", ("quem",), "ate_quando", abertas=("a_fazer", "fazendo", "aguardando")
+        "Prazos internos", ("quem",), "ate_quando", abertas=("a_fazer", "fazendo", "aguardando")
     ),
-    "pedido": Lista("Pedidos", ("para",), "ate_quando", abertas=("aberto", "aceito")),
-    "compromisso": Lista("Agenda", ("dono",), "quando", situacao=""),
-    "caso": Lista("Casos", ("responsavel", "controlador", "participantes"), abertas=("ativo",)),
+    "processo": Lista("Processos", ("caso.responsavel",), abertas=("ativo",)),
     "publicacao": Lista(
         "Publicações",
         ("caso.responsavel", "caso.controlador"),
         situacao="destino",
         abertas=("nova",),
     ),
+    "pedido": Lista("Pedidos", ("para",), "ate_quando", abertas=("aberto", "aceito")),
+    "compromisso": Lista("Agenda", ("dono",), "quando", situacao=""),
+    "caso": Lista("Casos", ("responsavel", "controlador", "participantes"), abertas=("ativo",)),
 }
-CAMPOS = ("tipo", "quem", "cliente", "quando", "situacao", "parado_ha", "texto")
+CAMPOS = ("tipo", "quem", "cliente", "processo", "quando", "situacao", "parado_ha", "texto")
 DO_CASO = {
     "polo": tuple(etiquetas.LADO),
     "falta": (etiquetas.ALGO, *etiquetas.FALTA),
@@ -112,16 +113,19 @@ def conferir(con: sqlite3.Connection, ator: Ator, filtro: dict[str, Any]) -> dic
             f"Não conheço este filtro: {', '.join(estranhos)[:80]}.",
             f"Campos: {', '.join(CAMPOS)}.",
         )
-    tipo = f.get("tipo")
+    tipo = subtipos.guardado(f.get("tipo"))
     if tipo not in LISTAS:
         raise _recusar(
-            f"Não há lista de '{str(tipo)[:40]}'.", f"`tipo` pode ser: {', '.join(LISTAS)}."
+            f"Não há lista de '{str(tipo)[:40]}'.",
+            f"`tipo` pode ser: {', '.join(map(subtipos.dito, LISTAS))}.",
         )
     lista, limpo = LISTAS[tipo], {"tipo": tipo}
     if quem := str(f.get("quem", "")).strip():
         limpo["quem"] = quem if quem in (EU, TODOS) else pessoas.resolver(con, quem)
     if "cliente" in f:
         limpo["cliente"] = achar(con, ator, str(f["cliente"]), ("cliente",), parecido=True)["id"]
+    if "processo" in f:
+        limpo["processo"] = achar(con, ator, str(f["processo"]), ("processo",))["id"]
     if "quando" in f:
         if not lista.data:
             raise _recusar(
@@ -186,6 +190,12 @@ def _onde(
             "(json_extract(c.campos_json, '$.cliente') = :cliente "
             "OR json_extract(n.campos_json, '$.cliente') = :cliente)"
         )
+    if processo := f.get("processo"):
+        p["processo"] = processo
+        onde.append(
+            "(n.id = :processo OR json_extract(n.campos_json, '$.processo') = :processo "
+            "OR n.id = (SELECT x.caso_id FROM nota x WHERE x.id = :processo))"
+        )
     situacao = f.get("situacao", ABERTAS)
     if lista.situacao and situacao != TODAS:
         valores = lista.abertas if situacao == ABERTAS else situacao
@@ -246,7 +256,11 @@ def rodar(
     )
     linhas = con.execute(
         "SELECT n.id, n.tipo, n.titulo, n.campos_json, n.caso_id, n.criada_em, n.atualizada_em, "
-        f"c.titulo AS caso {de} ORDER BY {ordem}n.atualizada_em, n.rowid LIMIT :n OFFSET :salto",
+        "c.titulo AS caso, json_extract(c.campos_json, '$.cliente') AS cliente_id, "
+        "(SELECT k.titulo FROM nota k WHERE k.id = json_extract(c.campos_json, '$.cliente')) "
+        "AS cliente_nome, (SELECT j.titulo FROM nota j WHERE j.id = "
+        f"json_extract(n.campos_json, '$.processo')) AS processo_nome {de} ORDER BY "
+        f"{ordem}n.atualizada_em, n.rowid LIMIT :n OFFSET :salto",
         {**p, "n": por_pagina, "salto": (pagina - 1) * por_pagina},
     ).fetchall()
     # na lista só da pessoa, o nome dela em cada linha não diz nada
@@ -308,6 +322,10 @@ def _item(x: dict[str, Any], lista: Lista, quem: dict[str, str]) -> dict[str, An
         "caso_id": x["caso_id"],
         "cliente": c.get("cliente"),
         "processo": c.get("processo"),
+        # de qualquer um dos quatro se chega aos outros (R-511)
+        "do_cliente": x["cliente_nome"],
+        "id_do_cliente": x["cliente_id"],
+        "do_processo": x["processo_nome"],
         "atrasado": bool(data and aberto and data[:10] < dia),
         "para_hoje": bool(data and aberto and data[:10] == dia),
         "situacao": rotulo(situacao) if situacao else "",
@@ -334,6 +352,12 @@ def dizer(con: sqlite3.Connection, ator: Ator, f: dict[str, Any]) -> str:
             f"SELECT n.titulo FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": cliente}
         ).fetchone()
         partes.append(f"do cliente {x['titulo']}" if x else "de um cliente que você não vê")
+    if processo := f.get("processo"):
+        clausula, p = clausula_visivel(ator)
+        x = con.execute(
+            f"SELECT n.titulo FROM nota n WHERE n.id = :id AND {clausula}", {**p, "id": processo}
+        ).fetchone()
+        partes.append(f"do processo {x['titulo']}" if x else "de um processo que você não vê")
     quando = f.get("quando")
     if quando == VENCIDOS:
         partes.append("vencidos")

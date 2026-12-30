@@ -244,7 +244,7 @@ def acomodar(
             avisos.insert(
                 0,
                 f"O Prumo não tem campo para {', '.join(guardou)}: guardei em `{OUTROS}`, onde a "
-                "busca acha. Prazo, tarefa e agenda não leem dali.",
+                "busca acha. Prazo e agenda não leem dali.",
             )
     return certos, avisos
 
@@ -314,7 +314,7 @@ def _traduzir(erro: ValidationError, tipo: Tipo) -> str:
         extras = sorted(set(erro.instance) - set(tipo.schema["properties"]))
         veio = erro.instance
         ditos = [f"{x} ({c})" if (c := _engano(tipo, x, veio[x], {})) else x for x in extras]
-        return f"campo(s) que {tipo.nome} não tem: {', '.join(ditos)}"
+        return f"campo(s) que {_DITO.get(tipo.nome, tipo.nome)} não tem: {', '.join(ditos)}"
     if v == "enum":
         return f"'{onde}' aceita só: {', '.join(map(str, erro.validator_value))}"
     if v == "format":
@@ -389,7 +389,7 @@ def tipos() -> dict[str, Tipo]:
 # na lista, o que se usa todo dia vem antes do que se configura uma vez
 GRUPOS = {
     "Todo dia": (
-        *("tarefa", "compromisso", "prazo", "pedido", "comentario", "documento", "nota"),
+        *("prazo", "tarefa", "compromisso", "pedido", "comentario", "documento", "nota"),
         *("publicacao", "chegada", "noticia", "pendencia"),
     ),
     "Cadastro": ("cliente", "caso", "processo", "contato", "risco"),
@@ -420,6 +420,7 @@ APELIDOS: dict[str, tuple[str, dict[str, str]]] = {
     "atividade": ("tarefa", {}),
     **dict.fromkeys(("duvida", "conflito"), ("pendencia", {})),
 }
+_DITO = {"prazo": "prazo processual", "tarefa": "prazo interno"}  # ver subtipos.py
 ARQUIVOS = ("procuracao", "arquivo", "peticao", "peca", "parecer", "minuta")
 
 

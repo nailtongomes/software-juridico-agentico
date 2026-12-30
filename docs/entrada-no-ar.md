@@ -130,7 +130,7 @@ informação: não dispensa conferência nem ok. `/diretrizes` é pública, para
    Uma planilha só serve: cliente, parte contrária, processo e próximo prazo na mesma linha. **Leia a lista "Prazos que não entram"**: são os que
    ficaram de fora, com o motivo.
    A planilha aceita os links do Drive (pasta do cliente e do caso). Sem planilha, cole só os números dos processos.
-   Quem procurou o escritório e ainda não fechou entra como tarefa de retornar: é outra lista, no mesmo lugar.
+   Quem procurou o escritório e ainda não fechou entra como prazo interno de retornar: é outra lista, no mesmo lugar.
 3. "Arruma os cadastros repetidos". Só junte o que tiver certeza.
 4. A controladoria confere as datas dos prazos que vieram, um por um, em "Hoje".
 5. Compare 10 publicações da última semana com o sistema antigo. **Se faltar uma, não avance:** quase sempre
@@ -149,7 +149,7 @@ Diga à sua IA “convida a equipe”: ela mostra os endereços e, com o ok, o P
 > Prazo: confira sempre a data que aparece. Dúvida ou coisa estranha, me chame na hora.
 
 Sente 10 minutos com cada pessoa e faça, no aparelho dela, só isto: conectar, perguntar "o que tem para mim?"
-e concluir uma tarefa. Não ensine mais nada no primeiro dia.
+e concluir um prazo interno. Não ensine mais nada no primeiro dia.
 
 **Agentes de IA de fora ficam para depois.** A partir da segunda semana, se fizer falta, um sócio cria o
 primeiro na tela Agentes de IA.

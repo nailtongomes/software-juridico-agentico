@@ -110,7 +110,8 @@ Rita Alves;84 99999-1111;;Site;Novo;;Bruno Costa;
 
 
 def test_planilha_de_possiveis_clientes_nao_vira_cadastro_de_cliente(esc: Escritorio):
-    """Quem só pediu orçamento não é cliente: a planilha entra como tarefa de retornar (D-289)."""
+    """Quem só pediu orçamento não é cliente: a planilha entra como prazo interno de retornar "
+    "(D-289)."""
     d = importacao.trazer(esc.banco, esc.ana, "Planilha da Eva", arq(PROPOSTAS, "propostas.csv"))
     assert d["assunto"] == "tarefas" and d["resultado"]["fora"] == 2  # sem dono; sem nome
     importacao.gravar(esc.banco, esc.ana, d["id"])
@@ -122,7 +123,7 @@ def test_planilha_de_possiveis_clientes_nao_vira_cadastro_de_cliente(esc: Escrit
 
 def test_o_guia_lembra_dos_possiveis_clientes():
     dito = " ".join(guia.como("carteira").split())
-    assert "ainda não fechou" in dito and "tarefa de retornar" in dito
+    assert "ainda não fechou" in dito and "prazo interno de retornar" in dito
     assert "agora com a OAB dele" in " ".join(guia.como("equipe").split())
 
 

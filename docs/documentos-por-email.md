@@ -34,8 +34,7 @@ A IA busca o roteiro no Prumo (`tipos` "email") e faz, para cada mensagem nova:
 3. `registrar` tipo chegada, uma por mensagem: `assunto` e `remetente` (só o endereço, como no
    cabeçalho) sem mudar nada, `arquivos` [{nome, link}], `resumo` em uma frase e `id_externo` com o
    id da mensagem, que evita repetir.
-4. Leia a resposta. Código e endereço conferem: já está no caso, e o responsável recebeu a tarefa
-   de conferir. Não conferem: ficou em "Chegou", com o motivo. Mostre à pessoa e, com o ok, `triar`.
+4. Leia a resposta. Código e endereço conferem: já está no caso, e o responsável recebeu o prazo interno de conferir. Não conferem: ficou em "Chegou", com o motivo. Mostre à pessoa e, com o ok, `triar`.
 5. Marque a mensagem como tratada no próprio e-mail. Não apague.
 
 Para virar rotina, peça à sua IA que faça isso uma vez por dia, se ela permite agendar.
@@ -46,7 +45,7 @@ O código do assunto não é senha: qualquer pessoa pode escrevê-lo. Por isso e
 
 | Código no assunto | Endereço de quem mandou | O que acontece |
 |---|---|---|
-| de um caso | é o e-mail do cadastro desse cliente | vai ao caso, e o responsável ganha uma tarefa de conferir |
+| de um caso | é o e-mail do cadastro desse cliente | vai ao caso, e o responsável ganha um prazo interno de conferir |
 | de um caso | outro, ou sem e-mail no cadastro | fica em "Chegou" com a sugestão e o motivo; o responsável é avisado |
 | nenhum | de um cliente conhecido | fica em "Chegou"; se ele tem um caso só, com a sugestão |
 | dois códigos, ou um que não existe | qualquer um | fica em "Chegou", sem adivinhar |
@@ -61,7 +60,7 @@ a quem cuida, e ela não fica sabendo de quem é.
 ## Limites
 
 - O endereço de quem mandou também pode ser falsificado. Quem barra isso é o provedor de e-mail:
-  mensagem marcada como suspeita não deve ser trazida. A tarefa de conferir é a última proteção.
+  mensagem marcada como suspeita não deve ser trazida. O prazo interno de conferir é a última proteção.
 - Se a IA não rodar, nada chega. O Prumo não tem como saber de um e-mail que ninguém leu.
 - `mailto:` abre o programa de e-mail do aparelho do cliente. Se não abrir, o endereço e o código
   estão escritos na página.
