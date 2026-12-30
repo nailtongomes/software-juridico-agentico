@@ -298,9 +298,11 @@ def agrupar_ias(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]
     if not prazos or ator.papel == "agente":
         return
     visivel, params = clausula_visivel(ator)
+    dia = hoje().isoformat()
     grupos: dict[str, dict[str, Any]] = {}
     for n in con.execute(
-        f"""SELECT n.id, n.titulo, n.campos_json, p.nome, p.id AS agente
+        f"""SELECT n.id, n.titulo, n.campos_json, p.nome, p.id AS agente,
+        ({ias.NA_FILA}) AS pendente
         FROM nota n JOIN pessoa p ON p.id = json_extract(n.campos_json, '$.quem')
         WHERE n.tipo = 'tarefa' AND p.papel = 'agente'
         AND json_extract(n.campos_json, '$.origem') IN (SELECT value FROM json_each(:prazos))
@@ -311,12 +313,18 @@ def agrupar_ias(con: sqlite3.Connection, ator: Ator, itens: list[dict[str, Any]]
         grupo = grupos.setdefault(c["origem"], {}).setdefault(
             n["agente"], {"id": n["agente"], "nome": n["nome"], "tarefas": []}
         )
+        ate = c.get("ate_quando")
+        aviso = ""
+        if n["pendente"] and ate and ate <= dia:
+            aviso = "Entrega interna atrasada" if ate < dia else "Entrega interna para hoje"
+            prazos[c["origem"]].setdefault("avisos_ia", []).append(aviso)
         grupo["tarefas"].append(
             {
                 "id": n["id"],
                 "titulo": n["titulo"],
                 "situacao": c["situacao"],
-                "ate": c.get("ate_quando"),
+                "ate": ate,
+                "aviso": aviso,
             }
         )
     for i, prazo in prazos.items():

@@ -1210,3 +1210,5 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-370 · Escolher na prévia.** O advogado pode começar sem configurar uma equipe. Se indicar várias IAs, o serviço escolhe uma durante o ensaio da distribuição. Mantemos o responsável e um único executor por etapa, sem publicar o caso para todas as candidatas. A contagem usa a visibilidade do solicitante. Rever reservas temporárias se o piloto demonstrar atrasos por abandono.
 
 **D-371 · Antecedência pessoal.** A última escolha no histórico da pessoa vale entre sessões do mesmo escritório. Repetir o mesmo valor não gera outro evento. Usamos o painel existente e o cálculo do plano. Não se grava preferência a partir de uma exceção. Rever o armazenamento se a consulta pesar em escritórios com histórico longo.
+
+**D-372 · Alerta por etapa.** Reutilizamos a condição de fila na consulta dos grupos de IAs. A data interna permite detectar atraso mesmo com acessos recentes da IA em outros casos. O pedido copiável usa só o identificador da etapa, sem transcrever dados do caso.

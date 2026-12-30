@@ -1808,3 +1808,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-537 · Um grupo indicado para uma entrega.** Entre duas a dez IAs distintas indicadas, sugerir a que tem menos prazos internos abertos visíveis, incluindo os já ensaiados. Empate segue a ordem do pedido. Só a escolhida recebe a atribuição. Mudou a escolha, outra prévia é necessária.
 
 **R-538 · Tempo para revisar.** Advogado, sócio ou controladoria com acesso total pode escolher a própria antecedência de 1 a 30 dias úteis. Substitui os dois dias da R-536 nos novos planos que a pessoa prepara. Uma escolha explícita na etapa prevalece. Não altera a data fatal nem os trabalhos salvos.
+
+**R-539 · Entrega interna da IA.** No prazo visível, destacar cada etapa visível de IA com data interna de hoje ou anterior que ainda esteja na fila dela. Aguardar dependência ou conferência suspende o destaque. O alerta não transfere trabalho nem altera datas.

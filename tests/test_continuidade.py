@@ -132,3 +132,34 @@ async def test_ia_entrega_uma_vez_e_retorna_para_corrigir(esc: Escritorio):
                 await nova.call_tool("pegar_trabalho", {"id": t["id"]})
             )
     assert situacao(esc, p["id"]) == "cadastrado"
+
+
+def test_entrega_interna_na_fila_da_ia(esc: Escritorio, monkeypatch):
+    caso, p = prazo_de(esc)
+    t = caderno.registrar(
+        esc.banco,
+        esc.bruno,
+        "tarefa",
+        {
+            "caso": caso["id"],
+            "quem": esc.robo.nome,
+            "origem": p["id"],
+            "o_que": "Pesquisar",
+            "antes_do_fatal": 2,
+        },
+    )
+
+    def etapa():
+        return assentos.pegar(esc.banco, esc.bruno)["fila"][0]["ias"][0]["tarefas"][0]
+
+    assert not etapa()["aviso"]
+    dia = date.fromisoformat(etapa()["ate"])
+    monkeypatch.setattr(trabalho, "hoje", lambda: dia)
+    assert etapa()["aviso"] == "Entrega interna para hoje"
+    dia += timedelta(days=1)
+    assert "Entrega interna atrasada" in markdown.trabalho(assentos.pegar(esc.banco, esc.bruno))
+    with TestClient(criar_app(Config(banco=esc.banco))) as api:
+        html = tela(esc, api, esc.bruno)
+        assert "Entrega interna atrasada" in html and f"prazo interno {t['id']}" in html
+    trabalho.entregar(esc.banco, esc.robo, t["id"], texto="Pesquisa pronta", revisor="Bruno")
+    assert not etapa()["aviso"]
