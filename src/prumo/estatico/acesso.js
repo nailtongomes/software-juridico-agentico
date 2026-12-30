@@ -49,10 +49,22 @@
     item.open = true; caixa.hidden = false; $("[data-convidar]", item).hidden = true;
   }
   // convidar é só nome e função: o resto vem da função e se ajusta depois (R-488)
+  $$("select[name=papel]").forEach((campo) => {
+    const aviso = campo.form.querySelector("[data-permissoes]");
+    if (!aviso) return;
+    const explicar = () => { aviso.textContent = campo.selectedOptions[0].dataset.pode; };
+    campo.addEventListener("change", explicar);
+    campo.form.addEventListener("reset", () => setTimeout(explicar, 0));
+    explicar();
+  });
+
   const chamar = $("#chamar");
   if (chamar) chamar.addEventListener("submit", (ev) => {
     ev.preventDefault();
     com($("[type=submit]", chamar), async () => {
+      if (chamar.papel.value === "socio" && !window.confirm(
+        `Convidar ${chamar.nome.value} como sócio, com acesso aos casos sigilosos e à administração?`
+      )) return;
       const r = await enviar("/incluir", { nome: chamar.nome.value, papel: chamar.papel.value });
       const pronto = $("#chamado");
       $("b", pronto).textContent = r.demo ? "Convite de exemplo" : `Convite de ${r.nome} (${r.funcao})`;
@@ -65,6 +77,9 @@
   $$("[data-funcao]").forEach((f) => f.addEventListener("submit", (ev) => {
     ev.preventDefault();
     com($("[type=submit]", f), async () => {
+      const pessoa = f.closest("[data-id]").querySelector("summary b").textContent;
+      const opcao = f.papel.selectedOptions[0];
+      if (!window.confirm(`Alterar a função de ${pessoa} para ${opcao.textContent}? ${opcao.dataset.pode}`)) return;
       const r = await enviar("/funcao", { id: f.closest("[data-id]").dataset.id, papel: f.papel.value });
       if (r.demo) return avisar("Demonstração: nada foi salvo.");
       recarregar(r.mensagem);

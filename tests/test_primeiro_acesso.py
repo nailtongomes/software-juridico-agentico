@@ -254,6 +254,9 @@ def test_tirar_acesso_derruba_tudo(esc: Escritorio, site: TestClient):
 
 def test_tela_da_equipe_convida(esc: Escritorio, site: TestClient):
     tela = views.gerar(esc.banco, esc.ana, "equipe")["caminho"]
+    pagina = site.get(tela).text
+    assert "data-permissoes" in pagina and "inclusive os casos sigilosos" in pagina
+    assert "Quero adicionar uma IA" in pagina and "Copiar pedido" in pagina
     r = site.post(f"{tela}/convidar", json={"id": esc.eva.pessoa_id}).json()
     assert "Eva" in r["mensagem"] and r["url"] in r["mensagem"]
     assert r["whatsapp"].startswith("https://wa.me/?text=Oi")

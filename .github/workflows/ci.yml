@@ -24,3 +24,69 @@ jobs:
       - run: uv run ruff check src tests scripts
       - run: uv run ruff format --check src tests scripts
       - run: uv run pytest -q
+
+  versao:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: testes
+    runs-on: ubuntu-latest
+    outputs:
+      numero: ${{ steps.nova.outputs.numero }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: nova
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, tomllib
+          from pathlib import Path
+          numero = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", numero):
+              raise ValueError(numero)
+          tags = subprocess.check_output(["git", "tag", "-l", "v*"], text=True).splitlines()
+          def chave(v):
+              return tuple(map(int, v.split(".")))
+          anteriores = [chave(t[1:]) for t in tags if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", t)]
+          if not anteriores or chave(numero) > max(anteriores):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as saida:
+                  print(f"numero={numero}", file=saida)
+          PY
+
+  imagem:
+    needs: versao
+    if: needs.versao.outputs.numero != ''
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/imagem.yml
+    with:
+      versao: ${{ needs.versao.outputs.numero }}
+
+  release:
+    needs: [versao, imagem]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.versao.outputs.numero }}
+    steps:
+      - name: Publicar o mesmo commit testado
+        id: publicar
+        run: |
+          set -euo pipefail
+          atual=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [[ "$atual" != "$GITHUB_SHA" ]]; then exit 0; fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Prumo $TAG" --generate-notes
+          echo "publicada=sim" >> "$GITHUB_OUTPUT"
+      - name: Manter as sete últimas publicações sem apagar tags ou rascunhos
+        if: steps.publicar.outputs.publicada == 'sim'
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+            jq -sr 'add | map(select(.draft == false and .published_at != null)) |
+              sort_by(.published_at, .id) | reverse | .[7:][] | .id' > antigas
+          while read -r id; do
+            gh api --method DELETE "repos/$GH_REPO/releases/$id"
+          done < antigas
