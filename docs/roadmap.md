@@ -34,12 +34,17 @@ A escolha é confirmada antes da atribuição. O ensaio em navegador móvel usou
 configurar o sistema. Propor padrões reversíveis, mostrar o resultado em português e aceitar
 ajustes pela conversa. Manter explícitas as decisões jurídicas e a concessão de acesso.
 
+**2.34.0.** A pessoa escolhe em Hoje, pelo painel da IA ou pela API quantos dias úteis
+reservar para revisão nos próximos planos. A escolha acompanha a conta entre sessões.
+Um ajuste pontual vale só para a etapa. A troca preserva o texto em edição e exige uma
+nova prévia se as datas sugeridas mudarem. Validado em navegador com dados fictícios.
+
 **Próximos PRs, em ordem**
 
 1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.
    Medir quantas consultas o advogado solo precisa fazer. Avaliar a segunda conferência sem
    equiparar duas sessões do mesmo titular a duas pessoas.
-2. Testar os padrões com advogados iniciantes e permitir guardar preferências por pessoa.
+2. Testar os padrões e a mudança de antecedência com advogados iniciantes.
    Avaliar redistribuição quando a IA não responder. A escolha pela carga evita concorrência
    inicial. Adiar reservas com expiração até validar abandono e reenvio de entregas.
 3. Testar a [passagem entre sessões e equipes de até dez pessoas](continuidade-do-trabalho.md)

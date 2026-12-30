@@ -29,3 +29,5 @@
 - parado_ha: dias sem ninguém mexer nem comentar. texto: uma palavra.
 
 A lista se refaz a cada abertura e só mostra o que a pessoa pode ver. Se ela pede algo que não cabe nestes filtros, diga e siga a página `faltou`.
+
+**Tempo para revisar**. A pedido, use `mudar` com {"dias_revisao":4} para reservar de 1 a 30 dias úteis nos próximos planos. Padrão 2. Para uma entrega só, indique a antecedência no plano.

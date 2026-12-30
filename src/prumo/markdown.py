@@ -2861,6 +2861,9 @@ def _da_lista(x: dict[str, Any]) -> str:
 
 def painel(d: dict[str, Any]) -> str:
     linhas = ["# Painel", "", "## Números", *(f"- {n['nome']}: {n['valor']}" for n in d["numeros"])]
+    if n := d.get("dias_revisao"):
+        unidade = "dia útil" if n == 1 else "dias úteis"
+        linhas.append(f"- Revisão nos próximos planos: {n} {unidade} antes da data fatal.")
     for b in d["fixadas"]:
         r = b["lista"]
         linhas += ["", f"## {b['nome']} ({r['total']})"]
@@ -2945,6 +2948,8 @@ def relatorio(r: dict[str, Any], link: str) -> str:
 
 
 def painel_mudado(r: dict[str, Any]) -> str:
+    if "dias_revisao" in r:
+        return r["mensagem"]
     if "telas" in r:
         telas = "\n".join(f"- {t}" for t in r["telas"])
         return f"{r['mensagem']}\n\nComo ficaram as telas de cada um:\n{telas}\n"

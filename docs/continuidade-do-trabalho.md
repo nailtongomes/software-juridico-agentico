@@ -35,6 +35,18 @@ Pesquisa A e Pesquisa B para conferir os precedentes”. A lista em `quem` indic
 autorizadas para aquela etapa. Só a selecionada recebe a atribuição. A escolha considera
 a quantidade de trabalhos abertos visíveis, sem previsão de disponibilidade ou competência.
 
+## Minha antecedência de revisão
+
+Em Hoje, abra **Tempo para revisar**. A preferência é de quem monta o plano e afeta as
+sugestões de etapas sem antecedência explícita. O calendário e o tempo restante podem
+reduzir a margem. A data fatal não muda. A aprovação continua necessária para salvar o plano.
+
+- Pelo MCP, consulte `painel` e use `mudar={"dias_revisao":4}` quando a pessoa pedir uma
+  mudança permanente. O painel fica disponível após os primeiros cadastros. Para uma única
+  entrega use `antes_do_fatal` no plano.
+- Pela API, consulte `GET /v1/eu/revisao` ou envie `{"dias_revisao":4}` por `PUT /v1/eu/revisao`.
+  Para restaurar o padrão, envie 2. Nenhuma operação aceita escolher outra pessoa.
+
 ## Como distribuir um prazo
 
 Use `passar(item="ID_DO_PRAZO", plano=[...])` pelo MCP ou envie este corpo por

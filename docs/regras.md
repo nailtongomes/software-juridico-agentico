@@ -1806,3 +1806,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-536 · Planejar com poucas escolhas.** Na conversa, sem executor mantém-se o responsável. Sem antecedência, sugerem-se dois dias úteis antes da fatal e mais um por etapa anterior dependente, até 30. Vale a conta de R-306. Se faltar margem ou duas etapas dependentes coincidirem, a prévia avisa. Na tela Hoje as etapas são pessoais. O usuário revê as sugestões antes de gravar.
 
 **R-537 · Um grupo indicado para uma entrega.** Entre duas a dez IAs distintas indicadas, sugerir a que tem menos prazos internos abertos visíveis, incluindo os já ensaiados. Empate segue a ordem do pedido. Só a escolhida recebe a atribuição. Mudou a escolha, outra prévia é necessária.
+
+**R-538 · Tempo para revisar.** Advogado, sócio ou controladoria com acesso total pode escolher a própria antecedência de 1 a 30 dias úteis. Substitui os dois dias da R-536 nos novos planos que a pessoa prepara. Uma escolha explícita na etapa prevalece. Não altera a data fatal nem os trabalhos salvos.

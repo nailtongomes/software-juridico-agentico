@@ -11,11 +11,13 @@ from prumo import (
     assentos,
     caderno,
     conexao,
+    db,
     limites,
     markdown,
     novidades,
     pessoas,
     plano_prazo,
+    revisao,
     wiki,
 )
 from prumo.acesso import Ator
@@ -140,3 +142,18 @@ class Distribuicao(BaseModel):
 def distribuir(banco: Banco, quem: Quem, prazo: str, pedido: Distribuicao) -> dict[str, Any]:
     """Ensaia o plano. Repita com o código da prévia após aprovação."""
     return plano_prazo.distribuir(banco, quem, prazo, pedido.plano, pedido.confirmar)
+
+
+class Antecedencia(BaseModel):
+    dias_revisao: int = Field(strict=True, ge=1, le=30)
+
+
+@rotas.get("/eu/revisao")
+def minha_revisao(banco: Banco, quem: Quem) -> dict[str, int]:
+    with db.leitura(banco) as con:
+        return {"dias_revisao": revisao.dias(con, quem)}
+
+
+@rotas.put("/eu/revisao")
+def ajustar_revisao(banco: Banco, quem: Quem, pedido: Antecedencia) -> dict[str, Any]:
+    return revisao.guardar(banco, quem, pedido.dias_revisao)

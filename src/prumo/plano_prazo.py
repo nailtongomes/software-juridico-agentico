@@ -8,7 +8,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from prumo import caderno, chaves, db, ias, pessoas, trabalho
+from prumo import caderno, chaves, db, ias, pessoas, revisao, trabalho
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.erros import Conflito, Invalido, SemPermissao
 
@@ -25,9 +25,9 @@ class Entrega(BaseModel):
     )
 
 
-def _antecedencias(plano: list[Entrega]) -> list[int]:
-    """Reserva dois dias para revisão e um dia entre etapas dependentes."""
-    dias = [2 if e.antes_do_fatal is None else e.antes_do_fatal for e in plano]
+def _antecedencias(plano: list[Entrega], margem: int) -> list[int]:
+    """Reserva a margem pessoal para revisão e um dia entre etapas dependentes."""
+    dias = [margem if e.antes_do_fatal is None else e.antes_do_fatal for e in plano]
     for i in reversed(range(len(plano))):
         anterior = plano[i].depois_de
         if anterior is None:
@@ -84,7 +84,7 @@ def distribuir(
     banco: Path, ator: Ator, prazo: str, plano: list[Entrega], confirmar: str | None = None
 ) -> dict[str, Any]:
     exigir_decisao(ator)
-    if ator.papel not in ("advogado", "socio", "controladoria"):
+    if ator.papel not in revisao.PAPEIS:
         raise SemPermissao("Só advogado, sócio ou controladoria distribui um prazo.")
     if not prazo or not 1 <= len(plano) <= 10:
         raise Invalido("Informe o id do prazo e de uma a dez entregas.")
@@ -106,7 +106,7 @@ def distribuir(
         nomes = pessoas.nomes(con)
         ids: list[str] = []
         etapas: list[dict[str, Any]] = []
-        dias = _antecedencias(plano)
+        dias = _antecedencias(plano, revisao.dias(con, ator))
         con.execute("SAVEPOINT plano")
         for i, e in enumerate(plano, 1):
             chave = pessoas.normalizar(e.o_que)
@@ -133,7 +133,7 @@ def distribuir(
                 raise Invalido("A etapa anterior termina depois da entrega que depende dela.")
             ficha = ias.ficha(con, quem)
             if e.antes_do_fatal is None:
-                motivo += f" Antecedência sugerida de {dias[i - 1]} dias úteis."
+                motivo += f" Antecedência sugerida de {revisao.descricao(dias[i - 1])}."
             alerta = ""
             if salvo["ate_quando"] >= campos["data_fatal"]:
                 alerta = " Atenção, a entrega ficou sem margem antes da data fatal."
