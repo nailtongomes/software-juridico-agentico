@@ -22,6 +22,16 @@
     "sistema": {
       "type": "string",
       "description": "de qual sistema vem, se vier de algum"
+    },
+    "lista": {
+      "type": "string",
+      "enum": [
+        "area",
+        "sistema",
+        "compromisso",
+        "contato"
+      ],
+      "description": "o termo vira opção desta lista, em todo o escritório; com `no_prumo`, é só outro nome de uma opção que já há"
     }
   },
   "required": [

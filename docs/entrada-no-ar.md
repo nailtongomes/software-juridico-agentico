@@ -122,6 +122,11 @@ Novidade de tribunal, erro a não repetir, roteiro que funciona. Diga à **sua**
 desde 01/02/2026”. Vale na hora, sem versão nova. A IA de cada escritório encontra junto da página do assunto, pela sigla do tribunal ou pedindo `diretrizes`. Vai com data e fonte, e como
 informação: não dispensa conferência nem ok. `/diretrizes` é pública, para quem hospeda o próprio também ler: nunca escreva ali dado de cliente.
 
+### Listas: as opções de todos
+
+Área do direito, sistema do processo, tipo de compromisso e papel do contato são listas. No painel, em “Listas de todos os escritórios”, ou dizendo à sua IA “acrescente
+Aeronáutico às áreas”, a opção vale para todos em até um minuto. Tirar não muda o que já foi gravado, e cada escritório acrescenta as suas (R-517 a R-521).
+
 ## Três dias antes: equipe e carteira
 
 1. O sócio conecta a própria IA e pede: "me ajuda a montar o escritório". Ela conduz um passo por vez: a **OAB** dele,

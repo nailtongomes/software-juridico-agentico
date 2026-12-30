@@ -28,6 +28,11 @@ ROTULO_TIPO = {
 }
 
 
+def rotulo_do_tipo(tipo: str | None) -> str:
+    tipo = tipo or "outro"
+    return ROTULO_TIPO.get(tipo) or tipo[:1].lower() + tipo[1:]  # o que a casa acrescentou
+
+
 def inicio_da_semana(d: date | None = None) -> date:
     d = d or hoje()
     return d - timedelta(days=d.weekday())
@@ -179,7 +184,7 @@ def listar(
             "hora": hora or "00:00",
             "duracao_min": c.get("duracao_min"),
             "tipo": c.get("tipo") or "outro",
-            "tipo_rotulo": ROTULO_TIPO.get(c.get("tipo") or "outro", c.get("tipo")),
+            "tipo_rotulo": rotulo_do_tipo(c.get("tipo")),
             "local": c.get("local"),
             "dono": dono_id,
             "dono_nome": nomes.get(dono_id, dono_id),

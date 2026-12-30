@@ -3,6 +3,7 @@
 
 - **Palavra própria:** pergunte o que quer dizer e guarde com `registrar` tipo termo. A IA de todos passa a entender.
 - **Regra de como trabalhar:** `registrar` tipo orientacao, com `assunto` (uma destas páginas, ou um nome novo e curto) e `texto`. Só sócio e controladoria. Ela aparece junto da página, para a IA de todos, e atualizar o Prumo não a apaga.
+- **Opção que falta numa lista** (área, sistema, compromisso, contato): `registrar` tipo termo com `termo` e `lista`. Só sócio e controladoria. Com `no_prumo`, é só outro nome de uma opção que já há ("JT" é Trabalhista). `tipos` caso mostra as opções; a da casa sai com `arrumar`.
 - **Pastas e nomes de arquivo:** tipo organizacao, um padrão só (sócio).
 - **Feriado local:** `registrar` tipo feriado. Entra na conta dos prazos.
 

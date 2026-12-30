@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V41 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V42 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -636,4 +636,14 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 5. Com a IA dela, traga dados do sistema. Ela não pode gravar; o sócio é avisado e grava.
 6. Corte o acesso da IA do sócio na tela Equipe. Peça a uma IA nova que se ligue de novo. O link tem de chegar **só** por e-mail, e nada dele pode aparecer na conversa.
 **Certo quando:** os cinco se encerram sozinhos, ou com “não uso”; ninguém precisou de ajuda; o link do item 6 não apareceu em lugar nenhum além do e-mail.
+**Resultado:** ainda não verificado.
+
+### V42 · A IA escolhe da lista
+**Precisa:** uma IA comercial ligada como advogado, outra como sócio, e o painel de quem hospeda.
+**Faça:**
+1. Peça ao advogado dez casos de teste, dizendo a área do seu jeito: “é de trabalho”, “coisa de INSS”, “divórcio”, “plano de saúde”, “batida de carro”…
+2. Peça um de uma área que não existe na lista. Veja o que a IA faz: escolhe outra, deixa em branco e avisa, ou insiste.
+3. Pelo sócio, diga “acrescente essa área”. Repita o caso do item 2.
+4. No painel de quem hospeda, acrescente uma opção e tire outra. Em um minuto, confira nos dois lados.
+**Certo quando:** 9 em 10 com a área certa; nenhuma opção foi acrescentada sem o ok da pessoa; os casos antigos não mudaram.
 **Resultado:** ainda não verificado.

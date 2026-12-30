@@ -16,6 +16,25 @@
     <p>Só lê, e muda sozinho amanhã. Mande à IA que vai avaliar o teste.</p>
     <p><code id="codigo-do-dia">{{ codigo }}</code> <button class="botao menor" type="button" data-copiar="codigo-do-dia">Copiar</button></p>
   </details>{% endif %}
+  {% if padroes %}<details class="depois"><summary>Listas de todos os escritórios</summary>
+    <p class="meta">A IA de cada escritório escolhe entre estas opções, e cada um acrescenta as suas. Tirar não muda o que já foi gravado.</p>
+    <div class="deslizam" tabindex="0" role="group" aria-label="Listas">
+    {% for x in padroes %}
+    <article class="item" data-padrao="{{ x.lista }}">
+      <h3>{{ x.nome }}</h3>
+      <p>{{ x['itens']|map(attribute='rotulo')|join(', ') }}</p>
+      <label>Nova opção<input type="text" maxlength="60"></label>
+      <button class="botao" type="button" data-entra>Acrescentar</button>
+      {% set soltas = x['itens']|rejectattr('fixa')|list %}
+      {% if soltas or x.tiradas %}<details><summary>Tirar ou trazer de volta</summary>
+        <label>Opção<select>{% for y in soltas %}<option value="{{ y.item }}">Tirar {{ y.rotulo }}</option>{% endfor %}{% for y in x.tiradas %}<option value="{{ y }}" data-volta>Trazer {{ y }} de volta</option>{% endfor %}</select></label>
+        <button class="botao" type="button" data-sai>Fazer</button>
+      </details>{% endif %}
+      <p class="meta posicao">{{ loop.index }} de {{ loop.length }}</p>
+    </article>
+    {% endfor %}
+    </div>
+  </details>{% endif %}
   <p class="resumo">{% if not d['itens'] %}Nenhum pedido aqui.{% elif d.andamento %}{{ d['itens']|length }} {{ 'pedido' if d['itens']|length == 1 else 'pedidos' }}.{% else %}{{ d.contas.novo }} {{ 'novo' if d.contas.novo == 1 else 'novos' }}, {{ d.contas.vou_fazer }} para fazer.{% endif %}</p>
   {% for x in d['itens'] %}
   {% set quantos = x.iguais|length + 1 %}

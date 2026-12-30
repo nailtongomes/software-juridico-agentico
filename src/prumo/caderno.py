@@ -23,6 +23,7 @@ from prumo import (
     fio,
     fluxos,
     limites,
+    listas,
     medidas,
     organizacao,
     pedidos,
@@ -541,7 +542,9 @@ def _regras_do_tipo(
     campos: dict[str, Any],
     antigos: dict[str, Any] | None,
 ) -> None:
-    if tipo.nome == "compromisso":
+    if tipo.nome == "termo":
+        listas.conferir(con, ator, campos, antigos)
+    elif tipo.nome == "compromisso":
         dono = (antigos or campos).get("dono")
         if dono != ator.pessoa_id:
             if ator.papel in AGENDA_DE_OUTROS:
@@ -937,6 +940,10 @@ def registrar_em(
     da_casa: list[str] = []
     if not servico:
         informados, da_casa = catalogo.acomodar(t, informados)
+    informados, da_lista = listas.encaixar(con, ator, t.nome, informados, fechada=not servico)
+    da_casa = [*da_casa, *da_lista]
+    if t.nome == "termo":
+        informados = listas.preparar(informados, visibilidade)
     campos = _na_ordem(t, {**t.padroes, **{k: v for k, v in informados.items() if v is not None}})
 
     da_conta: list[str] = []
@@ -1219,6 +1226,10 @@ def atualizar_em(
     campos, da_casa = catalogo.acomodar(
         catalogo.tipo(linha["tipo"]), campos or {}, json.loads(linha["campos_json"])
     )
+    antes = json.loads(linha["campos_json"])
+    mudam = {k: v for k, v in campos.items() if v != antes.get(k)}  # o que já estava, fica
+    mudam, da_lista = listas.encaixar(con, ator, linha["tipo"], mudam, fechada=True)
+    campos, da_casa = {**campos, **mudam}, [*da_casa, *da_lista]
     if linha["tipo"] == "processo" and campos.get("numero"):
         da_casa = [*da_casa, *_numero_do_processo(campos)]
     if linha["tipo"] == "caso":

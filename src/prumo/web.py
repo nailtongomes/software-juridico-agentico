@@ -58,6 +58,7 @@ from prumo import (
     ias,
     importacao,
     levar,
+    listas,
     meu_painel,
     noticias,
     oauth,
@@ -720,6 +721,7 @@ def renderizar_arrumar(
             n, f"{n} coisas esperam você."
         ),
         socio=ator.papel == "socio",
+        muda_listas=ator.papel in listas.QUEM_ACRESCENTA,
         dia_curto=_dia_curto,
         escritorio=escritorio_nome,
         base_acoes=base,
@@ -1053,6 +1055,8 @@ class Arrumacao(BaseModel):
 
     id: str = ""
     pares: list[list[str]] = []
+    lista: str = ""
+    termo: str = ""
 
 
 class Liberacao(BaseModel):
@@ -2037,7 +2041,9 @@ def rotas_web(cfg: Config) -> APIRouter:
     def arrumar(
         request: Request,
         token: str,
-        acao: Literal["propor", "diferentes", "fazer", "desfazer", "descartar"],
+        acao: Literal[
+            "propor", "diferentes", "fazer", "desfazer", "descartar", "acrescentar", "retirar"
+        ],
         corpo: Arrumacao,
     ) -> dict[str, Any]:
         b = banco(request)
@@ -2046,6 +2052,14 @@ def rotas_web(cfg: Config) -> APIRouter:
             return arrumacao.propor(b, ator, juntar=corpo.pares, origem="tela")
         if acao == "diferentes":
             return arrumacao.marcar_diferentes(b, ator, corpo.pares)
+        if acao == "acrescentar":
+            campos = {"termo": corpo.termo, "lista": corpo.lista}
+            r = caderno.registrar(b, ator, "termo", campos)
+            return {"id": r["id"], "mensagem": f"“{r['titulo']}” entrou na lista."}
+        if acao == "retirar":
+            r = caderno.tirar(b, ator, corpo.id)
+            dito = "saiu da lista. O que já foi gravado com ela fica."
+            return {"id": corpo.id, "mensagem": f"“{r['titulo']}” {dito}"}
         return getattr(arrumacao, acao)(b, ator, corpo.id)
 
     @r.get("/equipe/{token}", response_class=HTMLResponse)

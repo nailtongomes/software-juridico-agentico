@@ -17,6 +17,14 @@
       return copiar($("#" + b.dataset.copiar).textContent).then(() => avisar("Copiado."));
     }
     if (!b || !b.closest("article")) return;
+    const padrao = b.closest("[data-padrao]");
+    if (padrao) {
+      const campo = $("input", padrao), escolhida = $("select", padrao)?.selectedOptions[0];
+      const daLista = "sai" in b.dataset, tirar = daLista && !("volta" in escolhida.dataset);
+      const item = daLista ? escolhida.value : campo.value.trim();
+      if (!item) { campo.focus(); return avisar("Escreva a opção.", { erro: true }); }
+      return fazer(b, "/padrao", { lista: padrao.dataset.padrao, item, tirar });
+    }
     const cartao = b.closest("article"), id = cartao.dataset.id;
     if (b.dataset.andamento) {
       const f = $("form", cartao);

@@ -368,7 +368,7 @@ def test_o_que_ninguem_gravou_avisa_e_sai_em_30_dias(esc):
     importacao.gravar(esc.banco, esc.ana, gravada)
 
     def passaram(dias: int) -> list[str]:
-        quando = convites.daqui_a(timedelta(days=-dias))
+        quando = convites.daqui_a(timedelta(days=-dias, minutes=5))  # a virada do segundo não conta
         with db.transacao(esc.banco) as con:
             con.execute("UPDATE importacao SET criada_em = ?", (quando,))
             con.execute(

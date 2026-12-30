@@ -1158,3 +1158,15 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-349 · A reconexão confia no e-mail, e não em pergunta.** Nome e OAB são públicos. Descartados: senha própria, pergunta secreta e código por WhatsApp. Quem não deixou e-mail depende de outro sócio ou de quem hospeda. Quem hospeda continua sem poder gerar convite para escritório em uso (R-292). Rever se mais de 1 em 10 contas ficar sem e-mail.
 
 **D-350 · A versão vista por cada IA fica no histórico.** Sem tabela, ferramenta ou dependência nova. A frase é trocada a cada versão, e um teste cobra.
+
+## Listas fechadas (2.28.0)
+
+**D-351 · Fechar só onde a grafia divide a informação.** Quatro listas, em cinco campos que filtram, contam ou decidem quem vê. Ficam abertos: vara e órgão (são milhares, e mudam de nome), classe e assunto (a tabela é do CNJ), cidade e o texto do prazo. O texto do prazo diz o que fazer, e recusar um prazo por causa de uma palavra seria o pior erro. **Rever** se os relatórios pedirem prazos por tipo de peça: aí vale uma lista só de sugestões.
+
+**D-352 · A opção da casa é um `termo`, e não um tipo novo.** `termo` já é “como este escritório chama as coisas”, com histórico, `tirar` e `desfazer`. Ganhou um campo. Descartado: uma tabela de listas em cada escritório.
+
+**D-353 · O padrão mora no código, e o banco mestre guarda só o que mudou.** Versão nova traz opções novas sem desfazer o que quem hospeda tirou. O endereço de quem hospeda ganhou a ferramenta `padroes`. Ela não aparece para os escritórios, e o teto deles não mudou. O padrão fica até um minuto na memória. Sem banco mestre, vale o do código.
+
+**D-354 · Recusar na conversa, aceitar na carga.** A IA corrige na hora, com as opções à vista. Numa planilha de mil linhas, recusar perderia processo. Descartado: trocar pelo mais parecido, porque erraria calado. **Medida:** em 60 dias, menos de 1 em 20 casos novos sem área, e no máximo 5 opções acrescentadas por escritório. Mais que isso, falta algo no padrão.
+
+**D-355 · No celular, cartões que deslizam; no computador, tudo numa página.** Pedido de quem usa: página comprida no celular cansa, e no computador o advogado precisa ver o escritório inteiro de uma vez. As regras estão em [design.md](design.md). Os riscos do carrossel são conhecidos: o que está ao lado pode passar despercebido. Por isso fatal e atrasado ficam sempre fora dele, a ponta do próximo aparece e cada cartão se numera. Só CSS, sem biblioteca. **Rever** se, no piloto, alguém deixar de ver um cartão.

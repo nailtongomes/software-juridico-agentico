@@ -155,7 +155,17 @@ CREATE TABLE diretriz (
     criada_em   TEXT NOT NULL
 )
 """
-ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO, MEDIDAS, DO_TESTE)
+# o que quem hospeda mudou nas listas de todos (R-518). O padrão mora no código
+DAS_LISTAS = """
+CREATE TABLE padrao (
+    lista       TEXT NOT NULL,
+    item        TEXT NOT NULL,
+    entrou      INTEGER NOT NULL,           -- 0: saiu do padrão
+    criado_em   TEXT NOT NULL,
+    PRIMARY KEY (lista, item)
+)
+"""
+ESQUEMAS = (ESQUEMA, CONTAS, REDE, SEM_RECADO, MEDIDAS, DO_TESTE, DAS_LISTAS)
 
 
 def migrar(caminho: Path) -> None:

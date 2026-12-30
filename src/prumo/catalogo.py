@@ -8,6 +8,7 @@ Metadados próprios (prefixo `x-`):
 - `x-protegidos`: campos de estado que só mudam por ferramenta específica (R-92);
   `ao_registrar: [...]` são os outros valores com que a nota pode nascer;
   `so_servico: true` impede até de informar o campo ao registrar (ex.: onde o arquivo está);
+- `x-lista` (num campo): só entram as opções de `listas.py`, que o escritório amplia (R-517);
 - `x-sugestao`: referência ainda não confirmada; não coloca a nota no caso;
 - `x-ferramenta`: a nota inteira só nasce e muda por essa ferramenta (ex.: `passagem`).
 """
@@ -108,6 +109,8 @@ class Tipo:
                 desc = f"id ou nome de {alvo}" if alvo != "*" else "id de qualquer nota"
             elif "enum" in prop:
                 desc = "|".join(prop["enum"])
+            elif "x-lista" in prop:
+                desc = "uma opção da lista"
             else:
                 desc = prop.get("format") or prop.get("type", "")
             partes.append(f"{nome}{marca} ({desc})")
@@ -139,7 +142,7 @@ def aproveitar(
 
     def cabe(campo: str, valor: str) -> bool:
         p = props[campo]
-        livre = p.get("type") == "string" and not {"enum", "x-ref", "format"} & p.keys()
+        livre = p.get("type") == "string" and not {"enum", "x-ref", "x-lista", "format"} & p.keys()
         return livre and not c.get(campo) and len(valor) <= p.get("maxLength", len(valor))
 
     principal = re.fullmatch(r"[^{]*\{(\w+)\}", t.modelo_titulo)

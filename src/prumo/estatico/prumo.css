@@ -316,3 +316,14 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
 .chip.falta { background: var(--aviso-claro); color: #6f4909; } .chip.ligado { background: var(--marca); color: #fff; }
 .lados { display: block; font-size: 15px; margin-top: 2px; }
 .fio > summary b + small, a.fio b + small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* cartões que deslizam no celular e ficam lado a lado no computador (docs/design.md) */
+.deslizam { display: flex; gap: 12px; align-items: flex-start; overflow-x: auto;
+  scroll-snap-type: x mandatory; padding-bottom: 8px; }
+.deslizam > * { flex: 0 0 88%; margin: 0; scroll-snap-align: start; }
+.deslizam > :only-child { flex-basis: 100%; }
+.deslizam .posicao { text-align: right; margin: 8px 0 0; }
+@media (min-width: 900px) {
+  .deslizam { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); overflow: visible; }
+  .deslizam .posicao { display: none; }
+}

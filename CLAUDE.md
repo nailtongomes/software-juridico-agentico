@@ -11,6 +11,7 @@
 - Toda leitura de notas passa por `acesso.clausula_visivel` (R-40, R-41). Não escreva SQL de
   leitura de `nota` sem ela.
 - Tipos ficam em `src/prumo/tipos/*.json`. Campo de estado que exige regra vai em `x-protegidos`.
+- Tela nova ou mudada segue `docs/design.md`: cartões que deslizam no celular, tudo numa página no computador.
 - `docs/roadmap.md` diz onde estamos e o que falta. Atualize em todo PR: o que ficou pronto, a ordem do que
   falta, o que nunca foi verificado e o que foi descartado ou adiado, com o motivo e quando rever.
 - Antes de commitar: `uv run ruff format src tests`, `uv run ruff check src tests`, `uv run pytest -q`.

@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from prumo import agenda, db, views
 from prumo.acesso import Ator, clausula_visivel
-from prumo.agenda import ENCERRADOS_PRAZO, ROTULO_TIPO
+from prumo.agenda import ENCERRADOS_PRAZO, rotulo_do_tipo
 from prumo.relogio import FUSO, agora, hoje
 
 ATRAS, ADIANTE = 30, 400
@@ -116,7 +116,7 @@ def feed(banco: Path, ator: Ator) -> str:
             comeca = datetime.fromisoformat(c["quando"])
             comeca = comeca if comeca.tzinfo else comeca.replace(tzinfo=FUSO)
             fim = comeca + timedelta(minutes=c.get("duracao_min") or 60)
-            tipo = ROTULO_TIPO.get(c.get("tipo"), "")
+            tipo = rotulo_do_tipo(c["tipo"]) if c.get("tipo") else ""
             tipo = tipo.capitalize() if tipo and tipo != "outro" else "Compromisso"
             resumo = f"{tipo} (sigiloso)" if x["sigiloso"] else c["o_que"]
             quando = [f"DTSTART:{_utc(comeca)}", f"DTEND:{_utc(fim)}"]

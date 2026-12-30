@@ -16,6 +16,7 @@ from prumo import (
     __version__,
     copia,
     limites,
+    listas,
     markdown,
     medidas,
     mestre,
@@ -82,6 +83,7 @@ def criar_app(
     if cfg.demo:
         cfg = vitrine.preparar(cfg)
     banco = Path(cfg.banco)
+    listas.ligar(cfg.mestre)
     with contextlib.suppress(BancoComDefeito):  # abre assim mesmo: é de pé que ele se explica
         copia.atualizar(banco, cfg.pasta_copias)
     freio = freio or limites.Freio()

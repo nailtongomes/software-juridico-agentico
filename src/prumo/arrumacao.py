@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from prumo import caderno, catalogo, db, minimo, organizacao, pessoas
+from prumo import caderno, catalogo, db, listas, minimo, organizacao, pessoas
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita, pode_escrever
 from prumo.colunas import digitos
 from prumo.erros import Conflito, ErroPrumo, Invalido, NaoEncontrado, SemPermissao
@@ -29,9 +29,7 @@ MAX_VALORES = 12
 # texto livre que cada um escreve de um jeito
 CERTOS = ("mesmo CPF ou CNPJ", "mesmo número")
 A_PADRONIZAR = (
-    ("caso", "area"),
     ("processo", "orgao"),
-    ("processo", "sistema"),
     ("contato", "qualificacao"),
     ("contato", "cidade"),
 )
@@ -207,6 +205,8 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         notas = list(_cadastros(con, ator).values())
         casa = organizacao.da_casa(con, ator)
         faltas = minimo.faltas(con, ator)
+        fora, das_listas = listas.fora(con, notas), listas.ver(con, ator)
+        certas = {f"{t}.{c}": listas.opcoes(con, n) for (t, c), n in listas.DO_CAMPO.items()}
         clausula = "" if ator.papel == "socio" else "AND a.pessoa_id = :eu"
         feitas = [
             _legivel(x)
@@ -237,6 +237,9 @@ def ver(banco: Path, ator: Ator) -> dict[str, Any]:
         "total_repetidos": len(grupos),
         "valores": valores,
         "vazios": vazios,
+        "fora": fora,
+        "opcoes": certas,
+        "listas": das_listas,
         "faltas": faltas,
         "arrumacoes": feitas,
     }
