@@ -5,6 +5,10 @@ Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
 
+## Em avaliação
+
+[Continuidade do trabalho entre pessoas e IAs](continuidade-do-trabalho.md). A proposta documenta a diferença entre a data que ordena a fila e a que aparece para a IA. Primeiro vêm a fila e a retomada, depois a validação do cadastro e da administração. O percurso solo e com dez pessoas ainda precisa de teste. A disputa automática de tarefas fica para depois dos testes de concorrência.
+
 ## O que está pronto
 
 | Assunto | O que já faz | PR |
