@@ -18,7 +18,7 @@
       if (oque === "manter" || oque === "sair") {
         const r = await enviar("/" + oque, {});
         if (oque === "manter") {
-          sessionStorage.setItem("prumo-aviso", JSON.stringify({ texto: r.mensagem }));
+          sessionStorage.setItem(window.Tela.chaveAba("prumo-aviso"), JSON.stringify({ texto: r.mensagem }));
           return location.replace(r.ir);
         }
         document.querySelector("main").textContent = r.mensagem + " Para abrir de novo, peça um link à sua IA.";
@@ -26,7 +26,7 @@
       }
       const r = await enviar("/painel", { mudar: oque === "tirar" ? { tirar: b.dataset.nome } : { fixar: P.filtro } });
       if (oque === "tirar") return recarregar(r.mensagem);
-      sessionStorage.setItem("prumo-aviso", JSON.stringify({ texto: r.mensagem }));
+      sessionStorage.setItem(window.Tela.chaveAba("prumo-aviso"), JSON.stringify({ texto: r.mensagem }));
       location.href = P.painel;
     } catch (e) { b.disabled = false; avisar(e.message, { erro: true }); }
   });

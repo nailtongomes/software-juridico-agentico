@@ -1810,3 +1810,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-538 · Tempo para revisar.** Advogado, sócio ou controladoria com acesso total pode escolher a própria antecedência de 1 a 30 dias úteis. Substitui os dois dias da R-536 nos novos planos que a pessoa prepara. Uma escolha explícita na etapa prevalece. Não altera a data fatal nem os trabalhos salvos.
 
 **R-539 · Entrega interna da IA.** No prazo visível, destacar cada etapa visível de IA com data interna de hoje ou anterior que ainda esteja na fila dela. Aguardar dependência ou conferência suspende o destaque. O alerta não transfere trabalho nem altera datas.
+
+**R-540 · Escritório-modelo.** /demonstracao e /escritorio-modelo mostram a mesma tela pública. Cada visitante recebe cópias temporárias distintas para equipe e solo. Trocar entre Nailton, Francisco e Adélia conserva o trabalho da equipe e aplica as permissões da pessoa escolhida. Reiniciar descarta ambas. Não há integração externa, credencial ou cadastro real.

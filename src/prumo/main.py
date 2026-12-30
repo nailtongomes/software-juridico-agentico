@@ -22,6 +22,7 @@ from prumo import (
     mestre,
     porta_contas,
     porta_mestre,
+    porta_modelo,
     predio,
     registro,
     vitrine,
@@ -146,6 +147,8 @@ def criar_app(
     app.include_router(rotas_do_agente(cfg))
     app.include_router(rotas_de_fora(cfg))
     app.include_router(rotas_da_rede(cfg))
+    if not cfg.escritorios or com_mestre:
+        app.include_router(porta_modelo.rotas())
     app.include_router(rotas_web(cfg))
     app.add_middleware(UmaVez)
     if cfg.demo:

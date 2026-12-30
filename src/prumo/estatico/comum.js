@@ -1,6 +1,9 @@
 /* Comum às telas: enviar, avisar e desfazer. */
 window.Tela = (function () {
   const P = window.PRUMO;
+  // O escritório-modelo pode abrir na mesma aba que um escritório real.
+  const modelo = location.pathname.match(/^\/demonstracao\/([^/]+)/);
+  const chaveAba = (nome) => modelo ? "modelo-" + modelo[1] + "-" + nome : nome;
   const $ = (s, el) => (el || document).querySelector(s);
   const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
   const aviso = $("#aviso");
@@ -69,7 +72,7 @@ window.Tela = (function () {
 
   // O que se digitou sobrevive a recarregar a página. Fica só nesta aba, some ao enviar ou em um
   // dia, e só onde a tela marcou `data-rascunho`: caso sigiloso não é marcado.
-  const RASCUNHO = "prumo-rascunho:", DIA = 86400000;
+  const RASCUNHO = chaveAba("prumo-rascunho:"), DIA = 86400000;
   const nomeDe = (t) => RASCUNHO + ((t.closest("[data-id]") || { dataset: {} }).dataset.id || "tela") + ":" + (t.name || "texto");
   const rascunhos = () => Object.keys(sessionStorage).filter((k) => k.startsWith(RASCUNHO));
   const lerRascunho = (k) => { try { return JSON.parse(sessionStorage.getItem(k)) || {}; } catch { return {}; } };
@@ -79,7 +82,7 @@ window.Tela = (function () {
   }
   document.addEventListener("input", (ev) => {
     const t = ev.target;
-    if (P.demo || t.tagName !== "TEXTAREA" || !t.closest("[data-rascunho]")) return;
+    if (modelo || P.demo || t.tagName !== "TEXTAREA" || !t.closest("[data-rascunho]")) return;
     try {
       if (t.value.trim()) sessionStorage.setItem(nomeDe(t), JSON.stringify({ texto: t.value, quando: Date.now() }));
       else sessionStorage.removeItem(nomeDe(t));
@@ -107,7 +110,7 @@ window.Tela = (function () {
       if (!r.ok) throw new Error(typeof d.mensagem === "string" ? d.mensagem : "Não foi possível enviar. Tente de novo.");
       esquecer([...corpo.values()]);
       if (d.ir) { location.href = d.ir; return; }
-      sessionStorage.setItem("prumo-alertas", JSON.stringify(d.alertas || []));
+      sessionStorage.setItem(chaveAba("prumo-alertas"), JSON.stringify(d.alertas || []));
       recarregar(d.mensagem);
     } catch (e) {
       botao.disabled = false; botao.textContent = texto;
@@ -116,8 +119,8 @@ window.Tela = (function () {
   }
 
   function recarregar(texto, desfazer) {
-    sessionStorage.setItem("prumo-aviso", JSON.stringify({ texto, desfazer: desfazer || null }));
-    sessionStorage.setItem("prumo-rolagem", String(window.scrollY));
+    sessionStorage.setItem(chaveAba("prumo-aviso"), JSON.stringify({ texto, desfazer: desfazer || null }));
+    sessionStorage.setItem(chaveAba("prumo-rolagem"), String(window.scrollY));
     location.reload();
   }
 
@@ -131,10 +134,10 @@ window.Tela = (function () {
 
   // chamada no fim de cada tela, para mostrar o resultado da última ação
   function retomar() {
-    const guardado = sessionStorage.getItem("prumo-aviso");
-    if (guardado) { const g = JSON.parse(guardado); avisar(g.texto, { desfazer: g.desfazer }); sessionStorage.removeItem("prumo-aviso"); }
-    const rol = sessionStorage.getItem("prumo-rolagem");
-    if (rol) { window.scrollTo(0, Number(rol)); sessionStorage.removeItem("prumo-rolagem"); }
+    const guardado = sessionStorage.getItem(chaveAba("prumo-aviso"));
+    if (guardado) { const g = JSON.parse(guardado); avisar(g.texto, { desfazer: g.desfazer }); sessionStorage.removeItem(chaveAba("prumo-aviso")); }
+    const rol = sessionStorage.getItem(chaveAba("prumo-rolagem"));
+    if (rol) { window.scrollTo(0, Number(rol)); sessionStorage.removeItem(chaveAba("prumo-rolagem")); }
     devolver();
   }
   // mudança grande e "entraram no seu nome": aparecem na lista e em "Para decidir"
@@ -156,5 +159,5 @@ window.Tela = (function () {
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
   });
-  return { $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
+  return { chaveAba, $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
 })();

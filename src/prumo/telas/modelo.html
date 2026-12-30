@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Escritório-modelo · Prumo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:15px/1.4 system-ui;color:white;background:#142843}
+header,nav{display:flex;align-items:center;gap:12px}
+header{padding:12px 3vw;justify-content:space-between;flex-wrap:wrap}
+small{display:block;color:#c8d7ea;margin-top:3px}
+nav{gap:4px}
+a,button{font:inherit;text-decoration:none;color:inherit;background:transparent;border:1px solid #657c96;border-radius:8px;padding:9px 12px;cursor:pointer}
+a[aria-current],a:hover,button:hover{background:#e3f3ef;color:#143b37}
+iframe{width:100%;flex:1;border:0;background:#fff}
+@media(max-width:760px){header{padding:8px;gap:6px;font-size:13px}nav{width:100%;justify-content:space-between}a,button{padding:10px 5px}form{margin-left:auto}small{font-size:11px}}
+@media(max-width:355px){nav{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+<div><strong>{{ nome }}</strong> · OAB-RN 13092
+<small>Demonstração {{ versao }} · Dados fictícios · Use apenas exemplos</small></div>
+<nav aria-label="Ver como">
+{% for chave, (pessoa, papel, cargo) in perfis.items() %}
+<a href="?perfil={{ chave }}" title="{{ cargo }}" {% if chave==perfil %}aria-current="page"{% endif %}>{{ 'Solo' if chave=='solo' else pessoa.split()[0] }}</a>
+{% endfor %}
+<form method="post" action="/demonstracao/reiniciar" onsubmit="return confirm('Apagar suas alterações na equipe e no modo solo?')"><button>Reiniciar</button></form>
+</nav>
+<small>{{ perfis[perfil][2] }} · {{ "Teste a revisão e o planejamento. Ações externas ficam desligadas." if perfil in ("solo","nailton") else "Confira os documentos e as publicações." if perfil=="adelia" else "Abra a defesa da Oficina Lagoa Azul." }}</small>
+</header>
+<iframe title="Prumo · {{ perfis[perfil][2] }}" src="/demonstracao/{{ perfil }}/caixa"></iframe>
+</body>
+</html>

@@ -114,7 +114,7 @@ class UmaVez:
         numero = ""
         if scope["type"] == "http" and scope["method"] == "POST":
             numero = dict(scope["headers"]).get(b"x-pedido", b"").decode("latin-1")
-        if not self.NUMERO.fullmatch(numero):
+        if not self.NUMERO.fullmatch(numero) or scope["path"].startswith("/demonstracao/"):
             await self.app(scope, receive, send)
             return
         chave = (scope["path"], numero)

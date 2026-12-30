@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.35.0",
-    "Hoje e a fila destacam entregas internas de IAs para hoje ou atrasadas. "
-    "Confira o andamento com a pessoa antes de sugerir uma transferência.",
+    "2.36.0",
+    "Abra /demonstracao ou /escritorio-modelo para experimentar o Prumo com dados fictícios. "
+    "A pessoa pode alternar entre o modo solo e três perfis de uma equipe.",
 )
 
 
