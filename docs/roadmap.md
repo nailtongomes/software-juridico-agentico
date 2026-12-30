@@ -39,6 +39,11 @@ reservar para revisão nos próximos planos. A escolha acompanha a conta entre s
 Um ajuste pontual vale só para a etapa. A troca preserva o texto em edição e exige uma
 nova prévia se as datas sugeridas mudarem. Validado em navegador com dados fictícios.
 
+**Publicação.** Na primeira vez com oito releases, a limpeza terminou com sucesso mas
+restaram oito publicações. A excedente foi removida e a tag preservada. A CI passa a
+aguardar a versão nova na listagem e a conferir o limite depois da limpeza. Revalidar
+no GitHub quando sair a próxima versão.
+
 **Próximos PRs, em ordem**
 
 1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.

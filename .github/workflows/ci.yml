@@ -84,9 +84,24 @@ jobs:
         if: steps.publicar.outputs.publicada == 'sim'
         run: |
           set -euo pipefail
-          gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
-            jq -sr 'add | map(select(.draft == false and .published_at != null)) |
-              sort_by(.published_at, .id) | reverse | .[7:][] | .id' > antigas
+          atualizar_lista() {
+            gh api --paginate -H 'Cache-Control: no-cache' "repos/$GH_REPO/releases?per_page=100" |
+              jq -s 'add | map(select(.draft == false and .published_at != null)) |
+                unique_by(.id) | sort_by(.published_at, .id) | reverse' > publicadas
+          }
+          aguardar_lista() {
+            local filtro=$1
+            for pausa in 0 3 6 12 24 48; do
+              sleep "$pausa"
+              atualizar_lista
+              if jq -e --arg tag "$TAG" "$filtro" publicadas > /dev/null; then return 0; fi
+            done
+            echo "::error::A lista de releases não confirmou a retenção para $TAG"
+            return 1
+          }
+          aguardar_lista 'any(.[]; .tag_name == $tag)'
+          jq -r '.[7:][] | .id' publicadas > antigas
           while read -r id; do
             gh api --method DELETE "repos/$GH_REPO/releases/$id"
           done < antigas
+          aguardar_lista 'length <= 7 and any(.[]; .tag_name == $tag)'
