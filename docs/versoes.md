@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.27.0: o primeiro dia em cinco prazos
+
+- **A conta nova nasce com cinco prazos:** diário, sistema atual ou tribunal, planilha, equipe e IAs. A sua IA conduz um por vez, e cada um se encerra sozinho.
+- **[Passo a passo](primeiro-dia/README.md)** com pedidos prontos para copiar e um modelo de planilha.
+- **Entrou a secretária? Passe a ela.** Ela traz os dados do sistema e da planilha, e o ok final é seu.
+- **A IA perdeu a ligação?** Preencha os mesmos dados em “Criar a conta”, e o link novo vai para o e-mail do seu cadastro.
+- **A sua IA conta o que mudou,** numa frase, na primeira conversa depois de uma versão nova.
+- **Quem já usava:** as tarefas dos primeiros dias que ainda estavam abertas continuam na lista. “Conferir os processos”, “Dizer quem é cliente” e “Conferir a configuração” não se encerram mais sozinhas: toque em “Já fiz”.
+
 ## 2.26.0: prazo, publicação, processo e cliente
 
 - **Tudo o que tem data é prazo.** Processual, que corre no tribunal, ou interno, que é do escritório. “Tarefa” saiu das telas e da conversa; quem ainda disser é entendido.

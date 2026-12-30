@@ -122,7 +122,7 @@ def test_planilha_de_possiveis_clientes_nao_vira_cadastro_de_cliente(esc: Escrit
 
 
 def test_o_guia_lembra_dos_possiveis_clientes():
-    dito = " ".join(guia.como("carteira").split())
+    dito = " ".join(guia.como("planilha").split())
     assert "ainda não fechou" in dito and "prazo interno de retornar" in dito
     assert "agora com a OAB dele" in " ".join(guia.como("equipe").split())
 

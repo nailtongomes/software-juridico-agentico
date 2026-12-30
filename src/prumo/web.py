@@ -65,6 +65,7 @@ from prumo import (
     pedidos,
     pessoas,
     planilha,
+    primeiros_dias,
     protocolos,
     relatorios,
     remessas,
@@ -287,7 +288,7 @@ def renderizar_mais(
         estatico=estatico,
         demo=demo,
         pode=ator.escopo == "total",
-        importa=ator.escopo == "total" and ator.papel == "socio",
+        importa=ator.escopo == "total" and ator.papel in importacao.PREPARAM,
     )
 
 
@@ -359,12 +360,14 @@ def renderizar_importacao(
     d = importacao.ver(banco, ator, importacao_id) if importacao_id else None
     itens = None if d else importacao.listar(banco, ator)
     with db.leitura(banco) as con:
-        fontes = [] if d else acompanhar.fontes(con)
+        fontes = [] if d or ator.papel != "socio" else acompanhar.fontes(con)
     return telas.get_template("conferir_importacao.html" if d else "importar.html").render(
         d=d,
         itens=itens,
         fontes=fontes,
-        prontos=sum(x["pronto"] for x in itens or ()),
+        socio=ator.papel == "socio",
+        guia=primeiros_dias.GUIA,
+        prontos=sum(x["pronto"] for x in itens or ()) if ator.papel == "socio" else 0,
         escritorio=escritorio,
         base_acoes=base,
         voltar=voltar,
@@ -1416,7 +1419,7 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chegou.contar(banco(request), ator, corpo.id, corpo.campos)
 
-    # ---- importação de outro sistema (só sócio; quem confere é o serviço)
+    # ---- importação de outro sistema (quem pode o quê, o serviço confere)
 
     @r.get("/v/{token}/importar", response_class=HTMLResponse)
     @r.get("/v/{token}/importar/{importacao_id}", response_class=HTMLResponse)

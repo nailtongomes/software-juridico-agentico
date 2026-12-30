@@ -121,7 +121,7 @@
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
-  {% if d.passo and d.montagem %}
+  {% if d.passo and d.montagem and not d.passo.prazo %}
   <div class="item chamada">
     <b>Montar o escritório</b><span>Passo {{ d.passo.n }} de {{ d.passo.de }}: {{ d.passo.titulo }}</span>
     <span>Diga à sua IA: “Me ajuda a montar o escritório”</span>

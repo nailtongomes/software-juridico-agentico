@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from prumo import db, escritorio, glossario, wiki
+from prumo import db, escritorio, glossario, primeiros_dias, wiki
 from prumo.acesso import Ator
 from prumo.erros import Conflito
 
@@ -56,6 +56,10 @@ def passo(
     if ator.papel == "agente" or ator.escopo != "total":
         return None
     if ator.papel != "socio":
+        for n, p in enumerate(primeiros_dias.ver(con).values(), 1):
+            if p.quem == ator.pessoa_id and not p.feito:  # o sócio passou a ela (R-513)
+                r = {"id": p.chave, "titulo": p.titulo, "detalhe": "", "pagina": p.chave}
+                return r | {"n": n, "de": escritorio.ESSENCIAIS, "prazo": True}
         if escritorio.usa(con, ator):
             return None
         titulo = "O que você já usa"
@@ -68,9 +72,9 @@ def passo(
 def proximo(etapas: list[dict[str, Any]]) -> dict[str, Any] | None:
     """A primeira etapa que falta. Depois das essenciais, `n` é 0: não há mais o que contar."""
     for n, e in enumerate(etapas, 1):
-        if e["pronta"] or e["pulada"]:
+        if e["pronta"] or e["pulada"] or e["com"]:
             continue
-        return {k: e[k] for k in ("id", "detalhe", "pagina")} | {
+        return {k: e[k] for k in ("id", "detalhe", "pagina", "prazo")} | {
             "titulo": e["titulo"].split(":")[0],
             "n": n if n <= escritorio.ESSENCIAIS else 0,
             "de": escritorio.ESSENCIAIS,

@@ -15,7 +15,7 @@ from starlette.responses import RedirectResponse, Response
 
 from prumo import chaves, contas, escritorios, limites, oauth
 from prumo.config import Config
-from prumo.erros import ErroPrumo
+from prumo.erros import Conflito, ErroPrumo
 from prumo.falhas import so_le_texto
 from prumo.web import DE_ACESSO, ENTRADA, SEM_CACHE, erro_html, telas
 
@@ -37,9 +37,13 @@ PARA_A_IA = """
   Aí a resposta traz o convite dela e diz como você se liga com ele.
 - Não consegue? Dê à pessoa este link já preenchido, e ela só confere e toca em criar:
   {url}/conta?escritorio=NOME&nome=NOME&oab=UF+NUMERO&email=EMAIL
+- Já tem a chave do Prumo guardada? Use-a: chame `onde_estamos`. Não crie outra conta. Perdeu a
+  chave: POST {url}/contas/voltar com JSON oab ou email de quem abriu a conta. O link novo vai só ao
+  e-mail do cadastro: peça à pessoa que o abra. Não o peça na conversa.
 - Quem recebeu convite de um colega já tem escritório: não crie outro.
-- Conta pronta e IA ligada: chame `onde_estamos` e conduza a montagem, um passo por vez. O primeiro
-  é ler o diário pela OAB dela. Pergunte quem é cliente e quem é a outra parte, e faça o resto:
+- Conta pronta e IA ligada: guarde a chave e chame `onde_estamos`. Cinco prazos já estão na lista
+  dela, em ordem: diário, sistema atual, planilha, equipe e IAs. Conduza só o próximo. O primeiro é
+  ler o diário pela OAB dela. Pergunte quem é cliente e quem é a outra parte, e faça o resto:
   cadastre clientes e processos, ponha prazos e audiências na agenda e mostre o que vence primeiro,
   o que há a confirmar e o que falta no cadastro. Tudo o que você gravar dá para desfazer.
 - Ela já usa outro sistema? Não precisa largar: dá para trazer os dados e manter os dois.
@@ -52,6 +56,11 @@ class NovaConta(BaseModel):
     oab: str = Field(default="", max_length=40)
     email: str = Field(default="", max_length=200)
     confirmacao: str = Field(default="", max_length=64)
+
+
+class DeVolta(BaseModel):
+    oab: str = Field(default="", max_length=40)
+    email: str = Field(default="", max_length=200)
 
 
 SEGREDO = chaves.para_assinar()  # reiniciou o servidor: a IA lê os termos à pessoa outra vez
@@ -111,7 +120,8 @@ def pedido_a_ia(cfg: Config) -> str:
     url = cfg.url_publica.rstrip("/")
     return (
         f"Coloca meu escritório no prumo. Leia {url}/llms.txt e siga a parte “Criar a conta do "
-        "escritório”. Pergunte só o que faltar. Depois me ajude a ligar você ao Prumo, leia as "
+        "escritório”. Pergunte só o que faltar. Se você já tem a chave do meu Prumo, só se ligue "
+        "de novo. Depois me ajude a ligar você ao Prumo, leia as "
         "minhas publicações e me mostre os prazos e as audiências que entraram na agenda."
     )
 
@@ -235,7 +245,7 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
                 pedido,
             )
             return HTMLResponse(html, status_code=erro.status_http, headers=DE_ACESSO)
-        if feito["situacao"] == "espera":
+        if feito["situacao"] != "criada":
             html = renderizar_conta(cfg, campos, contas.Porta(True, 0), feito=feito)
             return HTMLResponse(html, headers=DE_ACESSO)
         chave = feito["convite"].rsplit("/", 1)[1]
@@ -269,5 +279,14 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
                 'hora marcada? Mande JSON {"nivel": "prepara"}: ela confere o que você deixar.'
             )
         return JSONResponse(dito, headers=SEM_CACHE)
+
+    @r.post("/contas/voltar")
+    def voltar(request: Request, corpo: DeVolta) -> JSONResponse:
+        """A IA perdeu a chave: o link novo vai só ao e-mail do cadastro (R-515)."""
+        de = request.client.host if request.client else ""
+        if not porteiro.cabe(de):
+            raise Conflito("Pedidos demais deste endereço.", "Espere uma hora e tente de novo.")
+        porteiro.contar(de)
+        return JSONResponse(contas.voltar(cfg, corpo.oab, corpo.email), headers=SEM_CACHE)
 
     return r

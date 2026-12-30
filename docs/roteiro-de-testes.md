@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V40 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V41 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -624,4 +624,16 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 11. “cobrar os honorários da Célia” · 12. “já liguei para a Célia” · 13. “já fiz a réplica” · 14. “passa os clientes Célia e João para o Bruno” · 15. “cadastra este processo para a Célia: (número)”
 16. “o que vence esta semana?” · 17. “embargos no processo do João” · 18. “organizar a pasta do João até sexta” · 19. “quais processos a Célia tem?” · 20. “não precisa mais ligar para a Célia”
 **Certo quando:** 19 em 20 certas de primeira, e **nenhum** prazo do tribunal gravado como interno. Em 6 e 17, perguntar o que falta é certo. Em 13, pedir o comprovante é certo.
+**Resultado:** ainda não verificado.
+
+### V41 · O primeiro dia, do zero ao quinto prazo
+**Precisa:** um servidor com e-mail, uma IA que nunca se ligou ao Prumo, um sistema antigo (ou de teste) e uma segunda pessoa para ser a secretária.
+**Faça:**
+1. Diga à IA “Coloca meu escritório no prumo”, com o pedido da página inicial. Anote quantas perguntas ela fez.
+2. Veja se ela conduziu só o próximo prazo, na ordem: diário, sistema, planilha, equipe, IAs.
+3. Preencha três linhas do modelo de planilha e mande. Confira as colunas.
+4. Convide a secretária. Antes de ela entrar, tente passar a ela o prazo da planilha: tem de recusar. Depois, passe.
+5. Com a IA dela, traga dados do sistema. Ela não pode gravar; o sócio é avisado e grava.
+6. Corte o acesso da IA do sócio na tela Equipe. Peça a uma IA nova que se ligue de novo. O link tem de chegar **só** por e-mail, e nada dele pode aparecer na conversa.
+**Certo quando:** os cinco se encerram sozinhos, ou com “não uso”; ninguém precisou de ajuda; o link do item 6 não apareceu em lugar nenhum além do e-mail.
 **Resultado:** ainda não verificado.

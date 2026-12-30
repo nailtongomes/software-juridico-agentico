@@ -22,6 +22,7 @@ from prumo import (
     limites,
     minimo,
     pessoas,
+    primeiros_dias,
     recados,
     saida,
 )
@@ -86,8 +87,10 @@ UFS = frozenset(
 # casos para dividir (R-185)
 ETAPAS = {
     "publicacoes": "Seus processos: a OAB basta para o diário mostrar o que você já tem",
-    "carteira": "Carteira: clientes, processos e prazos que o diário não mostrou",
+    "sistema": "Sistema atual: o que está no sistema que você já usa, ou no tribunal",
+    "planilha": "Planilha: a sua lista de clientes, processos e prazos",
     "equipe": "Equipe: quem divide o trabalho, o papel e a OAB de cada um",
+    "ias": "As IAs que trabalham com você: Cadastro e Tribunal",
     "rotinas": "Rotinas: o que se repete toda semana ou todo mês",
     "modelos": "Pasta do escritório: modelos e peças de referência, no seu Drive, para toda peça "
     "sair com a cara da casa",
@@ -96,7 +99,8 @@ ETAPAS = {
     "copia": "Cópia de segurança no computador do escritório, feita sozinha toda semana",
     "termos": "Jeito da casa: como o escritório chama as coisas",
 }
-ESSENCIAIS = 5  # com estas o escritório anda; as demais aparecem quando houver tempo
+# com estas o escritório anda, e cada uma é um prazo (R-512); as demais, quando houver tempo
+ESSENCIAIS = 5
 VOLTA_EM = timedelta(days=7)  # "agora não" é adiar; na segunda vez, não se pergunta mais
 MODELOS = {  # os três que todo escritório usa: palavra que aparece no título do modelo
     "contrato de honorários": "honorarios",
@@ -604,24 +608,31 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         "SELECT count(*) AS n FROM fluxo WHERE ativo = 1 AND criado_por IS NOT NULL"
     ).fetchone()["n"]
     copia = next((x for x in acompanhar.fontes(con) if x["copia"]), None)
+    passos, assentos = primeiros_dias.ver(con), primeiros_dias.ocupados(con)
     pronto = {
         "rotinas": (rotinas > 0, f"{rotinas} valendo"),
         "ferramentas": (bool(dele), ", ".join(dele) or "ainda não perguntado"),
         "publicacoes": (lidas > 0, diario),
-        "carteira": (casos > 0, carteira),
+        "sistema": (casos > 0, carteira),
+        "planilha": (casos > 0, "" if passos else carteira),
+        "ias": (bool(assentos), f"no assento: {', '.join(assentos)}" if assentos else "nenhuma"),
         "modelos": (bool(casa["itens"]), ha),
         "pastas": (bool(padrao), padrao or "ainda sem padrão"),
         "copia": (bool(copia and copia["dito"]), _da_copia(copia)),
         "termos": (termos > 0, conta(termos, "guardado")),
         "equipe": (len(gente) > 1 and not fora, equipe),
     }
+    nomes, socios = pessoas.nomes(con), {p["id"] for p in gente if p["papel"] == "socio"}
+    com = {k: nomes.get(p.quem, "") for k, p in passos.items() if p.quem not in socios}
     return {
         "etapas": [
             {
                 "id": k,
                 "titulo": titulo,
-                "pronta": pronto[k][0],
+                "pronta": passos[k].feito if k in passos else pronto[k][0],
                 "pulada": k in pulou,
+                "com": com.get(k, ""),  # passou a outra pessoa: não é mais o passo do sócio
+                "prazo": k in passos,
                 "detalhe": pronto[k][1],
                 # equipe já gravada: falta só chamar, e perguntar tudo de novo irrita
                 "pagina": "convites" if k == "equipe" and len(gente) > 1 else k,
@@ -679,7 +690,10 @@ def pular(banco: Path, ator: Ator, etapa: str) -> None:
     if etapa not in ETAPAS:
         raise Invalido(f"Não existe a etapa '{etapa}'.", f"Etapas: {', '.join(ETAPAS)}.")
     with db.transacao(banco) as con:
-        caderno.evento(con, ator, f"pulou a etapa {etapa}", None)
+        acao = f"pulou a etapa {etapa}"
+        ja = con.execute("SELECT 1 FROM evento WHERE acao = ? LIMIT 1", (acao,)).fetchone()
+        caderno.evento(con, ator, acao, None)
+        primeiros_dias.adiar(con, ator, etapa, VOLTA_EM.days, de_vez=bool(ja))
 
 
 def primeira_vez(con: sqlite3.Connection, ator: Ator) -> bool:

@@ -134,7 +134,7 @@
   <section class="item">
     <h3>Tudo certo?</h3>
     <p>{% if d.assunto == 'prazos' %}Os prazos entram pedindo conferência: data errada no sistema antigo não vira certa aqui. {% endif %}Dá para desfazer depois.</p>
-    <button class="botao forte" data-acao="gravar">Gravar no Prumo</button>
+    {% if d.pode_gravar %}<button class="botao forte" data-acao="gravar">Gravar no Prumo</button>{% else %}<p><b>Está pronto.</b> Falta o ok de um sócio, que já vê isto na lista dele.</p>{% endif %}
     <button class="botao" data-acao="descartar">{{ 'Não gravar nenhuma' if d.sugestoes else 'Descartar este arquivo' }}</button>
   </section>
   {% else %}<button class="botao" data-acao="descartar">Descartar este arquivo</button>{% endif %}
@@ -142,7 +142,7 @@
   <section class="item">
     <h3>Os números bateram com {{ d.sistema }}?</h3>
     <p>Enquanto usar os dois, envie o mesmo relatório de novo quando quiser: o Prumo atualiza o que mudou lá e mostra as diferenças, sem duplicar.</p>
-    <button class="botao" data-acao="desfazer" data-certeza="Desfazer esta importação? O que já foi usado no Prumo fica.">Desfazer esta importação</button>
+    {% if d.pode_gravar %}<button class="botao" data-acao="desfazer" data-certeza="Desfazer esta importação? O que já foi usado no Prumo fica.">Desfazer esta importação</button>{% endif %}
   </section>
   {% endif %}
   {% endif %}

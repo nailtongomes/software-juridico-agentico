@@ -60,6 +60,7 @@ from prumo import (
     tempo,
     trabalho,
     triagem,
+    versao_vista,
     vigia,
     wiki,
 )
@@ -140,6 +141,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
     eu = ator.pessoa_id
     dia = hoje()
     primeiros_dias.acertar(banco, ator)
+    novo = versao_vista.dizer(banco, ator)
     with db.leitura(banco) as con:
         quem = pessoas.nomes(con)
         por_data = f"coalesce({campo('ate_quando')}, '9999')"
@@ -307,7 +309,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         if ator.papel == "agente":  # o que espera uma pessoa não é fila
             minhas_tarefas = [x for x in minhas_tarefas if x["id"] in na_fila]
         etapas = escritorio.etapas(con, ator) if ator.papel == "socio" else []
-        montagem = [e["id"] for e in etapas if not e["pronta"] and not e["pulada"]]
+        montagem = [e["id"] for e in etapas if not (e["pronta"] or e["pulada"] or e["com"])]
         passo = guia.passo(con, ator, etapas)
         usa = escritorio.usa(con, ator)
         primeira_vez = escritorio.primeira_vez(con, ator)
@@ -328,6 +330,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             "ve_tudo": ve_tudo,
         },
         "ia": ficha,
+        "versao_nova": novo,
         "minhas_ias": minhas_ias,
         "montagem": montagem,
         "passo": passo,
@@ -491,6 +494,8 @@ def passar(
             solto = json.loads(linha["campos_json"]).get(distribuicao.ESPERA)
         if linha["tipo"] == "cliente" or solto:
             return distribuicao.distribuir(banco, ator, item, para)
+        if primeiros_dias.e_passo(linha):  # sem histórico a contar: vale na hora (R-513)
+            return primeiros_dias.passar(banco, ator, item, para)
     with db.transacao(banco) as con:
         if confirmar or cancelar:
             return _concluir_passagem(con, ator, confirmar or cancelar, bool(confirmar))

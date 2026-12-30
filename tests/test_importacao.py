@@ -284,9 +284,9 @@ def test_compromissos(esc: Escritorio):
 # ---------------------------------------------------------------- quem e quando
 
 
-def test_so_socio_importa(esc: Escritorio):
+def test_quem_nao_cuida_do_cadastro_nao_importa(esc: Escritorio):
     i = trazer(esc, PROCESSOS)["id"]
-    for quem in (esc.bruno, esc.dora, esc.robo):
+    for quem in (esc.bruno, esc.caio, esc.robo):
         for f in (importacao.ver, importacao.gravar, importacao.desfazer, importacao.descartar):
             with pytest.raises(SemPermissao):
                 f(esc.banco, quem, i)
