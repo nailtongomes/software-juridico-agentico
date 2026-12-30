@@ -27,7 +27,7 @@ explicação, perder o prazo interno ou expor outro caso.
 
 No comando “Resolver um prazo”, peça a divisão e confira as datas. Cadastre uma tarefa por
 entrega. Por exemplo, para pesquisar quatro dias úteis antes da fatal, use estes campos em
-`registrar` do tipo `tarefa`, substituindo os identificadores pelos do escritório.
+`registrar` do tipo `prazo interno`, substituindo os identificadores pelos do escritório.
 
 ```json
 {"caso":"cas_exemplo","origem":"pra_exemplo","quem":"Pesquisadora","o_que":"Conferir precedentes","antes_do_fatal":4}

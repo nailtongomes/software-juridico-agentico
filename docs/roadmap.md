@@ -12,6 +12,10 @@ ação. A retomada identifica a última entrega visível e a correção pedida. 
 fila do responsável, um prazo reúne as tarefas vinculadas, agrupadas por IA. A tarefa em revisão sai da fila da IA e volta se houver correção. O comando em
 “Resolver um prazo” ajuda a planejar a divisão. A conferência e o comprovante continuam valendo.
 
+**Ensaio local com dados fictícios.** Dez pessoas, duas IAs, 12 prazos e 24 prazos internos.
+A primeira página mostrou dez de 12, agrupados por IA. Uma conexão revogada recebeu HTTP 401.
+A mediana das 20 consultas pelo cliente de teste foi 18 ms, sem rede externa.
+
 **Próximos PRs, em ordem**
 
 1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.
