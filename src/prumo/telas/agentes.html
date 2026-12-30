@@ -37,6 +37,24 @@
         <button class="botao{{ ' forte' if not s.ia }}" type="submit">Dar o assento a ela</button>
       </form>
     {{ '</details>'|safe if s.ia else '</div>'|safe }}
+    {% if s.ia or s.ajustes %}{% set vivos = s.ajustes|rejectattr('situacao', 'equalto', 'fora')|list %}
+    <details{{ ' open' if s.ajustes|selectattr('situacao', 'equalto', 'proposto')|list }}><summary>Caderninho{{ ': ' ~ vivos|length if vivos }}</summary>
+      <p class="meta">O jeito do seu escritório, que a IA lê antes de cada lote. O que ela propõe entra sozinho em 7 dias se você não responder, sai se piorar o resultado e vence em 60.</p>
+      {% for x in s.ajustes %}<div class="ajuste" data-ajuste="{{ x.id }}">
+        <p>{% if x.situacao == 'fora' %}<s>{{ x.texto }}</s>{% else %}{{ x.texto }}{% endif %}</p>
+        {% if x.motivo and x.situacao == 'proposto' %}<p class="meta">Por quê: {{ x.motivo }}</p>{% endif %}
+        <p class="meta">{{ x.de }} · {{ x.quando }}{% if x.efeito %}<br>{{ x.efeito[0]|upper }}{{ x.efeito[1:] }}{% endif %}</p>
+        <div class="escolhas">
+          {% if x.situacao == 'proposto' %}<button class="botao forte" type="button" data-diz="sim">Aceitar</button><button class="botao" type="button" data-diz="não">Recusar</button>
+          {% elif x.situacao == 'vale' %}<button class="botao" type="button" data-diz="mudar">Mudar</button><button class="botao" type="button" data-diz="não">Tirar</button>{% if x.da_ia %}<button class="botao" type="button" data-diz="renovar">Renovar</button>{% endif %}
+          {% else %}<button class="botao" type="button" data-diz="voltar">Voltar a usar</button>{% endif %}
+        </div>
+      </div>{% endfor %}
+      <form data-caderninho="{{ s.chave }}">
+        <label>Escreva um ajuste seu<textarea name="texto" rows="2" minlength="10" maxlength="300" required placeholder="Ex.: na Justiça do Trabalho, a classe vai por extenso"></textarea></label>
+        <button class="botao" type="submit">Anotar</button>
+      </form>
+    </details>{% endif %}
   </article>
   {% endfor %}
   <p class="meta">Os nomes dos clientes vão para a empresa dessa IA. Use uma conta que não treine com as suas conversas. Caso sigiloso nunca sai.</p>

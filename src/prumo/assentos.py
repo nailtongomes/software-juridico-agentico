@@ -15,6 +15,7 @@ from typing import Any
 
 from prumo import (
     agentes,
+    caderninho,
     caderno,
     colunas,
     convites,
@@ -29,7 +30,7 @@ from prumo import (
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Invalido, NaoEncontrado, SemPermissao
 from prumo.plural import conta
-from prumo.relogio import dizer_dia, hoje, local
+from prumo.relogio import hoje, local
 
 LOTE = 10
 DESCANSO = 30  # dias: o que ela não achou, ou alguém recusou, só volta depois
@@ -37,6 +38,7 @@ SUMIU = 10  # dias sem aparecer, com trabalho esperando
 MINIMO = 10  # respostas para a conta valer
 META = 0.8
 TRECHO = 700
+AVISA = 3  # dias que a mudança sozinha fica na lista do dia
 
 ASSENTOS: dict[str, dict[str, Any]] = {
     "cadastro": {
@@ -208,7 +210,8 @@ def por_um_momento(banco: Path, ator: Ator, assento: str) -> dict[str, Any]:
         else:
             todos = visitas.atrasados(con, ator)
             itens = [{**x, "dito": visitas.dizer(x)} for x in todos[:LOTE]]
-    return {"assento": assento, "itens": itens, "total": len(todos)}
+        ajustes = caderninho.valendo(con, assento, so_aceitos=True)
+    return {"assento": assento, "itens": itens, "total": len(todos), "ajustes": ajustes}
 
 
 # ---------------------------------------------------------------- o sócio abre o assento
@@ -301,28 +304,12 @@ def medida(con: sqlite3.Connection, ia_id: str) -> dict[str, Any]:
         "AND json_extract(depois_json, '$.pessoa') = ?",
         (ia_id,),
     ).fetchone()["q"]
-    aceitas = recusadas = 0
-    for x in con.execute(
-        "SELECT situacao, conferencia FROM importacao WHERE ia_id = ? AND arquivo = ? "
-        "AND criada_em >= ? AND situacao IN ('gravada', 'desfeita')",
-        (ia_id, importacao.SUGESTOES, desde or ""),
-    ):
-        n = json.loads(x["conferencia"] or "{}").get("entram") or 0
-        if x["situacao"] == "gravada":
-            aceitas += n
-        else:
-            recusadas += n
-    recusadas += con.execute(
-        "SELECT count(*) AS n FROM evento WHERE quando >= ? AND acao = ? "
-        "AND json_extract(depois_json, '$.ia') = ?",
-        (desde or "", importacao.RECUSOU, ia_id),
-    ).fetchone()["n"]
-    total = aceitas + recusadas
-    return {
-        "aceitas": aceitas,
-        "total": total,
-        "parou": total >= MINIMO and aceitas < META * total,
-    }
+    r = caderninho.respostas(con, ia_id, de=desde or "")
+    return {**r, "parou": r["total"] >= MINIMO and r["aceitas"] < META * r["total"]}
+
+
+def _br(dia: str) -> str:
+    return f"{dia[8:]}/{dia[5:7]}/{dia[:4]}"
 
 
 def _ultimo_dia(con: sqlite3.Connection, ia_id: str) -> str:
@@ -334,7 +321,7 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
     """Cada assento, com o trabalho que espera e quem o ocupa."""
     convites.exigir_socio(ator)
     with db.leitura(banco) as con:
-        ha, r = quanto_ha(con, ator, so_abertos=True), []
+        ha, r, notas = quanto_ha(con, ator, so_abertos=True), [], ajustes(con)
         for chave, a in ASSENTOS.items():
             x = _ocupante(con, chave)
             ultimo = _ultimo_dia(con, x["pessoa_id"]) if x else ""
@@ -348,7 +335,8 @@ def listar(banco: Path, ator: Ator) -> list[dict[str, Any]]:
                     "ia": x["nome"] if x else "",
                     "vencida": bool(x and convites.venceu(x["expira_em"])),
                     "ate": agentes.dia_de(x["expira_em"]) if x else "",
-                    "veio": dizer_dia(ultimo) if ultimo else "",
+                    "veio": _br(ultimo) if ultimo else "",
+                    "ajustes": [y for y in notas if y["assento"] == chave],
                     **(medida(con, x["pessoa_id"]) if x else {"total": 0, "parou": False}),
                 }
             )
@@ -359,7 +347,7 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     """Assento ocupado e parado, com trabalho esperando: ninguém mais ia perceber."""
     if ator.papel != "socio":
         return []
-    r: list[str] = []
+    r = _dos_ajustes(con)
     ha: dict[str, int] = {}
     for chave, a in ASSENTOS.items():
         if not (x := _ocupante(con, chave)):
@@ -380,7 +368,7 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
             desde = max(_ultimo_dia(con, x["pessoa_id"]), local(x["criado_em"])[:10])
             if (hoje() - datetime.fromisoformat(desde).date()).days > SUMIU:
                 r.append(
-                    f"A IA do assento {a['nome']} não aparece desde {dizer_dia(desde)}, e "
+                    f"A IA do assento {a['nome']} não aparece desde {_br(desde)}, e "
                     f"{conta(ha[chave], 'processo espera', 'processos esperam')}. Peça a ela mais "
                     "um lote."
                 )
@@ -425,8 +413,158 @@ def guia(banco: Path, x: agentes.Acesso) -> str:
             "cadastro": _guia_cadastro,
             "tribunal": _guia_tribunal,
         }
-        linhas += fazer[x.assento](con, x, socio)
+        linhas += _do_caderninho(con, x)
+        lote = fazer[x.assento](con, x, socio)
+        linhas += lote
+        if len(lote) > 2:  # sem lote, não há o que melhorar
+            linhas += _como_propor(x)
     return "\n".join(linhas) + "\n"
+
+
+def _do_caderninho(con: sqlite3.Connection, x: agentes.Acesso) -> list[str]:
+    ajustes = caderninho.valendo(con, x.assento)
+    if not ajustes:
+        return []
+    return [
+        "## O jeito deste escritório",
+        "Valem para o seu trabalho aqui. Não mudam o que está em “Sempre” nem a entrega.",
+        *(f"- {t}" for t in ajustes),
+        "",
+    ]
+
+
+def _como_propor(x: agentes.Acesso) -> list[str]:
+    exemplo = {
+        "texto": "Em processo do TRT, procure a vara no topo do texto, antes das partes.",
+        "motivo": "Deixei a vara em branco em três processos, e ela estava lá.",
+        "processo": "o número de um deles",
+    }
+    return [
+        "",
+        "## Aprendeu algo que serve para as próximas vezes?",
+        f"No máximo um por lote, e só se o erro se repetir. POST em {x.base}/ajuste:",
+        "```json",
+        json.dumps(exemplo, ensure_ascii=False),
+        "```",
+        "Fale só do seu jeito de trabalhar neste assento, sem nome nem número no `texto`.",
+    ]
+
+
+def propor(banco: Path, x: agentes.Acesso, texto: str, motivo: str, numero: str) -> dict[str, Any]:
+    """A IA propõe um ajuste ao próprio trabalho (R-500)."""
+    if not x.assento:
+        raise SemPermissao("Só a IA de um assento propõe ajuste.")
+    with db.leitura(banco) as con:
+        socio = _exigir(con, x, x.assento)
+        dele = visitas.todos(con, socio, so_abertos=True)
+        processo = next((y["numero"] for y in dele if _mesmo(y["numero"], numero)), None)
+    if not processo:
+        raise Invalido("Diga em `processo` o número que mostrou o problema.", "Um do seu lote.")
+    agentes.gastar(banco, x, "enviou")
+    with db.transacao(banco) as con:
+        y = caderninho.propor(con, agentes.de_fora(socio, x), x.assento, texto, motivo, processo)
+    dia = caderninho.entra_em(y)
+    return {
+        "id": y["id"],
+        "entra_em": dia or None,
+        "mensagem": f"Anotado. Entra sozinho a partir de {_br(dia)}, se ninguém recusar."
+        if dia
+        else f"Anotado. Fala de {y['cuidado']}: só entra se um sócio aceitar.",
+        "proximo_passo": "Conte à pessoa o que propôs e por quê. Até entrar, siga como estava.",
+    }
+
+
+def _mesmo(a: str, b: str) -> bool:
+    return colunas.digitos(a) == colunas.digitos(str(b or ""))
+
+
+# ---------------------------------------------------------------- o caderninho, com a pessoa
+
+
+def ajustes(con: sqlite3.Connection, assento: str = "") -> list[dict[str, Any]]:
+    """Como a tela e a conversa mostram: o que espera, o que vale e o que saiu há pouco."""
+    ias = {k: x["pessoa_id"] if (x := _ocupante(con, k)) else "" for k in ASSENTOS}
+    nomes, r = pessoas.nomes(con), []
+    desde = (hoje() - timedelta(days=caderninho.VALE)).isoformat()
+    for x in caderninho.todos(con, assento):
+        if x["situacao"] == "fora" and local(x["mudou_em"])[:10] < desde:
+            continue
+        ia, efeito = ias.get(x["assento"]), ""
+        if x["situacao"] == "vale" and x["da_ia"] and x["assento"] == "cadastro" and ia:
+            efeito = caderninho.dizer_efeito(caderninho.efeito(con, x, ia))
+        if x["situacao"] == "fora":
+            quando = f"saiu: {x['porque']}"
+        elif x["situacao"] == "vale":
+            como = "entrou sozinho, " if x["sozinho"] else ""
+            ate = f"vale até {_br(x['vale_ate'])}" if x["vale_ate"] else "vale sempre"
+            quando = como + ate
+        elif dia := caderninho.entra_em(x):
+            quando = f"entra sozinho a partir de {_br(dia)}"
+        else:
+            quando = f"só entra com um sim: fala de {x['cuidado']}"
+        r.append(
+            {
+                **x,
+                "de": x["de"] or nomes.get(x["pessoa_id"], ""),
+                "no": ASSENTOS[x["assento"]]["nome"],
+                "quando": quando,
+                "efeito": efeito,
+            }
+        )
+    ordem = ("proposto", "vale", "fora")
+    return sorted(r, key=lambda x: ordem.index(x["situacao"]))
+
+
+def responder(banco: Path, ator: Ator, ident: str, resposta: str) -> dict[str, Any]:
+    """`ident`: o ajuste; ou o nome do assento, para a pessoa escrever um dela (R-501)."""
+    convites.exigir_socio(ator)
+    with db.transacao(banco) as con:
+        if ident in ASSENTOS:
+            ident, dito = (
+                caderninho.escrever(con, ator, ident, resposta),
+                "Anotado. Vale a partir do próximo lote.",
+            )
+        else:
+            dito = caderninho.responder(con, ator, ident, resposta)
+    return {"id": ident, "mensagem": dito}
+
+
+def acertar(banco: Path) -> int:
+    """Uma vez por dia, com as outras rotinas: a esteira anda (R-502, R-503)."""
+    n = 0
+    with db.transacao(banco) as con:
+        socio = next((p for p in pessoas.listar(con) if p["papel"] == "socio"), None)
+        if not socio:
+            return 0
+        prumo = Ator(socio["id"], socio["nome"], "socio", "total", "extensao", "Prumo")
+        for assento in ASSENTOS:
+            x = _ocupante(con, assento)
+            trabalha = x and not convites.venceu(x["expira_em"])
+            # parado por errar muito ainda se mede: pode ter sido o ajuste
+            abre = bool(trabalha) and not medida(con, x["pessoa_id"])["parou"]
+            n += len(caderninho.acertar(con, prumo, assento, x["pessoa_id"] if x else "", abre))
+    return n
+
+
+def _dos_ajustes(con: sqlite3.Connection) -> list[str]:
+    """O que propuseram, e o que mudou sozinho nos últimos dias."""
+    todos = ajustes(con)
+    r = []
+    if n := sum(x["situacao"] == "proposto" for x in todos):
+        dias = [d for x in todos if x["situacao"] == "proposto" and (d := caderninho.entra_em(x))]
+        r.append(
+            f"As suas IAs propuseram {conta(n, 'ajuste', 'ajustes')} ao jeito de trabalhar. "
+            + (f"Sem resposta, entra a partir de {_br(min(dias))}. " if dias else "")
+            + "Responda em Para decidir."
+        )
+    desde = (hoje() - timedelta(days=AVISA)).isoformat()
+    for x in todos:
+        if x["da_ia"] and local(x["mudou_em"])[:10] >= desde:
+            if x["situacao"] == "vale" and x["sozinho"]:
+                r.append(f"Entrou sozinho no assento {x['no']}: “{x['texto']}”.")
+            elif x["situacao"] == "fora" and not x["porque"].startswith("alguém"):
+                r.append(f"Saiu do assento {x['no']}: “{x['texto']}” ({x['porque']}).")
+    return r
 
 
 def _guia_cadastro(con: sqlite3.Connection, x: agentes.Acesso, socio: Ator) -> list[str]:

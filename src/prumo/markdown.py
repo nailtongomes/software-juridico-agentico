@@ -1037,6 +1037,8 @@ def lote(d: dict[str, Any]) -> str:
     if not d["itens"]:
         return "Nada a fazer aqui: está em dia."
     linhas = [f"# {len(d['itens'])} de {conta(d['total'], 'processo', 'processos')}"]
+    if d["ajustes"]:
+        linhas += ["O jeito deste escritório:", *(f"- {t}" for t in d["ajustes"])]
     if d["assento"] == "cadastro":
         for x in d["itens"]:
             linhas += [
@@ -2020,6 +2022,13 @@ def a_decidir(d: dict[str, Any]) -> str:
             for x in d["duvidas"][:15]
         ]
         + ([f"e mais {len(d['duvidas']) - 15}"] if len(d["duvidas"]) > 15 else []),
+    )
+    secao(
+        f"Ajustes que as IAs propuseram ao próprio trabalho: sim, não ou “mudar: …”; {DE_FORA}",
+        [
+            f"{x['no']}: “{x['texto']}” Motivo: “{x['motivo']}” · {x['quando']} `{x['id']}`"
+            for x in d["ajustes"]
+        ],
     )
     secao("Falhou ou parou no escritório", d["falhas"])
     secao("Com outras pessoas", [f"{_pergunta(x)} · com {x['para']}" for x in d["de_outros"]])

@@ -97,6 +97,17 @@ class Lote(BaseModel):
     linhas: list[dict[str, Any]]
 
 
+class Ajuste(BaseModel):
+    texto: str = Field("", max_length=2_000)
+    motivo: str = Field("", max_length=2_000)
+    processo: str = Field("", max_length=60)
+
+
+class NoCaderninho(BaseModel):
+    id: str = Field(max_length=40)
+    resposta: str = Field(max_length=2_000)
+
+
 class Ocupar(BaseModel):
     qual: str = Field("", max_length=30)
 
@@ -258,6 +269,11 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
         entrada.recusar_segredo(corpo.linhas)
         return assentos.sugerir(banco(request), entrar(request, token), corpo.linhas)
 
+    @r.post("/agente/{token}/ajuste")
+    def propor_ajuste(request: Request, token: str, corpo: Ajuste) -> dict[str, Any]:
+        x = entrar(request, token)
+        return assentos.propor(banco(request), x, corpo.texto, corpo.motivo, corpo.processo)
+
     @r.get("/agente/{token}/dados")
     def ver_envios(request: Request, token: str) -> dict[str, Any]:
         return agentes.enviados(banco(request), entrar(request, token, "dados"))
@@ -340,6 +356,11 @@ def rotas_do_agente(cfg: Config) -> APIRouter:
             url_publica=cfg.url_publica,
         )
         return JSONResponse(d, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/agentes/caderninho")
+    def anotar(request: Request, token: str, corpo: NoCaderninho) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        return assentos.responder(banco(request), ator, corpo.id, corpo.resposta)
 
     @r.post("/equipe/{token}/agentes/assento/{assento}")
     def ocupar(request: Request, token: str, assento: str, corpo: Ocupar) -> JSONResponse:

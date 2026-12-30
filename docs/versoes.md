@@ -3,6 +3,15 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.25.0: a IA do assento aprende o jeito da casa
+
+- **Caderninho em cada assento.** Escreva “na Justiça do Trabalho, a classe vai por extenso”, e a IA lê antes de cada lote.
+- **A IA também propõe,** com o motivo. Você aceita ou recusa com um toque. Sem resposta em 7 dias, entra sozinho, e você é avisado.
+- **Com validade e prova:** se as sugestões aceitas caírem, o ajuste sai. Sem melhora medida, vence em 60 dias. Dá para voltar atrás sempre.
+- **Nunca entra sem o seu sim** o que fala de prazo, dispensa, sigilo, acesso, envio para fora ou outra pessoa.
+- **Conserto:** o cartão do assento dizia errado a última vez que a IA veio.
+- **Quem já usava:** nada muda até alguém escrever ou uma IA propor.
+
 ## 2.24.0: assentos para as suas IAs
 
 - **Assento Cadastro.** Escolha uma IA, copie um recado, e ela completa lado do cliente, parte contrária, vara e classe, com o trecho que prova. Você confere o lote de uma vez.

@@ -7,7 +7,7 @@ pedidos a quem faz o Prumo. O que o sistema marca não é copiado: some quando s
 from pathlib import Path
 from typing import Any
 
-from prumo import chamados, chegou, convites, db, espera, painel, pendencias, recados
+from prumo import assentos, chamados, chegou, convites, db, espera, painel, pendencias, recados
 from prumo.acesso import Ator, exigir_decisao
 from prumo.erros import Invalido
 from prumo.pessoas import normalizar
@@ -24,6 +24,11 @@ def ver(banco: Path, ator: Ator, **casa: Any) -> dict[str, Any]:
         ]
         falhas = painel.alertas(con, ator) if ator.papel in painel.PAPEIS else []
         decididas = pendencias.decididas(con, ator)
+        propostos = (
+            [x for x in assentos.ajustes(con) if x["situacao"] == "proposto"]
+            if ator.papel == "socio"
+            else []
+        )
         esperas, novos = espera.abertas(con, ator), recados.novos(con, ator)
     return {
         "esperas": esperas,
@@ -31,6 +36,7 @@ def ver(banco: Path, ator: Ator, **casa: Any) -> dict[str, Any]:
         "minhas": [x for x in abertas if x["minha"]],
         "de_outros": [x for x in abertas if not x["minha"]],
         "duvidas": duvidas,
+        "ajustes": propostos,
         "falhas": falhas,
         "decididas": decididas,
         "ao_prumo": [
@@ -74,6 +80,8 @@ def responder(
         return espera.responder(banco, ator, ident, resposta)
     if ident.startswith("rec"):
         return _do_recado(banco, ator, ident, resposta, por_onde)
+    if ident.startswith("aju") or ident in assentos.ASSENTOS:
+        return assentos.responder(banco, ator, ident, resposta)
     return pendencias.resolver(banco, ator, ident, resposta)
 
 
