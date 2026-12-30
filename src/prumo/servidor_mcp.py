@@ -660,7 +660,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         cancelar: str | None = None,
     ) -> dict[str, Any] | str:
         """Transfere caso, prazo ou carteira. item=clientes lista donos.
-        Dividir prazo: item e plano de {quem, o_que, antes_do_fatal, depois_de?}.
+        Dividir: item e plano {o_que, quem? (nome ou lista de IAs), antes_do_fatal?, depois_de?}.
         Mostre antes. Só confirme com o ok."""
         if plano is not None:
             if any((para, quadro, pendencias, riscos, proximos_passos, cancelar)):

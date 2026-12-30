@@ -1,12 +1,17 @@
 # Fazer, conferir e protocolar
 > "vamos fazer o prazo X", "faz uma inicial para a Maria", "a peça está boa", "protocolei"
 
-**Dividir um prazo**. Consulte a fila com `pegar_trabalho` sem id. Em `passar`, use
-`item` com o id do prazo e `plano` com até dez entregas. Cada uma leva `quem` (pessoa ou IA),
-`o_que`, `antes_do_fatal` em dias úteis e, se depender de outra, `depois_de` com o número
-da etapa anterior, a partir de 1. Mostre as datas e os executores. Só depois do ok repita
-os mesmos dados com o código em `confirmar`. O advogado continua responsável pelo prazo.
-Cada IA pega seu prazo interno e entrega o resultado. Para retomar, use `ler` na última entrega.
+**Organizar um prazo**. Consulte a fila com `pegar_trabalho` sem id. Em `passar`, use
+`item` com o id do prazo e `plano` com até dez entregas. Basta `o_que`. Deixe o Prumo
+sugerir datas e manter o responsável. Mostre `para_revisar` em linguagem simples, destaque
+a data fatal, a conferência pendente e os alertas. Só após o ok repita os mesmos dados
+com o código em `confirmar`.
+
+Se a pessoa pedir, ajuste `antes_do_fatal` em dias úteis e `depois_de` com o número da
+etapa anterior, a partir de 1. Em `quem`, use o nome da pessoa ou IA escolhida. Se ela
+autorizar um grupo de IAs para aquela entrega, mande a lista dos nomes. Explique a
+escolha pelo campo `motivo`. A aprovação vale para a IA mostrada. O prazo continua
+com o advogado. Para retomar, use `ler` na última entrega visível.
 
 **Fazer um prazo ou pedido**
 1. `pegar_trabalho` traz o caso, os modelos da casa, as peças já escritas sobre o assunto e onde escrever. A equipe vê que começou. Leia as peças antes: do mesmo caso, para não se contradizer; de outro, só a estrutura e o estilo.

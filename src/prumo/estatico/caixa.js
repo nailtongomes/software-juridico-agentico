@@ -3,6 +3,45 @@
   const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
   const demo = window.PRUMO.demo;
 
+  $$("[data-planejar]").forEach((form) => {
+    const aviso = $("[role=status]", form);
+    const botao = $("button", form);
+    let confirmar = null;
+    function limpar() {
+      confirmar = null;
+      aviso.replaceChildren();
+      botao.textContent = "Ver datas sugeridas";
+    }
+    form.addEventListener("input", limpar);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (botao.disabled) return;
+      const etapas = new FormData(form).getAll("etapa").map(x => x.trim()).filter(Boolean);
+      if (!etapas.length) { aviso.textContent = "Escreva pelo menos uma etapa."; return; }
+      botao.disabled = true;
+      const campos = $$("input", form);
+      campos.forEach(x => x.readOnly = true);
+      try {
+        const r = await enviar("/trabalho/" + form.dataset.planejar + "/planejar", { etapas, confirmar });
+        if (r.situacao === "distribuido") return recarregar("Etapas salvas na sua lista.");
+        limpar();
+        for (const linha of r.para_revisar) {
+          const p = document.createElement("p");
+          p.textContent = linha;
+          aviso.append(p);
+        }
+        confirmar = r.confirmar;
+        botao.textContent = "Salvar na minha lista";
+      } catch (e) {
+        limpar();
+        aviso.textContent = e.message;
+      } finally {
+        campos.forEach(x => x.readOnly = false);
+        botao.disabled = false;
+      }
+    });
+  });
+
   async function agir(cartao, caminho, corpo, texto, desfazer) {
     const botoes = $$("button", cartao);
     botoes.forEach((b) => (b.disabled = true));
@@ -41,7 +80,7 @@
   });
 
   $$("form").forEach((f) => f.addEventListener("submit", (ev) => {
-    if (f.closest("#avisos-email")) return;
+    if (f.matches("[data-planejar]") || f.closest("#avisos-email")) return;
     ev.preventDefault();
     const cartao = f.closest("[data-id]"), resposta = $("textarea", f).value.trim();
     const campo = $("[name=link]", f), link = campo && !campo.closest("[hidden]") ? campo.value.trim() : "";

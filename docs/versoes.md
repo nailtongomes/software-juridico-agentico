@@ -3,6 +3,12 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.33.0 — Organizar meu prazo
+
+Em Hoje, abra o prazo e toque em Organizar meu prazo. Ajuste as etapas se quiser, veja
+as datas e salve. Para dividir com colegas ou escolher entre várias IAs, peça à sua IA.
+O Prumo mostra o plano antes de gravar.
+
 ## 2.32.0 — Distribuir um prazo de uma vez
 
 Peça à sua IA um plano de trabalho. Confira os executores, as datas e o que depende de
