@@ -1204,3 +1204,5 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **Medidas:** 8 em 10 pessoas chegam ao último cartão sem ajuda; a pessoa diz o que tem para hoje em três segundos; “Chegou” com pouco mais da metade da altura de antes (de 5.750 para 3.232 pontos, na demonstração); e metade das pessoas do piloto copia um comando na primeira semana, perguntado a elas.
 
 **D-368 · Agrupar pelas tarefas de origem (R-534).** Usamos o vínculo existente e a visibilidade de cada tarefa. Assim cada entrega mantém autor, data e revisão e o prazo mantém um responsável. A leitura HTTP da fila reutiliza o serviço do MCP. Sem lista paralela de responsáveis, dependência ou ferramenta MCP nova. Rever se houver necessidade de reserva concorrente.
+
+**D-369 · Ensaiar a divisão dentro da transação.** A ferramenta passar aceita um plano sem transferência de titularidade. A API chama o mesmo serviço. A prévia usa o cadastro real e desfaz as gravações em SQLite. A confirmação repete a validação sob bloqueio de escrita e compara o código da prévia. Evita uma fila paralela ou uma nova ferramenta MCP. Rever para múltiplos processos com chaves de prévia distintas.

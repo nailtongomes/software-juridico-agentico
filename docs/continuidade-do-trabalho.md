@@ -25,18 +25,23 @@ explicação, perder o prazo interno ou expor outro caso.
 
 ## Como distribuir um prazo
 
-No comando “Resolver um prazo”, peça a divisão e confira as datas. Cadastre uma tarefa por
-entrega. Por exemplo, para pesquisar quatro dias úteis antes da fatal, use estes campos em
-`registrar` do tipo `prazo interno`, substituindo os identificadores pelos do escritório.
+Use `passar(item="ID_DO_PRAZO", plano=[...])` pelo MCP ou envie este corpo por
+`POST /v1/prazos/ID_DO_PRAZO/distribuir` com a conexão do advogado responsável, sócio ou
+controladoria. Substitua os nomes pelos da equipe.
 
 ```json
-{"caso":"cas_exemplo","origem":"pra_exemplo","quem":"Pesquisadora","o_que":"Conferir precedentes","antes_do_fatal":4}
+{"plano":[
+  {"quem":"Pesquisadora","o_que":"Conferir precedentes","antes_do_fatal":4},
+  {"quem":"Redatora","o_que":"Preparar minuta","antes_do_fatal":2,"depois_de":1}
+]}
 ```
 
-Para redigir a minuta, use o mesmo caso e prazo, outra IA em `quem`, dois dias úteis de
-antecedência e, se precisar da pesquisa pronta, o id da pesquisa em `depois_de`.
-A dependência impede que a minuta apareça antes da hora na fila de execução. Cada agente
-puxa suas tarefas e devolve texto ou link por `entregar`. O advogado confere o resultado.
+Confira as datas calculadas e as responsabilidades. Após aprovação, repita a chamada com
+`confirmar` ao lado de `plano`, usando o código da prévia. A primeira etapa é a de número 1.
+Só depois de concluída a pesquisa a minuta entra na fila de execução. Se a confirmação
+falhar, consulte a fila antes de repetir. Descrições iguais entre os prazos internos
+visíveis da mesma origem são recusadas mesmo com outro executor. Para duas revisões,
+identifique a finalidade de cada uma. O código perde validade ao reiniciar o servidor.
 
 ## Como retomar
 

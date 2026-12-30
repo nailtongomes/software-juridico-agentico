@@ -21,13 +21,17 @@ reutilizar a conta. Equipe antecipa permissões, pede confirmação para acesso 
 oferece um pedido copiável para cadastrar IA autônoma. A CI publica versões novas e
 conserva sete releases. O roteiro local usa e-mail simulado.
 
+**2.32.0.** Distribuição de até dez entregas de um prazo entre pessoas e IAs, com prévia,
+datas em dias úteis, dependências e confirmação única pelo MCP ou HTTP. O teste de duas
+confirmações simultâneas gravou um lote. [Exemplo](continuidade-do-trabalho.md#como-distribuir-um-prazo).
+
 **Próximos PRs, em ordem**
 
 1. Ensaiar cadastro, administração e revogação por IA pessoal com clientes reais MCP e HTTP.
    Medir quantas consultas o advogado solo precisa fazer. Avaliar a segunda conferência sem
    equiparar duas sessões do mesmo titular a duas pessoas.
-2. Preparar distribuição em lote com prévia, vínculos, datas e confirmação única. Testar
-   reenvio e concorrência antes de permitir disputa automática pela mesma tarefa.
+2. Avaliar reserva de um trabalho por vários agentes elegíveis. Adiar a disputa automática
+   até testar expiração, abandono e reenvio de entregas. Hoje cada etapa tem um executor.
 3. Testar a [passagem entre sessões e equipes de até dez pessoas](continuidade-do-trabalho.md)
    com agentes de fornecedores diferentes. Validar acesso revogado e recuperação de diretrizes
    aprovadas por matéria. Os testes locais com dados fictícios não cobrem esse piloto.

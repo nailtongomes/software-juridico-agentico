@@ -7,7 +7,17 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
-from prumo import assentos, caderno, conexao, limites, markdown, novidades, pessoas, wiki
+from prumo import (
+    assentos,
+    caderno,
+    conexao,
+    limites,
+    markdown,
+    novidades,
+    pessoas,
+    plano_prazo,
+    wiki,
+)
 from prumo.acesso import Ator
 
 
@@ -119,3 +129,14 @@ def atualizar(banco: Banco, quem: Quem, nota_id: str, alt: Alteracao) -> dict[st
 @rotas.post("/vinculos", status_code=201)
 def vincular(banco: Banco, quem: Quem, v: NovoVinculo) -> dict[str, Any]:
     return caderno.vincular(banco, quem, v.origem, v.destino, v.rotulo)
+
+
+class Distribuicao(BaseModel):
+    plano: list[plano_prazo.Entrega] = Field(min_length=1, max_length=10)
+    confirmar: str | None = None
+
+
+@rotas.post("/prazos/{prazo}/distribuir")
+def distribuir(banco: Banco, quem: Quem, prazo: str, pedido: Distribuicao) -> dict[str, Any]:
+    """Ensaia o plano. Repita com o código da prévia após aprovação."""
+    return plano_prazo.distribuir(banco, quem, prazo, pedido.plano, pedido.confirmar)

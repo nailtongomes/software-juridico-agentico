@@ -21,7 +21,7 @@ from fastmcp.exceptions import NotFoundError, ToolError, ValidationError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import Middleware
 from mcp.types import ToolAnnotations
-from pydantic import BeforeValidator, Field
+from pydantic import BeforeValidator, Field, WithJsonSchema
 from pydantic import ValidationError as ErroDeParametro
 
 from prumo import (
@@ -59,6 +59,7 @@ from prumo import (
     novidades,
     pendencias,
     pessoas,
+    plano_prazo,
     precedentes,
     protocolos,
     rastro,
@@ -478,7 +479,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def onde_estamos(
         desde: Annotated[str, Field(description="só o que mudou: data ou `cursor`")] = "",
     ) -> dict[str, Any] | str:
-        """A lista do dia: o que vence, o que espera a pessoa e o que mudou."""
+        """Hoje: vencimentos, decisões e novidades."""
         if desde.strip():
             return await rodar(novidades.consultar, desde)
         dados = await rodar(conexao.onde_estamos)
@@ -488,7 +489,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def tipos(
         tipo: Annotated[str | None, Field(description="assunto ou tipo de nota")] = None,
     ) -> str:
-        """Wiki: como conduzir cada assunto. E os campos dos tipos."""
+        """Wiki e campos dos tipos."""
         nome = wiki.arrumar_nome(tipo or "")
         nome = wiki.PALAVRAS.get(nome, nome)
         dita = await anyio.to_thread.run_sync(diretrizes.pagina, cfg.mestre, nome) if nome else ""
@@ -521,7 +522,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         limite: int = 20,
         pagina: int = 1,
     ) -> str:
-        """Busca no que a pessoa pode ver: por texto, tipo ou campos."""
+        """Busca visível por texto, tipo ou campos."""
         if parecida_com:
             return markdown.parecidas(await rodar(precedentes.parecidas, parecida_com))
         if catalogo.igual(tipo or "") in rede.PERFIL:
@@ -614,7 +615,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ligar_a: Annotated[str, Field(description="outra nota: id, ou nome do caso")] = "",
         rotulo: Annotated[str, Field(description="da ligação; ex.: fundamenta")] = "relacionado",
     ) -> dict[str, Any]:
-        """Altera uma nota, ou a liga a outra (ex.: tese e caso)."""
+        """Altera ou vincula notas."""
         id, entendi = await rodar(caderno.qual_nota, id)
         r = await rodar(
             conexao.atualizar,
@@ -650,12 +651,21 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         riscos: Annotated[str, Field(description="ou 'nenhum'")] = "",
         proximos_passos: str = "",
         confirmar: Annotated[
-            str | None, Field(description="id do rascunho, com o ok da pessoa")
+            str | None, Field(description="id do rascunho ou código do plano, com o ok da pessoa")
+        ] = None,
+        plano: Annotated[
+            list[plano_prazo.Entrega] | None,
+            WithJsonSchema({"type": "array", "items": {"type": "object"}}),
         ] = None,
         cancelar: str | None = None,
     ) -> dict[str, Any] | str:
-        """Passa caso ou prazo a um colega. Vira rascunho; só vale com `confirmar`.
-        `item` pode ser uma pessoa: tudo dela; ou clientes: de quem são."""
+        """Transfere caso, prazo ou carteira. item=clientes lista donos.
+        Dividir prazo: item e plano de {quem, o_que, antes_do_fatal, depois_de?}.
+        Mostre antes. Só confirme com o ok."""
+        if plano is not None:
+            if any((para, quadro, pendencias, riscos, proximos_passos, cancelar)):
+                raise ToolError("Use plano separadamente da transferência.")
+            return await rodar(plano_prazo.distribuir, item or "", plano, confirmar)
         entendi = ""
         so_diz_de_quem = item and para and not (quadro or pendencias or riscos or proximos_passos)
         if so_diz_de_quem and (r := await rodar(distribuicao.clientes, item, para)):
@@ -704,8 +714,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         motivo: str = "",
         simular: bool = False,
     ) -> dict[str, Any] | str:
-        """Dá destino ao que chegou. Sem nada: a esteira e a conta do dia. Na dúvida, prazo entra
-        pela data mais próxima, a confirmar."""
+        """Triagem. Sem dados, esteira e conta do dia. Dúvida: data mais próxima a confirmar."""
         if not id:
             return markdown.ver_esteira(await rodar(chegou.ver_esteira))
         if not destino:
@@ -728,7 +737,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         sem_recesso: Annotated[bool, Field(description="não para de 20/12 a 20/01")] = False,
         tribunal: Annotated[str, Field(description="sem `de`")] = "",
     ) -> str:
-        """Opções de data do prazo, com feriados e a conta. Não grava."""
+        """Simula datas com feriados e memória de cálculo."""
         d = await rodar(
             contagem.simular,
             dias,
@@ -754,7 +763,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             bool, Field(description="por e-mail: os de `equipe`, ou todos os que faltam")
         ] = False,
     ) -> str:
-        """Monta o escritório com o sócio. Sem nada: o que falta e como conduzir."""
+        """Com o sócio. Sem dados, orienta o cadastro."""
         if pular:
             await rodar(escritorio.pular, pular)
         if not equipe and not convidar:
@@ -790,7 +799,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = None,
         parar: Annotated[str, Field(description="nome da busca")] = "",
     ) -> str:
-        """Diário oficial (DJEN). Sem nada: até que dia foi lido e o que se vigia."""
+        """DJEN: última leitura e vigilância."""
         _uma_coisa_so(
             ler=ler or desde,
             processos=bool(processos),
@@ -823,7 +832,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         id: str = "",
         resposta: Annotated[str, Field(description="a decisão, ou o nº da opção")] = "",
     ) -> str:
-        """Dúvidas, conflitos e falhas à espera de decisão. Sem nada, lista."""
+        """Lista dúvidas, conflitos e falhas."""
         if not id:
             return markdown.a_decidir(await rodar(a_decidir.ver))
         r = await rodar(a_decidir.responder, id, resposta, token=cfg.chamados_token, **casa)
@@ -848,8 +857,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = "",
         confirmar: bool = False,
     ) -> str:
-        """Quando acontecer X, abrir prazos sozinho. Sem nada, mostra e ensina; sem
-        `confirmar`, ensaia."""
+        """Automatiza prazos. Sem dados, orienta. Sem confirmar, ensaia."""
         if leitura == "ver":
             return markdown.triagem(await rodar(triagem.ver))
         if leitura:
@@ -922,7 +930,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             list[list[str]] | None, Field(description="não são repetidos")
         ] = None,
     ) -> str:
-        """Cadastros repetidos ou fora do padrão. Sem nada, lista; com proposta, só mostra."""
+        """Lista cadastros repetidos ou irregulares. Proposta só simula."""
         if not (juntar or trocar or diferentes):
             return markdown.a_arrumar(await rodar(arrumacao.ver), await tela_de_arrumar())
         if diferentes:
