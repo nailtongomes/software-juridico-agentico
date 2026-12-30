@@ -69,6 +69,13 @@
 </header>
 <main class="caixa-entrada">
   {% if casa %}{{ parado() }}{% endif %}
+  {% if acervo.casos %}<section id="acervo">
+    <h2>Acervo</h2>
+    <div class="bloco">
+      <a class="fio" href="{{ lista({'tipo': 'caso'}) }}"><span class="o-que"><b>{{ acervo.casos }} {{ 'caso em aberto' if acervo.casos == 1 else 'casos em aberto' }}</b><small>{{ acervo.casos - acervo.incompletos }} com cliente, lado e parte contrária</small></span><span class="ir">Ver</span></a>
+      {% if acervo.incompletos %}<a class="fio" href="{{ lista({'tipo': 'caso', 'falta': 'algo'}) }}"><span class="o-que"><b>{{ acervo.incompletos }} com algo por dizer</b><small>Diga à IA: “completa os cadastros”</small></span><span class="ir">Ver</span></a>{% endif %}
+    </div>
+  </section>{% endif %}
   {{ numeros() }}
   {% if casa %}{{ carga() }}{{ semana() }}{% endif %}
   {{ pedidos() }}

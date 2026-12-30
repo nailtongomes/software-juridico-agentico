@@ -300,7 +300,10 @@ def main() -> int:
 
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
-        foto(p, "12-para-voce", "A lista do dia do advogado: vence, espera você e mudou", True)
+        foto(p, "12-para-voce", "A lista do dia: o que vence, o que decidir e as suas IAs", True)
+        p.goto(base + link_caixa.removesuffix("/caixa") + "/lista?tipo=caso")
+        foto(p, "82-casos", "Cada caso diz quem é o cliente, de que lado e o que falta", True)
+        p.goto(base + link_caixa)
         abrir(p, "Precisa corrigir")
         with p.expect_download() as baixado:
             p.locator("a[download]:visible").first.click()
@@ -448,26 +451,18 @@ def main() -> int:
         ctx.close()
 
         # primeiro acesso: a sócia convida, a estagiária nova pega o código e liga a IA
-        maria = {"nome": "Maria Alves", "papel": "estagiário", "email": "maria@demo.adv.br"}
-        escritorio.montar_equipe(cfg.banco, gente["ana"], [maria], confirmar=True)
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
-        item = p.locator(".pessoa", has_text="Maria Alves")
-        item.locator("summary").click()
-        item.get_by_role("button", name="Preparar para o WhatsApp").click()
+        p.locator("#chamar").get_by_label("Nome").fill("Maria Alves")
+        p.locator("#chamar").get_by_label("Função").select_option("estagiario")
+        p.get_by_role("button", name="Criar o convite").click()
+        item = p.locator("#chamado")
         item.get_by_role("link", name="Enviar pelo WhatsApp").wait_for()
-        foto(p, "26-equipe", "Equipe: o convite vai por e-mail ou pelo WhatsApp")
+        foto(p, "26-equipe", "Convidar: só o nome e a função, e sai o link")
         mensagem = item.locator("[data-copiar]").get_attribute("data-copiar")
         ctx.close()
         ctx, p = nova_pagina()
         p.goto(base + "/convite/" + mensagem.split("/convite/")[1])
-        # sem dizer como a IA vai trabalhar, não sai código
-        p.get_by_role("button", name="Mostrar o meu código").click()
-        p.get_by_text("Escolha primeiro como esta IA vai trabalhar.").wait_for()
-        p.get_by_label("Ela trabalha sozinha").check()
-        p.get_by_text("peça a um sócio um segundo convite").wait_for()
-        foto(p, "60-convite-nivel", "Convite: a pessoa diz como a IA vai trabalhar")
-        p.get_by_label("Eu converso com ela").check()
         p.get_by_role("button", name="Mostrar o meu código").click()
         p.get_by_role("button", name="Mostrar outro código").wait_for()
         foto(p, "27-convite", "Convite: copiar o endereço, colar na IA e digitar o código", True)
@@ -559,7 +554,7 @@ def main() -> int:
         foto(p, "30-regra", "Fluxo: a IA mostra o que ele abriria antes de valer", True)
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
         cartao = p.locator(".pessoa", has_text=IA_DEMO["nome"])
-        cartao.locator("summary").click()
+        cartao.locator("> summary").click()
         cartao.scroll_into_view_if_needed()
         cartao.get_by_text("Na fila: 0 · esperando uma pessoa: 1").wait_for()
         foto(p, "31-ia-na-equipe", "A IA do escritório tem fila e uma pessoa que responde por ela")
@@ -819,8 +814,8 @@ def main() -> int:
             p.goto(endereco)
             p.wait_for_timeout(2800)  # a pauta termina de se escrever
             foto(p, "65-lancamento", "A página de lançamento, com o pedido pronto para a IA", True)
-            p.goto(f"{endereco}/conta?escritorio=Nunes+Advocacia&nome=Rosa+Nunes&oab=RN+4321")
-            foto(p, "66-criar-a-conta", "Três campos, que a IA já deixa preenchidos", True)
+            p.goto(f"{endereco}/conta?nome=Rosa+Nunes&oab=RN+4321")
+            foto(p, "66-criar-a-conta", "Nome e OAB bastam para criar a conta", True)
             p.get_by_role("checkbox").check()
             p.get_by_role("button", name="Criar a conta").click()
             p.get_by_text("A conta está pronta").wait_for()
@@ -916,7 +911,7 @@ def main() -> int:
         ctx, p = nova_pagina()
         p.goto(base + views.gerar(cfg.banco, ana, "equipe")["caminho"])
         cartao = p.locator(f'.pessoa[data-id="{nailton.pessoa_id}"]')
-        cartao.locator("summary").click()
+        cartao.locator("> summary").click()
         cartao.get_by_role("button", name="Deixar ver todos os casos").wait_for()
         cartao.evaluate("c => scrollTo(0, c.offsetTop - 90)")
         foto(p, "46-quem-ve-o-que", "Equipe: o sócio decide quem vê todos os casos")
@@ -977,6 +972,10 @@ def main() -> int:
             "restritos": 0,
             "sem_partes": 0,
             "areas": [("Cível", 26), ("Trabalhista", 14), ("Previdenciário", 8)],
+            "lista": "",
+            "da_casa": [],
+            "parados": 0,
+            "deixados": [],
             "provaveis": [
                 {
                     "nome": "Maria Aparecida Souza",
@@ -1047,7 +1046,7 @@ def main() -> int:
         p.goto(base + views.gerar(cfg.banco, gente["ana"], "equipe")["caminho"])
         with p.expect_navigation():  # a recarga fecharia o cartão aberto antes dela
             p.locator("[data-por-email='']").click()
-        p.locator(".pessoa", has_text="Otto").locator("summary").click()
+        p.locator(".pessoa", has_text="Otto").locator("> summary").click()
         p.get_by_text("Convite enviado hoje para otto@demo.adv.br").wait_for()
         foto(p, "50-convites-de-uma-vez", "Um convite por e-mail para cada pessoa da equipe")
         ctx.close()

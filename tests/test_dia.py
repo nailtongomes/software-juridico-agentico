@@ -93,8 +93,8 @@ def test_a_conversa_e_a_tela_trazem_os_mesmos_assuntos(tmp_path):
             d = conexao.onde_estamos(banco, quem)
             dito = markdown.onde_estamos(d, "Demo")
             pagina = site.get(views.gerar(banco, quem, "caixa")["caminho"]).text
-            assert re.findall(r"^## (Vence|Espera você|Mudou)$", dito, re.M) == [
-                *("Vence", "Espera você", "Mudou")
+            assert re.findall(r"^## (Vence logo|Decidir agora|Mudou)$", dito, re.M) == [
+                *("Vence logo", "Decidir agora", "Mudou")
             ]
             assert len(re.findall(r"^## ", dito, re.M)) <= 4  # a quarta é a montagem do escritório
             ids = [f["id"] for f in fios(d)]
@@ -318,7 +318,7 @@ async def test_o_que_a_novidades_fazia_continua_a_uma_chamada(esc: Escritorio):
         async with Client(url, auth=esc.tokens["bruno"]) as ia:
             assert "novidades" not in {f.name for f in await ia.list_tools()}
             r = await _(ia, "onde_estamos", desde=em(-1))
-            assert "cursor" in r and "Visita" in r and "## Vence" not in r
+            assert "cursor" in r and "Visita" in r and "## Vence logo" not in r
             assert "Contou" in await _(ia, "onde_estamos")
             await _(ia, "conferir", id="mudou", certo=True)
             assert "Contou" not in await _(ia, "onde_estamos")

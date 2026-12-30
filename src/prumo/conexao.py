@@ -34,6 +34,7 @@ from prumo import (
     escritorio,
     espera,
     esteira,
+    etiquetas,
     fechamento,
     fluxos,
     guia,
@@ -44,6 +45,7 @@ from prumo import (
     pedidos,
     pendencias,
     pessoas,
+    primeiros_dias,
     propositura,
     protocolos,
     recados,
@@ -132,6 +134,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
     """Primeira chamada de cada conversa: quem sou, o que espera por mim e o que há de novo."""
     eu = ator.pessoa_id
     dia = hoje()
+    primeiros_dias.acertar(banco, ator)
     with db.leitura(banco) as con:
         quem = pessoas.nomes(con)
         por_data = f"coalesce({campo('ate_quando')}, '9999')"
@@ -218,8 +221,13 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         for lista in (meus_prazos, minhas_tarefas):
             for x in lista:
                 x.update(trabalho.passo(con, ator, x))
-                x["cliente"] = caderno.cliente_do_caso(con, ator, x.pop("caso_id"))
+                x["cliente"] = caderno.cliente_do_caso(con, ator, x["caso_id"])
                 x.pop("campos")
+        lados = etiquetas.dos_casos(
+            con, ator, [x["caso_id"] for x in (*meus_prazos, *minhas_tarefas) if x["caso_id"]]
+        )
+        for x in (*meus_prazos, *minhas_tarefas):
+            x["lados"] = lados.get(x.pop("caso_id"))
         conferir, a_validar = trabalho.para_conferir(con, ator), esteira.a_validar(con, ator)
         chegaram = [x for x in chegou.pendentes(con, ator) if x["meu"]]
         sem_destino = {x["id"] for x in chegaram}
@@ -299,6 +307,11 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         termos = escritorio.termos(con)
         da_casa = wiki.assuntos_da_casa(con, ator)
         ve_tudo = pessoas.ve_tudo(con, eu)
+        minhas_ias = [
+            {"nome": x["nome"], "dito": ias.como_vai(x)}
+            for x in ias.em_servico(con)
+            if x["responsavel_id"] == eu
+        ]
     dados = {
         "eu": {
             "id": eu,
@@ -308,6 +321,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             "ve_tudo": ve_tudo,
         },
         "ia": ficha,
+        "minhas_ias": minhas_ias,
         "montagem": montagem,
         "passo": passo,
         "usa": usa,

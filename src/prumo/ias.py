@@ -14,7 +14,8 @@ from prumo.acesso import Ator
 from prumo.erros import Invalido
 from prumo.ids import novo_id
 from prumo.pessoas import normalizar
-from prumo.relogio import agora, dizer_dia, local
+from prumo.plural import conta
+from prumo.relogio import agora, dizer_dia, dizer_passado, local
 
 PARADA = timedelta(hours=24)
 CAMPOS = {"id", "nome", "papel", "responsavel", "faz", "triagem"}
@@ -171,6 +172,18 @@ def em_servico(con: sqlite3.Connection) -> list[dict[str, Any]]:
     """As que a equipe vê. A de um sistema já fechado só ocuparia lugar: o cartão dela está em
     “Trazer ou levar dados”. Com trabalho no nome, continua à vista."""
     return [x for x in listar(con) if not x["fechada"] or x["fila"] or x["com_pessoas"]]
+
+
+def como_vai(x: dict[str, Any]) -> str:
+    """Uma linha para quem responde por ela: o que espera a pessoa vem antes do resto."""
+    partes = []
+    if n := x["com_pessoas"]:
+        partes.append(f"{n} esperando você conferir")
+    partes.append(f"{conta(x['fila'], 'tarefa')} na fila" if x["fila"] else "nada na fila")
+    partes.append(
+        f"apareceu {dizer_passado(local(x['uso']))}" if x["uso"] else "ainda não apareceu"
+    )
+    return " · ".join(partes)
 
 
 def na_fila(con: sqlite3.Connection, pessoa_id: str) -> set[str]:

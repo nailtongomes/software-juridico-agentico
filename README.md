@@ -55,7 +55,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | Estados protegidos (R-92), agenda com dono (R-30, R-96) | portas para Datalake e portal do cliente |
 | `contexto_do_caso` para a equipe ou para o cliente (R-97), `painel` com o histórico | |
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
-| **Uma lista só para o dia**: “Vence”, “Espera você” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto fica em “Mais” (R-439 a R-446) | |
+| **Uma lista só para o dia**: “Vence logo”, “Decidir agora” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto fica em “Mais” (R-439 a R-446) | |
 | Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, quem entende do quê (R-87 a R-89, R-100 a R-102) | |
 | **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
 | Links de view com validade e revogação (R-98) | |

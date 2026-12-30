@@ -131,6 +131,7 @@ def popular(
             "titulo": "Revisional do contrato FIES",
             "cliente": joao["id"],
             "polo": "ativo",
+            "parte_contraria": "Banco Exemplo S.A.",
             "area": "cível",
             "responsavel": nailton.pessoa_id,
             "controlador": dora.pessoa_id,

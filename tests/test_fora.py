@@ -94,7 +94,7 @@ def test_pronto_nao_encerra_espera_a_pessoa(esc: Escritorio, site: TestClient):
     # longe da data, mas já esperando por ela no painel
     caixa = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"]
     painel = site.get(caixa).text
-    assert "Voltou pronto: falta" in painel.split("Espera você")[1].split("Mudou")[0]
+    assert "Voltou pronto: falta" in painel.split("Decidir agora")[1].split("Mudou")[0]
 
     # deu o ok: some o aviso
     v = caderno.ler(esc.banco, esc.bruno, t["id"])["versao"]

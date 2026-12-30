@@ -29,6 +29,7 @@ from prumo import (
     db,
     espera,
     esteira,
+    etiquetas,
     fio,
     fluxos,
     ias,
@@ -1754,6 +1755,7 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             "de_fora": "(enviado por" in linha["origem"],
             "caso": caso["titulo"] if caso else None,
             "caso_id": linha["caso_id"],
+            "lados": etiquetas.dos_casos(con, ator, [linha["caso_id"] or ""]).get(linha["caso_id"]),
             "processo": processo["n"] if processo else None,
             "encerrado": campos["situacao"] in ENCERRADO[linha["tipo"]],
             "pode_sair": campos.get(EXECUTOR[linha["tipo"]]) == ator.pessoa_id

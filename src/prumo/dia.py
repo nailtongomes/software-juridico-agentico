@@ -13,7 +13,7 @@ from prumo.relogio import hoje
 
 PERTO = 7  # dias: o que vence até aqui não se dobra
 AO_MENOS = 3  # o que há mais adiante, para ninguém ser pego de surpresa
-NO_BLOCO = 8
+NO_BLOCO = 5
 MUDANCAS = 3
 # tem resposta própria, ou é forte demais para virar uma linha dentro de outro assunto
 SOZINHAS = ("pedido_atendido", "passagem", "mencao", "mexeu_vencido")
@@ -113,7 +113,7 @@ def _dobrar(fios: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict
     """O que fica à vista e o que se dobra. Prazo perto e o que pede resposta nunca se dobram."""
     frente, depois = [], []
     for n, f in enumerate(fios):
-        nunca = f["pede"] or (f["perto"] and f["tipo"] in ("prazo", "cobertura"))
+        nunca = f["pede"] or (f["perto"] and "prazo" in (f["tipo"], f["x"].get("tipo")))
         cabe = n < AO_MENOS or (f["perto"] and n < NO_BLOCO)
         (frente if nunca or cabe else depois).append(f)
     return frente, depois

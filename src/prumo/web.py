@@ -6,6 +6,7 @@ nas capturas de tela e no GitHub Pages (demo=True: nada é gravado).
 """
 
 import os
+import re
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from functools import partial
@@ -51,6 +52,7 @@ from prumo import (
     diario,
     documentos,
     escritorio,
+    etiquetas,
     fechamento,
     fora,
     ias,
@@ -219,6 +221,8 @@ def renderizar_caixa(
         dia_semana=lambda x: DIAS[date.fromisoformat(x[:10]).weekday()][:3],
         dia_curto=_dia_curto,
         dizer_dia=dizer_dia,
+        # o código da nota é para a IA: na tela, só atrapalha a leitura
+        sem_codigo=lambda x: re.sub(r" ?\(?`\w+_\w{8}`\)?", "", x),
         situacao_do_chamado=chamados.situacao,
         escritorio=escritorio,
         base_acoes=base,
@@ -252,13 +256,15 @@ def renderizar_mais(
     endereco: str = "",
 ) -> str:
     """O que não é do dia: o escritório, os números, os caminhos e os ajustes (R-446)."""
-    with db.leitura(banco):
+    with db.leitura(banco) as con:
+        acervo = etiquetas.acervo(con, ator)
         d = conexao.onde_estamos(banco, ator)
         p = meu_painel.ver(banco, ator)
     email, demo_ou = correio.situacao(banco, ator), lambda x: f"{x}.html" if demo else f"{base}/{x}"
     return telas.get_template("mais.html").render(
         d=d,
         p=p,
+        acervo=acervo,
         casa=p["escritorio"],
         lista=lambda f: "lista.html" if demo else f"{base}/lista?{na_url(f)}",
         relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",
@@ -388,7 +394,6 @@ def renderizar_convite(
         nome=ator.nome if ator.papel == "agente" else ator.nome.split()[0],
         papel=escritorio.guia(ator.papel, ve_tudo),
         ia=ator.papel == "agente",
-        escolhe=ator.papel != "agente" and ator.escopo == "total",
         nivel={"prepara": "só prepara", "leitura": "só leitura"}.get(ator.escopo, ""),
         por=por,
         escritorio=escritorio_nome,
@@ -434,7 +439,9 @@ def na_url(filtro: dict[str, Any], **mais: Any) -> str:
 
 
 def _filtro(q: dict[str, str]) -> dict[str, Any]:
-    f: dict[str, Any] = {k: v for k, v in q.items() if k in consultas.CAMPOS and v}
+    f: dict[str, Any] = {
+        k: v for k, v in q.items() if k in (*consultas.CAMPOS, *consultas.DO_CASO) and v
+    }
     f.setdefault("tipo", "prazo")
     if "," in f.get("situacao", ""):
         f["situacao"] = f["situacao"].split(",")
@@ -468,6 +475,11 @@ def renderizar_lista(
         f, pagina = _da_url(con, ator, q)
         r = consultas.rodar(con, ator, f, pagina)
         dito = consultas.dizer(con, ator, f)
+        ligados = [
+            (k, consultas.dizer(con, ator, {"tipo": f["tipo"], k: f[k]}))
+            for k in consultas.DO_CASO
+            if k in f
+        ]
         equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
         nomes = pessoas.nomes(con)
     tipo, lista = f["tipo"], consultas.LISTAS[f["tipo"]]
@@ -497,6 +509,11 @@ def renderizar_lista(
         situacao = _opcoes(atual, opcoes, varias.capitalize())
     return telas.get_template("lista.html").render(
         r=r,
+        por=lambda filtro: url({**f, **filtro}),
+        ligados=[
+            {"texto": ligado, "sem": url({c: v for c, v in f.items() if c != k})}
+            for k, ligado in ligados
+        ],
         nome=lista.nome,
         dito=dito,
         tipos=[
@@ -607,6 +624,7 @@ def renderizar_equipe(
         com_email = correio.recebem(con)
         email_documentos = organizacao.email_documentos(con)
         sairam = saida.sairam(con, ator)
+        pode_mudar_o_nome = organizacao.tem_nome_proprio(con)
     for p in gente:
         p["recebe_email"] = p["id"] in com_email
         p["usou"] = _dia_curto(p["uso"][:10]) if p["uso"] else ""
@@ -627,6 +645,8 @@ def renderizar_equipe(
         ),
         por_email=sum(1 for p in fora if p["por_email"] and not p["convidada"]),
         papeis={**escritorio.PAPEIS, "agente": ias.GUIA},
+        funcoes=escritorio.PAPEIS,
+        muda_nome=pode_mudar_o_nome,
         alcance=escritorio.alcance,
         email_documentos=email_documentos,
         executor=protocolos.equipe_ve(banco),
@@ -1034,6 +1054,20 @@ class Liberacao(BaseModel):
 
 class Pessoa(BaseModel):
     id: str
+
+
+class QuemEntra(BaseModel):
+    nome: str = Field(max_length=120)
+    papel: str = Field(max_length=20)
+
+
+class Funcao(BaseModel):
+    id: str
+    papel: str = Field(max_length=20)
+
+
+class Nome(BaseModel):
+    nome: str = Field(max_length=80)
 
 
 class Saida(BaseModel):
@@ -2032,6 +2066,25 @@ def rotas_web(cfg: Config) -> APIRouter:
             url_publica=cfg.url_publica,
         )
         return JSONResponse(c, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/incluir")
+    def incluir(request: Request, token: str, corpo: QuemEntra) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        c = escritorio.incluir(
+            banco(request), ator, corpo.nome, corpo.papel, cfg.escritorio, cfg.url_publica
+        )
+        return JSONResponse(c, headers=SEM_CACHE)
+
+    @r.post("/equipe/{token}/funcao")
+    def mudar_funcao(request: Request, token: str, corpo: Funcao) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        return escritorio.mudar_funcao(banco(request), ator, corpo.id, corpo.papel)
+
+    @r.post("/equipe/{token}/nome")
+    def mudar_nome(request: Request, token: str, corpo: Nome) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, "equipe")
+        cfg.escritorio = organizacao.mudar_nome(banco(request), ator, corpo.nome)
+        return {"mensagem": f"Pronto: agora é {cfg.escritorio}."}
 
     @r.post("/equipe/{token}/convidar-todos")
     def convidar_todos(request: Request, token: str) -> JSONResponse:

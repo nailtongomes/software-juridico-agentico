@@ -23,16 +23,6 @@
     <p class="meta">{{ papel.nome }}{% if nivel %} · {{ nivel }}{% endif %}. {{ papel.pode }}</p>
   </section>
 
-  {% if escolhe %}
-  <section class="item" id="nivel">
-    <h3>Primeiro: como esta IA vai trabalhar?</h3>
-    <label class="opcao"><input type="radio" name="nivel" value="total"> <span><b>Eu converso com ela, e ela faz o que eu mando.</b> É o caso do Claude, do ChatGPT e do Gemini.</span></label>
-    <label class="opcao"><input type="radio" name="nivel" value="prepara"> <span><b>Ela trabalha sozinha, com hora marcada ou o dia todo.</b> É o caso do Claude Duet, do ChatGPT Dots e do Grok Bot. Ela anota, escreve minutas e sugere. Conferir, encerrar prazo, pedir algo a um colega e mandar algo para fora continuam com você.</span></label>
-    <label class="opcao"><input type="radio" name="nivel" value="leitura"> <span><b>Ela só responde perguntas.</b> Não grava nada.</span></label>
-    <p class="meta" id="nivel-prepara" hidden>Você decide pela IA com que conversa ou pelo link do e-mail da manhã. Para ligar as duas, peça a um sócio um segundo convite.</p>
-  </section>
-  {% endif %}
-
   {% if ia %}{{ recado() }}
   <h2>Ou passo a passo</h2>{% endif %}
   <section class="item">

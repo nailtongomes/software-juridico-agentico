@@ -112,8 +112,8 @@ def test_cada_papel_abre_pronto(esc: Escritorio, web):
         d = meu_painel.ver(esc.banco, quem)
         assert d["numeros"] and (d["escritorio"] is not None) == (quem in (esc.ana, esc.dora))
         hoje_, mais = (web.get(raiz(esc, quem) + t).text for t in ("/caixa", "/mais"))
-        ordem = [hoje_.index(f">{b}<") for b in ("Vence", "Mudou")]
-        assert ordem[0] < hoje_.index(">Espera você") < ordem[1]
+        ordem = [hoje_.index(f">{b}") for b in ("Vence logo", "Mudou")]
+        assert ordem[0] < hoje_.index(">Decidir agora") < ordem[1]
         # números, equipe e ajustes não pedem nada: ficam a um toque
         for t in ("Números", "Quem está mais livre", "Ajustes"):
             assert t not in hoje_

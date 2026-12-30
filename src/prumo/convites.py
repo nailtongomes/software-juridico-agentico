@@ -170,12 +170,10 @@ def _fechar_convites(con: sqlite3.Connection, pessoa_id: str) -> None:
 
 
 def _nivel(ator: Ator, pedido: str) -> str:
-    """Quem escolhe é a pessoa, na página, antes de a IA receber o código (R-271). O convite é o
-    teto: o de só leitura não vira outra coisa."""
+    """Sem dizer nada, vale o do convite (R-271). Ele é o teto: o de só leitura não vira outra
+    coisa, mas quem se liga pode pedir menos."""
     if not pedido:
-        if ator.papel == "agente" or ator.escopo != "total":
-            return ator.escopo
-        raise Invalido("Escolha como esta IA vai trabalhar.", "Está no começo da página.")
+        return ator.escopo
     if pedido not in NIVEIS or NIVEIS.index(pedido) < NIVEIS.index(ator.escopo):
         raise Invalido("Este convite não dá esse acesso.", "Peça outro a um sócio.")
     return pedido
@@ -223,7 +221,14 @@ def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
         "UPDATE link SET parametros = json_set(parametros, '$.usado', 1) WHERE hash = ?", (convite,)
     )
     _fechar_convites(con, pessoa_id)
-    con.execute("UPDATE casa SET entrou_em = coalesce(entrou_em, ?)", (agora(),))
+    primeira = con.execute(
+        "UPDATE casa SET entrou_em = ? WHERE entrou_em IS NULL", (agora(),)
+    ).rowcount
+    if primeira:
+        from prumo import primeiros_dias  # ele lê o caderno, que usa este módulo
+
+        p = con.execute("SELECT nome, papel FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone()
+        primeiros_dias.criar(con, Ator(pessoa_id, p["nome"], p["papel"], "total", "extensao"))
 
 
 def ja_entraram(con: sqlite3.Connection) -> bool:

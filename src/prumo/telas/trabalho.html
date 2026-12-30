@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}{{ t.titulo }} · {{ escritorio }}{% endblock %}
+{% from "item.html" import lados %}
 {% macro baixar(a) %}
 {% if a.link %}<a class="botao menor" href="{{ a.link }}" rel="noopener noreferrer" target="_blank">Abrir</a>
 {% elif a.word %}<a class="botao menor" href="{{ base_arquivo }}/{{ a.id }}" download>Baixar em Word</a>{% endif %}
@@ -20,6 +21,7 @@
   <div class="sub">{% if t.caso %}{{ t.caso }}{% else %}{{ escritorio }}{% endif %}</div>
 </header>
 <main class="caixa-entrada">
+  {% if t.lados %}<p>{{ lados(t.lados) }}</p>{% endif %}
   {% if t.encerrado %}<p class="resumo">{{ {'cumprido': 'Cumprido.', 'feito': 'Concluído.', 'dispensado': 'Dispensado.', 'perdido': 'Prazo perdido.'}[t.situacao] }}</p>
   {% else %}
   <p class="resumo">{% if t.fatal %}Vence {{ dia(t.fatal) }}{% elif t.ate %}Para {{ dia(t.ate) }}{% else %}Sem data marcada{% endif %}</p>

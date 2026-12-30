@@ -328,6 +328,36 @@ def montar_equipe(
     }
 
 
+def incluir(
+    banco: Path, ator: Ator, nome: str, papel: str, escritorio: str, url_publica: str
+) -> dict[str, Any]:
+    """Pela tela: nome e função, e sai o convite. O resto vem da função e se ajusta depois
+    (R-488)."""
+    convites.exigir_socio(ator)
+    nome = " ".join(nome.split())
+    if not nome or not papel:
+        raise Invalido("Faltam o nome e a função.")
+    with db.leitura(banco) as con:
+        if any(normalizar(p["nome"]) == normalizar(nome) for p in pessoas.listar(con)):
+            raise Conflito(
+                f"{nome} já está na equipe.",
+                "Toque no nome dela, na lista. É outra pessoa? Ponha o nome completo.",
+            )
+    novo = {"nome": nome, "papel": papel}
+    (feito,) = montar_equipe(banco, ator, [novo], confirmar=True)["itens"]
+    convite = convites.convidar(
+        banco, ator, feito["id"] or feito["nome"], escritorio=escritorio, url_publica=url_publica
+    )
+    return {**convite, "funcao": PAPEIS[feito["papel"]]["nome"]}
+
+
+def mudar_funcao(banco: Path, ator: Ator, pessoa: str, papel: str) -> dict[str, Any]:
+    r = montar_equipe(banco, ator, [{"id": pessoa, "papel": papel}], confirmar=True)
+    (x,) = r["itens"]
+    papel = PAPEIS[x["papel"]]
+    return {"mensagem": x.get("espera") or f"{x['nome']}: {papel['nome']}. {papel['pode']}"}
+
+
 def _de_outro_socio(con: sqlite3.Connection, ator: Ator, x: dict[str, Any]) -> list[str]:
     """Quem pode segurar, se isto tira de outro sócio o lugar que ele tem (R-387)."""
     if x["situacao"] not in ("sai", "muda") or x["id"] == ator.pessoa_id:

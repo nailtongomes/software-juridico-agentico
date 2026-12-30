@@ -309,13 +309,10 @@ def test_quem_ja_estava_ligado_continua(tmp_path, monkeypatch):
 # ---------------------------------------------------------------- a escolha, no convite
 
 
-def test_a_pessoa_escolhe_antes_do_codigo(esc: Escritorio, site: TestClient):  # noqa: F811
+def test_ninguem_escolhe_nada_e_a_ia_sozinha_pede_menos(esc: Escritorio, site: TestClient):  # noqa: F811
     caminho = convite_de(esc, "Bruno")
-    pagina = site.get(caminho).text
-    assert "como esta IA vai trabalhar?" in pagina
-    assert "checked" not in pagina  # nada vem marcado: a escolha é dela
-    for errado in ({}, {"nivel": "tudo"}):
-        assert site.post(f"{caminho}/codigo", json=errado).status_code == 422
+    assert "como esta IA vai trabalhar?" not in site.get(caminho).text
+    assert site.post(f"{caminho}/codigo", json={"nivel": "tudo"}).status_code == 422
     codigo = site.post(f"{caminho}/codigo", json={"nivel": "prepara"}).json()["codigo"]
     token = site.post("/conectar", json={"codigo": codigo, "programa": "Agente"}).json()["token"]
     assert pessoas.autenticar(esc.banco, token, "ia").escopo == "prepara"

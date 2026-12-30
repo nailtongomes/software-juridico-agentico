@@ -67,6 +67,7 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 | A primeira impressão (2.20.0) | página de entrada com o pedido pronto; o escritório se monta pelo diário, com cadastro mínimo e uma pergunta por nome; audiência no dia dela; recurso com as datas; o que falta, contado; números de uso para quem hospeda; ensaio de 30 publicações como teste ([R-465 a R-473](regras.md), D-305 a D-310) | 132 |
 | O teste com 50 contas (2.21.0) | consultas ao DJEN por máquinas de quem hospeda; código que muda todo dia para ler as medidas; teste cego por link, com nomes e situações sorteados; aviso onde a leitura mais erra e lista do que melhorar; diretrizes para todas as IAs ([R-474 a R-482](regras.md), D-311 a D-317) | 133 |
 | O dado do tribunal chega limpo (2.22.0) | advogado e órgãos não viram cliente por palpite; nomes limpos; cliente antigo, substabelecido e “não acompanhar”; processos parados contados; aviso de proteção contra robôs (issues 134, 135 e 139, [R-483 a R-487](regras.md), D-318 a D-322) | 140 |
+| Entrada simples (2.23.0) | convite com nome e função; conta com nome e OAB; cinco tarefas datadas na conta nova; cada caso com cliente, lado e parte contrária; “Hoje” mais curto (R-488 a R-490) | 141 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -76,16 +77,16 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.22.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.23.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 0a | **Entrada simples** (issue 137): convidar com nome e função; conta com o mínimo; “Meu dia” com três blocos; etiquetas de polo, origem, conferência e falta; o acervo inicial como centro do primeiro dia | hoje a tela pede escolhas demais e nem deixa incluir alguém | nada |
-| 0b | **Assentos** (issues 136 e 138): Cadastro e Tribunal, com a conferência periódica (30 dias, ou 15 para juizado, causa própria e quem nunca apareceu no DJEN) | a IA do advogado hoje faz tudo, e erra por excesso de contexto (D-318) | 0a |
-| 0c | **Mais assentos:** Padrões, e Relatórios e cobrança | só vale se os dois primeiros forem usados | 0b |
+| 0b | **Assentos** (issues 136 e 138): Cadastro e Tribunal, com a conferência periódica (30 dias, ou 15 para juizado, causa própria e quem nunca apareceu no DJEN) | a IA do advogado hoje faz tudo, e erra por excesso de contexto (D-318). Traz a quarta etiqueta: há quanto tempo o processo foi conferido | nada |
+| 0c | **Melhorar com pouca gente olhando:** caderninho de cada assento, ajuste proposto pela IA que se aceita ou entra sozinho em 7 dias, com validade, desfazer e medida de antes e depois (D-327) | testa se a ferramenta evolui sem alguém reescrever regras | 0b, pela medida |
+| 0d | **Mais assentos:** Padrões, e Relatórios e cobrança | só vale se os dois primeiros forem usados | 0b |
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V35](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 50 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
@@ -126,6 +127,8 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 Boa parte já sai de `prumo medidas`: minutos até o primeiro prazo na agenda (meta: 15), publicações desfeitas por motivo, tempo de cada ferramenta e defeitos. **Nunca verificado (2.20.0):** a primeira conversa inteira com uma IA comercial e publicações reais; a leitura dos números com o endereço no ar; a página de entrada diante de quem não conhece o Prumo.
 
 **Nunca verificado (2.21.0):** as máquinas com o CNJ de verdade, um teste cego por link com IA comercial e a primeira diretriz usada (V33 a V35).
+
+**Nunca verificado (2.23.0):** alguém que nunca viu o Prumo criando a conta e convidando um colega (meta: menos de 1 minuto cada); se as cinco tarefas ajudam ou incomodam (meta: 3 de 5 feitas na primeira semana). **Descartado:** painel grande com números, assistente de configuração à parte (D-324, D-326).
 
 **Nunca verificado (2.22.0):** as perguntas novas com o acervo de verdade de um escritório, e se a regra do Cloudflare descrita resolve o 403.
 
