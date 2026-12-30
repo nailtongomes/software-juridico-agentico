@@ -8,7 +8,7 @@
 
   // ---- modo dia / semana
   let modo = localStorage.getItem("prumo-modo") || (window.innerWidth < 700 ? "dia" : "semana");
-  let selecionado = sessionStorage.getItem("prumo-dia");
+  let selecionado = sessionStorage.getItem(window.Tela.chaveAba("prumo-dia"));
   if (!selecionado || !$(`.dia[data-data="${selecionado}"]`)) {
     selecionado = ($(".dia.hoje") || $(".dia")).dataset.data;
   }
@@ -21,7 +21,7 @@
     modo = b.dataset.modo; localStorage.setItem("prumo-modo", modo); aplicarModo();
   }));
   $$(".chip-dia").forEach((c) => c.addEventListener("click", () => {
-    selecionado = c.dataset.data; sessionStorage.setItem("prumo-dia", selecionado);
+    selecionado = c.dataset.data; sessionStorage.setItem(window.Tela.chaveAba("prumo-dia"), selecionado);
     if (modo === "semana") $(`.dia[data-data="${selecionado}"]`).scrollIntoView({ behavior: "smooth", block: "start" });
     aplicarModo();
   }));

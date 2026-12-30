@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.36.0 — Escritório-modelo
+
+Abra /demonstracao ou /escritorio-modelo sem cadastro. Escolha Nailton, Francisco ou Adélia para ver o dia de cada pessoa. Solo abre uma cópia separada. Experimente planejar uma réplica e ajustar o tempo para revisar. Use só dados fictícios. Reiniciar limpa os dois cenários.
+
 ## 2.35.0 — Entregas das IAs para hoje e em atraso
 
 Em **Hoje**, abra o prazo sinalizado para ver a entrega e a IA encarregada. Copie o pedido para sua IA verificar o andamento e sugerir quem pode assumir. A transferência depende da sua confirmação. A data fatal continua igual.

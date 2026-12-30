@@ -1,0 +1,129 @@
+"""Escritório-modelo. Só usa bancos temporários, sem credenciais de entrada."""
+
+from datetime import timedelta
+from pathlib import Path
+
+from prumo import caderno, db, escritorio, pessoas, trabalho
+from prumo.acesso import Ator
+from prumo.relogio import hoje
+
+NOME = "Nailton Gomes - Controladoria Jurídica"
+PERFIS = {
+    "nailton": ("Nailton Gomes", "socio", "Sócio e advogado"),
+    "francisco": ("Francisco", "advogado", "Advogado"),
+    "adelia": ("Adélia", "controladoria", "Controladoria"),
+}
+
+
+def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
+    db.migrar(banco)
+    equipe = {}
+    for chave, (nome, papel, _) in PERFIS.items():
+        if solo and chave != "nailton":
+            continue
+        p = pessoas.criar_pessoa(banco, nome, papel, oab="RN 13092" if chave == "nailton" else None)
+        equipe[chave] = Ator(p["id"], nome, papel, via="link")
+    dono = equipe["nailton"]
+    controle = equipe.get("adelia", dono)
+    colega = equipe.get("francisco", dono)
+    escritorio.montar_equipe(
+        banco,
+        dono,
+        [
+            dict(nome=nome, papel="ia", responsavel=dono.nome, faz=faz)
+            for nome, faz in (("Atlas", "Pesquisa"), ("Lívia", "Minutas"), ("Clara", "Prazos"))
+        ],
+        confirmar=True,
+    )
+
+    def dia(n: int) -> str:
+        return (hoje() + timedelta(days=n)).isoformat()
+
+    for i, (nome, tema, numero, peca, adv) in enumerate(
+        [
+            (
+                "Marina do Vale",
+                "Revisão do financiamento",
+                "0801234-76.2026.8.20.5001",
+                "Réplica à contestação",
+                dono,
+            ),
+            (
+                "Oficina Lagoa Azul",
+                "Cobrança de serviços",
+                "0812345-75.2026.4.05.0000",
+                "Apresentar defesa",
+                colega,
+            ),
+            (
+                "Pedro das Dunas",
+                "Indenização por atraso",
+                "0801235-00.2026.8.20.5001",
+                "Indicar provas",
+                dono,
+            ),
+        ]
+    ):
+
+        def reg(tipo: str, /, **campos: str) -> str:
+            return caderno.registrar(banco, dono, tipo, campos)["id"]
+
+        cliente = reg("cliente", nome=nome, responsavel=adv.pessoa_id)
+        caso = reg(
+            "caso",
+            titulo=tema,
+            cliente=cliente,
+            area="cível",
+            responsavel=adv.pessoa_id,
+            controlador=controle.pessoa_id,
+        )
+        processo = reg("processo", numero=numero, caso=caso, orgao="Vara de exemplo")
+        prazo = reg(
+            "prazo",
+            processo=processo,
+            descricao=peca,
+            responsavel=adv.pessoa_id,
+            data_fatal=dia(3 + i * 3),
+            data_interna=dia(1 + i),
+        )
+        reg(
+            "compromisso",
+            quando=dia(0) + f"T1{i}:00:00-03:00",
+            dono=adv.pessoa_id,
+            o_que="Reunião · " + tema,
+            tipo="reuniao",
+            caso=caso,
+        )
+        reg(
+            "tarefa",
+            caso=caso,
+            quem=controle.pessoa_id,
+            o_que="Conferir documentos · " + tema,
+            ate_quando=dia(i),
+        )
+        reg(
+            "publicacao",
+            processo=processo,
+            data=dia(-1),
+            teor="Intimação para manifestação sobre os documentos apresentados.",
+            fonte="DJEN",
+        )
+        if i == 0:
+            for ia, acao, n in (
+                ("Atlas", "Pesquisar juros abusivos", -1),
+                ("Clara", "Checar a contagem", 0),
+                ("Lívia", "Preparar réplica", 1),
+            ):
+                etapa = reg(
+                    "tarefa", caso=caso, origem=prazo, quem=ia, o_que=acao, ate_quando=dia(n)
+                )
+            with db.leitura(banco) as con:
+                ident = next(x["id"] for x in pessoas.listar(con) if x["nome"] == "Lívia")
+            trabalho.entregar(
+                banco,
+                Ator(ident, "Lívia", "agente"),
+                etapa,
+                texto="# Réplica de exemplo\n\nRequer a memória de cálculo para perícia.",
+                revisor=dono.nome,
+            )
+    return equipe

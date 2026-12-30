@@ -5,6 +5,12 @@ Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
 
+## Escritório-modelo · 2.36.0
+
+As duas entradas públicas mostram a mesma experiência, com o número da versão instalada. A equipe compartilha o cenário de três processos. Solo tem uma cópia própria. As três IAs têm atividades simuladas. Há planejamento, ajuste de revisão e conferência. Testamos com dados fictícios e Chromium em duas larguras. Falta validar no servidor público e com o advogado.
+
+Próximo PR — guiar a pessoa até a novidade de cada versão e identificar na tela as ações indisponíveis. Depois, ampliar os cenários conforme o piloto e retomar a redistribuição assistida. Adiamos integrações e gravações livres na demonstração pública para evitar uso de dados reais.
+
 ## Continuidade entre advogado, IAs e equipe
 
 **2.35.0.** Hoje e a fila do responsável sinalizam entregas internas de IAs para hoje ou atrasadas. O pedido copiável identifica a etapa para consultar e propor uma transferência. Próximo PR após o piloto com advogado solo — avaliar a troca direta na tela com prévia e confirmação. Adiamos a troca automática pelo risco de duplicar trabalho em andamento.
