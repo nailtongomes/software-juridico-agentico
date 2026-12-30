@@ -120,10 +120,15 @@ def pelas_oabs():
             novas += contar(f"{de_quem(j)}, de {j['de']} a {j['ate']}", r)
 
 
+def quantos(n, um, varios):
+    return f"{n} {um if n == 1 else varios}"
+
+
 def contar(o_que, r):
-    print(f"{o_que}: {r['novas']} novas", flush=True)
+    print(f"{o_que}: {quantos(r['novas'], 'nova', 'novas')}", flush=True)
     if r.get("processos"):
-        print(f"{r['processos']} processos novos para conferir em “Chegou”", flush=True)
+        novos = quantos(r["processos"], "processo novo", "processos novos")
+        print(f"{novos} para conferir em “Chegou”", flush=True)
     if r.get("conferir"):
         print(f"{r['conferir']} para alguém conferir em “Chegou”", flush=True)
     for falha in r["falhas"]:
@@ -256,7 +261,8 @@ def principal():
         motivo = explicar(erro)
         avisar_prumo(motivo)
         sys.exit(motivo)
-    print(f"Pronto: {novas} publicações novas entregues ao Prumo.")
+    entregues = quantos(novas, "publicação nova entregue", "publicações novas entregues")
+    print(f"Pronto: {entregues} ao Prumo.")
 
 
 if __name__ == "__main__":

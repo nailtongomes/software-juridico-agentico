@@ -3,6 +3,16 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.22.0: o dado do tribunal chega limpo
+
+- **O advogado não vira mais cliente por engano.** Se o nome dele aparece como parte, a IA pergunta: causa própria ou erro do diário?
+- **Nomes limpos:** sem “1.”, sem “(AGRAVANTE)” e sem “CONSTRUçõES”. Vale também para o que já tinha sido lido.
+- **Colega, Defensoria e Ministério Público** saem das perguntas de quem é cliente.
+- **Cliente antigo, substabelecido e “não acompanhar”:** diga à IA, com o motivo, e o processo sai da lista. Dá para voltar atrás. Se sair publicação nova dele, você é avisado.
+- **Processos parados há mais de 2 anos** agora são contados, e você escolhe quais trazer.
+- **Para quem hospeda:** `prumo conferir` avisa se a proteção contra robôs recusa programas simples, e a [instalação](instalacao.md#o-https) diz como resolver.
+- **Quem já usava:** nada muda no que está gravado.
+
 ## 2.21.0: o teste com 50 contas
 
 - **A IA avisa onde costuma errar no seu escritório.** Se o mesmo tipo de publicação vem sendo desfeito, a próxima chega com “Atenção”.

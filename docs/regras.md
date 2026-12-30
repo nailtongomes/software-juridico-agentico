@@ -1676,3 +1676,15 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 **R-481 · O Prumo diz onde erra.** Prazo que entrou pela IA e foi desfeito, ou teve a data trocada, conta contra o motivo que o pôs na agenda. Com 3 casos e 3 em 10 errados naquele escritório, o próximo igual vem com “Atenção”. Ele não muda a regra nem a data sozinho. Quem hospeda recebe a lista do que melhorar primeiro, feita sempre com a mesma conta.
 
 **R-482 · Diretriz é informação datada, e não ordem.** Só quem hospeda escreve. Tem assunto ou tribunal, data, e pode ter fonte e fim. Não dispensa conferência, ok nem comprovante, e isso vai escrito junto. Vencida, some da leitura.
+
+## Dado de tribunal é palpite até alguém confirmar (2.22.0)
+
+**R-483 · Nome de parte entra limpo.** Sai a numeração, o papel grudado (“(AGRAVANTE)”) e o acento em minúscula no meio da maiúscula. O texto da publicação fica como veio. O que já estava guardado sujo também aparece limpo.
+
+**R-484 · Quem trabalha no processo não é cliente por palpite.** O nome de alguém da equipe como parte vira uma pergunta: causa própria, parte de verdade ou erro do diário. Advogado do processo, Defensoria, procuradoria e Ministério Público não entram nas perguntas de cliente. “A sua OAB aparece como advogado desta parte” só quando o texto liga a OAB àquela parte pelo nome.
+
+**R-485 · Cliente antigo, substabelecido e “não acompanhar”.** Vale para um nome ou para um processo só, com o motivo no histórico, e dá para desfazer. Sai das perguntas e da carteira. Se um cliente de hoje está no mesmo processo, ele continua. Publicação nova de processo deixado de lado chega como as outras, com o aviso: nada some.
+
+**R-486 · O que ficou de fora é dito.** Processo sem publicação há mais de 2 anos não entra sozinho, mas a resposta diz quantos são, lista e traz os que a pessoa escolher.
+
+**R-487 · Contagem concorda.** “1 processo”, “2 processos”, por `plural.conta`.

@@ -125,7 +125,7 @@ networks:
 ```
 
 **Cloudflare Tunnel (cloudflared), com ou sem Caddy.** No túnel, aponte o endereço para o Caddy ou direto para o Prumo. Se passar pelo
-Caddy, o bloco começa com `http://prumo.exemplo.com.br`, porque o certificado já é do Cloudflare. Mais duas coisas:
+Caddy, o bloco começa com `http://prumo.exemplo.com.br`, porque o certificado já é do Cloudflare. Mais três coisas:
 
 1. **O endereço de quem visita.** Atrás do túnel, todos chegam com o mesmo endereço, e os limites contra abuso não sabem quem é quem. No
    `.env`:
@@ -138,6 +138,10 @@ Caddy, o bloco começa com `http://prumo.exemplo.com.br`, porque o certificado j
 2. **A proteção contra robôs.** A IA do advogado chega de um servidor, e o Cloudflare pode tomá-la por robô: o sintoma é a IA não conseguir
    ligar, com a página abrindo bem no navegador. Em *Security*, veja *Bot Fight Mode* e o bloqueio de *AI bots*, e desligue-os para
    este endereço, ou para o domínio se o seu plano não separar. Confirme em *Security › Events*, onde aparece o que foi barrado.
+3. **O 403 de programa simples.** A verificação de integridade do navegador (*Browser Integrity Check*) recusa quem se apresenta como
+   `Python-urllib`, que é o padrão do Python. O coletor e as máquinas do Prumo usam outro nome e passam; o programa que uma IA escreve na
+   hora, não. Crie uma regra de configuração que a desligue só para este endereço, ou oriente a IA a mandar um `User-Agent` com o nome dela
+   (o `/llms.txt` já diz isso). `prumo conferir` avisa quando acontece.
 
 Endereço no ar, dados de clientes ainda não: o caminho até o primeiro dia está em **[entrada-no-ar.md](entrada-no-ar.md)**, e a cópia fora
 do servidor em [piloto.md](piloto.md#fora-do-servidor). Mudou o endereço? Troque `PRUMO_URL_PUBLICA`; cada pessoa conecta a IA outra vez.

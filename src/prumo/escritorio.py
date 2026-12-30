@@ -29,6 +29,7 @@ from prumo.acesso import PODEM_VER_TUDO, Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido
 from prumo.ids import novo_id
 from prumo.pessoas import normalizar
+from prumo.plural import conta
 from prumo.relogio import agora, dizer_passado, local
 
 # O que cada papel vê e faz, e as primeiras frases para experimentar. Um texto só para o
@@ -534,7 +535,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         diario = f"diário lido; histórico: {h['lidas']} de {h['total']} períodos"
     dele = usa(con, ator)
     casa = modelos(con, ator)
-    ha = f"{len(casa['itens'])} guardados"
+    ha = conta(len(casa["itens"]), "guardado")
     if casa["faltam"]:
         ha += f"; falta: {', '.join(casa['faltam'])}"
     x = con.execute(
@@ -543,9 +544,9 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
     ).fetchone()
     padrao = x["titulo"] if x else ""
     termos, processos, casos = quantos("termo"), quantos("processo"), quantos("caso")
-    carteira = f"{casos} casos e {processos} processos"
+    carteira = f"{conta(casos, 'caso')} e {conta(processos, 'processo')}"
     if achados > processos:
-        carteira += f"; o diário já mostrou {achados} processos"
+        carteira += f"; o diário já mostrou {conta(achados, 'processo')}"
     if presos := len(minimo.a_identificar(con)):
         carteira += f"; {presos} com o cliente a identificar"
     equipe = f"{len(gente)} na equipe"
@@ -566,7 +567,7 @@ def _situacao(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         "modelos": (bool(casa["itens"]), ha),
         "pastas": (bool(padrao), padrao or "ainda sem padrão"),
         "copia": (bool(copia and copia["dito"]), _da_copia(copia)),
-        "termos": (termos > 0, f"{termos} guardados"),
+        "termos": (termos > 0, conta(termos, "guardado")),
         "equipe": (len(gente) > 1 and not fora, equipe),
     }
     return {

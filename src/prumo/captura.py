@@ -13,6 +13,7 @@ import json
 import re
 import secrets
 import sqlite3
+from collections import Counter
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -36,6 +37,7 @@ from prumo import (
 )
 from prumo.acesso import VIAS_DA_IA, Ator
 from prumo.erros import Invalido
+from prumo.plural import conta
 from prumo.relogio import agora, hoje
 
 ANOS = 5  # antes disso não havia DJEN para a maioria dos tribunais
@@ -355,9 +357,11 @@ def _corte() -> str:
     return (hoje() - timedelta(days=ATIVO_HA_DIAS)).isoformat()
 
 
-def _de_fora(con: sqlite3.Connection, tambem: set[str] = frozenset()) -> list[dict[str, Any]]:
+def _de_fora(
+    con: sqlite3.Connection, tambem: set[str] = frozenset(), desde: str | None = None
+) -> list[dict[str, Any]]:
     """Os achados ativos que ainda não estão na carteira. `tambem`: os que já estão, mas ainda
-    esperam a pessoa dizer quem é o cliente (R-469)."""
+    esperam a pessoa dizer quem é o cliente (R-469). `desde` vazio: os parados também."""
     ja = {
         re.sub(r"\D", "", x["numero"] or "")
         for x in con.execute(
@@ -365,18 +369,33 @@ def _de_fora(con: sqlite3.Connection, tambem: set[str] = frozenset()) -> list[di
             "WHERE tipo = 'processo' AND arquivada = 0"
         )
     }
-    linhas = achados.resolver(con, _corte())
+    linhas = achados.resolver(con, _corte() if desde is None else desde)
     return [x for x in linhas if re.sub(r"\D", "", x["numero"]) not in ja - tambem]
 
 
-def processos(banco: Path, ator: Ator) -> dict[str, Any]:
-    """O que o diário já mostrou, e as poucas perguntas que faltam para virar carteira (R-188)."""
+LISTAS = ("parados", "deixados")
+
+
+def processos(banco: Path, ator: Ator, lista: str = "") -> dict[str, Any]:
+    """O que o diário já mostrou, e as poucas perguntas que faltam para virar carteira (R-188).
+
+    `lista`: em vez das perguntas, os que ficaram de fora, um a um (R-485, R-486)."""
     diario.exigir_papel(ator)
     with db.leitura(banco) as con:
-        linhas = _de_fora(con, minimo.a_identificar(con))
+        if lista and lista not in LISTAS:
+            raise Invalido(f"Não conheço a lista {lista}.", f"Listas: {', '.join(LISTAS)}.")
+        corte = _corte()
+        linhas = _de_fora(con, minimo.a_identificar(con), "")
         restritos = [x for x in linhas if x["sigiloso"] and ator.papel != "socio"]
-        linhas = [x for x in linhas if x not in restritos]
+        linhas = [x for x in linhas if not (x["sigiloso"] and ator.papel != "socio")]
+        deixados = [x for x in linhas if x["de_lado"]]
+        parados = [x for x in linhas if not x["de_lado"] and x["ultima"] < corte]
+        linhas = [x for x in linhas if not x["de_lado"] and x["ultima"] >= corte]
         return {
+            "lista": lista,
+            "um_a_um": {"parados": parados, "deixados": deixados}.get(lista, []),
+            "parados": len(parados),
+            "deixados": Counter(x["de_lado"] for x in deixados).most_common(),
             **_historico(con),
             "fora_da_carteira": len(linhas),
             "com_cliente": sum(1 for x in linhas if x["cliente"]),
@@ -410,11 +429,27 @@ def trazer_processos(
     """Os processos achados viram uma importação comum: com conferência, totais e desfazer."""
     diario.exigir_papel(ator)
     importacao.exigir_socio(ator)
+    respostas = dict(respostas or {})
+    motivo = " ".join(str(respostas.pop("motivo", "") or "").split())[:300]
+    pedidos = {re.sub(r"\D", "", n) for n in achados.lista_de(respostas, "numeros")}
+    respostas.pop("numeros", None)
+    dito = ""
     with db.transacao(banco) as con:
         if respostas:
-            achados.responder(con, ator.pessoa_id, _corte(), respostas)
+            r = achados.responder(con, ator.pessoa_id, _corte(), respostas)
+            dito = _anotar_respostas(con, ator, r, motivo)
         identificados = minimo.identificar(con, ator)
-        linhas = _de_fora(con)[:5000]
+        linhas = [
+            x
+            for x in _de_fora(con, desde="")
+            if re.sub(r"\D", "", x["numero"]) in pedidos
+            or (not x["de_lado"] and x["ultima"] >= _corte())
+        ][:5000]
+        if perdidos := pedidos - {re.sub(r"\D", "", x["numero"]) for x in linhas}:
+            raise Invalido(
+                f"{len(perdidos)} de `numeros` fora dos achados, ou já na carteira.",
+                "Veja `diario` com processos=parados.",
+            )
         de_quem = {p["oab"]: p["nome"] for p in pessoas.listar(con) if p["oab"]}
         velhas = [
             x["id"]
@@ -422,8 +457,11 @@ def trazer_processos(
                 "SELECT id FROM importacao WHERE sistema = 'djen' AND situacao = 'espera'"
             )
         ]
-    dito = f"{identificados} caso(s) que já estavam na carteira ganharam o cliente certo."
-    if not linhas and identificados:
+    if identificados:
+        ja = conta(identificados, "caso que já estava", "casos que já estavam")
+        ganhou = "ganhou" if identificados == 1 else "ganharam"
+        dito = f"{dito} {ja} na carteira {ganhou} o cliente certo.".strip()
+    if not linhas and dito:
         return {"mensagem": dito}
     if not linhas:
         raise Invalido(
@@ -471,7 +509,7 @@ def trazer_processos(
         planilha.Planilha("processos-do-djen.csv", io.BytesIO(saida.getvalue().encode())),
         "processos",
         avisos=(
-            *([dito] if identificados else []),
+            *([dito] if dito else []),
             "Processos achados nas publicações, com movimento nos últimos 2 anos. A área é palpite "
             "pelo nome da vara e da classe. Sem cliente definido, a linha fica de fora até alguém "
             "dizer quem é.",
@@ -488,6 +526,23 @@ def trazer_processos(
     for velha in velhas:  # a conferência anterior ficou velha com as respostas novas
         importacao.descartar(banco, ator, velha)
     return r
+
+
+def _anotar_respostas(con: sqlite3.Connection, ator: Ator, r: dict[str, Any], motivo: str) -> str:
+    """O que foi deixado de lado fica no histórico, com o motivo: para quem foi substabelecido, por
+    exemplo (R-485)."""
+    de_lado = {n: achados.DE_LADO[v] for n, v in r["ditos"].items() if v in achados.DE_LADO}
+    if not de_lado and not r["volta"]:
+        return ""
+    dados = {"deixados": de_lado, "voltaram": r["volta"], "motivo": motivo}
+    caderno.evento(con, ator, "separou o que não se acompanha", None, None, dados)
+    frases = []
+    if de_lado:
+        quantos = conta(len(de_lado), "nome ou processo", "nomes ou processos")
+        frases.append(f"Anotei: {quantos} fora do que se acompanha.")
+    if r["volta"]:
+        frases.append(f"{conta(len(r['volta']), 'volta', 'voltam')} às perguntas.")
+    return " ".join(frases)
 
 
 # ---------------------------------------------------------------- o robô do servidor
@@ -545,7 +600,7 @@ class Robo:
                 self._anotar("diário", erro)
             else:
                 self._anotar("diário")
-                self.dizer(f"diário: {r['novas']} novas. {' '.join(r['falhas'])}".strip())
+                self.dizer(f"diário: {conta(r['novas'], 'nova')}. {' '.join(r['falhas'])}".strip())
                 # recusado: insistir de hora em hora não adianta; tenta no próximo horário
                 if not r["falhas"] or r["bloqueado"]:
                     self.lido, self.diario_apos = momento, None

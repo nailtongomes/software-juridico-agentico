@@ -54,7 +54,7 @@ Um item torto não impede os outros. **Mostre `fora` à pessoa**: é a diferenç
 | Resposta | Quer dizer |
 |---|---|
 | 200 | recebido; leia `fora` |
-| 403 | o endereço não recebe este assunto, ou foi desligado |
+| 403 | o endereço não recebe este assunto, ou foi desligado. Sem mensagem em JSON, foi a proteção contra robôs do servidor: mande um `User-Agent` com o nome do seu programa |
 | 422 | o envio inteiro foi recusado: a mensagem diz o motivo |
 | 429 | o limite do dia acabou (50 envios, até 500 se um sócio mudar), ou veio rápido demais |
 

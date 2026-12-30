@@ -291,6 +291,12 @@ def _trocar_nomes(dados: dict[str, Any], aceita: set[str]) -> dict[str, Any]:
     return r
 
 
+def _lista(processos: Any) -> str:
+    """`true` pede as perguntas; um texto, uma das listas (R-486)."""
+    dito = str(processos).strip().lower()
+    return "" if dito in ("true", "1", "sim") else dito
+
+
 def _uma_coisa_so(**pedidos: Any) -> None:
     """Dois pedidos na mesma chamada: recusar, para nenhum ficar sem fazer em silêncio."""
     vieram = [f"`{nome}`" for nome, valor in pedidos.items() if valor]
@@ -758,10 +764,13 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             Field(description="cinco_anos: acha processos antigos"),
         ] = None,
         desde: str | None = None,
-        processos: Annotated[bool, Field(description="os achados fora da carteira")] = False,
+        processos: Annotated[
+            Any,  # true, "parados" ou "deixados"
+            Field(description="true: achados fora da carteira"),
+        ] = False,
         trazer: Annotated[
             dict[str, Any] | None,
-            Field(description="importa: clientes, contrarias, provaveis"),
+            Field(description="veja `processos`"),
         ] = None,
         vigiar: Annotated[
             dict[str, str] | None,
@@ -772,7 +781,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         """Diário oficial (DJEN). Sem nada: até que dia foi lido e o que se vigia."""
         _uma_coisa_so(
             ler=ler or desde,
-            processos=processos,
+            processos=bool(processos),
             trazer=trazer is not None,
             vigiar=vigiar is not None,
             parar=parar,
@@ -785,7 +794,7 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         if trazer is not None:
             return markdown.trazidos(await rodar(captura.trazer, trazer))
         if processos:
-            return markdown.processos_achados(await rodar(captura.processos))
+            return markdown.processos_achados(await rodar(captura.processos, _lista(processos)))
         if ler == "pelo_computador":
             r = await rodar(views.gerar, "diario", None, 24 * 90, None, cfg.url_publica)
             return markdown.plano_local(r["url"])

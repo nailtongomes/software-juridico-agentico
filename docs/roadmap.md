@@ -1,9 +1,9 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 29/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
-inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
+inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
 
 ## O que está pronto
 
@@ -66,6 +66,7 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 | A IA da pessoa cadastra, valida e desfaz (2.19.0) | publicação entra em lote na agenda, a dúvida pela data mais próxima e a confirmar; simular; validar e desfazer em lote; publicação sem destino aparece na agenda; pasta do Drive junto do link ([R-461 a R-464](regras.md), D-301 a D-304) | 131 |
 | A primeira impressão (2.20.0) | página de entrada com o pedido pronto; o escritório se monta pelo diário, com cadastro mínimo e uma pergunta por nome; audiência no dia dela; recurso com as datas; o que falta, contado; números de uso para quem hospeda; ensaio de 30 publicações como teste ([R-465 a R-473](regras.md), D-305 a D-310) | 132 |
 | O teste com 50 contas (2.21.0) | consultas ao DJEN por máquinas de quem hospeda; código que muda todo dia para ler as medidas; teste cego por link, com nomes e situações sorteados; aviso onde a leitura mais erra e lista do que melhorar; diretrizes para todas as IAs ([R-474 a R-482](regras.md), D-311 a D-317) | 133 |
+| O dado do tribunal chega limpo (2.22.0) | advogado e órgãos não viram cliente por palpite; nomes limpos; cliente antigo, substabelecido e “não acompanhar”; processos parados contados; aviso de proteção contra robôs (issues 134, 135 e 139, [R-483 a R-487](regras.md), D-318 a D-322) | 140 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -75,13 +76,16 @@ inteiro. Falta pôr o endereço no ar e usá-lo com gente de verdade.
 - [x] Nenhuma senha, chave ou dado real no histórico do repositório (conferido em 24/12/2026). O e-mail de quem fez os commits aparece nele.
 - [x] Repositório público (25/12/2026). As conferências do GitHub ficam sem custo, e instalar não pede mais chave.
 - [x] Publicar a etiqueta `v1.0.0` (25/12/2026).
-- [ ] Publicar a versão que estiver na `main` (hoje, `v2.21.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
+- [ ] Publicar a versão que estiver na `main` (hoje, `v2.22.0`). O nome está fechado. Traz também a 2.18.0, a 2.19.0, a 2.20.0 e o conserto da 1.0.1. A 1.0.0 pode sumir com uma publicação: ver [versoes.md](versoes.md).
 - [ ] Um dia de trabalho de um advogado com a IA dele (item 5 abaixo), de preferência antes do primeiro escritório.
 
 ## O que falta, na ordem
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
+| 0a | **Entrada simples** (issue 137): convidar com nome e função; conta com o mínimo; “Meu dia” com três blocos; etiquetas de polo, origem, conferência e falta; o acervo inicial como centro do primeiro dia | hoje a tela pede escolhas demais e nem deixa incluir alguém | nada |
+| 0b | **Assentos** (issues 136 e 138): Cadastro e Tribunal, com a conferência periódica (30 dias, ou 15 para juizado, causa própria e quem nunca apareceu no DJEN) | a IA do advogado hoje faz tudo, e erra por excesso de contexto (D-318) | 0a |
+| 0c | **Mais assentos:** Padrões, e Relatórios e cobrança | só vale se os dois primeiros forem usados | 0b |
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
 | 2 | Uma IA com acesso faz as [verificações V01 a V35](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 50 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
@@ -122,6 +126,8 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 Boa parte já sai de `prumo medidas`: minutos até o primeiro prazo na agenda (meta: 15), publicações desfeitas por motivo, tempo de cada ferramenta e defeitos. **Nunca verificado (2.20.0):** a primeira conversa inteira com uma IA comercial e publicações reais; a leitura dos números com o endereço no ar; a página de entrada diante de quem não conhece o Prumo.
 
 **Nunca verificado (2.21.0):** as máquinas com o CNJ de verdade, um teste cego por link com IA comercial e a primeira diretriz usada (V33 a V35).
+
+**Nunca verificado (2.22.0):** as perguntas novas com o acervo de verdade de um escritório, e se a regra do Cloudflare descrita resolve o 403.
 
 **Adiado:** o batimento da carteira (4c), para depois de abrir: não muda o primeiro dia. Rever com 30 dias de uso, que é quando ele teria o que mostrar. **Descartado, com o motivo:** ferramenta de análise de fora (D-308); fila de tarefas para as máquinas, IA no servidor e regra que se ajusta sozinha (D-311, D-315, D-317). Rever depois do piloto.
 

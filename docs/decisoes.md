@@ -1070,3 +1070,15 @@ Segunda das três entregas, com a primeira conversa junto.
 **D-316 · Diretrizes sem ferramenta nova para o advogado.** Entram na página que a IA já lê. No lugar, saíram a chave fixa das medidas e o pedido longo do teste no repositório. O servidor próprio não busca nada sozinho: a IA lê o endereço público se quiser. Rever se em 60 dias ninguém escrever nenhuma: sai.
 
 **D-317 · Descartado nesta versão.** Serviço de análise de fora, fila de tarefas, IA rodando no servidor e correção automática do código: custam mais do que ajudam com 50 contas. Rever depois do piloto.
+
+## Dado limpo e divisão do trabalho entre IAs (2.22.0)
+
+**D-318 · O trabalho de cadastro, fiscalização e leitura sai da IA do advogado.** Todo escritório tem alguém que só cuida do cadastro, alguém que fiscaliza, alguém que confere a carteira e alguém que lê publicações. No Prumo, tudo isso tinha ficado com a IA do advogado, que carrega contexto que não usa e erra mais. A direção, a partir daqui: **assentos**, postos com função pronta, lote pequeno que o Prumo separa, entrega definida e uma pessoa que confere. Uma IA de fora ocupa o assento, ou a IA do advogado assume o papel por um momento e o larga. O Prumo escolhe o que falta fazer por conta simples; a IA só executa. Entra em etapas: dado limpo, entrada simples, assentos de Cadastro e Tribunal, e depois Padrões e Relatórios. Rever se as entregas aceitas sem correção ficarem abaixo de 8 em 10, ou se ninguém ocupar assento em 60 dias.
+
+**D-319 · A primeira experiência é montar o acervo certo.** O resto espera. O mínimo entra com o que o diário diz, e o ajuste fica para depois.
+
+**D-320 · Sem mudar o banco.** O que a pessoa disse de cada nome já era um número (`parte_dita.cliente`): ganhou três valores novos, e o número do processo cabe na mesma coluna. O motivo vai para o histórico. Rever quando for preciso consultar por motivo.
+
+**D-321 · Limpar ao ler, e não reescrever o guardado.** Os nomes sujos já lidos são limpos na hora de mostrar. Se a limpeza errar, conserta-se a regra, e o original está lá. Rever se pesar com mais de 5.000 processos achados.
+
+**D-322 · Sem nota de confiança em porcentagem.** Ninguém sabe o que fazer com “72%”. O Prumo diz a origem e o motivo, e pergunta. Rever se as IAs pedirem isso com frequência.

@@ -37,7 +37,7 @@ def cadastrar(con: sqlite3.Connection, ator: Ator, numero: str) -> dict[str, Any
             "Peça a ele. Até lá, a publicação aparece na agenda no dia em que pode vencer.",
             regra="R-468",
         )
-    nome = x["cliente"] or x["provavel"] or A_IDENTIFICAR
+    nome = x["cliente"] or x["provavel"] or x["foi_cliente"] or A_IDENTIFICAR
     orgao = " · ".join(filter(None, (x["tribunal"], x["orgao"])))
     do_caso = {**_lados(x["partes"], nome), "area": x["area"] or None}
     quem = {p["oab"]: p["id"] for p in pessoas.listar(con) if p["oab"]}

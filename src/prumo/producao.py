@@ -24,6 +24,7 @@ from prumo import (
     uso,
 )
 from prumo.config import Config
+from prumo.plural import conta
 from prumo.relogio import agora, hoje
 
 MAX_DIAS = 90
@@ -193,7 +194,8 @@ def melhorar(d: dict[str, Any]) -> list[str]:
     r = [f"escritório {e['n']}: o banco não abriu" for e in d["escritorios"] if "nao_abriu" in e]
     for e in de_verdade:
         if n := e["publicacoes"]["sem_destino"]["ha_mais_de_um_dia"]:
-            r.append(f"escritório {e['n']}: {n} publicações sem destino há mais de um dia")
+            quantas = conta(n, "publicação", "publicações")
+            r.append(f"escritório {e['n']}: {quantas} sem destino há mais de um dia")
     r += [f"defeito em {x['lugar']} ({x['tipo']}): {x['vezes']}x" for x in d["defeitos"][:5]]
     r += [
         f"diário: {x['quem']} {x['resultado']} {x['vezes']}x"

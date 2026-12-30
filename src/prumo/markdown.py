@@ -23,6 +23,7 @@ from prumo.acesso import PODEM_VER_TUDO, por_onde
 from prumo.escritorio import PAPEIS, alcance
 from prumo.escritorio import guia as guia_do_papel
 from prumo.gatilhos import EXEMPLOS
+from prumo.plural import conta
 from prumo.relogio import dizer_dia, local
 
 # "conferido" sozinho soa como prazo cumprido (R-434)
@@ -1565,7 +1566,7 @@ def diario(d: dict[str, Any]) -> str:
     linhas = ["# Diário (DJEN)", *(f"**Atenção:** {a}" for a in d["alertas"]), ""]
     linhas.append(f"Procura por: {', '.join(f'OAB {o}' for o in d['oabs']) or 'nenhuma OAB'}")
     onde = f", nos cadernos de: {', '.join(d['tribunais'])}" if d["tribunais"] else ""
-    linhas.append(f"e por {d['processos']} processos da carteira{onde}.")
+    linhas.append(f"e por {conta(d['processos'], 'processo')} da carteira{onde}.")
     if d["sem_oab"]:
         linhas.append(f"Sem OAB cadastrada: {', '.join(d['sem_oab'])}.")
     if d["entrega"]:
@@ -1575,8 +1576,10 @@ def diario(d: dict[str, Any]) -> str:
         linhas += [
             "",
             "## Histórico",
-            f"Lidos {h['lidas']} de {h['total']} períodos: {h['achadas']} publicações, "
-            f"{h['processos']} processos, {h['ativos']} com movimento nos últimos 2 anos."
+            f"Lidos {h['lidas']} de {conta(h['total'], 'período')}: "
+            f"{conta(h['achadas'], 'publicação', 'publicações')}, "
+            f"{conta(h['processos'], 'processo')}, "
+            f"{h['ativos']} com movimento nos últimos 2 anos."
             + (f" {h['estranhas']} não deu para ler." if h["estranhas"] else ""),
         ]
     if vazias := d["sem_texto"]:
@@ -1605,7 +1608,10 @@ def diario(d: dict[str, Any]) -> str:
 
 
 def coleta(d: dict[str, Any]) -> str:
-    texto = f"{d['novas']} publicações novas, {d['repetidas']} já estavam no Prumo."
+    texto = (
+        f"{conta(d['novas'], 'publicação nova', 'publicações novas')}, "
+        f"{conta(d['repetidas'], 'já estava', 'já estavam')} no Prumo."
+    )
     if d.get("vazias"):
         texto += f"\n{d['vazias']} sem texto: `diario` diz os processos, para olhar no tribunal."
     if d.get("conferir"):
@@ -1621,7 +1627,7 @@ def coleta(d: dict[str, Any]) -> str:
             "ler pelo computador da pessoa: `diario` com ler=pelo_computador."
         )
     if d["novas"]:
-        texto += "\nEstão na esteira, esperando validação: `triar` sem nada mostra os três montes."
+        texto += "\nNa esteira, à espera de validação: `triar` sem nada mostra os três montes."
     return texto
 
 
@@ -1630,24 +1636,47 @@ def historico(d: dict[str, Any]) -> str:
     if not falta:
         return processos_achados(d)
     return (
-        f"Na fila: {falta} períodos de 30 dias, cobrindo 5 anos; já achei {d['processos']} "
-        "processos. Quem lê é o computador do escritório: `diario` com ler=pelo_computador. "
-        "Acompanhe com `diario` e `processos`. Publicação antiga não vira "
-        "pendência: serve só para achar os processos."
+        f"Na fila: {conta(falta, 'período')} de 30 dias, cobrindo 5 anos; já achei "
+        f"{conta(d['processos'], 'processo')}. Quem lê é o computador do escritório: "
+        "`diario` com ler=pelo_computador. Acompanhe com `diario` e `processos`. Publicação "
+        "antiga não vira pendência: serve só para achar os processos."
     )
 
 
 def processos_achados(d: dict[str, Any]) -> str:
+    if d["lista"]:
+        return _achados_um_a_um(d)
     linhas = [
         f"# Processos que o diário mostrou: {d['fora_da_carteira']} fora da carteira",
         f"Com cliente definido: {d['com_cliente']}. Do histórico, lidos {d['lidas']} de "
-        f"{d['total']} períodos.",
+        f"{conta(d['total'], 'período')}.",
     ]
     if d["restritos"]:
         linhas.append(f"Mais {d['restritos']} em segredo de justiça: só o sócio vê.")
-    if not d["fora_da_carteira"]:
-        return "\n".join(linhas)
-    linhas.append("Por área (palpite): " + ", ".join(f"{a} {n}" for a, n in d["areas"]) + ".")
+    if d["fora_da_carteira"]:
+        linhas += _perguntas_da_carteira(d)
+    if d["parados"]:
+        linhas += [
+            "",
+            f"**Fora desta conta:** {conta(d['parados'], 'processo')} sem publicação há mais de 2 "
+            'anos. Diga à pessoa que existem; `processos` com "parados" lista, e `numeros` em '
+            "`trazer` traz os que ela quiser.",
+        ]
+    if d["deixados"]:
+        quais = ", ".join(f"{dito} {n}" for dito, n in d["deixados"])
+        linhas.append(f'Deixados de lado: {quais}. `processos` com "deixados" lista.')
+    return "\n".join(linhas)
+
+
+def _perguntas_da_carteira(d: dict[str, Any]) -> list[str]:
+    linhas = ["Por área (palpite): " + ", ".join(f"{a} {n}" for a, n in d["areas"]) + "."]
+    if d["da_casa"]:
+        linhas += ["", "## Alguém da equipe aparece como parte: pergunte antes"]
+        linhas += [f"- {p['nome']}: {_processos(p['processos'])}" for p in d["da_casa"]]
+        linhas.append(
+            "Causa própria, ou parte de verdade: `clientes`. Erro do diário, que pôs o advogado no "
+            "lugar da parte: `contrarias`, e a pergunta passa a ser sobre os outros nomes."
+        )
     if d["provaveis"]:
         linhas += ["", "## Parecem clientes: leia para a pessoa e peça um ok só"]
         linhas += [
@@ -1657,7 +1686,7 @@ def processos_achados(d: dict[str, Any]) -> str:
         if len(d["provaveis"]) > 30:
             linhas.append(f"- e mais {len(d['provaveis']) - 30}")
     if d["quem"]:
-        linhas += ["", "## Pergunte: é seu cliente ou é a parte contrária?"]
+        linhas += ["", "## Pergunte: é seu cliente, já foi, ou é a parte contrária?"]
         linhas += [
             f"- {p['nome']}: {_processos(p['processos'])}"
             + (f", com {', '.join(p['contra'])}" if p["contra"] else "")
@@ -1668,18 +1697,44 @@ def processos_achados(d: dict[str, Any]) -> str:
         linhas.append(
             f"{_processos(d['sem_partes'])} sem partes na publicação: a pessoa diz quem é."
         )
-    linhas += [
+    return [
+        *linhas,
         "",
-        "Para trazer (só sócio): `diario` com `trazer` "
+        "Para responder e trazer (só sócio): `diario` com `trazer` "
         '{"clientes": [nomes], "contrarias": [nomes], "provaveis": true}, com os nomes como estão '
-        "aqui. Entram na hora, e dá para desfazer. O que ficar sem resposta não trava: a "
+        "aqui. Quem não se acompanha mais sai da lista, pelo nome ou pelo número do processo: "
+        "`antigos`, `substabelecidos`, `ignorar`, com `motivo` (para quem foi); `desfazer` volta "
+        "atrás. Entram na hora, e dá para desfazer. O que ficar sem resposta não trava: a "
         "publicação cadastra o processo, com o cliente a identificar.",
     ]
+
+
+MAX_UM_A_UM = 50
+
+
+def _achados_um_a_um(d: dict[str, Any]) -> str:
+    titulo = {
+        "parados": "sem publicação há mais de 2 anos",
+        "deixados": "que a pessoa deixou de lado",
+    }[d["lista"]]
+    linhas = [f"# {conta(len(d['um_a_um']), 'processo')} {titulo}"]
+    linhas += [
+        f"- {x['numero']} · {x['partes'] or 'sem partes'} · última em {_data_br(x['ultima'])}"
+        + (f" · {x['de_lado']}" if x["de_lado"] else "")
+        for x in d["um_a_um"][:MAX_UM_A_UM]
+    ]
+    if (resto := len(d["um_a_um"]) - MAX_UM_A_UM) > 0:
+        linhas.append(f"e mais {resto}, mais antigos")
+    linhas.append(
+        "Para trazer algum: `trazer` com `numeros`."
+        if d["lista"] == "parados"
+        else "Para voltar a perguntar: `trazer` com `desfazer` [nomes ou números]."
+    )
     return "\n".join(linhas)
 
 
 def _processos(n: int) -> str:
-    return "1 processo" if n == 1 else f"{n} processos"
+    return conta(n, "processo")
 
 
 def plano_local(url: str) -> str:
@@ -2233,7 +2288,8 @@ def _ensaio(d: dict[str, Any]) -> list[str]:
         linhas = [f"Nos últimos 90 dias, {d['total']} prazo(s) assim:"]
         linhas += [f"- {_data_br(x['desde'])} {x['titulo']}" for x in itens]
         return linhas if d["total"] else ["Nenhum prazo assim nos últimos 90 dias."]
-    linhas = [f"Nas {d['olhadas']} publicações dos últimos 90 dias, pegaria {d['total']}:"]
+    olhadas = conta(d["olhadas"], "publicação", "publicações")
+    linhas = [f"Em {olhadas} dos últimos 90 dias, pegaria {d['total']}:"]
     linhas += [f"- {_data_br(x['data'])} {x['caso'] or 'sem caso'}: “{x['trecho']}”" for x in itens]
     if d["conhecido"] and not d["total"]:
         linhas.append("O Prumo reconhece esse tipo; só não saiu nenhuma nesse período.")
@@ -2377,7 +2433,8 @@ def mudanca_na_triagem(d: dict[str, Any]) -> str:
 
 def _diferencas(d: dict[str, Any]) -> list[str]:
     linhas = [
-        f"De {d['olhadas']} publicações dos últimos 90 dias, {d['mudam']} leem diferente.",
+        f"De {conta(d['olhadas'], 'publicação', 'publicações')} dos últimos 90 dias, "
+        f"{d['mudam']} leem diferente.",
     ]
     if d["perdem"]:
         linhas.append(
@@ -2722,8 +2779,9 @@ def painel_mudado(r: dict[str, Any]) -> str:
 
 def _por_pessoa(carga: list[dict[str, Any]]) -> list[str]:
     return [
-        f"{p['nome']}: hoje, {p['hoje']}; em 7 dias, {p['semana']} ({p['prazos']} prazos, "
-        f"{p['tarefas']} tarefas, {p['compromissos']} compromissos)"
+        f"{p['nome']}: hoje, {p['hoje']}; em 7 dias, {p['semana']} "
+        f"({conta(p['prazos'], 'prazo')}, {conta(p['tarefas'], 'tarefa')}, "
+        f"{conta(p['compromissos'], 'compromisso')})"
         + "".join(f" · {x}" for x in (p["fora"], p["aviso"]) if x)
         for p in carga
     ]
