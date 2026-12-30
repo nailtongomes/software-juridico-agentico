@@ -22,7 +22,8 @@
     },
     "sistema": {
       "type": "string",
-      "description": "PJe, eproc, Projudi, SEI…"
+      "description": "PJe, eproc, Projudi, SEI…",
+      "x-lista": "sistema"
     },
     "classe": {
       "type": "string",

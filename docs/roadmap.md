@@ -72,6 +72,7 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 | O caderninho dos assentos (2.25.0) | ajuste escrito pela pessoa ou proposto pela IA; entra em 7 dias sem resposta, sai se piorar, vence em 60 (R-500 a R-504, D-335 a D-339) | 143 |
 | O núcleo (2.26.0) | prazo com dois subtipos, no lugar de “tarefa”; publicação vai ao advogado do processo, do cliente ou da OAB, e o resto à fila “Distribuir”; processo novo só pede o cliente; listas ligadas entre si; [núcleo e legado](principios.md#núcleo-e-legado) escritos (R-505 a R-511, D-340 a D-344) | 144 |
 | O primeiro dia (2.27.0) | cinco prazos em ordem, que se encerram sozinhos e passam a quem entra; [passo a passo](primeiro-dia/README.md) com pedidos prontos e modelo de planilha; secretaria prepara e o sócio dá o ok; ligação perdida volta pelo e-mail; “o que mudou” em uma frase (R-512 a R-516, D-345 a D-350) | 145 |
+| Listas fechadas (2.28.0) | área, sistema, tipo de compromisso e papel do contato escolhidos de uma lista; quem hospeda muda o padrão, cada escritório acrescenta as suas; o que veio de fora aparece em `arrumar` (R-517 a R-521, D-351 a D-354); [padrão de design](design.md) escrito (D-355) | 146 |
 | Conta própria e lançamento | conta em três campos, pela página ou pela IA; 100 primeiras sozinhas e lista de espera; página de lançamento, termos e suspensão | 58 |
 
 ## Para fechar a primeira versão (1.0.0)
@@ -88,11 +89,10 @@ inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório 
 
 | # | O quê | Por quê | Depende de |
 |---|---|---|---|
-| 0a | **Listas fechadas (2.28.0):** opções certas onde hoje se escreve livre; quem hospeda acrescenta ou tira padrões no banco mestre, e cada escritório acrescenta os seus | pedido de 30/12: a IA escolhe dentro de um padrão, e os relatórios param de se dividir por grafia | nada |
-| 0b | **Computador:** visão do controller, da secretária e do sócio em tela larga. Primeiro o desenho | hoje a tela usa 620 dos 1.440 pontos | a sua aprovação do desenho |
+| 0a | **Computador e celular, pelo [padrão de design](design.md):** painel de controller, secretária e sócio numa página só; no celular, cartões que deslizam. Primeiro o desenho | hoje a tela usa 620 dos 1.440 pontos | a sua aprovação do desenho |
 | 0d | **Mais assentos:** Padrões (publicação reclassificada vira regra, testada nas passadas) e Relatórios e cobrança (textos prontos, sem enviar) | só vale se os dois primeiros forem usados (D-339) | um assento com 50 respostas e 8 em 10 aceitas |
 | 1 | Consultar a marca Prumo no INPI (classes 9, 42 e 45) e apontar `prumo.n3wizards.com` para o servidor | convite e conexão de cada IA guardam o endereço: trocar depois faz todo mundo ligar de novo | você |
-| 2 | Uma IA com acesso faz as [verificações V01 a V41](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
+| 2 | Uma IA com acesso faz as [verificações V01 a V42](roteiro-de-testes.md#verificações-com-acesso-de-verdade) e anota o resultado no próprio roteiro | é o que não dá para testar daqui; V01 e V02 decidem se o radar funciona | uma IA num computador no Brasil. V08, V10 e V13, o endereço no ar |
 | 3 | Publicar a versão, pôr o endereço no ar e convidar as 50 primeiras pessoas ([como](varios-escritorios.md#abrir-ao-público)) | tudo o que segue depende de gente usando | servidor, domínio, e os termos lidos por você |
 | 4 | [Teste cego](teste-cego.md) pelo endereço, com `prumo rodada`, para as IAs que você usa; Muse e Hermes, que acertaram menos, primeiro. Meta: 4 de 5 pedidos em cada uma, nenhuma falha grave e até 5% de chamadas com erro | diz se dá para usar sem manual, no lugar em que o advogado vai usar | o endereço no ar |
 | 4c | **Entrega 3: o batimento da carteira, a cada 30 dias.** Processos há mais de 60 dias sem movimentação; clientes há mais de 30 sem mensagem, com texto pronto, ou resumo e link para quem tem vários processos | cliente sem notícia e processo parado aparecem sem ninguém lembrar | nada |
@@ -131,6 +131,8 @@ Hoje um contêiner guarda 10 mil escritórios e atende com folga uns 3 a 4 mil a
 Boa parte já sai de `prumo medidas`: minutos até o primeiro prazo na agenda (meta: 15), publicações desfeitas por motivo, tempo de cada ferramenta e defeitos. **Nunca verificado (2.20.0):** a primeira conversa inteira com uma IA comercial e publicações reais; a leitura dos números com o endereço no ar; a página de entrada diante de quem não conhece o Prumo.
 
 **Nunca verificado (2.21.0):** as máquinas com o CNJ de verdade, um teste cego por link com IA comercial e a primeira diretriz usada (V33 a V35).
+
+**Nunca verificado (2.28.0):** se uma IA comercial escolhe a opção certa ou desiste do campo, e se as 17 áreas bastam (V42).
 
 **Nunca verificado (2.27.0):** uma conta nova do começo ao fim com uma IA comercial, os cinco resolvidos em 7 dias (V41); o e-mail de religar chegando de verdade.
 
@@ -266,7 +268,7 @@ foi medido: falta refazer o teste.
 
 Passa nos testes, mas ninguém viu funcionar fora daqui.
 
-**Uma IA com acesso verifica.** São 41 itens (V01 a V41), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
+**Uma IA com acesso verifica.** São 42 itens (V01 a V42), com passo a passo e lugar para o resultado, no fim do [roteiro de testes](roteiro-de-testes.md#verificações-com-acesso-de-verdade):
 CNJ por nome, radar, diário por vários dias, robô real, páginas de tribunal, Cloudflare, ARM, e-mail, carga, virada do mês, celular, Excel, outras IAs e textos oficiais. Os dois primeiros
 decidem se o radar funciona. Resultado `errado` vira issue e entra na lista acima.
 
@@ -316,6 +318,8 @@ decisão tomada; **adiado** espera a condição da última coluna. Nos adiados, 
 
 | O quê | Situação | Por quê | Rever quando |
 |---|---|---|---|
+| Lista fechada para vara, classe, assunto e texto do prazo | descartado, 2.28.0 | são milhares, ou recusariam um prazo por uma palavra (D-351) | os relatórios pedirem prazos por tipo de peça |
+| Trocar sozinho pela opção mais parecida | descartado, 2.28.0 | erraria calado (D-354) | nunca |
 | Senha própria, pergunta secreta ou código por WhatsApp para religar a IA | descartado, 2.27.0 | nome e OAB são públicos; o e-mail do cadastro basta (D-349) | mais de 1 em 10 contas sem e-mail |
 | Secretaria gravando a importação sozinha | descartado, 2.27.0 | mexe na carteira inteira (D-348) | mais de 2 dias entre o preparo e o ok |
 | Juntar prazo e tarefa num tipo só no banco | descartado, 2.26.0 | terminam de jeitos diferentes; mudaria o banco sem ganho para quem usa (D-340) | outro motivo para mexer no banco |

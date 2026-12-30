@@ -65,6 +65,25 @@
   </article>
   {% endfor %}
 
+  <details class="depois"><summary>Listas do escritório</summary>
+    <p class="meta">A sua IA escolhe entre estas opções. Faltou alguma? {{ 'Acrescente.' if muda_listas else 'Peça a um sócio ou à controladoria.' }}</p>
+    <div class="deslizam" tabindex="0" role="group" aria-label="Listas">
+    {% for x in d.listas %}
+    <article class="item" data-lista="{{ x.lista }}">
+      <h3>{{ x.nome }}</h3>
+      <p>{{ x.padrao|join(', ') }}</p>
+      {% for y in x.da_casa %}
+      <p>{{ y.item }} <small>{{ 'o mesmo que ' ~ y.igual_a if y.igual_a else 'do escritório' }}</small>{% if muda_listas %} <button class="botao menor" type="button" data-retirar="{{ y.id }}">Tirar</button>{% endif %}</p>
+      {% endfor %}
+      {% if muda_listas %}
+      <label>Nova opção<input type="text" maxlength="60"></label>
+      <button class="botao" type="button" data-acrescentar>Acrescentar</button>
+      {% endif %}
+      <p class="meta posicao">{{ loop.index }} de {{ loop.length }}</p>
+    </article>
+    {% endfor %}
+    </div>
+  </details>
 </main>
 <div class="aviso" id="aviso" role="status"></div>
 <script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }} };</script>

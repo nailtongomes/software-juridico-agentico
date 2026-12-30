@@ -35,6 +35,7 @@ def do_escritorio(con: sqlite3.Connection) -> list[dict[str, Any]]:
         for x in con.execute(
             "SELECT campos_json FROM nota WHERE tipo = 'termo' AND arquivada = 0 "
             "AND visibilidade = 'escritorio' AND caso_id IS NULL "
+            "AND json_extract(campos_json, '$.lista') IS NULL "
             "ORDER BY atualizada_em DESC, id LIMIT ?",
             (MAX_TERMOS,),
         )

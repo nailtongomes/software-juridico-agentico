@@ -31,6 +31,13 @@
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
+    const lista = b.closest("[data-lista]");
+    if (lista) return com(b, async () => {
+      if (b.dataset.retirar) return recarregar((await enviar("/retirar", { id: b.dataset.retirar })).mensagem);
+      const campo = lista.querySelector("input"), termo = campo.value.trim();
+      if (!termo) { campo.focus(); throw new Error("Escreva a opção."); }
+      recarregar((await enviar("/acrescentar", { lista: lista.dataset.lista, termo })).mensagem);
+    });
     const item = b.closest("[data-arrumacao], [data-pares]");
     if (!item) return;
     const id = item.dataset.arrumacao;

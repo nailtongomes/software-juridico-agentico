@@ -14,7 +14,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from prumo import catalogo, chamados, db, subtipos
+from prumo import catalogo, chamados, db, listas, subtipos
 from prumo.acesso import Ator, clausula_visivel
 from prumo.diario_leitor import sem_acento
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
@@ -280,7 +280,7 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
         nome = arrumar_nome(nome)
         nome = subtipos.guardado(nome) if "prazo" in nome else nome
         if nome in catalogo.tipos():
-            return {"tipo": nome, "assunto": DO_TIPO.get(nome)}
+            return _do_tipo(con, nome)
         casa, sugeridas = da_casa(con, ator, nome), sugestoes(con, ator, nome)
         for x in sugeridas:
             x["comentarios"] = _comentarios(con, ator, x["id"])
@@ -290,7 +290,7 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
                 return ler(banco, ator, RECEITA + nome)
             tipo, _ = catalogo.qual(nome)
             if tipo in catalogo.tipos():
-                return {"tipo": tipo, "assunto": DO_TIPO.get(tipo)}
+                return _do_tipo(con, tipo)
             if nome in PALAVRAS:
                 return ler(banco, ator, PALAVRAS[nome])
             proprios = [x["assunto"] for x in da_casa(con, ator) if x["assunto"] not in ASSUNTOS]
@@ -311,6 +311,10 @@ def ler(banco: Path, ator: Ator, nome: str | None = None) -> dict[str, Any]:
             "tirados": _tirados(con, ator) if nome == "apaguei" else [],
             "pode_mudar": muda,
         }
+
+
+def _do_tipo(con: sqlite3.Connection, nome: str) -> dict[str, Any]:
+    return {"tipo": nome, "assunto": DO_TIPO.get(nome), "opcoes": listas.do_tipo(con, nome)}
 
 
 def _tirados(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:

@@ -3,6 +3,13 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.28.0: listas fechadas
+
+- **A sua IA escolhe de uma lista,** em vez de escrever cada vez de um jeito: área do direito, sistema do processo, tipo de compromisso e papel do contato. “Trabalho” e “TRABALHISTA” viram “Trabalhista”.
+- **Faltou uma opção?** Peça à sua IA: “acrescente Aeronáutico às áreas”. Sócio e controladoria mudam, também pela tela “Arrumar”.
+- **Nada do que já está gravado muda.** O que ficou fora da lista aparece em “arruma os cadastros”, para você escolher.
+- **Para quem hospeda:** acrescente ou tire o padrão de todos no painel, ou pela sua IA (`padroes`). O banco mestre ganha uma tabela, sozinho, ao subir.
+
 ## 2.27.0: o primeiro dia em cinco prazos
 
 - **A conta nova nasce com cinco prazos:** diário, sistema atual ou tribunal, planilha, equipe e IAs. A sua IA conduz um por vez, e cada um se encerra sozinho.

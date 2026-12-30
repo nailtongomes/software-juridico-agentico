@@ -24,6 +24,7 @@ from prumo import (
     diretrizes,
     escritorios,
     limites,
+    listas,
     markdown,
     mestre,
     producao,
@@ -48,6 +49,12 @@ class Resposta(BaseModel):
 class Juncao(BaseModel):
     fica: str
     saem: list[str]
+
+
+class Padrao(BaseModel):
+    lista: str
+    item: str
+    tirar: bool = False
 
 
 class Um(BaseModel):
@@ -136,6 +143,7 @@ def rotas_do_mestre(cfg: Config) -> APIRouter:
                 f"/mestre/{chave}",
                 varios=bool(cfg.escritorios),
                 codigo=mestre.codigo_do_dia(caminho),
+                padroes=listas.do_mestre(caminho),
             )
         except ErroPrumo as erro:
             return erro_html(erro)
@@ -150,6 +158,11 @@ def rotas_do_mestre(cfg: Config) -> APIRouter:
     def juntar(chave: str, corpo: Juncao) -> dict[str, Any]:
         mestre.exigir_chave(caminho, chave)
         return mestre.juntar(caminho, corpo.fica, corpo.saem)
+
+    @r.post("/padrao")
+    def mudar_padrao(chave: str, corpo: Padrao) -> dict[str, Any]:
+        mestre.exigir_chave(caminho, chave)
+        return listas.mudar_padrao(caminho, corpo.lista, corpo.item, corpo.tirar)
 
     @r.post("/separar")
     def separar(chave: str, corpo: Um) -> dict[str, Any]:
@@ -233,9 +246,11 @@ def renderizar(
     demo: bool = False,
     varios: bool = False,
     codigo: str = "",
+    padroes: list[dict[str, Any]] | None = None,
 ) -> str:
     return telas.get_template("mestre.html").render(
         d=d,
+        padroes=padroes or [],
         base=base,
         andamentos=mestre.ANDAMENTOS,
         tipos=chamados.TIPOS,
@@ -314,6 +329,23 @@ def criar_mcp(cfg: Config) -> FastMCP:
             return (await rodar(diretrizes.gravar, assuntos, *campos))["mensagem"]
         itens = await run_in_threadpool(diretrizes.valendo, caminho)
         return diretrizes.como_texto(itens, com_numero=True) or "Nenhuma diretriz valendo."
+
+    @mcp.tool(name="padroes", output_schema=None)
+    async def dos_padroes(
+        lista: Annotated[str, Field(description=", ".join(listas.LISTAS))] = "",
+        acrescentar: str = "",
+        tirar: str = "",
+    ) -> str:
+        """As opções que todos os escritórios têm em cada lista; vazio: mostra. Mudar vale para
+        todos: só com o ok da pessoa. O que já foi gravado não muda."""
+        ditos = [
+            (await rodar(listas.mudar_padrao, lista, item, sai))["mensagem"]
+            for item, sai in ((acrescentar, False), (tirar, True))
+            if item
+        ]
+        if ditos:
+            return "\n".join(ditos)
+        return listas.como_texto(await run_in_threadpool(listas.do_mestre, caminho))
 
     if not cfg.escritorios:
         return mcp

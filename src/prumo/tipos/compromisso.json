@@ -23,14 +23,8 @@
     },
     "tipo": {
       "type": "string",
-      "enum": [
-        "audiencia",
-        "reuniao",
-        "pericia",
-        "atendimento",
-        "outro"
-      ],
-      "description": "tipo"
+      "description": "tipo",
+      "x-lista": "compromisso"
     },
     "dono": {
       "type": "string",

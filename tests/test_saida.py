@@ -203,7 +203,7 @@ def test_nota_de_quem_saiu_ainda_muda(esc, cheio):
     saida.encerrar(esc.banco, esc.ana, esc.bruno.pessoa_id)
     x = caderno.ler(esc.banco, esc.ana, cheio["caso"]["id"])
     caderno.atualizar(esc.banco, esc.ana, x["id"], x["versao"], {"area": "cível"})
-    assert _responsavel(esc, x["id"], "area") == "cível"
+    assert _responsavel(esc, x["id"], "area") == "Cível"
 
 
 def test_volta_com_o_mesmo_cadastro(esc):

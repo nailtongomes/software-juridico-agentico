@@ -29,6 +29,7 @@ from prumo import (
     distribuicao,
     fluxos,
     limites,
+    listas,
     medidas,
     pendencias,
     pessoas,
@@ -967,6 +968,7 @@ class _Carga:
 
     def _criar(self, tipo: str, c: dict[str, Any], resto: list[str], texto: str = "") -> str:
         campos = {k: x for k, x in c.items() if k != "codigo" and x is not None}
+        campos, _ = listas.encaixar(self.con, self.ator, tipo, campos, fechada=False)
         corpo = texto
         if resto:
             corpo += "\n\n" if texto else ""
@@ -1032,6 +1034,8 @@ class _Carga:
         n = self.notas[nota_id]
         atuais, veio = n["campos"], self.veio.get(nota_id, {})
         novos = {k: x for k, x in novos.items() if k not in ("codigo", "memoria_calculo")}
+        # “Família”, no sistema antigo, é a opção da lista: reimportar não vê diferença (R-520)
+        novos, _ = listas.encaixar(self.con, self.ator, n["tipo"], novos, fechada=False)
         fechada = atuais.get("situacao") in ENCERRADO
         mudar: dict[str, Any] = {}
         for campo, valor in novos.items():

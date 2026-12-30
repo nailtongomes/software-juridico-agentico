@@ -333,6 +333,6 @@ async def test_pela_ia(esc, mes):
             with TestClient(criar_app(Config(banco=esc.banco))) as site:  # o link abre mesmo
                 assert "Contestação" in site.get(caminho).text
             r = {"relatorio": {"tipo": "carteira"}}
-            assert "Família: ativos 1" in texto(await ana.call_tool("painel", r))
+            assert "Família e sucessões: ativos 1" in texto(await ana.call_tool("painel", r))
             assert '"tipo": "andamento"' in texto(await ana.call_tool("tipos", {"tipo": "painel"}))
             assert "relatorio" in texto(await ana.call_tool("tipos", {"tipo": "relatório"}))

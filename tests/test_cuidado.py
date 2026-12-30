@@ -566,8 +566,10 @@ def test_desfaz_o_que_uma_pessoa_fez(esc: Escritorio):
     r = trabalho.encerrar(esc.banco, esc.ana, b, "perdido", "x")
     sim = r["mensagem"].split("confirmar='")[1][:6]
     trabalho.encerrar(esc.banco, esc.ana, b, "perdido", "x", confirmar=sim)
-    caderno.atualizar(esc.banco, esc.ana, caso["id"], None, {"area": "outra"}, corpo_md="apagado")
-    caderno.atualizar(esc.banco, esc.ana, caso["id"], None, {"area": "mais outra"})
+    caderno.atualizar(
+        esc.banco, esc.ana, caso["id"], None, {"area": "Ambiental"}, corpo_md="apagado"
+    )
+    caderno.atualizar(esc.banco, esc.ana, caso["id"], None, {"area": "Bancário"})
     caderno.tirar(esc.banco, esc.ana, tarefa)
     nova = caderno.registrar(
         esc.banco, esc.ana, "tarefa", {"o_que": "Lixo", "quem": esc.bruno.pessoa_id}
@@ -608,7 +610,7 @@ def test_o_bloco_tambem_se_desfaz(esc: Escritorio, monkeypatch):
 
 def test_desfaz_o_proprio_e_recusa_o_que_nao_entende(esc: Escritorio):
     _, caso, _ = esc.caso_completo()
-    caderno.atualizar(esc.banco, esc.carla, caso["id"], None, {"area": "outra"})
+    caderno.atualizar(esc.banco, esc.carla, caso["id"], None, {"area": "Ambiental"})
     r = voltar.desfazer(esc.banco, esc.carla, f"Carla desde {dia(0)}", gravar=True)
     assert [x["id"] for x in r["voltam"]] == [caso["id"]]
     for pedido in ("Carla desde ontem", f"Carla desde {dia(-90)}", f"Carla desde {dia(3)}"):

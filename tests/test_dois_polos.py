@@ -204,5 +204,6 @@ async def test_pela_ia_do_inicio_ao_fim(esc, novo):
 def test_paginas_novas_e_quem_leva_a_elas(esc):
     for palavra, pagina in (("prescrição", "autor"), ("alvarás", "autor"), ("defesa", "reu")):
         assert wiki.ler(esc.banco, esc.bruno, palavra)["pagina"] == pagina
-    assert wiki.ler(esc.banco, esc.bruno, "provisão") == {"tipo": "risco", "assunto": "reu"}
+    lido = wiki.ler(esc.banco, esc.bruno, "provisão")
+    assert (lido["tipo"], lido["assunto"]) == ("risco", "reu")
     assert date.fromisoformat(HOJE).weekday() == 1

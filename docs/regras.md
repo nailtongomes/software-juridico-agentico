@@ -1758,3 +1758,15 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-515 · Quem perdeu a ligação recebe o link no e-mail do cadastro.** Vale para quem abriu a conta, pela página ou pela IA (`POST /contas/voltar`). O link e o endereço nunca aparecem na resposta: saber a OAB de alguém não abre nada. Um pedido a cada 10 minutos. A pessoa fica sabendo que pediram. Sem e-mail no cadastro, ou se ele não sair, o Prumo diz isso e o que fazer.
 
 **R-516 · Cada IA ouve uma vez o que mudou.** Na primeira conversa depois de uma versão nova, uma frase. Quem acabou de se ligar não ouve.
+
+## Listas fechadas (2.28.0)
+
+**R-517 · Onde há lista, escolhe-se dela.** Área do direito (caso e conhecimento), sistema do processo, tipo de compromisso e papel do contato. O valor se grava como está na lista, e outro nome conhecido vira a opção certa. Fora dela, o Prumo recusa, mostra as opções e diz quem acrescenta. Área e sistema podem ficar em branco. Prazo e publicação não têm campo de lista: nunca se recusam por isso.
+
+**R-518 · O padrão é de quem hospeda.** Acrescenta ou tira, para todos, no banco mestre. As opções de que o código depende (audiência, perícia, perito, parte contrária…) não saem. Tirar não muda o que já foi gravado.
+
+**R-519 · Cada escritório acrescenta as suas.** Sócio ou controladoria, com um `termo` que diz a `lista`. Não tira o padrão. Não repete opção. Com `no_prumo`, é só outro nome de uma que já há.
+
+**R-520 · Carga de dados não perde nada.** Na importação, área ou sistema fora da lista entra como veio e aparece em `arrumar`, com as opções. Reimportar “Família” não acusa diferença de “Família e sucessões”.
+
+**R-521 · A lista se lê quando precisa.** Em `tipos`, junto dos campos, e na recusa. Não pesa na abertura da conversa.

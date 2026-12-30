@@ -42,7 +42,8 @@
     },
     "area": {
       "type": "string",
-      "description": "área do direito"
+      "description": "área do direito",
+      "x-lista": "area"
     },
     "responsavel": {
       "type": "string",

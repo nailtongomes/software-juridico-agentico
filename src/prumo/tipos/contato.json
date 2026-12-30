@@ -13,17 +13,8 @@
     },
     "papel": {
       "type": "string",
-      "enum": [
-        "parte_contraria",
-        "terceiro",
-        "testemunha",
-        "advogado_contrario",
-        "correspondente",
-        "perito",
-        "assistente_tecnico",
-        "outro"
-      ],
-      "description": "quem é. Correspondente, perito e assistente técnico aparecem a todos; os outros, a quem vê o caso ligado"
+      "description": "quem é. Correspondente, perito e assistente técnico aparecem a todos; os outros, a quem vê o caso ligado",
+      "x-lista": "contato"
     },
     "qualificacao": {
       "type": "string",

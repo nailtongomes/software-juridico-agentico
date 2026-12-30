@@ -11,7 +11,7 @@ from conftest import Escritorio
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from prumo import arrumacao, caderno, conexao, painel, views
+from prumo import arrumacao, caderno, conexao, db, painel, views
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from prumo.relogio import hoje
 
@@ -184,13 +184,15 @@ def test_o_que_nao_se_junta(esc: Escritorio):
 def test_padronizar_areas_de_uma_vez(esc: Escritorio):
     b = esc.banco
     cli = cliente(esc, "X")
-    casos = [
-        caso_de(esc, cli, f"C{i}", area=a)
-        for i, a in enumerate(["Trabalhista", "trabalho", "TRT", "Cível"])
-    ]
-    v = arrumacao.ver(b, esc.ana)["valores"][0]
-    assert v["campo"] == "caso.area" and len(v["valores"]) == 4
-    troca = {"caso.area": {"trabalho": "Trabalhista", "TRT": "Trabalhista"}}
+    eu, casos = esc.bruno.pessoa_id, []
+    with db.transacao(b) as con:  # como a importação grava: o que não está na lista entra (R-520)
+        for i, a in enumerate(["Trabalhista", "Just. Trab.", "TRT", "Cível"]):
+            quem = {"cliente": cli, "responsavel": eu, "controlador": eu}
+            c = caderno.registrar_em(con, esc.bruno, "caso", {"titulo": f"C{i}", "area": a, **quem})
+            casos.append(c["id"])
+    v = arrumacao.ver(b, esc.ana)["fora"][0]
+    assert v["campo"] == "caso.area" and len(v["valores"]) == 2
+    troca = {"caso.area": {"Just. Trab.": "Trabalhista", "TRT": "Trabalhista"}}
     d = arrumacao.propor(b, esc.ana, trocar=troca)
     assert len(d["mudar"]) == 2 and d["mudar"][0]["campos"][0]["campo"] == "área"
     # o cadastro mudou entre o ensaio e o ok: ensaia de novo em vez de gravar outra coisa

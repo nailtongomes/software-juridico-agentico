@@ -796,7 +796,9 @@ def pagina(d: dict[str, Any], url: str = "") -> str:
         return _lista_da_wiki(d["casa"])
     if "tipo" in d:
         como = d["assunto"]
-        return _campos_do_tipo(d["tipo"]) + (f"\n\nComo conduzir: `tipos` {como}." if como else "")
+        return _campos_do_tipo(d["tipo"], d["opcoes"]) + (
+            f"\n\nComo conduzir: `tipos` {como}." if como else ""
+        )
     nome = d["pagina"]
     passo = nome.removeprefix(wiki.GUIA)
     linhas = [guia.como(passo) if passo != nome else d["texto"] or f"# {nome}"]
@@ -934,7 +936,7 @@ def _lista_da_wiki(casa: list[dict[str, Any]]) -> str:
     return "\n".join(linhas)
 
 
-def _campos_do_tipo(nome: str) -> str:
+def _campos_do_tipo(nome: str, opcoes: dict[str, list[str]]) -> str:
     t = catalogo.tipo(nome)
     linhas = [f"# {subtipos.dito(nome)}", "", t.descricao, "", "Campos (* obrigatório):"]
     for campo, prop in t.schema["properties"].items():
@@ -954,6 +956,8 @@ def _campos_do_tipo(nome: str) -> str:
             )
         elif "enum" in prop:
             forma = " | ".join(prop["enum"])
+        elif campo in opcoes:
+            forma = " | ".join(opcoes[campo])
         else:
             forma = {"date": "AAAA-MM-DD", "date-time": "AAAA-MM-DDTHH:MM"}.get(
                 prop.get("format", ""), prop.get("type", "")
@@ -2197,6 +2201,12 @@ def a_arrumar(d: dict[str, Any], link: str) -> str:
     for v in d["valores"]:
         lista = ", ".join(f"{valor} ({n})" for valor, n in v["valores"])
         linhas.append(f"- {v['campo']}: {lista}{f' e mais {v["mais"]}' if v['mais'] else ''}")
+    if d["fora"]:
+        linhas += ["", "# Fora da lista: escolha com a pessoa e corrija com `trocar`"]
+    for v in d["fora"]:
+        fora = ", ".join(f"{valor} ({n})" for valor, n in v["valores"])
+        certas = ", ".join(d["opcoes"][v["campo"]])
+        linhas.append(f"- {v['campo']}: {fora}. Opções: {certas}")
     linhas += o_que_falta(d["faltas"])
     if d["vazios"]:
         linhas += ["", f"Também falta: {', '.join(d['vazios'])}."]

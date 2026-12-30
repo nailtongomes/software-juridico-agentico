@@ -687,6 +687,9 @@ def main() -> int:
         sai = caderno.registrar(cfg.banco, ana, "cliente", {**repetido, "telefone": tel})["id"]
         p.goto(base + views.gerar(cfg.banco, ana, "arrumar")["caminho"])
         foto(p, "38-arrumar", "Cadastros repetidos: a pessoa decide na tela", True)
+        p.get_by_text("Listas do escritório").click()
+        p.get_by_text("Listas do escritório").scroll_into_view_if_needed()
+        foto(p, "68-listas", "A IA escolhe entre estas opções, e o escritório acrescenta as suas")
         p.on("dialog", lambda d: d.accept())
         for botao, some in (
             (p.locator(f"[data-pares*='{sai}'] [data-juntar]"), "Feito há pouco"),
@@ -827,6 +830,8 @@ def main() -> int:
         p.goto(f"{base}/mestre/{mestre.nova_chave(cfg.mestre)}")
         p.get_by_role("button", name="Vou fazer", exact=True).wait_for()
         foto(p, "63-pedidos-dos-escritorios", "Quem hospeda vê os pedidos de todos e responde")
+        p.get_by_text("Listas de todos os escritórios").click()
+        foto(p, "69-listas-de-todos", "Quem hospeda muda as opções de todos os escritórios")
         ctx.close()
 
         # vários escritórios num endereço: quem hospeda cria mais um e manda o convite
