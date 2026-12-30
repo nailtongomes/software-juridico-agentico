@@ -1170,3 +1170,19 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-354 · Recusar na conversa, aceitar na carga.** A IA corrige na hora, com as opções à vista. Numa planilha de mil linhas, recusar perderia processo. Descartado: trocar pelo mais parecido, porque erraria calado. **Medida:** em 60 dias, menos de 1 em 20 casos novos sem área, e no máximo 5 opções acrescentadas por escritório. Mais que isso, falta algo no padrão.
 
 **D-355 · No celular, cartões que deslizam; no computador, tudo numa página.** Pedido de quem usa: página comprida no celular cansa, e no computador o advogado precisa ver o escritório inteiro de uma vez. As regras estão em [design.md](design.md). Os riscos do carrossel são conhecidos: o que está ao lado pode passar despercebido. Por isso fatal e atrasado ficam sempre fora dele, a ponta do próximo aparece e cada cartão se numera. Só CSS, sem biblioteca. **Rever** se, no piloto, alguém deixar de ver um cartão.
+
+## O painel do computador e os ajustes para todos (2.29.0)
+
+**D-356 · Quatro painéis fixos, e não um montado por cada um.** O meio é decidido por papel, e em volta há blocos que um sócio ajusta. Descartado: arrastar e soltar, e painel por pessoa. Muita opção paralisa, e ninguém ajuda o colega se cada tela é diferente. **Rever** se dois escritórios pedirem um quinto painel.
+
+**D-357 · O mesmo link serve ao celular e ao computador.** A página olha a largura e abre o painel. Quem prefere a lista a encontra em “Lista do dia”. Descartado: um endereço para cada, que a pessoa teria de escolher.
+
+**D-358 · O ajuste mora na nota `organizacao`, por `painel`.** Já é uma só, decidida por sócio e com histórico. Nada saiu porque nada entrou na conta da régua: sem ferramenta, tipo, dependência ou mudança no banco. Isto é “ajustes em todo o escritório” para as telas; regras de trabalho, listas e pastas já se ajustavam pela conversa.
+
+**D-359 · Advogado e estagiário dividem o painel.** A pergunta dos dois é a mesma: o que eu faço, até quando e o que falta. O advogado ganha a mais as publicações. **Rever** se o estagiário pedir algo que o advogado não usa.
+
+**D-360 · Os processos do cliente aparecem sem ninguém ligar.** São dados públicos do processo dele, numa página que só existe quando alguém manda o link. O título do caso aparece: quem batiza um caso com um comentário interno deve trocar o nome. Descartado: mostrar as publicações, que assustam sem a explicação do advogado. **Rever** com a primeira reclamação de um cliente.
+
+**D-361 · Sem gráfico e sem atualização sozinha.** Gráfico não decide nada aqui. A página se refaz ao voltar a ela depois de cinco minutos. **Rever** se alguém deixar o painel aberto numa TV.
+
+**Medidas:** a pessoa responde “o que vence amanhã e com quem está” em cinco segundos; vinte publicações claras validadas em menos de dois minutos; e menos ligações de cliente perguntando do processo, contadas pela secretária por duas semanas antes e depois.

@@ -227,8 +227,21 @@ def _onde(
             "AND json_extract(m.campos_json, '$.sobre') = n.id)"
         )
     if (texto := f.get("texto")) and (busca := consulta_fts(texto)):
-        juntar = "JOIN nota_busca b ON b.nota_id = n.id "
-        onde.append("nota_busca MATCH :busca")
+        if f["tipo"] == "caso":  # quem procura um caso digita também o cliente ou o número (R-524)
+            achadas = (
+                "(SELECT a.id FROM nota_busca b JOIN nota a ON a.id = b.nota_id "
+                "WHERE nota_busca MATCH :busca AND a.arquivada = 0 AND a.sigiloso = 0 "
+                "AND a.visibilidade = 'escritorio' AND a.tipo = '{}')"
+            )
+            onde.append(
+                "(n.id IN (SELECT nota_id FROM nota_busca WHERE nota_busca MATCH :busca) "
+                f"OR json_extract(n.campos_json, '$.cliente') IN {achadas.format('cliente')} "
+                f"OR n.id IN (SELECT q.caso_id FROM nota q WHERE q.id IN "
+                f"{achadas.format('processo')}))"
+            )
+        else:
+            juntar = "JOIN nota_busca b ON b.nota_id = n.id "
+            onde.append("nota_busca MATCH :busca")
         p["busca"] = busca
     return juntar, " AND ".join(onde), p
 

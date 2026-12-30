@@ -1770,3 +1770,19 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-520 · Carga de dados não perde nada.** Na importação, área ou sistema fora da lista entra como veio e aparece em `arrumar`, com as opções. Reimportar “Família” não acusa diferença de “Família e sucessões”.
 
 **R-521 · A lista se lê quando precisa.** Em `tipos`, junto dos campos, e na recusa. Não pesa na abertura da conversa.
+
+## O painel do computador e os ajustes para todos (2.29.0)
+
+**R-522 · No computador, cada papel abre o seu painel.** Sócio: a semana da equipe. Controladoria: as publicações. Secretaria: o dia de todos. Advogado e estagiário: o próprio trabalho. O link é o mesmo do celular. Sócio e controladoria abrem os quatro; o advogado, também as publicações; a secretaria, também o próprio trabalho. O painel mostra só o que a pessoa já podia ver.
+
+**R-523 · O painel não esconde prazo.** Na semana, o fatal aparece no dia dele, e o que venceu e segue aberto aparece em hoje, em vermelho. O que não cabe no quadro fica em “mais N”, ali mesmo. Trabalho de quem saiu da equipe continua à vista. No sábado e no domingo, a semana mostrada é a seguinte. Com o diário nunca lido, ou parado, uma faixa diz que pode haver publicação que ninguém viu.
+
+**R-524 · O item abre ao lado, com o que resolve.** Cliente, caso, datas, conta, texto da publicação e os últimos fatos do caso. O botão de conferir a data só aparece a quem pode conferir (R-03). A busca acha o caso pelo nome dele, pelo cliente ou pelo número do processo.
+
+**R-525 · Validar várias publicações no painel segue a esteira.** Até 20 por vez, só as de data clara e as de ciência; a dúvida se resolve uma a uma, com a data escolhida (R-453 a R-457). Trocar o advogado ali vale só para aquele prazo. Em processo sem advogado, distribui (R-509).
+
+**R-526 · Um sócio ajusta as telas de todos.** Pela IA, por perfil: põe, tira ou reordena blocos, fixa uma lista igual para o perfil e escolhe o que o cliente vê. Cabem cinco blocos em volta da parte principal. “Espera você” e “Datas sem conferência” não saem. Cada lista se calcula com o acesso de quem abre: ajuste nenhum mostra o que a pessoa não podia ver. Fica no histórico.
+
+**R-527 · A lista do escritório vale no celular também.** Aparece embaixo da lista do dia, antes das listas da pessoa, e só um sócio tira.
+
+**R-528 · O cliente vê os processos dele.** Na página que ele já recebe: caso, número, onde corre, parte contrária, assunto, situação e a próxima audiência, perícia ou julgamento, com dia, hora e lugar. Nunca prazo, risco, valor, anotação, nome interno do compromisso, caso sigiloso ou o que é pessoal de alguém. O sócio pode desligar os processos ou só as audiências.

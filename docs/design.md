@@ -37,7 +37,7 @@ No código, a classe é `deslizam`, em `prumo.css`: só CSS, sem biblioteca. No 
 3. **Uma resposta em cinco segundos:** o que vence, quem está com o quê e o que espera decisão.
 4. **O “uau” vem da ordem e do dado vivo:** a semana inteira da equipe numa grade, o que mudou desde ontem, tudo levando ao item com um toque. Não vem de enfeite, animação nem gráfico que não decide nada.
 5. **O item abre ao lado,** e a pessoa não perde o lugar.
-6. **Cada papel tem o seu:** sócio, controladoria e secretaria. Sem ranking de pessoas.
+6. **Cada papel tem o seu:** sócio, controladoria, secretaria e quem executa (advogado e estagiário). Sem ranking de pessoas.
 7. **Escritório vazio também impressiona:** com pouco dado, o painel mostra o que falta e como preencher, e não quadros em branco.
 
 As outras telas, no computador, seguem o painel quando mostram o conjunto. Formulário e leitura continuam numa coluna estreita, que se lê melhor.
@@ -51,8 +51,9 @@ Marinho para gente, verde-azulado só para o que uma IA fez, vermelho só para r
 | Tela | Situação |
 |---|---|
 | Listas do escritório e de quem hospeda | já deslizam (2.28.0) |
-| Painel de sócio, controladoria e secretaria no computador | a desenhar, para aprovação |
-| Para decidir; publicações a validar; primeiros dias; trazer dados | a passar para cartões, junto do painel |
+| Painel de sócio, controladoria, secretaria e operacional no computador | pronto (2.29.0), em `mesa.html` |
+| Página do cliente | processos deslizam no celular e ficam ao lado das notícias no computador (2.29.0) |
+| Para decidir; publicações a validar; primeiros dias; trazer dados | a passar para cartões no próximo PR |
 | Processos, clientes, agenda, formulários | ficam como estão no celular |
 
 **Como saber se deu certo:** no celular, 8 em 10 pessoas chegam ao último cartão sem ajuda; no computador, a pessoa responde “o que vence amanhã e com quem está” em cinco segundos.

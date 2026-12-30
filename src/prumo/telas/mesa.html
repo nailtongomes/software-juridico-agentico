@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#111f3b">
+<title>{{ d.vistas|selectattr('chave', 'equalto', d.vista)|map(attribute='nome')|first }} · {{ escritorio }}</title>
+<link rel="icon" type="image/svg+xml" href="{{ estatico }}/icone.svg">
+<link rel="stylesheet" href="{{ estatico }}/mesa.css">
+{% if not demo %}<script>if (matchMedia("(max-width: 1023px)").matches) location.replace("{{ base_acoes }}/caixa?ver=lista");</script>{% endif %}
+</head>
+{% macro linha(i) %}
+<li class="{{ 'alerta' if i.alerta }}">
+  <div class="texto">
+    {% if i.abre %}<button class="abre" type="button" data-abre="{{ i.abre }}">{{ sem_codigo(i.titulo) }}</button>
+    {% elif i.ir %}<a class="abre" href="{{ ir(i.ir) }}">{{ sem_codigo(i.titulo) }}</a>
+    {% else %}<b>{{ sem_codigo(i.titulo) }}</b>{% endif %}
+    {% if i.nota %}<span>{{ sem_codigo(i.nota) }}</span>{% endif %}
+    {% if i.acoes and pode %}<div class="acoes">{% for a in i.acoes %}<button class="bt" type="button" data-rota="{{ a.rota }}" data-corpo="{{ a.corpo|tojson|forceescape }}">{{ a.rotulo }}</button>{% endfor %}</div>{% endif %}
+    {% if i.rotulo and not i.acoes %}{% if i.abre %}<button class="bt" type="button" data-abre="{{ i.abre }}">{{ i.rotulo }}</button>{% else %}<a class="bt" href="{{ ir(i.ir) }}">{{ i.rotulo }}</a>{% endif %}{% endif %}
+  </div>
+  {% if i.quando %}<span class="quando">{{ i.quando }}</span>{% endif %}
+</li>
+{% endmacro %}
+{% macro bloco(b, classe='') %}
+<section class="c {{ classe }}" data-bloco="{{ b.chave }}">
+  <h2>{{ b.nome }}{% if b.total and b.chave != 'escritorio' %} <span>{{ b.total }}</span>{% endif %}</h2>
+  {% if b['itens'] %}<ul class="itens">{% for i in b['itens'] %}{{ linha(i) }}{% endfor %}
+    {% if b.mais %}<li><a class="abre" href="{{ ir('lista', **b.filtro) if b.filtro else ir('mais') }}">Mais {{ b.mais }}</a></li>{% endif %}</ul>
+  {% else %}<p class="vazio">{{ b.vazio }}</p>{% endif %}
+</section>
+{% endmacro %}
+{% macro conta(lista) %}
+<div class="conta">{% for c in lista %}<div class="{{ c.tom }}">{% if c.ir and c.n %}<a href="{{ ir(c.ir) }}"><b>{{ c.n }}</b>{{ c.nome }}</a>{% else %}<b>{{ c.n }}</b>{{ c.nome }}{% endif %}</div>{% endfor %}</div>
+{% endmacro %}
+{% macro comecar(passos) %}
+<div class="comecar">
+  <h3>Comece por aqui:</h3>
+  <ol>{% for p in passos %}<li><button class="abre" type="button" data-abre="{{ p.id }}">{{ p.titulo }}</button></li>{% endfor %}</ol>
+  <p>A sua IA faz com você. Diga: “qual é o próximo passo no Prumo?”</p>
+</div>
+{% endmacro %}
+<body class="v-{{ d.vista }}">
+<nav aria-label="Principal">
+  <div class="logo"><svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 0v13" stroke="#c9a35c" stroke-width="2"/><path d="M4 12h12l-6 13z" fill="#c9a35c"/></svg>Prumo</div>
+  {% for v in d.vistas %}<a href="{{ ir('painel:' ~ v.chave) }}"{% if v.chave == d.vista %} aria-current="page"{% endif %}>{{ v.nome }}{% if v.chave == 'publicacoes' and d.totais.publicacoes %} <b>{{ d.totais.publicacoes }}</b>{% endif %}</a>
+  {% endfor %}
+  <hr>
+  <a href="{{ ir('pendencias') }}">Para decidir{% if d.totais.decidir %} <b>{{ d.totais.decidir }}</b>{% endif %}</a>
+  <a href="{{ ir('lista', tipo='prazo') }}">Prazos</a>
+  <a href="{{ ir('lista', tipo='processo') }}">Processos</a>
+  <a href="{{ ir('lista', tipo='caso') }}">Casos e clientes</a>
+  <a href="{{ ir('agenda') }}">Agenda</a>
+  <a href="{{ ir('relatorio') }}">Relatórios</a>
+  <a href="{{ ir('lista_do_dia') }}">Lista do dia</a>
+  <a href="{{ ir('mais') }}">Mais</a>
+  <div class="pe"><b>{{ d.eu.nome }}</b><span>{{ escritorio }}</span><small>Lida às {{ d.lida_em }}. <a href="{{ codigo_fonte }}" rel="noopener">Software livre</a></small></div>
+</nav>
+<main>
+  <header>
+    <div><p>{{ dia[:1]|upper }}{{ dia[1:] }}</p><h1>{{ d.frase }}</h1></div>
+    <form action="{{ '#' if demo else base_acoes ~ '/lista' }}" role="search"><input type="hidden" name="tipo" value="caso"><input name="texto" type="search" maxlength="80" aria-label="Buscar caso" placeholder="Buscar cliente, caso ou número"></form>
+  </header>
+  {% if d.diario_parado %}<p class="faixa">O diário não foi lido. Pode haver publicação que ninguém viu. <a href="{{ ir('buscar') }}">Buscar agora</a></p>
+  {% elif d.nunca_leu %}<p class="faixa">O diário ainda não foi lido: publicação que já saiu não aparece aqui. <a href="{{ ir('buscar') }}">Ler o diário</a></p>{% endif %}
+  {% set m = d.meio %}
+
+  {% if d.vista == 'semana' %}
+  <div class="grade com-lado">
+    <section class="c">
+      <h2>A semana da equipe <span>toque em um item para abrir ao lado</span></h2>
+      {% if m.vazia and d.passos %}{{ comecar(d.passos) }}{% else %}
+      <div class="semana" style="grid-template-columns: 130px repeat({{ m.dias|length }}, minmax(0, 1fr))">
+        <div class="d"></div>{% for x in m.dias %}<div class="d{{ ' hoje' if x.hoje }}">{{ 'Hoje, ' if x.hoje }}{{ x.rotulo }}</div>{% endfor %}
+        {% for p in m.pessoas %}
+        <div class="quem{{ ' ia' if p.ia }}"><b>{{ p.nome }}</b><span>{{ p.total }}</span></div>
+        {% for z in p.celulas %}<div{% if m.dias[loop.index0].hoje %} class="hoje"{% endif %}>
+          {% for i in z['itens'] %}<button class="t {{ i.classe }}{{ ' ia' if p.ia }}" type="button" data-abre="{{ i.id }}" title="{{ i.texto }}">{{ i.texto }}</button>{% endfor %}
+          {% if z.mais %}<details><summary>mais {{ z.mais|length }}</summary>{% for i in z.mais %}<button class="t {{ i.classe }}" type="button" data-abre="{{ i.id }}" title="{{ i.texto }}">{{ i.texto }}</button>{% endfor %}</details>{% endif %}
+        </div>{% endfor %}
+        {% endfor %}
+      </div>
+      <div class="legenda"><span><i></i>do tribunal</span><span><i class="interno"></i>interno</span><span><i class="agenda"></i>agenda</span><span><i class="ia"></i>com uma IA</span><span><i class="ja"></i>pede atenção já</span></div>
+      {% endif %}
+    </section>
+    {{ bloco(d.decidir, 'espera') }}
+    <div class="baixo">{% for b in d.blocos %}{{ bloco(b) }}{% endfor %}</div>
+  </div>
+
+  {% elif d.vista == 'publicacoes' %}
+  <div class="grade com-lado com-conta">
+    {{ conta(m.conta) }}
+    <section class="c" id="esteira">
+      {% for a in m.alarme %}<p class="faixa">{{ sem_codigo(a) }}</p>{% endfor %}
+      {% if m.linhas %}
+      <div class="rola"><table>
+        <thead><tr><th><input type="checkbox" id="todas" aria-label="Marcar as que estão sem dúvida"></th><th>Cliente e processo</th><th>O que diz</th><th>Prazo sugerido</th><th>Advogado</th></tr></thead>
+        <tbody>{% for p in m.linhas %}
+        <tr data-n="{{ loop.index0 }}" tabindex="0" class="{{ p.monte }}">
+          <td>{% if p.monte != 'duvida' %}<input type="checkbox" data-marca="{{ p.monte }}"{{ ' checked' if p.marcada and pode }}{{ ' disabled' if not pode }} aria-label="Marcar {{ p.cliente }}">{% endif %}</td>
+          <td><b>{{ p.cliente }}</b><small>{{ p.numero or p.caso }}</small></td>
+          <td>{{ p.sinal[:1]|upper }}{{ p.sinal[1:] }}{% if p.atraso %}<small class="ruim">{{ p.atraso }}</small>{% endif %}</td>
+          <td>{% if p.monte == 'ciencia' %}<span class="suave">só ciência</span>{% else %}<b>{{ p.o_que }}</b><small>{{ p.ditas or 'sem data no texto' }}</small>{% endif %}</td>
+          <td>{% if p.monte != 'ciencia' and p.caso_id %}<select data-quem aria-label="Advogado" class="{{ 'falta' if p.distribuir }}"{{ ' disabled' if not pode }}>{% if p.distribuir or not p.responsavel %}<option value="">Escolher</option>{% endif %}{% for a in m.advogados %}<option value="{{ a.id }}"{{ ' selected' if a.id == p.responsavel and not p.distribuir }}>{{ a.nome }}</option>{% endfor %}</select>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% if pode %}<div class="lote">
+        <button class="bt f" type="button" data-lote="prazo"></button>
+        <button class="bt" type="button" data-lote="ciencia"></button>
+        <label>Marcadas com <select id="para-todas"><option value="">cada um</option>{% for a in m.advogados %}<option value="{{ a.id }}">{{ a.nome }}</option>{% endfor %}</select></label>
+      </div>{% endif %}
+      {% elif d.passos and not d.blocos|selectattr('chave', 'equalto', 'fatais')|map(attribute='total')|first %}{{ comecar(d.passos) }}
+      {% else %}<p class="vazio grande">Tudo o que chegou tem destino.</p>{% endif %}
+    </section>
+    <section class="c detalhe" id="detalhe"><p class="vazio">{{ 'Toque em uma publicação para ler e escolher a data.' if m.linhas else 'A próxima publicação aparece aqui assim que o diário for lido.' }}</p></section>
+    <div class="baixo">{% for b in d.blocos %}{{ bloco(b) }}{% endfor %}</div>
+  </div>
+
+  {% elif d.vista == 'dia' %}
+  <div class="grade com-lado so-um">
+    <section class="c">
+      <h2>O dia de todos <span>para marcar, diga à sua IA</span></h2>
+      {% if m.prazos %}<div class="vencem"><b>Vencem hoje:</b> {% for p in m.prazos %}<button class="t" type="button" data-abre="{{ p.id }}">{{ p.texto }}{% if p.quem %}, {{ p.quem.split()[0] }}{% endif %}</button>{% endfor %}</div>{% endif %}
+      <div class="dia" style="grid-template-columns: 52px{% for q in m.colunas %} minmax(110px, {{ '1.7fr' if q['itens'] else '1fr' }}){% endfor %}">
+        <div class="cab"></div>{% for q in m.colunas %}<div class="cab">{{ q.nome }}<small title="{{ q.dito }}">{{ q.dito }}</small></div>{% endfor %}
+        <div class="horas">{% for h in m.horas %}<span style="top: {{ loop.index0 / m.horas|length * 100 }}%">{{ h }}</span>{% endfor %}{% if m.agora is not none %}<em style="top: {{ m.agora }}%">{{ m.agora_dito }}</em>{% endif %}</div>
+        {% for q in m.colunas %}<div class="col" style="--h: {{ m.horas|length }}">{% if m.agora is not none %}<i class="agora" style="top: {{ m.agora }}%"></i>{% endif %}
+          {% for i in q['itens'] %}<button class="e {{ i.tipo|replace(' ', '-') }}" type="button"{% if i.id %} data-abre="{{ i.id }}"{% else %} disabled{% endif %} style="top: {{ i.topo }}%; height: calc({{ i.altura }}% - 3px); left: calc({{ i.esquerda }}% + 4px); width: calc({{ i.largura }}% - 8px)" title="{{ i.o_que }}"><b>{{ i.hora }} {{ i.o_que }}</b><span>{{ i.nota }}</span></button>{% endfor %}
+        </div>{% endfor %}
+      </div>
+    </section>
+    <div class="pilha">{% for b in d.blocos %}{{ bloco(b) }}{% endfor %}</div>
+  </div>
+
+  {% else %}
+  <div class="grade com-lado com-conta">
+    {{ conta(m.conta) }}
+    <section class="c" id="meus">
+      {% if m.linhas %}
+      <div class="rola"><table>
+        <thead><tr><th>Fazer até</th><th>O que</th><th>Cliente e caso</th><th>Em que pé está</th><th>Possível fatal</th></tr></thead>
+        <tbody>{% for p in m.linhas %}
+        <tr data-abre="{{ p.id }}" tabindex="0" class="{{ 'de-hoje' if p.hoje }}">
+          <td class="{{ 'ruim' if p.atrasado }}"><b>{{ p.fazer_dito }}</b></td>
+          <td><b>{{ p.titulo }}</b><small>{{ p.tipo }}</small></td>
+          <td>{{ p.cliente }}{% if p.caso and p.caso != p.cliente %}<small>{{ p.caso }}</small>{% endif %}</td>
+          <td class="{{ 'ruim' if p.voltou }}">{{ p.passo }}</td>
+          <td class="{{ 'ruim' if p.venceu }}">{{ p.fatal_dito }}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% if m.cortou %}<p class="vazio">Aqui estão os 200 primeiros. <a href="{{ ir('lista', tipo='prazo', quem='eu') }}">Ver todos</a></p>{% endif %}
+      {% elif d.passos %}{{ comecar(d.passos) }}
+      {% else %}<p class="vazio grande">Nada no seu nome agora.</p>{% endif %}
+    </section>
+    <section class="c detalhe" id="detalhe"><p class="vazio">{{ 'Toque em um item para ver o caso e o que falta.' if m.linhas else 'O que entrar no seu nome abre aqui, com o caso ao lado.' }}</p></section>
+    <div class="baixo">{% for b in d.blocos %}{{ bloco(b) }}{% endfor %}</div>
+  </div>
+  {% endif %}
+</main>
+<aside id="gaveta" aria-label="O item" hidden><button class="fechar" type="button" aria-label="Fechar">✕</button><div></div></aside>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, pode: {{ 'true' if pode else 'false' }}, itens: {{ itens|tojson }}, linhas: {{ (m.linhas if d.vista == 'publicacoes' else [])|tojson }}, porOk: {{ m.por_ok or 20 }} };</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/mesa.js"></script>
+</body>
+</html>

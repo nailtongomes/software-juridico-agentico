@@ -345,7 +345,7 @@ celular, um e-mail. Quem faz é uma IA com esse acesso, e o resultado fica **aqu
 
 ## O que dizer à IA que vai verificar
 
-> Faça as verificações V01 a V42 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
+> Faça as verificações V01 a V43 de `docs/roteiro-de-testes.md`, uma por vez, começando pelas que você tem como fazer. Aqui você pode ler o código e a documentação.
 >
 > 1. **Este repositório é público.** Nunca escreva nele nome de cliente ou de parte, número de processo, nome procurado, OAB, e-mail, telefone, endereço com chave,
 >    senha ou print com dado real. Escreva só quantidades, códigos de resposta, nomes de campos e a mensagem de erro sem os dados.
@@ -646,4 +646,16 @@ fetch("ENDERECO/dados", {method: "POST", headers: {"Content-Type": "application/
 3. Pelo sócio, diga “acrescente essa área”. Repita o caso do item 2.
 4. No painel de quem hospeda, acrescente uma opção e tire outra. Em um minuto, confira nos dois lados.
 **Certo quando:** 9 em 10 com a área certa; nenhuma opção foi acrescentada sem o ok da pessoa; os casos antigos não mudaram.
+**Resultado:** ainda não verificado.
+
+### V43 · O escritório no computador, e a página do cliente
+**Precisa:** um escritório de teste com cinco pessoas e trinta casos, um computador com Edge ou Chrome, outro com Firefox ou Safari, e alguém que não conheça o Prumo no papel do cliente.
+**Faça:**
+1. Abra o link de cada papel no computador. Em cinco segundos, responda: o que vence amanhã, e com quem está?
+2. Na controladoria, valide dez publicações juntas, uma delas com outro advogado. Confira na agenda de cada um.
+3. Diminua a janela e aumente a letra do navegador para 150%. Algo se corta ou some?
+4. Pela IA do sócio: “tire os cadastros do painel da secretaria” e “fixe as audiências da semana para os advogados”. Confira nos dois papéis, no computador e no celular.
+5. Mande a página a quem faz o cliente. Pergunte em que pé está o processo e quando é a audiência.
+6. Procure, na página do cliente, algum prazo, valor, anotação ou caso sigiloso.
+**Certo quando:** 1 em cinco segundos; 2 em menos de um minuto; nada cortado em 3; 5 respondido sem ajuda; e 6 sem achar nada.
 **Resultado:** ainda não verificado.

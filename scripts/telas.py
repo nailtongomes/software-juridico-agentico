@@ -634,10 +634,34 @@ def main() -> int:
         p.route("**/vitrine", lambda r: r.fulfill(body=vitrine_html, content_type="text/html"))
         p.goto(base + "/vitrine")
         foto(p, "37-demonstracao", "Demonstração aberta: escolha uma pessoa ou ligue a sua IA")
-        p.goto(base + views.gerar(cfg.banco, ana, "painel")["caminho"])
+        p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"] + "?ver=lista")
         foto(p, "33-painel", "A lista do dia da sócia, com o que parou no escritório", True)
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].replace("caixa", "mais"))
         foto(p, "33-mais", "Mais: o que parou, os números, a equipe e os ajustes", True)
+        # o computador: o escritório numa página, um painel por perfil
+        tela = navegador.new_context(viewport={"width": 1440, "height": 900}, locale="pt-BR")
+        q = tela.new_page()
+        for quem, nome, legenda in (
+            (
+                "ana",
+                "95-computador-socio",
+                "No computador, a sócia: a semana da equipe numa página",
+            ),
+            (
+                "dora",
+                "96-computador-controladoria",
+                "Controladoria: validar várias publicações juntas",
+            ),
+            ("eva", "97-computador-secretaria", "Secretaria: o dia de todos, hora a hora"),
+            (
+                "nailton",
+                "98-computador-operacional",
+                "Advogado e estagiário: o que fazer, com o caso ao lado",
+            ),
+        ):
+            q.goto(base + views.gerar(cfg.banco, gente[quem], "painel")["caminho"])
+            foto(q, nome, legenda)
+        tela.close()
         # o advogado pede à IA uma lista fixa
         parada = {"o_que": "Retornar à Padaria do Zé sobre a proposta", "quem": "Nailton"}
         parada = caderno.registrar(cfg.banco, nailton, "tarefa", parada)["id"]
@@ -1192,6 +1216,27 @@ def montar_site(site: Path, telas: Path, fotos, cfg: Config, gente) -> None:
         ),
         encoding="utf-8",
     )
+    mesas = {
+        "painel:semana": ("ana", "semana", "mesa-socio.html"),
+        "painel:publicacoes": ("dora", "publicacoes", "mesa-controladoria.html"),
+        "painel:dia": ("eva", "dia", "mesa-secretaria.html"),
+        "painel:meu": ("nailton", "meu", "mesa-operacional.html"),
+    }
+    lugares = {
+        **{lugar: arquivo for lugar, (_, _, arquivo) in mesas.items()},
+        **{
+            x: f"{x}.html"
+            for x in ("chegou", "pendencias", "lista", "relatorio", "noticias", "fechar")
+        },
+        "lista_do_dia": "painel.html",
+        "agenda": "agenda-escritorio.html",
+        "mais": "mais-escritorio.html",
+    }
+    for quem, vista, arquivo in mesas.values():
+        pagina = web.renderizar_mesa(
+            *(demo_db, g[quem], cfg.escritorio, "#", vista), estatico="../estatico", demo=lugares
+        )
+        (site / "demo" / arquivo).write_text(pagina, encoding="utf-8")
     (site / "demo" / "lista.html").write_text(
         web.renderizar_lista(
             demo_db,
@@ -1414,6 +1459,10 @@ figcaption {{ font-size:13px; color:var(--suave); margin-top:8px; }}
 <div class="sub">Gerado em {gerado} · commit {commit} · dados fictícios</div></header>
 <div class="pagina">
 <div class="caixa vivas"><b>Experimente no celular (modo demonstração, nada é salvo):</b><br>
+<a href="demo/mesa-socio.html">No computador: sócia</a>
+<a href="demo/mesa-controladoria.html">No computador: controladoria</a>
+<a href="demo/mesa-secretaria.html">No computador: secretaria</a>
+<a href="demo/mesa-operacional.html">No computador: advogado e estagiário</a>
 <a href="demo/para-voce.html">Hoje (Nailton, advogado)</a>
 <a href="demo/chegou.html">Chegou: publicações e recados</a>
 <a href="demo/importar.html">Trazer ou levar dados</a>

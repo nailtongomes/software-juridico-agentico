@@ -327,3 +327,11 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
   .deslizam { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); overflow: visible; }
   .deslizam .posicao { display: none; }
 }
+/* a página do cliente, no computador: o que é dele de um lado, as notícias do outro */
+.marcado { background: var(--marca-clara); border-radius: 8px; padding: 8px 10px; font-weight: 600; }
+@media (min-width: 1000px) {
+  .do-cliente { max-width: 1120px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+  .do-cliente > * { grid-column: 2; } .do-cliente > .atencao, .do-cliente > .destaque, .do-cliente > .pe { grid-column: 1 / -1; }
+  .do-cliente > .dele { grid-column: 1; grid-row: span 2; } .do-cliente > .dele .deslizam { grid-template-columns: 1fr; }
+  .do-cliente:not(:has(.dele)) { display: block; max-width: 560px; }
+}

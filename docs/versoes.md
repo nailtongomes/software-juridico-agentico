@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.29.0: o escritório inteiro, no computador
+
+- **Abra o seu link no computador** e veja tudo numa página. Sócio: a semana da equipe. Controladoria: as publicações, para validar várias juntas. Secretaria: o dia de todos. Advogado e estagiário: o que fazer, com o caso ao lado.
+- **O cliente vê os processos dele** na página que já recebe: situação, onde corre e a próxima audiência. Nunca prazo, risco nem anotação, e nada de caso sigiloso. Um sócio pode desligar.
+- **Ajuste as telas de todos pela conversa:** “tire os cadastros do painel da secretaria”, “fixe as audiências da semana para os advogados”.
+- **A busca de casos** acha também pelo nome do cliente e pelo número do processo.
+- **Quem já usava:** o link é o mesmo, e no celular nada muda. A página do cliente passa a mostrar o nome do caso: confira se algum traz comentário interno, ou desligue com “tire os processos da página do cliente”.
+
 ## 2.28.0: listas fechadas
 
 - **A sua IA escolhe de uma lista,** em vez de escrever cada vez de um jeito: área do direito, sistema do processo, tipo de compromisso e papel do contato. “Trabalho” e “TRABALHISTA” viram “Trabalhista”.

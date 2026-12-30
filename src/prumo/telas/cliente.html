@@ -8,9 +8,17 @@
   {% if n.por %}<p class="meta">{{ n.por }}</p>{% endif %}
 </article>
 {% endmacro %}
+{% macro processo(p) %}
+<article class="item">
+  <h3>{{ p.caso }}</h3>
+  <p><b>{{ p.situacao }}</b></p>
+  {% if p.marcado %}<p class="marcado">{{ p.marcado }}</p>{% endif %}
+  {% for nome, valor in (('Número', p.numero), ('Onde corre', p.onde), ('Contra', p.contra), ('Assunto', p.area)) if valor %}<p class="meta">{{ nome }}: {{ valor }}</p>{% endfor %}
+</article>
+{% endmacro %}
 {% block corpo %}
 <header class="topo"><h1>{{ escritorio }}</h1><div class="sub">Página de {{ d.nome }}</div></header>
-<main class="caixa-entrada">
+<main class="caixa-entrada do-cliente">
   {% if recebido %}<p class="atencao certo" role="status"><b>✓</b> {{ recebido }}</p>{% endif %}
   {% if d.falta or d.documentos %}
   <section class="item destaque">
@@ -19,6 +27,16 @@
     {% if d.documentos %}<p>Mandar estes documentos:</p>
     <ul>{% for x in d.documentos %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
     <a class="botao" href="#form">Mandar por aqui</a>
+  </section>
+  {% endif %}
+  {% if d.processos %}
+  {% set abertos = d.processos|rejectattr('acabou')|list %}{% set fim = d.processos|selectattr('acabou')|list %}
+  <section class="dele">
+    <h2>{{ 'O seu processo' if d.processos|length == 1 else 'Os seus processos' }}</h2>
+    {% if abertos %}<div class="deslizam" tabindex="0" role="group" aria-label="Os seus processos">
+      {% for p in abertos[:8] %}{{ processo(p) }}{% endfor %}
+    </div>{% endif %}
+    {% if abertos|length > 8 or fim %}<details class="depois"><summary>{{ 'Ver os outros' if abertos|length > 8 else 'Encerrados' }} ({{ abertos[8:]|length + fim|length }})</summary>{% for p in abertos[8:] + fim %}{{ processo(p) }}{% endfor %}</details>{% endif %}
   </section>
   {% endif %}
   <section>
