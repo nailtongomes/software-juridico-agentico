@@ -413,7 +413,7 @@ def main() -> int:
         with p.expect_navigation():
             sentenca.get_by_role("button", name="Criar o prazo").click()
         c = caderno.ler(cfg.banco, gente["carla"], pub)
-        feito = caderno.buscar(cfg.banco, gente["dora"], "Recurso ordinário", tipo="prazo")
+        feito = caderno.buscar(cfg.banco, gente["dora"], "Recurso ordinário", tipo="processual")
         if feito["itens"][0]["campos"].get("trabalhar_com") != "inicial":
             raise SystemExit("a escolha da data não foi guardada")
         if c["campos"]["destino"] != "virou_prazo" or len(c["fio"]) != 2:
@@ -437,7 +437,11 @@ def main() -> int:
         foto(p, "07-envio-preenchido", "Depois de mandar, o cliente marca na lista o que mandou")
         p.locator("#enviar").click()
         p.wait_for_selector(".ok")
-        foto(p, "08-envio-recebido", "O escritório foi avisado: vira tarefa de conferência (R-82)")
+        foto(
+            p,
+            "08-envio-recebido",
+            "O escritório foi avisado: vira prazo interno de conferência (R-82)",
+        )
         ctx.close()
 
         # importação: a sócia envia a planilha, resolve o que falta e grava
@@ -608,7 +612,7 @@ def main() -> int:
             con.execute("UPDATE pessoa SET oab = 'RN 1234' WHERE id = ?", (dono.pessoa_id,))
         prazo = next(
             x
-            for x in caderno.buscar(cfg.banco, dono, tipo="prazo")["itens"]
+            for x in caderno.buscar(cfg.banco, dono, tipo="prazo processual")["itens"]
             if caderno.ler(cfg.banco, dono, x["id"])["campos"]["responsavel"] == dono.pessoa_id
             and caderno.ler(cfg.banco, dono, x["id"])["campos"]["situacao"]
             not in ("cumprido", "dispensado", "perdido")
@@ -870,7 +874,7 @@ def main() -> int:
         p.get_by_text("Mudar o período").click()
         p.locator("select[name=cliente]").select_option(label="João Batista Silva")
         p.get_by_role("button", name="Mostrar").click()
-        p.get_by_text("Tarefas feitas").wait_for()
+        p.get_by_text("Prazos internos feitos").wait_for()
         foto(p, "68-relatorio", "O que se fez para um cliente no mês, pronto para imprimir", True)
         ontem = (hoje() - timedelta(days=1)).isoformat()
         boletim = f"relatorio?tipo=boletim&de={ontem}&ate={ontem}"

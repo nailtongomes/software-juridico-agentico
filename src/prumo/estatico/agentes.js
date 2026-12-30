@@ -61,12 +61,12 @@
     });
   }));
 
-  // a ponte: leva a tarefa e traz a resposta
+  // a ponte: leva o trabalho e traz a resposta
   const onde = P.caminho ?? "/tarefas";
   $$("[data-levar]").forEach((b) => b.addEventListener("click", () => com(b, async () => {
-    if (P.demo) return avisar("Demonstração: aqui a tarefa seria copiada.");
+    if (P.demo) return avisar("Demonstração: aqui o trabalho seria copiado.");
     const r = await fetch(`${P.base}${onde}/${id(b)}`).catch(() => { throw new Error("Sem internet. Tente de novo."); });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).mensagem || "Não consegui abrir a tarefa.");
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).mensagem || "Não consegui abrir o trabalho.");
     await copiar(await r.text());
   })));
   $$("form[data-trazer]").forEach((f) => f.addEventListener("submit", (ev) => {

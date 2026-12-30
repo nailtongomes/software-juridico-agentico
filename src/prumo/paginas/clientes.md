@@ -3,11 +3,11 @@
 
 **Alguém procurou o escritório**
 1. `buscar` o nome: pode já ser cliente ou parte contrária. Se for parte contrária, pare e diga à pessoa: pode haver conflito de interesses.
-2. Ainda não contratou: `registrar` tarefa “Retornar a Fulano”, com quem cuida e até quando; o contato e o que a pessoa quer vão em `corpo_md`.
+2. Ainda não contratou: `registrar` prazo interno “Retornar a Fulano”, com quem cuida e até quando; o contato e o que a pessoa quer vão em `corpo_md`.
 
 **Contratou**
-1. `registrar` o cliente e depois o caso. Conclua a tarefa de retornar.
-2. `registrar` tarefa “Enviar procuração e contrato”, com quem manda e até quando. O arquivo fica no Drive; na tarefa vão os links dos anteriores e dos modelos, que o Prumo mostra ao cadastrar o caso.
+1. `registrar` o cliente e depois o caso. Conclua o prazo interno de retornar.
+2. `registrar` prazo interno “Enviar procuração e contrato”, com quem manda e até quando. O arquivo fica no Drive; no prazo interno vão os links dos anteriores e dos modelos, que o Prumo mostra ao cadastrar o caso.
 3. Voltaram assinados: `registrar` tipo documento, um para cada, com o `link` e o cliente. Diga o que ainda falta e quem controla os prazos.
 
 **Falta documento**
@@ -28,7 +28,7 @@ No cliente, `noticias` mensal ou quinzenal. Quando vencer, aparece em `onde_esta
 
 **Deixar de atender um cliente**
 1. `contexto_do_caso` de cada caso: mostre os prazos abertos, as audiências e o que falta receber.
-2. Processo em andamento? Sair é renunciar: o advogado avisa o cliente por escrito, guarda a prova e, por mais 10 dias, ainda responde se for preciso para evitar prejuízo (CPC, art. 112). Crie a tarefa da comunicação, a da petição de renúncia e um compromisso no 10º dia. Prazo que vence nesse meio continua sendo de vocês. Foi o cliente que trocou de advogado? Anote a revogação e confira nos autos a procuração nova.
+2. Processo em andamento? Sair é renunciar: o advogado avisa o cliente por escrito, guarda a prova e, por mais 10 dias, ainda responde se for preciso para evitar prejuízo (CPC, art. 112). Crie o prazo interno da comunicação, o da petição de renúncia e um compromisso no 10º dia. Prazo que vence nesse meio continua sendo de vocês. Foi o cliente que trocou de advogado? Anote a revogação e confira nos autos a procuração nova.
 3. Entregue ao cliente a cópia do que é dele, pela `pasta`.
 4. Só depois: `encerrar` cada prazo com o motivo, processo e caso em encerrado, com a data. Não tire o cadastro: o histórico é a defesa do escritório e mostra o conflito de interesses se a parte voltar.
 

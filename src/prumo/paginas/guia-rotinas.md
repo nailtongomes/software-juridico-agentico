@@ -1,4 +1,4 @@
-Comece pelo que serve a quase todo escritório, numa pergunta só: "Deixo assim? Processo parado há 60 dias: o responsável olha. Cliente sem notícia há 30 dias: recebe uma mensagem, que você lê antes. Cada tarefa conta 30 minutos do dia, e cada prazo, 60."
+Comece pelo que serve a quase todo escritório, numa pergunta só: "Deixo assim? Processo parado há 60 dias: o responsável olha. Cliente sem notícia há 30 dias: recebe uma mensagem, que você lê antes. Cada prazo interno conta 30 minutos do dia, e cada prazo, 60."
 Com o ok, crie os dois com `fluxos` e confirmar=true, sem outra prévia: quando="processo parado há 60 dias" e quando="cliente sem notícia há 30 dias". Os minutos já são assim: mudam em cada item, em `duracao_min`. Quer outros números: use os dela.
 Depois pergunte: "o que mais se repete, toda semana ou todo mês, e às vezes alguém esquece?". Pare na primeira que servir:
 - "Todo dia 5, a Dora cobra os honorários do mês."

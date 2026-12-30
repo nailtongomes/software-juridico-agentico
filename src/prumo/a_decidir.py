@@ -7,7 +7,18 @@ pedidos a quem faz o Prumo. O que o sistema marca não é copiado: some quando s
 from pathlib import Path
 from typing import Any
 
-from prumo import assentos, chamados, chegou, convites, db, espera, painel, pendencias, recados
+from prumo import (
+    assentos,
+    chamados,
+    chegou,
+    convites,
+    db,
+    distribuicao,
+    espera,
+    painel,
+    pendencias,
+    recados,
+)
 from prumo.acesso import Ator, exigir_decisao
 from prumo.erros import Invalido
 from prumo.pessoas import normalizar
@@ -29,6 +40,7 @@ def ver(banco: Path, ator: Ator, **casa: Any) -> dict[str, Any]:
             if ator.papel == "socio"
             else []
         )
+        sem_dono, advogados = distribuicao.fila(con, ator), distribuicao.advogados(con)
         esperas, novos = espera.abertas(con, ator), recados.novos(con, ator)
     return {
         "esperas": esperas,
@@ -36,6 +48,8 @@ def ver(banco: Path, ator: Ator, **casa: Any) -> dict[str, Any]:
         "minhas": [x for x in abertas if x["minha"]],
         "de_outros": [x for x in abertas if not x["minha"]],
         "duvidas": duvidas,
+        "distribuir": sem_dono,
+        "advogados": advogados,
         "ajustes": propostos,
         "falhas": falhas,
         "decididas": decididas,
@@ -82,6 +96,8 @@ def responder(
         return _do_recado(banco, ator, ident, resposta, por_onde)
     if ident.startswith("aju") or ident in assentos.ASSENTOS:
         return assentos.responder(banco, ator, ident, resposta)
+    if ident.startswith(("cli_", "caso_")):
+        return distribuicao.distribuir(banco, ator, ident, resposta)
     return pendencias.resolver(banco, ator, ident, resposta)
 
 

@@ -17,6 +17,8 @@
     const f = $("form", cartao);
     const abrir = (sim) => { f.hidden = !sim; $(".escolhas", cartao).hidden = sim; if (sim) f.resposta.focus(); };
     $$("[data-resposta]", cartao).forEach((b) => b.addEventListener("click", () => responder(cartao, b.dataset.resposta)));
+    const outro = $("[data-outro]", cartao);
+    if (outro) outro.addEventListener("change", () => outro.value && responder(cartao, outro.value));
     if (!f) return;
     $("[data-abrir]", cartao).addEventListener("click", () => abrir(true));
     $("[data-voltar]", cartao).addEventListener("click", () => abrir(false));

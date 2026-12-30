@@ -1,4 +1,4 @@
-/* Um prazo ou tarefa: baixar o material, anotar o link da peça e o do comprovante. */
+/* Um prazo: baixar o material, anotar o link da peça e o do comprovante. */
 (function () {
   const { $, $$, avisar, enviar, recarregar, retomar } = window.Tela;
   const P = window.PRUMO;

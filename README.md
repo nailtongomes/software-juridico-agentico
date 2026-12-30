@@ -3,7 +3,7 @@
 **Controladoria jurídica para pessoas e IAs trabalharem juntas.** As IAs adiantam, as pessoas decidem, e fica
 registrado quem fez e quem conferiu.
 
-Publicações, prazos, tarefas, casos e agenda num lugar só, com as regras do ofício já dentro. Cada pessoa
+Publicações, prazos, processos, casos e agenda num lugar só, com as regras do ofício já dentro. Cada pessoa
 trabalha pela IA que já usa, ou pelas telas. É pequeno, roda numa VPS e atende até 10 pessoas.
 
 **Não é uma "ferramenta de IA".** O Prumo não traz IA nenhuma: é um sistema comum, previsível, feito para ser
@@ -57,7 +57,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Agenda no celular**: dia e semana, mudar, arrastar, desfazer, transferir, copiar | |
 | **Uma lista só para o dia**: “Vence logo”, “Decidir agora” e “Mudou”, iguais na conversa, na tela e no e-mail; o resto fica em “Mais” (R-439 a R-446) | |
 | Pedidos, @menções, **passagem de caso com nota**, ausência com cobertura, quem entende do quê (R-87 a R-89, R-100 a R-102) | |
-| **Link para o cliente subir documentos** → documento + tarefa de conferência (R-99) | |
+| **Link para o cliente subir documentos** → documento + prazo interno de conferência (R-99) | |
 | Links de view com validade e revogação (R-98) | |
 | **Trabalho e entrega**: a IA escreve no Drive do escritório (ou devolve a peça em Word), outra pessoa confere e o comprovante encerra o prazo (R-01 a R-05, R-105 a R-109) | |
 | **Chegou**: publicações e recados com destino, conta do prazo à vista e o fio da publicação ao comprovante (R-07, R-10, R-11, R-110 a R-113) | |
@@ -74,7 +74,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | **Acompanhar outros sistemas** com a sua IA: ela volta, traz o que mudou, e o Prumo avisa quando parou (R-356 a R-362) | |
 | **Levar para outro sistema**: a IA de fora pergunta em SQL, só leitura, e monta a exportação que precisar; de um cliente só, quando o sistema é dele (R-366 a R-369) | |
 | **O que dá para pedir**: uma ideia por semana, com a frase pronta (R-363, R-364) | |
-| **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso da tarefa e uma pessoa que confere (R-134 a R-136) | |
+| **IAs que trabalham**: cadastro com responsável, fila, acesso só ao caso do trabalho e uma pessoa que confere (R-134 a R-136) | |
 | **Regras**: "quando sair sentença, peça isto", com ensaio antes; e as publicações parecidas da casa (R-137 a R-140) | |
 | **Porta de protocolo**: um sistema de fora protocola, e o comprovante conferido encerra o prazo (R-141 a R-144) | |
 | **Painel**: o que está parado, quem está cheio e os números da semana (R-148) | |
@@ -122,14 +122,14 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O que você sabe fazer?" | `tipos ideias` | frases prontas para pedir, por problema |
 | "Tenho uma planilha do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |
-| "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe a tarefa sem os nomes, e a minuta volta com eles para uma pessoa conferir |
+| "Pede a minuta ao Agente de minutas" | `registrar`, `conferir` | a IA de fora recebe o trabalho sem os nomes, e a minuta volta com eles para uma pessoa conferir |
 | "Cadastra estes processos" + a lista de números | `importar`, `decidir` | aponta número errado e repetido, pergunta de quem são e só grava com o ok |
 | "Pede o RG para a Maria" | `link_para_cliente` | mensagem pronta, com a pasta e o e-mail; o RG entra na lista do que falta, com cada cobrança anotada |
 | "Onde parou o caso do João?" | `contexto_do_caso` | última ação, o que travou, o que o cliente deve, prazos encerrados e o que ele já soube, numa consulta só |
 | "Até quando dá para propor a ação da Maria?" | `atualizar` o caso | guarda a data e a conta que o advogado fez, e lembra até o processo ser registrado |
-| "Fechamos acordo: 12 mil em seis vezes, cobra a primeira" | `registrar` tarefa | a cobrança e o repasse viram tarefas com dia e dono; o dinheiro fica no sistema financeiro |
+| "Fechamos acordo: 12 mil em seis vezes, cobra a primeira" | `registrar` prazo interno | a cobrança e o repasse viram prazos internos com dia e dono; o dinheiro fica no sistema financeiro |
 | "Tem alguém livre na equipe?" | `equipe` | quem tem menos tempo marcado hoje e na semana, com quem está fora por último |
-| "O que dá para resolver rápido?" | `onde_estamos` | cada item diz quanto leva: 30 minutos a tarefa, 60 o prazo, ou o que você disse |
+| "O que dá para resolver rápido?" | `onde_estamos` | cada item diz quanto leva: 30 minutos o interno, 60 o processual, ou o que você disse |
 | "Qual o risco dos processos da construtora?" | `registrar` tipo risco, `conferir`, `painel` | a IA sugere a chance e o valor, você confirma, e o mês sai somado para a contabilidade |
 | "Ganhamos o caso da construtora" | `registrar` tipo risco, `conferir` | perda evitada, com o valor: o relatório do mês mostra o que a defesa poupou |
 | "Me avisa se processarem a construtora" | `atualizar` o cliente | procura o nome no diário todo dia; achou, pergunta se é nosso e abre o caso com um ok. Só vê o que saiu no diário |
@@ -137,19 +137,19 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O Caio saiu do escritório" | `passar`, depois `montar_escritorio` | tudo o que está com ele, passado de uma vez, com a lista do que não deu e por quê |
 | "Vê os documentos que chegaram por e-mail" | `registrar`, `triar` | a sua IA lê a caixa e salva no Drive; o Prumo diz de que caso é ([como funciona](docs/documentos-por-email.md)) |
 | "Vamos fazer a contestação do João" | `pegar_trabalho(id)`, depois com `link` | o caso, o modelo da casa e a pasta; a equipe vê onde a minuta está |
-| "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar tarefa antes |
+| "Faz um parecer para a Padaria" | `entregar("Padaria…", nome="Parecer", link=…)` | tudo num pedido, sem cadastrar nada antes |
 | "Nossos modelos ficam nesta pasta" | `registrar(tipo="conhecimento", …link)` | aparecem sozinhos quando alguém começa um trabalho parecido |
 | "Ficou boa, manda pra Ana conferir" | `entregar(id, revisor="Ana")` | o link na caixa da Ana; sem Drive, o texto vira Word |
 | "Completa a vara e a classe dos processos antigos" | receita `processos`, `importar`, `decidir` | vem do DataJud; preenche o vazio e não troca o que alguém escreveu |
 | "Me ajuda a montar o escritório" | `montar_escritorio`, `diario`, `importar` | começa pela OAB: em poucos minutos, os próprios processos; depois carteira, equipe e rotinas |
-| "Todo dia 5, a Dora cobra os honorários" | `fluxos` | diz quando cai e para quem; com o ok, a tarefa aparece sozinha no dia |
+| "Todo dia 5, a Dora cobra os honorários" | `fluxos` | diz quando cai e para quem; com o ok, o prazo interno aparece sozinho no dia |
 | "Publicação com prazo já entra na agenda, e a IA faz a minuta três dias antes" | `fluxos` | ensaia com o que já chegou; ligado, o prazo aparece com as datas possíveis, e você escolhe |
-| "Vou apelar, e tem preparo" | `atualizar` | abre as tarefas de gerar e pagar a guia, contadas da data fatal |
-| "Cliente sem notícia há 30 dias, quero saber" | `fluxos` | tarefa para o responsável, até 3 por dia, dos mais antigos aos mais novos |
+| "Vou apelar, e tem preparo" | `atualizar` | abre os prazos internos de gerar e pagar a guia, contados da data fatal |
+| "Cliente sem notícia há 30 dias, quero saber" | `fluxos` | prazo interno para o responsável, até 3 por dia, dos mais antigos aos mais novos |
 | "Pega meus processos no PJe" | receita `acervo`, `importar` | a IA lê a lista no navegador da pessoa, sem abrir intimação, que começaria o prazo |
 | "Junta esses PDFs", "atualiza esse valor", "faz a procuração" | `tipos` receitas | os passos, os cuidados e um script que a IA roda no computador da pessoa |
 | "O PJe caiu e vence hoje", "tenho audiência quinta" | `tipos` receitas | o que fazer agora, na ordem, com a lei conferida |
-| "Leva minhas tarefas para o ChatGPT fazer" | `link_da_tela` fora | um recado para colar; vai sem o nome do cliente e volta para conferir |
+| "Leva meus prazos internos para o ChatGPT fazer" | `link_da_tela` fora | um recado para colar; vai sem o nome do cliente e volta para conferir |
 | "Guarda isso como receita para os colegas" | `registrar` orientacao | sugestão à vista de todos; sócio ou controladoria consolida ([como a wiki cresce](docs/receitas.md)) |
 | "Arruma os cadastros repetidos" | `arrumar`, `decidir` | mostra o que parece repetido e só junta com o seu ok; dá para desfazer |
 | "Como vai o escritório?" | `painel` | o que parou, a carga de cada um e a semana |
@@ -166,7 +166,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "Não consigo fazer o que a Carla pediu" | `encerrar(id, "recusado", motivo=…)` | a Carla fica sabendo, com o motivo |
 | "Abre minha tela de hoje" | `link_da_tela("caixa")` | link pessoal de 24 horas, com a agenda junto |
 | "Pede pra Carla revisar a minuta até amanhã" | `registrar(tipo="pedido", ...)` | aparece na caixa da Carla |
-| "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso, prazos e tarefas mudam de mãos com a nota |
+| "Passa o caso do João pra Carla" | `passar(...)` e, com o seu ok, `passar(confirmar=...)` | caso e prazos mudam de mãos com a nota |
 | "Vou viajar na quinta, a Carla cobre" | `registrar(tipo="ausencia", ...)` | alerta se algo ficar descoberto |
 | "Quem entende de FIES aqui?" | `equipe(assunto="FIES")` | colegas e o porquê |
 | "Empurra a reunião das 10h para quinta" | `mover_compromisso(id, quando=…)` | remarcado, com evento |

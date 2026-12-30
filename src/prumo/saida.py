@@ -63,7 +63,7 @@ def _exigir(ator: Ator, pessoa: str) -> None:
     if ator.papel == "agente" or (ator.papel != "socio" and ator.pessoa_id != pessoa):
         raise SemPermissao(
             "Só um sócio vê e passa tudo o que está com outra pessoa.",
-            "Um caso, prazo ou tarefa por vez: `passar` com o `item`.",
+            "Um caso ou prazo por vez: `passar` com o `item`.",
             regra="R-317",
         )
 
@@ -195,7 +195,7 @@ def passar_tudo(
             con.execute("ROLLBACK TO ensaio")
             r["alerta"] = (
                 "É mudança grande: só vale em 48 horas ou mais, e quem perde o trabalho pode "
-                f"segurar. Um caso, prazo ou tarefa por vez passa na hora. {SAIU}"
+                f"segurar. Um caso ou prazo por vez passa na hora. {SAIU}"
             )
             if confirmar:
                 r["espera"] = _esperar(con, ator, "passar", r, outros) + f" {SAIU}"
@@ -242,7 +242,7 @@ def passar_em(con: sqlite3.Connection, ator: Ator, pessoa: str, para: str) -> di
     sai = _uma(con, pessoa)
     destino = avisos.como_ator(con, pessoas.resolver(con, para, ator.pessoa_id))
     if destino.papel == "agente":
-        raise Invalido("Quem recebe é uma pessoa.", "À IA, dê uma tarefa.", regra="R-317")
+        raise Invalido("Quem recebe é uma pessoa.", "À IA, dê um prazo interno.", regra="R-317")
     if destino.pessoa_id == pessoa:
         raise Invalido("Já está com esta pessoa.", "Diga em `para` quem vai receber.")
     foram, ficaram = [], []

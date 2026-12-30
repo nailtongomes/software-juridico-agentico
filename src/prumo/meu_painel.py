@@ -31,16 +31,16 @@ NUMEROS: dict[str, list[tuple[str, dict[str, Any]]]] = {
     ],
     "controladoria": [
         *_DO_ESCRITORIO,
-        ("Tarefas atrasadas", {"tipo": "tarefa", "quando": VENCIDOS}),
+        ("Prazos internos atrasados", {"tipo": "tarefa", "quando": VENCIDOS}),
     ],
     "advogado": [
         ("Seus prazos em aberto", {"tipo": "prazo", "quem": EU}),
-        ("Suas tarefas em aberto", {"tipo": "tarefa", "quem": EU}),
+        ("Seus prazos internos em aberto", {"tipo": "tarefa", "quem": EU}),
         ("Seus casos ativos", {"tipo": "caso", "quem": EU}),
     ],
     "secretaria": [
         ("Compromissos até 7 dias", {"tipo": "compromisso", "quando": 7}),
-        ("Suas tarefas em aberto", {"tipo": "tarefa", "quem": EU}),
+        ("Seus prazos internos em aberto", {"tipo": "tarefa", "quem": EU}),
     ],
 }
 MUDANCAS = ("fixar", "tirar", "ajustar", "padrao")
@@ -118,7 +118,7 @@ def _fixar(con: sqlite3.Connection, ator: Ator, g: dict[str, Any], pedido: Any) 
     if not isinstance(pedido, dict):
         raise Invalido(
             "Para fixar, diga o que procurar.",
-            'Ex.: {"titulo": "Tarefas paradas", "tipo": "tarefa", "parado_ha": 7}.',
+            'Ex.: {"titulo": "Internos parados", "tipo": "prazo interno", "parado_ha": 7}.',
             regra="R-223",
         )
     filtro = consultas.conferir(con, ator, {k: v for k, v in pedido.items() if k != "titulo"})

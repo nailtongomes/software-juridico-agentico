@@ -100,7 +100,7 @@ def exigir_espaco(con: sqlite3.Connection, tipo: str = "", letras: int = 0) -> N
     parte, tem, cota = _parte(con)
     if parte >= 1:
         raise SemEspaco(
-            f"O espaço deste escritório acabou ({tem} de {cota} MB). Prazo, agenda, tarefa e "
+            f"O espaço deste escritório acabou ({tem} de {cota} MB). Prazo, agenda e "
             "pedido ainda entram; texto novo e importação, não.",
             "Avise a pessoa: quem cuida do servidor pode aumentar o plano.",
             regra="R-245",
@@ -121,7 +121,7 @@ def alertas(con: sqlite3.Connection, ator: Ator) -> list[str]:
     if cota and usado(con) + MB >= cota * MB * db.RESERVA:
         return [
             f"PAROU: o espaço do Prumo acabou ({tem} de {cota} MB). Só publicação e prazo ainda "
-            f"entram; agenda, tarefa e o resto, não. Fale agora {quem}."
+            f"entram; agenda, prazo interno e o resto, não. Fale agora {quem}."
         ]
     if parte >= 1:
         return [

@@ -8,13 +8,13 @@ Quem pergunta isso não quer uma lista: quer um problema a menos hoje.
 3. Aceitou: faça agora, nesta conversa, do começo ao fim. Leia antes a página indicada.
 4. Deu certo e se repete? Ofereça deixar automático (página `automatizar`).
 
-Nunca devolva tarefa técnica: exportar arquivo, configurar, instalar ou preencher código é com você, ou com uma IA que use o navegador. À pessoa cabe decidir, conferir e digitar a própria senha.
+Nunca devolva trabalho técnico: exportar arquivo, configurar, instalar ou preencher código é com você, ou com uma IA que use o navegador. À pessoa cabe decidir, conferir e digitar a própria senha.
 
 **Frases que funcionam hoje**
 - "O que eu tenho para hoje, e o que é rápido de resolver?" (`rotina`)
 - "Quem está mais livre esta semana para pegar isto?" (`painel`)
 - "Classifica as publicações novas e me mostra as que pedem providência." (`publicacoes`)
-- "Quando sair sentença, abre uma tarefa para avaliar o recurso." (`automatizar`)
-- "Escreve a minuta desta tarefa, no jeito do escritório." (`trabalho`)
+- "Quando sair sentença, abre um prazo interno para avaliar o recurso." (`automatizar`)
+- "Escreve a minuta deste prazo interno, no jeito do escritório." (`trabalho`)
 - "Que cliente está há mais tempo sem notícia? Prepara a dele." (`clientes`)
 - "Lê este print e cadastra o que ainda não está no Prumo." (`base`)

@@ -469,7 +469,7 @@ def escrever_resumo(
     secao(
         "A EQUIPE, nos próximos 7 dias",
         [
-            f"- {x['nome']}: {x['semana']} (prazos {x['prazos']}, tarefas {x['tarefas']}, "
+            f"- {x['nome']}: {x['semana']} (processuais {x['prazos']}, internos {x['tarefas']}, "
             f"compromissos {x['compromissos']})"
             + "".join(f". {y}" for y in (x["fora"], x["aviso"]) if y)
             for x in d["semana_da_equipe"]

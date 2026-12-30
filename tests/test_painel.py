@@ -147,7 +147,7 @@ def test_a_pagina_diz_quando_ha_mais_do_que_mostra(esc: Escritorio, web):
     pagina = web.get(raiz(esc, esc.bruno) + "/caixa").text
     assert "Todos os seus" in pagina and "12 prazos" in pagina
     dito = markdown.onde_estamos(conexao.onde_estamos(esc.banco, esc.bruno), "Teste")
-    assert "e mais 2 prazos fora desta lista" in dito
+    assert "e mais 2 prazos processuais fora desta lista" in dito
 
 
 # ---------------------------------------------------------------- ajuste pela conversa
@@ -373,7 +373,7 @@ def test_deixar_a_lista_no_painel_pela_tela(esc: Escritorio, web):
     v = raiz(esc, esc.eva)
     r = web.post(v + "/painel", json={"mudar": {"fixar": {"tipo": "tarefa", "quem": "eu"}}})
     assert r.status_code == 200
-    assert "Tarefas: só o que é seu" in web.get(v + "/caixa").text
+    assert "Prazos internos: só o que é seu" in web.get(v + "/caixa").text
 
 
 # ---------------------------------------------------------------- o link

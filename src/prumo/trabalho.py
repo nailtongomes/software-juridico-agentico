@@ -67,7 +67,7 @@ def abrir_trabalho(con: sqlite3.Connection, ator: Ator, nota_id: str) -> tuple[s
     if linha["tipo"] not in EXECUTOR:
         raise Invalido(
             f"{linha['titulo']} é {linha['tipo']}, não um trabalho.",
-            "Use o id de um prazo, tarefa ou pedido (veja `onde_estamos`).",
+            "Use o id de um prazo ou pedido (veja `onde_estamos`).",
         )
     return linha, json.loads(linha["campos_json"])
 
@@ -595,7 +595,7 @@ def _documento(con: sqlite3.Connection, ator: Ator, doc_id: str) -> tuple[sqlite
         ).fetchone()
         if not minha:
             raise SemPermissao(
-                "Uma IA só abre arquivos dos casos em que tem tarefa aberta.", regra="R-106"
+                "Uma IA só abre arquivos dos casos em que tem trabalho aberto.", regra="R-106"
             )
     return linha, json.loads(linha["campos_json"])
 
@@ -643,7 +643,7 @@ def _pode_entregar(con: sqlite3.Connection, ator: Ator, linha, campos, comprovan
     executor = campos.get(EXECUTOR[linha["tipo"]])
     if ator.papel == "agente" and (comprovante or executor != ator.pessoa_id):
         raise SemPermissao(
-            "Uma IA entrega só as tarefas dela, e quem comprova protocolo é uma pessoa.",
+            "Uma IA entrega só os prazos internos dela, e quem comprova protocolo é uma pessoa.",
             regra="R-106",
         )
     if comprovante and not (
@@ -865,7 +865,7 @@ def _anotar_recado(banco: Path, ator: Ator, alvo: sqlite3.Row, texto: str) -> di
     falta = {
         "prazo": "O prazo segue aberto até ter o comprovante: `entregar` com comprovante=true e o "
         "`link` do recibo do protocolo.",
-        "tarefa": "A tarefa segue aberta. Está pronta? `atualizar` a situacao para feito.",
+        "tarefa": "O prazo interno segue aberto. Está pronto? `atualizar` a situacao para feito.",
     }.get(alvo["tipo"], "")
     return {
         "id": alvo["id"],
@@ -1133,11 +1133,11 @@ def _dados_do_avulso(
     if alvo["tipo"] not in ("caso", "cliente"):
         return None
     if ator.papel == "agente":
-        raise SemPermissao("Uma IA entrega só as tarefas dela.", regra="R-106")
+        raise SemPermissao("Uma IA entrega só os prazos internos dela.", regra="R-106")
     exigir_escrita(ator, "tarefa")
     if comprovante:
         raise Invalido(
-            "O comprovante encerra um prazo ou tarefa: diga qual.",
+            "O comprovante encerra um prazo: diga qual.",
             "Veja os abertos em `contexto_do_caso`.",
             regra="R-05",
         )
@@ -1194,8 +1194,8 @@ def _depois_da_entrega(
         if revisor:
             return "aguardando", f"Entregue. {quem} vai conferir."
         if ator.escopo == "prepara":  # sem quem confira, quem conclui é a pessoa (R-271)
-            return "fazendo", "Guardado. A tarefa continua aberta: a pessoa lê e conclui."
-        return "feito", "Entregue, e a tarefa está concluída."
+            return "fazendo", "Guardado. O prazo interno continua aberto: a pessoa lê e conclui."
+        return "feito", "Entregue, e o prazo interno está concluído."
     # prazo sem a data conferida continua cadastrado: a minuta anda, mas a pendência não some
     andando = campos["situacao"] != "cadastrado"
     if revisor:
@@ -1297,7 +1297,7 @@ def _conferir_arquivo(con, ator: Ator, linha, campos: dict, certo: bool, motivo:
         raise Invalido(
             "Só se confere prazo, arquivo, pedido, risco ou notícia.",
             "Tarefa: confira a entrega dela, que aparece em `ler`. Ainda não há entrega: "
-            "`atualizar` a tarefa ou comente com @Nome.",
+            "`atualizar` o prazo interno ou comente com @Nome.",
         )
     if campos.get("papel") == "comprovante":
         return _conferir_protocolo(con, ator, linha, campos, certo, motivo)
@@ -1446,7 +1446,7 @@ def _conferir_entrega(con, ator: Ator, doc, campos: dict, certo: bool, motivo: s
     elif trabalho["tipo"] == "prazo":
         fim = "Aprovado. Falta protocolar e enviar o comprovante."
     else:
-        fim = "Aprovado, e a tarefa está concluída."
+        fim = "Aprovado, e o prazo interno está concluído."
         autor = avisos.como_ator(con, doc["dono_id"])
         if autor and autor.papel == "agente":
             fim += " Se há mensagem para o cliente, quem envia é uma pessoa."
@@ -1615,7 +1615,9 @@ def encerrar_prazo(
         limites.exigir_calma(con, ator)
         linha, campos = abrir_trabalho(con, ator, prazo_id)
         if linha["tipo"] != "prazo":
-            raise Invalido("Só prazo se encerra assim. Tarefa se conclui com `atualizar`.")
+            raise Invalido(
+                "Só o processual se encerra assim. Prazo interno se conclui com `atualizar`."
+            )
         encerrado = campos["situacao"] in ENCERRADO["prazo"]
         chefia = ator.papel in ("socio", "controladoria")
         if situacao == "reaberto":

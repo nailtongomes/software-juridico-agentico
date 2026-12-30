@@ -40,7 +40,7 @@ O sócio conecta a IA e diz **"me ajuda a montar o escritório"**. A IA conduz, 
 | 1. Seus processos | qual a sua OAB? | os processos dele e o que tem prazo, nos últimos 45 dias |
 | 2. Carteira | tem uma planilha? "BANCO X" é cliente ou parte contrária? | o que o diário não mostrou, sem digitar |
 | 3. Equipe | com quem você divide o trabalho? | cada caso com dono, e o convite de cada um |
-| 4. Rotinas | o que se repete e alguém esquece? | a tarefa aparece sozinha no dia |
+| 4. Rotinas | o que se repete e alguém esquece? | o prazo interno aparece sozinho no dia |
 | 5. Pasta do escritório | tem uma pasta só com os modelos e as peças de que mais gosta? | toda peça sai com a cara da casa, seja qual for a IA |
 
 Com os cinco, o escritório já anda. Depois, quando houver tempo e um por vez: o que ele já usa, pastas, cópia de segurança e as palavras da casa.
@@ -58,7 +58,7 @@ No piloto, anote quando a IA errar o caminho ou agir sem consultar a página do 
 
 ## Quem vê o quê
 
-Cada advogado e a secretaria veem só os casos em que estão. Dar uma tarefa a alguém já inclui a pessoa no caso. Para
+Cada advogado e a secretaria veem só os casos em que estão. Dar um prazo interno a alguém já inclui a pessoa no caso. Para
 quem precisa ver todos, menos os sigilosos, o sócio toca em **Deixar ver todos os casos** na tela Equipe.
 
 | O que vão dizer | O que responder |
@@ -92,7 +92,7 @@ demais marcada para o mesmo dia: mude as datas, não as pessoas.
 1. **Só o dono, ou quem o representa (1 semana).** Liga a própria IA ao Drive, ao e-mail e à agenda, só para ler, e
    anota onde os prazos moram hoje: planilha, caderno, sistema antigo, cabeça de alguém.
 2. **Mais 2 ou 3 pessoas (3 semanas).** Começam pela rotina de cima, sem mudar as pastas que já usam.
-3. **Medir.** Compare a primeira semana com a última: prazos quase perdidos, tarefas paradas e publicações sem
+3. **Medir.** Compare a primeira semana com a última: prazos quase perdidos, prazos internos parados e publicações sem
    destino. Só então entram os outros.
 
 ## O que medir

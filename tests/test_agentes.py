@@ -115,7 +115,7 @@ def test_tarefa_vai_sem_nomes_e_volta_com_eles(esc: Escritorio, site: TestClient
     # entregue, sai da fila; aprovado, o acesso acaba
     assert site.get(f"{base}/tarefas/{tarefa}").status_code == 404
     trabalho.conferir(esc.banco, esc.bruno, entrega["id"], True)
-    assert "Nenhuma tarefa" in site.get(base).text
+    assert "Nenhum trabalho" in site.get(base).text
     with pytest.raises(NaoEncontrado):
         caderno.ler(esc.banco, esc.robo, caso["id"])
 
@@ -147,7 +147,7 @@ def test_pergunta_espera_quem_responde(esc: Escritorio, site: TestClient):
         f"{base}/tarefas/{tarefa}/pergunta", json={"texto": "[Cliente 1] tem o contrato?"}
     )
     assert "Bruno Costa responde" in r.json()["mensagem"]
-    assert "Nenhuma tarefa" in site.get(base).text
+    assert "Nenhum trabalho" in site.get(base).text
     assert any(
         x["motivo"] == "mencao" for x in conexao.onde_estamos(esc.banco, esc.bruno)["novidades"]
     )

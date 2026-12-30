@@ -45,7 +45,7 @@ def test_a_lista_mostra_assuntos_e_tipos(esc: Escritorio):
     lista = ler(esc, esc.caio)
     for nome in wiki.ASSUNTOS:
         assert f"**{nome}**: " in lista and len(wiki.quando(nome)) > 20, nome
-    assert "**prazo**" in lista and "guia-" not in lista
+    assert "**prazo processual**" in lista and "**prazo interno**" in lista and "guia-" not in lista
     assert len(lista) < 6_000
     # todo arquivo tem lugar: assunto da lista ou passo da montagem
     passos = {wiki.GUIA + e for e in (*escritorio.ETAPAS, "convites")}
@@ -71,7 +71,12 @@ async def test_paginas_so_citam_o_que_existe(esc: Escritorio):
     mcp = servidor_mcp.criar_mcp(esc.banco, Config(banco=esc.banco))
     for f in await mcp.list_tools(run_middleware=False):
         existe |= set(f.parameters.get("properties", {}))
-    existe |= {"cursor", "alertas", "acesso"}  # o que volta na resposta, ou vai dentro de `equipe`
+    existe |= {
+        "cursor",
+        "alertas",
+        "acesso",
+        "subtipo",
+    }  # o que volta na resposta, ou vai dentro de `equipe`
     existe |= {*rede.CAMPOS, *rede.ORDENS, "resposta_a", "bloquear"}  # perfil e mensagem (R-428)
     todas = {**wiki.paginas(), "instruções": servidor_mcp.INSTRUCOES}
     for nome, dito in todas.items():

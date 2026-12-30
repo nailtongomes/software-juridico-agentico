@@ -9,7 +9,7 @@
   <summary>
     <span class="dia-curto {{ 'atrasado' if f.atrasado else 'para-hoje' if f.para_hoje }}">{% if f.data %}{{ dia_mes(f.data) }}<small>{{ f.hora or ('hoje' if f.para_hoje and not f.atrasado else dia_semana(f.data)) }}</small>{% else %}<small>sem data</small>{% endif %}</span>
     {{ linha(f.titulo, [
-      [{'tarefa': 'Tarefa', 'compromisso': 'Agenda', 'cobertura': 'De ' ~ (f.de or '').split()[0] ~ ', que você cobre'}.get(f.tipo, ''), f.tempo, x.caso]|select|join(' · '),
+      [{'tarefa': 'Interno', 'compromisso': 'Agenda', 'cobertura': 'De ' ~ (f.de or '').split()[0] ~ ', que você cobre'}.get(f.tipo, ''), f.tempo, x.caso]|select|join(' · '),
       frase([x.quando if f.atrasado, f.pede or x.passo]|select|join(': ')),
       'Novo: ' ~ f.novas[0].frase if f.novas,
     ], 'Conferir' if f.confere else 'Ver') }}
@@ -24,7 +24,7 @@
     {% if f.tipo == 'compromisso' %}<a class="botao" href="{{ abas.agenda }}">Ver na agenda</a>
     {% elif f.tipo != 'cobertura' or x.tipo in ('prazo', 'tarefa') %}
     <div class="escolhas" data-id="{{ f.id }}">
-      {% if f.tipo == 'tarefa' and pode and not x.esperando and not f.confere %}<button class="botao forte" data-acao="feito">Já fiz esta tarefa</button>{% endif %}
+      {% if f.tipo == 'tarefa' and pode and not x.esperando and not f.confere %}<button class="botao forte" data-acao="feito">Já fiz este prazo interno</button>{% endif %}
       <a class="botao" href="{{ base_trabalho }}/{{ f.id }}">{{ 'Arquivos e comprovante' if f.tipo == 'prazo' else 'Arquivos e entrega' }}</a>
     </div>{% endif %}
   </div>
@@ -133,8 +133,8 @@
     <div class="bloco">
       {% for f in d.dia.vence %}{{ com_data(f) }}{% else %}<p class="vazio">Nada com data no seu nome.</p>{% endfor %}
       {{ dobra('Mais adiante: ' ~ d.dia.vence_depois|length, d.dia.vence_depois, com_data) }}
-      {% for tipo, nome in (('prazo', 'prazos'), ('tarefa', 'tarefas')) if d.totais[tipo] > 10 %}
-      <a class="fio" href="{{ lista({'tipo': tipo, 'quem': 'eu'}) }}">{{ linha('Todos os seus' if tipo == 'prazo' else 'Todas as suas', [d.totais[tipo] ~ ' ' ~ nome], 'Abrir') }}</a>
+      {% for tipo, nome in (('prazo', 'prazos processuais'), ('tarefa', 'prazos internos')) if d.totais[tipo] > 10 %}
+      <a class="fio" href="{{ lista({'tipo': tipo, 'quem': 'eu'}) }}">{{ linha('Todos os seus', [d.totais[tipo] ~ ' ' ~ nome], 'Abrir') }}</a>
       {% endfor %}
     </div>
   </section>

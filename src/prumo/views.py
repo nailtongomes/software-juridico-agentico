@@ -121,7 +121,7 @@ def gerar(
         with db.leitura(banco) as con:
             nota = nota_visivel(con, ator, parametros.get("trabalho") or "")
         if nota["tipo"] not in ("prazo", "tarefa"):
-            raise Invalido("O link de trabalho é de um prazo ou de uma tarefa.")
+            raise Invalido("O link de trabalho é de um prazo.")
         max_usos = max_usos or MAX_ENVIOS
     # o do diário pode ficar numa tarefa agendada; vencido, o alerta de diário não lido avisa.
     # o do calendário não vence: pararia em silêncio. A pessoa troca quando quiser (R-145)

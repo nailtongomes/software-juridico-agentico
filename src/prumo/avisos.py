@@ -33,8 +33,9 @@ FRASES = {
     "saiu": "{quem} tirou da lista: tinha entrado por engano",
     "voltou": "{quem} trouxe de volta: tinha saído por engano",
     "prazo": "{quem} deixou um prazo com você",
-    "tarefa": "{quem} deixou uma tarefa com você",
+    "tarefa": "{quem} deixou um prazo interno com você",
     "caso": "{quem} deixou um caso com você",
+    "distribuido": "{quem} distribuiu um processo para você",
     "documento": "Chegou documento por e-mail",
     "andamento": "Andamento novo no tribunal",
     "padrao": "{quem} definiu como nomear pastas e arquivos",
@@ -63,7 +64,7 @@ FRASES = {
     "perdido": "{quem} registrou prazo perdido",
     "pedido": "{quem} pediu algo a você",
     "conferir": "{quem} terminou: falta você conferir",
-    "feita": "Ficou pronta a tarefa que você passou",
+    "feita": "Ficou pronto o prazo interno que você passou",
     "pedido_aceito": "{quem} vai fazer o que você pediu",
     "pedido_atendido": "{quem} fez o que você pediu",
     "pedido_devolvido": "{quem} olhou o que você fez: falta corrigir",
@@ -78,7 +79,7 @@ FRASES = {
 
 
 DE_FLUXO = {
-    "tarefa": "Um fluxo do escritório abriu uma tarefa para você",
+    "tarefa": "Um fluxo do escritório abriu um prazo interno para você",
     "prazo": "Um fluxo do escritório abriu um prazo para você",
 }
 COM_TRECHO = ("mencao", "contestado")  # o aviso só faz sentido com o que foi escrito

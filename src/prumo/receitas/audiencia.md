@@ -1,14 +1,14 @@
 # Preparar uma audiência
 > "tenho audiência quinta", "prepara a instrução da Maria", "preciso intimar as testemunhas?"
 
-O que perde audiência é detalhe de véspera: testemunha sem intimação, link que não abre, cliente que não sabia. A lista abaixo vira tarefas com dono e data.
+O que perde audiência é detalhe de véspera: testemunha sem intimação, link que não abre, cliente que não sabia. A lista abaixo vira prazos internos com dono e data.
 
 **Pergunte:** que audiência é (conciliação, instrução, una, trabalhista), se é presencial ou por vídeo, e quem vai pelo escritório.
 
 **Passos**
 1. `contexto_do_caso`: a ata ou o despacho que marcou, o que já está nos autos e o que falta.
 2. Registre o compromisso com hora e `local` (ou o link da sala), se ainda não houver.
-3. Monte com a pessoa a lista abaixo e, com o ok, crie uma tarefa para cada item que falta, com `quem` e `ate_quando`.
+3. Monte com a pessoa a lista abaixo e, com o ok, crie um prazo interno para cada item que falta, com `quem` e `ate_quando`.
 4. Prepare um roteiro de uma página: o que provar, com que documento ou testemunha, as perguntas, a proposta de acordo e o limite do cliente. Fica no Drive, na pasta do caso.
 5. Depois da audiência: o que ficou decidido, os prazos que nasceram e a notícia ao cliente, para o advogado aprovar.
 

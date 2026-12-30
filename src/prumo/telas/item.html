@@ -1,9 +1,14 @@
 {% macro lados(x, com_lado=True) %}{% if x.cliente or x.contra %}<span class="lados">{% if x.cliente %}Cliente: <strong>{{ x.cliente }}</strong>{% if com_lado and x.lado %} ({{ x.lado }}){% endif %}{% endif %}{% if x.contra %}{{ ' · ' if x.cliente }}Contra: {{ x.contra }}{% endif %}</span>{% endif %}{% endmacro %}
-{% macro item(i, base_trabalho, demo, por=None) %}
+{% macro item(i, base_trabalho, demo, por=None, ir=None) %}
 <li>{% if i.quando %}<span class="quando {{ 'atrasado' if i.atrasado else 'para-hoje' if i.para_hoje }}">{{ i.quando }}</span>{% endif %}
   {% if i.tipo in ('prazo', 'tarefa') and not demo %}<a href="{{ base_trabalho }}/{{ i.id }}"><b>{{ i.titulo }}</b></a>{% else %}<b>{{ i.titulo }}</b>{% endif %}
   {% if i.lados %}{{ lados(i.lados, False) }}{% endif %}
-  <small>{{ [i.quem, i.caso, i.situacao, i.detalhe]|select|join(' · ') }}</small>
+  <small>{{ [i.quem, i.caso if not (ir and i.do_cliente), i.situacao, i.detalhe]|select|join(' · ') }}</small>
+  {% if ir and (i.do_cliente or i.tipo == 'processo') %}<span class="chips">
+    {% if i.do_cliente and i.tipo != 'caso' %}<a class="chip" href="{{ por({'cliente': i.id_do_cliente}) }}">{{ i.do_cliente }}</a>{% endif %}
+    {% if i.do_processo %}<a class="chip" href="{{ por({'processo': i.processo}) }}">{{ i.do_processo }}</a>{% endif %}
+    {% if i.tipo == 'processo' %}<a class="chip" href="{{ ir('prazo', processo=i.id) }}">Prazos</a><a class="chip" href="{{ ir('publicacao', processo=i.id, situacao='todas') }}">Publicações</a>{% endif %}
+  </span>{% endif %}
   {% if i.abrir %}<a href="{{ i.abrir }}" target="_blank" rel="noopener noreferrer">{{ 'Abrir a pasta' if i.tipo == 'caso' else 'Abrir o arquivo' }}</a>{% endif %}
   {% if i.lados %}<span class="chips">{% for c in i.lados.chips %}{% if por %}<a class="chip{{ ' falta' if c.falta }}" href="{{ por(c.filtro) }}">{{ c.texto }}</a>{% else %}<span class="chip{{ ' falta' if c.falta }}">{{ c.texto }}</span>{% endif %}{% endfor %}</span>{% endif %}</li>
 {% endmacro %}

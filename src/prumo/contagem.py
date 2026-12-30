@@ -581,7 +581,8 @@ def exigir_causa(antigos: dict[str, Any], campos: dict[str, Any]) -> None:
         "Mudou por algo do processo? Repita com `causa_da_data` ("
         + "; ".join(f"{k}: {v}" for k, v in CAUSAS.items())
         + ") e `motivo_da_data`. A pessoa está sem tempo? Ofereça passar o prazo a um colega "
-        "(`passar`), mudar só a data interna, ou pedir mais prazo ao juiz antes do vencimento.",
+        "(`passar`), mudar só a data de deixar pronto, ou pedir mais prazo ao juiz antes do "
+        "vencimento.",
         regra="R-376",
     )
 

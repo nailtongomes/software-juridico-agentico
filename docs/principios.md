@@ -67,13 +67,38 @@ Prumo guarda o que importa à equipe: com quem está, desde quando, e que voltou
 
 Problema que se repete na advocacia tem [receita](receitas.md): nasce com quem resolveu, vira da casa quando um sócio ou a controladoria confere e, se serve a todos, entra na versão seguinte. É aqui que o Prumo cresce sem pesar.
 
+### Núcleo e legado
+
+Decisão de 30/12/2026 ([D-340 a D-344](decisoes.md)). O **núcleo** é o mínimo que tem de funcionar bem, para gente e para IA. Defeito nele passa na frente de tudo.
+
+| Núcleo | O que é | Liga-se a |
+|---|---|---|
+| **Cliente** | de quem é o problema, e quem cuida dele | seus processos, publicações e prazos |
+| **Processo** | o número no tribunal | um cliente, um advogado que responde |
+| **Publicação** | o que o tribunal disse; nunca fica sem destino | um processo; vira prazo, compromisso ou ciência |
+| **Prazo** | tudo o que tem data para cumprir. **Processual** termina com o comprovante; **interno**, com “já fiz” | um processo ou um cliente, e uma pessoa |
+
+Sustentam o núcleo e ficam: agenda, sigilo, conferência, histórico, contagem, distribuição e cópia de segurança.
+
+**Legado** é nome ou jeito antigo que continua funcionando, para nada quebrar, mas que não se usa em nada novo:
+
+| Legado | No lugar | Até quando |
+|---|---|---|
+| a palavra “tarefa”: tipo no banco, chaves (`minhas_tarefas`), endereços (`/tarefas/…`), assunto de importação | prazo interno; a tradução fica em `src/prumo/subtipos.py` | sai quando houver outro motivo para mexer no banco |
+| criar o caso antes do processo | registrar o processo com o cliente (R-510) | o caso fica, para sigilo e para juntar processos |
+| “data interna” do prazo processual (`data_interna`) | na tela, “deixar pronto até” | o nome do campo fica |
+| ficar com a primeira OAB da publicação | cliente, OAB única, fila (R-507) | já saiu |
+| “Outros agentes”, com cinco permissões | assentos (D-328) | sai em 60 dias, se ninguém usar |
+
+Código novo que escreve “tarefa” para alguém ler é defeito: `tests/test_nucleo.py` confere as telas e as respostas principais.
+
 ### O que há hoje, passado na régua
 
 Auditoria de 27/12/2026. Em 28/12, depois da entrevista, saíram possíveis clientes, contratos, valores, horas e a mensagem da rede ([D-289 a D-292](decisoes.md)). Nas outras, a última coluna é o sinal que decide, no piloto.
 
 | O que há | Situação | O que decide |
 |---|---|---|
-| Prazos, publicações, tarefas, agenda, casos, clientes, pedidos, passagens, protocolo com prova | núcleo | não sai |
+| Clientes, processos, publicações, prazos (processuais e internos), agenda, casos, pedidos, passagens, protocolo com prova | núcleo | não sai |
 | Sigilo, conferência, histórico, contagem de 48 horas, cópia de segurança | núcleo: regra que ninguém pula | não sai |
 | Teses, modelos por link, regras da casa, receitas | núcleo: é o saber da equipe | não sai |
 | Pedidos, dúvidas e boletim do dia | núcleo: é a harmonia entre as pessoas | o boletim sai se ninguém o ler |

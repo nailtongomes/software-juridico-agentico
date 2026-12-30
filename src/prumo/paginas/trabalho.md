@@ -1,7 +1,7 @@
 # Fazer, conferir e protocolar
 > "vamos fazer o prazo X", "faz uma inicial para a Maria", "a peça está boa", "protocolei"
 
-**Fazer um prazo, tarefa ou pedido**
+**Fazer um prazo ou pedido**
 1. `pegar_trabalho` traz o caso, os modelos da casa, as peças já escritas sobre o assunto e onde escrever. A equipe vê que começou. Leia as peças antes: do mesmo caso, para não se contradizer; de outro, só a estrutura e o estilo.
 2. Escreva no Drive, na `pasta` do caso. Criou o arquivo: `pegar_trabalho` de novo, com o `link`.
 3. Citação de lei ou julgado: só o que você conferiu na fonte. O resto, marque para a pessoa conferir.
@@ -20,7 +20,7 @@ Não acessa o Drive: mande a peça em `texto`, em Markdown.
 3. Não acessa o arquivo: `link_da_tela` "trabalho", e a pessoa envia por lá.
 Se você tem `protocolar`: a primeira chamada só mostra o que iria e traz um código. Mostre à pessoa; com a ordem expressa dela, repita com o código em `confirmar`.
 
-**Quanto tempo leva:** sem ninguém dizer, tarefa conta 30 minutos e prazo, 60. "Isto leva a tarde toda": `atualizar`, `duracao_min`. Serve para escolher o que fazer primeiro e com quem dividir; ninguém marca horas.
+**Quanto tempo leva:** sem ninguém dizer, prazo interno conta 30 minutos e processual, 60. "Isto leva a tarde toda": `atualizar`, `duracao_min`. Serve para escolher o que fazer primeiro e com quem dividir; ninguém marca horas.
 
 **Não vai ter protocolo** (dispensado, perdido) ou reabrir: `encerrar`, com o motivo que a pessoa der. Perdido pede duas vezes: a primeira traz a pergunta a fazer e o código para `confirmar`. Vencido e aberto costuma ser prazo cumprido sem comprovante.
 
@@ -28,7 +28,7 @@ Se você tem `protocolar`: a primeira chamada só mostra o que iria e traz um c�
 
 **Travou** (falta documento, resposta, decisão): `atualizar` o campo `travou` com o motivo. Quem controla o caso fica sabendo. Prazo de hoje ou de amanhã: diga também para a pessoa falar com ela já.
 
-**Outra IA vai fazer** ("leva para o ChatGPT", "manda minhas tarefas para o Claude Code"): `link_da_tela` "fora" (página `agentes`).
+**Outra IA vai fazer** ("leva para o ChatGPT", "manda meus prazos internos para o Claude Code"): `link_da_tela` "fora" (página `agentes`).
 
 **Pedir a um colega que faça ou revise:** `registrar` tipo pedido (página `colegas`).
 

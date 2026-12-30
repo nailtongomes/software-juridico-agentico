@@ -232,7 +232,7 @@ def test_tarefa_nova_nao_aparece_duas_vezes(esc: Escritorio):
     t = reg(esc, esc.dora, "tarefa", o_que="Ligar", quem="Bruno")
     d = caixa(esc, esc.bruno)
     assert d["novidades"] == []
-    assert d["minhas_tarefas"][0]["frase"] == "Dora deixou uma tarefa com você"
+    assert d["minhas_tarefas"][0]["frase"] == "Dora deixou um prazo interno com você"
     conexao.concluir_tarefa(esc.banco, esc.bruno, t["id"])
     d = caixa(esc, esc.bruno)
     assert d["novidades"] == d["minhas_tarefas"] == []

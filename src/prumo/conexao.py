@@ -32,6 +32,7 @@ from prumo import (
     cuidados,
     db,
     diario,
+    distribuicao,
     escritorio,
     espera,
     esteira,
@@ -42,6 +43,7 @@ from prumo import (
     ias,
     levar,
     limites,
+    minimo,
     noticias,
     passado,
     pedidos,
@@ -54,6 +56,7 @@ from prumo import (
     remessas,
     saida,
     socorro,
+    subtipos,
     tempo,
     trabalho,
     triagem,
@@ -64,7 +67,7 @@ from prumo import dia as lista_do_dia
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao, exigir_escrita
 from prumo.agenda import RECEBEM_TRANSFERENCIA
 from prumo.caderno import nota_visivel
-from prumo.erros import Conflito, Invalido, JaExiste, SemPermissao
+from prumo.erros import Conflito, ErroPrumo, Invalido, JaExiste, SemPermissao
 from prumo.relogio import agora, dizer_dia, hoje
 
 PRAZO_ABERTO = (
@@ -288,6 +291,7 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
             *wiki.alertas(con, ator),
             *agentes.alertas(con, ator),
             *assentos.alertas(con, ator),
+            *distribuicao.alertas(con, ator),
             *correio.alertas(con, ator),
             *convite_email.alertas(con, ator),
             *levar.alertas(con, ator),
@@ -403,7 +407,7 @@ def concluir_tarefa(banco: Path, ator: Ator, tarefa_id: str, feito: bool = True)
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, tarefa_id)
         if linha["tipo"] != "tarefa":
-            raise Invalido(f"{tarefa_id} não é uma tarefa.")
+            raise Invalido(f"{tarefa_id} não é um prazo interno.")
         avisos.visto(con, ator, tarefa_id)
         return caderno.aplicar_mudanca(
             con, ator, linha, {"situacao": "feito" if feito else "a_fazer"}
@@ -481,6 +485,12 @@ def passar(
     exigir_escrita(ator, "passagem")
     if confirmar:
         exigir_decisao(ator)
+    if item and para:
+        with db.leitura(banco) as con:
+            linha = nota_visivel(con, ator, item)
+            solto = json.loads(linha["campos_json"]).get(distribuicao.ESPERA)
+        if linha["tipo"] == "cliente" or solto:
+            return distribuicao.distribuir(banco, ator, item, para)
     with db.transacao(banco) as con:
         if confirmar or cancelar:
             return _concluir_passagem(con, ator, confirmar or cancelar, bool(confirmar))
@@ -499,7 +509,7 @@ def _rascunhar(
     linha = nota_visivel(con, ator, item)
     if linha["tipo"] not in RESPONSAVEL:
         raise Invalido(
-            f"Não se passa {linha['tipo']}: só caso, prazo ou tarefa.",
+            f"Não se passa {linha['tipo']}: só cliente, caso ou prazo.",
             "Para compromisso, use `mover_compromisso`: `quando` remarca, `dono` transfere.",
             regra="R-88",
         )
@@ -562,7 +572,7 @@ def _rascunhar(
     return {
         "id": r["id"],
         "situacao": "rascunho",
-        "vai_junto": [f"{n['tipo']}: {n['titulo']}" for n in junto],
+        "vai_junto": [f"{subtipos.dito(n['tipo'])}: {n['titulo']}" for n in junto],
         **({"alertas": alertas} if alertas else {}),
         "mensagem": (
             f"Rascunho pronto: {linha['titulo']}, de {quem.get(de)} para {quem.get(destino)}. "
@@ -787,6 +797,60 @@ def _ja_e_cliente(banco: Path, ator: Ator, campos: dict[str, Any]) -> None:
                 )
 
 
+def _processo_e_caso(banco: Path, ator: Ator, dados: dict[str, Any]) -> dict[str, Any]:
+    """Processo com o cliente, sem o caso: o caso é o jeito de o Prumo juntar os dois, e nasce
+    junto (R-510)."""
+    campos = dict(dados.pop("campos"))
+    do_caso = {
+        k: campos.pop(k)
+        for k in ("cliente", "parte_contraria", "polo", "area", "responsavel", "sigiloso")
+        if k in campos
+    }
+    if not do_caso.get("cliente"):
+        raise Invalido(
+            "De qual cliente é este processo?",
+            "Mande `cliente`. É mais um processo de um caso que já existe: mande `caso`.",
+            regra="R-510",
+        )
+    with db.transacao(banco) as con:
+        cliente = caderno.achar(con, ator, str(do_caso["cliente"]), ("cliente",))
+        if numero := campos.get("numero") or dados.get("titulo"):
+            try:
+                ja = caderno.achar(con, ator, str(numero), ("processo",))
+            except ErroPrumo:
+                pass  # é novo, ou é de um caso que esta pessoa não vê
+            else:
+                return {
+                    **{k: ja[k] for k in ("id", "tipo", "titulo", "versao")},
+                    "caso": ja["caso_id"],
+                    "repetida": True,
+                    "mensagem": f"{ja['titulo']} já está na carteira. Não dupliquei.",
+                }
+        outra = do_caso.get("parte_contraria") or campos.get("numero") or "processo"
+        titulo = f"{cliente['titulo']} {'x' if 'parte_contraria' in do_caso else '—'} {outra}"
+        if minimo.ja_ha(con, titulo) and campos.get("numero"):
+            titulo = f"{titulo} ({campos['numero']})"
+        caso = caderno.registrar_em(
+            con,
+            ator,
+            "caso",
+            {
+                **do_caso,
+                "cliente": cliente["id"],
+                "titulo": titulo,
+            },
+            servico=False,
+        )
+        r = caderno.registrar_em(
+            con, ator, "processo", {**campos, "caso": caso["id"]}, servico=False, **dados
+        )
+        if any(x["id"] == r["id"] for x in passado.faltam(con, -1)):
+            r["alertas"] = [*r.get("alertas", []), passado.AVISO]
+        mandar = propositura.procuracao_e_contrato(con, ator, caso["id"])
+    r["alertas"] = [*caso.get("alertas", []), *r.get("alertas", []), *mandar]
+    return r | {"caso": caso["id"]}
+
+
 def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any]:
     """`caderno.registrar` com os alertas que dependem do resto do escritório (ausência)."""
     if catalogo.igual(tipo) in catalogo.ARQUIVOS and not (dados.get("campos") or {}).get("link"):
@@ -794,6 +858,9 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
             f"Falta o `link` do arquivo ({tipo}).",
             "Arquivo é tipo documento, com `link` e `cliente` ou `caso`. Peça feita: `entregar`.",
         )
+    tipo, dados["campos"], do_subtipo = subtipos.ao_registrar(
+        tipo, dados.get("campos"), dados.get("titulo")
+    )
     tipo, pelo_nome = catalogo.qual(tipo)
     if pelo_nome:
         dados["campos"] = {**pelo_nome, **(dados.get("campos") or {})}
@@ -808,9 +875,13 @@ def registrar(banco: Path, ator: Ator, tipo: str, **dados: Any) -> dict[str, Any
         return remessas.receber(banco, ator, **dados)
     if tipo == "contato":
         _ja_e_cliente(banco, ator, dados.get("campos") or {})
+    if tipo == "processo" and not dados["campos"].get("caso"):
+        return _processo_e_caso(banco, ator, dados)
     r = caderno.registrar(banco, ator, tipo, **dados)
     if r.get("repetida"):
         return r
+    if do_subtipo:
+        r["alertas"] = [do_subtipo, *r.get("alertas", [])]
     if ja_existe := tipo in arrumacao.JUNTAVEIS and arrumacao.parecidos(banco, ator, r["id"]):
         r["alertas"] = [*r.get("alertas", []), *ja_existe]
     if tipo == "cliente" and ator.papel == "secretaria":
@@ -862,7 +933,8 @@ def atualizar(
     with db.transacao(banco) as con:
         limites.exigir_calma(con, ator)
         if muda:
-            da_agenda = nota_visivel(con, ator, nota_id)["tipo"] == "compromisso"
+            tipo = nota_visivel(con, ator, nota_id)["tipo"]
+            campos, da_agenda = subtipos.ao_mudar(tipo, campos), tipo == "compromisso"
             # remarcar ou transferir não apaga o que outro escreveu: dispensa ler antes
             so_move = (
                 da_agenda

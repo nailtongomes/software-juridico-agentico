@@ -71,8 +71,9 @@ def entender(quando: str) -> dict[str, Any] | None:
         return None
     if re.search(r"\b\d{1,2}(?::\d\d| ?h\b| horas?\b)", t):
         raise Invalido(
-            "A rotina cria a tarefa do dia, sem hora.",
-            "Tire a hora do `quando`: a tarefa já está na lista quando o dia começa. Para a IA "
+            "A rotina cria o prazo interno do dia, sem hora.",
+            "Tire a hora do `quando`: o prazo interno já está na lista quando o dia começa. Para "
+            "a IA "
             "chamar a pessoa na hora certa, agende a conversa no aplicativo dela.",
         )
     r = _por_data(t) or _por_silencio(t) or _por_caso(t) or _por_prazo(t)

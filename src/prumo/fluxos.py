@@ -82,7 +82,7 @@ def salvar(
         if lado:
             certos[0]["instrucoes"] = (
                 f"Primeiro diga se é {lado[0].lower()} ao nosso cliente. Se não for, encerre a "
-                f"tarefa dizendo isso. Se for:\n{certos[0].get('instrucoes') or ''}"
+                f"prazo interno dizendo isso. Se for:\n{certos[0].get('instrucoes') or ''}"
             ).strip()
         confere = _quem_confere(con, ator, quem_confere, certos)
         antigo = con.execute("SELECT * FROM fluxo WHERE nome = ?", (nome,)).fetchone()
@@ -183,7 +183,7 @@ def _ja_vem_sozinho(ator: Ator, r: dict[str, Any], pedido: str) -> str:
     return (
         "Isto já vem pronto, sem fluxo: na segunda, `onde_estamos` e o painel mostram quem está "
         "com o quê. O fluxo só "
-        "abriria uma tarefa lembrando de olhar."
+        "abriria um prazo interno lembrando de olhar."
     )
 
 
@@ -244,7 +244,7 @@ def _passos(
         if p.get("prazo") and p.get("quem") and _papel(con, p["quem"]) == "agente":
             raise Invalido(
                 f"Passo {n}: prazo fica com uma pessoa.",
-                "Dê à IA uma tarefa, como a minuta.",
+                "Dê à IA um prazo interno, como a minuta.",
                 regra="R-06",
             )
         certos.append(p)
@@ -262,7 +262,7 @@ def _conferir_passo(n: int, p: dict[str, Any], r: dict[str, Any], antes: list[An
         if r["tipo"] != "publicacao":
             raise Invalido(
                 f"Passo {n}: prazo só nasce de publicação, que diz quando ele começa.",
-                "Nos outros gatilhos, use uma tarefa com `dias`.",
+                "Nos outros gatilhos, use um prazo interno com `dias`.",
                 regra="R-304",
             )
         if "antes_do_fatal" in p or p.get("depois"):
@@ -276,7 +276,7 @@ def _conferir_passo(n: int, p: dict[str, Any], r: dict[str, Any], antes: list[An
             "`antes_do_fatal` pede um passo anterior com `prazo`, ou `quando` de prazo novo.",
         )
     if p.get("depois") and not any(not x.get("prazo") for x in antes):
-        raise Invalido(f"Passo {n}: `depois` espera uma tarefa que venha antes dele.")
+        raise Invalido(f"Passo {n}: `depois` espera um prazo interno que venha antes dele.")
 
 
 def _de_quem(con: sqlite3.Connection, ator: Ator, r: dict[str, Any], quem: Any) -> str | None:
@@ -650,7 +650,7 @@ def ao_abrir(con: sqlite3.Connection, caso_id: str) -> list[str]:
     if sem_area:
         ditos.append(
             f"O caso está sem `area`, e por isso não recebeu: {', '.join(sem_area)}. Se for o "
-            "caso, crie as tarefas à mão."
+            "caso, crie os prazos internos à mão."
         )
     return ditos
 
@@ -670,11 +670,12 @@ def ao_registrar_prazo(con: sqlite3.Connection, prazo_id: str) -> list[str]:
         )
     if not campos.get("preparo") and gatilhos.recurso(campos["descricao"]):
         ditos.append(
-            "Este recurso tem preparo? Pergunte e guarde em `preparo`: exigido (abre as tarefas da "
+            "Este recurso tem preparo? Pergunte e guarde em `preparo`: exigido (abre os prazos "
+            "internos da "
             "guia) ou dispensado (gratuidade, Fazenda Pública)."
         )
     elif campos.get("preparo") == "exigido" and not any(r["preparo"] for _, r in servem):
-        ditos.append("O fluxo do preparo está parado: ninguém recebeu a tarefa da guia.")
+        ditos.append("O fluxo do preparo está parado: ninguém recebeu o prazo interno da guia.")
     return ditos
 
 

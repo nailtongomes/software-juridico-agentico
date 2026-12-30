@@ -44,9 +44,9 @@ COLUNAS = {
         *("Processos", "Prazos em aberto", f"Ativos parados há {PARADO} dias"),
     ),
     "equipe": (
-        *("Pessoa", "Prazos cumpridos", "No último dia", "Prazos perdidos", "Tarefas feitas"),
-        *("Feitas com atraso", "Compromissos", "Prazos em aberto", "Vencidos"),
-        *("Tarefas em aberto", "Atrasadas", "Travados"),
+        *("Pessoa", "Prazos cumpridos", "No último dia", "Prazos perdidos", "Internos feitos"),
+        *("Feitos com atraso", "Compromissos", "Prazos em aberto", "Vencidos"),
+        *("Internos em aberto", "Atrasados", "Travados"),
     ),
     "risco": provisao.GERAL,
     "boletim": ("O que houve", "Item", "Como", "Detalhe", "Caso", "Quem registrou", "Quando"),
@@ -377,7 +377,7 @@ def _andamento(x: Leitura) -> list[tuple[str, list[tuple]]]:
     return [
         ("Prazos cumpridos", prazos),
         *([("Minutas prontas, ainda sem protocolo", minutas)] if minutas else []),
-        ("Tarefas feitas", tarefas),
+        ("Prazos internos feitos", tarefas),
         ("Audiências, reuniões e atendimentos", agenda),
         ("Publicações", publicacoes),
         ("Notícias ao cliente", noticias),
@@ -634,7 +634,8 @@ def _nota(p: dict[str, Any], ator: Ator, propria: str = "") -> str:
     if p["tipo"] == "equipe":
         partes.append(
             "Por pessoa: até “compromissos”, o que aconteceu no período; dali em diante, a "
-            "situação de hoje. Tarefa entregue e à espera de conferência conta como feita. Serve "
+            "situação de hoje. Prazo interno entregue e à espera de conferência conta como "
+            "feito. Serve "
             "para dividir o trabalho e ajudar quem travou, não para comparar pessoas"
         )
     if ator.papel != "socio":

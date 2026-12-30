@@ -25,6 +25,7 @@ from prumo import (
     contagem,
     cuidados,
     db,
+    distribuicao,
     fluxos,
     limites,
     medidas,
@@ -696,7 +697,7 @@ class _Carga:
             }
             if self.por_chave.get(self._chave("tarefa", t)):
                 return None
-            self._alertar("Prazo de caso sem processo: entrou como tarefa, com a mesma data")
+            self._alertar("Prazo de caso sem processo: entrou como prazo interno, com a mesma data")
             return self._criar("tarefa", t, [])
         z["processo"] = processo_id
         if self.por_chave.get(self._chave("prazo", z)):
@@ -745,7 +746,9 @@ class _Carga:
             quem, _, letra = parte.rpartition(" (")  # o diário disse de que lado cada um está
             if letra[:1] in lados and normalizar(quem) == normalizar(nome):
                 do_caso.setdefault("polo", lados[letra[:1]])
-        responde = self._responsavel(do_caso.get("responsavel"))
+        responde = self._responsavel(
+            do_caso.get("responsavel"), distribuicao.do_cliente(self.con, cliente_id)
+        )
         if outros := [x for x in do_caso.pop("participantes", []) if x != responde]:
             do_caso["participantes"] = outros
         return self._criar(
@@ -1722,7 +1725,7 @@ PLURAL = {
     "caso": ("caso novo", "casos novos"),
     "processo": ("processo novo", "processos novos"),
     "prazo": ("prazo novo", "prazos novos"),
-    "tarefa": ("tarefa nova", "tarefas novas"),
+    "tarefa": ("prazo interno novo", "prazos internos novos"),
     "compromisso": ("compromisso novo", "compromissos novos"),
     "conhecimento": ("item de conhecimento novo", "itens de conhecimento novos"),
     "feriado": ("feriado novo", "feriados novos"),

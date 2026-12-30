@@ -49,7 +49,7 @@ def test_uma_linha_vira_cliente_caso_processo_e_prazo(esc: Escritorio):
     assert (r["entram"], r["fora"], r["repetidas"]) == (4, 0, 0)
     casos = do_tipo(esc, "caso")
     assert set(casos) >= {"Maria Aparecida x Banco Sol S/A", "Construtora Mar x João da Silva"}
-    z = do_tipo(esc, "prazo")
+    z = do_tipo(esc, "prazo processual")
     assert list(z) == ["Prazo: Réplica"]
     replica = z["Prazo: Réplica"]["campos"]
     assert (
@@ -92,7 +92,7 @@ Maria;{cnj(1)};1ª Vara;{em(20)} - réplica;Bruno
 Maria;{cnj(1)};1ª Vara;{em(30)} - rol de testemunhas;Bruno
 """
     gravar(esc, trazer(esc, texto))
-    assert set(do_tipo(esc, "prazo")) == {"Prazo: réplica", "Prazo: rol de testemunhas"}
+    assert set(do_tipo(esc, "prazo processual")) == {"Prazo: réplica", "Prazo: rol de testemunhas"}
     assert len(do_tipo(esc, "processo")) == 1
 
 

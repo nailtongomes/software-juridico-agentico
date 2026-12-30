@@ -461,6 +461,9 @@ def _opcoes(atual: Any, opcoes: list[tuple[Any, str]], outra: str) -> list[dict[
     return [{"valor": v, "nome": n, "atual": v == atual} for v, n in opcoes]
 
 
+MANTEM = ("quem", "cliente", "processo")
+
+
 def renderizar_lista(
     banco: Path,
     ator: Ator,
@@ -477,7 +480,7 @@ def renderizar_lista(
         dito = consultas.dizer(con, ator, f)
         ligados = [
             (k, consultas.dizer(con, ator, {"tipo": f["tipo"], k: f[k]}))
-            for k in consultas.DO_CASO
+            for k in ("cliente", "processo", *consultas.DO_CASO)
             if k in f
         ]
         equipe = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
@@ -510,6 +513,7 @@ def renderizar_lista(
     return telas.get_template("lista.html").render(
         r=r,
         por=lambda filtro: url({**f, **filtro}),
+        ir=lambda tipo, **filtro: url({"tipo": tipo, **filtro}),
         ligados=[
             {"texto": ligado, "sem": url({c: v for c, v in f.items() if c != k})}
             for k, ligado in ligados
@@ -517,9 +521,9 @@ def renderizar_lista(
         nome=lista.nome,
         dito=dito,
         tipos=[
-            # trocar de lista mantém só a pessoa: o resto muda de sentido
+            # trocar de lista mantém a pessoa, o cliente e o processo: o resto muda de sentido
             {"nome": x.nome, "ativo": t == tipo}
-            | {"link": url({"tipo": t} | ({"quem": f["quem"]} if "quem" in f else {}))}
+            | {"link": url({"tipo": t} | {k: f[k] for k in MANTEM if k in f})}
             for t, x in consultas.LISTAS.items()
         ],
         filtro=f,

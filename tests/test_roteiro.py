@@ -459,7 +459,7 @@ async def faltou_uma_coisa(c: Casa):
 @situacao("T34")
 async def o_que_fizemos_por_ele(c: Casa):
     r = await c.ia("nailton", "painel", relatorio={"cliente": "João Batista"})
-    assert "Tarefas feitas" in r and "Daqui para a frente" in r and "não mande isto" in r
+    assert "Prazos internos feitos" in r and "Daqui para a frente" in r and "não mande isto" in r
 
 
 @situacao("T35")

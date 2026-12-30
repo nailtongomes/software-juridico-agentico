@@ -30,6 +30,7 @@ from prumo import (
     pendencias,
     pessoas,
     radar,
+    subtipos,
     triagem,
 )
 from prumo.acesso import VIAS_DA_IA, Ator, clausula_visivel, exigir_decisao, exigir_escrita
@@ -397,6 +398,16 @@ def triar(
         return r
 
 
+def _tem_prazo(con: sqlite3.Connection, publicacao: str) -> bool:
+    return bool(
+        con.execute(
+            "SELECT 1 FROM nota WHERE tipo = 'prazo' AND arquivada = 0 "
+            "AND json_extract(campos_json, '$.publicacao') = ?",
+            (publicacao,),
+        ).fetchone()
+    )
+
+
 ENSAIO = "Simulação, nada foi gravado."
 
 
@@ -413,9 +424,11 @@ def triar_em(
     está num destes."""
     limites.sem_recusa(con)  # validar prazo não espera espaço (R-458)
     campos = {k: v for k, v in (campos or {}).items() if v not in (None, "")}
+    destino, campos = subtipos.do_destino(destino, campos)
     motivo = motivo.strip()
     if destino not in (*DESTINOS, *REPETIDA):
-        raise Invalido(f"Destino desconhecido. Use: {', '.join(DESTINOS)}.", regra="R-10")
+        ditos = ", ".join(map(subtipos.destino_dito, DESTINOS))
+        raise Invalido(f"Destino desconhecido. Use: {ditos}.", regra="R-10")
     linha = nota_visivel(con, ator, nota_id)
     if linha["tipo"] not in ESTADO:
         raise Invalido("Só publicação ou algo que chegou recebe destino.")
@@ -534,6 +547,14 @@ def triar_em(
             r["tambem"] = {"id": junto["id"], "titulo": junto["titulo"], **_quando(marcada)}
         except ErroPrumo as erro:
             pedidos = [*pedidos, f"{marcada['o_que']} não entrou na agenda: {erro.mensagem}"]
+    if destino == "tarefa" and de_publicacao and not _tem_prazo(con, nota_id):
+        lida = _classificar(con, ator, linha, atuais)
+        if lida["opcoes"]:  # (R-506)
+            pedidos = [
+                *pedidos,
+                "O texto parece abrir prazo no tribunal, e só entrou um prazo interno. Corre "
+                "prazo para nós? `triar` de novo, com destino prazo.",
+            ]
     if pedidos:
         r["alertas"] = [*r.get("alertas", []), *pedidos]
     if destino == "prazo":
@@ -806,9 +827,7 @@ def _estado(
     ja = atuais[ESTADO[tipo]]
     if destino in ("ciencia", "descartar"):
         if ja in ("virou_prazo", "virou_tarefa_ou_compromisso", "virou_trabalho"):
-            raise Conflito(
-                "Isto já virou trabalho.", "Encerre o prazo ou a tarefa, com a justificativa."
-            )
+            raise Conflito("Isto já virou trabalho.", "Encerre o prazo, com a justificativa.")
         if not motivo:
             raise Invalido(
                 "Falta o motivo.", "Pergunte à pessoa e envie em `motivo`.", regra="R-10"
@@ -817,7 +836,7 @@ def _estado(
         if destino == "guardar":
             raise Invalido(
                 "Publicação não se guarda sem leitura.",
-                "Use prazo, tarefa, compromisso, ciencia ou descartar.",
+                "Use prazo, compromisso, ciencia ou descartar.",
                 regra="R-10",
             )
         novo = {
@@ -1003,7 +1022,7 @@ def _sugerir(
 ROTULO = {
     "prazo": "Prazo",
     "caso": "Abrir o caso",
-    "tarefa": "Tarefa",
+    "tarefa": "Prazo interno",
     "compromisso": "Compromisso",
     "ciencia": "Só ciência",
     "guardar": "Guardar no caso",

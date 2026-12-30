@@ -204,6 +204,7 @@ def procuracao_e_contrato(con: sqlite3.Connection, ator: Ator, caso_id: str) -> 
             base.append(f"{x['titulo']}: {json.loads(x['campos_json'])['link']}")
     anteriores = f" Anteriores e modelos: {'; '.join(base[:4])}." if base else ""
     return [
-        "Procuração e contrato já foram? Se não, ofereça `registrar` a tarefa “Enviar procuração e "
+        "Procuração e contrato já foram? Se não, ofereça `registrar` o prazo interno “Enviar "
+        "procuração e "
         f"contrato”, com quem manda e até quando.{anteriores}"
     ]

@@ -9,9 +9,9 @@
 
 **No fim do dia, ou "fecha meu dia"**
 "Fechar o dia", em "Decidir agora", traz só o que era para hoje. Pergunte tudo de uma vez: feito, fica para depois ou travou? E grave cada resposta:
-- feito: tarefa, `atualizar` situacao feito; prazo, o comprovante (`entregar`, ou `link_da_tela` "trabalho").
-- fica para depois: `atualizar` para o próximo dia útil: ate_quando, na tarefa; data_inicial ou data_interna, no prazo.
-- travou: `atualizar` travou, com o motivo. Vale também para tarefa parada por falta de algo: quem controla o caso vê na hora.
+- feito: o interno, `atualizar` situacao feito; o processual, o comprovante (`entregar`, ou `link_da_tela` "trabalho").
+- fica para depois: `atualizar` para o próximo dia útil: ate_quando, no interno; data_inicial ou data_interna, no processual.
+- travou: `atualizar` travou, com o motivo. Vale também para prazo interno parado por falta de algo: quem controla o caso vê na hora.
 
 **Agendada, de tempos em tempos**
 `onde_estamos` com `desde`: o `cursor` da última vez, ou uma data. Traz só o que mudou; guarde o cursor novo. Nada mudou: não incomode a pessoa.

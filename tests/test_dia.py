@@ -143,7 +143,7 @@ def test_o_proximo_prazo_abre_a_lista_e_o_que_pede_nunca_se_dobra(esc: Escritori
     assert d["vence"][0]["id"] == p
     assert len(d["vence"]) == dia.NO_BLOCO and d["vence_depois"]
     dito = conversa(esc, esc.bruno)
-    assert "mais adiante:" in dito and "e mais 2 tarefas fora desta lista" in dito
+    assert "mais adiante:" in dito and "e mais 2 prazos internos fora desta lista" in dito
 
 
 # ---------------------------------------------------------------- nada entra sem cair em alguém

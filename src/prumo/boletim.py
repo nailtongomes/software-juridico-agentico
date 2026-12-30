@@ -42,7 +42,7 @@ GENTE: dict[str, dict[str, str]] = {
 }
 NOMES = {
     "prazo": "Prazo",
-    "tarefa": "Tarefa",
+    "tarefa": "Prazo interno",
     "compromisso": "Compromisso",
     "caso": "Caso",
     "cliente": "Cliente",
@@ -53,7 +53,7 @@ NOMES = {
     "ausencia": "Cobertura",
 }
 PLURAIS = {
-    "tarefa": "tarefas",
+    "tarefa": "prazos internos",
     "caso": "casos",
     "cliente": "clientes",
     "documento": "entregas para conferir",
