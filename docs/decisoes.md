@@ -1257,3 +1257,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-388 · Cadastro conjunto.** Migração 0044. O serviço central_prazos cria o conjunto e o recibo na mesma transação. Identificar a tentativa por escritório, pessoa e impressão da chave. Comparar o pedido normalizado e guardar só a impressão e os identificadores. Reutilizar registrar no MCP e reservar passar com plano para trabalho já existente.
 
 **D-389 · Autorização de prazos entre canais.** Compartilhar a equipe elegível da central de prazos e incluir papel, versões dos assuntos e perfis escolhidos no código de prévia. Conferir antes de simular as novas atribuições. O canal não faz parte da identidade da pessoa. Aplicar a consulta de fila no serviço de início e entrega, preservando a leitura de recibos autorizados.
+
+**D-390 · Navegação das filas.** Reutilizar os mesmos registros da estação para contagem e lista. O filtro de fila dura até a troca de vista. Reutilizar a seção de decisões do celular e manter os controles de autorização das ações.

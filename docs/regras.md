@@ -1846,3 +1846,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-556 · Cadastro conjunto.** Sócio, advogado ou controladoria com escopo total podem criar principal e uma a dez etapas pela API e MCP. Aplicar as regras do painel. Reenvio da mesma tentativa e dados recupera os identificadores após conferir acesso. Rejeitar chave reutilizada com outros dados.
 
 **R-557 · Distribuição e fila.** Para distribuir um prazo judicial existente, inclusive ao acrescentar uma etapa, exigir o advogado responsável, um sócio ou a controladoria com acesso total. Preservar o cadastro conjunto inicial. Na distribuição, limitar todas as IAs do grupo às de quem distribui. Revalidar a versão dos assuntos na confirmação do plano e da transferência de fila. Para iniciar ou entregar como IA, exigir etapa disponível.
+
+**R-558 · Filas da mesa.** Cada contador mostra os itens da fila com a busca e a etiqueta atuais. A troca de fila preserva o rascunho. A lateral mostra até quatro revisões das seções visíveis. No celular, o atalho de decisão aponta para a seção existente.

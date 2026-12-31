@@ -201,9 +201,39 @@ def abrir(p, *textos: str):
     return fio
 
 
+def conferir_filas(p, base):
+    p.goto(base + "/demonstracao")
+    mesa = p.frame_locator("iframe")
+    mesa.locator("#resumo-mesa").wait_for()
+    for fila in ("triagem", "ia", "revisao"):
+        botao = mesa.locator(f"#fluxo [data-fila={fila}]")
+        total = int(botao.locator("b").inner_text())
+        botao.click()
+        assert botao.get_attribute("aria-pressed") == "true"
+        assert mesa.locator("#lista .row").count() == total
+    busca = mesa.locator("#busca")
+    busca.fill("nenhum-resultado-173")
+    assert mesa.locator("#lista .row").count() == 0
+    assert mesa.locator("#lista .vazio").is_visible()
+    busca.fill("")
+    mesa.locator("#lista .row").first.click()
+    mesa.locator("#ficha [data-voltar]").click()
+    mesa.locator(".fila-ativa button").click()
+    mesa.locator("#resumo-mesa [data-id]").first.click()
+    mesa.locator("#ficha [data-voltar]").click()
+    mesa.locator("#novo").click()
+    campo = mesa.locator("#principal [name=descricao]")
+    campo.fill("Conferir documentos")
+    mesa.locator("#fluxo [data-fila=ia]").click()
+    assert campo.input_value() == "Conferir documentos"
+    assert mesa.locator("#corpo").evaluate("e=>e.scrollWidth<=e.clientWidth")
+
+
 def conferir_distribuicao(p, base):
     p.goto(base + "/demonstracao")
     mesa = p.frame_locator("iframe")
+    mesa.locator('.rapidos a[href="#espera"]').click()
+    assert mesa.locator("#espera h2").evaluate("e=>e.getBoundingClientRect().top<innerHeight")
     mesa.locator('a[href$="/painel?rapido=novo"]').click()
     resumo = mesa.locator("#distribuicao")
     assert resumo.is_hidden()
@@ -274,6 +304,9 @@ def main() -> int:
             return ctx, ctx.new_page()
 
         ctx, p = nova_pagina()
+        desktop = navegador.new_page(viewport={"width": 1440, "height": 900}, locale="pt-BR")
+        conferir_filas(desktop, base)
+        desktop.close()
         conferir_distribuicao(p, base)
         ctx.close()
 

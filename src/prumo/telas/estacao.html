@@ -20,7 +20,7 @@
 <div id="corpo">
   <main>
     <div id="opcoes" hidden></div>
-    <div id="fluxo" hidden></div>
+    <div id="fluxo" role="group" aria-label="Filtrar a mesa por fila" hidden></div>
     <div class="linha"><h1 id="titulo">Minha mesa</h1><button id="atualizar" title="Atualizar a mesa" aria-label="Atualizar">↻</button>
     <input id="busca" type="search" placeholder="Buscar nome, número ou prazo" aria-label="Buscar"><select id="filtro" aria-label="Etiqueta"><option>Todas as etiquetas</option></select></div>
     <div id="lista">Carregando a agenda…</div>
@@ -29,9 +29,9 @@
     <div id="ficha"></div>
     <div id="editor" hidden></div>
     <section id="conectar">
-      <div class="linha"><strong>Trabalhar com minha IA</strong><a target="_blank" rel="noreferrer" href="/llms.txt">Guia MCP ↗</a></div>
+      <div class="linha"><strong>Trabalhar com minha IA</strong><a target="_blank" rel="noreferrer" href="/llms.txt">Guia MCP<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 10L10 2M3 2H10V9"/></svg></a></div>
       <button id="copiar">Copiar instruções de conexão</button>
-      <div id="apps">{% for nome,site in [('ChatGPT','chatgpt.com'),('Claude','claude.ai'),('Gemini','gemini.google.com'),('DeepSeek','chat.deepseek.com'),('Grok','grok.com')] %}<a target="_blank" rel="noreferrer" href="https://{{ site }}/">{{ nome }} ↗</a>{% endfor %}</div>
+      <div id="apps">{% for nome,site in [('ChatGPT','chatgpt.com'),('Claude','claude.ai'),('Gemini','gemini.google.com'),('DeepSeek','chat.deepseek.com'),('Grok','grok.com')] %}<a target="_blank" rel="noreferrer" href="https://{{ site }}/">{{ nome }}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 10L10 2M3 2H10V9"/></svg></a>{% endfor %}</div>
     </section>
   </aside>
 </div>

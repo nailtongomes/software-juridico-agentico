@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.52.0 — Filas completas e decisões no celular
+
+Em Minha mesa, escolha Na triagem, Com IAs ou Para revisar para ver a fila completa. A busca e as etiquetas continuam valendo. Abra uma ficha e use Voltar para retomar a lista. No celular, Decidir agora aparece quando há pendências nos atalhos de planejamento.
+
 ## 2.51.0 — Permissões na distribuição de prazos
 
 Uma mudança no assunto exige nova prévia da distribuição ou transferência de fila. Só é possível escolher IAs sob sua responsabilidade, inclusive em grupos. Etapas dependentes precisam estar liberadas para a IA iniciar ou entregar pelo MCP ou pela API.
