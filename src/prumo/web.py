@@ -1336,6 +1336,11 @@ def rotas_web(cfg: Config) -> APIRouter:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return JSONResponse(estacao.ler(banco(request), ator), headers=SEM_CACHE)
 
+    @r.get("/v/{token}/estacao/{nota}/leitores")
+    def leitores(request: Request, token: str, nota: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return JSONResponse(estacao.leitores(banco(request), ator, nota), headers=SEM_CACHE)
+
     @r.post("/v/{token}/estacao")
     def agir(request: Request, token: str, corpo: estacao.Acao) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)

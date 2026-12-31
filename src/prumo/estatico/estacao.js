@@ -523,6 +523,9 @@
           esc(n.etiquetas.join(", ")) +
           '"></label><button>Salvar etiquetas</button></form>'
         : "") +
+      (dados.socio && n.tipo !== "compromisso"
+        ? '<button id="leitores" aria-expanded="false">Quem pode ver?</button><div id="perfis" aria-live="polite" hidden></div>'
+        : "") +
       '<button id="pedir">Copiar pedido para IA</button></section>' +
       (liga.length
         ? "<section><h3>Histórico e vínculos</h3>" +
@@ -1060,6 +1063,31 @@
         return avisar("Mesa atualizada.");
       case "copiar":
         return copiar(guia());
+      case "leitores": {
+        const painel = $("#perfis");
+        if (!painel.hidden) {
+          painel.hidden = true;
+          b.setAttribute("aria-expanded", "false");
+          return;
+        }
+        b.disabled = true;
+        try {
+          const r = await obter(
+            "/estacao/" + encodeURIComponent(atual) + "/leitores",
+          );
+          painel.innerHTML =
+            "<p><b>Pessoas</b><br>" +
+            esc(r.pessoas.join(", ") || "Nenhuma") +
+            "</p><p><b>IAs da equipe</b><br>" +
+            esc(r.ias.join(", ") || "Nenhuma") +
+            "</p><small>Perfis com acesso agora. Uma IA conectada em nome de uma pessoa usa as permissões dela.</small>";
+          painel.hidden = false;
+          b.setAttribute("aria-expanded", "true");
+        } finally {
+          b.disabled = false;
+        }
+        return;
+      }
       case "pedir":
         return copiar(
           guia() +

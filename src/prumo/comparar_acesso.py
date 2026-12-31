@@ -1,0 +1,74 @@
+"""Ensaio local de migração. Só altera a cópia em memória. R-548."""
+
+import argparse
+import json
+import sqlite3
+from contextlib import closing
+from datetime import date
+from pathlib import Path
+
+from prumo import pessoas
+from prumo.acesso import Ator, clausula_visivel
+from prumo.relogio import hoje
+
+# Partir de cada assunto e seguir referências estruturadas no sentido inverso.
+# UNION encerra ciclos. Nunca subir pelo cliente, que pode ter assuntos distintos.
+_RECONSTRUIR = """
+WITH RECURSIVE caminho(id, assunto) AS (
+    SELECT id,id FROM nota WHERE tipo='caso'
+    UNION
+    SELECT v.origem_id,c.assunto FROM caminho c JOIN vinculo v ON v.destino_id=c.id
+    JOIN nota n ON n.id=v.origem_id
+    WHERE v.automatico=1 AND v.rotulo IN ('caso','processo','origem','publicacao')
+      AND n.tipo IN ('processo','publicacao','prazo','tarefa')
+)
+SELECT n.id,n.caso_id,MIN(c.assunto) AS previsto,COUNT(c.assunto) AS quantidade
+FROM nota n LEFT JOIN caminho c ON n.id=c.id
+WHERE n.tipo IN ('processo','publicacao','prazo','tarefa')
+GROUP BY n.id
+"""
+
+
+def _visiveis(con, ator, dia):
+    regra, params = clausula_visivel(ator, dia=dia)
+    return {r[0] for r in con.execute(f"SELECT n.id FROM nota n WHERE {regra}", params)}
+
+
+def comparar(banco: Path, dia: date | None = None) -> dict[str, int]:
+    """Compara todas as notas ativas por perfil, sem imprimir dados do escritório."""
+    dia = dia or hoje()
+    with closing(sqlite3.connect(":memory:")) as con:
+        with closing(sqlite3.connect(banco.resolve().as_uri() + "?mode=ro", uri=True)) as origem:
+            origem.backup(con)
+        con.row_factory = sqlite3.Row
+        equipe = [Ator(p["id"], p["nome"], p["papel"]) for p in pessoas.listar(con)]
+        antes = [_visiveis(con, a, dia) for a in equipe]
+        linhas = con.execute(_RECONSTRUIR).fetchall()
+        conflitos = sum(r["quantidade"] > 1 for r in linhas)
+        mudancas = [
+            (r["previsto"], r["id"])
+            for r in linhas
+            if r["quantidade"] <= 1 and r["previsto"] != r["caso_id"]
+        ]
+        con.executemany("UPDATE nota SET caso_id=? WHERE id=?", mudancas)
+        ganhos = perdas = 0
+        for ator, atual in zip(equipe, antes, strict=True):
+            previsto = _visiveis(con, ator, dia)
+            ganhos += len(previsto - atual)
+            perdas += len(atual - previsto)
+        return dict(
+            perfis=len(equipe),
+            registros=len(linhas),
+            ambiguos=conflitos,
+            vinculos_distintos=len(mudancas),
+            acessos_novos=ganhos,
+            acessos_perdidos=perdas,
+        )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("banco", type=Path)
+    resultado = comparar(parser.parse_args().banco)
+    print(json.dumps(resultado))
+    raise SystemExit(int(bool(resultado["ambiguos"] or resultado["vinculos_distintos"])))
