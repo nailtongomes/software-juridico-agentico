@@ -105,17 +105,28 @@ def test_sigilo_com_repasses(tmp_path):
     q = pedido(b, a, p, sigiloso=True, participantes=[equipe["francisco"].pessoa_id])
     previa = estacao.agir(b, a, q)
     assert len(previa["repasses"]) == 5
-    assert all(x["para"] == a.pessoa_id for x in previa["repasses"])
+    assert {x["para"] for x in previa["repasses"]} == {a.pessoa_id, equipe["francisco"].pessoa_id}
     t = previa["repasses"][0]
     q.equipe.confirmar = previa["confirmar"]
-    q.equipe.redistribuir[t["id"]] = equipe["francisco"].pessoa_id
+    q.equipe.redistribuir[t["id"]] = next(x["id"] for x in t["destinos"] if x["id"] != t["para"])
     with pytest.raises(Conflito):
         estacao.agir(b, a, q)
     assert not estacao.leitores(b, a, p["id"])["assunto"]["sigiloso"]
     q.equipe.confirmar = ""
     previa = estacao.agir(b, a, q)
     q.equipe.confirmar = previa["confirmar"]
+    q.equipe.notas[t["id"]] = {**t["nota"], "pendencias": "Conferir índices."}
+    with pytest.raises(Conflito):
+        estacao.agir(b, a, q)
+    q.equipe.confirmar = ""
+    previa = estacao.agir(b, a, q)
+    q.equipe.confirmar = previa["confirmar"]
     estacao.agir(b, a, q)
+    with db.leitura(b) as con:
+        assert con.execute(
+            "SELECT 1 FROM nota WHERE tipo='passagem' AND "
+            "json_extract(campos_json,'$.pendencias')='Conferir índices.'"
+        ).fetchone()
     assert estacao.leitores(b, a, p["id"])["assunto"]["sigiloso"]
     for t in previa["repasses"]:
         assert caderno.ler(b, a, t["id"])["campos"]["quem"] == t["para"]
@@ -183,3 +194,42 @@ def test_erro_no_segundo_repasse_desfaz_tudo(tmp_path, monkeypatch):
         assert caderno.ler(b, a, t["id"])["campos"]["quem"] == t["executor"]
     with db.leitura(b) as con:
         assert not con.execute("SELECT 1 FROM nota WHERE id IN (?,?)", chamadas).fetchone()
+
+
+def test_carga_de_hoje_e_revisao(esc):
+    from datetime import timedelta
+
+    from prumo.relogio import hoje
+
+    b, a = esc.banco, esc.ana
+    _, caso, p = esc.caso_completo()
+    p = caderno.ler(b, a, p["id"])
+
+    def incluir(quem, minutos, dias=0, **extra):
+        caderno.registrar(
+            b,
+            a,
+            "tarefa",
+            dict(
+                o_que=f"Conferir {minutos}",
+                quem=quem.pessoa_id,
+                duracao_min=minutos,
+                ate_quando=(hoje() + timedelta(days=dias)).isoformat(),
+                **extra,
+            ),
+        )
+
+    incluir(esc.dora, 45, caso=caso["id"])
+    incluir(esc.bruno, 60)
+    incluir(a, 120, 1)
+    q = pedido(b, a, p, sigiloso=True)
+    r = estacao.agir(b, a, q)
+    (t,) = r["repasses"]
+    assert t["para"] == a.pessoa_id
+    assert t["destinos"][0]["projecao"] == 165
+    q.equipe.confirmar = r["confirmar"]
+    incluir(a, 90)
+    with pytest.raises(Conflito):
+        estacao.agir(b, a, q)
+    q.equipe.confirmar = ""
+    assert estacao.agir(b, a, q)["repasses"][0]["para"] == esc.bruno.pessoa_id

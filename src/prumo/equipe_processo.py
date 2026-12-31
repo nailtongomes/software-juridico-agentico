@@ -1,10 +1,11 @@
 """Administração do assunto pela ficha do processo (R-550)."""
 
 import json
+from datetime import timedelta
 
 from pydantic import BaseModel, Field
 
-from prumo import caderno, chaves, conexao, espera, ias, pessoas, trabalho
+from prumo import caderno, chaves, conexao, contagem, espera, ias, pessoas, tempo, trabalho
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.relogio import hoje
@@ -17,6 +18,7 @@ class Mudanca(BaseModel):
     sigiloso: bool
     tarefas: dict[str, str] = Field(default_factory=dict, max_length=100)
     redistribuir: dict[str, str] = Field(default_factory=dict)
+    notas: dict[str, dict[str, str]] = Field(default_factory=dict)
     confirmar: str = ""
 
 
@@ -106,18 +108,75 @@ def _redistribuir(con, ator, caso, m, equipe, antes, depois, dono):
             or i in depois[de]
         ):
             continue
-        destinos = [
-            dict(id=p["id"], nome=p["nome"])
-            for p in equipe
-            if p["papel"] != "agente"
-            and i in depois[p["id"]]
-            and (tipo == "tarefa" or p["papel"] in conexao.RECEBEM_TRANSFERENCIA)
-        ]
-        ids = {p["id"] for p in destinos}
-        para = m.redistribuir.get(i, dono if dono in ids else ator.pessoa_id)
-        if para not in ids or n["visibilidade"] == "privado":
+        quando = contagem.data_de_trabalho(dados) if tipo == "prazo" else dados.get("ate_quando")
+        itens.append(
+            dict(
+                id=i,
+                versao=n["versao"],
+                titulo=n["titulo"],
+                judicial=tipo == "prazo",
+                data=dados.get("data_fatal") or dados.get("ate_quando"),
+                trabalhar=quando,
+                estimativa=tempo.minutos(tipo, dados),
+                de=nomes[de],
+                executor=de,
+                situacao=dados["situacao"],
+                privado=n["visibilidade"] == "privado",
+            )
+        )
+    ids_itens = {t["id"] for t in itens}
+    if (set(m.redistribuir) | set(m.notas)) - ids_itens:
+        raise Conflito("Os prazos mudaram. Refaça a prévia.")
+    if not itens:
+        return []
+    cargas = {x["id"]: x for x in tempo.equipe(con, ator, redistribuindo=ids_itens)}
+    dia = hoje()
+    fim = (dia + timedelta(days=tempo.DIAS - 1)).isoformat()
+    itens.sort(key=lambda t: (t["trabalhar"] or "9999", not t["judicial"], -t["estimativa"]))
+    for t in itens:
+        i = t["id"]
+        urgente = bool(t["trabalhar"] and t["trabalhar"] <= dia.isoformat())
+        semana = bool(t["trabalhar"] and t["trabalhar"] <= fim)
+        destinos = []
+        for p in equipe:
+            k = p["id"]
+            if (
+                k not in cargas
+                or i not in depois[k]
+                or (t["judicial"] and p["papel"] not in conexao.RECEBEM_TRANSFERENCIA)
+            ):
+                continue
+            x = cargas[k]
+            destinos.append(
+                dict(
+                    id=k,
+                    nome=p["nome"],
+                    hoje=x["minutos_hoje"],
+                    semana=x["minutos"],
+                    fora=x["fora"],
+                )
+            )
+        if not destinos or t["privado"]:
             raise Invalido("Confira o acesso do novo responsável antes de continuar.")
-        data = dados.get("data_fatal") or dados.get("ate_quando")
+        destinos.sort(
+            key=lambda x: (
+                bool(x["fora"]),
+                x["hoje"] if urgente else 0,
+                x["semana"],
+                x["id"] != dono,
+                x["id"] != ator.pessoa_id,
+                x["nome"],
+            )
+        )
+        sugestao = destinos[0]["id"]
+        para = m.redistribuir.get(i, sugestao)
+        if para not in {x["id"] for x in destinos}:
+            raise Invalido("Confira o acesso do novo responsável antes de continuar.")
+        if semana:
+            cargas[para]["minutos"] += t["estimativa"]
+        if urgente:
+            cargas[para]["minutos_hoje"] += t["estimativa"]
+        data = t["data"]
         if para not in ausencias:
             ausencias[para] = conexao._alerta_ausente(con, ator, para, nomes)
         alertas = list(ausencias[para])
@@ -126,29 +185,29 @@ def _redistribuir(con, ator, caso, m, equipe, antes, depois, dono):
         if data and data < hoje().isoformat():
             alertas.append("O prazo está vencido e continua aberto.")
         nota = dict(
-            quadro=f"{n['titulo']} · {dados['situacao'].replace('_', ' ')}",
+            quadro=f"{t['titulo']} · {t['situacao'].replace('_', ' ')}",
             pendencias="Conferir o andamento e as entregas já registradas.",
             riscos=f"Preservar o vencimento de {data}." if data else "Conferir a data de entrega.",
             proximos_passos="Revisar o histórico e assumir o acompanhamento.",
         )
-        itens.append(
-            dict(
-                id=i,
-                versao=n["versao"],
-                titulo=n["titulo"],
-                judicial=tipo == "prazo",
-                data=data,
-                de=nomes[de],
-                executor=de,
-                para=para,
-                destinos=destinos,
-                nota=nota,
-                alertas=alertas,
-                rascunho=rascunhos.get(i),
-            )
+        if i in m.notas:
+            personalizada = {k: v.strip() for k, v in m.notas[i].items()}
+            if personalizada.keys() != nota.keys() or not all(personalizada.values()):
+                raise Invalido("Preencha as quatro partes da nota de passagem.")
+            nota = personalizada
+        t.update(
+            para=para,
+            sugestao=sugestao,
+            destinos=destinos,
+            nota=nota,
+            alertas=alertas,
+            rascunho=rascunhos.get(i),
+            urgente=urgente,
+            na_semana=semana,
         )
-    if set(m.redistribuir) - {t["id"] for t in itens}:
-        raise Conflito("Os prazos mudaram. Refaça a prévia.")
+    for t in itens:
+        for d in t["destinos"]:
+            d["projecao"] = cargas[d["id"]]["minutos"]
     return itens
 
 

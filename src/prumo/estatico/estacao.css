@@ -579,3 +579,23 @@ iframe {
   margin: 6px 0;
   border: 0;
 }
+.total-carga {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.repasse textarea {
+  display: block;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 8px;
+  border-radius: 6px;
+  resize: vertical;
+}
+.repasse .sugestao {
+  color: var(--accent);
+  font-size: 13px;
+}
