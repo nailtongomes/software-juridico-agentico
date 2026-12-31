@@ -1,6 +1,6 @@
 # O que cabe ao painel, ao MCP e à API
 
-Auditoria da versão 2.48.0 para um escritório de uma a dez pessoas. **A API geral cobre parte do trabalho.** Antes de oferecer integrações sob medida, completar um ciclo comum para qualquer agente externo consultar a fila, assumir um item e devolver o resultado para revisão.
+Auditoria da versão 2.48.0 atualizada na 2.49.0 para um escritório de uma a dez pessoas. **A API geral cobre parte do trabalho.** O ciclo de consulta, início e entrega de minutas para revisão já está disponível.
 
 ## Como ler a matriz
 
@@ -18,8 +18,8 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Tratar DJEN e contar prazo | Publicações e triagem | Chegadas | `diario`, `triar`, `contar_prazo` | — | Separar proposta de triagem, validação e decisão jurídica. Implantar contrato específico só após testar permissões. |
 | Criar principal com etapas | Editor com resumo | Criar prazo | — | — | Gravação conjunta em `central_prazos.executar`. Escopo total e papel de revisão. Judicial exige advogado ou sócio como responsável. |
 | Distribuir prazo existente | Organização de prazo | Organizar meu prazo | `passar` com plano | `POST /prazos/{prazo}/distribuir` | Escopo total. Prévia e código vinculados ao plano. Repetição confirmada pode gerar conflito. Reusar este serviço. |
-| Consultar e assumir | Agendas | Lista | `pegar_trabalho` sem ou com identificador | `GET /fila` | A consulta traz até dez itens próprios e não inicia trabalho. Falta a ação de assumir em /v1. |
-| Entregar, revisar e fechar | Ficha e revisão | Ações do trabalho | `entregar`, `conferir`, `encerrar` | — | Separar entrega para revisão de encerramento por comprovante. A conexão que só prepara não decide. |
+| Consultar e assumir | Agendas | Lista | `pegar_trabalho` sem ou com identificador | `GET /fila`, `POST /trabalhos/{item}/assumir` | A consulta traz até dez itens próprios. Assumir inicia prazo ou etapa. |
+| Entregar, revisar e fechar | Ficha e revisão | Ações do trabalho | `entregar`, `conferir`, `encerrar` | `POST /trabalhos/{item}/minutas` | Apenas envio à revisão. Separar entrega para revisão de encerramento por comprovante. A conexão que só prepara não decide. |
 | Protocolar | Configuração do executor | Acompanhamento | `protocolar` | Porta especial abaixo | Advogado ou sócio com decisão e executor habilitado. Não confundir com enviar uma minuta. |
 | Alterar equipe e sigilo do assunto | Quem pode ver? | Mesa | — | — | Sócio com acesso total. Prévia atualizada, repasses e notas na mesma transação. Conservar a espera aplicável ao sigilo. |
 | Agenda e carga | Pessoas e IAs separadas | Agenda | `agenda`, `mover_compromisso` | — | Distinguir leitura de alteração. A projeção do rascunho é local e não reserva tempo. |
@@ -39,11 +39,28 @@ Credencial de extensão e prefixo `/v1/portas/executor_tribunal`. A reserva e a 
 - `POST /pedidos/{pedido}/falha`
 - `POST /pedidos/{pedido}/comprovante`
 
-## Decisões propostas para a primeira equipe real
+## Decisões aprovadas
 
-1. **Primeiro PR de produto** — Expor em /v1 o início e a entrega para revisão usando os mesmos serviços de `pegar_trabalho` e `entregar`. Limitar o primeiro contrato à minuta. Testar duas IAs concorrentes, reenvio após perda da resposta, item sigiloso, escritório errado e conexão sem poder de decisão. Aceitar quando a mesma tentativa produzir uma só entrega e a pessoa puder revisá-la no painel.
-2. **Segundo PR** — Permitir a criação conjunta nos canais necessários, com uma transação e proteção contra duplicação. Comparar os resultados da web, MCP e API em bases idênticas. Se uma etapa falhar, nenhum item deve ficar gravado. Manter a distribuição posterior como operação distinta.
-3. **Antes de expandir** — Simular um dia com advogado solo e depois com dois colaboradores. Medir tarefas repetidas, entregas duplicadas e intervenções do sócio. Decidir então sobre triagem e administração por API. Manter o controle de acesso e as regras de decisão no serviço compartilhado.
+Ver [sequência do roadmap](roadmap.md#sequência-aprovada-após-a-auditoria-de-canais).
+
+## Minutas pela API
+
+Use o token Bearer do escritório em todas as chamadas. Um agente autônomo só inicia etapas atribuídas a ele e liberadas na fila. Publicações e pedidos seguem seus próprios fluxos.
+
+1. Consulte `GET /v1/fila` e escolha um trabalho disponível.
+2. Faça `POST /v1/trabalhos/{item}/assumir` sem corpo. Guarde a versão retornada junto com o identificador. Para prazo judicial, a data precisa estar conferida antes da entrega.
+3. Envie `POST /v1/trabalhos/{item}/minutas` com uma chave inédita por pessoa no escritório. Exemplo para versão 2, com texto em Markdown ou, em vez de texto, o campo `link`.
+
+```http
+Content-Type: application/json
+Idempotency-Key: 3e173274-33ca-4787-ba28-77a806e9e33e
+
+{"versao":2,"texto":"# Minuta de contestação","recado":"Conferir os valores."}
+```
+
+O recibo contém `id` do documento, `trabalho` e `versao_recebida`. A revisão cabe a outra pessoa com acesso. Se faltar revisor automático, indique `revisor`. A rota não aceita comprovante nem encerra o trabalho.
+
+Se a resposta se perder, repita a mesma chave, versão e conteúdo enquanto tiver acesso. A chave vale para essa tentativa de entrega pela API, inclusive em chamadas simultâneas. Dados divergentes ou versão superada em nova tentativa geram 409. Confira o andamento antes de tentar de novo. Para corrigir uma minuta devolvida, obtenha a nova versão e use outra chave. Não alterne entre MCP e API para repetir uma entrega.
 
 O escritório configura papéis, filas e modelos reutilizáveis. A pessoa escolhe preferências de visualização e antecedência. Nenhum fluxo deve depender do nome do escritório, do agente ou do fornecedor de IA. No desktop, concentrar comparação e revisão. No celular, priorizar consulta, captura e decisão curta. Deixar leitura de e-mail, Drive e geração de textos com os agentes externos.
 

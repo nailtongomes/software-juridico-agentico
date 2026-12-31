@@ -97,6 +97,7 @@ def criar_app(
         lifespan=mcp_app.lifespan,
     )
     app.state.banco, app.state.freio = banco, freio
+    app.state.modelo_peca = cfg.modelo_peca
     app.state.entrada = banco  # onde nasce o pedido de conexão da IA
     if cfg.mestre and (com_mestre or not cfg.escritorios):
         _ligar_mestre(app, cfg)

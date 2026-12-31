@@ -2,6 +2,16 @@
 
 Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
+## Sequência aprovada após a auditoria de canais
+
+1. **2.49.0 entregue** — [Assumir e entregar minutas pela API](canais.md#minutas-pela-api). Reenvio protegido, revisão humana e testes de concorrência e isolamento.
+2. **Próximo PR** — Criar prazo com etapas em uma transação pela API e MCP, reutilizando a gravação do painel. Testar reenvio e falha na última etapa.
+3. **Permissões e confirmações** — Comparar resultados de cada operação entre canais por papel, escopo e sigilo. Cobrir aprovação desatualizada e acesso revogado.
+4. **Simplificação web** — Observar os fluxos, manter comparação e revisão no desktop e atalhos no celular. Eliminar duplicações depois de validar os caminhos substitutos.
+5. **Ensaio de uso real** — Rodar um dia simulado solo e outro com duas pessoas na equipe. Medir duplicatas, retrabalho e intervenções do sócio antes de ampliar triagem ou administração.
+
+A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
+
 **2.48.0 entregue** — O cadastro com etapas resume o rascunho por pessoa e fila de IA. Na demonstração, crie um prazo, adicione uma etapa para Dot e abra o nome dela no resumo para ajustar a etapa.
 
 **2.47.0 entregue** — Novo prazo e etapas mostram o efeito do rascunho na agenda. Na demonstração, altere os minutos, adicione uma etapa e compare a sugestão antes de salvar.
@@ -23,10 +33,6 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 **2.39.0 entregue** — Modelos de prazo no perfil, com proteção contra alterações concorrentes. Para levar um modelo local ao celular, abra-o no computador e clique em **Salvar modelo**.
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
-
-**Auditoria da 2.48.0** — [Matriz de canais, permissões e cobertura](canais.md). A API geral consulta a fila. Para assumir e entregar pelo mesmo canal ainda faltam operações dedicadas. O teste de inventário acompanha o OpenAPI de /v1 e as ferramentas MCP.
-
-**Próximos PRs propostos** — Primeiro, assumir e entregar minutas para revisão via API com proteção a reenvios. Depois, criação conjunta de prazo e etapas. Validar o uso solo e em equipe antes de ampliar triagem e administração. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
