@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.40.0",
-    "A fila informa o tempo desde a chegada de cada publicação. Priorize as mais antigas e "
-    "confira os prazos judiciais antes de sugerir a distribuição.",
+    "2.41.0",
+    "A mesa liga prazos internos e etapas ao processo ou ao cliente sem assunto aberto. "
+    "Confira o vínculo antes de delegar. As etiquetas não concedem acesso.",
 )
 
 

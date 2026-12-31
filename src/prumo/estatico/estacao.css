@@ -521,3 +521,13 @@ iframe {
 .tempos small {
   display: block;
 }
+.atalhos-vinculos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.atalhos-vinculos button {
+  background: #eef8f5;
+  color: var(--accent);
+}

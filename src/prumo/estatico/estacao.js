@@ -416,6 +416,31 @@
           (n.tipo === "cliente" && x.cliente === id) ||
           (n.tipo === "processo" && x.processo === id)),
     );
+    const resumo = ["cliente", "processo"].includes(n.tipo)
+      ? '<div class="atalhos-vinculos">' +
+        [
+          ["Prazos abertos", (x) => prazo(x) && x.aberto],
+          [
+            "Publicações novas",
+            (x) => x.tipo === "publicacao" && x.estado === "nova",
+          ],
+          ["Processos", (x) => x.tipo === "processo"],
+        ]
+          .map(([nome, teste]) => {
+            const lista = liga.filter(teste);
+            return lista.length
+              ? '<button data-id="' +
+                  esc(lista[0].id) +
+                  '">' +
+                  nome +
+                  " · " +
+                  lista.length +
+                  "</button>"
+              : "";
+          })
+          .join("") +
+        "</div>"
+      : "";
     let a = "";
     if (
       vivo ||
@@ -444,6 +469,7 @@
         id +
         '">Outros destinos</button>';
     const contexto = [
+      n.sigiloso ? "Sigiloso" : "",
       cliente(n),
       mapa.get(n.processo)?.titulo,
       n.quem,
@@ -457,8 +483,7 @@
       retorno +
       "<small>" +
       esc(tipo[n.tipo]) +
-      " · " +
-      esc(n.estado.replaceAll("_", " ")) +
+      (n.estado ? " · " + esc(n.estado.replaceAll("_", " ")) : "") +
       "</small><h2>" +
       esc(n.titulo) +
       "</h2><p>" +
@@ -489,6 +514,7 @@
           esc(n.trecho) +
           "</p>"
         : "") +
+      resumo +
       '<div class="acoes">' +
       a +
       '</div><div id="acao"></div>' +
@@ -508,7 +534,10 @@
                 '"><small>' +
                 esc(tipo[x.tipo]) +
                 " · " +
-                br(x.data) +
+                [br(x.data), x.quem, x.estado?.replaceAll("_", " ")]
+                  .filter(Boolean)
+                  .map(esc)
+                  .join(" · ") +
                 "</small><br>" +
                 esc(x.titulo) +
                 "</button>",
@@ -666,12 +695,41 @@
       .filter(
         (x) => x.tipo === "processo" && (!clienteId || x.cliente === clienteId),
       )
-      .map((x) => ({ id: x.id, nome: cliente(x) + " · " + x.titulo }));
-    const casos = dados.itens
+      .map((x) => ({
+        id: x.id,
+        nome: [cliente(x), x.titulo, x.sigiloso ? "Sigiloso" : ""]
+          .filter(Boolean)
+          .join(" · "),
+      }));
+    const assuntos = dados.itens
       .filter(
         (x) => x.tipo === "caso" && (!clienteId || x.cliente === clienteId),
       )
+      .map((x) => ({
+        id: x.id,
+        nome: [cliente(x), x.titulo, x.sigiloso ? "Sigiloso" : ""]
+          .filter(Boolean)
+          .join(" · "),
+      }));
+    const vinculados = new Set(
+      dados.itens.filter((x) => x.tipo === "caso").map((x) => x.cliente),
+    );
+    const avulsos = todos
+      .filter(
+        (x) =>
+          x.tipo === "cliente" &&
+          !vinculados.has(x.id) &&
+          (!clienteId || x.id === clienteId),
+      )
       .map((x) => ({ id: x.id, nome: x.titulo }));
+    const vinculos = [...processos, ...assuntos, ...avulsos];
+    const inicial =
+      proc ||
+      (clienteId && processos.length === 1 && assuntos.length === 1
+        ? processos[0].id
+        : clienteId && vinculos.length === 1
+          ? vinculos[0].id
+          : "");
     const judicial = !filho && !!(pub || proc || modelo.judicial);
     $("#ficha").hidden = true;
     $("#editor").hidden = false;
@@ -694,14 +752,17 @@
         ? '<label id="processo">Processo<select name="processo">' +
           opcoes(
             processos,
-            proc || (processos.length === 1 ? processos[0].id : ""),
+            proc ||
+              (clienteId && processos.length === 1 ? processos[0].id : ""),
             "Selecione o processo",
           ) +
-          '</select></label><label id="caso">Vincular a<select name="caso">' +
+          '</select></label><label id="vinculo">Cliente, assunto ou processo<select name="vinculo"' +
+          (clienteId ? " required" : "") +
+          ">" +
           opcoes(
-            casos,
-            n?.caso || (casos.length === 1 ? casos[0].id : ""),
-            "Sem processo ou cliente",
+            vinculos,
+            inicial,
+            clienteId ? "Escolha o vínculo" : "Trabalho geral do escritório",
           ) +
           "</select></label>"
         : "") +
@@ -712,7 +773,7 @@
       campos(modelo, judicial) +
       '</div></div><div id="etapas"></div>' +
       '<div class="acoes"><button type="button" id="incluir">＋ Etapa</button><button type="button" id="guardar">Salvar modelo</button></div>' +
-      '<small>A IA designada poderá consultar o caso. A conferência continua humana.</small><div class="acoes"><button class="forte">Salvar ' +
+      '<small>Quem recebe a tarefa pode ganhar acesso a todo o assunto. A IA só acessa assuntos sem sigilo enquanto trabalha.</small><div class="acoes"><button class="forte">Salvar ' +
       (filho ? "etapa" : "prazo") +
       '</button><button type="button" id="cancelar">Descartar</button></div></form></section>';
     function ajustar() {
@@ -722,13 +783,26 @@
         : "Entregar até";
       if (!filho) {
         $("#processo").hidden = !jud;
-        $("#caso").hidden = jud;
+        $("#vinculo").hidden = jud;
+        $("#vinculo select").disabled = !!jud;
         $("#processo select").required = !!jud;
         $("#pessoas").innerHTML = campos(modelo, jud);
       }
-      if (jud) $("#principal [name=data]").value = "";
+      const data = $("#principal [name=data]");
+      if (jud) data.value = "";
+      else if (!data.value) data.value = dados.hoje;
+      data.dispatchEvent(new Event("change"));
     }
-    if ($("#tipo")) $("#tipo").onchange = ajustar;
+    if ($("#tipo"))
+      $("#tipo").onchange = () => {
+        const vinculo = $("#vinculo select"),
+          processo = $("#processo select");
+        if ($("#tipo").value === "prazo") {
+          if (mapa.get(vinculo.value)?.tipo === "processo")
+            processo.value = vinculo.value;
+        } else if (processo.value) vinculo.value = processo.value;
+        ajustar();
+      };
     ajustar();
     for (const x of modelo.etapas || [])
       etapa(typeof x === "string" ? { nome: x } : x);
@@ -823,7 +897,11 @@
     };
     if (n && (prazo(n) || n.tipo === "publicacao")) p.origem = n.id;
     if (jud) p.processo = $("#processo select").value;
-    else if ($("#caso select")) p.caso = $("#caso select").value;
+    else if ($("#vinculo select")?.value) {
+      const alvo = mapa.get($("#vinculo select").value);
+      if (!alvo) return avisar("O vínculo mudou. Reabra o prazo.");
+      p[alvo.tipo] = alvo.id;
+    }
     botao.disabled = true;
     try {
       const r = await enviar("/prazos", p);

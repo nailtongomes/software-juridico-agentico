@@ -146,3 +146,63 @@ def test_primeira_proposta_preservada(esc):
         assert item()["espera_min"] is None
         chegou.triar(esc.banco, esc.ana, nota["id"], "ciencia", {}, "Ciente.")
         assert item()["resposta_min"] == 1440
+
+
+def test_prazo_de_processo_e_etapas_no_historico(esc):
+    cliente, caso, processo = esc.caso_completo()
+    dia = hoje().isoformat()
+    pedido = central_prazos.Pedido(
+        tipo="tarefa",
+        descricao="Organizar",
+        quem=esc.bruno.pessoa_id,
+        data=dia,
+        processo=processo["id"],
+        etapas=[dict(descricao="Pesquisar", quem=esc.robo.pessoa_id, data=dia)],
+    )
+    pai = central_prazos.executar(esc.banco, esc.bruno, pedido)["id"]
+    itens = estacao.ler(esc.banco, esc.bruno)["itens"]
+    ligados = [n for n in itens if n["id"] == pai or n["origem"] == pai]
+    assert len(ligados) == 2
+    for n in ligados:
+        assert n["processo"] == processo["id"]
+        assert n["cliente"] == cliente["id"]
+        assert n["caso"] == caso["id"]
+    pedido.cliente = cliente["id"]
+    with pytest.raises(Invalido, match="um vínculo"):
+        central_prazos.executar(esc.banco, esc.bruno, pedido)
+
+
+def test_cliente_sem_processo(esc):
+    from prumo import caderno
+
+    cliente = caderno.registrar(esc.banco, esc.bruno, "cliente", {"nome": "Clara da Silva"})
+    dia = hoje().isoformat()
+    pedido = central_prazos.Pedido(
+        tipo="tarefa",
+        descricao="Consulta",
+        quem=esc.bruno.pessoa_id,
+        data=dia,
+        cliente=cliente["id"],
+        etapas=[dict(descricao="Reunir documentos", quem=esc.bruno.pessoa_id, data=dia)],
+    )
+    central_prazos.executar(esc.banco, esc.bruno, pedido)
+    tarefas = [x for x in estacao.ler(esc.banco, esc.ana)["itens"] if x["tipo"] == "tarefa"]
+    assert len(tarefas) == 2
+    assert all(n["cliente"] == cliente["id"] and not n["caso"] for n in tarefas)
+
+
+def test_sigilo_nao_se_perde_ao_escolher_cliente(esc):
+    cliente, _, processo = esc.caso_completo(sigiloso=True)
+    pedido = central_prazos.Pedido(
+        tipo="tarefa",
+        descricao="Pesquisar",
+        quem=esc.robo.pessoa_id,
+        data=hoje().isoformat(),
+        cliente=cliente["id"],
+    )
+    with pytest.raises(Invalido, match="assunto ou processo"):
+        central_prazos.executar(esc.banco, esc.bruno, pedido)
+    pedido.cliente = ""
+    pedido.processo = processo["id"]
+    with pytest.raises(Invalido, match="não enxergaria"):
+        central_prazos.executar(esc.banco, esc.bruno, pedido)
