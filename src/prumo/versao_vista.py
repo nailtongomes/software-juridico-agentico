@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.44.0",
-    "Em Processos, o sócio pode revisar equipe, sigilo e prazos das IAs em Quem pode ver? "
-    "A prévia considera todos os processos do assunto.",
+    "2.45.0",
+    "Ao mudar a equipe ou o sigilo em Processos, o sócio pode redistribuir os prazos de quem "
+    "perderá acesso. Confira os destinos e as notas antes de confirmar.",
 )
 
 

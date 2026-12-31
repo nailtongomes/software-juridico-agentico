@@ -564,3 +564,18 @@ iframe {
   margin-top: 10px;
   border-radius: 6px;
 }
+.repasse {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.repasse summary {
+  padding: 6px 0;
+  font-size: 13px;
+}
+.repasse select {
+  width: 100%;
+}
+.repasse details {
+  margin: 6px 0;
+  border: 0;
+}

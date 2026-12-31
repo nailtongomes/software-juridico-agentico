@@ -1044,7 +1044,11 @@
       impacto.replaceChildren();
       form.querySelector("#delegacoes").hidden = sigilo.checked || op.sigiloso;
     }
-    form.onchange = atualizar;
+    form.onchange = (e) => {
+      if (impacto.contains(e.target)) {
+        rever.click();
+      } else atualizar();
+    };
     atualizar();
     async function enviarEquipe(equipe) {
       return enviar("/estacao", {
@@ -1064,6 +1068,12 @@
           ...form.querySelectorAll("[name=participante]:checked"),
         ].map((x) => x.value),
         tarefas: {},
+        redistribuir: Object.fromEntries(
+          [...impacto.querySelectorAll("[data-repasse]")].map((el) => [
+            el.dataset.repasse,
+            el.value,
+          ]),
+        ),
       };
       if (!sigilo.checked && !op.sigiloso)
         op.tarefas.forEach((t, i) => {
@@ -1080,10 +1090,35 @@
           (r.espera
             ? "<p>A retirada do sigilo depende do período de espera. Veja o efeito previsto caso seja liberada.</p>"
             : "") +
-          (r.sem_executor.length
-            ? "<p><b>O executor perderá acesso. Redistribua estas tarefas:</b><br>" +
-              r.sem_executor.map(esc).join("<br>") +
-              "</p>"
+          (r.repasses.length
+            ? "<h4>Redistribuir prazos · " +
+              r.repasses.length +
+              "</h4><p>Os responsáveis atuais perderão acesso. Confira as sugestões ou escolha outra pessoa. Os vencimentos serão mantidos.</p>" +
+              r.repasses
+                .map(
+                  (t) =>
+                    '<div class="repasse"><small>' +
+                    (t.judicial ? "Judicial" : "Interno") +
+                    (t.data ? " · " + br(t.data) : "") +
+                    " · Com " +
+                    esc(t.de) +
+                    "</small><label>" +
+                    esc(t.titulo) +
+                    '<select data-repasse="' +
+                    esc(t.id) +
+                    '">' +
+                    opcoes(t.destinos, t.para, "") +
+                    "</select></label>" +
+                    t.alertas
+                      .map((a) => '<p class="atraso">' + esc(a) + "</p>")
+                      .join("") +
+                    "<details><summary>Nota de passagem</summary>" +
+                    Object.values(t.nota)
+                      .map((x) => "<p>" + esc(x) + "</p>")
+                      .join("") +
+                    "</details></div>",
+                )
+                .join("")
             : "") +
           (r.mudancas
             .map(
@@ -1112,10 +1147,16 @@
           "<p>Quem poderá ler este processo<br><b>" +
           r.leitores.map(esc).join(", ") +
           '</b></p><button id="aplicar" class="forte">' +
-          (r.espera ? "Solicitar retirada" : "Confirmar alterações") +
+          (r.espera
+            ? "Solicitar retirada"
+            : r.repasses.length
+              ? "Confirmar e redistribuir"
+              : "Confirmar alterações") +
           "</button>";
         const aplicar = form.querySelector("#aplicar");
-        aplicar.scrollIntoView({ block: "nearest" });
+        (r.repasses.length ? impacto : aplicar).scrollIntoView({
+          block: r.repasses.length ? "start" : "nearest",
+        });
         aplicar.onclick = async () => {
           if (seq !== geracao) return;
           form

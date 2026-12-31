@@ -4,7 +4,7 @@ import json
 
 from pydantic import BaseModel, Field
 
-from prumo import caderno, chaves, espera, ias, pessoas
+from prumo import caderno, chaves, conexao, espera, ias, pessoas, trabalho
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.relogio import hoje
@@ -16,6 +16,7 @@ class Mudanca(BaseModel):
     participantes: list[str] = Field(max_length=100)
     sigiloso: bool
     tarefas: dict[str, str] = Field(default_factory=dict, max_length=100)
+    redistribuir: dict[str, str] = Field(default_factory=dict)
     confirmar: str = ""
 
 
@@ -75,6 +76,82 @@ def _leituras(con, equipe, dia):
     return resultado
 
 
+def _redistribuir(con, ator, caso, m, equipe, antes, depois, dono):
+    """Propor somente destinos que já terão acesso pela nova composição."""
+    nomes = {p["id"]: p["nome"] for p in equipe}
+    itens = []
+    ausencias = {}
+    rascunhos = {
+        n["item"]: (n["id"], n["versao"])
+        for n in con.execute(
+            """SELECT id,versao,json_extract(campos_json,'$.item') AS item FROM nota
+           WHERE tipo='passagem' AND caso_id=? AND arquivada=0
+           AND json_extract(campos_json,'$.situacao')='rascunho' ORDER BY id""",
+            (caso,),
+        )
+    }
+    for n in con.execute(
+        """SELECT id,titulo,tipo,versao,campos_json,visibilidade FROM nota
+        WHERE tipo IN ('prazo','tarefa') AND caso_id=? AND arquivada=0 ORDER BY id""",
+        (caso,),
+    ):
+        i, tipo = n["id"], n["tipo"]
+        dados = json.loads(n["campos_json"])
+        chave = conexao.RESPONSAVEL[tipo]
+        de = dados.get(chave)
+        if (
+            dados["situacao"] in trabalho.ENCERRADO[tipo]
+            or i in m.tarefas
+            or i not in antes.get(de, ())
+            or i in depois[de]
+        ):
+            continue
+        destinos = [
+            dict(id=p["id"], nome=p["nome"])
+            for p in equipe
+            if p["papel"] != "agente"
+            and i in depois[p["id"]]
+            and (tipo == "tarefa" or p["papel"] in conexao.RECEBEM_TRANSFERENCIA)
+        ]
+        ids = {p["id"] for p in destinos}
+        para = m.redistribuir.get(i, dono if dono in ids else ator.pessoa_id)
+        if para not in ids or n["visibilidade"] == "privado":
+            raise Invalido("Confira o acesso do novo responsável antes de continuar.")
+        data = dados.get("data_fatal") or dados.get("ate_quando")
+        if para not in ausencias:
+            ausencias[para] = conexao._alerta_ausente(con, ator, para, nomes)
+        alertas = list(ausencias[para])
+        if i in rascunhos:
+            alertas.append("A confirmação substituirá o rascunho de passagem anterior.")
+        if data and data < hoje().isoformat():
+            alertas.append("O prazo está vencido e continua aberto.")
+        nota = dict(
+            quadro=f"{n['titulo']} · {dados['situacao'].replace('_', ' ')}",
+            pendencias="Conferir o andamento e as entregas já registradas.",
+            riscos=f"Preservar o vencimento de {data}." if data else "Conferir a data de entrega.",
+            proximos_passos="Revisar o histórico e assumir o acompanhamento.",
+        )
+        itens.append(
+            dict(
+                id=i,
+                versao=n["versao"],
+                titulo=n["titulo"],
+                judicial=tipo == "prazo",
+                data=data,
+                de=nomes[de],
+                executor=de,
+                para=para,
+                destinos=destinos,
+                nota=nota,
+                alertas=alertas,
+                rascunho=rascunhos.get(i),
+            )
+        )
+    if set(m.redistribuir) - {t["id"] for t in itens}:
+        raise Conflito("Os prazos mudaram. Refaça a prévia.")
+    return itens
+
+
 def administrar(con, ator, processo, m: Mudanca):
     op = opcoes(con, ator, processo)
     caso = caderno.nota_visivel(con, ator, processo["caso_id"])
@@ -122,21 +199,19 @@ def administrar(con, ator, processo, m: Mudanca):
             "UPDATE nota SET campos_json=json_set(campos_json,'$.quem',?) WHERE id=?", (para, i)
         )
     depois = _leituras(con, equipe, dia)
+    repasses = _redistribuir(con, ator, caso["id"], m, equipe, antes, depois, dono)
+    if repasses and espera_ok:
+        raise Invalido("Solicite a retirada do sigilo separadamente.")
+    for t in repasses:
+        campo = "$.responsavel" if t["judicial"] else "$.quem"
+        con.execute(
+            "UPDATE nota SET campos_json=json_set(campos_json,?,?) WHERE id=?",
+            (campo, t["para"], t["id"]),
+        )
+    if repasses:
+        depois = _leituras(con, equipe, dia)
     con.execute("ROLLBACK TO previa_equipe")
     con.execute("RELEASE previa_equipe")
-    sem_executor = []
-    for t in con.execute(
-        """SELECT id,titulo,json_extract(campos_json,'$.quem') AS quem
-        FROM nota WHERE tipo='tarefa' AND caso_id=? AND arquivada=0
-        AND json_extract(campos_json,'$.situacao')!='feito' ORDER BY id""",
-        (caso["id"],),
-    ):
-        if (
-            t["id"] not in m.tarefas
-            and t["id"] in antes.get(t["quem"], ())
-            and t["id"] not in depois[t["quem"]]
-        ):
-            sem_executor.append(t["titulo"])
     mudancas = []
     impacto = []
     for p in equipe:
@@ -158,7 +233,7 @@ def administrar(con, ator, processo, m: Mudanca):
         alterar,
         sorted(m.tarefas.items()),
         impacto,
-        sem_executor,
+        repasses,
         espera_ok,
         dia,
     )
@@ -166,7 +241,7 @@ def administrar(con, ator, processo, m: Mudanca):
         return dict(
             confirmar=codigo,
             mudancas=mudancas,
-            sem_executor=sem_executor,
+            repasses=repasses,
             espera=espera_ok,
             leitores=[p["nome"] for p in equipe if processo["id"] in depois[p["id"]]],
         )
@@ -183,10 +258,17 @@ def administrar(con, ator, processo, m: Mudanca):
             liberar=("quem",),
             acao="passou",
         )
-    if not espera_ok and _leituras(con, equipe, dia) != depois:
+    passagens = set()
+    for t in repasses:
+        r = conexao._rascunhar(con, ator, t["id"], t["para"], t["nota"])
+        conexao._concluir_passagem(con, ator, r["id"], True)
+        passagens.add(r["id"])
+    if not espera_ok and any(
+        visiveis - passagens != depois[i] for i, visiveis in _leituras(con, equipe, dia).items()
+    ):
         raise Conflito("O resultado mudou. Nenhuma alteração foi salva.")
     return {
         "mensagem": "Retirada de sigilo solicitada. O sigilo continua durante a espera."
         if espera_ok
-        else "Equipe e sigilo atualizados."
+        else f"Equipe e sigilo atualizados. Prazos redistribuídos: {len(repasses)}."
     }

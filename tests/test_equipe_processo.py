@@ -91,3 +91,95 @@ def test_previa_vinculada_a_equipe_e_ao_assunto(esc):
         estacao.agir(b, a, q)
     op = estacao.leitores(b, a, p["id"])["gestao"]
     assert len(op["processos"]) == 2 and not any(h["incluido"] for h in op["humanos"])
+
+
+def test_sigilo_com_repasses(tmp_path):
+    b = tmp_path / "modelo.db"
+    equipe = modelo.popular(b)
+    a = equipe["nailton"]
+    p = next(
+        x
+        for x in estacao.ler(b, a)["itens"]
+        if x["tipo"] == "processo" and "0801234" in x["titulo"]
+    )
+    q = pedido(b, a, p, sigiloso=True, participantes=[equipe["francisco"].pessoa_id])
+    previa = estacao.agir(b, a, q)
+    assert len(previa["repasses"]) == 5
+    assert all(x["para"] == a.pessoa_id for x in previa["repasses"])
+    t = previa["repasses"][0]
+    q.equipe.confirmar = previa["confirmar"]
+    q.equipe.redistribuir[t["id"]] = equipe["francisco"].pessoa_id
+    with pytest.raises(Conflito):
+        estacao.agir(b, a, q)
+    assert not estacao.leitores(b, a, p["id"])["assunto"]["sigiloso"]
+    q.equipe.confirmar = ""
+    previa = estacao.agir(b, a, q)
+    q.equipe.confirmar = previa["confirmar"]
+    estacao.agir(b, a, q)
+    assert estacao.leitores(b, a, p["id"])["assunto"]["sigiloso"]
+    for t in previa["repasses"]:
+        assert caderno.ler(b, a, t["id"])["campos"]["quem"] == t["para"]
+
+
+def test_judicial_somente_advogado_com_acesso(esc):
+    from prumo.relogio import hoje
+
+    b, a = esc.banco, esc.ana
+    _, _, p = esc.caso_completo()
+    p = caderno.ler(b, a, p["id"])
+    prazo = caderno.registrar(
+        b,
+        a,
+        "prazo",
+        dict(
+            descricao="Contestar",
+            processo=p["id"],
+            responsavel=esc.carla.pessoa_id,
+            data_fatal=hoje().isoformat(),
+        ),
+    )
+    q = pedido(b, a, p, sigiloso=True, participantes=[esc.dora.pessoa_id])
+    previa = estacao.agir(b, a, q)
+    (t,) = previa["repasses"]
+    assert t["judicial"] and {x["id"] for x in t["destinos"]} == {a.pessoa_id, esc.bruno.pessoa_id}
+    q.equipe.redistribuir[t["id"]] = esc.dora.pessoa_id
+    with pytest.raises(Invalido):
+        estacao.agir(b, a, q)
+    q.equipe.redistribuir = {}
+    q.equipe.confirmar = previa["confirmar"]
+    estacao.agir(b, a, q)
+    campos = caderno.ler(b, a, prazo["id"])["campos"]
+    assert campos["responsavel"] == esc.bruno.pessoa_id
+    assert campos["data_fatal"] == hoje().isoformat()
+
+
+def test_erro_no_segundo_repasse_desfaz_tudo(tmp_path, monkeypatch):
+    from prumo import conexao
+
+    b = tmp_path / "falha.db"
+    a = modelo.popular(b)["nailton"]
+    p = next(
+        x
+        for x in estacao.ler(b, a)["itens"]
+        if x["tipo"] == "processo" and "0801234" in x["titulo"]
+    )
+    q = pedido(b, a, p, sigiloso=True)
+    previa = estacao.agir(b, a, q)
+    q.equipe.confirmar = previa["confirmar"]
+    original = conexao._concluir_passagem
+    chamadas = []
+
+    def falhar(*args):
+        chamadas.append(args[2])
+        if len(chamadas) == 2:
+            raise Conflito("Falha simulada")
+        return original(*args)
+
+    monkeypatch.setattr(conexao, "_concluir_passagem", falhar)
+    with pytest.raises(Conflito, match="Falha simulada"):
+        estacao.agir(b, a, q)
+    assert not estacao.leitores(b, a, p["id"])["assunto"]["sigiloso"]
+    for t in previa["repasses"]:
+        assert caderno.ler(b, a, t["id"])["campos"]["quem"] == t["executor"]
+    with db.leitura(b) as con:
+        assert not con.execute("SELECT 1 FROM nota WHERE id IN (?,?)", chamadas).fetchone()

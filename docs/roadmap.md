@@ -2,6 +2,8 @@
 
 Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
+**2.45.0 entregue** — Na prévia da equipe e do sigilo, o sócio redistribui prazos internos e judiciais de quem perderá acesso. Em Processos, teste a restrição do assunto da Petrobras e confira os cinco repasses sugeridos.
+
 **2.44.0 entregue** — Em Processos, abra **Quem pode ver?** e revise equipe, sigilo e tarefas das suas IAs. A alteração vale para o assunto inteiro e exige prévia atualizada.
 
 **2.43.0 entregue** — Política de leitura por assunto, sincronizada com o cadastro anterior. O sócio vê sigilo, responsável e controladoria ao consultar os leitores de um processo. O ensaio em memória compara também as políticas.
@@ -16,7 +18,7 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Facilitar a redistribuição das tarefas que ficariam sem executor com acesso. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
+**Próximos PRs** — Mostrar a carga de cada pessoa na escolha dos destinos e permitir personalizar a nota sugerida. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
