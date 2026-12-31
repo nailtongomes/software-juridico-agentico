@@ -33,7 +33,9 @@ def dizer(quanto: int) -> str:
     return f"{horas}h{resto:02d}" if resto else f"{horas}h"
 
 
-def equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+def equipe(
+    con: sqlite3.Connection, ator: Ator, *, redistribuindo: set[str] | None = None
+) -> list[dict[str, Any]]:
     """Os próximos 7 dias de cada pessoa, da mais livre à mais cheia. Do que `ator` não pode ver
     entra só o tempo, como o horário ocupado da agenda (R-193); privado e sigiloso, nem isso."""
     dia, fim = hoje().isoformat(), (hoje() + timedelta(days=DIAS - 1)).isoformat()
@@ -41,7 +43,7 @@ def equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     tempo: dict[str, Counter] = defaultdict(Counter)
     fatais: dict[str, Counter] = defaultdict(Counter)
     for x in con.execute(
-        "SELECT n.tipo, n.campos_json FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
+        "SELECT n.id,n.tipo, n.campos_json FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
         f"WHERE n.arquivada = 0 AND ({clausula} OR (n.visibilidade = 'escritorio' "
         "AND coalesce(c.sigiloso, 0) = 0 "
         "AND coalesce(c.visibilidade, 'escritorio') = 'escritorio')) AND ("
@@ -50,6 +52,8 @@ def equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         f"OR (n.tipo = 'compromisso' AND substr({_c('quando')}, 1, 10) BETWEEN :dia AND :fim))",
         {**p, "dia": dia, "fim": fim},
     ):
+        if redistribuindo and x["id"] in redistribuindo:
+            continue
         campos = json.loads(x["campos_json"])
         quem, quanto = campos.get(DE_QUEM[x["tipo"]]), minutos(x["tipo"], campos)
         quando = (
@@ -81,6 +85,7 @@ def equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "hoje": dizer(n["hoje"]) if n["hoje"] else "nada marcado",
                 "semana": dizer(n["semana"]) if n["semana"] else "nada marcado",
                 "minutos": n["semana"],
+                **({"minutos_hoje": n["hoje"]} if redistribuindo is not None else {}),
                 "fora": fora.get(q["id"], ""),
                 "aviso": f"{fatais[q['id']][min(cheios)]} prazos para {dizer_dia(min(cheios))}"
                 if cheios

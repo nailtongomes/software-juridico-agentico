@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.46.0 — Carga prevista e notas de passagem
+
+Em Processos, ao mudar equipe ou sigilo, compare o tempo estimado de cada pessoa hoje e em sete dias. Trocar um destino recalcula as sugestões seguintes. Edite as notas de passagem e revise o conjunto antes de confirmar.
+
 ## 2.45.0 — Redistribuição na prévia de sigilo
 
 Confira os prazos em aberto de quem perderá acesso, escolha os novos responsáveis e revise as notas de passagem. Equipe e transferências são gravadas juntas.
