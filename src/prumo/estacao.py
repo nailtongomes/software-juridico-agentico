@@ -13,6 +13,7 @@ from prumo import (
     chegou,
     contagem,
     db,
+    equipe_processo,
     ias,
     pessoas,
     revisao,
@@ -82,11 +83,13 @@ def _alterar_modelos(con, ator, p):
 
 
 class Acao(BaseModel):
+    equipe: equipe_processo.Mudanca | None = None
     modelo: Modelo | None = None
     id: str
     versao: int
     acao: Literal[
         "adiar",
+        "equipe",
         "feito",
         "dispensar",
         "etiquetas",
@@ -220,6 +223,12 @@ def agir(banco: Path, ator: Ator, p: Acao) -> dict[str, Any]:
     if p.acao == "dispensar":
         return trabalho.encerrar_prazo(banco, ator, p.id, "dispensado", "", versao=p.versao)
     with db.transacao(banco) as con:
+        if p.acao == "equipe":
+            if not p.equipe or ator.papel != "socio":
+                raise SemPermissao("Só o sócio administra a equipe do assunto.")
+            processo = caderno.nota_visivel(con, ator, p.id)
+            caderno.conferir_versao(processo, p.versao)
+            return equipe_processo.administrar(con, ator, processo, p.equipe)
         if p.acao in ("salvar_modelo", "excluir_modelo"):
             return _alterar_modelos(con, ator, p)
         if p.acao == "triagem":
@@ -301,6 +310,7 @@ def leitores(banco: Path, ator: Ator, nota: str) -> dict[str, Any]:
         nomes = pessoas.nomes(con)
         return dict(
             **grupos,
+            gestao=equipe_processo.opcoes(con, ator, n) if n["tipo"] == "processo" else None,
             assunto={
                 "sigiloso": bool(politica["sigiloso"]),
                 "responsavel": nomes.get(politica["responsavel"]),

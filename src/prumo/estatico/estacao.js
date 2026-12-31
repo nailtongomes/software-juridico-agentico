@@ -524,7 +524,9 @@
           '"></label><button>Salvar etiquetas</button></form>'
         : "") +
       (dados.socio && n.tipo !== "compromisso"
-        ? '<button id="leitores" aria-expanded="false">Quem pode ver?</button><div id="perfis" aria-live="polite" hidden></div>'
+        ? '<button id="leitores" aria-expanded="false">Quem pode ver?' +
+          (n.tipo === "processo" ? " · Gerir equipe e sigilo" : "") +
+          '</button><div id="perfis" aria-live="polite" hidden></div>'
         : "") +
       '<button id="pedir">Copiar pedido para IA</button></section>' +
       (liga.length
@@ -992,6 +994,155 @@
       }).catch((err) => avisar(err.message));
     }
   });
+  function montarGestao(painel, op, n) {
+    const form = document.createElement("div");
+    form.id = "gestao";
+    form.innerHTML =
+      "<h3>Equipe e sigilo</h3><p>Vale para todo o assunto <b>" +
+      esc(op.titulo) +
+      "</b>, incluindo estes processos:</p><small>" +
+      op.processos.map(esc).join(" · ") +
+      "</small>" +
+      '<label><input type="checkbox" id="sigilo" ' +
+      (op.sigiloso ? "checked" : "") +
+      "> Restringir por sigilo</label>" +
+      "<small>Com sigilo, sócios, responsável e participantes mantêm acesso ao assunto. As IAs ficam sem acesso. Confira as tarefas em andamento.</small>" +
+      "<h4>Participantes adicionais</h4><small>Desmarcar uma pessoa preserva o acesso que ela já possui pelo cargo ou outra permissão.</small>" +
+      (op.humanos
+        .map(
+          (x) =>
+            '<label><input type="checkbox" name="participante" value="' +
+            esc(x.id) +
+            '" ' +
+            (x.incluido ? "checked" : "") +
+            "> " +
+            esc(x.nome) +
+            "</label>",
+        )
+        .join("") || "<p>Sem outras pessoas na equipe.</p>") +
+      '<div id="delegacoes"><h4>Tarefas das minhas IAs</h4><small>A IA recebe acesso pelo trabalho. A triagem é configurada na Agenda das IAs.</small>' +
+      (op.tarefas
+        .map(
+          (t) =>
+            "<label>" +
+            esc(t.titulo) +
+            "<select>" +
+            opcoes(op.agentes, t.quem, "") +
+            "</select></label>",
+        )
+        .join("") || "<p>Nenhuma tarefa disponível para transferência.</p>") +
+      "</div>" +
+      '<button id="rever">Revisar alterações</button><div id="impacto" role="status"></div>';
+    painel.append(form);
+    const sigilo = form.querySelector("#sigilo"),
+      rever = form.querySelector("#rever"),
+      impacto = form.querySelector("#impacto");
+    const seletores = [...form.querySelectorAll("select")];
+    let geracao = 0;
+    function atualizar() {
+      geracao++;
+      impacto.replaceChildren();
+      form.querySelector("#delegacoes").hidden = sigilo.checked || op.sigiloso;
+    }
+    form.onchange = atualizar;
+    atualizar();
+    async function enviarEquipe(equipe) {
+      return enviar("/estacao", {
+        acao: "equipe",
+        id: n.id,
+        versao: n.versao,
+        equipe,
+      });
+    }
+    rever.onclick = async () => {
+      const seq = ++geracao;
+      const equipe = {
+        versao: op.versao,
+        revisao: op.revisao,
+        sigiloso: sigilo.checked,
+        participantes: [
+          ...form.querySelectorAll("[name=participante]:checked"),
+        ].map((x) => x.value),
+        tarefas: {},
+      };
+      if (!sigilo.checked && !op.sigiloso)
+        op.tarefas.forEach((t, i) => {
+          if (seletores[i].value !== t.quem)
+            equipe.tarefas[t.id] = seletores[i].value;
+        });
+      rever.disabled = true;
+      impacto.textContent = "Conferindo os acessos…";
+      try {
+        const r = await enviarEquipe(equipe);
+        if (seq !== geracao || !form.isConnected) return;
+        impacto.innerHTML =
+          "<h4>Antes de confirmar</h4>" +
+          (r.espera
+            ? "<p>A retirada do sigilo depende do período de espera. Veja o efeito previsto caso seja liberada.</p>"
+            : "") +
+          (r.sem_executor.length
+            ? "<p><b>O executor perderá acesso. Redistribua estas tarefas:</b><br>" +
+              r.sem_executor.map(esc).join("<br>") +
+              "</p>"
+            : "") +
+          (r.mudancas
+            .map(
+              (x) =>
+                "<p><b>" +
+                (x.ia ? "IA · " : "") +
+                esc(x.nome) +
+                "</b><br>" +
+                [
+                  x.ganha
+                    ? "Ganha acesso a " +
+                      x.ganha +
+                      (x.ganha === 1 ? " registro" : " registros")
+                    : "",
+                  x.perde
+                    ? "Perde acesso a " +
+                      x.perde +
+                      (x.perde === 1 ? " registro" : " registros")
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") +
+                "</p>",
+            )
+            .join("") || "<p>Nenhum perfil muda de acesso.</p>") +
+          "<p>Quem poderá ler este processo<br><b>" +
+          r.leitores.map(esc).join(", ") +
+          '</b></p><button id="aplicar" class="forte">' +
+          (r.espera ? "Solicitar retirada" : "Confirmar alterações") +
+          "</button>";
+        const aplicar = form.querySelector("#aplicar");
+        aplicar.scrollIntoView({ block: "nearest" });
+        aplicar.onclick = async () => {
+          if (seq !== geracao) return;
+          form
+            .querySelectorAll("input,select,button")
+            .forEach((el) => (el.disabled = true));
+          try {
+            const ok = await enviarEquipe({
+              ...equipe,
+              confirmar: r.confirmar,
+            });
+            await carregar();
+            if (atual === n.id) escolher(n.id);
+            avisar(ok.mensagem);
+          } catch (err) {
+            impacto.textContent = err.message;
+            form
+              .querySelectorAll("input,select,button")
+              .forEach((el) => (el.disabled = false));
+          }
+        };
+      } catch (err) {
+        if (seq === geracao) impacto.textContent = err.message;
+      } finally {
+        rever.disabled = false;
+      }
+    };
+  }
   async function clique(b) {
     const d = b.dataset;
     if (d.vista) return navegar(d.vista);
@@ -1099,6 +1250,8 @@
             "</p><p><b>IAs da equipe</b><br>" +
             esc(r.ias.join(", ") || "Nenhuma") +
             "</p><small>Perfis com acesso agora. Uma IA conectada em nome de uma pessoa usa as permissões dela.</small>";
+          if (r.gestao && painel.isConnected)
+            montarGestao(painel, r.gestao, mapa.get(atual));
           painel.hidden = false;
           b.setAttribute("aria-expanded", "true");
         } finally {

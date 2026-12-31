@@ -2,6 +2,8 @@
 
 Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
+**2.44.0 entregue** — Em Processos, abra **Quem pode ver?** e revise equipe, sigilo e tarefas das suas IAs. A alteração vale para o assunto inteiro e exige prévia atualizada.
+
 **2.43.0 entregue** — Política de leitura por assunto, sincronizada com o cadastro anterior. O sócio vê sigilo, responsável e controladoria ao consultar os leitores de um processo. O ensaio em memória compara também as políticas.
 
 **2.42.0 entregue** — Consulta de leitores por registro para o sócio. Ensaio de vínculos em memória com testes de sigilo, substituição, fim de delegação, referência ausente e ambiguidade. Na demonstração, abra Petrobras como Nailton e clique em **Quem pode ver?**
@@ -14,7 +16,7 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Permitir administrar equipe e sigilo a partir do processo, com prévia de quem ganha ou perde acesso. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
+**Próximos PRs** — Facilitar a redistribuição das tarefas que ficariam sem executor com acesso. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
