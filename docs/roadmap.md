@@ -24,10 +24,9 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Mapear os fluxos do painel web, MCP e API antes de ampliar os canais. Verificar permissões, prévia, confirmação e repetição segura por operação. Separar necessidades comuns de preferências do escritório. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
+**Auditoria da 2.48.0** — [Matriz de canais, permissões e cobertura](canais.md). A API geral consulta a fila. Para assumir e entregar pelo mesmo canal ainda faltam operações dedicadas. O teste de inventário acompanha o OpenAPI de /v1 e as ferramentas MCP.
 
-**Primeira diferença identificada** — O painel grava prazo e etapas juntos em `central_prazos.executar`. API (`POST /v1/notas`) e MCP (`registrar`) compartilham o registro individual. Para distribuir trabalho de um prazo existente, `POST /v1/prazos/{prazo}/distribuir` e `passar` com plano usam `plano_prazo.distribuir`. Verificar a necessidade de criação conjunta nesses canais. A cobertura completa da API ainda está por levantar.
-
+**Próximos PRs propostos** — Primeiro, assumir e entregar minutas para revisão via API com proteção a reenvios. Depois, criação conjunta de prazo e etapas. Validar o uso solo e em equipe antes de ampliar triagem e administração. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
