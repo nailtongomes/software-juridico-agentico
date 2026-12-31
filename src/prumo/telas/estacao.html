@@ -1,0 +1,41 @@
+<template id="vista-estacao">
+<link rel="stylesheet" href="{{ estatico }}/estacao.css">
+<header>
+  <button id="inicio" aria-label="Início"><svg viewBox="0 0 26 34" width="22" height="30" fill="none"><path d="M13 1V16M4 16H22L13 31Z" stroke="currentColor" stroke-width="2.6"/><path d="M8 19H18L13 28Z" fill="#ba7426"/></svg>Prumo</button>
+  <span id="firma">{{ escritorio }}</span>
+  <button id="personalizar">Personalizar</button>
+  <button id="mais">Mais</button>
+  <b id="usuario">{{ d.eu.nome }}</b>
+</header>
+<nav aria-label="Mesa">
+  <button data-vista="hoje">Minha mesa</button>
+  <button data-vista="publicacao">Publicações <b id="np"></b></button>
+  <button data-vista="cliente">Clientes</button>
+  <button data-vista="prazo">Prazos</button>
+  <button data-vista="processo">Processos</button>
+  <button data-vista="agenda">Agenda do escritório</button>
+  <button data-vista="ia">Agenda das IAs</button>
+  <button id="novo" class="forte">＋ Novo prazo</button>
+</nav>
+<div id="corpo">
+  <main>
+    <div id="opcoes" hidden></div>
+    <div id="fluxo" hidden></div>
+    <div class="linha"><h1 id="titulo">Minha mesa</h1><button id="atualizar" title="Atualizar a mesa" aria-label="Atualizar">↻</button>
+    <input id="busca" type="search" placeholder="Buscar nome, número ou prazo" aria-label="Buscar"><select id="filtro" aria-label="Etiqueta"><option>Todas as etiquetas</option></select></div>
+    <div id="lista">Carregando a agenda…</div>
+  </main>
+  <aside>
+    <div id="ficha"></div>
+    <div id="editor" hidden></div>
+    <section id="conectar">
+      <div class="linha"><strong>Trabalhar com minha IA</strong><a target="_blank" rel="noreferrer" href="/llms.txt">Guia MCP ↗</a></div>
+      <button id="copiar">Copiar instruções de conexão</button>
+      <div id="apps">{% for nome,site in [('ChatGPT','chatgpt.com'),('Claude','claude.ai'),('Gemini','gemini.google.com'),('DeepSeek','chat.deepseek.com'),('Grok','grok.com')] %}<a target="_blank" rel="noreferrer" href="https://{{ site }}/">{{ nome }} ↗</a>{% endfor %}</div>
+    </section>
+  </aside>
+</div>
+<dialog><div class="linha"><strong id="janela"></strong><button id="fechar">Voltar à mesa ×</button></div><iframe title="Ferramenta do escritório"></iframe></dialog>
+<div id="aviso-mesa" role="status" hidden></div>
+</template>
+<script src="{{ estatico }}/estacao.js"></script>

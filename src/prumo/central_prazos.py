@@ -12,7 +12,16 @@ from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.erros import Conflito, Invalido, SemPermissao
 
 
+class Etapa(BaseModel):
+    descricao: str = Field(min_length=1, max_length=300)
+    quem: str
+    data: str
+    revisor: str = ""
+    duracao_min: int = Field(default=30, ge=5, le=1440)
+
+
 class Pedido(BaseModel):
+    etapas: list[Etapa] = Field(default_factory=list, max_length=10)
     tipo: Literal["prazo", "tarefa", "trocar"]
     descricao: str = Field("", max_length=300)
     data: str = Field("", max_length=10)
@@ -21,6 +30,8 @@ class Pedido(BaseModel):
     caso: str = ""
     origem: str = ""
     confirmar: str = ""
+    duracao_min: int | None = Field(None, ge=5, le=1440)
+    revisor: str = ""
 
 
 def _autorizar(ator: Ator) -> None:
@@ -112,48 +123,65 @@ def opcoes(
 def executar(banco: Path, ator: Ator, p: Pedido) -> dict[str, Any]:
     _autorizar(ator)
     with db.transacao(banco) as con:
-        equipe = {x["id"]: x for x in _equipe(con, ator)}
-        if p.quem not in equipe:
-            raise Invalido("Escolha alguém da equipe ou uma IA sob sua responsabilidade.")
-        if p.tipo == "trocar":
-            return _trocar(con, ator, p, equipe)
-        if not p.descricao.strip() or not p.data:
-            raise Invalido("Informe o que fazer e até quando.")
-        pai = caderno.nota_visivel(con, ator, p.origem) if p.origem else None
-        campos = json.loads(pai["campos_json"]) if pai else {}
-        if p.tipo == "prazo":
-            if not p.processo or caderno.nota_visivel(con, ator, p.processo)["tipo"] != "processo":
-                raise Invalido("Escolha o processo.")
-            if equipe[p.quem]["papel"] not in ("socio", "advogado"):
-                raise Invalido("Escolha o advogado responsável.")
-            dados = dict(
-                descricao=p.descricao.strip(),
-                responsavel=p.quem,
-                data_fatal=p.data,
-                processo=p.processo,
-            )
-            if pai:
-                if pai["tipo"] != "publicacao" or (
-                    campos.get("processo") and campos["processo"] != p.processo
-                ):
-                    raise Invalido("Confira o processo da publicação.")
-                return chegou.triar_em(con, ator, p.origem, "prazo", dados)
-            return caderno.registrar_em(con, ator, "prazo", dados, servico=False)
-        dados = dict(o_que=p.descricao.strip(), quem=p.quem, ate_quando=p.data)
+        if p.tipo == "trocar" and p.etapas:
+            raise Invalido("Transfira a fila separadamente.")
+        r = _gravar(con, ator, p)
+        for etapa in p.etapas:
+            _gravar(con, ator, Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()))
+        return r
+
+
+def _gravar(con: sqlite3.Connection, ator: Ator, p: Pedido) -> dict[str, Any]:
+    equipe = {x["id"]: x for x in _equipe(con, ator)}
+    if p.quem not in equipe:
+        raise Invalido("Escolha alguém da equipe ou uma IA sob sua responsabilidade.")
+    if p.tipo == "trocar":
+        return _trocar(con, ator, p, equipe)
+    extras: dict[str, Any] = {}
+    if p.duracao_min:
+        extras["duracao_min"] = p.duracao_min
+    if p.revisor:
+        if p.revisor == p.quem or equipe.get(p.revisor, {}).get("papel") not in revisao.PAPEIS:
+            raise Invalido("Escolha outra pessoa para revisar.")
+        extras["revisor_padrao"] = p.revisor
+    if not p.descricao.strip() or not p.data:
+        raise Invalido("Informe o que fazer e até quando.")
+    pai = caderno.nota_visivel(con, ator, p.origem) if p.origem else None
+    campos = json.loads(pai["campos_json"]) if pai else {}
+    if p.tipo == "prazo":
+        if not p.processo or caderno.nota_visivel(con, ator, p.processo)["tipo"] != "processo":
+            raise Invalido("Escolha o processo.")
+        if equipe[p.quem]["papel"] not in ("socio", "advogado"):
+            raise Invalido("Escolha o advogado responsável.")
+        dados = dict(
+            descricao=p.descricao.strip(),
+            responsavel=p.quem,
+            data_fatal=p.data,
+            processo=p.processo,
+            **extras,
+        )
         if pai:
-            if pai["tipo"] not in ("prazo", "tarefa"):
-                raise Invalido("Escolha o prazo principal.")
-            trabalho.exigir_aberto(pai, campos)
-            limite = campos.get("data_fatal") or campos.get("ate_quando")
-            if limite and p.data > limite:
-                raise Invalido("A etapa precisa terminar até a data do prazo principal.")
-            dados["origem"] = p.origem
-        caso = pai["caso_id"] if pai else p.caso
-        if caso:
-            if caderno.nota_visivel(con, ator, caso)["tipo"] != "caso":
-                raise Invalido("Confira o caso.")
-            dados["caso"] = caso
-        return caderno.registrar_em(con, ator, "tarefa", dados, servico=False)
+            if pai["tipo"] != "publicacao" or (
+                campos.get("processo") and campos["processo"] != p.processo
+            ):
+                raise Invalido("Confira o processo da publicação.")
+            return chegou.triar_em(con, ator, p.origem, "prazo", dados)
+        return caderno.registrar_em(con, ator, "prazo", dados, servico=False)
+    dados = dict(o_que=p.descricao.strip(), quem=p.quem, ate_quando=p.data, **extras)
+    if pai:
+        if pai["tipo"] not in ("prazo", "tarefa"):
+            raise Invalido("Escolha o prazo principal.")
+        trabalho.exigir_aberto(pai, campos)
+        limite = campos.get("data_fatal") or campos.get("ate_quando")
+        if limite and p.data > limite:
+            raise Invalido("A etapa precisa terminar até a data do prazo principal.")
+        dados["origem"] = p.origem
+    caso = pai["caso_id"] if pai else p.caso
+    if caso:
+        if caderno.nota_visivel(con, ator, caso)["tipo"] != "caso":
+            raise Invalido("Confira o caso.")
+        dados["caso"] = caso
+    return caderno.registrar_em(con, ator, "tarefa", dados, servico=False)
 
 
 def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dict[str, Any]:

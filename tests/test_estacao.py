@@ -1,0 +1,80 @@
+from datetime import timedelta
+
+import pytest
+from test_ias import SENTENCA, ia, publicar
+
+from prumo import assentos, central_prazos, chegou, estacao
+from prumo.erros import Invalido
+from prumo.relogio import hoje
+
+
+def test_triagem_na_fila(esc):
+    nota = publicar(esc)
+
+    def fila():
+        return [x["id"] for x in assentos.pegar(esc.banco, esc.robo)["fila"]]
+
+    assert nota["id"] not in fila()
+    ia(esc, triagem=True)
+    assert nota["id"] in fila()
+    assert SENTENCA in assentos.pegar(esc.banco, esc.robo, nota["id"])["teor"]
+    chegou.triar(esc.banco, esc.robo, nota["id"], "prazo", {"descricao": "Recorrer", "dias": 10})
+    assert nota["id"] not in fila()
+    assert (
+        next(x for x in estacao.ler(esc.banco, esc.ana)["itens"] if x["id"] == nota["id"])["estado"]
+        == "nova"
+    )
+
+
+def test_etapas_e_etiquetas(esc):
+    ia(esc)
+
+    def mesa():
+        return {x["id"]: x for x in estacao.ler(esc.banco, esc.ana)["itens"]}
+
+    antes = mesa()
+    dia = hoje().isoformat()
+    amanha = (hoje() + timedelta(days=1)).isoformat()
+    pedido = central_prazos.Pedido(
+        tipo="tarefa",
+        descricao="Inicial",
+        quem=esc.ana.pessoa_id,
+        data=dia,
+        etapas=[
+            dict(
+                descricao="Pesquisar",
+                quem=esc.robo.pessoa_id,
+                data=amanha,
+                revisor=esc.bruno.pessoa_id,
+            )
+        ],
+    )
+    with pytest.raises(Invalido):
+        central_prazos.executar(esc.banco, esc.bruno, pedido)
+    assert antes == mesa()
+    pedido.data = amanha
+    with pytest.raises(Invalido, match="sob sua responsabilidade"):
+        central_prazos.executar(esc.banco, esc.ana, pedido)
+    pai = central_prazos.executar(esc.banco, esc.bruno, pedido)["id"]
+    filho = next(x for x in mesa().values() if x["origem"] == pai)
+    assert filho["revisor"] == esc.bruno.nome
+    estacao.agir(
+        esc.banco,
+        esc.ana,
+        estacao.Acao(
+            id=pai, versao=mesa()[pai]["versao"], acao="etiquetas", etiquetas=[" Fiscal ", "fiscal"]
+        ),
+    )
+    assert mesa()[pai]["etiquetas"] == ["fiscal"]
+    for acao in ("adiar", "feito"):
+        estacao.agir(
+            esc.banco,
+            esc.ana,
+            estacao.Acao(
+                id=pai,
+                versao=mesa()[pai]["versao"],
+                acao=acao,
+                data=(hoje() + timedelta(days=2)).isoformat(),
+            ),
+        )
+    assert not mesa()[pai]["aberto"]

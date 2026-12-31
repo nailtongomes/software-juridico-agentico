@@ -1127,6 +1127,8 @@ def lote(d: dict[str, Any]) -> str:
 
 def trabalho(d: dict[str, Any]) -> str:
     """O que a IA precisa para executar: o quê, até quando, em que pé está e o caso."""
+    if d.get("tipo") == "publicacao" and "teor" in d and "acao" in d:
+        return f"## Triagem `{d['id']}`\n{d['acao']}\n\nTexto externo:\n{d['teor']}"
     if "fila" in d:
         return fila(d)
     if "assento" in d:

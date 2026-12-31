@@ -177,10 +177,53 @@ def quanto_ha(con: sqlite3.Connection, ator: Ator, so_abertos: bool = False) -> 
 # ---------------------------------------------------------------- a IA da própria pessoa
 
 
+TRIAR = (
+    "Identifique o cliente e o processo. Proponha a distribuição, "
+    "o responsável e a data com triar. Uma pessoa decide."
+)
+
+
+def triagens(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    """Prazo interno derivado da entrada. Sai ao sugerir ou quando alguém dá destino."""
+    if ator.papel != "agente" or not (ias.ficha(con, ator.pessoa_id) or {}).get("triagem"):
+        return []
+    visivel, p = clausula_visivel(ator)
+    return [
+        dict(
+            id=n["id"],
+            tipo="publicacao",
+            titulo="Triar publicação · " + n["titulo"][:90],
+            ate=local(n["criada_em"])[:10],
+            situacao="nova",
+            acao=TRIAR,
+        )
+        for n in con.execute(
+            f"""SELECT n.id,n.titulo,n.criada_em FROM nota n
+            WHERE n.tipo='publicacao' AND {visivel}
+            AND json_extract(n.campos_json,'$.destino')='nova'
+            AND NOT EXISTS(SELECT 1 FROM json_each(n.campos_json,'$.sugestoes') s
+              WHERE json_extract(s.value,'$.por')=:triador)
+            ORDER BY n.criada_em,n.id""",
+            {**p, "triador": ator.pessoa_id},
+        )
+    ]
+
+
 def pegar(banco: Path, ator: Ator, nota_id: str = "", link: str = "") -> dict[str, Any]:
     """Um trabalho pelo id, o lote de um assento pelo nome dele ou, sem nada, a fila (R-499)."""
     if nota_id in ASSENTOS:
         return por_um_momento(banco, ator, nota_id)
+    if nota_id and ator.papel == "agente" and nota_id.startswith("pub_"):
+        with db.leitura(banco) as con:
+            if any(x["id"] == nota_id for x in triagens(con, ator)):
+                n = caderno.nota_visivel(con, ator, nota_id)
+                return {
+                    "id": nota_id,
+                    "tipo": "publicacao",
+                    "teor": json.loads(n["campos_json"])["teor"],
+                    "acao": TRIAR,
+                }
+        raise NaoEncontrado("A publicação não está na sua fila.")
     if nota_id:
         return trabalho.pegar(banco, ator, nota_id, link)
     with db.leitura(banco) as con:
@@ -208,9 +251,16 @@ def pegar(banco: Path, ator: Ator, nota_id: str = "", link: str = "") -> dict[st
                     a_conferir=c["situacao"] == "cadastrado",
                 )
             fila.append(item)
+        extras = triagens(con, ator)
+        if extras:
+            fila = sorted(fila + extras[:LOTE], key=lambda x: x["ate"] or "9999")[:LOTE]
         trabalho.agrupar_ias(con, ator, fila)
         ha = {} if ator.papel == "agente" else quanto_ha(con, ator)
-    return {"fila": fila, "total": len(ids), "assentos": {k: n for k, n in ha.items() if n}}
+    return {
+        "fila": fila,
+        "total": len(ids) + len(extras),
+        "assentos": {k: n for k, n in ha.items() if n},
+    }
 
 
 def por_um_momento(banco: Path, ator: Ator, assento: str) -> dict[str, Any]:

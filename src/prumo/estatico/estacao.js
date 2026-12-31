@@ -1,0 +1,915 @@
+/* A mesa continua montada durante a consulta de um registro e a preparação de um prazo. */
+(async function () {
+  const url = new URL(location.href),
+    P = window.PRUMO;
+  if (url.searchParams.has("ver")) return;
+  const host = document.createElement("div"),
+    root = host.attachShadow({ mode: "open" });
+  root.append(document.querySelector("#vista-estacao").content.cloneNode(true));
+  const $ = (s) => root.querySelector(s),
+    $$ = (s) => [...root.querySelectorAll(s)];
+  const esc = (v) =>
+    String(v ?? "").replace(
+      /[&<>"']/g,
+      (c) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c],
+    );
+  const br = (s) => (s ? s.split("-").reverse().join("/") : "");
+  const dia = (s) => (s === dados.hoje ? "Hoje" : br(s).slice(0, 5));
+  const tipo = {
+    prazo: "Judicial",
+    tarefa: "Interno",
+    cliente: "Cliente",
+    processo: "Processo",
+    publicacao: "Publicação",
+    compromisso: "Agenda",
+  };
+  const vistas = {
+    hoje: "Minha mesa",
+    publicacao: "Publicações",
+    cliente: "Clientes",
+    processo: "Processos",
+    prazo: "Prazos",
+    ia: "Agenda das IAs",
+    agenda: "Agenda do escritório",
+  };
+  const mobile = () => matchMedia("(max-width:900px)").matches;
+  const { enviar } = window.Tela;
+  const tela = matchMedia("(max-width:900px)");
+  const posicionar = () =>
+    $(tela.matches ? "header" : "nav").append($("#novo"));
+  posicionar();
+  tela.addEventListener("change", posicionar);
+  let dados,
+    todos,
+    mapa,
+    vista = "hoje",
+    atual = "",
+    relogio,
+    ordem = 0;
+  const chave = "prumo:mesa:" + P.perfil + ":";
+  function ler(k, padrao) {
+    try {
+      return JSON.parse(localStorage.getItem(chave + k)) ?? padrao;
+    } catch {
+      return padrao;
+    }
+  }
+  function salvar(k, valor) {
+    try {
+      localStorage.setItem(chave + k, JSON.stringify(valor));
+    } catch {
+      avisar("O navegador bloqueou o salvamento neste aparelho.");
+    }
+  }
+  function avisar(t) {
+    const a = $("#aviso-mesa");
+    a.textContent = t;
+    a.hidden = false;
+    clearTimeout(relogio);
+    relogio = setTimeout(() => (a.hidden = true), 5500);
+  }
+  async function obter(rota) {
+    const r = await fetch(P.base + rota, { cache: "no-store" });
+    if (!r.ok)
+      throw Error(
+        "Não consegui carregar. Atualize a mesa ou abra seu link novamente.",
+      );
+    return r.json();
+  }
+  function pessoa(id) {
+    return dados.equipe.find((p) => p.id === id);
+  }
+  function prazo(n) {
+    return n.tipo === "prazo" || n.tipo === "tarefa";
+  }
+  function cliente(n) {
+    return mapa.get(n.cliente)?.titulo || mapa.get(n.caso)?.titulo || "";
+  }
+  function rotulo(n) {
+    return n.tipo === "publicacao" ? cliente(n) || n.titulo : n.titulo;
+  }
+  function marcas(n) {
+    return [
+      ...new Set(
+        [
+          n,
+          mapa.get(n.processo),
+          mapa.get(n.cliente),
+          mapa.get(n.origem),
+        ].flatMap((i) => i?.etiquetas || []),
+      ),
+    ];
+  }
+  const secoes = {
+    prioridade: "Prazos da equipe",
+    decidir: "Entregas para revisar",
+    entradas: "Publicações novas",
+    maquinas: "Trabalho delegado às IAs",
+    encontros: "Compromissos",
+  };
+  let ocultas = ler("ocultas", []),
+    modelos = ler("modelos", []);
+  function linha(n) {
+    const tri = n.tipo === "publicacao",
+      data = tri ? n.entrada : n.data;
+    const contexto = tri
+      ? n.trecho
+      : [
+          cliente(n),
+          n.revisor ? "Revisão · " + n.revisor : "",
+          n.minutos ? n.minutos + " min" : "",
+          ...marcas(n).map((t) => "#" + t),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+    const nome = tri ? n.triagem.join(", ") || "Equipe" : n.quem;
+    const estado = tri
+      ? n.sugestao
+        ? "Sugestão recebida"
+        : n.estado === "nova"
+          ? "Triagem"
+          : n.estado
+      : n.estado;
+    const atraso = data && data < dados.hoje && prazo(n) && n.aberto;
+    return (
+      '<button class="row' +
+      (n.id === atual ? " selecionada" : "") +
+      '" data-id="' +
+      esc(n.id) +
+      '"><span class="data ' +
+      (atraso ? "atraso" : "") +
+      '">' +
+      esc(dia(data) || "—") +
+      "<small>" +
+      esc(n.hora || tipo[n.tipo]) +
+      "</small></span><span><b>" +
+      esc(rotulo(n)) +
+      "</b><small>" +
+      esc(contexto) +
+      '</small></span><span><b class="' +
+      (n.ia || n.triagem.length ? "ia" : "") +
+      '">' +
+      (n.ia || n.triagem.length ? "◇ IA · " : "") +
+      esc(nome || "—") +
+      "</b><small>" +
+      esc(estado.replaceAll("_", " ")) +
+      "</small></span></button>"
+    );
+  }
+  function bloco(id, nome, lista) {
+    return (
+      '<details data-bloco="' +
+      id +
+      '" ' +
+      (ler("fechado:" + id, false) ? "" : "open") +
+      "><summary>" +
+      esc(nome) +
+      " <small>" +
+      lista.length +
+      "</small></summary>" +
+      (lista.map(linha).join("") ||
+        '<p class="vazio">Nada nesta seção agora.</p>') +
+      "</details>"
+    );
+  }
+  function listar() {
+    const texto = $("#busca").value.trim().toLocaleLowerCase(),
+      filtro = $("#filtro").value;
+    const relacionados = new Set();
+    if (filtro)
+      for (const n of todos)
+        if (n.etiquetas.includes(filtro)) {
+          for (const id of [n.origem, n.processo, n.cliente])
+            if (id) relacionados.add(id);
+        }
+    const itens = todos.filter(
+      (n) =>
+        (!filtro || relacionados.has(n.id) || marcas(n).includes(filtro)) &&
+        (!texto ||
+          [n.titulo, n.quem, n.trecho, cliente(n), mapa.get(n.processo)?.titulo]
+            .join(" ")
+            .toLocaleLowerCase()
+            .includes(texto)),
+    );
+    const abertos = itens.filter((n) => prazo(n) && n.aberto);
+    const novas = itens.filter(
+      (n) => n.tipo === "publicacao" && n.estado === "nova",
+    );
+    const grupos = {
+      prioridade: abertos.filter((n) => !n.ia),
+      decidir: abertos.filter((n) => n.estado === "aguardando"),
+      entradas: novas,
+      maquinas: abertos.filter((n) => n.ia && n.estado !== "aguardando"),
+      encontros: itens.filter(
+        (n) => n.tipo === "compromisso" && n.data >= dados.hoje,
+      ),
+    };
+    $("#fluxo").hidden = vista !== "hoje";
+    const fila = novas.filter((n) => n.triagem.length);
+    const passo = (lista, titulo, fallback) =>
+      "<button " +
+      (lista.length
+        ? 'data-id="' + lista[0].id + '"'
+        : 'data-vista="' + fallback + '"') +
+      "><b>" +
+      lista.length +
+      "</b>" +
+      titulo +
+      "</button>";
+    $("#fluxo").innerHTML =
+      passo(fila, "Na triagem", "publicacao") +
+      "→" +
+      passo(grupos.maquinas, "Com IAs", "ia") +
+      "→" +
+      passo(grupos.decidir, "Para revisar", "prazo");
+    $("#titulo").textContent = vistas[vista];
+    $("#np").textContent =
+      todos.filter((n) => n.tipo === "publicacao" && n.estado === "nova")
+        .length || "";
+    $$("[data-vista]").forEach((b) =>
+      b.toggleAttribute("aria-current", b.dataset.vista === vista),
+    );
+    let corpo = "";
+    if (vista === "hoje") {
+      corpo =
+        Object.entries(secoes)
+          .filter(([k]) => !ocultas.includes(k))
+          .map(([k, t]) => bloco(k, t, grupos[k]))
+          .join("") || "Escolha as seções em Personalizar.";
+    } else if (vista === "ia") {
+      corpo =
+        '<div class="acoes"><button data-abrir="/prazos#trocar">Trocar a fila de IA</button><button id="configurar">Configurar triagem</button></div>' +
+        bloco(
+          "triagem",
+          "Triagem automática",
+          novas.filter((n) => n.triagem.length),
+        ) +
+        bloco("delegados", "Em execução", grupos.maquinas) +
+        bloco(
+          "revisar",
+          "Aguardando revisão",
+          grupos.decidir.filter((n) => n.ia),
+        );
+    } else if (vista === "agenda") {
+      corpo =
+        bloco("compromissos", "Atendimentos e audiências", grupos.encontros) +
+        bloco("escritorio", "Prazos das pessoas", grupos.prioridade);
+    } else if (vista === "prazo") {
+      corpo =
+        bloco("abertos", "Em aberto", abertos) +
+        bloco(
+          "encerrados",
+          "Encerrados",
+          itens.filter((n) => prazo(n) && !n.aberto),
+        );
+    } else if (vista === "publicacao") {
+      corpo =
+        bloco("novas", "A tratar", novas) +
+        bloco(
+          "tratadas",
+          "Tratadas",
+          itens.filter((n) => n.tipo === "publicacao" && n.estado !== "nova"),
+        );
+    } else
+      corpo = bloco(
+        vista,
+        vistas[vista],
+        itens.filter((n) => n.tipo === vista),
+      );
+    $("#lista").innerHTML = corpo;
+    $$("details[data-bloco]").forEach(
+      (el) =>
+        (el.ontoggle = () => salvar("fechado:" + el.dataset.bloco, !el.open)),
+    );
+  }
+  async function carregar() {
+    const seq = ++ordem,
+      d = await obter("/estacao");
+    if (seq !== ordem) return;
+    dados = d;
+    mapa = new Map(d.itens.map((n) => [n.id, n]));
+    todos = d.itens
+      .filter((n) => tipo[n.tipo])
+      .sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
+    const f = $("#filtro"),
+      t = f.value;
+    f.innerHTML =
+      '<option value="">Todas as etiquetas</option>' +
+      [...new Set(todos.flatMap((n) => n.etiquetas))]
+        .sort()
+        .map((x) => "<option>" + esc(x) + "</option>")
+        .join("");
+    if ([...f.options].some((o) => o.value === t)) f.value = t;
+    listar();
+  }
+  function detalhe() {
+    $("#corpo").classList.add("detalhando");
+    $("aside").scrollTop = 0;
+    if (mobile()) $("#corpo").scrollTop = 0;
+  }
+  function voltar() {
+    $("#corpo").classList.remove("detalhando");
+    $("#editor").hidden = true;
+    $("#ficha").hidden = false;
+  }
+  function navegar(k) {
+    vista = k;
+    $("#busca").value = "";
+    $("#opcoes").hidden = true;
+    $("#corpo").classList.remove("detalhando");
+    $("main").scrollTop = 0;
+    listar();
+  }
+  const retorno = '<button data-voltar class="mobile">‹ Voltar</button>';
+  function opcoes(lista, atual, vazio) {
+    return (
+      (vazio ? '<option value="">' + esc(vazio) + "</option>" : "") +
+      lista
+        .map(
+          (o) =>
+            '<option value="' +
+            esc(o.id) +
+            '" ' +
+            (o.id === atual ? "selected" : "") +
+            ">" +
+            esc(o.nome) +
+            "</option>",
+        )
+        .join("")
+    );
+  }
+  function escolher(id) {
+    atual = id;
+    listar();
+    voltar();
+    detalhe();
+    const n = mapa.get(id);
+    if (!n) return;
+    const pub = n.tipo === "publicacao",
+      vivo = prazo(n) && n.aberto;
+    const proc = n.tipo === "processo" ? n.id : n.processo;
+    const cli = n.tipo === "cliente" ? n.id : n.cliente;
+    const liga = todos.filter(
+      (x) =>
+        x.id !== id &&
+        (x.origem === id ||
+          x.id === n.origem ||
+          x.id === cli ||
+          x.id === proc ||
+          (n.tipo === "cliente" && x.cliente === id) ||
+          (n.tipo === "processo" && x.processo === id)),
+    );
+    let a = "";
+    if (
+      vivo ||
+      ["cliente", "processo"].includes(n.tipo) ||
+      (pub && n.estado === "nova")
+    )
+      a +=
+        '<button class="forte" data-criar="' +
+        id +
+        '">' +
+        (vivo ? "＋ Adicionar etapa" : "＋ Criar prazo") +
+        "</button>";
+    if (vivo) a += '<button id="adiar">Adiar</button>';
+    if (vivo && n.tipo === "tarefa" && n.estado !== "aguardando")
+      a += '<button data-acao="feito">Concluir</button>';
+    if (vivo && n.tipo === "prazo")
+      a += '<button data-acao="dispensar">Dispensar</button>';
+    if (prazo(n))
+      a +=
+        '<button data-abrir="/trabalho/' + id + '">Arquivos e entrega</button>';
+    if (n.estado === "aguardando")
+      a += '<button data-abrir="/caixa?ver=lista">Revisar entrega</button>';
+    if (pub && n.estado === "nova")
+      a +=
+        '<button data-acao="ciencia">Só ciência</button><button data-abrir="/chegou#' +
+        id +
+        '">Outros destinos</button>';
+    const contexto = [
+      cliente(n),
+      mapa.get(n.processo)?.titulo,
+      n.quem,
+      br(n.data),
+      n.interna ? "Interna " + br(n.interna) : "",
+      n.revisor ? "Revisão · " + n.revisor : "",
+      n.minutos ? n.minutos + " min" : "",
+    ].filter(Boolean);
+    $("#ficha").innerHTML =
+      "<section>" +
+      retorno +
+      "<small>" +
+      esc(tipo[n.tipo]) +
+      " · " +
+      esc(n.estado.replaceAll("_", " ")) +
+      "</small><h2>" +
+      esc(n.titulo) +
+      "</h2><p>" +
+      esc(contexto.join(" · ")) +
+      "</p>" +
+      (pub
+        ? '<p class="ia">' +
+          esc(
+            n.sugestao ||
+              (n.triagem.length
+                ? "Triagem até " + br(n.entrada) + " · " + n.triagem.join(", ")
+                : "Aguardando a equipe"),
+          ) +
+          '</p><p class="ler" id="integra">' +
+          esc(n.trecho) +
+          "</p>"
+        : "") +
+      '<div class="acoes">' +
+      a +
+      '</div><div id="acao"></div>' +
+      (n.tipo !== "compromisso"
+        ? '<form id="rotular"><label>Etiquetas compartilhadas<input name="tags" placeholder="Ex. contratos, urgente" value="' +
+          esc(n.etiquetas.join(", ")) +
+          '"></label><button>Salvar etiquetas</button></form>'
+        : "") +
+      '<button id="pedir">Copiar pedido para IA</button></section>' +
+      (liga.length
+        ? "<section><h3>Histórico e vínculos</h3>" +
+          liga
+            .map(
+              (x) =>
+                '<button class="vinculo" data-id="' +
+                x.id +
+                '"><small>' +
+                esc(tipo[x.tipo]) +
+                " · " +
+                br(x.data) +
+                "</small><br>" +
+                esc(x.titulo) +
+                "</button>",
+            )
+            .join("") +
+          "</section>"
+        : "");
+    if (pub)
+      obter("/item/" + id)
+        .then((r) => {
+          if (atual === id && $("#integra")) $("#integra").textContent = r.teor;
+        })
+        .catch(() =>
+          avisar("Falha ao buscar a íntegra. Abra novamente antes de decidir."),
+        );
+  }
+  function guia() {
+    return P.base.startsWith("/demonstracao/")
+      ? "Simulação do Prumo. Não execute ações reais. Guia MCP de referência https://prumo.n3wizards.com/llms.txt"
+      : "Conecte-se ao Prumo com minha autorização. Guia " +
+          location.origin +
+          "/llms.txt · MCP " +
+          location.origin +
+          "/mcp";
+  }
+  async function copiar(texto) {
+    await navigator.clipboard.writeText(texto);
+    avisar("Copiado. Cole na IA de sua escolha.");
+  }
+  function configurar() {
+    voltar();
+    detalhe();
+    atual = "";
+    const agentes = dados.equipe.filter((p) => p.papel === "agente");
+    $("#ficha").innerHTML =
+      "<section>" +
+      retorno +
+      "<h2>Triagem das publicações</h2><p>Ao ativar, a IA vê as publicações novas e os cadastros permitidos para identificar cliente e processo. A proposta fica para conferência humana.</p>" +
+      agentes
+        .map(
+          (p) =>
+            "<p>" +
+            esc(p.nome) +
+            " · " +
+            (p.triagem ? "Ativa" : "Desligada") +
+            " " +
+            (dados.socio
+              ? '<button data-triagem="' +
+                p.id +
+                '">' +
+                (p.triagem ? "Desativar" : "Ativar") +
+                "</button>"
+              : "") +
+            "</p>",
+        )
+        .join("") +
+      (!agentes.length ? "Cadastre uma IA da equipe em Mais." : "") +
+      "</section>";
+  }
+  const prontos = [
+    {
+      nome: "Petição inicial",
+      min: 90,
+      etapas: ["Reunir documentos", "Pesquisar precedentes", "Atender cliente"],
+    },
+    {
+      nome: "Contestação",
+      min: 120,
+      etapas: ["Analisar a inicial", "Separar provas", "Preparar minuta"],
+    },
+    {
+      nome: "Audiência",
+      min: 60,
+      etapas: ["Confirmar presença", "Revisar documentos"],
+    },
+  ];
+  const pessoas = () =>
+    dados.equipe.map((p) => ({
+      ...p,
+      nome: (p.papel === "agente" ? "◇ IA · " : "") + p.nome,
+    }));
+  function campos(x = {}, judicial = false) {
+    const lista = pessoas(),
+      adv = lista.filter((p) => ["advogado", "socio"].includes(p.papel));
+    const revisores = lista.filter((p) =>
+      ["advogado", "socio", "controladoria"].includes(p.papel),
+    );
+    const executor = x.quem || dados.eu;
+    return (
+      '<label>Responsável<select name="quem" required>' +
+      opcoes(judicial ? adv : lista, executor, "Escolha") +
+      "</select></label>" +
+      '<div class="dupla"><label>Revisor<select name="revisor">' +
+      opcoes(revisores, x.revisor, "Automático") +
+      "</select></label>" +
+      '<label>Minutos estimados<input name="minutos" type="number" min="5" max="1440" value="' +
+      esc(x.min || 30) +
+      '" required></label></div>'
+    );
+  }
+  function etapa(x = {}) {
+    const e = document.createElement("div");
+    e.className = "etapa";
+    e.innerHTML =
+      '<div class="linha"><b>Etapa</b><button type="button" data-remover>Remover</button></div><label>O que fazer<input name="descricao" maxlength="300" required value="' +
+      esc(x.nome) +
+      '"></label><label>Entregar até<input name="data" type="date" required value="' +
+      esc($("#principal [name=data]").value) +
+      '"></label>' +
+      campos(x);
+    $("#etapas").append(e);
+  }
+  const modelosTodos = () => [...prontos, ...modelos];
+  let contexto = "",
+    rascunho = false;
+  function editor(id = "", modelo = {}) {
+    contexto = id;
+    detalhe();
+    const n = mapa.get(id),
+      filho = n && prazo(n),
+      pub = n?.tipo === "publicacao";
+    const proc = n?.tipo === "processo" ? id : n?.processo;
+    const clienteId = n?.tipo === "cliente" ? id : n?.cliente;
+    const processos = todos
+      .filter(
+        (x) => x.tipo === "processo" && (!clienteId || x.cliente === clienteId),
+      )
+      .map((x) => ({ id: x.id, nome: cliente(x) + " · " + x.titulo }));
+    const casos = dados.itens
+      .filter(
+        (x) => x.tipo === "caso" && (!clienteId || x.cliente === clienteId),
+      )
+      .map((x) => ({ id: x.id, nome: x.titulo }));
+    const judicial = !filho && !!(pub || proc);
+    $("#ficha").hidden = true;
+    $("#editor").hidden = false;
+    $("#editor").innerHTML =
+      '<section><div class="linha"><h2>' +
+      (filho ? "Nova etapa" : "Novo prazo") +
+      '</h2><button id="minimizar">Minimizar</button></div>' +
+      (n ? "<p>" + esc(n.titulo) + "</p>" : "") +
+      '<form id="formulario"><label>Começar com um modelo<select id="modelo">' +
+      opcoes(
+        modelosTodos().map((m, i) => ({ nome: m.nome, id: i })),
+        modelosTodos().indexOf(modelo),
+        "Em branco",
+      ) +
+      "</select></label>" +
+      '<div id="principal"><label>O que fazer<input name="descricao" placeholder="Ex. Preparar petição inicial" required maxlength="300" value="' +
+      esc(modelo.nome || "") +
+      '"></label>' +
+      (!filho && !pub
+        ? '<label>Tipo<select id="tipo"><option value="tarefa">Interno</option><option value="prazo" ' +
+          (judicial ? "selected" : "") +
+          ">Judicial</option></select></label>"
+        : "") +
+      (!filho
+        ? '<label id="processo">Processo<select name="processo">' +
+          opcoes(
+            processos,
+            proc || (processos.length === 1 ? processos[0].id : ""),
+            "Selecione o processo",
+          ) +
+          '</select></label><label id="caso">Vincular a<select name="caso">' +
+          opcoes(
+            casos,
+            n?.caso || (casos.length === 1 ? casos[0].id : ""),
+            "Sem processo ou cliente",
+          ) +
+          "</select></label>"
+        : "") +
+      '<label><span id="qual-data"></span><input name="data" required type="date" value="' +
+      esc(filho ? n.data : dados.hoje) +
+      '"></label>' +
+      '<div id="pessoas">' +
+      campos(modelo, judicial) +
+      '</div></div><div id="etapas"></div>' +
+      '<div class="acoes"><button type="button" id="incluir">＋ Etapa</button><button type="button" id="guardar">Salvar modelo</button></div>' +
+      '<small>A IA designada poderá consultar o caso. A conferência continua humana.</small><div class="acoes"><button class="forte">Salvar ' +
+      (filho ? "etapa" : "prazo") +
+      '</button><button type="button" id="cancelar">Descartar</button></div></form></section>';
+    function ajustar() {
+      const jud = pub || $("#tipo")?.value === "prazo";
+      $("#qual-data").textContent = jud
+        ? "Data fatal a conferir"
+        : "Entregar até";
+      if (!filho) {
+        $("#processo").hidden = !jud;
+        $("#caso").hidden = jud;
+        $("#processo select").required = !!jud;
+        $("#pessoas").innerHTML = campos(modelo, jud);
+      }
+      if (jud) $("#principal [name=data]").value = "";
+    }
+    if ($("#tipo")) $("#tipo").onchange = ajustar;
+    ajustar();
+    for (const x of modelo.etapas || [])
+      etapa(typeof x === "string" ? { nome: x } : x);
+    $("#modelo").onchange = (e) =>
+      editor(id, modelosTodos()[e.target.value] || {});
+    $("#principal [name=data]").onchange = (e) =>
+      $$(".etapa [name=data]").forEach((c) => {
+        if (!c.dataset.manual) c.value = e.target.value;
+      });
+    $("#etapas").onchange = (e) => {
+      if (e.target.name === "data") e.target.dataset.manual = "1";
+    };
+    $("#formulario").onsubmit = (e) => {
+      e.preventDefault();
+      gravar(e.submitter).catch((err) => avisar(err.message));
+    };
+    rascunho = true;
+    $("#novo").textContent = "Retomar prazo";
+  }
+  function valores(el) {
+    const d = (nome) => el.querySelector('[name="' + nome + '"]').value;
+    return {
+      descricao: d("descricao"),
+      quem: d("quem"),
+      revisor: d("revisor"),
+      duracao_min: Number(d("minutos")),
+      data: d("data"),
+    };
+  }
+  function memorizar() {
+    const padrao = (el) => {
+      const x = valores(el);
+      return {
+        nome: x.descricao,
+        quem: x.quem,
+        revisor: x.revisor,
+        min: x.duracao_min,
+      };
+    };
+    const m = padrao($("#principal"));
+    if (!m.nome.trim())
+      return avisar("Dê um nome ao trabalho antes de salvar o modelo.");
+    if (
+      !confirm(
+        "Salvar os textos, responsáveis e estimativas neste navegador? Use descrições sem dados pessoais.",
+      )
+    )
+      return;
+    m.etapas = $$(".etapa").map(padrao);
+    modelos = modelos.filter((x) => x.nome !== m.nome).concat(m);
+    salvar("modelos", modelos);
+    $("#modelo").innerHTML = opcoes(
+      modelosTodos().map((m, i) => ({ nome: m.nome, id: i })),
+      modelosTodos().length - 1,
+      "Em branco",
+    );
+    avisar("Modelo salvo neste navegador.");
+  }
+  function descartar() {
+    rascunho = false;
+    $("#novo").textContent = "＋ Novo prazo";
+    $("#editor").replaceChildren();
+    voltar();
+  }
+  async function gravar(botao) {
+    const n = mapa.get(contexto),
+      jud = n?.tipo === "publicacao" || $("#tipo")?.value === "prazo";
+    const p = {
+      ...valores($("#principal")),
+      tipo: jud ? "prazo" : "tarefa",
+      etapas: $$(".etapa").map(valores),
+    };
+    if (n && (prazo(n) || n.tipo === "publicacao")) p.origem = n.id;
+    if (jud) p.processo = $("#processo select").value;
+    else if ($("#caso select")) p.caso = $("#caso select").value;
+    botao.disabled = true;
+    try {
+      const r = await enviar("/prazos", p);
+      descartar();
+      await carregar();
+      navegar("prazo");
+      escolher(n && prazo(n) ? n.id : r.id);
+      avisar("Salvo na mesa. " + (r.alertas || []).join(" "));
+    } finally {
+      botao.disabled = false;
+    }
+  }
+  function secundario(rota) {
+    $("#janela").textContent =
+      "Prumo · " + (rota.startsWith("/trabalho") ? "Entrega" : "Escritório");
+    $("iframe").src = P.base + rota;
+    $("dialog").showModal();
+  }
+  async function agir(acao, extra = {}) {
+    const n = mapa.get(atual);
+    await enviar("/estacao", {
+      id: atual,
+      versao: n?.versao || 0,
+      acao,
+      ...extra,
+    });
+    await carregar();
+    if (acao === "triagem") configurar();
+    else if (mapa.has(atual)) escolher(atual);
+    avisar("Alteração registrada.");
+  }
+  function preferencias() {
+    const caixa = $("#opcoes");
+    caixa.hidden = !caixa.hidden;
+    caixa.innerHTML =
+      "<h3>Seções da minha mesa</h3>" +
+      Object.entries(secoes)
+        .map(
+          ([k, t]) =>
+            '<label><input type="checkbox" data-secao="' +
+            k +
+            '" ' +
+            (!ocultas.includes(k) ? "checked" : "") +
+            ">" +
+            t +
+            "</label>",
+        )
+        .join("") +
+      '<div class="acoes"><button id="restaurar">Mostrar e expandir todas</button>' +
+      modelos
+        .map(
+          (m, i) =>
+            '<button data-excluir="' +
+            i +
+            '">Excluir modelo · ' +
+            esc(m.nome) +
+            "</button>",
+        )
+        .join("") +
+      "</div>";
+  }
+  root.addEventListener("change", (e) => {
+    const k = e.target.dataset.secao;
+    if (k) {
+      ocultas = $$("[data-secao]:not(:checked)").map((c) => c.dataset.secao);
+      salvar("ocultas", ocultas);
+      listar();
+    }
+  });
+  root.addEventListener("submit", (e) => {
+    if (e.target.id === "rotular") {
+      e.preventDefault();
+      agir("etiquetas", {
+        etiquetas: e.target.elements.tags.value.split(","),
+      }).catch((err) => avisar(err.message));
+    }
+  });
+  async function clique(b) {
+    const d = b.dataset;
+    if (d.vista) return navegar(d.vista);
+    if (d.id) return escolher(d.id);
+    if (d.abrir) return secundario(d.abrir);
+    if (d.voltar !== undefined) return voltar();
+    if (d.remover !== undefined) return b.closest(".etapa").remove();
+    if (d.excluir !== undefined) {
+      modelos.splice(Number(d.excluir), 1);
+      salvar("modelos", modelos);
+      $("#opcoes").hidden = true;
+      return preferencias();
+    }
+    if (d.triagem) {
+      const p = pessoa(d.triagem);
+      if (
+        confirm(
+          (p.triagem ? "Desativar" : "Ativar") +
+            " a triagem por " +
+            p.nome +
+            "?",
+        )
+      )
+        await agir("triagem", { id: p.id, ativa: !p.triagem });
+      return;
+    }
+    if (d.acao) {
+      if (confirm(b.textContent + " · " + mapa.get(atual).titulo + "?"))
+        await agir(d.acao);
+      return;
+    }
+    if (d.criar || b.id === "novo") {
+      if (rascunho && !d.criar) {
+        $("#editor").hidden = false;
+        $("#ficha").hidden = true;
+        return detalhe();
+      }
+      if (rascunho && !confirm("Descartar o rascunho e iniciar outro prazo?"))
+        return;
+      return editor(d.criar || "");
+    }
+    switch (b.id) {
+      case "inicio":
+        return navegar("hoje");
+      case "mais":
+        return secundario("/mais");
+      case "fechar":
+        return $("dialog").close();
+      case "configurar":
+        return configurar();
+      case "atualizar":
+        await carregar();
+        if (atual && mapa.has(atual) && $("#editor").hidden) escolher(atual);
+        return avisar("Mesa atualizada.");
+      case "copiar":
+        return copiar(guia());
+      case "pedir":
+        return copiar(
+          guia() +
+            "\nConsulte o item " +
+            atual +
+            " e proponha os próximos passos. Aguarde minha confirmação.",
+        );
+      case "incluir":
+        if ($$(".etapa").length < 10) {
+          etapa();
+          $(".etapa:last-child input").focus();
+        }
+        return;
+      case "guardar":
+        return memorizar();
+      case "minimizar":
+        return voltar();
+      case "cancelar":
+        return descartar();
+      case "personalizar":
+        if (vista !== "hoje") navegar("hoje");
+        voltar();
+        return preferencias();
+      case "restaurar":
+        ocultas = [];
+        salvar("ocultas", []);
+        Object.keys(secoes).forEach((k) => salvar("fechado:" + k, false));
+        listar();
+        return preferencias();
+      case "adiar":
+        $("#acao").innerHTML =
+          '<label>Nova data interna<input type="date" id="nova-data" min="' +
+          dados.hoje +
+          '"></label><button id="mover">Salvar data interna</button>';
+        return;
+      case "mover":
+        return agir("adiar", { data: $("#nova-data").value });
+    }
+  }
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    clique(b).catch((err) => avisar(err.message));
+  });
+  $("dialog").onclose = () => {
+    $("iframe").removeAttribute("src");
+    carregar().catch((err) => avisar(err.message));
+  };
+  $("#busca").oninput = listar;
+  $("#filtro").onchange = listar;
+  try {
+    await carregar();
+    document.body.append(host);
+    for (const el of document.body.children)
+      if (el !== host && el.matches("nav,main,aside")) el.hidden = true;
+    $("#ficha").innerHTML =
+      "<section><small>Prumo · " +
+      br(dados.hoje) +
+      '</small><h2>Quem faz o quê?</h2><p>Abra uma entrega para conferir o histórico, dividir o trabalho ou passar uma etapa à IA.</p><div class="acoes"><button data-vista="ia">Ver filas das IAs</button><button id="configurar">Triagem do DJEN</button></div></section>';
+    if (url.searchParams.get("rapido") === "novo") editor();
+  } catch (err) {
+    window.Tela.avisar(err.message);
+  }
+})();

@@ -30,7 +30,7 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
         banco,
         dono,
         [
-            dict(nome=nome, papel="ia", responsavel=dono.nome, faz=faz)
+            dict(nome=nome, papel="ia", responsavel=dono.nome, faz=faz, triagem=nome == "Clara")
             for nome, faz in (
                 ("Dot", "Apoio"),
                 ("Atlas", "Pesquisa"),
@@ -47,8 +47,8 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
     for i, (nome, tema, numero, peca, adv) in enumerate(
         [
             (
-                "Marina do Vale",
-                "Revisão do financiamento",
+                "Petrobras (simulação)",
+                "Revisão de contrato de fornecimento",
                 "0801234-76.2026.8.20.5001",
                 "Réplica à contestação",
                 dono,
@@ -82,7 +82,9 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
             responsavel=adv.pessoa_id,
             controlador=controle.pessoa_id,
         )
-        processo = reg("processo", numero=numero, caso=caso, orgao="Vara de exemplo")
+        processo = reg(
+            "processo", numero=numero, caso=caso, orgao="TJRN · Vara Cível de Natal (simulação)"
+        )
         prazo = reg(
             "prazo",
             processo=processo,
@@ -111,7 +113,9 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
             processo=processo,
             data=dia(-1),
             teor=(
-                "Intimação para manifestação sobre os documentos apresentados. "
+                f"DJEN · TJRN · Intimação simulada · Autos {numero} · Disponibilização {dia(-1)}. "
+                "Petróleo Brasileiro S.A. — Petrobras. Advogado na simulação: Nailton Gomes, "
+                "OAB-RN 13092. Intime-se a parte autora para manifestação sobre os documentos. "
                 "A parte requerida juntou o contrato, os comprovantes de pagamento e a planilha "
                 "com a evolução do saldo. O juízo solicita que as partes indiquem, em tópicos "
                 "separados, quais lançamentos reconhecem e quais pretendem impugnar. "

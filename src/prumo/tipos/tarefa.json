@@ -21,6 +21,11 @@
       "format": "date",
       "description": "data limite"
     },
+    "revisor_padrao": {
+      "type": "string",
+      "x-ref": "pessoa",
+      "description": "pessoa sugerida para revisar a entrega, se ainda puder vê-la"
+    },
     "duracao_min": {
       "type": "integer",
       "minimum": 5,

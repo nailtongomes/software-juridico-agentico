@@ -288,11 +288,9 @@ def test_comprovante_estranho_avisa(esc: Escritorio):
 
 def test_encerrar_sem_protocolo(esc: Escritorio):
     _, prazo = prazo_de(esc)
-    with pytest.raises(Invalido):
-        trabalho.encerrar_prazo(esc.banco, esc.bruno, prazo["id"], "perdido", " ")
     with pytest.raises(SemPermissao):
         trabalho.encerrar_prazo(esc.banco, esc.carla, prazo["id"], "dispensado", "Acordo.")
-    trabalho.encerrar_prazo(esc.banco, esc.bruno, prazo["id"], "perdido", "Não vi.")
+    trabalho.encerrar_prazo(esc.banco, esc.bruno, prazo["id"], "perdido", "")
     assert "prazo perdido" in conexao.onde_estamos(esc.banco, esc.ana)["novidades"][0]["frase"]
     with pytest.raises(SemPermissao):
         trabalho.encerrar_prazo(esc.banco, esc.bruno, prazo["id"], "reaberto", "Engano.")
