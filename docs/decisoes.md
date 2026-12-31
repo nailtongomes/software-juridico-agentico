@@ -1222,3 +1222,5 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-376 · Mesa.** Derivar o prazo de triagem da publicação evita duplicar o texto e as permissões. Etiquetas são metadados de busca e não concedem acesso. Preservar o caso para sigilo. Manter modelos no navegador até definir compartilhamento entre pessoas.
 
 **D-377 · Modelos pessoais.** A migração 41 guarda uma coleção por pessoa no banco do escritório. A versão da coleção impede a sobrescrita por outro aparelho desatualizado, inclusive após a última exclusão. Modelos locais são enviados apenas a pedido. Na demonstração valem os limites da visita temporária. Datas e vínculos são definidos a cada uso.
+
+**D-378 · Primeira resposta.** Consultar o primeiro evento de sugestão por agente no histórico indexado da publicação. O último texto pode mudar ou ser removido na decisão humana. Medir desde o registro, incluindo o tempo anterior à ativação da IA. Em caso de empate na entrada, abrir a publicação inserida primeiro. A fila externa mostra o tempo desde a entrada para cada IA que ainda precisa propor.

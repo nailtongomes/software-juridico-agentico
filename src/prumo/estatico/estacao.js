@@ -129,14 +129,16 @@
         ]
           .filter(Boolean)
           .join(" · ");
-    const nome = tri ? n.triagem.join(", ") || "Equipe" : n.quem;
-    const estado = tri
-      ? n.sugestao
-        ? "Sugestão recebida"
-        : n.estado === "nova"
-          ? "Triagem"
-          : n.estado
-      : n.estado;
+    const nome = tri
+      ? n.triagem.join(", ") || n.primeira_ia || "Equipe"
+      : n.quem;
+    let estado = n.estado;
+    if (tri && n.estado === "nova") {
+      if (n.resposta_min != null)
+        estado = "Proposta em " + duracao(n.resposta_min);
+      else if (n.triagem.length) estado = "Espera · " + duracao(n.espera_min);
+      else estado = n.sugestao ? "Sugestão recebida" : "Sem IA na fila";
+    }
     const atraso = data && data < dados.hoje && prazo(n) && n.aberto;
     return (
       '<button class="row' +
@@ -154,9 +156,9 @@
       "</b><small>" +
       esc(contexto) +
       '</small></span><span><b class="' +
-      (n.ia || n.triagem.length ? "ia" : "") +
+      (n.ia || n.triagem.length || n.primeira_ia ? "ia" : "") +
       '">' +
-      (n.ia || n.triagem.length ? "◇ IA · " : "") +
+      (n.ia || n.triagem.length || n.primeira_ia ? "◇ IA · " : "") +
       esc(nome || "—") +
       "</b><small>" +
       esc(estado.replaceAll("_", " ")) +
@@ -177,6 +179,46 @@
       (lista.map(linha).join("") ||
         '<p class="vazio">Nada nesta seção agora.</p>') +
       "</details>"
+    );
+  }
+  function duracao(min) {
+    if (min < 1) return "menos de 1 min";
+    if (min < 60) return min + " min";
+    const horas = Math.floor(min / 60);
+    return horas + " h" + (min % 60 ? " " + (min % 60) + " min" : "");
+  }
+  function resumoTriagem(itens, espera) {
+    const tempos = itens
+      .filter((n) => n.tipo === "publicacao" && n.resposta_min != null)
+      .map((n) => n.resposta_min)
+      .sort((a, b) => a - b);
+    const total = tempos.length;
+    if (!total && !espera.length) return "";
+    const meio = Math.floor(total / 2);
+    const mediana = total
+      ? Math.round((tempos[meio] + tempos[Math.floor((total - 1) / 2)]) / 2)
+      : null;
+    const antiga = espera[0];
+    return (
+      '<section class="tempos"><div><strong>Primeira proposta da IA</strong><small>' +
+      (total
+        ? "Tempo mediano · " +
+          duracao(mediana) +
+          " · " +
+          total +
+          (total === 1 ? " publicação" : " publicações")
+        : "Ainda sem respostas") +
+      "</small></div>" +
+      (antiga
+        ? '<button data-id="' +
+          esc(antiga.id) +
+          '"><strong>' +
+          espera.length +
+          " sem resposta</strong><small>Abrir a mais antiga · " +
+          duracao(antiga.espera_min) +
+          "</small></button>"
+        : "<small>Sem espera na fila de IAs</small>") +
+      "</section>"
     );
   }
   function listar() {
@@ -212,7 +254,15 @@
       ),
     };
     $("#fluxo").hidden = vista !== "hoje";
-    const fila = novas.filter((n) => n.triagem.length);
+    const fila = novas
+      .filter((n) => n.triagem.length)
+      .sort(
+        (a, b) =>
+          Date.parse(a.entrada_utc) - Date.parse(b.entrada_utc) ||
+          b.ordem_entrada - a.ordem_entrada,
+      );
+    const espera = fila.filter((n) => n.resposta_min == null);
+    const propostas = novas.filter((n) => n.resposta_min != null && n.sugestao);
     const passo = (lista, titulo, fallback) =>
       "<button " +
       (lista.length
@@ -224,11 +274,11 @@
       titulo +
       "</button>";
     $("#fluxo").innerHTML =
-      passo(fila, "Na triagem", "publicacao") +
+      passo(espera, "Na triagem", "publicacao") +
       "→" +
       passo(grupos.maquinas, "Com IAs", "ia") +
       "→" +
-      passo(grupos.decidir, "Para revisar", "prazo");
+      passo([...propostas, ...grupos.decidir], "Para revisar", "prazo");
     $("#titulo").textContent = vistas[vista];
     $("#np").textContent =
       todos.filter((n) => n.tipo === "publicacao" && n.estado === "nova")
@@ -246,11 +296,9 @@
     } else if (vista === "ia") {
       corpo =
         '<div class="acoes"><button data-abrir="/prazos#trocar">Trocar a fila de IA</button><button id="configurar">Configurar triagem</button></div>' +
-        bloco(
-          "triagem",
-          "Triagem automática",
-          novas.filter((n) => n.triagem.length),
-        ) +
+        resumoTriagem(itens, espera) +
+        bloco("triagem", "Triagem automática", fila) +
+        bloco("propostas", "Propostas para conferir", propostas) +
         bloco("delegados", "Em execução", grupos.maquinas) +
         bloco(
           "revisar",
@@ -271,6 +319,7 @@
         );
     } else if (vista === "publicacao") {
       corpo =
+        resumoTriagem(itens, espera) +
         bloco("novas", "A tratar", novas) +
         bloco(
           "tratadas",
@@ -416,9 +465,22 @@
       esc(contexto.join(" · ")) +
       "</p>" +
       (pub
-        ? '<p class="ia">' +
+        ? "<p>Entrada · " +
+          br(n.entrada) +
+          " às " +
+          esc(n.chegada.slice(11)) +
+          '</p><p class="ia">' +
+          (n.resposta_min != null
+            ? "Primeira proposta · " +
+              esc(n.primeira_ia || "IA") +
+              " em " +
+              duracao(n.resposta_min) +
+              "<br>"
+            : n.triagem.length
+              ? "Aguardando há " + duracao(n.espera_min) + "<br>"
+              : "") +
           esc(
-            n.sugestao ||
+            (n.estado !== "nova" ? "Tratamento registrado" : n.sugestao) ||
               (n.triagem.length
                 ? "Triagem até " + br(n.entrada) + " · " + n.triagem.join(", ")
                 : "Aguardando a equipe"),

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from prumo import caderno, central_prazos, chegou, contagem, db, ias, pessoas, revisao, trabalho
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, SemPermissao
-from prumo.relogio import hoje, local
+from prumo.relogio import agora, hoje, local, minutos_decorridos
 
 ETIQUETAS = "etiquetou"
 
@@ -98,14 +98,20 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
         agentes = {x["id"]: x for x in ias.em_servico(con)}
         for p in equipe:
             p["triagem"] = bool(agentes.get(p["id"], {}).get("triagem"))
+        instante = agora()
         notas = {}
         for n in con.execute(
             f"""SELECT n.id,n.titulo,n.tipo,n.caso_id,n.versao,n.criada_em,
+                primeira.quando AS proposta, primeira.pessoa_id AS autor,
                 json_remove(n.campos_json,'$.teor') AS dados,
                 substr(json_extract(n.campos_json,'$.teor'),1,220) AS trecho,
                 (SELECT e.depois_json FROM evento e WHERE e.nota_id=n.id
                  AND e.acao=:marca ORDER BY e.rowid DESC LIMIT 1) AS marcas
-                FROM nota n WHERE n.tipo IN ('publicacao','prazo','tarefa',
+                FROM nota n LEFT JOIN evento primeira ON primeira.id=(
+                    SELECT e.id FROM evento e JOIN pessoa a ON a.id=e.pessoa_id
+                    WHERE n.tipo='publicacao' AND e.nota_id=n.id
+                    AND e.acao='sugeriu' AND a.papel='agente' ORDER BY e.id LIMIT 1
+                ) WHERE n.tipo IN ('publicacao','prazo','tarefa',
                     'cliente','processo','caso','compromisso')
                 AND {visivel} ORDER BY n.rowid DESC""",
             {**params, "marca": ETIQUETAS},
@@ -148,6 +154,18 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 etiquetas=json.loads(n["marcas"] or "[]"),
                 aberto=estado not in trabalho.ENCERRADO.get(tipo, ()),
             )
+            if tipo == "publicacao":
+                proposta = n["proposta"]
+                notas[n["id"]].update(
+                    ordem_entrada=len(notas),
+                    entrada_utc=n["criada_em"],
+                    chegada=local(n["criada_em"]),
+                    primeira_ia=nomes.get(n["autor"], "") if proposta else "",
+                    resposta_min=minutos_decorridos(n["criada_em"], proposta) if proposta else None,
+                    espera_min=minutos_decorridos(n["criada_em"], instante)
+                    if estado == "nova" and not proposta
+                    else None,
+                )
         for n in notas.values():
             for k in ("caso", "origem", "processo", "cliente"):
                 if n[k] not in notas:

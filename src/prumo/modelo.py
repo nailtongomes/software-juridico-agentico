@@ -3,7 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
-from prumo import caderno, db, escritorio, pessoas, trabalho
+from prumo import caderno, chegou, db, escritorio, pessoas, trabalho
 from prumo.acesso import Ator
 from prumo.relogio import hoje
 
@@ -108,7 +108,7 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
             o_que="Conferir documentos · " + tema,
             ate_quando=dia(i),
         )
-        reg(
+        publicacao = reg(
             "publicacao",
             processo=processo,
             data=dia(-1),
@@ -127,6 +127,17 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
             ),
             fonte="DJEN",
         )
+        if i == 1:
+            with db.leitura(banco) as con:
+                clara = next(x["id"] for x in pessoas.listar(con) if x["nome"] == "Clara")
+            chegou.triar(
+                banco,
+                Ator(clara, "Clara", "agente"),
+                publicacao,
+                "prazo",
+                {"descricao": "Manifestar-se sobre os documentos", "responsavel": adv.nome},
+                "Conferir o prazo no processo antes de distribuir.",
+            )
         if i == 0:
             for ia, acao, n in (
                 ("Atlas", "Pesquisar juros abusivos", -1),

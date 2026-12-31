@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.40.0 — Tempo de triagem
+
+Em Publicações ou Agenda das IAs, abra a entrada há mais tempo sem resposta e confira a primeira proposta. A fila externa informa os minutos desde a chegada.
+
 ## 2.39.0 — Meus modelos em qualquer aparelho
 
 Salve no perfil o tipo de prazo, as etapas, os responsáveis, revisores e estimativas. Os modelos anteriores permanecem no navegador até você escolher salvá-los no perfil.

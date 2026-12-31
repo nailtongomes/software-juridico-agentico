@@ -1822,3 +1822,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-544 · Entrada.** Cada IA habilitada para triagem recebe na fila as publicações novas visíveis, com data interna de chegada. Sua proposta ou a decisão humana retira o item dessa fila. O prazo judicial exige conferência.
 
 **R-545 · Meus modelos.** Cada pessoa pode salvar até 50 modelos no perfil do escritório. Em Novo prazo, escolher o modelo, conferir os nomes e preencher as datas. Em Personalizar, excluir do perfil ou do navegador. Os textos devem ser genéricos. A autorização para delegar é conferida ao salvar o modelo e ao criar cada prazo.
+
+**R-546 · Tempo de triagem.** Contar minutos corridos desde a entrada no Prumo até a primeira sugestão de um agente registrado. A mediana usa as publicações visíveis com resposta, inclusive tratadas, conforme a busca e a etiqueta. Contar na espera apenas entradas novas sem resposta com IA na fila. Mostrar os tempos da última atualização da mesa. A data judicial permanece independente.

@@ -1,11 +1,14 @@
 # Roadmap: onde estamos e o que falta
 
 Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+
+**2.40.0 entregue** — Tempo até a primeira proposta de IA, acesso à publicação há mais tempo na fila sem resposta e propostas para revisão. Na demonstração, abra a Agenda das IAs e confira a sugestão da Clara para a Oficina Lagoa Azul.
+
 **2.39.0 entregue** — Modelos de prazo no perfil, com proteção contra alterações concorrentes. Para levar um modelo local ao celular, abra-o no computador e clique em **Salvar modelo**.
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Medir o tempo até a primeira proposta de triagem e migrar as permissões de casos antes de retirar a estrutura interna.
+**Próximos PRs** — Mapear o acesso por cliente, processo, publicação e prazo e migrar as permissões de casos antes de retirar a estrutura interna.
 
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
