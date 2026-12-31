@@ -1838,3 +1838,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-552 · Carga na passagem.** Atualiza a sugestão de R-551. Entre destinos permitidos, preferir quem não tem ausência no período e tem menor carga prevista em sete dias, priorizando a carga de hoje para trabalho de hoje ou atrasado. Desempatar pelo responsável do assunto e depois pelo sócio que altera. A pessoa decide e pode editar as quatro partes da nota.
 
 **R-553 · Carga no cadastro.** Somar o prazo e as etapas às agendas humanas dentro dos sete dias. Para hoje ou atraso, comparar primeiro a carga de hoje. Sugerir apenas pessoas habilitadas, sem ausência no período e diferentes do revisor. Preservar modelos, decisões manuais e filas de IA até escolha explícita.
+
+**R-554 · Distribuição do rascunho.** Com etapas, somar o principal e cada etapa uma vez, em todas as datas. Separar pessoas, filas de IA e itens sem responsável. Se a duração for inválida, sinalizar o ajuste em vez de exibir uma soma parcial.
