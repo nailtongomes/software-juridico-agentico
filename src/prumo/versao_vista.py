@@ -16,7 +16,7 @@ VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
     "2.44.0",
-    "Em Processos, o sócio pode revisar equipe, sigilo e tarefas de IA em Quem pode ver? "
+    "Em Processos, o sócio pode revisar equipe, sigilo e prazos das IAs em Quem pode ver? "
     "A prévia considera todos os processos do assunto.",
 )
 
