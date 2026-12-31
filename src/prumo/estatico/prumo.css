@@ -355,3 +355,7 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
 .retorno a { color:white; font-size:15px; text-decoration:none }
 .comando { flex-wrap:wrap }
 .destinos-ia { display:flex; gap:8px; flex-wrap:wrap; font-size:14px; align-items:center; width:100%; margin:8px 0 }.destinos-ia a { background:#e7f0f7; border-radius:8px; padding:6px 9px; color:#153956; text-decoration:none }
+.atalhos.rapidos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px; }
+.atalhos.rapidos > .botao.menor { grid-column:auto; min-height:48px; font-size:15px; padding:8px 0; gap:3px; }
+.atalhos.rapidos > :first-child { font-weight:650; color:var(--marca); }
+.atalhos.rapidos > :first-child:nth-last-child(3) { grid-column:1/-1; }

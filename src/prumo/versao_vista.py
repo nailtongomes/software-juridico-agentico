@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.51.0",
-    "Distribua etapas apenas para IAs sob sua responsabilidade. Se o assunto mudar, refaça a "
-    "prévia. Cada IA deve aguardar a liberação da etapa na fila antes de trabalhar.",
+    "2.52.0",
+    "Na mesa, clique nos totais para ver as filas completas. As revisões da equipe ficam na "
+    "lateral. No celular, Decidir agora leva às pendências do dia.",
 )
 
 

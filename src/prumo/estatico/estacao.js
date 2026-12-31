@@ -50,6 +50,7 @@
     todos,
     mapa,
     vista = "hoje",
+    foco = "",
     atual = "",
     relogio,
     ordem = 0;
@@ -263,22 +264,64 @@
       );
     const espera = fila.filter((n) => n.resposta_min == null);
     const propostas = novas.filter((n) => n.resposta_min != null && n.sugestao);
-    const passo = (lista, titulo, fallback) =>
-      "<button " +
-      (lista.length
-        ? 'data-id="' + lista[0].id + '"'
-        : 'data-vista="' + fallback + '"') +
-      "><b>" +
-      lista.length +
-      "</b>" +
-      titulo +
-      "</button>";
-    $("#fluxo").innerHTML =
-      passo(espera, "Na triagem", "publicacao") +
-      "→" +
-      passo(grupos.maquinas, "Com IAs", "ia") +
-      "→" +
-      passo([...propostas, ...grupos.decidir], "Para revisar", "prazo");
+    const revisoes = [...propostas, ...grupos.decidir];
+    const filas = {
+      triagem: ["Na triagem", espera],
+      ia: ["Com IAs", grupos.maquinas],
+      revisao: ["Para revisar", revisoes],
+    };
+    $("#fluxo").innerHTML = Object.entries(filas)
+      .map(
+        ([chave, [nome, lista]]) =>
+          '<button data-fila="' +
+          chave +
+          '" aria-pressed="' +
+          (foco === chave) +
+          '"><b>' +
+          lista.length +
+          "</b>" +
+          nome +
+          "</button>",
+      )
+      .join("");
+    if (!atual && !$("#ficha #configuracao")) {
+      const visiveis = revisoes.filter(
+        (n) =>
+          !ocultas.includes(n.tipo === "publicacao" ? "entradas" : "decidir"),
+      );
+      $("#ficha").innerHTML =
+        '<section id="resumo-mesa"><small>' +
+        esc(br(dados.hoje)) +
+        "</small><h2>Revisões da equipe</h2>" +
+        (visiveis
+          .slice(0, 4)
+          .map(
+            (n) =>
+              '<button data-id="' +
+              esc(n.id) +
+              '"><small>' +
+              esc(
+                n.tipo === "publicacao"
+                  ? ["Proposta de triagem", n.primeira_ia]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : [(n.ia ? "IA · " : "") + (n.quem || "Entrega"), cliente(n)]
+                      .filter(Boolean)
+                      .join(" · "),
+              ) +
+              "</small><strong>" +
+              esc(rotulo(n)) +
+              "</strong></button>",
+          )
+          .join("") || "<p>Nenhuma revisão nas seções e filtros atuais.</p>") +
+        (visiveis.length > 4 && foco !== "revisao"
+          ? '<button data-fila="revisao">Ver todas as revisões</button>'
+          : "") +
+        (vista === "ia"
+          ? ""
+          : '<div class="acoes"><button data-vista="ia">Filas das IAs</button><button id="configurar">Triagem do DJEN</button></div>') +
+        "</section>";
+    }
     $("#titulo").textContent = vistas[vista];
     $("#np").textContent =
       todos.filter((n) => n.tipo === "publicacao" && n.estado === "nova")
@@ -287,7 +330,15 @@
       b.toggleAttribute("aria-current", b.dataset.vista === vista),
     );
     let corpo = "";
-    if (vista === "hoje") {
+    if (vista === "hoje" && foco) {
+      const [nome, lista] = filas[foco];
+      corpo =
+        '<div class="linha fila-ativa"><h2>' +
+        nome +
+        '</h2><button data-fila="">Ver toda a mesa</button></div>' +
+        (lista.map(linha).join("") ||
+          '<p class="vazio">Nenhum item nesta fila com os filtros atuais.</p>');
+    } else if (vista === "hoje") {
       corpo =
         Object.entries(secoes)
           .filter(([k]) => !ocultas.includes(k))
@@ -345,6 +396,7 @@
     dados = d;
     if ($("#modelo")) escolherModelos(contexto, null);
     mapa = new Map(d.itens.map((n) => [n.id, n]));
+    if (atual && !mapa.has(atual)) atual = "";
     todos = d.itens
       .filter((n) => tipo[n.tipo])
       .sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
@@ -371,13 +423,17 @@
   }
   function navegar(k) {
     vista = k;
+    foco = "";
+    atual = "";
+    $("#ficha").replaceChildren();
+    if ($("#editor").hidden) $("aside").scrollTop = 0;
     $("#busca").value = "";
     $("#opcoes").hidden = true;
     $("#corpo").classList.remove("detalhando");
     $("main").scrollTop = 0;
     listar();
   }
-  const retorno = '<button data-voltar class="mobile">‹ Voltar</button>';
+  const retorno = '<button data-voltar class="retorno">‹ Voltar</button>';
   function opcoes(lista, atual, vazio) {
     return (
       (vazio ? '<option value="">' + esc(vazio) + "</option>" : "") +
@@ -580,7 +636,7 @@
     $("#ficha").innerHTML =
       "<section>" +
       retorno +
-      "<h2>Triagem das publicações</h2><p>Ao ativar, a IA vê as publicações novas e os cadastros permitidos para identificar cliente e processo. A proposta fica para conferência humana.</p>" +
+      '<h2 id="configuracao">Triagem das publicações</h2><p>Ao ativar, a IA vê as publicações novas e os cadastros permitidos para identificar cliente e processo. A proposta fica para conferência humana.</p>' +
       agentes
         .map(
           (p) =>
@@ -1472,10 +1528,38 @@
   }
   async function clique(b) {
     const d = b.dataset;
+    if (d.fila !== undefined) {
+      const anterior = foco;
+      foco = foco === d.fila && b.closest("#fluxo") ? "" : d.fila;
+      vista = "hoje";
+      $("#opcoes").hidden = true;
+      if ($("#editor").hidden) {
+        atual = "";
+        $("#ficha").replaceChildren();
+        voltar();
+        $("aside").scrollTop = 0;
+      }
+      $("main").scrollTop = 0;
+      listar();
+      $("#fluxo [data-fila=" + (foco || anterior || "revisao") + "]").focus();
+      return;
+    }
     if (d.vista) return navegar(d.vista);
     if (d.id) return escolher(d.id);
     if (d.abrir) return secundario(d.abrir);
-    if (d.voltar !== undefined) return voltar();
+    if (d.voltar !== undefined) {
+      const anterior = atual;
+      atual = "";
+      $("#ficha").replaceChildren();
+      voltar();
+      listar();
+      $("aside").scrollTop = 0;
+      const origem = $$("#lista [data-id],#resumo-mesa [data-id]").find(
+        (x) => x.dataset.id === anterior && x.getClientRects().length,
+      );
+      (origem || $("#inicio")).focus({ preventScroll: true });
+      return;
+    }
     if (d.remover !== undefined) {
       b.closest(".etapa").remove();
       return preverCarga();
@@ -1610,7 +1694,7 @@
       case "cancelar":
         return descartar();
       case "personalizar":
-        if (vista !== "hoje") navegar("hoje");
+        if (vista !== "hoje" || foco) navegar("hoje");
         voltar();
         return preferencias();
       case "restaurar":
@@ -1645,10 +1729,6 @@
     document.body.append(host);
     for (const el of document.body.children)
       if (el !== host && el.matches("nav,main,aside")) el.hidden = true;
-    $("#ficha").innerHTML =
-      "<section><small>Prumo · " +
-      br(dados.hoje) +
-      '</small><h2>Quem faz o quê?</h2><p>Abra uma entrega para conferir o histórico, dividir o trabalho ou passar uma etapa à IA.</p><div class="acoes"><button data-vista="ia">Ver filas das IAs</button><button id="configurar">Triagem do DJEN</button></div></section>';
     if (url.searchParams.get("rapido") === "novo") editor();
   } catch (err) {
     window.Tela.avisar(err.message);
