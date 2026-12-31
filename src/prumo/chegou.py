@@ -467,6 +467,7 @@ def triar_em(
                 motivo = motivo or f"{ja['titulo']} já está na agenda para este dia ({ja['id']})"
         elif not lida["opcoes"]:
             destino, campos, marcada = "compromisso", marcada, {}
+    data_informada = bool(campos.get("data_fatal")) and campos.get("escolha") is None
     if de_publicacao and destino == "prazo":
         perto = esteira.para_a_agenda(con, atuais, lida) if pela_ia else None
         campos = _com_a_proposta(lida, campos, perto)
@@ -529,7 +530,11 @@ def triar_em(
             "mensagem": f"{FEITO[destino]} {motivo}".strip() if dos_montes else FEITO[destino],
             **({"alertas": pedidos} if pedidos else {}),
         }
-    validado = _validar(con, ator, nota_id, lida, campos) if lida and destino == "prazo" else {}
+    validado = (
+        _validar(con, ator, nota_id, lida, campos, data_informada=data_informada)
+        if lida and destino == "prazo"
+        else {}
+    )
     criado = _criar(con, ator, linha["tipo"], nota_id, destino, campos, validado)
     if validado:
         pedidos = [*pedidos, *fluxos.validado(con, nota_id, criado["id"])]
@@ -681,7 +686,13 @@ def _com_a_proposta(
 
 
 def _validar(
-    con: sqlite3.Connection, ator: Ator, pub_id: str, lida: dict[str, Any], campos: dict[str, Any]
+    con: sqlite3.Connection,
+    ator: Ator,
+    pub_id: str,
+    lida: dict[str, Any],
+    campos: dict[str, Any],
+    *,
+    data_informada: bool,
 ) -> dict[str, Any]:
     """Pela IA, entra já na agenda, marcado com o que falta confirmar (R-461). Na tela, assina quem
     clicou: do monte “É com você”, com a data que a máquina contou, nasce conferido; o resto espera
@@ -689,7 +700,9 @@ def _validar(
     if ator.via in VIAS_DA_IA:
         falta = lida["porque"][:300] or esteira.CLARA
         medidas.contar(con, f"{medidas.CADASTRADO}: {medidas.motivo(falta)}")
-        if not lida["opcoes"] and not campos.get("dias"):
+        if data_informada:
+            falta += ". Data fatal informada no cadastro. Confira no processo"
+        if not lida["opcoes"] and not campos.get("dias") and not data_informada:
             falta += f". Contei {esteira.SEM_DIAS} dias, o que a lei dá quando ninguém fixa"
         elif len(lida["opcoes"]) > 1:
             datas = [f"{contagem.dizer(x['data_fatal'])}, {x['leitura']}" for x in lida["opcoes"]]

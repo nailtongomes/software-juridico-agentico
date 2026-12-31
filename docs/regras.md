@@ -1848,3 +1848,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-557 · Distribuição e fila.** Para distribuir um prazo judicial existente, inclusive ao acrescentar uma etapa, exigir o advogado responsável, um sócio ou a controladoria com acesso total. Preservar o cadastro conjunto inicial. Na distribuição, limitar todas as IAs do grupo às de quem distribui. Revalidar a versão dos assuntos na confirmação do plano e da transferência de fila. Para iniciar ou entregar como IA, exigir etapa disponível.
 
 **R-558 · Filas da mesa.** Cada contador mostra os itens da fila com a busca e a etiqueta atuais. A troca de fila preserva o rascunho. A lateral mostra até quatro revisões das seções visíveis. No celular, o atalho de decisão aponta para a seção existente.
+
+**R-559 · Conferência da data fatal.** Na triagem pela API ou MCP, identificar a data fatal fornecida diretamente no cadastro e preservar a conferência humana. Só anunciar a contagem padrão quando usada.

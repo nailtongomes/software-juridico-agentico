@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.52.0",
-    "Na mesa, clique nos totais para ver as filas completas. As revisões da equipe ficam na "
-    "lateral. No celular, Decidir agora leva às pendências do dia.",
+    "2.53.0",
+    "Na triagem de publicações pela API ou MCP, uma data fatal informada no cadastro fica "
+    "identificada para conferência no processo.",
 )
 
 
