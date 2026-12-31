@@ -101,7 +101,7 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
         instante = agora()
         notas = {}
         for n in con.execute(
-            f"""SELECT n.id,n.titulo,n.tipo,n.caso_id,n.versao,n.criada_em,
+            f"""SELECT n.id,n.titulo,n.tipo,n.caso_id,n.versao,n.criada_em,n.sigiloso,
                 primeira.quando AS proposta, primeira.pessoa_id AS autor,
                 json_remove(n.campos_json,'$.teor') AS dados,
                 substr(json_extract(n.campos_json,'$.teor'),1,220) AS trecho,
@@ -135,6 +135,7 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 titulo=n["titulo"],
                 versao=n["versao"],
                 caso=n["caso_id"],
+                sigiloso=bool(n["sigiloso"]),
                 cliente=c.get("cliente"),
                 processo=c.get("processo"),
                 origem=c.get("origem") or c.get("publicacao"),
@@ -173,7 +174,26 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
         for n in notas.values():
             caso = notas.get(n["caso"], {})
             n["cliente"] = n["cliente"] or caso.get("cliente", "")
-            n["processo"] = n["processo"] or notas.get(n["origem"], {}).get("processo", "")
+            n["sigiloso"] = n["sigiloso"] or caso.get("sigiloso", False)
+        # Notas antigas podem ter só a origem. Nunca atravesse um elo invisível.
+        for n in notas.values():
+            if n["tipo"] != "tarefa":
+                continue
+            atual = n
+            vistos = set()
+            while atual["origem"] in notas and atual["origem"] not in vistos:
+                vistos.add(atual["origem"])
+                atual = notas[atual["origem"]]
+                if atual["caso"] != n["caso"] or atual["tipo"] not in (
+                    "prazo",
+                    "tarefa",
+                    "publicacao",
+                ):
+                    break
+                n["processo"] = n["processo"] or atual["processo"]
+                n["cliente"] = n["cliente"] or atual["cliente"]
+                if n["processo"] and n["cliente"]:
+                    break
         return dict(
             colecao=_colecao(con, ator),
             itens=list(notas.values()),

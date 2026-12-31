@@ -1,6 +1,8 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+
+**2.41.0 entregue** — Fichas com atalhos para o primeiro item de cada grupo e histórico com responsável e situação. Cadastro interno pelo cliente ou processo, etapas com vínculo herdado e mapa de acesso em D-379.
 
 **2.40.0 entregue** — Tempo até a primeira proposta de IA, acesso à publicação há mais tempo na fila sem resposta e propostas para revisão. Na demonstração, abra a Agenda das IAs e confira a sugestão da Clara para a Oficina Lagoa Azul.
 
@@ -8,7 +10,7 @@ Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Mapear o acesso por cliente, processo, publicação e prazo e migrar as permissões de casos antes de retirar a estrutura interna.
+**Próximos PRs** — Comparar as permissões atuais com as derivadas dos vínculos diretos, incluindo sigilo, substituições e encerramento de delegações. Migrar apenas após verificar equivalência.
 
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro

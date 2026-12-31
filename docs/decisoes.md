@@ -1224,3 +1224,14 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-377 · Modelos pessoais.** A migração 41 guarda uma coleção por pessoa no banco do escritório. A versão da coleção impede a sobrescrita por outro aparelho desatualizado, inclusive após a última exclusão. Modelos locais são enviados apenas a pedido. Na demonstração valem os limites da visita temporária. Datas e vínculos são definidos a cada uso.
 
 **D-378 · Primeira resposta.** Consultar o primeiro evento de sugestão por agente no histórico indexado da publicação. O último texto pode mudar ou ser removido na decisão humana. Medir desde o registro, incluindo o tempo anterior à ativação da IA. Em caso de empate na entrada, abrir a publicação inserida primeiro. A fila externa mostra o tempo desde a entrada para cada IA que ainda precisa propor.
+
+**D-379 · Acesso pelos vínculos.** Manter a autorização de cada nota por `clausula_visivel` e conferir a escolha no servidor ao gravar. A mesa só percorre origens visíveis do mesmo assunto. A seleção do cliente não pode contornar o sigilo de um assunto já cadastrado.
+
+| Registro | Vínculo e limite |
+| --- | --- |
+| Cliente | Uma consulta sem assunto permite vínculo direto. Isso não concede à IA acesso ao cadastro inteiro. Com assunto, escolher o assunto ou processo específico. |
+| Processo | Conserva o caso interno e seus participantes. Compartilhar um cliente ou etiqueta não dá acesso a outros assuntos. |
+| Publicação | O agente de triagem vê entradas novas permitidas. A criação de prazo judicial confere o processo indicado. |
+| Prazo e etapas | A atribuição pode incluir uma pessoa na equipe do assunto. A IA executora ganha acesso ao assunto não sigiloso pelo trabalho aberto. Outras tarefas abertas e a permissão de triagem são independentes. |
+
+Antes de remover o caso interno, comparar a visibilidade nota por nota para cada papel, inclusive na ausência de processo, em assunto sigiloso, durante substituição e após conclusão.

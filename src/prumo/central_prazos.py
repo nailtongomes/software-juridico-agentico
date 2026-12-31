@@ -27,6 +27,7 @@ class Pedido(BaseModel):
     data: str = Field("", max_length=10)
     quem: str
     processo: str = ""
+    cliente: str = ""
     caso: str = ""
     origem: str = ""
     confirmar: str = ""
@@ -127,7 +128,9 @@ def executar(banco: Path, ator: Ator, p: Pedido) -> dict[str, Any]:
             raise Invalido("Transfira a fila separadamente.")
         r = _gravar(con, ator, p)
         for etapa in p.etapas:
-            _gravar(con, ator, Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()))
+            filha = _gravar(con, ator, Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()))
+            if filha.get("alertas"):
+                r.setdefault("alertas", []).extend(filha["alertas"])
         return r
 
 
@@ -176,7 +179,40 @@ def _gravar(con: sqlite3.Connection, ator: Ator, p: Pedido) -> dict[str, Any]:
         if limite and p.data > limite:
             raise Invalido("A etapa precisa terminar até a data do prazo principal.")
         dados["origem"] = p.origem
+    if pai and any(
+        (
+            p.caso and p.caso != pai["caso_id"],
+            p.cliente and p.cliente != campos.get("cliente"),
+            p.processo and p.processo != campos.get("processo"),
+        )
+    ):
+        raise Invalido("As etapas seguem o vínculo do prazo principal.")
+    if not pai and sum(bool(x) for x in (p.caso, p.cliente, p.processo)) > 1:
+        raise Invalido("Escolha só um vínculo. As etapas seguem o prazo principal.")
     caso = pai["caso_id"] if pai else p.caso
+    processo = campos.get("processo") if pai else p.processo
+    cliente = campos.get("cliente") if pai else p.cliente
+    if processo:
+        alvo = caderno.nota_visivel(con, ator, processo)
+        if alvo["tipo"] != "processo" or not alvo["caso_id"]:
+            raise Invalido("Confira o processo.")
+        if pai and caso != alvo["caso_id"]:
+            raise Invalido("O processo diverge do prazo principal.")
+        caso = alvo["caso_id"]
+        dados["processo"] = processo
+    elif cliente and not caso:
+        if caderno.nota_visivel(con, ator, cliente)["tipo"] != "cliente":
+            raise Invalido("Confira o cliente.")
+        if (
+            not pai
+            and con.execute(
+                """SELECT 1 FROM vinculo v JOIN nota c ON c.id=v.origem_id
+               WHERE v.destino_id=? AND v.rotulo='cliente' AND c.tipo='caso' LIMIT 1""",
+                (cliente,),
+            ).fetchone()
+        ):
+            raise Invalido("Selecione o assunto ou processo do cliente para preservar o acesso.")
+        dados["cliente"] = cliente
     if caso:
         if caderno.nota_visivel(con, ator, caso)["tipo"] != "caso":
             raise Invalido("Confira o caso.")
