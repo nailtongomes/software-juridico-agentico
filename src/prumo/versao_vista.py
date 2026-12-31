@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.46.0",
-    "Ao redistribuir prazos em Processos, confira a carga prevista para hoje e os próximos "
-    "sete dias. Você pode trocar o destino e editar a nota de passagem antes de confirmar.",
+    "2.47.0",
+    "Ao criar um prazo ou uma etapa, confira a carga prevista com o rascunho. Você pode aceitar "
+    "a sugestão de outra pessoa ou manter o responsável escolhido.",
 )
 
 

@@ -1247,3 +1247,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-383 · Passagem na mudança de acesso.** Substitui o aviso isolado de D-382. Simular primeiro a composição e depois os repasses. Vincular versões, destinos, notas e alertas à confirmação. Usar a passagem R-88 para registrar e avisar na mesma transação. Comparar o acesso final aos registros anteriores, descontando apenas as novas notas de passagem. A retirada de sigilo com espera continua separada.
 
 **D-384 · Projeção dos repasses.** Reutilizar as estimativas da agenda, excluindo os itens em transferência. Somar cada escolha na ordem de trabalho, apenas dentro do horizonte de sete dias que inclui hoje e acumula atrasos. A estimativa não mede desempenho. Vincular cargas, escolhas e notas à prévia de D-383.
+
+**D-385 · Rascunho de prazo.** A estação recebe minutos agregados e ausências da agenda conforme R-193. No navegador, simular a troca de uma atribuição por vez mantendo os demais itens do rascunho. Não gravar nem conceder acesso durante a simulação. A agenda reflete a última leitura da estação.

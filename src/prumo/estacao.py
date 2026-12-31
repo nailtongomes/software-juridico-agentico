@@ -1,6 +1,7 @@
 """Índice da mesa. Cada ligação só aponta para outra nota visível."""
 
 import json
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -17,6 +18,7 @@ from prumo import (
     ias,
     pessoas,
     revisao,
+    tempo,
     trabalho,
 )
 from prumo.acesso import Ator, clausula_visivel
@@ -110,7 +112,10 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
         equipe = central_prazos._equipe(con, ator)
         nomes = pessoas.nomes(con)
         agentes = {x["id"]: x for x in ias.em_servico(con)}
+        cargas = {x["id"]: x for x in tempo.equipe(con, ator, redistribuindo=set())}
         for p in equipe:
+            if c := cargas.get(p["id"]):
+                p["carga"] = dict(hoje=c["minutos_hoje"], semana=c["minutos"], fora=c["fora"])
             p["triagem"] = bool(agentes.get(p["id"], {}).get("triagem"))
         instante = agora()
         notas = {}
@@ -212,6 +217,7 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
             colecao=_colecao(con, ator),
             itens=list(notas.values()),
             equipe=equipe,
+            fim_carga=(hoje() + timedelta(days=tempo.DIAS - 1)).isoformat(),
             hoje=hoje().isoformat(),
             eu=ator.pessoa_id,
             socio=ator.papel == "socio",

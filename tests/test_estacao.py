@@ -206,3 +206,26 @@ def test_sigilo_nao_se_perde_ao_escolher_cliente(esc):
     pedido.processo = processo["id"]
     with pytest.raises(Invalido, match="não enxergaria"):
         central_prazos.executar(esc.banco, esc.bruno, pedido)
+
+
+def test_previsao_do_cadastro(esc):
+    from prumo import caderno
+
+    b, a = esc.banco, esc.ana
+    for dias in (0, 6, 7):
+        caderno.registrar(
+            b,
+            a,
+            "tarefa",
+            dict(
+                o_que=f"Conferir {dias}",
+                quem=esc.bruno.pessoa_id,
+                ate_quando=(hoje() + timedelta(days=dias)).isoformat(),
+                duracao_min=45,
+            ),
+        )
+    mesa = estacao.ler(b, a)
+    assert mesa["fim_carga"] == (hoje() + timedelta(days=6)).isoformat()
+    equipe = {p["id"]: p for p in mesa["equipe"]}
+    assert equipe[esc.bruno.pessoa_id]["carga"] == dict(hoje=45, semana=90, fora="")
+    assert all("carga" not in p for p in equipe.values() if p["papel"] == "agente")
