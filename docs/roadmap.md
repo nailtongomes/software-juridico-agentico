@@ -1,9 +1,11 @@
 # Roadmap: onde estamos e o que falta
 
 Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+**2.39.0 entregue** — Modelos de prazo no perfil, com proteção contra alterações concorrentes. Para levar um modelo local ao celular, abra-o no computador e clique em **Salvar modelo**.
+
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Compartilhar modelos entre dispositivos, medir o tempo até a primeira proposta de triagem e migrar as permissões de casos antes de retirar a estrutura interna.
+**Próximos PRs** — Medir o tempo até a primeira proposta de triagem e migrar as permissões de casos antes de retirar a estrutura interna.
 
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro

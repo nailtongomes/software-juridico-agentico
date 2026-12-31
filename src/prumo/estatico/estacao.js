@@ -294,6 +294,7 @@
       d = await obter("/estacao");
     if (seq !== ordem) return;
     dados = d;
+    if ($("#modelo")) escolherModelos(contexto, null);
     mapa = new Map(d.itens.map((n) => [n.id, n]));
     todos = d.itens
       .filter((n) => tipo[n.tipo])
@@ -558,7 +559,37 @@
       campos(x);
     $("#etapas").append(e);
   }
-  const modelosTodos = () => [...prontos, ...modelos];
+  function escolherModelos(id, selecionado) {
+    const perfil = dados.colecao.modelos;
+    const lista = [...prontos, ...perfil, ...modelos];
+    const campo = $("#modelo");
+    campo.innerHTML = opcoes(
+      lista.map((m, i) => ({
+        id: i,
+        nome:
+          m.nome +
+          (perfil.includes(m)
+            ? " · Meu perfil"
+            : modelos.includes(m)
+              ? " · Neste navegador"
+              : ""),
+      })),
+      lista.indexOf(selecionado),
+      "Em branco",
+    );
+    campo.onchange = () => editor(id, lista[campo.value] || {});
+  }
+  async function alterarModelo(acao, id, modelo) {
+    const colecao = await enviar("/estacao", {
+      acao,
+      id,
+      modelo,
+      versao: dados.colecao.versao,
+    });
+    dados.colecao = colecao;
+    if ($("#modelo"))
+      escolherModelos(contexto, modelo ? colecao.modelos.at(-1) : null);
+  }
   let contexto = "",
     rascunho = false;
   function editor(id = "", modelo = {}) {
@@ -579,7 +610,7 @@
         (x) => x.tipo === "caso" && (!clienteId || x.cliente === clienteId),
       )
       .map((x) => ({ id: x.id, nome: x.titulo }));
-    const judicial = !filho && !!(pub || proc);
+    const judicial = !filho && !!(pub || proc || modelo.judicial);
     $("#ficha").hidden = true;
     $("#editor").hidden = false;
     $("#editor").innerHTML =
@@ -588,11 +619,6 @@
       '</h2><button id="minimizar">Minimizar</button></div>' +
       (n ? "<p>" + esc(n.titulo) + "</p>" : "") +
       '<form id="formulario"><label>Começar com um modelo<select id="modelo">' +
-      opcoes(
-        modelosTodos().map((m, i) => ({ nome: m.nome, id: i })),
-        modelosTodos().indexOf(modelo),
-        "Em branco",
-      ) +
       "</select></label>" +
       '<div id="principal"><label>O que fazer<input name="descricao" placeholder="Ex. Preparar petição inicial" required maxlength="300" value="' +
       esc(modelo.nome || "") +
@@ -644,8 +670,7 @@
     ajustar();
     for (const x of modelo.etapas || [])
       etapa(typeof x === "string" ? { nome: x } : x);
-    $("#modelo").onchange = (e) =>
-      editor(id, modelosTodos()[e.target.value] || {});
+    escolherModelos(id, modelo);
     $("#principal [name=data]").onchange = (e) =>
       $$(".etapa [name=data]").forEach((c) => {
         if (!c.dataset.manual) c.value = e.target.value;
@@ -670,7 +695,7 @@
       data: d("data"),
     };
   }
-  function memorizar() {
+  async function memorizar() {
     const padrao = (el) => {
       const x = valores(el);
       return {
@@ -683,21 +708,42 @@
     const m = padrao($("#principal"));
     if (!m.nome.trim())
       return avisar("Dê um nome ao trabalho antes de salvar o modelo.");
+    m.nome = m.nome.trim();
+    m.etapas = $$(".etapa").map(padrao);
+    m.judicial =
+      mapa.get(contexto)?.tipo === "publicacao" ||
+      $("#tipo")?.value === "prazo";
+    if (
+      [m, ...m.etapas].some(
+        (x) =>
+          !x.nome.trim() ||
+          !x.quem ||
+          !Number.isInteger(x.min) ||
+          x.min < 5 ||
+          x.min > 1440,
+      )
+    )
+      return avisar(
+        "Confira título, responsável e minutos (5 a 1440) de cada etapa.",
+      );
+    const existe = dados.colecao.modelos.some(
+      (x) => x.nome.toLowerCase() === m.nome.toLowerCase(),
+    );
     if (
       !confirm(
-        "Salvar os textos, responsáveis e estimativas neste navegador? Use descrições sem dados pessoais.",
+        (existe ? "Substituir" : "Salvar") +
+          " o modelo “" +
+          m.nome +
+          "” no seu perfil? Guarde apenas descrições genéricas. Clientes, processos e datas ficam de fora.",
       )
     )
       return;
-    m.etapas = $$(".etapa").map(padrao);
-    modelos = modelos.filter((x) => x.nome !== m.nome).concat(m);
-    salvar("modelos", modelos);
-    $("#modelo").innerHTML = opcoes(
-      modelosTodos().map((m, i) => ({ nome: m.nome, id: i })),
-      modelosTodos().length - 1,
-      "Em branco",
+    await alterarModelo("salvar_modelo", m.nome, m);
+    avisar(
+      P.base.startsWith("/demonstracao/")
+        ? "Modelo salvo nesta visita de demonstração."
+        : "Modelo salvo no seu perfil.",
     );
-    avisar("Modelo salvo neste navegador.");
   }
   function descartar() {
     rascunho = false;
@@ -765,12 +811,22 @@
         )
         .join("") +
       '<div class="acoes"><button id="restaurar">Mostrar e expandir todas</button>' +
+      dados.colecao.modelos
+        .map(
+          (m) =>
+            '<button data-apagar="' +
+            esc(m.nome) +
+            '">Excluir do perfil · ' +
+            esc(m.nome) +
+            "</button>",
+        )
+        .join("") +
       modelos
         .map(
           (m, i) =>
             '<button data-excluir="' +
             i +
-            '">Excluir modelo · ' +
+            '">Excluir deste navegador · ' +
             esc(m.nome) +
             "</button>",
         )
@@ -800,9 +856,24 @@
     if (d.abrir) return secundario(d.abrir);
     if (d.voltar !== undefined) return voltar();
     if (d.remover !== undefined) return b.closest(".etapa").remove();
+    if (d.apagar) {
+      if (
+        !confirm(
+          "Excluir o modelo “" +
+            d.apagar +
+            "” do seu perfil em todos os aparelhos?",
+        )
+      )
+        return;
+      await alterarModelo("excluir_modelo", d.apagar);
+      $("#opcoes").hidden = true;
+      return preferencias();
+    }
     if (d.excluir !== undefined) {
+      if (!confirm("Excluir este modelo do navegador?")) return;
       modelos.splice(Number(d.excluir), 1);
       salvar("modelos", modelos);
+      if ($("#modelo")) escolherModelos(contexto, null);
       $("#opcoes").hidden = true;
       return preferencias();
     }

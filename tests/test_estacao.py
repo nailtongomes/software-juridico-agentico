@@ -4,7 +4,7 @@ import pytest
 from test_ias import SENTENCA, ia, publicar
 
 from prumo import assentos, central_prazos, chegou, estacao
-from prumo.erros import Invalido
+from prumo.erros import Conflito, Invalido
 from prumo.relogio import hoje
 
 
@@ -78,3 +78,42 @@ def test_etapas_e_etiquetas(esc):
             ),
         )
     assert not mesa()[pai]["aberto"]
+
+
+def test_modelo_pessoal_entre_aparelhos(esc):
+    ia(esc)
+    m = estacao.Modelo(
+        nome="Contestação",
+        quem=esc.bruno.pessoa_id,
+        min=90,
+        judicial=True,
+        etapas=[
+            estacao.Passo(
+                nome="Pesquisar", quem=esc.robo.pessoa_id, min=30, revisor=esc.ana.pessoa_id
+            )
+        ],
+    )
+    salvar = estacao.Acao(acao="salvar_modelo", id=m.nome, versao=0, modelo=m)
+    with pytest.raises(Invalido, match="responsáveis"):
+        estacao.agir(esc.banco, esc.ana, salvar)
+    esperado = estacao.agir(esc.banco, esc.bruno, salvar)
+    assert esperado == {"versao": 1, "modelos": [m.model_dump()]}
+    assert estacao.ler(esc.banco, esc.bruno)["colecao"] == esperado
+    assert estacao.ler(esc.banco, esc.ana)["colecao"]["modelos"] == []
+    with pytest.raises(Conflito):
+        estacao.agir(esc.banco, esc.bruno, salvar)
+    salvar.versao = 1
+    m.min = 100
+    assert estacao.agir(esc.banco, esc.bruno, salvar)["modelos"] == [m.model_dump()]
+    apagar = estacao.Acao(acao="excluir_modelo", id=m.nome, versao=2)
+    assert estacao.agir(esc.banco, esc.bruno, apagar) == {"versao": 3, "modelos": []}
+    with pytest.raises(Conflito):
+        estacao.agir(esc.banco, esc.bruno, salvar)
+
+
+def test_modelo_nao_guarda_processos_ou_datas(esc):
+    from pydantic import ValidationError
+
+    for campo in ("processo", "cliente", "data", "origem"):
+        with pytest.raises(ValidationError):
+            estacao.Modelo(nome="Inicial", quem=esc.ana.pessoa_id, min=90, **{campo: "privado"})
