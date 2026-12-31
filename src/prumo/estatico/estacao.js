@@ -624,6 +624,82 @@
       ...p,
       nome: (p.papel === "agente" ? "◇ IA · " : "") + p.nome,
     }));
+  const horas = (min) => (min ? duracao(min) : "0 min");
+  function preverCarga() {
+    const itens = $$("#principal, #etapas .etapa").map((el) => {
+      const campo = (nome) => el.querySelector('[name="' + nome + '"]');
+      const data = campo("data").value,
+        min = campo("minutos");
+      const semana =
+        data && data <= dados.fim_carga && min.validity.valid
+          ? Number(min.value)
+          : 0;
+      return {
+        el,
+        quem: campo("quem"),
+        revisor: campo("revisor").value,
+        data,
+        semana,
+        hoje: data <= dados.hoje ? semana : 0,
+      };
+    });
+    for (const item of itens) {
+      const { el, quem, revisor, data, semana, hoje } = item;
+      const painel = el.querySelector(".previsao");
+      const pessoas = dados.equipe
+        .filter(
+          (p) => p.carga && [...quem.options].some((o) => o.value === p.id),
+        )
+        .map((p) => {
+          const c = { ...p.carga, id: p.id, nome: p.nome };
+          for (const outro of itens) {
+            if (outro !== item && outro.quem.value === p.id) {
+              c.hoje += outro.hoje;
+              c.semana += outro.semana;
+            }
+          }
+          return c;
+        });
+      const atual = pessoas.find((p) => p.id === quem.value);
+      if (quem.value && !atual) {
+        painel.textContent = "Fila da IA · fora da agenda das pessoas";
+        continue;
+      }
+      const total = (p) =>
+        horas(p.hoje + hoje) +
+        " hoje · " +
+        horas(p.semana + semana) +
+        " em 7 dias";
+      painel.textContent = atual
+        ? (semana ? "Com o rascunho · " : "Agenda · ") +
+          total(atual) +
+          (atual.fora ? " · " + atual.fora : "")
+        : "";
+      if (data > dados.fim_carga) {
+        painel.append(" · Entrega fora desses 7 dias");
+        continue;
+      }
+      if (!semana) continue;
+      const melhor = pessoas
+        .filter((p) => !p.fora && p.id !== revisor)
+        .sort(
+          (a, b) =>
+            (hoje && a.hoje - b.hoje) ||
+            a.semana - b.semana ||
+            Number(b.id === quem.value) - Number(a.id === quem.value),
+        )[0];
+      if (!melhor || melhor === atual) continue;
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.textContent = "Escolher " + melhor.nome + " · " + total(melhor);
+      botao.onclick = () => {
+        quem.value = melhor.id;
+        preverCarga();
+        quem.focus();
+      };
+      painel.append(botao);
+    }
+  }
   function campos(x = {}, judicial = false) {
     const lista = pessoas(),
       adv = lista.filter((p) => ["advogado", "socio"].includes(p.papel));
@@ -634,7 +710,7 @@
     return (
       '<label>Responsável<select name="quem" required>' +
       opcoes(judicial ? adv : lista, executor, "Escolha") +
-      "</select></label>" +
+      '</select></label><small class="previsao" aria-live="polite"></small>' +
       '<div class="dupla"><label>Revisor<select name="revisor">' +
       opcoes(revisores, x.revisor, "Automático") +
       "</select></label>" +
@@ -791,7 +867,11 @@
         $("#vinculo").hidden = jud;
         $("#vinculo select").disabled = !!jud;
         $("#processo select").required = !!jud;
-        $("#pessoas").innerHTML = campos(modelo, jud);
+        const quem = $("#pessoas [name=quem]");
+        const lista = pessoas().filter(
+          (p) => !jud || ["advogado", "socio"].includes(p.papel),
+        );
+        quem.innerHTML = opcoes(lista, quem.value, "Escolha");
       }
       const data = $("#principal [name=data]");
       if (jud) data.value = "";
@@ -818,6 +898,17 @@
       });
     $("#etapas").onchange = (e) => {
       if (e.target.name === "data") e.target.dataset.manual = "1";
+    };
+    preverCarga();
+    $("#formulario").onchange = (e) => {
+      if (
+        ["quem", "revisor", "data"].includes(e.target.name) ||
+        e.target.id === "tipo"
+      )
+        preverCarga();
+    };
+    $("#formulario").oninput = (e) => {
+      if (e.target.name === "minutos") preverCarga();
     };
     $("#formulario").onsubmit = (e) => {
       e.preventDefault();
@@ -1044,7 +1135,7 @@
       riscos: "Riscos",
       proximos_passos: "Próximos passos",
     };
-    const horas = (min) => (min ? duracao(min) : "0 min");
+
     function carga(t) {
       const dica = t.destinos.find((d) => d.id === t.sugestao);
       return (
@@ -1297,7 +1388,10 @@
     if (d.id) return escolher(d.id);
     if (d.abrir) return secundario(d.abrir);
     if (d.voltar !== undefined) return voltar();
-    if (d.remover !== undefined) return b.closest(".etapa").remove();
+    if (d.remover !== undefined) {
+      b.closest(".etapa").remove();
+      return preverCarga();
+    }
     if (d.apagar) {
       if (
         !confirm(
@@ -1417,6 +1511,7 @@
       case "incluir":
         if ($$(".etapa").length < 10) {
           etapa();
+          preverCarga();
           $(".etapa:last-child input").focus();
         }
         return;

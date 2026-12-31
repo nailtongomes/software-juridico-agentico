@@ -599,3 +599,14 @@ iframe {
   color: var(--accent);
   font-size: 13px;
 }
+.previsao {
+  display: grid;
+  gap: 6px;
+  margin-block: 4px 10px;
+}
+.previsao button {
+  justify-self: start;
+  text-align: left;
+  white-space: normal;
+  font-size: inherit;
+}

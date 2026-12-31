@@ -1836,3 +1836,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-551 · Redistribuição na prévia.** Se a alteração de equipe ou sigilo retirar o acesso do executor a um prazo aberto, sugerir o responsável do assunto ou o sócio que está alterando. O destino deve ser uma pessoa ativa com acesso após a alteração e, para prazo judicial, advogado ou sócio. Exibir a nota de passagem. A troca de destino exige nova prévia. Confirmar em conjunto, preservando as datas.
 
 **R-552 · Carga na passagem.** Atualiza a sugestão de R-551. Entre destinos permitidos, preferir quem não tem ausência no período e tem menor carga prevista em sete dias, priorizando a carga de hoje para trabalho de hoje ou atrasado. Desempatar pelo responsável do assunto e depois pelo sócio que altera. A pessoa decide e pode editar as quatro partes da nota.
+
+**R-553 · Carga no cadastro.** Somar o prazo e as etapas às agendas humanas dentro dos sete dias. Para hoje ou atraso, comparar primeiro a carga de hoje. Sugerir apenas pessoas habilitadas, sem ausência no período e diferentes do revisor. Preservar modelos, decisões manuais e filas de IA até escolha explícita.

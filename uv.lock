@@ -1128,7 +1128,7 @@ wheels = [
 
 [[package]]
 name = "prumo"
-version = "2.46.0"
+version = "2.47.0"
 source = { editable = "." }
 dependencies = [
     { name = "defusedxml" },
