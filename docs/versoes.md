@@ -3,6 +3,14 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.37.0 — Do cliente à entrega
+
+Abra **Criar prazo** no painel ou na lista de casos. Antes de ajuizar, escolha **Interno**, registre a inicial e adicione etapas para pessoas ou IAs. No processo ou no cliente, consulte o histórico. Em Publicações, abra o inteiro teor antes de decidir.
+
+No escritório-modelo, entre como Nailton e abra **Filas das IAs**. Escolha Lívia e Dot. Confira a lista antes de confirmar. A minuta que já aguarda revisão fica de fora. Pela conversa, peça “Passe os prazos disponíveis da Lívia para a Dot e me mostre antes de confirmar”.
+
+Os cartões do painel lembram quais seções você recolheu. Ao copiar um pedido, escolha onde abrir a conversa e cole o texto se quiser compartilhá-lo. O atalho não conecta a IA ao Prumo.
+
 ## 2.36.0 — Escritório-modelo
 
 Abra /demonstracao ou /escritorio-modelo sem cadastro. Escolha Nailton, Francisco ou Adélia para ver o dia de cada pessoa. Solo abre uma cópia separada. Experimente planejar uma réplica e ajustar o tempo para revisar. Use só dados fictícios. Reiniciar limpa os dois cenários.

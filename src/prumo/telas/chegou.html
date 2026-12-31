@@ -18,6 +18,7 @@
     {% if posicao %}<p class="meta posicao">{{ posicao }}</p>{% endif %}
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
     <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
+    {% if organizar and not demo and pode and x.tipo=='publicacao' %}<a class="botao menor" href="{{ base_acoes }}/prazos?origem={{ x.id }}">Criar prazo</a>{% endif %}
     {% if x.texto|length > 190 %}<details class="teor"><summary>{{ x.texto[:170] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
     {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}

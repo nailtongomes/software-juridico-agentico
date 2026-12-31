@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Prazos · {{ escritorio }}{% endblock %}
+{% block corpo %}
+{% set etapa = tipo in ('prazo','tarefa') %}
+{% set agentes=equipe|selectattr("papel","equalto","agente")|list %}
+<header class="topo">
+<a style="display:inline-block" class="voltar" href="{{ base }}/caixa">‹ Início</a> · <a style="display:inline-block" class="voltar" href="{{ base }}/lista?tipo=prazo&situacao=todas">Histórico de prazos</a>
+<h1>{{ 'Etapas e delegação' if etapa else 'Criar prazo' }}</h1>
+<div class="sub">{{ titulo or escritorio }}</div>
+</header>
+<main class="caixa-entrada central">
+{% if etapa %}
+<p class="resumo">Prazo registrado{% if limite %} · até {{ limite.split('-')|reverse|join('/') }}{% endif %}</p>
+<a href="{{ base }}/trabalho/{{ origem }}">Abrir o prazo principal</a>
+{% if tipo=='prazo' %}<p class="meta">Confira a data judicial antes de confiar nela.</p>{% endif %}
+{% endif %}
+{% if filhos %}
+<h2>Etapas do prazo</h2>
+<ul class="lista-simples">{% for x in filhos %}<li><a href="{{ base }}/trabalho/{{ x.id }}">{{ x.nome }}</a><small>{{ x.quem }} · {{ x.data.split('-')|reverse|join('/') }} · {{ x.estado|replace('_',' ') }}</small></li>{% endfor %}</ul>
+{% endif %}
+<form class="item" id="criar">
+<input type="hidden" name="origem" value="{{ origem }}">
+{% if etapa %}<input type="hidden" name="tipo" value="tarefa"><h2>Adicionar etapa</h2>
+{% elif tipo=='publicacao' %}<input type="hidden" name="tipo" value="prazo">
+{% else %}
+<label>Que prazo você quer criar?<select name="tipo">
+<option value="prazo" {{ 'selected' if processos }}>Judicial · com processo</option>
+<option value="tarefa" {{ 'selected' if not processos }}>Interno · inclusive antes de ajuizar</option></select></label>
+{% endif %}
+{% if not etapa %}
+<label data-judicial>Processo<select required name="processo">
+{% if processos|length!=1 %}<option value="">Escolha o processo</option>{% endif %}
+{% for p in processos %}<option value="{{ p.id }}">{{ casos[p.caso_id] }} · {{ p.titulo }}</option>{% endfor %}</select></label>
+{% if not processos %}<p data-judicial>Cadastre primeiro o processo ou escolha um prazo interno.</p>{% endif %}
+<label data-interno>Caso<select name="caso">{% if casos|length!=1 %}<option value="">Sem vínculo com caso</option>{% endif %}
+{% for id,nome in casos.items() %}<option value="{{ id }}">{{ nome }}</option>{% endfor %}</select></label>
+{% endif %}
+<label>O que precisa ser feito?<input name="descricao" required maxlength="300" placeholder="{{ 'Ex. Recolher documentos' if etapa else 'Ex. Preparar petição inicial' }}"></label>
+<label><span data-judicial>Data fatal a conferir</span><span data-interno>Entregar até</span><input required type="date" name="data" {% if limite %}max="{{ limite }}"{% endif %}></label>
+<label>Quem vai fazer?<select name="quem" required>
+<option value="">Escolha uma pessoa</option>
+{% for p in equipe %}<option value="{{ p.id }}" data-papel="{{ p.papel }}" {{ 'selected' if p.id==eu }}>{{ '◈ IA · ' if p.papel=='agente' }}{{ p.nome }}{{ ' (eu)' if p.id==eu }}</option>{% endfor %}
+</select></label>
+<p class="meta" data-judicial>O prazo ficará pendente de conferência.</p>
+<p class="meta" data-interno>Delegar a uma IA dá acesso ao caso enquanto o trabalho estiver aberto. Uma pessoa confere a entrega.</p>
+<button class="botao forte">{{ 'Adicionar etapa' if etapa else 'Salvar prazo' }}</button>
+<p role="status"></p>
+</form>
+{% if not origem %}
+<section id="trocar">
+<h2>⇄ Passar a fila para outra IA</h2>
+<p class="meta">Só entram os trabalhos disponíveis das suas IAs. Entregas em revisão e etapas que dependem de outras ficam de fora.</p>
+{% if agentes|length>=2 %}
+<form class="item" id="fila">
+<input type="hidden" name="tipo" value="trocar">
+{% for chave,rotulo in [('origem','De qual IA?'),('quem','Para qual IA?')] %}
+<label>{{ rotulo }}<select name="{{ chave }}" required>
+<option value="">Escolha</option>{% for i in agentes %}<option value="{{ i.id }}">◈ IA · {{ i.nome }}</option>{% endfor %}
+</select></label>{% endfor %}
+<p role="status"></p>
+<button class="botao forte">Conferir trabalhos</button>
+</form>
+{% else %}<p>É preciso ter duas IAs sob sua responsabilidade para trocar a fila.</p>{% endif %}
+</section>
+{% endif %}
+</main>
+<div class="aviso" id="aviso" role="status"></div>
+<script>window.PRUMO = {base: {{ base|tojson }}};</script>
+<script src="{{ estatico }}/comum.js"></script>
+<script src="{{ estatico }}/prazos.js"></script>
+{% endblock %}

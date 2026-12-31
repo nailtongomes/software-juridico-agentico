@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="{{ estatico }}/prumo.css">
 </head>
 <body>
+{% if abas and abas.caixa and not demo and (aba != 'caixa' or filtro is defined) %}
+<nav class="retorno" aria-label="Navegação"><a href="{{ abas.caixa }}">⌂ Início</a><a href="{{ abas.caixa }}?ver=lista">Lista do dia</a><a href="{{ abas.caixa.removesuffix('/caixa') }}/lista?tipo=prazo">Prazos</a></nav>
+{% endif %}
 {% block corpo %}{% endblock %}
 <p class="pe fonte">Feito com <a href="{{ codigo_fonte }}" rel="noopener">Prumo</a>, software livre (AGPL-3.0).</p>
 </body>

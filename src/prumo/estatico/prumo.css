@@ -345,3 +345,13 @@ li > .botao { justify-content: center; text-align: center; margin: 8px 0; }
   .do-cliente > .dele { grid-column: 1; grid-row: span 2; } .do-cliente > .dele .deslizam { grid-template-columns: 1fr; }
   .do-cliente:not(:has(.dele)) { display: block; max-width: 560px; }
 }
+.central label { display:block; margin:16px 0; font-weight:600 }
+.central [hidden] { display:none }
+.central input, .central select { display:block; width:100%; font:inherit; font-weight:400; margin-top:5px; padding:12px; border-radius:9px; border:1px solid #92a4bd; background:white; color:inherit; min-width:0 }
+.central [role=status]:not(:empty) { background:#edf4fb; border-radius:10px; padding:14px; overflow-wrap:anywhere }
+.central #trocar:target { background:#f1f7fa; padding:12px; border-radius:12px }
+.central .botao { margin-top:12px }
+.retorno { display:flex; gap:18px; background:#112546; padding:10px 16px; flex-wrap:wrap }
+.retorno a { color:white; font-size:15px; text-decoration:none }
+.comando { flex-wrap:wrap }
+.destinos-ia { display:flex; gap:8px; flex-wrap:wrap; font-size:14px; align-items:center; width:100%; margin:8px 0 }.destinos-ia a { background:#e7f0f7; border-radius:8px; padding:6px 9px; color:#153956; text-decoration:none }

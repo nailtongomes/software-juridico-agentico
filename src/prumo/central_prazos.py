@@ -1,0 +1,206 @@
+"""Prazos do painel e troca de executor entre IAs da mesma pessoa."""
+
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from prumo import caderno, chaves, chegou, db, ias, pessoas, revisao, trabalho
+from prumo.acesso import Ator, clausula_visivel, exigir_decisao
+from prumo.erros import Conflito, Invalido, SemPermissao
+
+
+class Pedido(BaseModel):
+    tipo: Literal["prazo", "tarefa", "trocar"]
+    descricao: str = Field("", max_length=300)
+    data: str = Field("", max_length=10)
+    quem: str
+    processo: str = ""
+    caso: str = ""
+    origem: str = ""
+    confirmar: str = ""
+
+
+def _autorizar(ator: Ator) -> None:
+    exigir_decisao(ator)
+    if ator.papel not in revisao.PAPEIS:
+        raise SemPermissao("Peça a um advogado ou à controladoria para organizar os prazos.")
+
+
+def _equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
+    return [
+        dict(id=p["id"], nome=p["nome"], papel=p["papel"])
+        for p in pessoas.listar(con)
+        if p["papel"] in (*revisao.PAPEIS, "estagiario", "secretaria")
+        or (
+            p["papel"] == "agente"
+            and (ias.ficha(con, p["id"]) or {}).get("responsavel_id") == ator.pessoa_id
+        )
+    ]
+
+
+def opcoes(
+    banco: Path, ator: Ator, origem: str = "", caso: str = "", processo: str = "", cliente: str = ""
+) -> dict[str, Any]:
+    _autorizar(ator)
+    with db.leitura(banco) as con:
+        visivel, params = clausula_visivel(ator)
+        titulo = tipo = limite = ""
+        if origem:
+            pai = caderno.nota_visivel(con, ator, origem)
+            titulo, tipo = pai["titulo"], pai["tipo"]
+            if tipo not in ("publicacao", "prazo", "tarefa"):
+                raise Invalido("Escolha uma publicação ou um prazo.")
+            caso = pai["caso_id"] or ""
+            campos = json.loads(pai["campos_json"])
+            processo = campos.get("processo") or ""
+            limite = campos.get("data_fatal") or campos.get("ate_quando") or ""
+            if processo and not caso:
+                caso = caderno.nota_visivel(con, ator, processo)["caso_id"] or ""
+        casos = {
+            n["id"]: n["titulo"]
+            for n in con.execute(
+                f"""SELECT n.id,n.titulo FROM nota n WHERE n.tipo='caso' AND {visivel}
+            AND (:cliente='' OR json_extract(n.campos_json,'$.cliente')=:cliente)
+            AND (:caso='' OR n.id=:caso) ORDER BY n.titulo""",
+                {**params, "cliente": cliente, "caso": caso},
+            )
+        }
+        processos = [
+            dict(n)
+            for n in con.execute(
+                f"""SELECT n.id,n.titulo,n.caso_id FROM nota n WHERE n.tipo='processo' AND {visivel}
+            AND (:processo='' OR n.id=:processo) ORDER BY n.titulo""",
+                {**params, "processo": processo},
+            )
+            if n["caso_id"] in casos
+        ]
+        filhos = []
+        if tipo in ("prazo", "tarefa"):
+            nomes = pessoas.nomes(con)
+            for n in con.execute(
+                f"""SELECT n.id,n.titulo,n.campos_json FROM nota n
+                WHERE n.tipo='tarefa' AND {visivel} AND json_extract(n.campos_json,'$.origem')=:pai
+                ORDER BY json_extract(n.campos_json,'$.ate_quando')""",
+                {**params, "pai": origem},
+            ):
+                c = json.loads(n["campos_json"])
+                filhos.append(
+                    dict(
+                        id=n["id"],
+                        nome=n["titulo"],
+                        quem=nomes.get(c.get("quem"), ""),
+                        data=c.get("ate_quando", ""),
+                        estado=c["situacao"],
+                    )
+                )
+        return dict(
+            equipe=_equipe(con, ator),
+            eu=ator.pessoa_id,
+            casos=casos,
+            processos=processos,
+            origem=origem,
+            tipo=tipo,
+            titulo=titulo,
+            filhos=filhos,
+            limite=limite,
+        )
+
+
+def executar(banco: Path, ator: Ator, p: Pedido) -> dict[str, Any]:
+    _autorizar(ator)
+    with db.transacao(banco) as con:
+        equipe = {x["id"]: x for x in _equipe(con, ator)}
+        if p.quem not in equipe:
+            raise Invalido("Escolha alguém da equipe ou uma IA sob sua responsabilidade.")
+        if p.tipo == "trocar":
+            return _trocar(con, ator, p, equipe)
+        if not p.descricao.strip() or not p.data:
+            raise Invalido("Informe o que fazer e até quando.")
+        pai = caderno.nota_visivel(con, ator, p.origem) if p.origem else None
+        campos = json.loads(pai["campos_json"]) if pai else {}
+        if p.tipo == "prazo":
+            if not p.processo or caderno.nota_visivel(con, ator, p.processo)["tipo"] != "processo":
+                raise Invalido("Escolha o processo.")
+            if equipe[p.quem]["papel"] not in ("socio", "advogado"):
+                raise Invalido("Escolha o advogado responsável.")
+            dados = dict(
+                descricao=p.descricao.strip(),
+                responsavel=p.quem,
+                data_fatal=p.data,
+                processo=p.processo,
+            )
+            if pai:
+                if pai["tipo"] != "publicacao" or (
+                    campos.get("processo") and campos["processo"] != p.processo
+                ):
+                    raise Invalido("Confira o processo da publicação.")
+                return chegou.triar_em(con, ator, p.origem, "prazo", dados)
+            return caderno.registrar_em(con, ator, "prazo", dados, servico=False)
+        dados = dict(o_que=p.descricao.strip(), quem=p.quem, ate_quando=p.data)
+        if pai:
+            if pai["tipo"] not in ("prazo", "tarefa"):
+                raise Invalido("Escolha o prazo principal.")
+            trabalho.exigir_aberto(pai, campos)
+            limite = campos.get("data_fatal") or campos.get("ate_quando")
+            if limite and p.data > limite:
+                raise Invalido("A etapa precisa terminar até a data do prazo principal.")
+            dados["origem"] = p.origem
+        caso = pai["caso_id"] if pai else p.caso
+        if caso:
+            if caderno.nota_visivel(con, ator, caso)["tipo"] != "caso":
+                raise Invalido("Confira o caso.")
+            dados["caso"] = caso
+        return caderno.registrar_em(con, ator, "tarefa", dados, servico=False)
+
+
+def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dict[str, Any]:
+    if p.origem == p.quem or any(
+        equipe.get(i, {}).get("papel") != "agente" for i in (p.origem, p.quem)
+    ):
+        raise Invalido("Escolha duas IAs diferentes sob sua responsabilidade.")
+    visivel, params = clausula_visivel(ator)
+    fila = con.execute(
+        f"""SELECT n.* FROM nota n WHERE {visivel} AND {ias.NA_FILA}
+        AND json_extract(n.campos_json,'$.quem')=:ia ORDER BY n.id""",
+        {**params, "ia": p.origem},
+    ).fetchall()
+    if not fila:
+        raise Invalido("Essa IA não tem entregas disponíveis para transferir.")
+    codigo = chaves.da_previa(
+        "trocar",
+        chaves.do_banco(con),
+        ator.pessoa_id,
+        p.origem,
+        p.quem,
+        [(n["id"], n["versao"]) for n in fila],
+    )
+    if not p.confirmar:
+        return {
+            "confirmar": codigo,
+            "itens": [n["titulo"] for n in fila],
+            "de": equipe[p.origem]["nome"],
+            "para": equipe[p.quem]["nome"],
+            "mensagem": "Mostre os trabalhos e peça autorização. A nova IA terá acesso aos casos.",
+        }
+    if p.confirmar != codigo:
+        raise Conflito("A fila mudou. Confira novamente.")
+    for n in fila:
+        caderno.aplicar_mudanca(con, ator, n, {"quem": p.quem}, liberar=("quem",), acao="passou")
+    return {"mensagem": f"{len(fila)} entrega(s) na fila de {equipe[p.quem]['nome']}."}
+
+
+def passar_fila(
+    banco: Path, ator: Ator, de: str, para: str, confirmar: str | None = None
+) -> dict[str, Any]:
+    _autorizar(ator)
+    with db.transacao(banco) as con:
+        p = Pedido(
+            tipo="trocar",
+            origem=pessoas.resolver(con, de),
+            quem=pessoas.resolver(con, para),
+            confirmar=confirmar or "",
+        )
+        return _trocar(con, ator, p, {x["id"]: x for x in _equipe(con, ator)})

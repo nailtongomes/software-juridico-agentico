@@ -32,7 +32,7 @@
       <button class="botao forte" type="submit">Mostrar</button>
     </form>
   </section></details>
-  {% if r.total %}<ul class="lista-simples">{% for i in r['itens'] %}{{ item(i, base_trabalho, demo, por, ir) }}{% endfor %}</ul>{% endif %}
+  {% if r.total %}<ul class="lista-simples">{% for i in r['itens'] %}{{ item(i, base_trabalho, demo, por, ir, organizar) }}{% endfor %}</ul>{% endif %}
   {% if r.paginas > 1 %}
   <nav class="paginas" aria-label="Páginas">
     {% if anterior %}<a class="botao" href="{{ anterior }}">‹ Anterior</a>{% else %}<span></span>{% endif %}

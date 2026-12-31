@@ -40,6 +40,7 @@ from prumo import (
     caderno,
     calendario,
     captura,
+    central_prazos,
     chamados,
     chegou,
     comandos,
@@ -260,6 +261,21 @@ def renderizar_caixa(
     )
 
 
+def _trecho_publico(x: dict[str, Any]) -> dict[str, Any]:
+    """Na primeira carga, só o contexto da expressão destacada. Íntegra no item."""
+    texto = x["texto"]
+    if len(texto) <= 480:
+        return x
+    inicio = max(0, min(texto.find(x["trecho"] or "") - 120, len(texto) - 480))
+    return {
+        **x,
+        "texto": ("…" if inicio else "")
+        + texto[inicio : inicio + 480]
+        + ("…" if inicio + 480 < len(texto) else ""),
+        "longo": True,
+    }
+
+
 def renderizar_mesa(
     banco: Path,
     ator: Ator,
@@ -297,6 +313,9 @@ def renderizar_mesa(
         d=d,
         ir=ir,
         itens=itens,
+        linhas_web=[_trecho_publico(x) for x in d["meio"].get("linhas", [])]
+        if d["vista"] == "publicacoes" and demo is None
+        else None,
         sem_codigo=sem_codigo,
         dia=f"{DIAS[h.weekday()]}, {h.day} de {relogio.MESES[h.month - 1]}",
         escritorio=escritorio,
@@ -401,6 +420,7 @@ def renderizar_trabalho(
 ) -> str:
     return telas.get_template("trabalho.html").render(
         t=ficha,
+        organizar=ator.papel in revisao.PAPEIS,
         protocolo=protocolo or {},
         escritorio=escritorio,
         base_acoes=base,
@@ -425,6 +445,7 @@ def renderizar_chegou(
 ) -> str:
     return telas.get_template("chegou.html").render(
         d=chegou.painel(banco, ator),
+        organizar=ator.papel in revisao.PAPEIS,
         escritorio=escritorio,
         base_acoes=base,
         abas=abas,
@@ -608,6 +629,7 @@ def renderizar_lista(
         situacao = _opcoes(atual, opcoes, varias.capitalize())
     return telas.get_template("lista.html").render(
         r=r,
+        organizar=ator.escopo == "total" and ator.papel in revisao.PAPEIS,
         por=lambda filtro: url({**f, **filtro}),
         ir=lambda tipo, **filtro: url({"tipo": tipo, **filtro}),
         ligados=[
@@ -1255,6 +1277,19 @@ def _abas(token: str, ator: Ator) -> dict[str, Any]:
     }
 
 
+def pagina_prazos(
+    banco: Path, ator: Ator, base: str, escritorio: str, request: Request
+) -> HTMLResponse:
+    q = request.query_params
+    dados = central_prazos.opcoes(
+        banco, ator, *(q.get(k, "") for k in ("origem", "caso", "processo", "cliente"))
+    )
+    html = telas.get_template("prazos.html").render(
+        **dados, base=base, escritorio=escritorio, estatico="/estatico"
+    )
+    return HTMLResponse(html, headers=SEM_CACHE)
+
+
 def rotas_web(cfg: Config) -> APIRouter:
     r = APIRouter(include_in_schema=False)
 
@@ -1294,6 +1329,16 @@ def rotas_web(cfg: Config) -> APIRouter:
         except ErroPrumo as erro:
             return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/prazos")
+    def prazos(request: Request, token: str) -> HTMLResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return pagina_prazos(banco(request), ator, f"/v/{token}", cfg.escritorio, request)
+
+    @r.post("/v/{token}/prazos")
+    def organizar(request: Request, token: str, corpo: central_prazos.Pedido) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return central_prazos.executar(banco(request), ator, corpo)
 
     @r.get("/v/{token}/painel", response_class=HTMLResponse)
     def ver_mesa(request: Request, token: str, ver: str = "") -> HTMLResponse:

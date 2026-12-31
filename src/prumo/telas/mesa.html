@@ -44,9 +44,13 @@
 {% endmacro %}
 <body class="v-{{ d.vista }}">
 <nav aria-label="Principal">
-  <div class="logo"><svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 0v13" stroke="#c9a35c" stroke-width="2"/><path d="M4 12h12l-6 13z" fill="#c9a35c"/></svg>Prumo</div>
+  <a class="logo" href="{{ base_acoes ~ '/caixa' if not demo else ir('lista_do_dia') }}" aria-label="Início"><svg width="20" height="26" viewBox="0 0 20 26" aria-hidden="true"><path d="M10 0v13" stroke="#c9a35c" stroke-width="2"/><path d="M4 12h12l-6 13z" fill="#c9a35c"/></svg>Prumo</a>
   {% for v in d.vistas %}<a href="{{ ir('painel:' ~ v.chave) }}"{% if v.chave == d.vista %} aria-current="page"{% endif %}>{{ v.nome }}{% if v.chave == 'publicacoes' and d.totais.publicacoes %} <b>{{ d.totais.publicacoes }}</b>{% endif %}</a>
   {% endfor %}
+  {% if not demo and pode and d.eu.papel in ('advogado','socio','controladoria') %}
+  <a class="novo" href="{{ base_acoes }}/prazos">＋ Criar prazo</a>
+  <a href="{{ base_acoes }}/prazos#trocar">⇄ Filas das IAs</a>
+  {% endif %}
   <hr>
   <a href="{{ ir('pendencias') }}">Para decidir{% if d.totais.decidir %} <b>{{ d.totais.decidir }}</b>{% endif %}</a>
   <a href="{{ ir('lista', tipo='prazo') }}">Prazos</a>
@@ -76,7 +80,7 @@
       <div class="semana" style="grid-template-columns: 130px repeat({{ m.dias|length }}, minmax(0, 1fr))">
         <div class="d"></div>{% for x in m.dias %}<div class="d{{ ' hoje' if x.hoje }}">{{ 'Hoje, ' if x.hoje }}{{ x.rotulo }}</div>{% endfor %}
         {% for p in m.pessoas %}
-        <div class="quem{{ ' ia' if p.ia }}"><b>{{ p.nome }}</b><span>{{ p.total }}</span></div>
+        <div class="quem{{ ' ia' if p.ia }}"><b>{% if p.ia %}<span class="robo" title="Inteligência artificial">◈ IA</span> {% endif %}{{ p.nome }}</b><span>{{ p.total }}</span></div>
         {% for z in p.celulas %}<div{% if m.dias[loop.index0].hoje %} class="hoje"{% endif %}>
           {% for i in z['itens'] %}<button class="t {{ i.classe }}{{ ' ia' if p.ia }}" type="button" data-abre="{{ i.id }}" title="{{ i.texto }}">{{ i.texto }}</button>{% endfor %}
           {% if z.mais %}<details><summary>mais {{ z.mais|length }}</summary>{% for i in z.mais %}<button class="t {{ i.classe }}" type="button" data-abre="{{ i.id }}" title="{{ i.texto }}">{{ i.texto }}</button>{% endfor %}</details>{% endif %}
@@ -160,9 +164,9 @@
   </div>
   {% endif %}
 </main>
-<aside id="gaveta" aria-label="O item" hidden><button class="fechar" type="button" aria-label="Fechar">✕</button><div></div></aside>
+<aside role="dialog" aria-modal="true" id="gaveta" aria-label="O item" hidden><button class="fechar" type="button" aria-label="Fechar">✕</button><div></div></aside>
 <div class="aviso" id="aviso" role="status"></div>
-<script>window.PRUMO = { base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, pode: {{ 'true' if pode else 'false' }}, itens: {{ itens|tojson }}, linhas: {{ (m.linhas if d.vista == 'publicacoes' else [])|tojson }}, porOk: {{ m.por_ok or 20 }} };</script>
+<script>window.PRUMO = { perfil: {{ d.eu.id|tojson }}, organizar: {{ (pode and d.eu.papel in ('advogado','socio','controladoria'))|tojson }}, base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, pode: {{ 'true' if pode else 'false' }}, itens: {{ itens|tojson }}, linhas: {{ (linhas_web if linhas_web is not none else m.linhas if d.vista == 'publicacoes' else [])|tojson }}, porOk: {{ m.por_ok or 20 }} };</script>
 <script src="{{ estatico }}/comum.js"></script>
 <script src="{{ estatico }}/mesa.js"></script>
 </body>

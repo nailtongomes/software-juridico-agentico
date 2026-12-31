@@ -1,0 +1,135 @@
+from dataclasses import replace
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from fastmcp import Client
+from test_ias import ia
+from test_mcp import servir
+from test_trabalho import prazo_de
+
+from prumo import caderno, db, ias, modelo, pessoas, views, web
+from prumo import central_prazos as central
+from prumo.config import Config
+from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.main import criar_app
+from prumo.relogio import hoje
+
+
+def test_transferencia_com_previa_e_escopo(tmp_path):
+    b = tmp_path / "base.db"
+    g = modelo.popular(b)
+    a = g["nailton"]
+
+    def troca(codigo=None):
+        return central.passar_fila(b, a, "Lívia", "Dot", codigo)
+
+    previa = troca()
+    assert len(previa["itens"]) == 1 and "Comparar contratos" in previa["itens"][0]
+    with pytest.raises(Invalido):
+        central.passar_fila(b, g["francisco"], "Lívia", "Dot")
+    with pytest.raises(SemPermissao):
+        central.passar_fila(b, replace(a, escopo="prepara"), "Lívia", "Dot")
+    with db.leitura(b) as con:
+        destinos = {v: k for k, v in pessoas.nomes(con).items()}
+        antes = ias.na_fila(con, destinos["Lívia"])
+    with pytest.raises(Conflito):
+        troca("errado")
+    troca(previa["confirmar"])
+    with db.leitura(b) as con:
+        assert not ias.na_fila(con, destinos["Lívia"])
+        assert ias.na_fila(con, destinos["Dot"]) == antes
+
+
+async def test_pedido_pela_ia(esc):
+    caso, _ = prazo_de(esc)
+    for nome in ["Lívia", "Dot"]:
+        ia(esc, nome=nome, responsavel="Bruno", faz="Pesquisa")
+
+    def criar(acao):
+        return caderno.registrar(
+            esc.banco,
+            esc.bruno,
+            "tarefa",
+            {"o_que": acao, "caso": caso["id"], "quem": "Lívia", "ate_quando": hoje().isoformat()},
+        )
+
+    criar("Pesquisar")
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as c:
+            dados = {"item": "fila:Lívia", "para": "Dot"}
+            r = await c.call_tool("passar", dados)
+            codigo = r.structured_content["confirmar"]
+            criar("Ler")
+            with pytest.raises(Conflito):
+                central.passar_fila(esc.banco, esc.bruno, "Lívia", "Dot", codigo)
+            r = await c.call_tool("passar", dados)
+            ok = await c.call_tool(
+                "passar", {**dados, "confirmar": r.structured_content["confirmar"]}
+            )
+            assert "Dot" in ok.structured_content["mensagem"]
+
+
+def test_tela_e_prazo_filho(esc):
+    caso, p = prazo_de(esc)
+    base = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].removesuffix("/caixa")
+    assert len(central.opcoes(esc.banco, esc.bruno, caso=caso["id"])["processos"]) == 1
+    with TestClient(criar_app(Config(banco=esc.banco))) as c:
+        assert "Criar prazo" in c.get(base + "/painel").text
+        assert "Histórico de prazos" in c.get(base + "/lista?tipo=processo").text
+        dados = {
+            "tipo": "tarefa",
+            "descricao": "Inicial",
+            "quem": esc.bruno.pessoa_id,
+            "data": hoje().isoformat(),
+            "caso": caso["id"],
+        }
+        pai = c.post(base + "/prazos", json=dados).json()["id"]
+        dados.update(origem=pai, descricao="Atender cliente")
+        assert c.post(base + "/prazos", json=dados).status_code == 200
+        assert "Atender cliente" in c.get(base + "/prazos?origem=" + pai).text
+        dados.update(origem=p["id"], data=(hoje() + timedelta(days=90)).isoformat())
+        assert c.post(base + "/prazos", json=dados).status_code >= 400
+
+
+def test_texto_longo():
+    destaque = "Intime-se para apresentar defesa"
+    original = {"texto": "a" * 40000 + destaque + "b" * 900, "trecho": destaque}
+    resumo = web._trecho_publico(original)
+    assert resumo["longo"] and len(resumo["texto"]) <= 482
+    assert destaque in resumo["texto"] and len(original["texto"]) > 40000
+
+
+def test_publicacao_longa_so_abre_na_integra_quando_pedida(esc):
+    cliente, _, proc = esc.caso_completo()
+    texto = "Intime-se. " + ("Fundamentação detalhada. " * 1800) + "FIM DA PUBLICAÇÃO."
+    pub = caderno.registrar(
+        esc.banco,
+        esc.dora,
+        "publicacao",
+        {"processo": proc["id"], "data": hoje().isoformat(), "teor": texto},
+    )
+    base = views.gerar(esc.banco, esc.dora, "caixa")["caminho"].removesuffix("/caixa")
+    with TestClient(criar_app(Config(banco=esc.banco))) as c:
+        pagina = c.get(base + "/painel?ver=publicacoes").text
+        assert pub["id"] in pagina and "FIM DA PUBLICAÇÃO" not in pagina
+        assert c.get(base + "/item/" + pub["id"]).json()["teor"] == texto
+        resposta = c.post(
+            base + "/prazos",
+            json={
+                "tipo": "prazo",
+                "descricao": "Manifestação",
+                "data": (hoje() + timedelta(days=12)).isoformat(),
+                "quem": esc.bruno.pessoa_id,
+                "processo": proc["id"],
+                "origem": pub["id"],
+            },
+        )
+        assert resposta.status_code == 200, resposta.text
+        prazo = caderno.ler(esc.banco, esc.bruno, resposta.json()["id"])["campos"]
+        assert prazo["publicacao"] == pub["id"] and prazo["situacao"] == "cadastrado"
+        for k, x in [("processo", proc), ("cliente", cliente)]:
+            assert (
+                "Manifestação"
+                in c.get(base + "/lista?tipo=prazo&situacao=todas&" + k + "=" + x["id"]).text
+            )

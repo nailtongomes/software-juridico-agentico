@@ -5,6 +5,12 @@ Atualizado em 30/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
 inteiro. **O endereço está no ar desde 29/12/2026**, e o primeiro escritório de verdade mostrou que o dado do tribunal não é confiável.
 
+## Prazos e supervisão · 2.37.0
+
+No produto e na demonstração há cadastro contextual, etapas antes e depois do ajuizamento, histórico por processo e cliente, identificação das IAs e troca de fila com prévia. O MCP aceita passar com item="fila:Lívia" e para="Dot". O painel carrega trechos das publicações longas, guarda a preferência de seções e bloqueia cliques atrás do detalhe aberto. A demonstração inclui Dot, texto longo e trabalho disponível da Lívia.
+
+Validado localmente em Chromium e com exemplos sintéticos. As medições do DJEN estão em D-374. Falta observar o uso real com o advogado. Próximos PRs — conferir se a exposição de etapas precisa de uma árvore na própria ficha e se a troca deve permitir seleção parcial. Adiamos o repasse automático pelo risco de trabalho duplicado, e a conexão automática aos provedores por depender de autorização e suporte individual ao MCP.
+
 ## Escritório-modelo · 2.36.0
 
 As duas entradas públicas mostram a mesma experiência, com o número da versão instalada. A equipe compartilha o cenário de três processos. Solo tem uma cópia própria. As três IAs têm atividades simuladas. Há planejamento, ajuste de revisão e conferência. Testamos com dados fictícios e Chromium em duas larguras. Falta validar no servidor público e com o advogado.

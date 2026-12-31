@@ -1107,6 +1107,8 @@ def ao_lado(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         eventos = contexto._eventos(con, ator, caso_id or nota_id, 40)
     return {
         "id": nota_id,
+        "tipo": tipo,
+        "processo": campos.get("processo") if numero else "",
         "comando": comandos.do_item(tipo, nota_id, _sem_prefixo(linha["titulo"])),
         "titulo": _sem_prefixo(linha["titulo"]),
         "pares": [{"nome": a, "valor": b} for a, b in pares if b],
