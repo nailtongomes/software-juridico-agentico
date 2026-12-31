@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.48.0 — Distribuição antes de salvar
+
+Ao adicionar etapas, confira o tempo estimado do rascunho por pessoa e fila de IA, incluindo todas as datas. Abra um nome e selecione o item para ajustar o responsável ou corrigir os minutos.
+
 ## 2.47.0 — Previsão ao criar prazos e etapas
 
 O cadastro mostra a carga prevista para hoje e sete dias com as etapas do rascunho. A sugestão de outra pessoa preserva sua escolha até você clicar. Filas de IA ficam separadas.

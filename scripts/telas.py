@@ -201,6 +201,31 @@ def abrir(p, *textos: str):
     return fio
 
 
+def conferir_distribuicao(p, base):
+    p.goto(base + "/demonstracao")
+    mesa = p.frame_locator("iframe")
+    mesa.locator('a[href$="/painel?rapido=novo"]').click()
+    resumo = mesa.locator("#distribuicao")
+    assert resumo.is_hidden()
+    mesa.locator("#principal [name=minutos]").fill("90")
+    mesa.locator("#incluir").click()
+    etapa = mesa.locator(".etapa")
+    etapa.locator("[name=data]").fill("2099-01-01")
+    assert "2 h" in resumo.locator("summary").inner_text()
+    etapa.locator("[name=quem]").select_option(label="◇ IA · Dot")
+    assert resumo.locator("h4 b").all_text_contents() == ["1 h 30 min", "30 min"]
+    assert resumo.evaluate("e => e.scrollWidth <= e.clientWidth")
+    etapa.locator("[name=minutos]").fill("0")
+    assert "Rever minutos" in resumo.inner_text()
+    resumo.locator("summary", has_text="Dot").click()
+    resumo.locator("details[open] button").click()
+    assert etapa.locator("[name=minutos]:focus").count()
+    etapa.locator("[name=minutos]").fill("45")
+    assert "45 min" in resumo.locator("details[open] button").inner_text()
+    etapa.locator("[data-remover]").click()
+    assert resumo.is_hidden()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--telas", default=str(RAIZ / "site-telas"))
@@ -247,6 +272,10 @@ def main() -> int:
             if modo:
                 ctx.add_init_script(f"localStorage.setItem('prumo-modo', '{modo}')")
             return ctx, ctx.new_page()
+
+        ctx, p = nova_pagina()
+        conferir_distribuicao(p, base)
+        ctx.close()
 
         def foto(pagina, nome: str, legenda: str, inteira: bool = False) -> None:
             if pagina.locator("body").inner_text().strip() == "Not Found":

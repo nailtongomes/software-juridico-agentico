@@ -625,6 +625,91 @@
       nome: (p.papel === "agente" ? "◇ IA · " : "") + p.nome,
     }));
   const horas = (min) => (min ? duracao(min) : "0 min");
+  function resumirDistribuicao(itens) {
+    const painel = $("#distribuicao");
+    painel.hidden = itens.length < 2;
+    if (painel.hidden) return painel.replaceChildren();
+    const abertos = new Set(
+      [...painel.querySelectorAll("details[open]")].map(
+        (d) => d.dataset.destino,
+      ),
+    );
+    const grupos = new Map();
+    for (const item of itens) {
+      const id = item.quem.value;
+      if (!grupos.has(id)) grupos.set(id, []);
+      grupos.get(id).push(item);
+    }
+    const tempo = (lista) =>
+      lista.some((i) => i.minutos === null)
+        ? "Rever minutos"
+        : horas(lista.reduce((s, i) => s + i.minutos, 0));
+    const linha = (nome, total) =>
+      "<span>" + esc(nome) + "</span><b>" + esc(total) + "</b>";
+    painel.innerHTML =
+      "<h3>Distribuição do rascunho</h3><small>Todas as datas · abra um nome para ajustar</small>";
+    for (const [titulo, papel] of [
+      ["Pessoas", "pessoa"],
+      ["Filas de IA", "agente"],
+      ["Sem responsável", "pendente"],
+    ]) {
+      const destinos = [...grupos].filter(([id]) => {
+        const p = pessoa(id);
+        return (
+          (!p ? "pendente" : p.papel === "agente" ? "agente" : "pessoa") ===
+          papel
+        );
+      });
+      if (!destinos.length) continue;
+      const lista = destinos.flatMap(([, grupo]) => grupo);
+      painel.insertAdjacentHTML(
+        "beforeend",
+        "<h4>" + linha(titulo, tempo(lista)) + "</h4>",
+      );
+      for (const [id, grupo] of destinos) {
+        const p = pessoa(id);
+        const d = document.createElement("details");
+        d.dataset.destino = id;
+        d.open = abertos.has(id);
+        const nome = p
+          ? (papel === "agente" ? "◇ " : "") + p.nome
+          : "Escolher responsável";
+        d.innerHTML =
+          "<summary>" +
+          linha(
+            nome +
+              " · " +
+              grupo.length +
+              (grupo.length === 1 ? " item" : " itens"),
+            tempo(grupo),
+          ) +
+          "</summary>";
+        for (const item of grupo) {
+          const botao = document.createElement("button");
+          botao.type = "button";
+          const descricao = item.el
+            .querySelector("[name=descricao]")
+            .value.trim();
+          const rotulo =
+            item === itens[0] ? "Principal" : "Etapa " + itens.indexOf(item);
+          botao.innerHTML = linha(
+            rotulo + (descricao ? " · " + descricao : ""),
+            tempo([item]),
+          );
+          botao.onclick = () => {
+            const alvo =
+              item.minutos === null
+                ? item.el.querySelector("[name=minutos]")
+                : item.quem;
+            alvo.scrollIntoView({ block: "center" });
+            alvo.focus();
+          };
+          d.append(botao);
+        }
+        painel.append(d);
+      }
+    }
+  }
   function preverCarga() {
     const itens = $$("#principal, #etapas .etapa").map((el) => {
       const campo = (nome) => el.querySelector('[name="' + nome + '"]');
@@ -636,6 +721,7 @@
           : 0;
       return {
         el,
+        minutos: min.validity.valid ? Number(min.value) : null,
         quem: campo("quem"),
         revisor: campo("revisor").value,
         data,
@@ -643,6 +729,7 @@
         hoje: data <= dados.hoje ? semana : 0,
       };
     });
+    resumirDistribuicao(itens);
     for (const item of itens) {
       const { el, quem, revisor, data, semana, hoje } = item;
       const painel = el.querySelector(".previsao");
@@ -854,6 +941,7 @@
       campos(modelo, judicial) +
       '</div></div><div id="etapas"></div>' +
       '<div class="acoes"><button type="button" id="incluir">＋ Etapa</button><button type="button" id="guardar">Salvar modelo</button></div>' +
+      '<div id="distribuicao" hidden></div>' +
       '<small>Quem recebe a tarefa pode ganhar acesso a todo o assunto. A IA só acessa assuntos sem sigilo enquanto trabalha.</small><div class="acoes"><button class="forte">Salvar ' +
       (filho ? "etapa" : "prazo") +
       '</button><button type="button" id="cancelar">Descartar</button></div></form></section>';
@@ -908,7 +996,7 @@
         preverCarga();
     };
     $("#formulario").oninput = (e) => {
-      if (e.target.name === "minutos") preverCarga();
+      if (["minutos", "descricao"].includes(e.target.name)) preverCarga();
     };
     $("#formulario").onsubmit = (e) => {
       e.preventDefault();
