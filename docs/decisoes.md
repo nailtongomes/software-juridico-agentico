@@ -1220,3 +1220,5 @@ O advogado entende prazo. A montagem do escritório passou a ser isso: cinco pra
 **D-375 · Fila entre IAs.** A tela e a ferramenta passar usam a mesma transação e a condição de fila existente. A confirmação vincula escritório, pessoa, IAs, identificadores e versões. A IA de destino ganha acesso pelos trabalhos atribuídos. Não há envio para serviços externos. Os atalhos de conversa abrem páginas sem texto, credencial ou endereço da tela. O navegador guarda só a preferência de recolhimento por perfil e bloco.
 
 **D-376 · Mesa.** Derivar o prazo de triagem da publicação evita duplicar o texto e as permissões. Etiquetas são metadados de busca e não concedem acesso. Preservar o caso para sigilo. Manter modelos no navegador até definir compartilhamento entre pessoas.
+
+**D-377 · Modelos pessoais.** A migração 41 guarda uma coleção por pessoa no banco do escritório. A versão da coleção impede a sobrescrita por outro aparelho desatualizado, inclusive após a última exclusão. Modelos locais são enviados apenas a pedido. Na demonstração valem os limites da visita temporária. Datas e vínculos são definidos a cada uso.

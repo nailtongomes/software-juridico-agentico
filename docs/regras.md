@@ -1820,3 +1820,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-543 · Mesa.** Preferências e modelos ficam no navegador por perfil. Adiar trabalho interno e encerrar prazo dispensam justificativa. A autoria e a alteração continuam no histórico.
 
 **R-544 · Entrada.** Cada IA habilitada para triagem recebe na fila as publicações novas visíveis, com data interna de chegada. Sua proposta ou a decisão humana retira o item dessa fila. O prazo judicial exige conferência.
+
+**R-545 · Meus modelos.** Cada pessoa pode salvar até 50 modelos no perfil do escritório. Em Novo prazo, escolher o modelo, conferir os nomes e preencher as datas. Em Personalizar, excluir do perfil ou do navegador. Os textos devem ser genéricos. A autorização para delegar é conferida ao salvar o modelo e ao criar cada prazo.

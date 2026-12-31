@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from prumo import caderno, central_prazos, chegou, contagem, db, ias, pessoas, trabalho
+from prumo import caderno, central_prazos, chegou, contagem, db, ias, pessoas, revisao, trabalho
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.relogio import hoje, local
@@ -14,10 +14,76 @@ from prumo.relogio import hoje, local
 ETIQUETAS = "etiquetou"
 
 
+class Passo(BaseModel, extra="forbid", str_strip_whitespace=True):
+    nome: str = Field(min_length=1, max_length=300)
+    quem: str = Field(min_length=1, max_length=100)
+    revisor: str = Field("", max_length=100)
+    min: int = Field(ge=5, le=1440)
+
+
+class Modelo(Passo):
+    etapas: list[Passo] = Field(default_factory=list, max_length=10)
+    judicial: bool = False
+
+
+def _colecao(con, ator):
+    linha = con.execute(
+        "SELECT versao, modelos FROM modelos_prazo WHERE pessoa_id=?", (ator.pessoa_id,)
+    ).fetchone()
+    if not linha:
+        return {"versao": 0, "modelos": []}
+    return {"versao": linha["versao"], "modelos": json.loads(linha["modelos"])}
+
+
+def _alterar_modelos(con, ator, p):
+    atual = _colecao(con, ator)
+    if atual["versao"] != p.versao:
+        raise Conflito(
+            "Os modelos mudaram em outro aparelho. Atualize a mesa e confira antes de salvar."
+        )
+    nome = p.id.strip().casefold()
+    lista = [m for m in atual["modelos"] if m["nome"].casefold() != nome]
+    if p.acao == "salvar_modelo":
+        m = p.modelo
+        if not m or m.nome.casefold() != nome:
+            raise Invalido("Confira o nome do modelo.")
+        if len(lista) >= 50:
+            raise Invalido("Você já tem 50 modelos. Exclua um antes de adicionar outro.")
+        papeis = {x["id"]: x["papel"] for x in central_prazos._equipe(con, ator)}
+        if m.judicial and papeis.get(m.quem) not in ("advogado", "socio"):
+            raise Invalido("Escolha um advogado para o prazo judicial.")
+        for etapa in [m, *m.etapas]:
+            if etapa.quem not in papeis:
+                raise Invalido("Confira os responsáveis do modelo.")
+            if etapa.revisor and (
+                etapa.revisor == etapa.quem or papeis.get(etapa.revisor) not in revisao.PAPEIS
+            ):
+                raise Invalido("Escolha outra pessoa para revisar.")
+        lista.append(m.model_dump())
+    elif len(lista) == len(atual["modelos"]):
+        raise Invalido("Modelo não encontrado.")
+    con.execute(
+        """INSERT INTO modelos_prazo VALUES(?,?,?)
+        ON CONFLICT(pessoa_id) DO UPDATE SET versao=excluded.versao, modelos=excluded.modelos""",
+        (ator.pessoa_id, p.versao + 1, json.dumps(lista, ensure_ascii=False)),
+    )
+    return {"versao": p.versao + 1, "modelos": lista}
+
+
 class Acao(BaseModel):
+    modelo: Modelo | None = None
     id: str
     versao: int
-    acao: Literal["adiar", "feito", "dispensar", "etiquetas", "triagem", "ciencia"]
+    acao: Literal[
+        "adiar",
+        "feito",
+        "dispensar",
+        "etiquetas",
+        "triagem",
+        "ciencia",
+        "salvar_modelo",
+        "excluir_modelo",
+    ]
     data: str = ""
     etiquetas: list[str] = Field(default_factory=list, max_length=12)
     ativa: bool = False
@@ -91,6 +157,7 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
             n["cliente"] = n["cliente"] or caso.get("cliente", "")
             n["processo"] = n["processo"] or notas.get(n["origem"], {}).get("processo", "")
         return dict(
+            colecao=_colecao(con, ator),
             itens=list(notas.values()),
             equipe=equipe,
             hoje=hoje().isoformat(),
@@ -104,6 +171,8 @@ def agir(banco: Path, ator: Ator, p: Acao) -> dict[str, Any]:
     if p.acao == "dispensar":
         return trabalho.encerrar_prazo(banco, ator, p.id, "dispensado", "", versao=p.versao)
     with db.transacao(banco) as con:
+        if p.acao in ("salvar_modelo", "excluir_modelo"):
+            return _alterar_modelos(con, ator, p)
         if p.acao == "triagem":
             if (
                 ator.papel != "socio"
