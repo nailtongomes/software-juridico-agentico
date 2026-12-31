@@ -31,7 +31,7 @@ from prumo import (
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Invalido, NaoEncontrado, SemPermissao
 from prumo.plural import conta
-from prumo.relogio import hoje, local
+from prumo.relogio import agora, hoje, local, minutos_decorridos
 
 LOTE = 10
 DESCANSO = 30  # dias: o que ela não achou, ou alguém recusou, só volta depois
@@ -188,10 +188,12 @@ def triagens(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     if ator.papel != "agente" or not (ias.ficha(con, ator.pessoa_id) or {}).get("triagem"):
         return []
     visivel, p = clausula_visivel(ator)
+    instante = agora()
     return [
         dict(
             id=n["id"],
             tipo="publicacao",
+            desde_entrada_min=minutos_decorridos(n["criada_em"], instante),
             titulo="Triar publicação · " + n["titulo"][:90],
             ate=local(n["criada_em"])[:10],
             situacao="nova",

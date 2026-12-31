@@ -106,3 +106,9 @@ def dizer_dia(data: str | None) -> str:
     if falta < 0:
         return f"venceu há {-falta} dias"
     return f"{DIAS[d.weekday()]}, {d.day:02d}/{d.month:02d}"
+
+
+def minutos_decorridos(inicio: str, fim: str) -> int:
+    """Tempo corrido entre dois registros UTC, em minutos completos."""
+    intervalo = datetime.fromisoformat(fim) - datetime.fromisoformat(inicio)
+    return max(0, int(intervalo.total_seconds() // 60))

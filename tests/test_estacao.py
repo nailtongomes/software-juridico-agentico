@@ -117,3 +117,32 @@ def test_modelo_nao_guarda_processos_ou_datas(esc):
     for campo in ("processo", "cliente", "data", "origem"):
         with pytest.raises(ValidationError):
             estacao.Modelo(nome="Inicial", quem=esc.ana.pessoa_id, min=90, **{campo: "privado"})
+
+
+def test_primeira_proposta_preservada(esc):
+    from prumo.relogio import registrando_em
+
+    ia(esc, triagem=True)
+    with registrando_em(hoje() - timedelta(days=2)):
+        nota = publicar(esc)
+
+    def item():
+        return next(n for n in estacao.ler(esc.banco, esc.ana)["itens"] if n["id"] == nota["id"])
+
+    with registrando_em(hoje() - timedelta(days=1)):
+        assert item()["espera_min"] == 1440
+        assert item()["resposta_min"] is None
+        fila = assentos.pegar(esc.banco, esc.robo)["fila"]
+        assert next(n for n in fila if n["id"] == nota["id"])["desde_entrada_min"] == 1440
+        chegou.triar(
+            esc.banco, esc.robo, nota["id"], "prazo", {"descricao": "Recorrer", "dias": 10}
+        )
+    with registrando_em(hoje()):
+        chegou.triar(
+            esc.banco, esc.robo, nota["id"], "prazo", {"descricao": "Recorrer", "dias": 15}
+        )
+        assert item()["resposta_min"] == 1440
+        assert item()["primeira_ia"] == esc.robo.nome
+        assert item()["espera_min"] is None
+        chegou.triar(esc.banco, esc.ana, nota["id"], "ciencia", {}, "Ciente.")
+        assert item()["resposta_min"] == 1440

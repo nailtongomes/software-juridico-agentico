@@ -1059,6 +1059,8 @@ def fila(d: dict[str, Any]) -> str:
     linhas = [f"# Na sua fila: {d['total']}"]
     for x in d["fila"]:
         partes = [x["titulo"], x["situacao"].replace("_", " "), x["acao"]]
+        if "desde_entrada_min" in x:
+            partes.append(f"{x['desde_entrada_min']} min desde a entrada")
         if x["tipo"] == "prazo":
             if x["data_interna"]:
                 partes.append(f"interna {_data_br(x['data_interna'])}")

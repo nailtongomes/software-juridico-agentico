@@ -505,3 +505,19 @@ iframe {
     font-size: 12px;
   }
 }
+.tempos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-left: 4px solid var(--accent);
+}
+.tempos button {
+  text-align: left;
+  color: var(--accent);
+  background: #eef8f5;
+}
+.tempos small {
+  display: block;
+}
