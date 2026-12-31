@@ -14,6 +14,9 @@
     {% for c in g.comandos %}{{ comando(c) }}{% endfor %}
   </details>
   {% endfor %}
+  <details class="depois"><summary>Passar uma fila de IA</summary>
+    {{ comando('No Prumo, peça à Dot para assumir os prazos internos disponíveis da Lívia. Use passar com item="fila:Lívia" e para="Dot". Mostre a lista e aguarde minha autorização antes de confirmar.') }}
+  </details>
   <h2>Para um resultado melhor</h2>
   <ul class="lista-simples">{% for faca, como in dicas %}<li><b>{{ faca }}</b><small>{{ como }}</small></li>{% endfor %}</ul>
 </main>

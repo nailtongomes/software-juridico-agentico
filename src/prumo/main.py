@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.types import ASGIApp
 
 from prumo import (
@@ -108,6 +108,10 @@ def criar_app(
     @app.exception_handler(RequestValidationError)
     async def _pedido_torto(_: Request, erro: RequestValidationError) -> JSONResponse:
         return JSONResponse(do_pedido(erro.errors()).como_dict(), status_code=422)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> RedirectResponse:
+        return RedirectResponse("/estatico/icone.svg")
 
     @app.get("/saude")
     def saude() -> JSONResponse:

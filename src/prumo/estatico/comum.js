@@ -124,6 +124,23 @@ window.Tela = (function () {
     location.reload();
   }
 
+  function pedidoIA(texto, botao) {
+    const exemplo = modelo || P.demo;
+    const contexto = exemplo ? "Demonstração do MCP do Prumo. Use apenas como exemplo, sem acessar dados reais." :
+      "Use o MCP do Prumo em " + location.origin + "/mcp com minha conexão autorizada. Se faltar acesso, peça que eu conecte o Prumo antes de agir.";
+    copiar(contexto + "\n\n" + texto, "Copiado. Abra sua IA e cole o pedido.");
+    if (!botao.parentElement.querySelector(".destinos-ia")) {
+      const links = document.createElement("div");
+      links.className = "destinos-ia";
+      links.append("Abrir sem enviar dados ");
+      for (const [nome, url] of [["ChatGPT","https://chatgpt.com/"],["Claude","https://claude.ai/"],["Gemini","https://gemini.google.com/"],["DeepSeek","https://chat.deepseek.com/"],["Grok","https://grok.com/"]]) {
+        const a = document.createElement("a");
+        a.href = url; a.rel = "noopener noreferrer"; a.target = "_blank"; a.textContent = "↗ " + nome;
+        links.append(a);
+      }
+      botao.after(links);
+    }
+  }
   async function copiar(texto, dizer = "Copiado. Agora é só colar na conversa.") {
     try { await navigator.clipboard.writeText(texto); } catch {
       const t = document.createElement("textarea"); t.value = texto;
@@ -154,10 +171,10 @@ window.Tela = (function () {
   });
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-comando]");
-    if (b) copiar(b.dataset.comando, b.matches(".com-ia") ? `Copiado. Cole na sua IA: ${b.dataset.comando}` : "Copiado. Agora cole na conversa com a sua IA.");
+    if (b) pedidoIA(b.dataset.comando, b);
   });
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
   });
-  return { chaveAba, $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
+  return { pedidoIA, chaveAba, $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
 })();

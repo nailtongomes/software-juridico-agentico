@@ -31,7 +31,12 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
         dono,
         [
             dict(nome=nome, papel="ia", responsavel=dono.nome, faz=faz)
-            for nome, faz in (("Atlas", "Pesquisa"), ("Lívia", "Minutas"), ("Clara", "Prazos"))
+            for nome, faz in (
+                ("Dot", "Apoio"),
+                ("Atlas", "Pesquisa"),
+                ("Lívia", "Minutas"),
+                ("Clara", "Prazos"),
+            )
         ],
         confirmar=True,
     )
@@ -105,13 +110,24 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
             "publicacao",
             processo=processo,
             data=dia(-1),
-            teor="Intimação para manifestação sobre os documentos apresentados.",
+            teor=(
+                "Intimação para manifestação sobre os documentos apresentados. "
+                "A parte requerida juntou o contrato, os comprovantes de pagamento e a planilha "
+                "com a evolução do saldo. O juízo solicita que as partes indiquem, em tópicos "
+                "separados, quais lançamentos reconhecem e quais pretendem impugnar. "
+                "Eventual pedido de perícia deverá informar os pontos controvertidos e os "
+                "documentos que precisam de exame. Indiquem ainda se há interesse em audiência "
+                "de conciliação. Após as manifestações, voltem os autos conclusos para decisão."
+                if i == 0
+                else "Intimação para manifestação sobre os documentos apresentados."
+            ),
             fonte="DJEN",
         )
         if i == 0:
             for ia, acao, n in (
                 ("Atlas", "Pesquisar juros abusivos", -1),
                 ("Clara", "Checar a contagem", 0),
+                ("Lívia", "Comparar contratos", 1),
                 ("Lívia", "Preparar réplica", 1),
             ):
                 etapa = reg(

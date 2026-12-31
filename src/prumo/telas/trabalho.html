@@ -18,6 +18,9 @@
 <header class="topo">
   {% if voltar %}<a class="voltar" href="{{ voltar }}">‹ Voltar</a>{% endif %}
   <h1>{{ t.titulo }}</h1>
+  {% if organizar and voltar and not demo and pode and '/trabalho/' in base_acoes %}
+  <a class="botao menor" href="{{ base_acoes.split('/trabalho/')[0] }}/prazos?origem={{ base_acoes.split('/')[-1] }}">Etapas e delegação</a>
+  {% endif %}
   <div class="sub">{% if t.caso %}{{ t.caso }}{% else %}{{ escritorio }}{% endif %}</div>
 </header>
 <main class="caixa-entrada">

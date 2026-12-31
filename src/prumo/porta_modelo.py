@@ -11,7 +11,18 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from prumo import __version__, chaves, db, mesa, meu_painel, modelo, plano_prazo, trabalho, web
+from prumo import (
+    __version__,
+    central_prazos,
+    chaves,
+    db,
+    mesa,
+    meu_painel,
+    modelo,
+    plano_prazo,
+    trabalho,
+    web,
+)
 from prumo.acesso import Ator
 from prumo.modelo import NOME
 from prumo.relogio import hoje
@@ -122,6 +133,20 @@ def rotas() -> APIRouter:
             ),
             headers=web.SEM_CACHE,
         )
+
+    @r.get(BASE + "/{perfil}/prazos")
+    def prazos(
+        request: Request, perfil: str, sessao: Annotated[tuple[Path, Ator, Visita], Depends(abrir)]
+    ) -> HTMLResponse:
+        b, a, _ = sessao
+        return web.pagina_prazos(b, a, f"{BASE}/{perfil}", NOME, request)
+
+    @r.post(BASE + "/{perfil}/prazos")
+    def organizar(
+        corpo: central_prazos.Pedido, sessao: Annotated[tuple[Path, Ator, Visita], Depends(abrir)]
+    ) -> dict[str, Any]:
+        b, a, _ = sessao
+        return central_prazos.executar(b, a, corpo)
 
     @r.get(BASE + "/{perfil}")
     @r.get(BASE + "/{perfil}/{tela}")

@@ -1812,3 +1812,7 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-539 · Entrega interna da IA.** No prazo visível, destacar cada etapa visível de IA com data interna de hoje ou anterior que ainda esteja na fila dela. Aguardar dependência ou conferência suspende o destaque. O alerta não transfere trabalho nem altera datas.
 
 **R-540 · Escritório-modelo.** /demonstracao e /escritorio-modelo mostram a mesma tela pública. Cada visitante recebe cópias temporárias distintas para equipe e solo. Trocar entre Nailton, Francisco e Adélia conserva o trabalho da equipe e aplica as permissões da pessoa escolhida. Reiniciar descarta ambas. Não há integração externa, credencial ou cadastro real.
+
+**R-541 · Prazos no painel.** Sócio, advogado e controladoria com acesso total podem cadastrar prazos. O judicial exige processo e advogado, segue a triagem se houver publicação e continua sujeito à conferência. O interno pode anteceder o processo. Cada etapa é um prazo interno com origem no principal, herda o caso e não pode nascer com data posterior ao limite do principal. A escolha da IA mantém a responsabilidade humana.
+
+**R-542 · Trocar a fila de IA.** A pessoa pode mover entre duas IAs ativas sob sua responsabilidade os prazos internos visíveis e disponíveis na fila da primeira. Mostre a lista, o destino e o efeito no acesso aos casos antes do aceite. Mudança de item, versão ou destino invalida a prévia. A mudança em bloco é registrada por etapa. A passagem entre pessoas continua seguindo R-88.

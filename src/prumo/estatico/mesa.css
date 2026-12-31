@@ -92,3 +92,20 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0 0 
 @media (max-width: 1280px) { body { grid-template-columns: 176px minmax(0, 1fr); } .com-lado { grid-template-columns: minmax(0, 1fr) 300px; } header input[type=search] { width: 220px; } }
 @media (max-width: 1023px) { body { display: block; height: auto; overflow: auto; } .grade, .baixo { display: block; } .c { margin-bottom: 14px; } .dia { min-height: 560px; } }
 @media print { nav, .lote, header form { display: none; } body { display: block; height: auto; overflow: visible; } }
+nav .novo { background:#244667; color:white; font-weight:650 }
+nav .logo { color:white; justify-content:flex-start }
+.semana .quem b .robo { display:inline-block; font-size:11px; color:var(--ia); background:var(--iac); padding:1px 4px; border-radius:5px }
+.c h2 .bt { margin:0 0 0 auto; padding:0 7px; min-height:24px; flex:none }
+.c.recolhida > :not(h2) { display:none }
+.c.recolhida { align-self:start; max-height:100%; overflow:auto }
+.baixo:has(.recolhida):has(.c:not(.recolhida)) { display:flex }
+.baixo > .c { flex:1 }
+.baixo > .c.recolhida { flex:0 1 158px }
+.grade:has(.baixo > .recolhida):not(:has(.baixo > .c:not(.recolhida))) { grid-template-rows:minmax(0,1fr) auto }
+.grade.com-conta:has(.baixo > .recolhida):not(:has(.baixo > .c:not(.recolhida))) { grid-template-rows:auto minmax(0,1fr) auto }
+#gaveta { width:min(460px,100%); overflow-wrap:anywhere; box-shadow:0 0 0 100vw #10224055 }
+#gaveta .fechar { position:sticky; top:0; float:right; right:0; z-index:1 }
+.c { overflow:auto }
+.comando { flex-wrap:wrap }
+@media(min-width:1024px) and (max-height:660px) { body { overflow-y:auto } }
+.destinos-ia { display:flex; gap:8px; flex-wrap:wrap; font-size:14px; align-items:center; width:100%; margin:8px 0 }.destinos-ia a { background:#e7f0f7; border-radius:8px; padding:6px 9px; color:#153956; text-decoration:none }

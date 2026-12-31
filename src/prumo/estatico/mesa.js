@@ -1,6 +1,6 @@
 /* O painel do computador: o item abre ao lado, e várias publicações se validam de uma vez. */
 (function () {
-  const { $, $$, avisar, copiar, enviar, recarregar, retomar } = window.Tela;
+  const { $, $$, avisar, pedidoIA, enviar, recarregar, retomar } = window.Tela;
   const P = window.PRUMO;
   const no = (nome, texto, classe) => { const e = document.createElement(nome); if (texto) e.textContent = texto; if (classe) e.className = classe; return e; };
   const bt = (texto, fazer, forte) => { const b = no("button", texto, forte ? "bt f" : "bt"); b.type = "button"; b.addEventListener("click", () => fazer(b)); return b; };
@@ -16,6 +16,27 @@
     botao.disabled = false;
   }
 
+  // Só o identificador do bloco e a preferência ficam no aparelho.
+  $$("section.c > h2").forEach((h, i) => {
+    const sec = h.parentElement;
+    const chave = ["prumo-bloco", P.perfil, document.body.className, sec.dataset.bloco || i].join(":");
+    function ajustar(fechar) {
+      sec.classList.toggle("recolhida", fechar);
+      b.textContent = fechar ? "＋" : "−";
+      b.setAttribute("aria-expanded", String(!fechar));
+      b.setAttribute("aria-label", (fechar ? "Expandir " : "Recolher ") + nome);
+    }
+    const nome = h.textContent.trim();
+    const b = bt("", () => {
+      const fechar = !sec.classList.contains("recolhida");
+      ajustar(fechar);
+      try { localStorage.setItem(chave, fechar ? "1" : "0"); } catch {}
+    });
+    h.append(b);
+    ajustar(false);
+    try { ajustar(localStorage.getItem(chave) === "1"); } catch {}
+  });
+
   // ---- o item, ao lado
   const gaveta = $("#gaveta"), detalhe = $("#detalhe");
   let pedido = 0, voltarA = null;
@@ -28,7 +49,7 @@
     return (P.itens[id] = d);
   }
   function pronto(texto) {
-    const c = no("div", "", "comando"); c.append(no("p", texto), bt("Copiar para a IA", () => copiar(texto, "Copiado. Agora cole na conversa com a sua IA."))); return c;
+    const c = no("div", "", "comando"); c.append(no("p", texto), bt("Copiar para a IA", b => pedidoIA(texto, b))); return c;
   }
   function desenhar(d) {
     const f = document.createDocumentFragment(), dl = no("dl");
@@ -45,9 +66,23 @@
       const a = no("a", d.conferir ? "Corrigir, ou ver os arquivos" : "Arquivos e entrega", "bt");
       a.href = P.demo ? "#" : `${P.base}/trabalho/${d.id}`; f.append(a);
     }
+    if (!P.demo && P.organizar && ["prazo","tarefa","processo","caso","cliente","publicacao"].includes(d.tipo)) {
+      const a = no("a", d.trabalho ? "Etapas e delegação" : "Criar prazo", "bt");
+      a.href = P.base + "/prazos?" + (d.trabalho || d.tipo === "publicacao" ? "origem" : d.tipo) + "=" + encodeURIComponent(d.id);
+      f.append(" ", a);
+    }
+    if (!P.demo && (d.processo || d.tipo === "processo")) {
+      const a = no("a","Histórico de prazos","bt");
+      a.href = P.base + "/lista?tipo=prazo&situacao=todas&processo=" + encodeURIComponent(d.processo || d.id);
+      f.append(" ", a);
+    }
     if (d.comando) f.append(pronto(d.comando));
     const partes = no("div", "", "partes");
-    if (d.teor) partes.append(no("h3", "O que a publicação diz"), no("p", d.teor, "teor"));
+    if (d.teor) {
+      const bloco = no("details");
+      bloco.append(no("summary","Ler publicação completa"), no("p",d.teor,"teor todo"));
+      partes.append(bloco);
+    }
     if (d.texto) partes.append(no("h3", "Anotações"), no("p", d.texto, "teor"));
     if (d.historico.length) partes.append(no("h3", "O que já houve"), lista(d.historico));
     f.append(partes);
@@ -61,11 +96,11 @@
       if (meu !== pedido) return;
       if (!d) return avisar("Demonstração: aqui o item abriria ao lado.");
       dentro.replaceChildren(desenhar(d)); dentro.scrollTop = 0;
-      if (dentro !== detalhe) { gaveta.hidden = false; $(".fechar", gaveta).focus(); }
+      if (dentro !== detalhe) { gaveta.hidden = false; gaveta.scrollTop = 0; $("main").inert = true; $("nav").inert = true; $(".fechar", gaveta).focus(); }
       $$("tr[data-abre]").forEach((t) => t.setAttribute("aria-selected", t.dataset.abre === id));
     } catch (e) { avisar(e.message, { erro: true }); }
   }
-  const fechar = () => { gaveta.hidden = true; if (voltarA) voltarA.focus(); };
+  const fechar = () => { pedido++; gaveta.hidden = true; $("main").inert = false; $("nav").inert = false; if (voltarA) voltarA.focus(); };
   $(".fechar", gaveta).addEventListener("click", fechar);
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape" && !gaveta.hidden) fechar();
@@ -75,7 +110,7 @@
     const a = ev.target.closest("[data-abre]"), r = ev.target.closest("[data-rota]");
     if (a) return abrir(a.dataset.abre, a);
     if (r) return agir(r, r.dataset.rota, JSON.parse(r.dataset.corpo));
-    if (!gaveta.hidden && !ev.target.closest("#gaveta, #aviso")) gaveta.hidden = true;
+    if (!gaveta.hidden && !ev.target.closest("#gaveta, #aviso")) fechar();
   });
 
   // ---- as publicações
@@ -105,7 +140,27 @@
     f.append(no("h2", `${x.cliente}: ${x.monte === "ciencia" ? "só ciência" : x.o_que}`));
     if (x.porque) f.append(no("p", `Por que está em dúvida: ${x.porque}.`, "porque"));
     f.append(comDestaque(no("p", "", "teor"), x));
-    const longe = no("a", !x.aqui ? "Resolver em Chegou" : x.datas.length || x.monte === "ciencia" ? "Outro destino" : "Definir o prazo", x.aqui && (x.datas.length || x.monte === "ciencia") ? "bt" : "bt f");
+    if (x.longo) {
+      const lerTudo = bt("Ler publicação completa", async b => {
+        b.disabled = true;
+        try {
+          const d = await buscar(x.id);
+          const p = comDestaque(no("p", "", "teor todo"), {...x, texto:d.teor});
+          const resumo = b.previousElementSibling;
+          b.textContent = "Recolher texto";
+          resumo.replaceWith(p);
+          b.replaceWith(bt("Recolher texto", voltar => { p.replaceWith(resumo); voltar.replaceWith(lerTudo); lerTudo.textContent="Ler publicação completa"; lerTudo.focus(); }));
+        } catch(err) { avisar(err.message,{erro:true}); }
+        finally { b.disabled = false; }
+      });
+      f.append(lerTudo, " ");
+    }
+    if (P.organizar && !P.demo) {
+      const a=no("a","Criar prazo","bt");
+      a.href=P.base+"/prazos?origem="+encodeURIComponent(x.id);
+      f.append(a, " ");
+    }
+    const longe = no("a", !x.aqui ? "Resolver em Chegou" : x.datas.length || x.monte === "ciencia" ? "Outro destino" : P.organizar && !P.demo ? "Outras opções" : "Definir o prazo", x.aqui && (x.datas.length || x.monte === "ciencia") ? "bt" : "bt f");
     longe.href = P.demo ? "chegou.html" : `${P.base}/chegou#${x.id}`;
     if (x.aqui && P.pode) {
       x.datas.forEach((o, i) => {

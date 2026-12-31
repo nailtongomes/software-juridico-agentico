@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/svg+xml" href="/estatico/icone.svg">
 <title>Escritório-modelo · Prumo</title>
 <style>
 *{box-sizing:border-box}
@@ -30,7 +31,7 @@ iframe{width:100%;flex:1;border:0;background:#fff}
 {% endfor %}
 <form method="post" action="/demonstracao/reiniciar" onsubmit="return confirm('Apagar suas alterações na equipe e no modo solo?')"><button>Reiniciar</button></form>
 </nav>
-<small>{{ perfis[perfil][2] }} · {{ "Teste a revisão e o planejamento. Ações externas ficam desligadas." if perfil in ("solo","nailton") else "Confira os documentos e as publicações." if perfil=="adelia" else "Abra a defesa da Oficina Lagoa Azul." }}</small>
+<small>{{ perfis[perfil][2] }} · {{ "Experimente criar um prazo ou passar a fila da Lívia para a Dot." if perfil in ("solo","nailton") else "Confira os documentos e as publicações." if perfil=="adelia" else "Abra a defesa da Oficina Lagoa Azul." }}</small>
 </header>
 <iframe title="Prumo · {{ perfis[perfil][2] }}" src="/demonstracao/{{ perfil }}/caixa"></iframe>
 </body>
