@@ -1830,3 +1830,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-548 · Quem pode ver.** Sócio com acesso total pode consultar os perfis ativos que podem ler o registro pela regra vigente. Separar pessoas de IAs cadastradas como membros da equipe. A leitura é pontual e não concede permissão. Credenciais vinculadas a uma pessoa estão sujeitas ao escopo concedido. A comparação local não altera o banco original.
 
 **R-549 · Política do assunto.** A autorização de leitura consulta sigilo, responsável e controlador na política do assunto e os demais membros na lista de participantes. A migração e as mudanças do cadastro mantêm esses dados na mesma transação. O sigilo do assunto e a visibilidade privada de cada registro continuam independentes.
+
+**R-550 · Administração pelo processo.** Sócio com acesso total altera participantes adicionais e sigilo do assunto inteiro. A prévia compara as leituras dos perfis ativos, inclusive reflexos em outros registros. Confirmação desatualizada não vale. Preservar a espera para abrir sigilo de terceiro. IAs entram por tarefas disponíveis sob responsabilidade do sócio. A triagem permanece independente.

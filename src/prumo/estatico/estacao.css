@@ -540,3 +540,27 @@ iframe {
   background: #eef8f5;
   border-left: 3px solid var(--accent);
 }
+#gestao {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+#gestao input[type="checkbox"] {
+  width: 18px;
+  min-height: 18px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#gestao h4 {
+  margin: 16px 0 4px;
+}
+#rever {
+  margin-top: 16px;
+  width: 100%;
+}
+#impacto:not(:empty) {
+  background: white;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 6px;
+}
