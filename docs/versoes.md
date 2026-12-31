@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.43.0 — Sigilo e equipe do assunto
+
+Na mesa do sócio, **Quem pode ver?** mostra também o sigilo, o responsável e a controladoria nos registros com assunto. A migração 42 separa os dados usados para autorizar a leitura.
+
 ## 2.42.0 — Quem pode ver?
 
 Na mesa, sócios podem conferir quais pessoas e IAs da equipe têm acesso ao registro aberto. Inclui uma comparação local de permissões para preparar a migração dos vínculos.

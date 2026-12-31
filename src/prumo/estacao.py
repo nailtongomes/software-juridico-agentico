@@ -279,7 +279,7 @@ def agir(banco: Path, ator: Ator, p: Acao) -> dict[str, Any]:
         return {"mensagem": "Prazo atualizado."}
 
 
-def leitores(banco: Path, ator: Ator, nota: str) -> dict[str, list[str]]:
+def leitores(banco: Path, ator: Ator, nota: str) -> dict[str, Any]:
     """Perfis ativos que podem consultar esta nota agora, sem alterar o acesso."""
     central_prazos._autorizar(ator)
     if ator.papel != "socio":
@@ -293,4 +293,17 @@ def leitores(banco: Path, ator: Ator, nota: str) -> dict[str, list[str]]:
         for p in pessoas.listar(con):
             if avisos.enxerga(con, p["id"], nota, dia):
                 grupos["ias" if p["papel"] == "agente" else "pessoas"].append(p["nome"])
-        return grupos
+        politica = con.execute(
+            "SELECT * FROM politica_acesso WHERE id=?", (n["caso_id"],)
+        ).fetchone()
+        if not politica:
+            return grupos
+        nomes = pessoas.nomes(con)
+        return dict(
+            **grupos,
+            assunto={
+                "sigiloso": bool(politica["sigiloso"]),
+                "responsavel": nomes.get(politica["responsavel"]),
+                "controlador": nomes.get(politica["controlador"]),
+            },
+        )

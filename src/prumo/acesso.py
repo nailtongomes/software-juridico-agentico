@@ -192,16 +192,16 @@ def exigir_escrita(ator: Ator, tipo: str) -> None:
 
 
 # Está na equipe do caso `c`: responde por ele ou foi incluído.
-_NA_EQUIPE = """(json_extract(c.campos_json, '$.responsavel') = :eu
+_NA_EQUIPE = """(c.responsavel = :eu
     OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id AND p.pessoa_id = :eu))"""
 
-_CASO_MEU = f"EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id AND {_NA_EQUIPE})"
+_CASO_MEU = f"EXISTS (SELECT 1 FROM politica_acesso c WHERE c.id = {{a}}.caso_id AND {_NA_EQUIPE})"
 
-_RESPONDO = """EXISTS (SELECT 1 FROM nota r WHERE r.id = {a}.caso_id
-    AND json_extract(r.campos_json, '$.responsavel') = :eu)"""
+_RESPONDO = """EXISTS (SELECT 1 FROM politica_acesso r WHERE r.id = {a}.caso_id
+    AND r.responsavel = :eu)"""
 
 # Controladoria: todo caso não sigiloso, porque cuida dos prazos de todos.
-_CASO_ABERTO = f"""EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id
+_CASO_ABERTO = f"""EXISTS (SELECT 1 FROM politica_acesso c WHERE c.id = {{a}}.caso_id
     AND (c.sigiloso = 0 OR {_NA_EQUIPE}))"""
 
 # ---- advogado e secretaria: só os casos em que estão, a menos que um sócio abra (R-190)
@@ -231,8 +231,8 @@ _QUEM_COBRO = """(SELECT json_extract(f.campos_json, '$.pessoa') FROM nota f
         AND json_extract(f.campos_json, '$.fim'))"""
 
 _CASO_C = f"""({_NA_EQUIPE} OR (c.sigiloso = 0 AND ({_VE_TUDO}
-    OR json_extract(c.campos_json, '$.controlador') = :eu
-    OR json_extract(c.campos_json, '$.responsavel') IN {_QUEM_COBRO}
+    OR c.controlador = :eu
+    OR c.responsavel IN {_QUEM_COBRO}
     OR EXISTS (SELECT 1 FROM participante p WHERE p.caso_id = c.id
         AND p.pessoa_id IN {_QUEM_COBRO}))))"""
 
@@ -251,10 +251,11 @@ def _cliente(k: str) -> str:
     """O cliente `k` é meu, ou está num caso que vejo, ou num trabalho que é meu."""
     return f"""({k}.arquivada = 0 AND ({k}.dono_id = :eu OR ({k}.visibilidade = 'escritorio' AND (
         {_e_comigo(k)} OR EXISTS (
-            SELECT 1 FROM vinculo v JOIN nota c ON c.id = v.origem_id
-            WHERE v.destino_id = {k}.id AND v.rotulo = 'cliente' AND c.arquivada = 0
-            AND ((c.tipo = 'caso' AND {_CASO_C})
-                OR (c.tipo = 'tarefa' AND {_e_comigo("c")})))))))"""
+            SELECT 1 FROM vinculo v JOIN nota origem ON origem.id = v.origem_id
+            LEFT JOIN politica_acesso c ON c.id = origem.id
+            WHERE v.destino_id = {k}.id AND v.rotulo = 'cliente' AND origem.arquivada = 0
+            AND ((origem.tipo = 'caso' AND c.id IS NOT NULL AND {_CASO_C})
+                OR (origem.tipo = 'tarefa' AND {_e_comigo("origem")})))))))"""
 
 
 def _sem_caso(a: str) -> str:
@@ -280,27 +281,27 @@ _SOLTA = f"""({_sem_caso("{a}")}
         AND s.caso_id IS NULL AND s.arquivada = 0
         AND (s.dono_id = :eu OR (s.visibilidade = 'escritorio' AND {_sem_caso("s")}))))
     OR ({{a}}.tipo = 'contato' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota x
-        ON x.id IN (v.origem_id, v.destino_id) JOIN nota c ON c.id = x.caso_id
+        ON x.id IN (v.origem_id, v.destino_id) JOIN politica_acesso c ON c.id = x.caso_id
         WHERE {{a}}.id IN (v.origem_id, v.destino_id) AND {_CASO_C}))
     OR ({{a}}.tipo = 'publicacao' AND instr(
         json_extract({{a}}.campos_json, '$.achada_por') || ' ',
         'OAB ' || (SELECT oab FROM pessoa WHERE id = :eu) || ' ') > 0)
-    OR ({{a}}.tipo = 'chegada' AND EXISTS (SELECT 1 FROM nota c
+    OR ({{a}}.tipo = 'chegada' AND EXISTS (SELECT 1 FROM politica_acesso c
         WHERE c.id = json_extract({{a}}.campos_json, '$.caso_sugerido') AND {_CASO_C}))
     OR ({{a}}.tipo = 'chegada'
         AND (SELECT papel FROM pessoa WHERE id = :eu) = 'secretaria'))"""
 
 # Tese e modelo servem a todos, mesmo nascidos num caso que a pessoa não vê; do sigiloso, não.
 _TESE = """({a}.tipo = 'conhecimento' AND EXISTS (
-    SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND c.sigiloso = 0))"""
+    SELECT 1 FROM politica_acesso c WHERE c.id = {a}.caso_id AND c.sigiloso = 0))"""
 
 _SO_OS_MEUS = f"""(({{a}}.caso_id IS NULL AND ({_VE_TUDO} OR {_SOLTA}))
-    OR EXISTS (SELECT 1 FROM nota c WHERE c.id = {{a}}.caso_id AND {_CASO_C})
+    OR EXISTS (SELECT 1 FROM politica_acesso c WHERE c.id = {{a}}.caso_id AND {_CASO_C})
     OR {_TESE})"""
 
 _SEM_SIGILO = (
     "({a}.caso_id IS NULL OR "
-    "EXISTS (SELECT 1 FROM nota c WHERE c.id = {a}.caso_id AND c.sigiloso = 0))"
+    "EXISTS (SELECT 1 FROM politica_acesso c WHERE c.id = {a}.caso_id AND c.sigiloso = 0))"
 )
 
 # Uma IA que trabalha sozinha vê o que as tarefas abertas dela pedem, e nada além (R-135). O
@@ -332,12 +333,14 @@ _DA_IA = f"""({{a}}.tipo = 'tarefa' AND json_extract({{a}}.campos_json, '$.quem'
 
 
 # O nome do cliente cujos casos são todos sigilosos já é o segredo: só quem está neles o vê (R-450).
-_SO_SIGILOSO = f"""({{a}}.tipo = 'cliente' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota c
-    ON c.id = v.origem_id WHERE v.destino_id = {{a}}.id AND v.rotulo = 'cliente'
-        AND c.tipo = 'caso' AND c.sigiloso = 1 AND NOT {_NA_EQUIPE})
-    AND NOT EXISTS (SELECT 1 FROM vinculo v JOIN nota c
-    ON c.id = v.origem_id WHERE v.destino_id = {{a}}.id AND v.rotulo = 'cliente'
-        AND c.tipo = 'caso' AND (c.sigiloso = 0 OR {_NA_EQUIPE})))"""
+_SO_SIGILOSO = f"""({{a}}.tipo = 'cliente' AND EXISTS (SELECT 1 FROM vinculo v JOIN nota assunto
+    ON assunto.id = v.origem_id LEFT JOIN politica_acesso c ON c.id=assunto.id
+    WHERE v.destino_id = {{a}}.id AND v.rotulo = 'cliente'
+        AND assunto.tipo = 'caso' AND (c.id IS NULL OR (c.sigiloso = 1 AND NOT {_NA_EQUIPE})))
+    AND NOT EXISTS (SELECT 1 FROM vinculo v JOIN nota assunto
+    ON assunto.id = v.origem_id LEFT JOIN politica_acesso c ON c.id=assunto.id
+    WHERE v.destino_id = {{a}}.id AND v.rotulo = 'cliente'
+        AND assunto.tipo = 'caso' AND (c.sigiloso = 0 OR {_NA_EQUIPE})))"""
 
 
 def sem_sigilo(a: str = "n") -> str:

@@ -1123,7 +1123,8 @@ def alcanca(con: sqlite3.Connection, ator: Ator, pessoa_id: str, nota_id: str) -
         return True
     alvo = avisos.como_ator(con, pessoa_id)
     caso = con.execute(
-        "SELECT c.sigiloso FROM nota n JOIN nota c ON c.id = n.caso_id "
+        "SELECT p.sigiloso FROM nota n JOIN nota c ON c.id = n.caso_id "
+        "JOIN politica_acesso p ON p.id=c.id "
         "WHERE n.id = ? AND n.visibilidade = 'escritorio' AND c.visibilidade = 'escritorio'",
         (nota_id,),
     ).fetchone()
