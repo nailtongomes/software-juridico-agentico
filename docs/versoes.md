@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.51.0 — Permissões na distribuição de prazos
+
+Uma mudança no assunto exige nova prévia da distribuição ou transferência de fila. Só é possível escolher IAs sob sua responsabilidade, inclusive em grupos. Etapas dependentes precisam estar liberadas para a IA iniciar ou entregar pelo MCP ou pela API.
+
 ## 2.50.0 — Prazo e etapas em uma chamada
 
 O agente pode criar o principal e até dez etapas pela API ou MCP. O recibo permite recuperar os identificadores entre canais. Uma falha desfaz o conjunto, inclusive a triagem da publicação de origem. Veja o [exemplo](canais.md#cadastro-com-etapas).

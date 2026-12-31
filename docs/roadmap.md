@@ -6,8 +6,8 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 1. **2.49.0 entregue** — [Assumir e entregar minutas pela API](canais.md#minutas-pela-api). Reenvio protegido, revisão humana e testes de concorrência e isolamento.
 2. **2.50.0 entregue** — [Cadastro conjunto pela API e MCP](canais.md#cadastro-com-etapas) com a gravação do painel. Reenvio entre canais e reversão integral se uma etapa falhar.
-3. **Próximo PR · Permissões e confirmações** — Comparar resultados de cada operação entre canais por papel, escopo e sigilo. Cobrir aprovação desatualizada e acesso revogado.
-4. **Simplificação web** — Observar os fluxos, manter comparação e revisão no desktop e atalhos no celular. Eliminar duplicações depois de validar os caminhos substitutos.
+3. **2.51.0 entregue** — [Permissões e confirmações de prazos](canais.md#permissões-e-confirmações-de-prazos). Verificar o assunto e os executores na confirmação. Exigir etapa liberada para a IA iniciar e entregar. Testes entre painel, API e MCP.
+4. **Próximo PR · Simplificação web** — Observar os fluxos, manter comparação e revisão no desktop e atalhos no celular. Eliminar duplicações depois de validar os caminhos substitutos.
 5. **Ensaio de uso real** — Rodar um dia simulado solo e outro com duas pessoas na equipe. Medir duplicatas, retrabalho e intervenções do sócio antes de ampliar triagem ou administração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.

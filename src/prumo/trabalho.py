@@ -560,9 +560,15 @@ def _pegar_pedido(
     }
 
 
+def _exigir_fila(con: sqlite3.Connection, ator: Ator, item: str) -> None:
+    if ator.papel == "agente" and not ias.na_fila(con, ator.pessoa_id, item=item):
+        raise NaoEncontrado("Este trabalho não está na sua fila.")
+
+
 def _pegar_trabalho(
     con: sqlite3.Connection, ator: Ator, nota_id: str, link: str
 ) -> tuple[dict[str, Any], str | None]:
+    _exigir_fila(con, ator, nota_id)
     linha, campos = abrir_trabalho(con, ator, nota_id)
     exigir_aberto(linha, campos)
     exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
@@ -726,6 +732,8 @@ def _pode_entregar(con: sqlite3.Connection, ator: Ator, linha, campos, comprovan
             f"Quem encerra é {pessoas.nomes(con).get(executor)}, a controladoria ou um sócio.",
             regra="R-05",
         )
+
+    _exigir_fila(con, ator, linha["id"])
 
 
 def _escolher_revisor(
@@ -1858,8 +1866,6 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
 def assumir(banco: Path, ator: Ator, trabalho_id: str) -> dict[str, Any]:
     """A versão devolvida pertence à mesma transação que iniciou o trabalho."""
     with db.transacao(banco) as con:
-        if ator.papel == "agente" and trabalho_id not in ias.na_fila(con, ator.pessoa_id):
-            raise NaoEncontrado("Este trabalho não está na sua fila.")
         resultado, caso = _pegar_trabalho(con, ator, trabalho_id, "")
         resultado["versao"] = nota_visivel(con, ator, trabalho_id)["versao"]
     resultado["contexto"] = contexto.contexto(banco, ator, caso) if caso else None
@@ -1912,8 +1918,6 @@ def entregar_minuta(
             ).fetchone()
         ):
             raise Conflito("O trabalho mudou. Consulte a fila e confira a entrega.")
-        if ator.papel == "agente" and trabalho_id not in ias.na_fila(con, ator.pessoa_id):
-            raise NaoEncontrado("Este trabalho não está na sua fila.")
         if campos["situacao"] not in ("fazendo", "em_elaboracao", "aguardando") or (
             campos["situacao"] == "aguardando" and ator.papel != "agente"
         ):

@@ -8,8 +8,8 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from prumo import caderno, chaves, db, ias, pessoas, revisao, trabalho
-from prumo.acesso import Ator, clausula_visivel, exigir_decisao
+from prumo import caderno, central_prazos, chaves, db, ias, pessoas, revisao, trabalho
+from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, SemPermissao
 
 Nome = Annotated[str, Field(min_length=1, max_length=120)]
@@ -40,7 +40,11 @@ def _antecedencias(plano: list[Entrega], margem: int) -> list[int]:
 
 
 def _escolher(
-    con: sqlite3.Connection, ator: Ator, e: Entrega, responsavel: str | None
+    con: sqlite3.Connection,
+    ator: Ator,
+    e: Entrega,
+    responsavel: str | None,
+    equipe: dict[str, dict[str, Any]],
 ) -> tuple[str, str]:
     if isinstance(e.quem, str):
         return pessoas.resolver(con, e.quem, ator.pessoa_id), "Escolha indicada no pedido."
@@ -51,6 +55,8 @@ def _escolher(
     grupo = list(dict.fromkeys(pessoas.resolver(con, nome) for nome in e.quem))
     if len(grupo) < 2 or any(not ias.ficha(con, i) for i in grupo):
         raise Invalido("Escolha pelo menos duas IAs distintas com responsável ativo.")
+    if any(i not in equipe for i in grupo):
+        raise SemPermissao("Escolha apenas IAs sob sua responsabilidade.")
     visivel, params = clausula_visivel(ator)
     # As etapas já ensaiadas também contam para equilibrar o próprio lote.
     carga = {i: 0 for i in grupo}
@@ -83,9 +89,7 @@ def pessoal(
 def distribuir(
     banco: Path, ator: Ator, prazo: str, plano: list[Entrega], confirmar: str | None = None
 ) -> dict[str, Any]:
-    exigir_decisao(ator)
-    if ator.papel not in revisao.PAPEIS:
-        raise SemPermissao("Só advogado, sócio ou controladoria distribui um prazo.")
+    central_prazos._autorizar(ator)
     if not prazo or not 1 <= len(plano) <= 10:
         raise Invalido("Informe o id do prazo e de uma a dez entregas.")
     with db.transacao(banco) as con:
@@ -93,8 +97,9 @@ def distribuir(
         if nota["tipo"] != "prazo" or not nota["caso_id"]:
             raise Invalido("Escolha um prazo processual com caso.")
         trabalho.exigir_aberto(nota, campos)
-        if ator.papel == "advogado" and campos.get("responsavel") != ator.pessoa_id:
-            raise SemPermissao("Peça a distribuição ao responsável pelo prazo.")
+        central_prazos.exigir_responsavel(ator, campos.get("responsavel"))
+        assuntos = central_prazos.versoes_assuntos(con, ator, {nota["caso_id"]})
+        equipe = {p["id"]: p for p in central_prazos._equipe(con, ator)}
         visivel, params = clausula_visivel(ator)
         existentes = con.execute(
             f"""SELECT n.id, n.versao, n.campos_json FROM nota n
@@ -116,7 +121,9 @@ def distribuir(
                     "Confira a fila e envie somente as novas entregas.",
                 )
             usados.add(chave)
-            quem, motivo = _escolher(con, ator, e, campos.get("responsavel"))
+            quem, motivo = _escolher(con, ator, e, campos.get("responsavel"), equipe)
+            if quem not in equipe:
+                raise SemPermissao("Escolha alguém da equipe ou uma IA sob sua responsabilidade.")
             dados = {
                 "caso": nota["caso_id"],
                 "origem": prazo,
@@ -172,6 +179,9 @@ def distribuir(
             "plano",
             chaves.do_banco(con),
             ator.pessoa_id,
+            ator.papel,
+            assuntos,
+            [equipe[e["executor"]] for e in etapas],
             nota["versao"],
             [(n["id"], n["versao"]) for n in existentes],
             resumo,

@@ -54,6 +54,16 @@ def _equipe(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     ]
 
 
+def exigir_responsavel(ator: Ator, responsavel: str | None) -> None:
+    if ator.papel == "advogado" and responsavel != ator.pessoa_id:
+        raise SemPermissao("Peça a distribuição ao responsável pelo prazo.")
+
+
+def versoes_assuntos(con: sqlite3.Connection, ator: Ator, casos: set[str]) -> list[tuple[str, int]]:
+    """A autoria de uma nota pode sobreviver à perda de acesso ao assunto."""
+    return [(i, caderno.nota_visivel(con, ator, i)["versao"]) for i in sorted(casos)]
+
+
 def opcoes(
     banco: Path, ator: Ator, origem: str = "", caso: str = "", processo: str = "", cliente: str = ""
 ) -> dict[str, Any]:
@@ -201,7 +211,12 @@ def _conjunto(
         raise Conflito("Prazo já cadastrado. Confira o histórico ou repita a chave original.")
     ids = []
     for etapa in p.etapas:
-        filha = _gravar(con, ator, Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()))
+        filha = _gravar(
+            con,
+            ator,
+            Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()),
+            pai_novo=not r.get("repetida"),
+        )
         if novo and filha.get("repetida"):
             raise Invalido("Diferencie as etapas repetidas.")
         ids.append(filha["id"])
@@ -210,7 +225,9 @@ def _conjunto(
     return r, ids
 
 
-def _gravar(con: sqlite3.Connection, ator: Ator, p: Pedido) -> dict[str, Any]:
+def _gravar(
+    con: sqlite3.Connection, ator: Ator, p: Pedido, *, pai_novo: bool = False
+) -> dict[str, Any]:
     equipe = {x["id"]: x for x in _equipe(con, ator)}
     if p.quem not in equipe:
         raise Invalido("Escolha alguém da equipe ou uma IA sob sua responsabilidade.")
@@ -251,6 +268,8 @@ def _gravar(con: sqlite3.Connection, ator: Ator, p: Pedido) -> dict[str, Any]:
         if pai["tipo"] not in ("prazo", "tarefa"):
             raise Invalido("Escolha o prazo principal.")
         trabalho.exigir_aberto(pai, campos)
+        if pai["tipo"] == "prazo" and not pai_novo:
+            exigir_responsavel(ator, campos.get("responsavel"))
         limite = campos.get("data_fatal") or campos.get("ate_quando")
         if limite and p.data > limite:
             raise Invalido("A etapa precisa terminar até a data do prazo principal.")
@@ -309,12 +328,15 @@ def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dic
     ).fetchall()
     if not fila:
         raise Invalido("Essa IA não tem entregas disponíveis para transferir.")
+    assuntos = versoes_assuntos(con, ator, {n["caso_id"] for n in fila if n["caso_id"]})
     codigo = chaves.da_previa(
         "trocar",
         chaves.do_banco(con),
         ator.pessoa_id,
-        p.origem,
-        p.quem,
+        ator.papel,
+        equipe[p.origem],
+        equipe[p.quem],
+        assuntos,
         [(n["id"], n["versao"]) for n in fila],
     )
     if not p.confirmar:
@@ -325,7 +347,7 @@ def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dic
             "para": equipe[p.quem]["nome"],
             "mensagem": "Mostre os trabalhos e peça autorização. A nova IA terá acesso aos casos.",
         }
-    if p.confirmar != codigo:
+    if p.confirmar.strip().upper() != codigo:
         raise Conflito("A fila mudou. Confira novamente.")
     for n in fila:
         caderno.aplicar_mudanca(con, ator, n, {"quem": p.quem}, liberar=("quem",), acao="passou")
