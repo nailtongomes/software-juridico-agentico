@@ -55,6 +55,7 @@ from prumo import (
     diario,
     documentos,
     escritorio,
+    estacao,
     etiquetas,
     fechamento,
     fora,
@@ -1329,6 +1330,16 @@ def rotas_web(cfg: Config) -> APIRouter:
         except ErroPrumo as erro:
             return erro_html(erro)
         return HTMLResponse(html, headers=SEM_CACHE)
+
+    @r.get("/v/{token}/estacao")
+    def indice(request: Request, token: str) -> JSONResponse:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return JSONResponse(estacao.ler(banco(request), ator), headers=SEM_CACHE)
+
+    @r.post("/v/{token}/estacao")
+    def agir(request: Request, token: str, corpo: estacao.Acao) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return estacao.agir(banco(request), ator, corpo)
 
     @r.get("/v/{token}/prazos")
     def prazos(request: Request, token: str) -> HTMLResponse:

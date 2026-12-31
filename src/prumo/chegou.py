@@ -1000,6 +1000,16 @@ def _sugerir(
         raise Conflito("Isto já tem destino.")
     o_que = campos.get("descricao") or campos.get("o_que")
     partes = [ROTULO[destino] + (f": {o_que}" if o_que else ""), motivo]
+    if linha["tipo"] == "publicacao":
+        for k, nome in (
+            ("cliente", "Cliente"),
+            ("processo", "Processo"),
+            ("responsavel", "Responsável"),
+            ("dias", "Dias"),
+            ("data_fatal", "Data sugerida"),
+        ):
+            if campos.get(k):
+                partes.insert(1, f"{nome} · {str(campos[k])[:80]}")
     novo: dict[str, Any] = {"sugestao": ". ".join(p for p in partes if p)[:500]}
     if linha["tipo"] == "publicacao":
         dias = campos.get("dias")

@@ -33,7 +33,7 @@ ninguém, ela fica guardada sem revisão. Aprovar a minuta não encerra o prazo.
 
 **R-05 · Fechamento com evidência.** `cumprido` exige um comprovante de protocolo, vindo de
 uma extensão na porta `executor_tribunal` (por exemplo, o Alfred) ou anexado como link ou arquivo.
-A palavra da pessoa não basta. `dispensado` e `perdido` exigem justificativa escrita. `perdido`
+A palavra da pessoa não basta. A justificativa para `dispensado` e `perdido` é opcional. `perdido`
 avisa os sócios na hora. Comprovante recusado reabre o prazo como estava. O sistema avisa se o
 comprovante citar outro processo, se o protocolo for depois da data fatal ou se a data nunca foi
 conferida; avisa, mas não impede.
@@ -1816,3 +1816,7 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-541 · Prazos no painel.** Sócio, advogado e controladoria com acesso total podem cadastrar prazos. O judicial exige processo e advogado, segue a triagem se houver publicação e continua sujeito à conferência. O interno pode anteceder o processo. Cada etapa é um prazo interno com origem no principal, herda o caso e não pode nascer com data posterior ao limite do principal. A escolha da IA mantém a responsabilidade humana.
 
 **R-542 · Trocar a fila de IA.** A pessoa pode mover entre duas IAs ativas sob sua responsabilidade os prazos internos visíveis e disponíveis na fila da primeira. Mostre a lista, o destino e o efeito no acesso aos casos antes do aceite. Mudança de item, versão ou destino invalida a prévia. A mudança em bloco é registrada por etapa. A passagem entre pessoas continua seguindo R-88.
+
+**R-543 · Mesa.** Preferências e modelos ficam no navegador por perfil. Adiar trabalho interno e encerrar prazo dispensam justificativa. A autoria e a alteração continuam no histórico.
+
+**R-544 · Entrada.** Cada IA habilitada para triagem recebe na fila as publicações novas visíveis, com data interna de chegada. Sua proposta ou a decisão humana retira o item dessa fila. O prazo judicial exige conferência.

@@ -9,7 +9,7 @@
 <title>{{ d.vistas|selectattr('chave', 'equalto', d.vista)|map(attribute='nome')|first }} · {{ escritorio }}</title>
 <link rel="icon" type="image/svg+xml" href="{{ estatico }}/icone.svg">
 <link rel="stylesheet" href="{{ estatico }}/mesa.css">
-{% if not demo %}<script>if (matchMedia("(max-width: 1023px)").matches) location.replace("{{ base_acoes }}/caixa?ver=lista");</script>{% endif %}
+{% if not demo %}<script>if (matchMedia("(max-width: 1023px)").matches && !location.search.includes("rapido")) location.replace("{{ base_acoes }}/caixa?ver=lista");</script>{% endif %}
 </head>
 {% macro linha(i) %}
 <li class="{{ 'alerta' if i.alerta }}">
@@ -169,5 +169,6 @@
 <script>window.PRUMO = { perfil: {{ d.eu.id|tojson }}, organizar: {{ (pode and d.eu.papel in ('advogado','socio','controladoria'))|tojson }}, base: "{{ base_acoes }}", demo: {{ 'true' if demo else 'false' }}, pode: {{ 'true' if pode else 'false' }}, itens: {{ itens|tojson }}, linhas: {{ (linhas_web if linhas_web is not none else m.linhas if d.vista == 'publicacoes' else [])|tojson }}, porOk: {{ m.por_ok or 20 }} };</script>
 <script src="{{ estatico }}/comum.js"></script>
 <script src="{{ estatico }}/mesa.js"></script>
+{% if not demo and pode and d.eu.papel in ("socio","advogado","controladoria") %}{% include "estacao.html" %}{% endif %}
 </body>
 </html>

@@ -170,8 +170,6 @@ def test_encerrar_sabe_se_e_prazo_ou_pedido(esc: Escritorio):
     assert "dispensado" in erro.value.proximo_passo
     with pytest.raises(Invalido, match="motivo"):
         trabalho.encerrar(esc.banco, esc.carla, pedido, "recusado")
-    with pytest.raises(Invalido, match="justificativa"):
-        trabalho.encerrar(esc.banco, esc.bruno, prazo, "dispensado")
 
     trabalho.encerrar(esc.banco, esc.carla, pedido, "recusado", "Estou em audiência.")
     trabalho.encerrar(esc.banco, esc.bruno, prazo, "dispensado", "Acordo.")

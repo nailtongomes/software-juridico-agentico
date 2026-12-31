@@ -157,7 +157,7 @@
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
-  {% if not demo and pode and planejar %}<div class="atalhos"><a class="botao menor" href="{{ base_acoes }}/prazos">＋ Criar prazo</a><a class="botao menor" href="{{ base_acoes }}/prazos#trocar">⇄ Filas das IAs</a></div>{% endif %}
+  {% if not demo and pode and planejar %}<div class="atalhos"><a class="botao menor" href="{{ base_acoes }}/painel?rapido=novo">＋ Criar prazo</a><a class="botao menor" href="{{ base_acoes }}/prazos#trocar">⇄ Filas das IAs</a><a class="botao menor" href="{{ base_acoes }}/painel?rapido=mesa">Mesa rápida</a></div>{% endif %}
   {% if d.passo and d.montagem and not d.passo.prazo and not abas.modelo %}
   <div class="item chamada">
     <b>Montar o escritório</b><span>Passo {{ d.passo.n }} de {{ d.passo.de }}: {{ d.passo.titulo }}</span>

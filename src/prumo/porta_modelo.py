@@ -16,6 +16,7 @@ from prumo import (
     central_prazos,
     chaves,
     db,
+    estacao,
     mesa,
     meu_painel,
     modelo,
@@ -133,6 +134,18 @@ def rotas() -> APIRouter:
             ),
             headers=web.SEM_CACHE,
         )
+
+    @r.get(BASE + "/{perfil}/estacao")
+    def indice(sessao: Annotated[tuple[Path, Ator, Visita], Depends(abrir)]) -> JSONResponse:
+        b, a, _ = sessao
+        return JSONResponse(estacao.ler(b, a), headers=web.SEM_CACHE)
+
+    @r.post(BASE + "/{perfil}/estacao")
+    def agir(
+        corpo: estacao.Acao, sessao: Annotated[tuple[Path, Ator, Visita], Depends(abrir)]
+    ) -> dict[str, Any]:
+        b, a, _ = sessao
+        return estacao.agir(b, a, corpo)
 
     @r.get(BASE + "/{perfil}/prazos")
     def prazos(

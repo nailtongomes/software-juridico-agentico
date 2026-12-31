@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.38.0 — Mesa compartilhada
+
+Agendas de pessoas e IAs, modelos com etapas, etiquetas e triagem na fila externa.
+
 ## 2.37.0 — Do cliente à entrega
 
 Abra **Criar prazo** no painel ou na lista de casos. Antes de ajuizar, escolha **Interno**, registre a inicial e adicione etapas para pessoas ou IAs. No processo ou no cliente, consulte o histórico. Em Publicações, abra o inteiro teor antes de decidir.

@@ -769,6 +769,7 @@ def _escolher_revisor(
         ]
     else:
         ordem = [fluxos.revisor(con, linha["id"]), linha["dono_id"], responsavel]
+    ordem.insert(0, campos.get("revisor_padrao"))
     revisor = next((x for x in ordem if serve(x)), None)
     if not revisor and ator.papel == "agente":
         raise Invalido("Falta dizer quem vai conferir.", "Informe `revisor`.", regra="R-106")
@@ -1665,24 +1666,32 @@ def _antes_de_perder(linha: sqlite3.Row, codigo: str) -> dict[str, Any]:
         "mensagem": f"Nada foi gravado. Pergunte à pessoa, com estas palavras: “{linha['titulo']}, "
         f"com data fatal em {contagem.dizer(campos['data_fatal'])}, foi perdido, ou foi cumprido e "
         "falta o comprovante?” Cumprido: `entregar` com o comprovante. Não corre mais: situacao "
-        "dispensado. Perdido mesmo, dito por ela: repita com o motivo e "
+        "dispensado. Perdido mesmo, dito por ela: repita com "
         f"confirmar='{codigo}'. Os sócios são avisados.",
     }
 
 
 def encerrar_prazo(
-    banco: Path, ator: Ator, prazo_id: str, situacao: str, justificativa: str
+    banco: Path,
+    ator: Ator,
+    prazo_id: str,
+    situacao: str,
+    justificativa: str,
+    *,
+    versao: int | None = None,
 ) -> dict[str, Any]:
-    """Dispensado, perdido ou reaberto, sempre com justificativa."""
+    """Dispensado, perdido ou reaberto, com motivo opcional."""
     exigir_decisao(ator)
     justificativa = justificativa.strip()
     if situacao not in ("dispensado", "perdido", "reaberto"):
         raise Invalido("Use dispensado, perdido ou reaberto.", "Cumprido exige comprovante.")
     if not justificativa:
-        raise Invalido("Falta a justificativa.", "Pergunte à pessoa, em uma frase.", regra="R-05")
+        justificativa = "Motivo não informado."
     with db.transacao(banco) as con:
         limites.exigir_calma(con, ator)
         linha, campos = abrir_trabalho(con, ator, prazo_id)
+        if versao is not None:
+            caderno.conferir_versao(linha, versao)
         if linha["tipo"] != "prazo":
             raise Invalido(
                 "Só o processual se encerra assim. Prazo interno se conclui com `atualizar`."
