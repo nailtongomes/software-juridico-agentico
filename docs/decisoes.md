@@ -1253,3 +1253,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-386 · Resumo no formulário.** Reutilizar os itens de D-385, com duração integral além da projeção de sete dias. Agrupar por identificador e papel da equipe. O resumo apenas navega até os campos da edição. Manter a gravação conjunta existente.
 
 **D-387 · Recibo de minuta.** Migração 0043. Persistir impressões da chave e do conteúdo e referências ao documento e trabalho na transação da entrega. Revalidar antes de gravar. Manter a montagem do arquivo fora da transação de escrita. A proteção vale na API de minutas.
+
+**D-388 · Cadastro conjunto.** Migração 0044. O serviço central_prazos cria o conjunto e o recibo na mesma transação. Identificar a tentativa por escritório, pessoa e impressão da chave. Comparar o pedido normalizado e guardar só a impressão e os identificadores. Reutilizar registrar no MCP e reservar passar com plano para trabalho já existente.
