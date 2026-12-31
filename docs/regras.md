@@ -1828,3 +1828,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-547 · Vínculo na mesa.** Prazo interno pode nascer sem vínculo, diretamente no cliente sem assunto cadastrado, em assunto específico ou no processo. Escolher processo mantém o assunto de acesso. Etapas seguem o principal. Impedir divergências e exibir alertas de acesso também para as etapas. Etiquetas nunca concedem permissão.
 
 **R-548 · Quem pode ver.** Sócio com acesso total pode consultar os perfis ativos que podem ler o registro pela regra vigente. Separar pessoas de IAs cadastradas como membros da equipe. A leitura é pontual e não concede permissão. Credenciais vinculadas a uma pessoa estão sujeitas ao escopo concedido. A comparação local não altera o banco original.
+
+**R-549 · Política do assunto.** A autorização de leitura consulta sigilo, responsável e controlador na política do assunto e os demais membros na lista de participantes. A migração e as mudanças do cadastro mantêm esses dados na mesma transação. O sigilo do assunto e a visibilidade privada de cada registro continuam independentes.

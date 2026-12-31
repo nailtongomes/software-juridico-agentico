@@ -1075,8 +1075,26 @@
           const r = await obter(
             "/estacao/" + encodeURIComponent(atual) + "/leitores",
           );
+          const assunto = r.assunto;
+          const contexto = assunto
+            ? [
+                assunto.sigiloso
+                  ? "Assunto sigiloso"
+                  : "Assunto sem sigilo adicional",
+                assunto.responsavel
+                  ? "Responsável · " + assunto.responsavel
+                  : "",
+                assunto.controlador
+                  ? "Controladoria · " + assunto.controlador
+                  : "",
+              ]
+                .filter(Boolean)
+                .map(esc)
+                .join("<br>")
+            : "";
           painel.innerHTML =
-            "<p><b>Pessoas</b><br>" +
+            (contexto ? "<p>" + contexto + "</p>" : "") +
+            "<p><b>Pessoas com acesso</b><br>" +
             esc(r.pessoas.join(", ") || "Nenhuma") +
             "</p><p><b>IAs da equipe</b><br>" +
             esc(r.ias.join(", ") || "Nenhuma") +

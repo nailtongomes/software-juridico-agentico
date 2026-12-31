@@ -108,6 +108,9 @@ def soltar_historico(con) -> None:
 def envelhecer_banco(con) -> None:
     """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
     soltar_historico(con)
+    for nome in ("politica_criada", "politica_atualizada", "politica_removida"):
+        con.execute(f"DROP TRIGGER {nome}")
+    con.execute("DROP TABLE politica_acesso")
     for tabela in ("recado", "espera", "socorro"):
         con.execute(f"DROP TABLE {tabela}")
     base = "".join(sql for n, sql in db._migracoes() if n <= ANTIGA)

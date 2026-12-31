@@ -15,7 +15,14 @@ def equivalente(esc):
     assert resultado["perfis"] == 7 and resultado["registros"] > 0
     assert not any(
         resultado[k]
-        for k in ("ambiguos", "vinculos_distintos", "acessos_novos", "acessos_perdidos")
+        for k in (
+            "ambiguos",
+            "vinculos_distintos",
+            "acessos_novos",
+            "acessos_perdidos",
+            "politicas_distintas",
+            "leituras_distintas",
+        )
     ), resultado
 
 
@@ -86,3 +93,40 @@ def test_conflito_nao_escolhe_um_assunto_arbitrario(esc):
     r = comparar(esc.banco)
     assert r["ambiguos"] == 1
     assert not r["acessos_novos"] and not r["acessos_perdidos"]
+
+
+def test_migrar_base_com_sigilo_e_participante(esc):
+    from prumo import caderno
+
+    _, caso, proc = esc.caso_completo(sigiloso=True, participantes=[esc.carla.pessoa_id])
+
+    def leitores():
+        return estacao.leitores(esc.banco, esc.ana, proc["id"])
+
+    antes = leitores()
+    assert antes["assunto"]["sigiloso"] and esc.carla.nome in antes["pessoas"]
+    with db.transacao(esc.banco) as con:
+        for nome in ("politica_criada", "politica_atualizada", "politica_removida"):
+            con.execute(f"DROP TRIGGER {nome}")
+        con.execute("DROP TABLE politica_acesso")
+        con.execute("PRAGMA user_version = 41")
+    equivalente(esc)
+    assert db.versao_escrita(esc.banco) == 41
+    db.migrar(esc.banco)
+    assert leitores() == antes
+    caderno.atualizar(esc.banco, esc.bruno, caso["id"], 1, {"participantes": []})
+    assert esc.carla.nome not in leitores()["pessoas"]
+    equivalente(esc)
+
+
+def test_mudanca_de_sigilo_e_divergencia(esc):
+    from prumo import caderno
+
+    _, caso, proc = esc.caso_completo()
+    caderno.atualizar(esc.banco, esc.bruno, caso["id"], 1, {"sigiloso": True})
+    assert estacao.leitores(esc.banco, esc.ana, proc["id"])["assunto"]["sigiloso"]
+    equivalente(esc)
+    with db.transacao(esc.banco) as con:
+        con.execute("UPDATE politica_acesso SET sigiloso=0 WHERE id=?", (caso["id"],))
+    r = comparar(esc.banco)
+    assert r["politicas_distintas"] == 1 and r["leituras_distintas"] > 0

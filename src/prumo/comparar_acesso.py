@@ -7,7 +7,7 @@ from contextlib import closing
 from datetime import date
 from pathlib import Path
 
-from prumo import pessoas
+from prumo import db, pessoas
 from prumo.acesso import Ator, clausula_visivel
 from prumo.relogio import hoje
 
@@ -42,7 +42,24 @@ def comparar(banco: Path, dia: date | None = None) -> dict[str, int]:
             origem.backup(con)
         con.row_factory = sqlite3.Row
         equipe = [Ator(p["id"], p["nome"], p["papel"]) for p in pessoas.listar(con)]
+        # A origem pode ser uma cópia anterior à 42. Atualizar só a cópia em memória.
+        versao = con.execute("PRAGMA user_version").fetchone()[0]
+        if versao < 42:
+            for numero, sql in db._migracoes():
+                if versao < numero <= 42:
+                    db._aplicar(con, numero, sql)
+        con.execute("""CREATE TEMP VIEW politica_acesso AS
+            SELECT id,sigiloso,json_extract(campos_json,'$.responsavel') AS responsavel,
+                json_extract(campos_json,'$.controlador') AS controlador
+            FROM nota WHERE tipo='caso'""")
         antes = [_visiveis(con, a, dia) for a in equipe]
+        divergentes = con.execute("""SELECT count(*) FROM temp.politica_acesso t
+            FULL JOIN main.politica_acesso p ON p.id=t.id
+            WHERE t.id IS NULL OR p.id IS NULL OR p.sigiloso IS NOT t.sigiloso
+            OR p.responsavel IS NOT t.responsavel
+            OR p.controlador IS NOT t.controlador""").fetchone()[0]
+        con.execute("DROP VIEW temp.politica_acesso")
+        alterados = sum(len(_visiveis(con, a, dia) ^ v) for a, v in zip(equipe, antes, strict=True))
         linhas = con.execute(_RECONSTRUIR).fetchall()
         conflitos = sum(r["quantidade"] > 1 for r in linhas)
         mudancas = [
@@ -59,6 +76,8 @@ def comparar(banco: Path, dia: date | None = None) -> dict[str, int]:
         return dict(
             perfis=len(equipe),
             registros=len(linhas),
+            politicas_distintas=divergentes,
+            leituras_distintas=alterados,
             ambiguos=conflitos,
             vinculos_distintos=len(mudancas),
             acessos_novos=ganhos,
@@ -71,4 +90,4 @@ if __name__ == "__main__":
     parser.add_argument("banco", type=Path)
     resultado = comparar(parser.parse_args().banco)
     print(json.dumps(resultado))
-    raise SystemExit(int(bool(resultado["ambiguos"] or resultado["vinculos_distintos"])))
+    raise SystemExit(int(any(v for k, v in resultado.items() if k not in ("perfis", "registros"))))

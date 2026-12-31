@@ -2,6 +2,8 @@
 
 Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
+**2.43.0 entregue** — Política de leitura por assunto, sincronizada com o cadastro anterior. O sócio vê sigilo, responsável e controladoria ao consultar os leitores de um processo. O ensaio em memória compara também as políticas.
+
 **2.42.0 entregue** — Consulta de leitores por registro para o sócio. Ensaio de vínculos em memória com testes de sigilo, substituição, fim de delegação, referência ausente e ambiguidade. Na demonstração, abra Petrobras como Nailton e clique em **Quem pode ver?**
 
 **2.41.0 entregue** — Fichas com atalhos para o primeiro item de cada grupo e histórico com responsável e situação. Cadastro interno pelo cliente ou processo, etapas com vínculo herdado e mapa de acesso em D-379.
@@ -12,7 +14,7 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.38.0 entregue** — Mesa personalizável, agendas separadas, editor rápido com etapas e modelos locais, etiquetas, conexão MCP e triagem na fila das IAs. O modelo simula atendimento à Petrobras.
 
-**Próximos PRs** — Separar participantes e sigilo do cadastro de caso, testar vínculos legados em cópias autorizadas e migrar apenas após verificar equivalência. O ensaio atual ainda usa o assunto como origem das permissões.
+**Próximos PRs** — Permitir administrar equipe e sigilo a partir do processo, com prévia de quem ganha ou perde acesso. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 
 
 **Em uma frase:** o Prumo está pronto para um escritório em servidor próprio e para receber contas do público num endereço só. Duas IAs de fora já fizeram o roteiro
