@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.53.0 — Origem da data fatal
+
+Em novos prazos de publicação pela API ou MCP, o aviso distingue uma data informada da contagem automática de cinco dias. Confira a data no processo. Os registros anteriores permanecem iguais. Veja o [ensaio do escritório](ensaio-escritorios.md).
+
 ## 2.52.0 — Filas completas e decisões no celular
 
 Em Minha mesa, escolha Na triagem, Com IAs ou Para revisar para ver a fila completa. A busca e as etiquetas continuam valendo. Abra uma ficha e use Voltar para retomar a lista. No celular, Decidir agora aparece quando há pendências nos atalhos de planejamento.

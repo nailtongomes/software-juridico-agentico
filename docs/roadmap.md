@@ -8,7 +8,9 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 2. **2.50.0 entregue** — [Cadastro conjunto pela API e MCP](canais.md#cadastro-com-etapas) com a gravação do painel. Reenvio entre canais e reversão integral se uma etapa falhar.
 3. **2.51.0 entregue** — [Permissões e confirmações de prazos](canais.md#permissões-e-confirmações-de-prazos). Verificar o assunto e os executores na confirmação. Exigir etapa liberada para a IA iniciar e entregar. Testes entre painel, API e MCP.
 4. **2.52.0 entregue** — No desktop, filtre a mesa pelos totais de triagem, IAs e revisão. Abra as revisões da equipe na lateral. No celular, use Decidir agora quando houver pendências. Validado com a demonstração local em Chromium.
-5. **Próximo PR · Ensaio de uso real** — Rodar um dia simulado solo e outro com duas pessoas na equipe. Medir duplicatas, retrabalho e intervenções do sócio antes de ampliar triagem ou administração.
+5. **2.53.0 entregue** — [Ensaio solo e em equipe](ensaio-escritorios.md). Quatro cenários, 14 reenvios sem duplicatas. Corrigido o aviso de data fatal informada.
+
+**Próximo passo sugerido** — Piloto com advogado e agente externo em dados fictícios. Medir tempo, pedidos de ajuda e correções antes de ampliar a triagem ou a administração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 

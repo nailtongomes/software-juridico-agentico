@@ -1259,3 +1259,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-389 · Autorização de prazos entre canais.** Compartilhar a equipe elegível da central de prazos e incluir papel, versões dos assuntos e perfis escolhidos no código de prévia. Conferir antes de simular as novas atribuições. O canal não faz parte da identidade da pessoa. Aplicar a consulta de fila no serviço de início e entrega, preservando a leitura de recibos autorizados.
 
 **D-390 · Navegação das filas.** Reutilizar os mesmos registros da estação para contagem e lista. O filtro de fila dura até a troca de vista. Reutilizar a seção de decisões do celular e manter os controles de autorização das ações.
+
+**D-391 · Origem da data fatal.** Identificar a data explícita antes de completar os campos com a proposta da publicação. Ajustar o aviso de conferência sem mudar o calendário ou reescrever registros anteriores.
