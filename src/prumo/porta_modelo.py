@@ -140,6 +140,13 @@ def rotas() -> APIRouter:
         b, a, _ = sessao
         return JSONResponse(estacao.ler(b, a), headers=web.SEM_CACHE)
 
+    @r.get(BASE + "/{perfil}/estacao/{nota}/leitores")
+    def leitores(
+        nota: str, sessao: Annotated[tuple[Path, Ator, Visita], Depends(abrir)]
+    ) -> JSONResponse:
+        b, a, _ = sessao
+        return JSONResponse(estacao.leitores(b, a, nota), headers=web.SEM_CACHE)
+
     @r.post(BASE + "/{perfil}/estacao")
     def agir(
         corpo: estacao.Acao, sessao: Annotated[tuple[Path, Ator, Visita], Depends(abrir)]

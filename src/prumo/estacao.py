@@ -6,7 +6,18 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from prumo import caderno, central_prazos, chegou, contagem, db, ias, pessoas, revisao, trabalho
+from prumo import (
+    avisos,
+    caderno,
+    central_prazos,
+    chegou,
+    contagem,
+    db,
+    ias,
+    pessoas,
+    revisao,
+    trabalho,
+)
 from prumo.acesso import Ator, clausula_visivel
 from prumo.erros import Conflito, Invalido, SemPermissao
 from prumo.relogio import agora, hoje, local, minutos_decorridos
@@ -266,3 +277,20 @@ def agir(banco: Path, ator: Ator, p: Acao) -> dict[str, Any]:
             raise Invalido("Confira o tipo de prazo.")
         caderno.aplicar_mudanca(con, ator, n, mudar)
         return {"mensagem": "Prazo atualizado."}
+
+
+def leitores(banco: Path, ator: Ator, nota: str) -> dict[str, list[str]]:
+    """Perfis ativos que podem consultar esta nota agora, sem alterar o acesso."""
+    central_prazos._autorizar(ator)
+    if ator.papel != "socio":
+        raise SemPermissao("Só um sócio pode consultar os acessos da equipe.")
+    with db.leitura(banco) as con:
+        n = caderno.nota_visivel(con, ator, nota)
+        if n["tipo"] not in ("cliente", "processo", "publicacao", "prazo", "tarefa"):
+            raise Invalido("Escolha um cliente, processo, publicação ou prazo.")
+        grupos = {"pessoas": [], "ias": []}
+        dia = hoje()
+        for p in pessoas.listar(con):
+            if avisos.enxerga(con, p["id"], nota, dia):
+                grupos["ias" if p["papel"] == "agente" else "pessoas"].append(p["nome"])
+        return grupos

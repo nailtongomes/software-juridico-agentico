@@ -531,3 +531,12 @@ iframe {
   background: #eef8f5;
   color: var(--accent);
 }
+#leitores {
+  margin: 12px 8px 0 0;
+}
+#perfis {
+  padding: 4px 12px 12px;
+  margin-top: 8px;
+  background: #eef8f5;
+  border-left: 3px solid var(--accent);
+}

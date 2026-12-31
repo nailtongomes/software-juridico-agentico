@@ -1,3 +1,3 @@
 """Prumo: motor de conhecimento do escritório, operado pela IA de cada advogado."""
 
-__version__ = "2.41.0"
+__version__ = "2.42.0"
