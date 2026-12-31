@@ -1,6 +1,6 @@
 # O que cabe ao painel, ao MCP e à API
 
-Auditoria da versão 2.48.0 atualizada na 2.50.0 para um escritório de uma a dez pessoas. **A API geral cobre parte do trabalho.** O ciclo de consulta, início e entrega de minutas para revisão já está disponível.
+Auditoria da versão 2.48.0 atualizada na 2.51.0 para um escritório de uma a dez pessoas. **A API geral cobre parte do trabalho.** O ciclo de consulta, início e entrega de minutas para revisão já está disponível.
 
 ## Como ler a matriz
 
@@ -42,6 +42,20 @@ Credencial de extensão e prefixo `/v1/portas/executor_tribunal`. A reserva e a 
 ## Decisões aprovadas
 
 Ver [sequência do roadmap](roadmap.md#sequência-aprovada-após-a-auditoria-de-canais).
+
+## Permissões e confirmações de prazos
+
+| Ação | Quem pode fazer | Se algo mudar |
+|---|---|---|
+| Criar o principal com etapas | Sócio, advogado ou controladoria com escopo total. O advogado pode cadastrar um novo prazo judicial para um colega habilitado. | Reenvio com a mesma chave exige acesso aos registros e vínculos originais. |
+| Acrescentar etapa a prazo judicial existente | Advogado responsável, sócio ou controladoria com acesso total. | A inclusão direta pelo cadastro verifica o responsável atual. Distribuir por plano requer prévia e confirmação. |
+| Distribuir por plano | Mesmo grupo. A tela pessoal atribui a quem planeja. No MCP e na API, cada IA indicada, inclusive como opção, deve estar sob responsabilidade da pessoa. | O código vale para a mesma pessoa e o mesmo plano. Uma alteração no assunto, no prazo, nas etapas visíveis ou no perfil escolhido exige revisar novamente. |
+| Transferir fila de IA | Na tela ou no MCP, ambas as IAs devem estar sob responsabilidade da pessoa autorizada. | A prévia perde validade se mudar o assunto de qualquer item, a fila ou o nome de uma das IAs. |
+| Iniciar ou entregar como agente autônomo | No MCP e na API, a etapa precisa estar disponível na fila da IA. | Uma etapa dependente permanece bloqueada até a conclusão da anterior. Consultar o recibo de uma entrega não inicia outra. |
+
+O código de distribuição pode passar de um canal a outro para a mesma pessoa com acesso total e o mesmo plano. Se a confirmação falhar, consulte a situação atual antes de pedir nova aprovação. A autorização de leitura ou preparação não permite confirmar a distribuição.
+
+Os [testes entre canais](../tests/test_permissoes_canais.py) cobrem estes fluxos. Outros atos, como protocolo e administração de contas, mantêm suas próprias regras.
 
 ## Cadastro com etapas
 

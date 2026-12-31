@@ -187,13 +187,14 @@ def como_vai(x: dict[str, Any]) -> str:
     return " · ".join(partes)
 
 
-def na_fila(con: sqlite3.Connection, pessoa_id: str) -> set[str]:
+def na_fila(con: sqlite3.Connection, pessoa_id: str, *, item: str | None = None) -> set[str]:
+    filtro = "n.id = ? AND " if item is not None else ""
     return {
         x["id"]
         for x in con.execute(
             "SELECT n.id FROM nota n "
-            f"WHERE json_extract(n.campos_json, '$.quem') = ? AND {NA_FILA}",
-            (pessoa_id,),
+            f"WHERE {filtro}json_extract(n.campos_json, '$.quem') = ? AND {NA_FILA}",
+            (item, pessoa_id) if item is not None else (pessoa_id,),
         )
     }
 

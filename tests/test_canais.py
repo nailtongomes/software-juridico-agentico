@@ -9,6 +9,7 @@ from prumo.config import Config
 from prumo.main import criar_app
 
 MATRIZ = (Path(__file__).parents[1] / "docs/canais.md").read_text(encoding="utf-8")
+TABELA = MATRIZ.split("### Porta exclusiva")[0].splitlines()
 
 
 def test_operacoes_http(tmp_path):
@@ -20,9 +21,7 @@ def test_operacoes_http(tmp_path):
         for metodo in operacoes
         if metodo in {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
     }
-    tabela = "\n".join(
-        linha.split("|")[5] for linha in MATRIZ.splitlines() if linha.startswith("| ")
-    )
+    tabela = "\n".join(linha.split("|")[5] for linha in TABELA if linha.startswith("| "))
     porta = MATRIZ.split("### Porta exclusiva")[1].split("## Decisões")[0]
     documentadas = set()
     for prefixo, texto in (("/v1", tabela), ("/v1/portas/executor_tribunal", porta)):
@@ -47,7 +46,7 @@ def test_ferramentas_mcp():
                 declaradas.add(nome)
     ferramentas = {
         nome
-        for linha in MATRIZ.splitlines()
+        for linha in TABELA
         if linha.startswith("| ")
         for nome in re.findall(r"`([a-z_]+)`", linha.split("|")[4])
     }

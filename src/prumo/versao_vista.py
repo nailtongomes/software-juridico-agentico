@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.50.0",
-    "Crie um prazo com até dez etapas na API ou no MCP. Em registrar, envie tentativa e etapas "
-    "em campos. Se perder a resposta, repita a mesma chave e os mesmos dados.",
+    "2.51.0",
+    "Distribua etapas apenas para IAs sob sua responsabilidade. Se o assunto mudar, refaça a "
+    "prévia. Cada IA deve aguardar a liberação da etapa na fila antes de trabalhar.",
 )
 
 
