@@ -1840,3 +1840,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-553 · Carga no cadastro.** Somar o prazo e as etapas às agendas humanas dentro dos sete dias. Para hoje ou atraso, comparar primeiro a carga de hoje. Sugerir apenas pessoas habilitadas, sem ausência no período e diferentes do revisor. Preservar modelos, decisões manuais e filas de IA até escolha explícita.
 
 **R-554 · Distribuição do rascunho.** Com etapas, somar o principal e cada etapa uma vez, em todas as datas. Separar pessoas, filas de IA e itens sem responsável. Se a duração for inválida, sinalizar o ajuste em vez de exibir uma soma parcial.
+
+**R-555 · Entrega de minuta pela API.** Exigir executor, versão e revisor humano distinto. A mesma chave da pessoa recupera apenas o recibo da mesma tentativa autorizada. Recusar nova entrega na mesma versão. Preservar a decisão humana.

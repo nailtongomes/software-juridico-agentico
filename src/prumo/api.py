@@ -18,6 +18,7 @@ from prumo import (
     pessoas,
     plano_prazo,
     revisao,
+    trabalho,
     wiki,
 )
 from prumo.acesso import Ator
@@ -157,3 +158,38 @@ def minha_revisao(banco: Banco, quem: Quem) -> dict[str, int]:
 @rotas.put("/eu/revisao")
 def ajustar_revisao(banco: Banco, quem: Quem, pedido: Antecedencia) -> dict[str, Any]:
     return revisao.guardar(banco, quem, pedido.dias_revisao)
+
+
+@rotas.post("/trabalhos/{item}/assumir")
+def assumir(banco: Banco, quem: Quem, item: str) -> dict[str, Any]:
+    """Inicia prazo ou etapa e devolve contexto e versão para a entrega."""
+    return trabalho.assumir(banco, quem, item)
+
+
+class Minuta(BaseModel, extra="forbid"):
+    versao: int = Field(strict=True, ge=1)
+    texto: str = Field(default="", max_length=trabalho.MAX_TEXTO)
+    link: str = Field(default="", max_length=4096)
+    nome: str = Field(default="", max_length=200)
+    recado: str = Field(default="", max_length=2000)
+    revisor: str | None = None
+
+
+@rotas.post("/trabalhos/{item}/minutas")
+def enviar_minuta(
+    request: Request,
+    banco: Banco,
+    quem: Quem,
+    item: str,
+    minuta: Minuta,
+    tentativa: Annotated[str, Header(alias="Idempotency-Key", pattern=r"^[a-zA-Z0-9._:-]{1,128}$")],
+) -> dict[str, Any]:
+    """Envia texto ou link para revisão. Repita a mesma chave e conteúdo após falha de rede."""
+    return trabalho.entregar_minuta(
+        banco,
+        quem,
+        item,
+        tentativa=tentativa,
+        modelo_peca=request.app.state.modelo_peca,
+        **minuta.model_dump(),
+    )

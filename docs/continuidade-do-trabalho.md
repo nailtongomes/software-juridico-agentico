@@ -75,6 +75,7 @@ identifique a finalidade de cada uma. O código perde validade ao reiniciar o se
   para planejar. Para tarefa, use `ate`. O agrupamento `ias` reúne as tarefas visíveis
   com origem naquele prazo por executor. Um prazo fora do lote pode ser consultado por
   quem vai executá-lo ao começar o trabalho.
+- Pela API, siga o [fluxo de minutas](canais.md#minutas-pela-api). Guarde a versão ao assumir e a chave da tentativa ao entregar.
 - Para começar ou retomar, chame `pegar_trabalho(id)`. O detalhe traz a última entrega
   visível, quando houver, e o motivo de eventual devolução. Consulte o documento com `ler`.
 - Na tela Hoje, abra o prazo para acompanhar as tarefas por IA. A segunda conferência

@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.49.0 — Minutas pela API
+
+Agentes externos podem assumir trabalhos da fila e enviar minutas para revisão humana. A mesma tentativa retorna o recibo sem duplicar a entrega. Veja [contrato e exemplo](canais.md#minutas-pela-api).
+
 ## 2.48.0 — Distribuição antes de salvar
 
 Ao adicionar etapas, confira o tempo estimado do rascunho por pessoa e fila de IA, incluindo todas as datas. Abra um nome e selecione o item para ajustar o responsável ou corrigir os minutos.

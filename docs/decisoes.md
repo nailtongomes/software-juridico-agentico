@@ -1251,3 +1251,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-385 · Rascunho de prazo.** A estação recebe minutos agregados e ausências da agenda conforme R-193. No navegador, simular a troca de uma atribuição por vez mantendo os demais itens do rascunho. Não gravar nem conceder acesso durante a simulação. A agenda reflete a última leitura da estação.
 
 **D-386 · Resumo no formulário.** Reutilizar os itens de D-385, com duração integral além da projeção de sete dias. Agrupar por identificador e papel da equipe. O resumo apenas navega até os campos da edição. Manter a gravação conjunta existente.
+
+**D-387 · Recibo de minuta.** Migração 0043. Persistir impressões da chave e do conteúdo e referências ao documento e trabalho na transação da entrega. Revalidar antes de gravar. Manter a montagem do arquivo fora da transação de escrita. A proteção vale na API de minutas.

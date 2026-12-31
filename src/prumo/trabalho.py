@@ -10,6 +10,7 @@ comprovante se chega ao trabalho e ao caso.
 - Uma IA autônoma entrega, mas não confere, não protocola e não encerra (R-106).
 """
 
+import hashlib
 import io
 import json
 import re
@@ -1852,3 +1853,92 @@ def ficha(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
                 [{**dict(x), "campos": json.loads(x["campos_json"])} for x in do_caso]
             ),
         }
+
+
+def assumir(banco: Path, ator: Ator, trabalho_id: str) -> dict[str, Any]:
+    """A versão devolvida pertence à mesma transação que iniciou o trabalho."""
+    with db.transacao(banco) as con:
+        if ator.papel == "agente" and trabalho_id not in ias.na_fila(con, ator.pessoa_id):
+            raise NaoEncontrado("Este trabalho não está na sua fila.")
+        resultado, caso = _pegar_trabalho(con, ator, trabalho_id, "")
+        resultado["versao"] = nota_visivel(con, ator, trabalho_id)["versao"]
+    resultado["contexto"] = contexto.contexto(banco, ator, caso) if caso else None
+    return resultado
+
+
+def entregar_minuta(
+    banco: Path,
+    ator: Ator,
+    trabalho_id: str,
+    versao: int,
+    tentativa: str,
+    modelo_peca: Path | None,
+    texto: str = "",
+    link: str = "",
+    nome: str = "",
+    recado: str = "",
+    revisor: str | None = None,
+) -> dict[str, Any]:
+    """Uma entrega para revisão por versão. Revalidar acesso até para repetir o recibo."""
+    d = _Pedido(False, texto.strip(), link.strip(), nome, recado, revisor, "", False)
+    _exigir_conteudo(d)
+    if not (d.texto or d.link):
+        raise Invalido("Envie o texto da minuta ou o link do arquivo.")
+    chave = hashlib.sha256(tentativa.encode()).hexdigest()
+    conteudo = hashlib.sha256(json.dumps(d).encode()).hexdigest()
+    exigir_escrita(ator, "documento")
+
+    def conferir(con):
+        linha, campos = abrir_trabalho(con, ator, trabalho_id)
+        if campos.get(EXECUTOR[linha["tipo"]]) != ator.pessoa_id:
+            raise SemPermissao("Somente o responsável pode enviar esta minuta.")
+        anterior = con.execute(
+            "SELECT * FROM recibo_minuta WHERE pessoa_id=? AND tentativa=?",
+            (ator.pessoa_id, chave),
+        ).fetchone()
+        if anterior:
+            if (anterior["trabalho"], anterior["versao"], anterior["conteudo"]) != (
+                trabalho_id,
+                versao,
+                conteudo,
+            ):
+                raise Conflito("A chave desta tentativa já foi usada com outros dados.")
+            nota_visivel(con, ator, anterior["documento"])
+            return linha, anterior["documento"]
+        if (
+            linha["versao"] != versao
+            or con.execute(
+                "SELECT 1 FROM recibo_minuta WHERE trabalho=? AND versao=?", (trabalho_id, versao)
+            ).fetchone()
+        ):
+            raise Conflito("O trabalho mudou. Consulte a fila e confira a entrega.")
+        if ator.papel == "agente" and trabalho_id not in ias.na_fila(con, ator.pessoa_id):
+            raise NaoEncontrado("Este trabalho não está na sua fila.")
+        if campos["situacao"] not in ("fazendo", "em_elaboracao", "aguardando") or (
+            campos["situacao"] == "aguardando" and ator.papel != "agente"
+        ):
+            raise Conflito("Assuma o trabalho e verifique se está em elaboração.")
+        if not _escolher_revisor(con, ator, linha, campos, revisor):
+            raise Invalido("Informe uma pessoa para conferir a minuta.")
+        return linha, None
+
+    def recibo(documento):
+        return {"id": documento, "trabalho": trabalho_id, "versao_recebida": versao}
+
+    with db.leitura(banco) as con:
+        alvo, anterior = conferir(con)
+        if anterior:
+            return recibo(anterior)
+        peca = _resolver_peca(con, ator, alvo, d)
+    arquivo, corpo = _arquivo_da_entrega(d, peca, modelo_peca)
+    with db.transacao(banco) as con:
+        _, anterior = conferir(con)
+        if anterior:
+            return recibo(anterior)
+        feito = _gravar_entrega(con, ator, d, peca, arquivo, corpo)
+        con.execute(
+            "INSERT INTO recibo_minuta (pessoa_id,tentativa,trabalho,versao,conteudo,documento) "
+            "VALUES (?,?,?,?,?,?)",
+            (ator.pessoa_id, chave, trabalho_id, versao, conteudo, feito["id"]),
+        )
+        return recibo(feito["id"])
