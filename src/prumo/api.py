@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from prumo import (
     assentos,
     caderno,
+    central_prazos,
     conexao,
     db,
     limites,
@@ -193,3 +194,14 @@ def enviar_minuta(
         modelo_peca=request.app.state.modelo_peca,
         **minuta.model_dump(),
     )
+
+
+@rotas.post("/prazos")
+def criar_prazo(
+    banco: Banco,
+    quem: Quem,
+    cadastro: central_prazos.Cadastro,
+    tentativa: Annotated[central_prazos.Chave, Header(alias="Idempotency-Key")],
+) -> dict[str, Any]:
+    """Cria o principal e as etapas em conjunto. Repita a chave para recuperar os ids."""
+    return central_prazos.criar(banco, quem, cadastro, tentativa)

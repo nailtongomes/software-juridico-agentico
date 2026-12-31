@@ -124,6 +124,6 @@ def envelhecer_banco(con) -> None:
         con.execute(f"DROP INDEX {x}")
     for coluna in ("dia", "porque"):
         con.execute(f"ALTER TABLE publicacao_externa DROP COLUMN {coluna}")
-    for tabela in ("texto_guardado", "medida", "modelos_prazo", "recibo_minuta"):
+    for tabela in ("texto_guardado", "medida", "modelos_prazo", "recibo_minuta", "recibo_prazo"):
         con.execute(f"DROP TABLE {tabela}")
     con.execute(f"PRAGMA user_version = {ANTIGA}")

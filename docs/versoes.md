@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.50.0 — Prazo e etapas em uma chamada
+
+O agente pode criar o principal e até dez etapas pela API ou MCP. O recibo permite recuperar os identificadores entre canais. Uma falha desfaz o conjunto, inclusive a triagem da publicação de origem. Veja o [exemplo](canais.md#cadastro-com-etapas).
+
 ## 2.49.0 — Minutas pela API
 
 Agentes externos podem assumir trabalhos da fila e enviar minutas para revisão humana. A mesma tentativa retorna o recibo sem duplicar a entrega. Veja [contrato e exemplo](canais.md#minutas-pela-api).

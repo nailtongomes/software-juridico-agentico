@@ -1,6 +1,6 @@
 # O que cabe ao painel, ao MCP e à API
 
-Auditoria da versão 2.48.0 atualizada na 2.49.0 para um escritório de uma a dez pessoas. **A API geral cobre parte do trabalho.** O ciclo de consulta, início e entrega de minutas para revisão já está disponível.
+Auditoria da versão 2.48.0 atualizada na 2.50.0 para um escritório de uma a dez pessoas. **A API geral cobre parte do trabalho.** O ciclo de consulta, início e entrega de minutas para revisão já está disponível.
 
 ## Como ler a matriz
 
@@ -16,7 +16,7 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Cliente, processo, publicação e prazo | Fichas e busca | Lista e ficha | `buscar`, `ler`, `contexto_do_caso` | `GET /notas`, `GET /notas/{nota_id}` | Preservar sigilo também em vínculos e resultados. Falta equivalência do contexto consolidado. |
 | Registrar, alterar e relacionar | Formulários e vínculos | Cadastro rápido | `registrar`, `atualizar` | `POST /notas`, `PATCH /notas/{nota_id}`, `POST /vinculos` | Alteração requer versão. Registro e vínculo são operações distintas. Não presumir repetição segura de criação. |
 | Tratar DJEN e contar prazo | Publicações e triagem | Chegadas | `diario`, `triar`, `contar_prazo` | — | Separar proposta de triagem, validação e decisão jurídica. Implantar contrato específico só após testar permissões. |
-| Criar principal com etapas | Editor com resumo | Criar prazo | — | — | Gravação conjunta em `central_prazos.executar`. Escopo total e papel de revisão. Judicial exige advogado ou sócio como responsável. |
+| Criar principal com etapas | Editor com resumo | Criar prazo | `registrar` com etapas | `POST /prazos` | Gravação conjunta em `central_prazos`. Escopo total e papel de revisão. Judicial exige advogado ou sócio como responsável. |
 | Distribuir prazo existente | Organização de prazo | Organizar meu prazo | `passar` com plano | `POST /prazos/{prazo}/distribuir` | Escopo total. Prévia e código vinculados ao plano. Repetição confirmada pode gerar conflito. Reusar este serviço. |
 | Consultar e assumir | Agendas | Lista | `pegar_trabalho` sem ou com identificador | `GET /fila`, `POST /trabalhos/{item}/assumir` | A consulta traz até dez itens próprios. Assumir inicia prazo ou etapa. |
 | Entregar, revisar e fechar | Ficha e revisão | Ações do trabalho | `entregar`, `conferir`, `encerrar` | `POST /trabalhos/{item}/minutas` | Apenas envio à revisão. Separar entrega para revisão de encerramento por comprovante. A conexão que só prepara não decide. |
@@ -42,6 +42,34 @@ Credencial de extensão e prefixo `/v1/portas/executor_tribunal`. A reserva e a 
 ## Decisões aprovadas
 
 Ver [sequência do roadmap](roadmap.md#sequência-aprovada-após-a-auditoria-de-canais).
+
+## Cadastro com etapas
+
+Use uma conexão de sócio, advogado ou controladoria com escopo total. Um agente autônomo pode receber etapas. Os IDs de responsáveis e revisores estão em `equipe` ou `GET /v1/equipe`. O cadastro grava diretamente e pode ampliar o acesso ao assunto. Confira os destinatários antes de enviar.
+
+Na API, envie `POST /v1/prazos` com Bearer, JSON e o cabeçalho `Idempotency-Key: inicial-001`. No MCP, chame `registrar` com o exemplo abaixo. Para converter o exemplo para a API, use o objeto `campos` como corpo, remova `tentativa` e inclua `"tipo":"tarefa"`. Substitua os IDs fictícios e as datas.
+
+```json
+{
+  "tipo": "tarefa",
+  "campos": {
+    "tentativa": "inicial-001",
+    "descricao": "Preparar petição inicial",
+    "quem": "id_advogado",
+    "data": "2027-02-12",
+    "etapas": [
+      {"descricao": "Pesquisar precedentes", "quem": "id_ia", "data": "2027-02-09", "revisor": "id_advogado", "duracao_min": 45},
+      {"descricao": "Reunir documentos", "quem": "id_colega", "data": "2027-02-10"}
+    ]
+  }
+}
+```
+
+- Para trabalho interno, use `tipo` igual a `tarefa` e opcionalmente um vínculo com cliente, caso ou processo. Para judicial, use `prazo`, informe `processo`, a data fatal e um advogado ou sócio responsável. O ID da publicação pode ser enviado em `origem` no judicial.
+- Uma a dez etapas internas herdam o vínculo. Cada data deve ser igual ou anterior à principal. Duração de 5 a 1440 minutos. A IA escolhida precisa estar sob responsabilidade de quem cadastra.
+- O retorno inclui `id` do principal e `etapas` com os IDs na ordem enviada. Leia os alertas da criação quando presentes. Se a última etapa falhar, o conjunto inteiro é desfeito.
+- Use uma chave inédita por cadastro e pessoa no escritório, com 1 a 128 letras ASCII, números ou sinais `._:-`. Após falha de rede, repita os mesmos dados e chave pela API ou MCP. O recibo devolve os IDs enquanto todos estiverem acessíveis. Alertas não são armazenados no recibo. Trocar os dados com chave já gravada gera conflito (HTTP 409). O painel não compartilha essa chave.
+- Para dividir um prazo que já existe, use a prévia de `passar` com plano ou `POST /v1/prazos/{prazo}/distribuir`.
 
 ## Minutas pela API
 

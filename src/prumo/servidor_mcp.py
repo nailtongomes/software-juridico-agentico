@@ -570,7 +570,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         corpo_md: str = "",
         visibilidade: Annotated[str, Field(description="ou 'privado'")] = "escritorio",
     ) -> dict[str, Any]:
-        """Registra uma nota. Busque antes."""
+        """Registra uma nota. Busque antes. Para prazo ou tarefa com etapas, use IDs em
+        campos={tentativa,descricao,quem,data,etapas:[{descricao,quem,data}]}."""
         campos = _juntar(
             campos,
             quem=quem,
@@ -584,6 +585,17 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             dias=dias,
             a_partir_de=a_partir_de,
         )
+        if campos and ("etapas" in campos or "tentativa" in campos) and tipo in ("tarefa", "prazo"):
+            if titulo or corpo_md or visibilidade != "escritorio" or "tipo" in campos:
+                raise Recusa("Use tipo e campos para cadastrar com etapas.", uso.PARAMETRO)
+            try:
+                cadastro = central_prazos.CadastroMCP.model_validate({"tipo": tipo, **campos})
+            except ErroDeParametro as erro:
+                local = ".".join(map(str, erro.errors()[0]["loc"]))
+                raise Recusa(
+                    f"Confira o campo {local} do cadastro com etapas.", uso.PARAMETRO
+                ) from None
+            return await rodar(central_prazos.criar, cadastro, cadastro.tentativa)
         if pendencias.ao_prumo(tipo, campos):
             campos = campos if not titulo else {"o_que": titulo, **campos}
             d = await rodar(chamados.pedir, campos, corpo_md, **casa)

@@ -1,9 +1,10 @@
-"""Prazos do painel e troca de executor entre IAs da mesma pessoa."""
+"""Prazos do painel, API e MCP e troca de executor entre IAs da mesma pessoa."""
 
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -121,17 +122,92 @@ def opcoes(
         )
 
 
+class EtapaNova(Etapa, extra="forbid"):
+    data: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+
+
+class Cadastro(EtapaNova):
+    tipo: Literal["prazo", "tarefa"]
+    processo: str = ""
+    cliente: str = ""
+    caso: str = ""
+    origem: str = ""
+    duracao_min: int | None = Field(None, ge=5, le=1440)
+    etapas: list[EtapaNova] = Field(min_length=1, max_length=10)
+
+
+Chave = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._:-]{1,128}$")]
+
+
+class CadastroMCP(Cadastro):
+    tentativa: Chave
+
+
+def criar(banco: Path, ator: Ator, cadastro: Cadastro, tentativa: str) -> dict[str, Any]:
+    """Compartilha recibos entre API e MCP. Revalidar acesso antes de devolver os ids."""
+    _autorizar(ator)
+    if cadastro.tipo == "prazo" and (cadastro.cliente or cadastro.caso):
+        raise Invalido("Para prazo judicial, vincule apenas o processo.")
+    pedido = Pedido.model_validate(cadastro.model_dump(exclude={"tentativa"}))
+    chave = hashlib.sha256(tentativa.encode()).hexdigest()
+    conteudo = hashlib.sha256(pedido.model_dump_json().encode()).hexdigest()
+    with db.transacao(banco) as con:
+        ja = con.execute(
+            "SELECT * FROM recibo_prazo WHERE pessoa_id=? AND tentativa=?", (ator.pessoa_id, chave)
+        ).fetchone()
+        if ja:
+            if ja["conteudo"] != conteudo:
+                raise Conflito("Esta chave já foi usada para outro cadastro.")
+            ids = json.loads(ja["etapas"])
+            # O autor ainda pode ver as notas que criou após sair do assunto.
+            for item in (
+                pedido.processo,
+                pedido.caso,
+                pedido.cliente,
+                pedido.origem,
+                ja["principal"],
+                *ids,
+            ):
+                if item:
+                    caderno.nota_visivel(con, ator, item)
+            return {"id": ja["principal"], "etapas": ids}
+        r, ids = _conjunto(con, ator, pedido, novo=True)
+        con.execute(
+            "INSERT INTO recibo_prazo (pessoa_id,tentativa,conteudo,principal,etapas) "
+            "VALUES (?,?,?,?,?)",
+            (ator.pessoa_id, chave, conteudo, r["id"], json.dumps(ids)),
+        )
+        return {
+            "id": r["id"],
+            "etapas": ids,
+            **({"alertas": r["alertas"]} if r.get("alertas") else {}),
+        }
+
+
 def executar(banco: Path, ator: Ator, p: Pedido) -> dict[str, Any]:
     _autorizar(ator)
     with db.transacao(banco) as con:
-        if p.tipo == "trocar" and p.etapas:
-            raise Invalido("Transfira a fila separadamente.")
-        r = _gravar(con, ator, p)
-        for etapa in p.etapas:
-            filha = _gravar(con, ator, Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()))
-            if filha.get("alertas"):
-                r.setdefault("alertas", []).extend(filha["alertas"])
+        r, _ = _conjunto(con, ator, p)
         return r
+
+
+def _conjunto(
+    con: sqlite3.Connection, ator: Ator, p: Pedido, *, novo: bool = False
+) -> tuple[dict[str, Any], list[str]]:
+    if p.tipo == "trocar" and p.etapas:
+        raise Invalido("Transfira a fila separadamente.")
+    r = _gravar(con, ator, p)
+    if novo and r.get("repetida"):
+        raise Conflito("Prazo já cadastrado. Confira o histórico ou repita a chave original.")
+    ids = []
+    for etapa in p.etapas:
+        filha = _gravar(con, ator, Pedido(tipo="tarefa", origem=r["id"], **etapa.model_dump()))
+        if novo and filha.get("repetida"):
+            raise Invalido("Diferencie as etapas repetidas.")
+        ids.append(filha["id"])
+        if filha.get("alertas"):
+            r.setdefault("alertas", []).extend(filha["alertas"])
+    return r, ids
 
 
 def _gravar(con: sqlite3.Connection, ator: Ator, p: Pedido) -> dict[str, Any]:

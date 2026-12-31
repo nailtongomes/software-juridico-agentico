@@ -1842,3 +1842,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-554 · Distribuição do rascunho.** Com etapas, somar o principal e cada etapa uma vez, em todas as datas. Separar pessoas, filas de IA e itens sem responsável. Se a duração for inválida, sinalizar o ajuste em vez de exibir uma soma parcial.
 
 **R-555 · Entrega de minuta pela API.** Exigir executor, versão e revisor humano distinto. A mesma chave da pessoa recupera apenas o recibo da mesma tentativa autorizada. Recusar nova entrega na mesma versão. Preservar a decisão humana.
+
+**R-556 · Cadastro conjunto.** Sócio, advogado ou controladoria com escopo total podem criar principal e uma a dez etapas pela API e MCP. Aplicar as regras do painel. Reenvio da mesma tentativa e dados recupera os identificadores após conferir acesso. Rejeitar chave reutilizada com outros dados.
