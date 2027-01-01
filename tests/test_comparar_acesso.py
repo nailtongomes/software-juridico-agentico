@@ -111,6 +111,9 @@ def test_migrar_base_com_sigilo_e_participante(esc):
         con.execute("DROP TABLE politica_acesso")
         con.execute("DROP TABLE recibo_minuta")
         con.execute("DROP TABLE recibo_prazo")
+        con.execute("DROP TRIGGER retirar_triagem")
+        con.execute("ALTER TABLE pessoa DROP COLUMN triagem_humana")
+        con.execute("ALTER TABLE pessoa DROP COLUMN versao_triagem")
         con.execute("PRAGMA user_version = 41")
     equivalente(esc)
     assert db.versao_escrita(esc.banco) == 41

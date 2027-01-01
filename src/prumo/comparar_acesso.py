@@ -41,13 +41,12 @@ def comparar(banco: Path, dia: date | None = None) -> dict[str, int]:
         with closing(sqlite3.connect(banco.resolve().as_uri() + "?mode=ro", uri=True)) as origem:
             origem.backup(con)
         con.row_factory = sqlite3.Row
-        equipe = [Ator(p["id"], p["nome"], p["papel"]) for p in pessoas.listar(con)]
-        # A origem pode ser uma cópia anterior à 42. Atualizar só a cópia em memória.
+        # A política de leitura usa também a escala. Migrar só a cópia em memória.
         versao = con.execute("PRAGMA user_version").fetchone()[0]
-        if versao < 42:
-            for numero, sql in db._migracoes():
-                if versao < numero <= 42:
-                    db._aplicar(con, numero, sql)
+        for numero, sql in db._migracoes():
+            if numero > versao:
+                db._aplicar(con, numero, sql)
+        equipe = [Ator(p["id"], p["nome"], p["papel"]) for p in pessoas.listar(con)]
         con.execute("""CREATE TEMP VIEW politica_acesso AS
             SELECT id,sigiloso,json_extract(campos_json,'$.responsavel') AS responsavel,
                 json_extract(campos_json,'$.controlador') AS controlador
