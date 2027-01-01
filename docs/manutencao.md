@@ -37,7 +37,7 @@ O número entre parênteses é a quantidade de commits que tocaram o arquivo nos
 
 | Quando tratar | Risco observado | Próxima mudança e critério de conclusão |
 | --- | --- | --- |
-| Antes de expor marca por escritório | Jinja tem globais compartilhadas. A mesa guarda preferências no navegador por perfil. `estacao.js` tem 1.748 linhas (13). | Separar preferências, filtros e edição. Testar dois escritórios no mesmo navegador, perfis alternados, valores antigos e retorno ao padrão. |
+| Antes de expor marca por escritório | Jinja tem globais compartilhadas. A mesa guarda preferências no navegador por perfil. | Testar dois escritórios no mesmo navegador, perfis alternados, valores antigos e retorno ao padrão. |
 | Antes de ampliar workflows | `caderno.py` tem 2.076 linhas (11) e 57 importadores diretos. Registro e alteração concentram vínculos, permissões e eventos. | Criar testes de caracterização para incluir e editar a mesma entidade. Extrair validadores puros por entidade, mantendo a escrita e os eventos na mesma transação. Uma falha no último passo precisa desfazer tudo. |
 | Antes de ampliar atuação autônoma | `trabalho.py` tem 1.957 linhas (17). `chegou.py` tem 1.410 (11). A triagem, a entrega e a revisão têm efeitos jurídicos diferentes. | Isolar a decisão de transição da persistência. Repetir envio concorrente, perda de acesso e devolução. Aprovar minuta deve manter o prazo judicial aberto. |
 | Antes de importar configurações | `importacao.py` tem 2.011 linhas (10). Misturar prévia e gravação dificulta a reversão. | Separar validação de leitura e aplicação. Testar arquivos inválidos, campos desconhecidos, reenvio, cancelamento e restauração da versão anterior. |
@@ -55,3 +55,15 @@ Estas são decisões propostas para as próximas extensões. Esta versão não i
 5. **Evolução e reversão.** Ao salvar uma mudança compartilhada, exigir autorização, versão esperada, prévia e histórico. Simular em cópia, testar restauração e definir o efeito sobre trabalhos em curso. Aplicar mudanças novas a trabalhos futuros por padrão. Preservar a versão usada em documentos já aprovados é uma dívida, pois o Word atual é reconstruído com o modelo disponível na hora de baixar.
 
 Para cada extensão, valide o padrão sem configuração, dois escritórios com escolhas opostas, uma tentativa sem permissão e a volta ao padrão. Repita os casos nos canais envolvidos. A referência de piloto continua em [entrada no ar](entrada-no-ar.md).
+
+
+## Mesa modular em 2.60.0
+
+O navegador carrega `estacao.js` como módulo nativo. Ele monta a mesa, coordena eventos e atualizações. Os módulos irmãos em `src/prumo/estatico` separam as responsabilidades.
+
+- `estacao-dados.js` troca os índices a cada resposta aceita. As importações acompanham a atualização.
+- `estacao-filas.js` renderiza listas, filtros e contagens. `estacao-formato.js` reúne escape e apresentação.
+- `estacao-editor.js` mantém rascunho, modelos e estimativas mesmo ao trocar de fila. `estacao-equipe.js` organiza equipe e sigilo.
+- `estacao-preferencias.js` preserva as chaves por perfil. Reservar o armazenamento local para preferências visuais. Permissões continuam no servidor.
+
+Publicar todos os arquivos juntos. Exercitar filas e distribuição com os testes de navegador de `scripts/telas.py`. Evitar importar o ponto de entrada nos módulos filhos.
