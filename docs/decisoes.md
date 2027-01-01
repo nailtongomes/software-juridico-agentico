@@ -1287,3 +1287,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-403 · Escopo de produto.** Manter as instruções de contribuição em [AGENTS.md](../AGENTS.md) alinhadas aos guias dos agentes dos escritórios. Personalizações de canal, finanças e horas reais ficam em extensões externas. A equipe preserva no Prumo os compromissos jurídicos compartilhados.
 
 **D-404 · Conferência do DJEN.** Uma leitura local compartilhada permite que outra pessoa ou ferramenta retome a conferência sem refazer a coleta. Uma receita sozinha não recupera fontes que nunca responderam. A API expõe o estado de cada fonte sem o texto das publicações. O agente autorizado pode organizar a conferência externa. O escritório valida a fonte original.
+
+**D-405 · Plantão humano.** Manter a decisão de quem divide a triagem no cadastro do escritório. Conferir versão ao mudar a escala e registrar a decisão no histórico. Usar a mesma política de leitura por nota em todos os canais. A designação não implica reserva exclusiva nem transforma o advogado em controlador. A agenda individual segue a data de trabalho e preserva a data fatal.

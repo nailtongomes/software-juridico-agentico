@@ -52,7 +52,9 @@ import { montarGestao } from "./estacao-equipe.js";
     return r.json();
   }
   const secoes = {
-    prioridade: "Prazos da equipe",
+    pessoais: "Meus prazos de hoje e atrasados",
+    proximos: "Meus próximos prazos",
+    prioridade: "Prazos dos colegas",
     decidir: "Entregas para revisar",
     entradas: "Publicações novas",
     maquinas: "Trabalho delegado às IAs",
@@ -381,10 +383,26 @@ import { montarGestao } from "./estacao-equipe.js";
     detalhe();
     atual = "";
     const agentes = dados.equipe.filter((p) => p.papel === "agente");
+    const escala = dados.socio
+      ? `<h3>Plantão de advogados</h3>
+      <p>Quem entra na escala confere as OABs e divide as publicações novas sem vínculo. Os casos mantêm suas permissões.</p>
+      ${
+        dados.equipe
+          .filter((p) => p.papel === "advogado")
+          .map(
+            (p) =>
+              `<p>${esc(p.nome)} · ${p.plantao ? "No plantão" : "Fora do plantão"}
+        <button data-plantao="${esc(p.id)}">${p.plantao ? "Retirar" : "Incluir"}</button></p>`,
+          )
+          .join("") || "Cadastre um advogado em Mais."
+      }`
+      : "";
     $("#ficha").innerHTML =
       "<section>" +
       retorno +
-      '<h2 id="configuracao">Triagem das publicações</h2><p>Ao ativar, a IA vê as publicações novas e os cadastros permitidos para identificar cliente e processo. A proposta fica para conferência humana.</p>' +
+      '<h2 id="configuracao">Triagem das publicações</h2>' +
+      escala +
+      "<h3>Agentes de IA</h3><p>Ao ativar, a IA vê as publicações novas e os cadastros permitidos para identificar cliente e processo. A proposta fica para conferência humana.</p>" +
       agentes
         .map(
           (p) =>
@@ -421,7 +439,7 @@ import { montarGestao } from "./estacao-equipe.js";
       ...extra,
     });
     await carregar();
-    if (acao === "triagem") configurar();
+    if (acao === "triagem" || acao === "plantao") configurar();
     else if (mapa.has(atual)) escolher(atual);
     avisar("Alteração registrada.");
   }
@@ -539,6 +557,22 @@ import { montarGestao } from "./estacao-equipe.js";
       editorPrazos.atualizarModelos();
       $("#opcoes").hidden = true;
       return preferencias();
+    }
+    if (d.plantao) {
+      const p = pessoa(d.plantao);
+      if (
+        confirm(
+          p.plantao
+            ? `Retirar ${p.nome} do plantão de publicações?`
+            : `Permitir a ${p.nome} conferir as OABs e tratar publicações novas sem vínculo?`,
+        )
+      )
+        await agir("plantao", {
+          id: p.id,
+          versao: p.versao_triagem,
+          ativa: !p.plantao,
+        });
+      return;
     }
     if (d.triagem) {
       const p = pessoa(d.triagem);

@@ -29,6 +29,7 @@ from prumo import (
     minimo,
     pendencias,
     pessoas,
+    plantao,
     radar,
     subtipos,
     triagem,
@@ -1079,6 +1080,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     papel_de = {x["id"]: x["papel"] for x in pessoas.listar(con)}
     controladoria = {i for i, papel in papel_de.items() if papel == "controladoria"}
     socios = {i for i, papel in papel_de.items() if papel == "socio"}
+    designados = plantao.ativos(con)
     regras, perguntas = triagem.ativas(con), pendencias.por_item(con, ator)
     nomes = pessoas.nomes(con)
     classificar = esteira.classificador(con, regras, nomes)
@@ -1093,6 +1095,8 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
             donos = {d for d in donos if avisos.enxerga(con, d, x["id"])}
             responsavel = {do_caso.get("responsavel")} - {None}
             donos = donos or responsavel or socios
+            if not controlador and ator.pessoa_id in designados:
+                donos.add(ator.pessoa_id)
             if atrasada:
                 donos |= responsavel | socios
         else:

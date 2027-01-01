@@ -36,13 +36,13 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.65.0 entregue** — Cobertura do DJEN por fonte na mesa, no MCP e na API. O resumo das OABs usa a data comum a todas as inscrições ativas. Ensaiamos falha parcial e recuperação com dados simulados.
 
-## Prioridade proposta após 2.65.0 — primeiro escritório com quatro advogados
+## Prioridade após 2.65.0 — primeiro escritório com quatro advogados
 
-O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa, comandos disponíveis, lacunas e critérios de aceite. As entregas abaixo estão planejadas. O piloto começa em paralelo com a conferência oficial. A autonomia aumenta por operação validada.
+O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa, comandos disponíveis, lacunas e critérios de aceite. A primeira entrega está na versão 2.66.0. As seguintes estão planejadas. O piloto começa em paralelo com a conferência oficial. A autonomia aumenta por operação validada.
 
 | Ordem de PR | Entrega proposta | Como demonstrar que funciona |
 |---|---|---|
-| 1 | Acesso individual e mesa do dia. Delegar conferência e triagem à dupla sem mudar o papel profissional. Separar agenda pessoal de exceções do escritório. | Quatro contas e suas IAs. Cada sócio acha o que vence hoje. A dupla recebe publicações autorizadas. Um processo restrito não vaza por busca, sugestão ou histórico. |
+| 1 · 2.66.0 | Mesa do dia e plantão por advogado, com cobertura limitada às OABs. A dupla compartilha entradas novas sem vínculo e mantém as permissões dos casos. Separar agenda pessoal de exceções do escritório. | Quatro contas e suas IAs. Cada sócio acha o que vence hoje. A dupla recebe publicações autorizadas. Um processo restrito não vaza por busca, sugestão ou histórico. |
 | 2 | Cobertura por OAB, nome de advogado e cliente. Confrontar consultas e cadernos com amostra oficial. Unificar ocorrências com origem preservada. | Reproduzir o teste de seis ocorrências e três atos, falha parcial e retorno da coleta. Sinalizar pesquisas sem suporte. |
 | 3 | Triagem compartilhada na web, MCP e API. Reutilizar a simulação e validação atuais. Ampliar a documentação de `tipos` com roteiro por papel, pré-requisitos e decisões humanas. | Um agente encontra o guia, lista chegadas e simula. Duas advogadas decidem simultaneamente e só uma gravação prevalece. Outra sessão retoma com a origem visível. |
 | 4 | Regras editáveis de distribuição por processo, cliente e histórico. Explicar a escolha e manter dúvidas com a dupla. | Simular conflito, resposta pontual, regra aprovada, revogação e responsável ausente. Nenhuma resposta pontual altera a regra. |

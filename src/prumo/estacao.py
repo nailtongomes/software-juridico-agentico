@@ -18,6 +18,7 @@ from prumo import (
     equipe_processo,
     ias,
     pessoas,
+    plantao,
     progresso,
     revisao,
     tempo,
@@ -98,6 +99,7 @@ class Acao(BaseModel):
         "dispensar",
         "etiquetas",
         "triagem",
+        "plantao",
         "ciencia",
         "salvar_modelo",
         "excluir_modelo",
@@ -115,7 +117,14 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
         nomes = pessoas.nomes(con)
         agentes = {x["id"]: x for x in ias.em_servico(con)}
         cargas = {x["id"]: x for x in tempo.equipe(con, ator, redistribuindo=set())}
+        escala = plantao.equipe(con)
+        designado = ator.pessoa_id in escala and bool(escala[ator.pessoa_id]["triagem_humana"])
         for p in equipe:
+            if ator.papel == "socio" and p["id"] in escala:
+                ficha = escala[p["id"]]
+                p.update(
+                    plantao=bool(ficha["triagem_humana"]), versao_triagem=ficha["versao_triagem"]
+                )
             if c := cargas.get(p["id"]):
                 p["carga"] = dict(hoje=c["minutos_hoje"], semana=c["minutos"], fora=c["fora"])
             p["triagem"] = bool(agentes.get(p["id"], {}).get("triagem"))
@@ -206,6 +215,9 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
                 processo=c.get("processo"),
                 origem=c.get("origem") or c.get("publicacao"),
                 data=data[:10],
+                trabalhar_em=contagem.data_de_trabalho(c)
+                if tipo == "prazo" and c.get("data_fatal")
+                else data[:10],
                 hora=data[11:16],
                 interna=c.get("data_interna"),
                 estado=estado,
@@ -224,6 +236,7 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
             if tipo == "publicacao":
                 proposta = n["proposta"]
                 notas[n["id"]].update(
+                    plantao=designado and not n["controlador"] and estado == "nova",
                     ordem_entrada=len(notas),
                     entrada_utc=n["criada_em"],
                     chegada=local(n["criada_em"]),
@@ -261,9 +274,10 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
                 if n["processo"] and n["cliente"]:
                     break
         return dict(
+            plantao=designado,
             supervisao={
-                "cobertura": diario.cobertura(con, diario.alvos(con, tribunais))
-                if ator.papel in diario.PAPEIS
+                "cobertura": diario.consultar_cobertura(con, ator, tribunais)
+                if ator.papel in diario.PAPEIS or designado
                 else None,
                 "diario": diario.alertas(con) if ator.papel in diario.PAPEIS else [],
                 "sem_contato": sorted(sem_contato),
@@ -292,6 +306,8 @@ def agir(banco: Path, ator: Ator, p: Acao) -> dict[str, Any]:
             return equipe_processo.administrar(con, ator, processo, p.equipe)
         if p.acao in ("salvar_modelo", "excluir_modelo"):
             return _alterar_modelos(con, ator, p)
+        if p.acao == "plantao":
+            return plantao.configurar(con, ator, p.id, p.versao, p.ativa)
         if p.acao == "triagem":
             if (
                 ator.papel != "socio"

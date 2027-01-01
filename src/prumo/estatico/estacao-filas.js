@@ -48,10 +48,12 @@ export function renderizarFilas({
   const dia = (s) => (s === dados.hoje ? "Hoje" : br(s).slice(0, 5));
   function linha(n) {
     const tri = n.tipo === "publicacao",
-      data = tri ? n.entrada : n.data;
+      pessoal = vista === "hoje" && prazo(n) && n.executor === dados.eu,
+      data = tri ? n.entrada : pessoal ? n.trabalhar_em : n.data;
     const contexto = tri
       ? n.trecho
       : [
+          pessoal && n.tipo === "prazo" ? "Fatal · " + br(n.data) : "",
           cliente(n),
           n.revisor ? "Revisão · " + n.revisor : "",
           n.minutos ? n.minutos + " min" : "",
@@ -80,7 +82,7 @@ export function renderizarFilas({
       '">' +
       esc(dia(data) || "—") +
       "<small>" +
-      esc(n.hora || tipo[n.tipo]) +
+      esc(pessoal && n.data !== data ? "Trabalhar" : n.hora || tipo[n.tipo]) +
       "</small></span><span><b>" +
       esc(rotulo(n)) +
       "</b><small>" +
@@ -163,10 +165,21 @@ export function renderizarFilas({
   const novas = itens.filter(
     (n) => n.tipo === "publicacao" && n.estado === "nova",
   );
+  const meus = abertos
+    .filter((n) => n.executor === dados.eu)
+    .sort((a, b) =>
+      (a.trabalhar_em || "9999").localeCompare(b.trabalhar_em || "9999"),
+    );
   const grupos = {
-    prioridade: abertos.filter((n) => !n.ia),
+    pessoais: meus.filter(
+      (n) => n.trabalhar_em && n.trabalhar_em <= dados.hoje,
+    ),
+    proximos: meus.filter(
+      (n) => !n.trabalhar_em || n.trabalhar_em > dados.hoje,
+    ),
+    prioridade: abertos.filter((n) => !n.ia && n.executor !== dados.eu),
     decidir: abertos.filter((n) => n.estado === "aguardando"),
-    entradas: novas,
+    entradas: novas.filter((n) => !n.plantao),
     maquinas: abertos.filter((n) => n.ia && n.estado !== "aguardando"),
     encontros: itens.filter(
       (n) => n.tipo === "compromisso" && n.data >= dados.hoje,
@@ -262,10 +275,17 @@ export function renderizarFilas({
         '<p class="vazio">Nenhum item nesta fila com os filtros atuais.</p>');
   } else if (vista === "hoje") {
     corpo =
-      Object.entries(secoes)
-        .filter(([k]) => !ocultas.includes(k))
-        .map(([k, t]) => bloco(k, t, grupos[k]))
-        .join("") || "Escolha as seções em Personalizar.";
+      (dados.plantao && !ocultas.includes("entradas")
+        ? bloco(
+            "plantao",
+            "Triagem compartilhada",
+            novas.filter((n) => n.plantao),
+          )
+        : "") +
+        Object.entries(secoes)
+          .filter(([k]) => !ocultas.includes(k))
+          .map(([k, t]) => bloco(k, t, grupos[k]))
+          .join("") || "Escolha as seções em Personalizar.";
   } else if (vista === "ia") {
     corpo =
       '<div class="acoes"><button data-abrir="/prazos#trocar">Retomar ou transferir fila</button><button id="configurar">Configurar triagem</button></div>' +
@@ -281,7 +301,11 @@ export function renderizarFilas({
   } else if (vista === "agenda") {
     corpo =
       bloco("compromissos", "Atendimentos e audiências", grupos.encontros) +
-      bloco("escritorio", "Prazos das pessoas", grupos.prioridade);
+      bloco(
+        "escritorio",
+        "Prazos das pessoas",
+        abertos.filter((n) => !n.ia),
+      );
   } else if (vista === "prazo") {
     corpo =
       bloco("abertos", "Em aberto", abertos) +
