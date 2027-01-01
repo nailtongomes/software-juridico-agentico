@@ -6,6 +6,8 @@ registrado quem fez e quem conferiu.
 Publicações, prazos, processos, casos e agenda num lugar só, com as regras do ofício já dentro. Cada pessoa
 trabalha pela IA que já usa, ou pelas telas. É pequeno, roda numa VPS e atende até 10 pessoas.
 
+**Cadê o WhatsApp, o financeiro ou o timesheet?** Seu agente pode criar um miniapp ou uma extensão de navegador e conectá-los ao Prumo. Por exemplo, uma mensagem selecionada pode virar uma proposta de prazo sem copiar a conversa inteira. [Veja o que fica em cada lugar](docs/principios.md#quando-alguém-perguntar-cadê-essa-função).
+
 **Não é uma "ferramenta de IA".** O Prumo não traz IA nenhuma: é um sistema comum, previsível, feito para ser
 usado por agentes. Serve qualquer um que fale MCP, como Claude, ChatGPT, Hermes ou OpenClaw.
 

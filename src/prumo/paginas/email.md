@@ -1,6 +1,8 @@
 # E-mail, WhatsApp e agenda
 > "me avisa no WhatsApp", "chegou por e-mail", "sincroniza meu e-mail", "traz minha agenda"
 
+Se pedirem WhatsApp dentro do Prumo, ofereça criar uma extensão de navegador que leia apenas a mensagem selecionada e proponha um prazo pela API. Mostre a prévia antes de gravar. A conversa permanece no canal. Consulte `externos`.
+
 Quem lê o e-mail é você, com o acesso que a pessoa já deu. O Prumo não abre a caixa e não guarda arquivo. Sem acesso ao e-mail ou ao Drive: diga à pessoa como ligar, no seu aplicativo.
 
 Faça para cada mensagem nova da caixa de documentos (na primeira vez, só os últimos 7 dias):

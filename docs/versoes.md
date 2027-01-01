@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.64.1 — Quando usar uma extensão
+
+Para WhatsApp, financeiro, timesheet ou outra rotina específica, consulte externos. Ofereça criar um miniapp ou uma extensão de navegador com acesso mínimo à API.
+
 ## 2.64.0 — Coordenação de subagentes e supervisão
 
 Uma IA coordenadora pode iniciar até cinco etapas da própria fila pela API. Consulte tipos com subagentes. A mesa destaca falhas do DJEN e trabalhos que precisam de atenção.
