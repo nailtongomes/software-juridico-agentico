@@ -44,6 +44,7 @@ ASSUNTOS = (
     "fontes",
     "limites",
     "faltou",
+    "externos",
     "ideias",
 )
 # o que o nome sozinho não conta: vai junto dele onde a IA escolhe a página
@@ -60,6 +61,7 @@ DICAS = {
     "apaguei": "desfazer, backup",
     "mudanca-grande": "quem fez",
     "faltou": "dúvida, erro",
+    "externos": "CRM, financeiro, horas",
     "ideias": "o que pedir",
 }
 INDICE = ", ".join(f"{x} ({DICAS[x]})" if x in DICAS else x for x in ASSUNTOS)
@@ -72,6 +74,7 @@ FRASES = (
 )
 # palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
 PALAVRAS = {
+    **dict.fromkeys(("crm", "financeiro", "timesheet", "faturamento"), "externos"),
     **dict.fromkeys(("ciencia", "triagem", "diario", "intimacoes"), "publicacoes"),
     **dict.fromkeys(("protocolo", "conferencia", "comprovante", "revisao"), "trabalho"),
     **dict.fromkeys(("importacao", "planilha", "cadastro"), "base"),

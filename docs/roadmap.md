@@ -24,6 +24,8 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.60.0 entregue** — [Mesa modular](manutencao.md) e entrada pelo navegador em `/entrar`. Quem abriu o escritório com IA pode pedir um convite por OAB ou e-mail e acessar a caixa sem uma IA conectada. Requer SMTP e e-mail cadastrado. Próximo passo para personalização é validar preferências e identidade visual entre escritórios.
 
+**2.61.0 entregue** — [Cobertura para o lançamento](mercado.md). Busca na mesa por etiquetas, nomes sem acento e número CNJ sem pontuação. Guia de trabalho externo no llms.txt, MCP e API. Pendente conferir as ofertas por fornecedor, ensaiar falhas na cobertura de publicações e avaliar filtros por responsável e período.
+
 **Próximo passo** — Piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.

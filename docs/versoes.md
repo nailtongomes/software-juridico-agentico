@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.61.0 — Busca na mesa e trabalho externo
+
+Busque por etiqueta, nome sem acento ou número de processo sem pontuação na mesa. Para CRM, financeiro e horas, consulte o guia externos e use a ferramenta autorizada do escritório.
+
 ## 2.60.0 — Mesa modular e entrada pelo navegador
 
 Na página inicial, escolha Entrar e informe a OAB ou o e-mail de quem abriu o escritório. O link chega pelo e-mail cadastrado. Escolha Abrir meu escritório para entrar sem IA.
