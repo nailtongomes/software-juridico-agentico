@@ -162,7 +162,7 @@
       (n.ia || n.triagem.length || n.primeira_ia ? "◇ IA · " : "") +
       esc(nome || "—") +
       "</b><small>" +
-      esc(estado.replaceAll("_", " ")) +
+      esc(n.decisao || estado.replaceAll("_", " ")) +
       "</small></span></button>"
     );
   }
@@ -265,7 +265,11 @@
     const espera = fila.filter((n) => n.resposta_min == null);
     const propostas = novas.filter((n) => n.resposta_min != null && n.sugestao);
     const revisoes = [...propostas, ...grupos.decidir];
+    const minhas = itens
+      .filter((n) => n.decisao)
+      .sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
     const filas = {
+      minha: ["Minha decisão", minhas],
       triagem: ["Na triagem", espera],
       ia: ["Com IAs", grupos.maquinas],
       revisao: ["Para revisar", revisoes],
@@ -346,7 +350,7 @@
           .join("") || "Escolha as seções em Personalizar.";
     } else if (vista === "ia") {
       corpo =
-        '<div class="acoes"><button data-abrir="/prazos#trocar">Trocar a fila de IA</button><button id="configurar">Configurar triagem</button></div>' +
+        '<div class="acoes"><button data-abrir="/prazos#trocar">Retomar ou transferir fila</button><button id="configurar">Configurar triagem</button></div>' +
         resumoTriagem(itens, espera) +
         bloco("triagem", "Triagem automática", fila) +
         bloco("propostas", "Propostas para conferir", propostas) +
@@ -517,8 +521,16 @@
     if (prazo(n))
       a +=
         '<button data-abrir="/trabalho/' + id + '">Arquivos e entrega</button>';
-    if (n.estado === "aguardando")
-      a += '<button data-abrir="/caixa?ver=lista">Revisar entrega</button>';
+    if (n.decisao)
+      a =
+        '<button class="forte" data-abrir="/caixa?ver=lista&amp;conferir=' +
+        encodeURIComponent(n.conferir) +
+        "#conferir-" +
+        encodeURIComponent(n.conferir) +
+        '">' +
+        esc(n.decisao) +
+        "</button>" +
+        a;
     if (pub && n.estado === "nova")
       a +=
         '<button data-acao="ciencia">Só ciência</button><button data-abrir="/chegou#' +

@@ -205,7 +205,7 @@ def conferir_filas(p, base):
     p.goto(base + "/demonstracao")
     mesa = p.frame_locator("iframe")
     mesa.locator("#resumo-mesa").wait_for()
-    for fila in ("triagem", "ia", "revisao"):
+    for fila in ("minha", "triagem", "ia", "revisao"):
         botao = mesa.locator(f"#fluxo [data-fila={fila}]")
         total = int(botao.locator("b").inner_text())
         botao.click()
