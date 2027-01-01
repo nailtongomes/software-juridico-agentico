@@ -570,10 +570,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         corpo_md: str = "",
         visibilidade: Annotated[str, Field(description="ou 'privado'")] = "escritorio",
     ) -> dict[str, Any]:
-        """Registra uma nota. Busque antes. Para prazo ou tarefa com etapas, use IDs em
-        campos={tentativa,descricao,quem,data,etapas:[{descricao,quem,data}]}.
-        Dados incompletos abrem trabalho interno com tipo=cadastro e
-        campos={tentativa,assunto:cliente ou processo,descricao}."""
+        """Busque antes. Campos para tipo cadastro: tentativa, descricao, assunto (cliente ou
+        processo). Para prazo com etapas: tentativa, descricao, quem, data, etapas."""
         campos = _juntar(
             campos,
             quem=quem,
