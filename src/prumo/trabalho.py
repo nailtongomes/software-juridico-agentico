@@ -41,6 +41,7 @@ from prumo import (
     organizacao,
     pedidos,
     pessoas,
+    progresso,
     propositura,
     protocolos,
     provisao,
@@ -620,6 +621,8 @@ def _pegar_trabalho(
     avisos.visto(con, ator, nota_id)
     nota = {"id": nota_id, "tipo": linha["tipo"], "campos": {**campos, **mudancas}}
     resultado = {
+        "versao": nota_visivel(con, ator, nota_id)["versao"],
+        "progresso": progresso.ultimo(con, nota_id),
         "id": nota_id,
         "tipo": linha["tipo"],
         "titulo": linha["titulo"],
@@ -1876,7 +1879,6 @@ def assumir(banco: Path, ator: Ator, trabalho_id: str) -> dict[str, Any]:
     """A versão devolvida pertence à mesma transação que iniciou o trabalho."""
     with db.transacao(banco) as con:
         resultado, caso = _pegar_trabalho(con, ator, trabalho_id, "")
-        resultado["versao"] = nota_visivel(con, ator, trabalho_id)["versao"]
     resultado["contexto"] = contexto.contexto(banco, ator, caso) if caso else None
     return resultado
 

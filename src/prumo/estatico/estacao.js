@@ -231,6 +231,7 @@ import { montarGestao } from "./estacao-equipe.js";
       "</h2><p>" +
       esc(contexto.join(" · ")) +
       "</p>" +
+      (vivo ? '<div id="progresso" aria-live="polite"></div>' : "") +
       (pub
         ? "<p>Entrada · " +
           br(n.entrada) +
@@ -292,6 +293,29 @@ import { montarGestao } from "./estacao-equipe.js";
             .join("") +
           "</section>"
         : "");
+    if (vivo && n.tem_progresso) {
+      const bloco = $("#progresso");
+      obter("/item/" + id)
+        .then(({ progresso: p }) => {
+          if (!p || !bloco.isConnected) return;
+          bloco.innerHTML =
+            "<h3>Onde parou</h3><small>" +
+            esc(p.autor) +
+            " · " +
+            esc(br(p.quando.slice(0, 10)) + " às " + p.quando.slice(11, 16)) +
+            " · Sem revisão</small><p>" +
+            esc(p.feito) +
+            "</p><p><b>Próximo passo</b> " +
+            esc(p.proximo) +
+            "</p>" +
+            (p.pendencia
+              ? "<p><b>Pendência</b> " + esc(p.pendencia) + "</p>"
+              : "");
+        })
+        .catch(() => {
+          bloco.textContent = "Não foi possível consultar o progresso.";
+        });
+    }
     if (pub)
       obter("/item/" + id)
         .then((r) => {

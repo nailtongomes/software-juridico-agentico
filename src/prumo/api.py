@@ -18,6 +18,7 @@ from prumo import (
     novidades,
     pessoas,
     plano_prazo,
+    progresso,
     revisao,
     trabalho,
     wiki,
@@ -177,6 +178,14 @@ def ajustar_revisao(banco: Banco, quem: Quem, pedido: Antecedencia) -> dict[str,
 def assumir(banco: Banco, quem: Quem, item: str) -> dict[str, Any]:
     """Inicia prazo ou etapa e devolve contexto e versão para a entrega."""
     return trabalho.assumir(banco, quem, item)
+
+
+@rotas.post("/trabalhos/{item}/progresso")
+def salvar_progresso(
+    banco: Banco, quem: Quem, item: str, parcial: progresso.Parcial
+) -> dict[str, Any]:
+    """Registra o ponto de retomada e devolve a nova versão sem enviar para revisão."""
+    return progresso.salvar(banco, quem, item, parcial)
 
 
 class Minuta(BaseModel, extra="forbid"):

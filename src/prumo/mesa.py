@@ -34,6 +34,7 @@ from prumo import (
     painel,
     pessoas,
     primeiros_dias,
+    progresso,
     tempo,
     trabalho,
 )
@@ -1101,6 +1102,7 @@ def ao_lado(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
             ate = campos["ate_quando"]
             pares.append(("Até", f"{dizer_dia(ate)} ({_br(ate)})"))
         trabalhavel = tipo in ("prazo", "tarefa")
+        parcial = progresso.ultimo(con, nota_id) if trabalhavel else None
         passo = trabalho.passo(con, ator, n)["passo"] if trabalhavel else ""
         conferir = tipo == "prazo" and trabalho.confere_a_data(con, ator, nota_id, campos)
         teor = _titulo_visivel(con, ator, campos.get("publicacao"), "$.teor")
@@ -1119,6 +1121,7 @@ def ao_lado(banco: Path, ator: Ator, nota_id: str) -> dict[str, Any]:
         "conferir": conferir,
         "feito": tipo == "tarefa" and campos.get("situacao") != "feito" and ator.escopo == "total",
         "trabalho": trabalhavel,
+        "progresso": parcial,
         "historico": _historico(eventos),
     }
 

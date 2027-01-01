@@ -1279,3 +1279,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-399 · Cobertura funcional.** Reutilizar o guia de assuntos via MCP e API para orientar trabalho externo. Publicar apenas o texto comum no llms.txt. Melhorar a busca da mesa sobre os dados já autorizados, sem novo índice no servidor.
 
 **D-400 · Extensões do cliente.** Distribuir um exemplo executável pelas receitas existentes. O agente adapta o programa no ambiente do escritório. O Prumo não executa código do cliente. O escopo de leitura segue a visibilidade do titular e pode incluir outras fichas. A demonstração consulta só uma ficha quando conectada, e a cópia local não se atualiza nem desaparece com a revogação.
+
+**D-401 · Retomada antes da minuta.** Usar o histórico de eventos e a versão da ficha na mesma transação. Guardar resultados úteis e próximo passo. Consultar o texto apenas no detalhe visível. Sem captura de conversa ou inferência de esgotamento de cota.

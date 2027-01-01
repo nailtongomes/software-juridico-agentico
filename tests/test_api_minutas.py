@@ -163,3 +163,34 @@ def test_judicial_exige_data_conferida_e_revisor(esc, api):
     entrega = enviar()
     assert entrega.status_code == 200, entrega.text
     assert situacao(esc, p["id"]) == "minuta_em_revisao"
+
+
+def test_progresso_concorrente_e_sem_permissao(esc, api):
+    _, t = tarefa_de(esc, esc.robo.nome)
+    url = f"/v1/trabalhos/{t['id']}"
+    dados = {"versao": 1, "feito": "Comparei as datas", "proximo": "Checar a fonte"}
+
+    def salvar():
+        return api.post(url + "/progresso", headers=headers(esc), json=dados).status_code
+
+    assert salvar() == 409
+    atual = api.post(url + "/assumir", headers=headers(esc)).json()
+    dados["versao"] = atual["versao"]
+    leitura = pessoas.criar_token(esc.banco, esc.robo.pessoa_id, "leitura")
+    assert (
+        api.post(
+            url + "/progresso", headers={"Authorization": "Bearer " + leitura}, json=dados
+        ).status_code
+        == 403
+    )
+    assert (
+        api.post(
+            url + "/progresso", headers=headers(esc), json={**dados, "feito": "  "}
+        ).status_code
+        == 422
+    )
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(lambda _: salvar(), range(2))) == [200, 409]
+    novo = api.post(url + "/assumir", headers=headers(esc)).json()
+    assert novo["versao"] == atual["versao"] + 1
+    assert novo["progresso"]["feito"] == dados["feito"]

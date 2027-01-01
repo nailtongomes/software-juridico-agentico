@@ -3,7 +3,7 @@
 from datetime import timedelta
 from pathlib import Path
 
-from prumo import caderno, chegou, db, escritorio, pessoas, trabalho
+from prumo import caderno, chegou, db, escritorio, pessoas, progresso, trabalho
 from prumo.acesso import Ator
 from prumo.relogio import hoje
 
@@ -148,11 +148,26 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
                 etapa = reg(
                     "tarefa", caso=caso, origem=prazo, quem=ia, o_que=acao, ate_quando=dia(n)
                 )
+                if acao == "Comparar contratos":
+                    comparar = etapa
             with db.leitura(banco) as con:
                 ident = next(x["id"] for x in pessoas.listar(con) if x["nome"] == "Lívia")
+            livia = Ator(ident, "Lívia", "agente")
+            inicio = trabalho.assumir(banco, livia, comparar)
+            progresso.salvar(
+                banco,
+                livia,
+                comparar,
+                progresso.Parcial(
+                    versao=inicio["versao"],
+                    feito="Comparei as cláusulas de reajuste.",
+                    proximo="Conferir a multa no termo aditivo.",
+                    pendencia="Falta o anexo de preços.",
+                ),
+            )
             trabalho.entregar(
                 banco,
-                Ator(ident, "Lívia", "agente"),
+                livia,
                 etapa,
                 texto="# Réplica de exemplo\n\nRequer a memória de cálculo para perícia.",
                 revisor=dono.nome,

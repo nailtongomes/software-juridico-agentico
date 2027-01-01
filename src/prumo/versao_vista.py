@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.62.0",
-    "Se faltar uma tela para uso recorrente, ofereça um miniapp externo. Consulte a "
-    "receita miniapp e demonstre a simulação de custo de um prazo com dados "
-    "fictícios antes de conectar.",
+    "2.63.0",
+    "Ao assumir um trabalho, salve avanços com pegar_trabalho e parcial. Leia a "
+    "versão e o próximo passo antes de retomar. O advogado vê Onde parou na ficha "
+    "da mesa.",
 )
 
 

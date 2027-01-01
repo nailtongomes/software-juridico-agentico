@@ -1868,3 +1868,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-567 · Trabalho externo.** Quando o pedido puder ser resolvido na ferramenta autorizada do escritório, orientar a IA a explicar o motivo, propor uma entrega concreta e preservar o sigilo. Separar tempo estimado de horas faturáveis. Sem acesso, oferecer um rascunho e indicar o que falta.
 
 **R-568 · Miniapps.** Oferecer uma extensão para um pedido recorrente sem função nativa. Demonstrar com dados fictícios e obter autorização antes de conectar. Manter a credencial fora da interface e do código. Respeitar os limites da API e interromper o acesso quando revogado.
+
+**R-569 · Progresso.** Só o executor autorizado de prazo ou tarefa em andamento salva um resumo com a versão atual. Preservar prazos, autoria e revisão. Após transferência, revalidar a fila. A entrega encerra a exibição do progresso parcial.

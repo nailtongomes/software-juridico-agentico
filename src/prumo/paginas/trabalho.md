@@ -12,6 +12,7 @@ a escolha pela carga visível. Só a IA confirmada recebe o trabalho.
 **Fazer um prazo ou pedido**
 1. `pegar_trabalho` traz o caso, os modelos da casa, as peças já escritas sobre o assunto e onde escrever. A equipe vê que começou. Leia as peças antes: do mesmo caso, para não se contradizer; de outro, só a estrutura e o estilo.
 2. Escreva no Drive, na `pasta` do caso. Criou o arquivo: `pegar_trabalho` de novo, com o `link`.
+   Em prazo ou etapa, salve marcos com `pegar_trabalho` (id e parcial com versao, feito, proximo e pendencia opcional). Use a nova versão. Registre resultados e fontes, sem conversa privada.
 3. Citação de lei ou julgado: só o que você conferiu na fonte. O resto, marque para a pessoa conferir.
 4. Pronto e lido pela pessoa: `entregar`. Vai para quem confere.
 Não acessa o Drive: mande a peça em `texto`, em Markdown.
