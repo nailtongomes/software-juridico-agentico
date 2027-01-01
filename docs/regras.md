@@ -1860,3 +1860,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-563 · Retomar a própria fila.** O responsável pode assumir os trabalhos disponíveis de sua IA com prévia e confirmação. Preservar datas, entregas em revisão e etapas ainda bloqueadas.
 
 **R-564 · Minha decisão.** Mostrar trabalhos com data a conferir ou entrega para revisão da pessoa, sob as mesmas regras da caixa. Aplicar busca e etiquetas antes da contagem.
+
+**R-565 · Passos configuráveis.** Nos passos internos, preservar zero em dias e antecedência. Validar textos, números e opções booleanas antes de gravar. Manter os fluxos já salvos até revisão pelo escritório.

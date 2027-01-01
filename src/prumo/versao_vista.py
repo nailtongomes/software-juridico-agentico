@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.58.0",
-    "Em Minha mesa, escolha Minha decisão para ver prazos com data a conferir e "
-    "entregas para sua revisão. Abra um trabalho e escolha Conferir data ou Revisar "
-    "entrega para ir direto à pendência.",
+    "2.59.0",
+    "Em passos internos, dias igual a zero respeita o calendário útil e "
+    "antes_do_fatal igual a zero mantém a data fatal. Revise fluxos antigos que "
+    "deveriam usar zero.",
 )
 
 

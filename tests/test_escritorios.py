@@ -767,3 +767,27 @@ def test_as_medidas_juntam_todos_sem_dizer_quem_e_quem(cfg, dois, site):
     for casa in dois:
         assert casa.codigo not in r.text
     assert "Silva" not in r.text and "Souza" not in r.text
+
+
+def test_timbre_e_fonte_nao_passam_entre_escritorios(cfg, dois):
+    import docx
+
+    from prumo import minuta
+
+    a, b = dois
+    timbre = a.banco.parent / "modelo.docx"
+    modelo = docx.Document()
+    modelo.sections[0].header.paragraphs[0].text = "Silva Advogados"
+    modelo.styles["Normal"].font.name = "Cambria"
+    modelo.save(timbre)
+    servidor = cfg.model_copy(update={"modelo_peca": timbre})
+    for casa, fonte, nome in (
+        (a, "Cambria", "Silva Advogados"),
+        (b, "Arial", ""),
+        (a, "Cambria", "Silva Advogados"),
+    ):
+        perfil = escritorios.config_de(servidor, casa.codigo)
+        doc = docx.Document(minuta.montar("Teste.\n\n- Anexo", perfil.modelo_peca))
+        assert doc.styles["Normal"].font.name == fonte
+        assert doc.sections[0].header.paragraphs[0].text == nome
+        assert doc.paragraphs[-1].style.name == "List Bullet"

@@ -300,12 +300,22 @@ def test_lista_em_planilha_sem_paginas_e_por_cliente(esc, mes):
         assert consultas.dizer(con, esc.ana, f) == "de um cliente que você não vê"
 
 
+def test_primeiro_dia_do_mes_exige_periodo_para_ver_ontem(esc, monkeypatch):
+    monkeypatch.setenv("PRUMO_HOJE", "2027-01-01")
+    r = relatorios.montar(esc.banco, esc.ana, {})
+    assert (r["pedido"]["de"], r["pedido"]["ate"]) == ("2027-01-01", "2027-01-01")
+    anterior = relatorios.montar(esc.banco, esc.ana, {"de": dia(-1)})
+    assert anterior["pedido"]["de"] == "2026-12-31"
+
+
 def test_na_tela(esc, mes):
     with TestClient(criar_app(Config(banco=esc.banco, escritorio="Teste"))) as site:
         caixa = views.gerar(esc.banco, esc.ana, "caixa")["caminho"]
         base = caixa.removesuffix("/caixa")
         assert f"{base}/relatorio" in site.get(f"{base}/mais").text
-        html = site.get(f"{base}/relatorio", params={"cliente": mes["cliente"]["id"]}).text
+        html = site.get(
+            f"{base}/relatorio", params={"cliente": mes["cliente"]["id"], "de": dia(-1)}
+        ).text
         assert "João da Silva" in html and "Contestação" in html and "Imprimir" in html
         assert "João da Silva · " not in html  # já está no título
         so_com_numero = site.get(f"{base}/relatorio", params={"tipo": "carteira"}).text
@@ -326,7 +336,9 @@ def test_na_tela(esc, mes):
 async def test_pela_ia(esc, mes):
     with servir(esc) as url:
         async with Client(url, auth=esc.tokens["ana"]) as ana:
-            dito = texto(await ana.call_tool("painel", {"relatorio": {"cliente": "João"}}))
+            dito = texto(
+                await ana.call_tool("painel", {"relatorio": {"cliente": "João", "de": dia(-1)}})
+            )
             assert "Contestação" in dito and "/relatorio?tipo=andamento" in dito
             assert "não mande isto" in dito
             caminho = "/v/" + dito.split("/v/")[1].splitlines()[0]

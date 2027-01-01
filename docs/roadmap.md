@@ -20,6 +20,8 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.58.0 entregue** — Minha decisão reúne trabalhos com datas e entregas da própria pessoa. A ficha abre a conferência correspondente.
 
+**2.59.0 entregue** — [Manutenção e personalização segura](manutencao.md). Separados formulários, páginas, grupos de rotas, respostas aos agentes e validação de passos. Corrigido o zero explícito nos fluxos. Antes do editor de marca, separar preferências da mesa e validar o isolamento visual entre escritórios.
+
 **Próximo passo** — Piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.

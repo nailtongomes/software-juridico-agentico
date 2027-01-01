@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.59.0 — Fluxos e modelos do escritório
+
+Em passos internos, dias igual a zero respeita o calendário útil e antes_do_fatal igual a zero mantém a data fatal. Revise fluxos antigos que deveriam usar zero. O Prumo recusa tipos inválidos nos passos. A geração do Word reaproveita a lista de estilos do documento. Veja o [inventário de manutenção](manutencao.md).
+
 ## 2.58.0 — Minha decisão
 
 Em Minha mesa, escolha Minha decisão para ver prazos com data a conferir e entregas para sua revisão. Abra um trabalho e escolha Conferir data ou Revisar entrega para ir direto à pendência.
