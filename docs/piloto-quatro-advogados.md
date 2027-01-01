@@ -1,0 +1,70 @@
+# Piloto com quatro advogados
+
+Plano de operação e aceite a partir da versão 2.65.0. Os nomes abaixo identificam perfis do exemplo. Nenhuma conta, permissão ou regra de produção é criada por este documento.
+
+## Um dia no escritório
+
+| Pessoa | Primeira tela desejada | O que precisa resolver |
+|---|---|---|
+| Fabiano, titular | Meus prazos de hoje | Ver vencidos, próximos vencimentos e o que precisa da sua decisão. Abrir uma minuta com sua IA. Ver exceções do escritório em separado. |
+| João, sócio | Meus prazos de hoje | Conferir atos criminais e de improbidade, prazo, fonte e providência. Trabalhar com sua IA sem levar casos alheios ao chat. |
+| Luciana e Gabriela, advogadas | Minhas publicações e Meus prazos | Alternar entre a triagem compartilhada e os próprios casos cíveis e de família. Ver o que a colega já assumiu e as dúvidas pendentes. |
+
+**Na abertura**, uma das duas assume a conferência do dia e a outra cobre ausências. Conferir ontem, hoje e lacunas anteriores por fonte. Registrar quem conferiu e o período. Se a captura parar, consultar o canal oficial e anotar o que entrou manualmente para conciliar na retomada. Sem cobertura comprovada, mostrar “Leitura pendente”, mesmo com fila vazia.
+
+**Durante o dia**, o advogado abre “O que vence hoje?”, escolhe um item e vê providência, data a conferir ou confirmada, processo, ato de origem, responsável e próxima etapa. No celular, priorizar leitura, decisão e pedido de ajuda. No desktop, manter lista e ficha lado a lado. Oferecer copiar instruções com contexto mínimo autorizado para quem só usa chat e delegar uma etapa para quem conectou uma IA. A minuta volta para revisão. O vencimento principal continua visível até a conferência da providência e da prova de cumprimento.
+
+**Antes de encerrar**, reconciliar os atos do dia com os registros oficiais. Cada ato precisa de destino ou pendência explícita, com responsável e próxima conferência. Revisar também prazos de dias anteriores, sem responsável, sem validação, próximos do limite e sem prova. Se a dupla estiver indisponível ou houver urgência sem resposta, acionar o sócio de plantão por canal combinado. Conferir o recebimento. Não depender de uma sessão de chat aberta.
+
+## O que existe e como orientar a IA hoje
+
+Começar por `tipos()` no MCP. Essa é a ferramenta de documentação. Consultar `tipos(tipo="publicacoes")` para a sequência de triagem, `tipos(tipo="fontes")` para cobertura e `tipos(tipo="trabalho")` para execução. Consultar os campos da ferramenta antes de gravar. A [matriz de canais](canais.md) discrimina os contratos existentes.
+
+| Trabalho | Web | MCP | API atual |
+|---|---|---|---|
+| Conferir captura | Cobertura do DJEN | `diario` | `GET /v1/diario/cobertura` |
+| Examinar e simular destino | Publicações | `triar` sem argumentos, `ler`, `contar_prazo`, `triar` com `simular=true` | Consulta de notas. Falta operação de triagem equivalente. |
+| Consultar e organizar trabalho | Agenda e ficha | `agenda`, `pegar_trabalho`, `passar` | `GET /v1/fila` traz até dez trabalhos próprios. Não usar como agenda completa. |
+| Criar principal com etapas | Editor de prazo | `registrar` com etapas | `POST /v1/prazos` |
+
+A cobertura exige sócio ou controladoria. Até validar delegação restrita, um sócio confere a cobertura com a dupla. Usar identidades individuais e testar a visibilidade de cada caso. Nunca emprestar o token de sócio. Para uma publicação já tratada, conferir o vínculo e distribuir o prazo existente. Criar outro principal por fora da triagem pode duplicar a obrigação.
+
+**Pedido de exemplo para a IA da triagem**
+
+> Consulte a documentação de publicações e as chegadas que posso ver. Informe quais fontes e datas conseguiu conferir. Mostre primeiro as urgências. Para cada ato, cite o trecho, o processo, o cliente, as datas possíveis e quem sugere com a justificativa. Simule antes de gravar. Se faltar acesso ou houver dúvida, mantenha o item pendente e faça uma pergunta objetiva. Ao final, informe os identificadores gravados e o que falta conferir.
+
+**Pedido de exemplo para a IA do advogado**
+
+> Revise minha agenda de hoje e os atrasados. Separe os prazos a confirmar. Para este prazo, leia o ato e prepare uma minuta com os documentos que faltam. Devolva para minha revisão. Não protocole nem encerre o prazo.
+
+## Contrato proposto para o piloto
+
+### 1. Captura e conciliação
+
+- Inventariar as quatro inscrições por UF, nomes completos e variações aprovadas dos advogados, clientes monitorados, processos e tribunais. Conferir cobertura de cada busca separadamente. O radar de clientes usa nome da parte. Validar em amostra oficial a busca por nome do advogado e, quando necessário, a pesquisa no texto dos cadernos. Declarar limites e manter busca manual onde faltar cobertura.
+- Todo ato encontrado, inclusive por um único nome, entra na triagem. Vincular as ocorrências do mesmo identificador oficial da mesma fonte a um único ato e preservar todas as buscas que o localizaram. Se não houver identificação segura, houver mudança de conteúdo ou republicação, sinalizar para comparação. Nunca descartar só porque o processo ou texto coincide.
+- Exemplo de aceite com dados fictícios. Quatro buscas encontram o ato A. Só o nome de uma advogada encontra B. C é nova publicação do mesmo processo de A. Esperam-se seis ocorrências, três atos para decidir e nenhum novo ato ao repetir a coleta. Um ato pode gerar várias providências distintas.
+- DJEN não cobre todo canal de intimação. Mapear também Domicílio Judicial Eletrônico, sistemas dos tribunais e diários próprios aplicáveis. Para cada canal, definir pessoa, substituto e rotina de verificação oficial.
+
+### 2. Distribuição explicável
+
+Ordem inicial proposta para aprovação do escritório. Primeiro a regra vigente do processo, depois a do cliente e por último o executor humano do último prazo judicial cumprido naquele processo, se o escritório habilitar esse critério. Excluir IA, subtarefas, cancelamentos e simples autoria do cadastro. Validar acesso, habilitação e disponibilidade. Especialidade ajuda a sugerir. Não basta para decidir sozinha.
+
+- Regra inequívoca e autorizada pode distribuir automaticamente. Se houver conflito sem exceção aprovada, empate, homônimo, ausência de regra ou destinatário impedido, encaminhar à dupla. Manter a data mais conservadora visível para conferência, sem validar a contagem automaticamente.
+- Exemplo de pergunta com dados fictícios. “O processo indica João e o cliente indica Fabiano. Quem assume este ato? Vale só agora ou quer propor uma exceção para este processo?” A opção inicial vale só para o ato.
+- Luciana ou Gabriela pode resolver. A primeira decisão válida encerra a dúvida para ambas. A segunda recebe o estado atualizado. Guardar evidência, versão da regra, autor e resultado. Permitir simular mudanças, aprovar com permissão específica e revogar para o futuro. Não reatribuir prazos antigos em silêncio.
+- Dúvida sobre contagem, regime, ciência ou estratégia vai ao advogado habilitado. Não aplicar automaticamente uma contagem cível em matéria criminal. Manter separadas a escolha do responsável e a validação jurídica.
+
+### 3. Do ato ao cumprimento
+
+Ao confirmar o destino, aplicar o fluxo aprovado em uma única gravação. Exemplo para manifestação cível com prazo suficiente. Principal humano, coleta de documentos, minuta pela IA individual, revisão pelo advogado, protocolo humano e conferência do recibo. Calcular metas internas de trás para frente. Se faltar tempo, pedir ajuste imediato sem mover a data judicial. Uma etapa sem executor válido não pode deixar um cadastro parcial invisível.
+
+Painel, MCP e API devem usar a mesma decisão e a mesma chave de repetição por ato e providência. Preservar origem, versão, progresso, entrega e evidência. Se a IA cair após gravar, a próxima sessão consulta o resultado antes de repetir. Se a IA ficar indisponível, o advogado deve conseguir concluir pela web.
+
+## Critério de entrada e de interrupção
+
+Proposta de piloto assistido por dez dias úteis, mantendo o controle atual em paralelo. Usar casos fictícios para testar antes os eventos raros. A cada dia registrar fontes esperadas e conferidas, divergências, atos sem destino, prazos sem dono, dúvidas mais antigas, duplicações e vencimentos sem prova. Comparar com a fonte oficial por identificador e conteúdo, além dos totais.
+
+Antes de ampliar a autonomia, exigir conciliação de todos os atos da amostra, nenhuma omissão ou duplicação inexplicada, prazos conferidos pelo advogado, zero acesso indevido e recuperação demonstrada após indisponibilidade, reenvio e decisão simultânea. Ensaiar restauração de backup em ambiente isolado e troca de responsável durante ausência. Fabiano e João devem conseguir localizar e concluir um prazo sem ajuda técnica.
+
+Se faltar cobertura, suspender a automação afetada, manter o trabalho manual, avisar o plantão e reconciliar o intervalo antes de retomar. Em exposição indevida, interromper o acesso afetado e revisar permissões. Os dois sócios decidem a ampliação com base nas divergências registradas. O período de observação não garante ausência de perdas futuras.
