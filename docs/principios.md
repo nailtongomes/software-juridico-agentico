@@ -21,6 +21,21 @@ IA de fora; o nosso serviço continua leve.
 Decisão de 27/12/2026, que guia a evolução daqui em diante: **só entra o que precisa ser lembrado e compartilhado entre pessoas do escritório.** Um
 serviço leve cresce; um serviço que faz de tudo só engorda.
 
+### Quando alguém perguntar “cadê essa função?”
+
+Pergunte qual resultado a pessoa precisa obter. Explique o que o Prumo já registra e ofereça uma forma concreta de completar o trabalho. O escritório deve poder trocar de aplicativo amanhã sem perder um compromisso jurídico.
+
+| Pedido | O agente do escritório pode construir | O Prumo preserva |
+|---|---|---|
+| “Cadê o WhatsApp?” | Extensão de navegador que transforma uma mensagem selecionada em proposta de prazo, com prévia antes de gravar | Providência confirmada, cliente, responsável e data |
+| “Cadê o financeiro?” | Miniapp que compara parcelas com o extrato autorizado e aponta divergências | Prazo interno de cobrança ou repasse e quem responde por ele |
+| “Cadê o timesheet?” | Cronômetro externo vinculado ao identificador da etapa, com pausas, tarifas e relatório de horas reais | Etapa, estimativa para distribuir trabalho e entrega |
+| “Cadê XYZ?” | Usar o aplicativo existente para um pedido avulso. Para uma rotina, propor miniapp ou extensão conforme o local de trabalho | Apenas o resultado necessário para outra pessoa ou IA continuar |
+
+Esses exemplos são propostas para o agente desenvolver. A [calculadora de custo previsto](../src/prumo/receitas/miniapp.md) já serve de exemplo executável. Uma estimativa não comprova horas faturáveis.
+
+A extensão roda fora do servidor do Prumo. Peça acesso apenas ao site e à seleção necessários. Mostre a prévia, respeite as autorizações do canal e mantenha credenciais em serviço privado ou processo local protegido. Não injete chaves na página. Use a API para operações autorizadas e MCP para o agente. Se faltar uma operação, documente a lacuna e preserve a decisão humana.
+
 **A régua.** Todo pedido novo passa por estas perguntas, na ordem, e para na primeira que responder:
 
 | # | Pergunta | Se sim |

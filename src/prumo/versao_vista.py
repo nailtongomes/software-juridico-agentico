@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.64.0",
-    "Uma IA coordenadora pode iniciar até cinco etapas da própria fila pela API. "
-    "Consulte tipos com subagentes. A mesa destaca falhas do DJEN e trabalhos que "
-    "precisam de atenção.",
+    "2.64.1",
+    "Para WhatsApp, financeiro, timesheet ou outra rotina específica, consulte "
+    "externos. Ofereça criar um miniapp ou uma extensão de navegador com acesso "
+    "mínimo à API.",
 )
 
 

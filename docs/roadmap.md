@@ -32,6 +32,8 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.64.0 entregue** — [Coordenadora e subagentes externos](../src/prumo/receitas/equipe-de-ias.md). Fila compacta própria, início de até cinco etapas por transação e retomada separada. A mesa destaca alertas de cobertura do DJEN, IAs sem contato e etapas em atraso ou sem atualização há 24 horas. Na demonstração, abra Precisa de atenção e selecione Atlas.
 
+**2.64.1 entregue** — [Diretriz para agentes e colaboradores](../AGENTS.md). WhatsApp, financeiro, timesheet e outras personalizações ficam em ferramentas externas. Antes de ampliar o núcleo, verificar se basta orientar o agente a criar um miniapp ou uma extensão de navegador.
+
 ### Próximas entregas de continuidade
 
 1. **Falhas de cobertura e abandono.** Complementar os alertas da mesa com última leitura válida por fonte e responsável pela conferência. Ensaiar indisponibilidade no piloto.

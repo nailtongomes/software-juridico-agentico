@@ -239,6 +239,8 @@ def test_pela_api_e_llms(esc: Escritorio):
         publico = api.get("/llms.txt").text  # aberto a todos: sem nada da casa
         assert "/receitas/miniapp.md" in publico and "/receitas/miniapp.py" in publico
         assert 'tipos(tipo="externos")' in publico and "Horas e faturamento" in publico
+        assert "extensão de navegador" in publico and "timesheet" in publico
+        assert "extensão de navegador" in ler(esc, esc.eva, "WhatsApp")
         assert "contar_prazo" in publico and "Domicílio" in publico and REGRA not in publico
 
 

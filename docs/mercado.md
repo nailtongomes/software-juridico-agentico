@@ -39,4 +39,4 @@ Registrar tempo até a primeira entrega, intervenções manuais, duplicações e
 
 1. **Baixo custo.** Validar se o filtro de responsável e período na mesa reduz a procura manual na reunião semanal. Respeitar os mesmos registros visíveis e filtros das contagens.
 2. **Antes do piloto.** Confrontar publicações de uma amostra autorizada com a fonte original e simular uma IA indisponível. Verificar quem recebe o alerta e quem retoma o trabalho. Uma lacuna aqui tem prioridade sobre filtros.
-3. **Conforme demanda.** Se houver necessidade de faturar por hora, testar primeiro a planilha externa. Só avaliar apontamentos internos se o escritório precisar de conferência compartilhada com autoria e histórico.
+3. **Conforme demanda.** Para faturar por hora, orientar a criação de um timesheet externo ligado às etapas pela API. Manter horas reais e tarifas no aplicativo do escritório. Seguir a [diretriz de escopo](principios.md#o-que-entra-e-o-que-fica-de-fora).

@@ -1283,3 +1283,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-401 · Retomada antes da minuta.** Usar o histórico de eventos e a versão da ficha na mesma transação. Guardar resultados úteis e próximo passo. Consultar o texto apenas no detalhe visível. Sem captura de conversa ou inferência de esgotamento de cota.
 
 **D-402 · Subagentes.** Manter execução, escolha de modelos e agendamento no cliente. Reutilizar a transição de início, o progresso versionado e a entrega protegida por chave de tentativa. O lote não concede reserva temporária nem identidade independente aos subagentes. O MCP mantém o fluxo individual.
+
+**D-403 · Escopo de produto.** Manter as instruções de contribuição em [AGENTS.md](../AGENTS.md) alinhadas aos guias dos agentes dos escritórios. Personalizações de canal, finanças e horas reais ficam em extensões externas. A equipe preserva no Prumo os compromissos jurídicos compartilhados.
