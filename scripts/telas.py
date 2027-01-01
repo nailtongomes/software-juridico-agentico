@@ -211,6 +211,11 @@ def conferir_filas(p, base):
         botao.click()
         assert botao.get_attribute("aria-pressed") == "true"
         assert mesa.locator("#lista .row").count() == total
+    mesa.locator("#fluxo [data-fila=ia]").click()
+    mesa.locator("#lista .row", has_text="Comparar contratos").click()
+    mesa.locator("#progresso h3").wait_for()
+    assert "Falta o anexo de preços" in mesa.locator("#progresso").inner_text()
+    mesa.locator("#ficha [data-voltar]").click()
     busca = mesa.locator("#busca")
     mesa.locator("[data-vista=processo]").first.click()
     for consulta in ("08012347620268205001", "0801234-76.2026.8.20.5001", "petrobras (simulacao)"):

@@ -1135,6 +1135,19 @@ def trabalho(d: dict[str, Any]) -> str:
     if "assento" in d:
         return lote(d)
     linhas = [f"# {d['titulo']} `{d['id']}`"]
+    if "versao" in d:
+        linhas.append(
+            f"Versão {d['versao']}. Salve avanços em `pegar_trabalho` com id e parcial "
+            "(versao, feito, proximo, pendencia opcional)."
+        )
+    if p := d.get("progresso"):
+        linhas.append(f"Progresso de {p['autor']} em {p['quando']} (relato parcial, sem revisão)")
+        linhas.extend(
+            de_fora(
+                f"Feito: {p['feito']}\nPróximo: {p['proximo']}\n"
+                f"Pendência: {p['pendencia'] or 'nenhuma informada'}"
+            )
+        )
     pedido = d["tipo"] == "pedido"
     if pedido:
         sabe = "já sabe que você vai fazer" if d["avisado"] else "ainda não sabe que você viu"

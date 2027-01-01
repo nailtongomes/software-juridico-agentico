@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.63.0 — Onde parou
+
+Ao assumir um trabalho, salve avanços com pegar_trabalho e parcial. Leia a versão e o próximo passo antes de retomar. O advogado vê Onde parou na ficha da mesa.
+
 ## 2.62.0 — Miniapps do escritório
 
 Se faltar uma tela para uso recorrente, ofereça um miniapp externo. Consulte a receita miniapp e demonstre a simulação de custo de um prazo com dados fictícios antes de conectar.

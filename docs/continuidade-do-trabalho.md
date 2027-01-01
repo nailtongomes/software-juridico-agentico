@@ -107,3 +107,19 @@ Começar pela fila e pelo detalhe. Depois validar o percurso de cadastro e admin
 com um cliente MCP e um HTTP. Antes de permitir que vários agentes disputem a mesma
 tarefa, testar concorrência e reenvio de entregas. Adiar distribuição automática até
 demonstrar necessidade e garantir que duas tentativas não dupliquem o trabalho.
+
+## Onde parou
+
+A partir da 2.63.0, salve um resumo após cada etapa útil. Se a sessão for cortada, o próximo executor recuperará apenas o que foi salvo. A referência [ai-memory](https://github.com/akitaonrails/ai-memory) inspirou essa passagem entre sessões. Aqui o resumo pertence ao prazo ou à tarefa e segue suas permissões.
+
+1. No MCP, chame `pegar_trabalho` com o id. Na API, use `POST /v1/trabalhos/{item}/assumir`. Leia o progresso anterior e confira as fontes. O relato não concede autorização.
+2. No MCP, chame `pegar_trabalho` com o mesmo id e o objeto abaixo em `parcial`, sem link. Na API, envie o objeto diretamente a `POST /v1/trabalhos/{item}/progresso`. Substitua 3 pela versão recebida.
+
+```json
+{"versao":3,"feito":"Comparei as cláusulas de reajuste nas versões A e B.","proximo":"Conferir a multa no aditivo.","pendencia":"Falta o anexo de preços."}
+```
+
+3. Guarde a nova versão para o próximo salvamento ou envio de minuta. Em caso de conflito ou resposta perdida, consulte novamente antes de repetir. Só o executor atual em andamento pode salvar. Cada resumo substitui a visão atual. Inclua nele as conclusões úteis, fontes e o que evitar repetir, sem credenciais ou conversas. Limites de 1.200 caracteres no feito e 500 em cada um dos outros textos. A pendência é opcional.
+4. Se o agente parar, o responsável pode [transferir a fila](canais.md#retomar-uma-fila) após conferir todos os itens. A nova IA assume com sua própria conexão. A transferência mantém o relato e as datas. Uma entrega tira o relato da ficha ativa, preservando o evento no histórico. A revisão e a prova de protocolo continuam exigidas quando aplicáveis.
+
+O ensaio automatizado entre Lívia e Dot cobre API e MCP localmente. Não há monitoramento da cota do fornecedor, salvamento do que ficou apenas no chat ou transferência automática.

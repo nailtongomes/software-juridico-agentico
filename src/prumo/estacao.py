@@ -17,6 +17,7 @@ from prumo import (
     equipe_processo,
     ias,
     pessoas,
+    progresso,
     revisao,
     tempo,
     trabalho,
@@ -134,6 +135,8 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 json_extract(caso.campos_json, '$.controlador') AS controlador,
                 primeira.quando AS proposta, primeira.pessoa_id AS autor,
                 json_remove(n.campos_json,'$.teor') AS dados,
+                EXISTS(SELECT 1 FROM evento e WHERE e.nota_id=n.id
+                       AND e.acao=:progresso) AS tem_progresso,
                 substr(json_extract(n.campos_json,'$.teor'),1,220) AS trecho,
                 (SELECT e.depois_json FROM evento e WHERE e.nota_id=n.id
                  AND e.acao=:marca ORDER BY e.rowid DESC LIMIT 1) AS marcas
@@ -145,7 +148,7 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 ) WHERE n.tipo IN ('publicacao','prazo','tarefa',
                     'cliente','processo','caso','compromisso')
                 AND {visivel} ORDER BY n.rowid DESC""",
-            {**params, "marca": ETIQUETAS},
+            {**params, "marca": ETIQUETAS, "progresso": progresso.ACAO},
         ):
             c = json.loads(n["dados"])
             tipo = n["tipo"]
@@ -174,6 +177,7 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 tipo=tipo,
                 titulo=n["titulo"],
                 versao=n["versao"],
+                tem_progresso=bool(n["tem_progresso"]),
                 caso=n["caso_id"],
                 sigiloso=bool(n["sigiloso"]),
                 cliente=c.get("cliente"),

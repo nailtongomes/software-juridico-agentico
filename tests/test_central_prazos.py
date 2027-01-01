@@ -181,3 +181,62 @@ async def test_retomar_unica_ia_pelo_responsavel(esc):
     assert campos["ate_quando"] == hoje().isoformat()
     with db.leitura(esc.banco) as con:
         assert not ias.na_fila(con, esc.robo.pessoa_id)
+
+
+async def test_progresso_entre_ias(esc):
+    from test_mcp import texto
+
+    from prumo import mesa, trabalho
+
+    caso, _ = prazo_de(esc)
+    for nome in ["Lívia", "Dot"]:
+        ia(esc, nome=nome, responsavel="Bruno", faz="Pesquisa")
+    with db.leitura(esc.banco) as con:
+        ids = {v: k for k, v in pessoas.nomes(con).items()}
+    chave = pessoas.criar_token(esc.banco, ids["Lívia"])
+    chave2 = pessoas.criar_token(esc.banco, ids["Dot"])
+    item = caderno.registrar(
+        esc.banco,
+        esc.bruno,
+        "tarefa",
+        {
+            "o_que": "Pesquisar",
+            "caso": caso["id"],
+            "quem": "Lívia",
+            "ate_quando": hoje().isoformat(),
+        },
+    )["id"]
+    rota = f"/v1/trabalhos/{item}"
+    cab = {"Authorization": "Bearer " + chave}
+    with TestClient(criar_app(Config(banco=esc.banco))) as api:
+        antes = api.post(rota + "/assumir", headers=cab).json()
+        previa = central.passar_fila(esc.banco, esc.bruno, "Lívia", "Dot")
+        dados = {
+            "versao": antes["versao"],
+            "feito": "Li o contrato",
+            "proximo": "Consultar precedentes",
+            "pendencia": "Falta o anexo",
+        }
+        r = api.post(rota + "/progresso", headers=cab, json=dados)
+        assert r.status_code == 200, r.text
+        assert api.post(rota + "/progresso", headers=cab, json=dados).status_code == 409
+        assert mesa.ao_lado(esc.banco, esc.bruno, item)["progresso"]["feito"] == "Li o contrato"
+        with pytest.raises(Conflito):
+            central.passar_fila(esc.banco, esc.bruno, "Lívia", "Dot", previa["confirmar"])
+        previa = central.passar_fila(esc.banco, esc.bruno, "Lívia", "Dot")
+        central.passar_fila(esc.banco, esc.bruno, "Lívia", "Dot", previa["confirmar"])
+        assert api.post(rota + "/progresso", headers=cab, json=dados).status_code == 404
+        novo = api.post(rota + "/assumir", headers={"Authorization": "Bearer " + chave2}).json()
+        assert novo["ate"] == antes["ate"] and novo["progresso"]["autor"] == "Lívia"
+    with servir(esc) as url:
+        async with Client(url, auth=chave2) as dot:
+            resumo = texto(await dot.call_tool("pegar_trabalho", {"id": item}))
+            assert "Falta o anexo" in resumo and "Consultar precedentes" in resumo
+            parcial = {**dados, "versao": novo["versao"], "feito": "Pesquisa concluída"}
+            resposta = await dot.call_tool("pegar_trabalho", {"id": item, "parcial": parcial})
+            assert "Progresso salvo" in texto(resposta)
+    assert mesa.ao_lado(esc.banco, esc.bruno, item)["progresso"]["autor"] == "Dot"
+    trabalho.entregar(
+        esc.banco, pessoas.autenticar(esc.banco, chave2, "ia"), item, texto="Resultado da pesquisa."
+    )
+    assert mesa.ao_lado(esc.banco, esc.bruno, item)["progresso"] is None

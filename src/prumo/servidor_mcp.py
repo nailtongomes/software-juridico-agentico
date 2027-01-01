@@ -62,6 +62,7 @@ from prumo import (
     pessoas,
     plano_prazo,
     precedentes,
+    progresso,
     protocolos,
     rastro,
     rede,
@@ -1001,9 +1002,18 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     @mcp.tool(annotations=ESCRITA, output_schema=None)
     async def pegar_trabalho(
         id: str = "",
-        link: Annotated[str, Field(description="onde a minuta está")] = "",
+        link: str = "",
+        parcial: Annotated[
+            progresso.Parcial | None,
+            WithJsonSchema({"type": "object"}),
+        ] = None,
     ) -> str:
-        """Começa prazo ou pedido e traz caso, modelos e pasta. Sem id, a fila."""
+        """Fila. Com id, retoma. Com parcial, salva."""
+        if parcial is not None:
+            if not id or link:
+                raise Recusa("Para salvar progresso use apenas id e parcial.", "invalido")
+            salvo = await rodar(progresso.salvar, id, parcial)
+            return f"Progresso salvo. Versão {salvo['versao']}. Ainda sem entrega."
         return markdown.trabalho(await rodar(assentos.pegar, id, link))
 
     @mcp.tool(annotations=ESCRITA, output_schema=None)
