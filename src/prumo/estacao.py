@@ -14,6 +14,7 @@ from prumo import (
     chegou,
     contagem,
     db,
+    diario,
     equipe_processo,
     ias,
     pessoas,
@@ -130,8 +131,13 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
         }
         instante = agora()
         notas = {}
+        atencao = []
+        sem_contato = set()
+        dia = hoje().isoformat()
         for n in con.execute(
             f"""SELECT n.id,n.titulo,n.tipo,n.caso_id,n.versao,n.criada_em,n.sigiloso,
+                n.atualizada_em,
+                ({ias.NA_FILA}) AS na_fila,
                 json_extract(caso.campos_json, '$.controlador') AS controlador,
                 primeira.quando AS proposta, primeira.pessoa_id AS autor,
                 json_remove(n.campos_json,'$.teor') AS dados,
@@ -157,6 +163,22 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 c.get("data_fatal") or c.get("ate_quando") or c.get("quando") or c.get("data") or ""
             )
             estado = c.get("destino") or c.get("situacao", "")
+            if n["na_fila"] and quem in agentes:
+                agente = agentes[quem]
+                if agente["responsavel_id"] == ator.pessoa_id and ias.sem_contato(agente):
+                    sem_contato.add(agente["nome"])
+                atraso = data and data[:10] < dia
+                sem_mudanca = (
+                    estado == "fazendo" and minutos_decorridos(n["atualizada_em"], instante) >= 1440
+                )
+                if atraso or sem_mudanca:
+                    atencao.append(
+                        {
+                            "id": n["id"],
+                            "ate": data[:10],
+                            "motivo": "Em atraso" if atraso else "Sem atualização há 24 h",
+                        }
+                    )
             triadores = []
             if tipo == "publicacao" and estado == "nova":
                 vistos = {s["por"] for s in c.get("sugestoes") or []}
@@ -239,6 +261,11 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 if n["processo"] and n["cliente"]:
                     break
         return dict(
+            supervisao={
+                "diario": diario.alertas(con) if ator.papel in diario.PAPEIS else [],
+                "sem_contato": sorted(sem_contato),
+                "etapas": sorted(atencao, key=lambda x: x["ate"] or "9999"),
+            },
             colecao=_colecao(con, ator),
             itens=list(notas.values()),
             equipe=equipe,

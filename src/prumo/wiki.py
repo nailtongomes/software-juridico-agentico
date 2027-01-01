@@ -97,7 +97,17 @@ PALAVRAS = {
     ),
     **dict.fromkeys(("audiencias", "instrucao"), "receita-audiencia"),
     **dict.fromkeys(("gratis", "gratuito", "gratuitas", "transcrever"), "receita-ferramentas"),
-    **dict.fromkeys(("perfis", "equipe-de-ia", "funcionarios-de-ia"), "receita-equipe-de-ias"),
+    **dict.fromkeys(
+        (
+            "perfis",
+            "equipe-de-ia",
+            "funcionarios-de-ia",
+            "subagentes",
+            "coordenador",
+            "mestre-de-bots",
+        ),
+        "receita-equipe-de-ias",
+    ),
     **dict.fromkeys(("fora", "outra-ia"), "agentes"),
     **dict.fromkeys(("ambiguo", "confuso", "erro", "chamado"), "faltou"),
 }

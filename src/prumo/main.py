@@ -72,6 +72,8 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
 - Para delegar automaticamente relatos sem caso, o sócio define o campo faz de uma única IA
   da pessoa como “Cadastro automático de clientes” ou “Cadastro automático de processos”.
   A IA precisa de token total válido. O autor revisa. Com caso, informe quem explicitamente.
+- Coordena subagentes? Consulte {url}/receitas/equipe-de-ias.md ou tipos(tipo="subagentes").
+  Use GET e POST /v1/fila/coordenacao com a chave própria da IA. Não repasse credenciais.
 {instrucoes}
 {fontes}
 

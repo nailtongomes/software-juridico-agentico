@@ -30,10 +30,12 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.63.0 entregue** — [Continuidade antes da entrega](continuidade-do-trabalho.md#onde-parou). Salvamento parcial com controle de versão, retomada pela API e MCP e ficha Onde parou no painel. No escritório-modelo abra Com IAs e depois Comparar contratos.
 
+**2.64.0 entregue** — [Coordenadora e subagentes externos](../src/prumo/receitas/equipe-de-ias.md). Fila compacta própria, início de até cinco etapas por transação e retomada separada. A mesa destaca alertas de cobertura do DJEN, IAs sem contato e etapas em atraso ou sem atualização há 24 horas. Na demonstração, abra Precisa de atenção e selecione Atlas.
+
 ### Próximas entregas de continuidade
 
-1. **Falhas de cobertura e abandono.** Distinguir uma fonte judicial sem leitura recente, uma IA sem contato e um trabalho sem progresso. Mostrar última leitura válida e responsável pela conferência. Testar alertas com falha simulada.
-2. **Retomada compacta.** Oferecer resumo com prazo, versão, origem, última entrega, correção e ponto de retomada. Medir o tamanho e as chamadas até a primeira ação com duas ferramentas externas.
+1. **Falhas de cobertura e abandono.** Complementar os alertas da mesa com última leitura válida por fonte e responsável pela conferência. Ensaiar indisponibilidade no piloto.
+2. **Retomada compacta.** Estender a consulta compacta da coordenadora aos demais executores, incluindo origem visível. Medir o tamanho e as chamadas até a primeira ação com duas ferramentas externas.
 3. **Reserva temporária.** Após validar abandono com dados fictícios, ensaiar renovação, expiração e rejeição de envio tardio. Manter a transferência manual enquanto houver risco de duplicar trabalho ou expor um caso.
 4. **Substitutos autorizados.** Permitir uma ordem de substituição por especialidade e acesso, com aviso ao responsável. Antes de ativar, provar isolamento, revogação e entrega única. Reservar protocolo e decisões à pessoa.
 5. **Memória por processo e supervisão.** Separar fatos com fonte, tentativas descartadas, pendências e diretrizes aprovadas. Mostrar ao advogado quais trabalhos precisam de intervenção. Não promover automaticamente um relato de agente a regra do escritório.

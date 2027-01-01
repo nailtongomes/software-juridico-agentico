@@ -205,6 +205,11 @@ def conferir_filas(p, base):
     p.goto(base + "/demonstracao")
     mesa = p.frame_locator("iframe")
     mesa.locator("#resumo-mesa").wait_for()
+    mesa.locator("#supervisao summary").click()
+    mesa.locator("#supervisao button", has_text="Atlas").click()
+    assert "Pesquisar juros abusivos" in mesa.locator("#ficha h2").inner_text()
+    mesa.locator("#ficha [data-voltar]").click()
+    mesa.locator("#supervisao summary").click()
     for fila in ("minha", "triagem", "ia", "revisao"):
         botao = mesa.locator(f"#fluxo [data-fila={fila}]")
         total = int(botao.locator("b").inner_text())
