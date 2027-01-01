@@ -82,8 +82,13 @@ def oabs_do_item(item: dict[str, Any]) -> list[str]:
     return r
 
 
+def nome_normalizado(valor: str) -> str:
+    return " ".join(re.findall("[a-z0-9]+", sem_acento(valor).lower()))
+
+
 class Peneira:
     def __init__(self, alvos: dict[str, Any]) -> None:
+        self.advogados = {nome_normalizado(n): n for n in alvos.get("advogados", [])}
         self.oabs = set(alvos["oabs"])
         self.processos = set(alvos["processos"])
         self.no_texto = [(f"OAB {o} no texto", compilar(padrao_da_oab(o))) for o in alvos["oabs"]]
@@ -91,24 +96,37 @@ class Peneira:
         self.achados: Counter[str] = Counter()
 
     def motivo(self, item: dict[str, Any]) -> str | None:
-        """Por que interessa, ou None. O certo (processo, OAB) vem antes do provável (texto)."""
+        return next(iter(self.motivos(item)), None)
+
+    def motivos(self, item: dict[str, Any]) -> list[str]:
+        """Preserva a ordem da evidência mais forte e guarda as demais coincidências."""
+        motivos = []
         for oab in oabs_do_item(item):
             if oab in self.oabs:
-                return f"OAB {oab}"
+                motivos.append(f"OAB {oab}")
         if numero_do_item(item) in self.processos:
-            return "processo da carteira"
+            motivos.append("processo da carteira")
         texto = limpar(item.get("texto"))
         for nome, expressao in self.no_texto:
             if expressao.search(texto):
-                return nome
+                motivos.append(nome)
+        if self.advogados:
+            for a in item.get("destinatarioadvogados") or []:
+                nome = ((a or {}).get("advogado") or {}).get("nome")
+                if nome and (alvo := self.advogados.get(nome_normalizado(str(nome)))):
+                    motivos.append(f"advogado {alvo}")
+            inteiro = f" {nome_normalizado(texto)} "
+            for chave, alvo in self.advogados.items():
+                if f" {chave} " in inteiro:
+                    motivos.append(f"nome no texto · {alvo}")
         simples = None
         for nome, expressao in self.padroes:
             simples = simples if simples is not None else sem_acento(texto)
             if expressao.search(texto) or expressao.search(simples):
                 self.achados[nome] += 1
                 if self.achados[nome] <= MAX_POR_PADRAO:
-                    return f"busca “{nome}”"
-        return None
+                    motivos.append(f"busca “{nome}”")
+        return list(dict.fromkeys(motivos))
 
 
 def _paginas(caminho: Path) -> Iterator[Any]:
@@ -137,7 +155,7 @@ def peneirar(caminho: Path, alvos: dict[str, Any]) -> dict[str, Any]:
         for item in dados:
             lidos += 1
             try:
-                motivo = peneira.motivo(item)
+                motivo = peneira.motivos(item)
             except (AttributeError, TypeError, ValueError):
                 estranhos += 1  # um item torto não esconde os outros milhares (R-279)
                 continue

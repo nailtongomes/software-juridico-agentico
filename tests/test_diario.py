@@ -314,7 +314,7 @@ def test_ilegivel_de_caso_restrito_so_a_equipe_ve(esc: Escritorio):
     assert x["caso_id"] == caso["id"]
 
 
-def test_igual_que_o_fim_de_semana_poe_na_mesma_data_tambem_sao_duas(esc: Escritorio, monkeypatch):
+def test_igual_no_fim_de_semana_preserva_os_tres_codigos(esc: Escritorio, monkeypatch):
     monkeypatch.setenv("PRUMO_HOJE", "2026-03-14")
     esc.caso_completo()
     oab(esc, esc.bruno, "RN 2002")
@@ -324,10 +324,11 @@ def test_igual_que_o_fim_de_semana_poe_na_mesma_data_tambem_sao_duas(esc: Escrit
         item(3, numero=NOSSO, data_disponibilizacao="2026-03-14"),
     ]
     r = diario.coletar(esc.banco, Falso({"2002": itens}).cnj(), com_cadernos=False)
-    assert (r["novas"], r["repetidas"]) == (2, 1)  # a do mesmo dia, sim, é a mesma
+    assert (r["novas"], r["repetidas"]) == (3, 0)
     with db.leitura(esc.banco) as con:
-        a, b = chegou.pendentes(con, esc.dora)
-    assert a["data"] == b["data"] == "2026-03-16"
+        a, b, c = chegou.pendentes(con, esc.dora)
+    assert c["possivel_igual"] == b["id"]
+    assert a["data"] == b["data"] == c["data"] == "2026-03-16"
     assert sorted([a["igual_a_de"] or "", b["igual_a_de"] or ""]) == ["", "2026-03-13"]
 
 

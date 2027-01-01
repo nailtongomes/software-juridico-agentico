@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.66.0",
-    "Minha mesa separa os seus prazos dos colegas. Em Triagem do DJEN, um sócio "
-    "pode incluir advogados no plantão para conferir OABs e dividir publicações sem "
-    "vínculo.",
+    "2.67.0",
+    "Veja na ficha como cada publicação foi encontrada. Atualize o coletor do "
+    "escritório para buscar também nomes de advogados nos cadernos. Compare atos "
+    "com códigos diferentes antes de juntá-los.",
 )
 
 

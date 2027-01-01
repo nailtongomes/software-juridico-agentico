@@ -277,6 +277,12 @@ import { montarGestao } from "./estacao-equipe.js";
           br(n.entrada) +
           " às " +
           esc(n.chegada.slice(11)) +
+          (new Set(n.origens_djen.map((o) => o.codigo)).size > 1
+            ? "<br><strong>Confira os atos antes de decidir. Há mais de um código DJEN.</strong>"
+            : "") +
+          n.origens_djen
+            .map((o) => "<br>DJEN " + esc(o.codigo) + " · " + esc(o.via))
+            .join("") +
           '</p><p class="ia">' +
           (n.resposta_min != null
             ? "Primeira proposta · " +

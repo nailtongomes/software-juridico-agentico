@@ -36,6 +36,7 @@ from prumo import (
     ensaio,
     limites,
     maquinas,
+    origens_djen,
     pessoas,
     plantao,
     radar,
@@ -273,6 +274,16 @@ def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
         lista = [t for t, _ in tribunais.most_common(MAX_TRIBUNAIS)]
     return {
         "oabs": oabs,
+        "advogados": sorted(
+            {
+                p["nome"]
+                for p in pessoas.listar(con)
+                if p["papel"] in ("advogado", "socio")
+                and p["oab"] in oabs
+                and not (p["email"] or "").endswith(DEMO)
+                and len(diario_leitor.nome_normalizado(p["nome"]).split()) >= 2
+            }
+        ),
         "processos": sorted(processos),
         "tribunais": lista,
         "radar": sorted(vigiados.todos(con)),
@@ -401,7 +412,7 @@ def coletar(
                 itens = cnj.por_nome(nome, de, ate)
             except ComumDemais as erro:
                 return str(erro)  # sem avançar a marca: fica à vista até alguém corrigir o nome
-            r["processos"] = r.get("processos", 0) + guardar_radar(banco, ator, nome, itens)
+            r["processos"] = r.get("processos", 0) + guardar_radar(banco, ator, nome, itens, r)
             cobrir(banco, chave, ate)
             if ate == hoje():
                 return ""
@@ -468,17 +479,35 @@ def _esquecer_antigas(banco: Path, alvos: dict[str, Any], com_cadernos: bool) ->
                 con.execute("DELETE FROM diario_fonte WHERE chave = ?", (x["chave"],))
 
 
-def guardar_radar(banco: Path, ator: Ator, nome: str, itens: list[Any]) -> int:
+def guardar_radar(
+    banco: Path, ator: Ator, nome: str, itens: list[Any], resultado: dict[str, Any]
+) -> int:
     """Os processos novos contra cada cliente com este nome. Devolve quantos."""
     with db.transacao(banco) as con:
         equipe = {p["oab"] for p in pessoas.listar(con) if p["oab"]}
         processos, estranhos = radar.do_diario(itens, nome, equipe)
+        carteira = set(alvos(con)["processos"])
         if len(estranhos) > POUCAS and len(estranhos) * 2 > len(itens):
             raise Falhou(f"{len(estranhos)} publicações num formato que não conheço")
         n = 0
         for cliente in vigiados.todos(con).get(nome, []):
             r = radar.descobrir(con, ator, cliente["id"], processos, "diário (DJEN)")
             n += r["novos"] + r["em_lista"]
+    # O radar sozinho pode ser um homônimo. Não atribuir a uma pessoa por nome.
+    confirmados = [
+        (x, "Radar de cliente")
+        for x in itens
+        if x not in estranhos
+        and any(
+            vigiados.aparece(nome, str(p.get("nome") or "")) for p in x.get("destinatarios") or []
+        )
+        and (
+            diario_leitor.numero_do_item(x) in carteira
+            or equipe.intersection(diario_leitor.oabs_do_item(x))
+        )
+    ]
+    if confirmados:
+        guardar(banco, ator, confirmados, resultado)
     for item in estranhos:
         _por_para_conferir(banco, ator, item, f"{vigiados.CHAVE}{nome}", {})
     return n
@@ -506,7 +535,7 @@ def marcar(banco: Path, chave: str, aviso: str = "", erro: str = "") -> None:
 
 
 def guardar(
-    banco: Path, ator: Ator, itens: list[tuple[dict[str, Any], str]], r: dict[str, Any]
+    banco: Path, ator: Ator, itens: list[tuple[dict[str, Any], str | list[str]]], r: dict[str, Any]
 ) -> None:
     """Uma publicação estranha não esconde as outras nem prende a leitura: vai para “Chegou”, com
     o que deu para ler, e alguém confere (R-279). Quase todas estranhas: o formato é que mudou, e
@@ -521,7 +550,7 @@ def guardar(
     if len(estranhas) > POUCAS and len(estranhas) * 2 > len(itens):
         raise Falhou(f"{len(estranhas)} publicações num formato que não conheço")
     for item, motivo in estranhas:
-        _por_para_conferir(banco, ator, item, motivo, r)
+        _por_para_conferir(banco, ator, item, motivo[0] if isinstance(motivo, list) else motivo, r)
 
 
 POUCAS = 3
@@ -570,9 +599,11 @@ def _por_para_conferir(banco: Path, ator: Ator, item: Any, motivo: str, r: dict[
 
 
 def _guardar_uma(
-    banco: Path, ator: Ator, item: dict[str, Any], motivo: str, r: dict[str, Any]
+    banco: Path, ator: Ator, item: dict[str, Any], motivo: str | list[str], r: dict[str, Any]
 ) -> bool:
     try:
+        if not isinstance(item["id"], (int, str)) or not str(item["id"]).strip():
+            return False
         codigo = str(item["id"])
         dia = diario_leitor.dia_do_item(item)
         if dia > hoje():  # o diário não disponibiliza no futuro: a conta do prazo sairia errada
@@ -581,6 +612,12 @@ def _guardar_uma(
         teor = _teor(item)
     except (KeyError, ValueError, TypeError, AttributeError):
         return False
+    if isinstance(motivo, list):
+        vias = [f"Caderno {tribunal} · {m}" for m in motivo]
+        motivo = motivo[0]
+    else:
+        vias = [motivo]
+    conteudo = origens_djen.assinatura(dia.isoformat(), tribunal, teor)
     link = str(item.get("link") or "")
     campos = {
         "disponibilizada_em": dia.isoformat(),
@@ -589,7 +626,29 @@ def _guardar_uma(
         "link": link if link.startswith(("https://", "http://")) else None,
         "achada_por": motivo,
     }
-    ja = "SELECT 1 FROM publicacao_externa WHERE codigo = ?"
+
+    def repetida(con: sqlite3.Connection) -> bool:
+        anterior = con.execute(
+            "SELECT conteudo FROM publicacao_externa WHERE codigo=?", (codigo,)
+        ).fetchone()
+        if not anterior:
+            return False
+        origens_djen.registrar(con, codigo, vias, conteudo)
+        if anterior["conteudo"] and anterior["conteudo"] != conteudo:
+            nova = con.execute(
+                "INSERT OR IGNORE INTO publicacao_externa (codigo,achada_por,lida_em,dia,porque) "
+                "VALUES (?,?,?,?,'ilegivel')",
+                (f"alterada:{codigo}:{conteudo}", motivo, agora(), dia.isoformat()),
+            ).rowcount
+            if nova:
+                resumo = f"DJEN {codigo} mudou. Confira o ato original e os prazos.\n\n{teor}"
+                chegou.registrar_ilegivel(
+                    con, ator, resumo[:20000], diario_leitor.numero_do_item(item)
+                )
+                r["conferir"] = r.get("conferir", 0) + 1
+                return True
+        r["repetidas"] += 1
+        return True
 
     def anotar(con: sqlite3.Connection, nota_id: str | None, porque: str | None, por: str) -> None:
         limites.sem_recusa(con)
@@ -599,14 +658,18 @@ def _guardar_uma(
             (codigo, nota_id, por, agora(), dia.isoformat(), porque),
         )
 
-    with db.leitura(banco) as con:  # o comum é já estar: não segura o banco por isso
-        if con.execute(ja, (codigo,)).fetchone():
+        origens_djen.registrar(con, codigo, vias, conteudo)
+
+    with db.leitura(banco) as con:
+        if origens_djen.conhecida(con, codigo, vias, conteudo):
             r["repetidas"] += 1
             return True
     if _vazia(diario_leitor.limpar(item.get("texto"))):
         # "h", "...": não há o que triar. O processo aparece em `diario`, para alguém olhar no site
         quem = f"{SEM_TEXTO}{item.get('numeroprocessocommascara') or 'sem número'}"
         with db.transacao(banco) as con:
+            if repetida(con):
+                return True
             anotar(con, None, "vazia", quem)
             _anotar_processo(con, item)
         r["vazias"] = r.get("vazias", 0) + 1
@@ -614,11 +677,10 @@ def _guardar_uma(
     try:
         # conferir e registrar juntos: dois computadores podem entregar a mesma ao mesmo tempo
         with db.transacao(banco) as con:
-            if con.execute(ja, (codigo,)).fetchone():
-                r["repetidas"] += 1
+            if repetida(con):
                 return True
             nota = chegou.registrar_publicacao_em(
-                con, ator, campos, diario_leitor.numero_do_item(item)
+                con, ator, campos, diario_leitor.numero_do_item(item), codigo_djen=codigo
             )
             anotar(con, nota["id"], "repetida" if nota.get("juntou") else None, motivo)
             _anotar_processo(con, item)
@@ -832,7 +894,15 @@ def cobertura(con: sqlite3.Connection, procura: dict[str, Any]) -> dict[str, Any
             }
         )
     fontes.sort(key=lambda x: x["estado"] == "em dia")
-    return {"fontes": fontes, "pendentes": sum(x["estado"] != "em dia" for x in fontes)}
+    return {
+        "fontes": fontes,
+        "pendentes": sum(x["estado"] != "em dia" for x in fontes),
+        **(
+            {"nomes_nos_cadernos": procura["advogados"] if procura["tribunais"] else []}
+            if procura.get("advogados")
+            else {}
+        ),
+    }
 
 
 def consultar_cobertura(con: sqlite3.Connection, ator: Ator, tribunais: str) -> dict[str, Any]:

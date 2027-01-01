@@ -148,10 +148,16 @@ def limpar(texto):
     return " ".join(html.unescape(re.sub(r"<[^<>]+>", " ", texto)).split())
 
 
+def nome_normalizado(valor):
+    texto = unicodedata.normalize("NFKD", str(valor)).encode("ascii", "ignore").decode()
+    return " ".join(re.findall("[a-z0-9]+", texto.lower()))
+
+
 class Peneira:
     """Separa o que pode ser do escritório. O Prumo confere de novo o que receber."""
 
     def __init__(self, p):
+        self.advogados = {nome_normalizado(n) for n in p.get("advogados", [])}
         self.oabs, self.sal, self.processos = set(p["oabs"]), p["sal"], set(p["processos"])
         # as duas leituras de acento e maiúscula: na dúvida, passa
         self.buscas = [
@@ -164,6 +170,8 @@ class Peneira:
     def serve(self, item):
         for a in item.get("destinatarioadvogados") or []:
             adv = (a or {}).get("advogado") or {}
+            if nome_normalizado(adv.get("nome") or "") in self.advogados:
+                return True
             numero = re.sub(r"\D", "", str(adv.get("numero_oab") or ""))
             uf = str(adv.get("uf_oab") or "").strip().upper()
             if numero and f"{uf} {int(numero)}" in self.oabs:
@@ -174,6 +182,10 @@ class Peneira:
             return True
         texto = limpar(item.get("texto"))
         simples = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+        if self.advogados:
+            inteiro = f" {nome_normalizado(texto)} "
+            if any(f" {n} " in inteiro for n in self.advogados):
+                return True
         for i, busca in self.buscas:
             if self.vezes.get(i, 0) < MAX_POR_PADRAO and (
                 busca.search(texto) or busca.search(simples)

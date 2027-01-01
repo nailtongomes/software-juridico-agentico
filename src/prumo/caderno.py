@@ -26,6 +26,7 @@ from prumo import (
     listas,
     medidas,
     organizacao,
+    origens_djen,
     pedidos,
     pessoas,
     propositura,
@@ -1890,10 +1891,12 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         origem_campos = _proveniencia(con, nota_id, quem)
         campos = textos.inteiro(con, nota_id, json.loads(linha["campos_json"]))
         passos = fio.fio(con, ator, nota_id)
+        origens = origens_djen.da_nota(con, nota_id) if linha["tipo"] == "publicacao" else []
         codigo = codigos.de(con, nota_id)
     return {
         **_resumo(linha),
         **({"codigo": codigo} if codigo else {}),
+        **({"origens_djen": origens} if origens else {}),
         "campos": campos,
         "corpo_md": linha["corpo_md"],
         "visibilidade": linha["visibilidade"],

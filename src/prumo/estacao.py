@@ -17,6 +17,7 @@ from prumo import (
     diario,
     equipe_processo,
     ias,
+    origens_djen,
     pessoas,
     plantao,
     progresso,
@@ -237,6 +238,7 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
                 proposta = n["proposta"]
                 notas[n["id"]].update(
                     plantao=designado and not n["controlador"] and estado == "nova",
+                    origens_djen=[],
                     ordem_entrada=len(notas),
                     entrada_utc=n["criada_em"],
                     chegada=local(n["criada_em"]),
@@ -246,6 +248,7 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
                     if estado == "nova" and not proposta
                     else None,
                 )
+        origens_djen.preencher(con, notas)
         for n in notas.values():
             for k in ("caso", "origem", "processo", "cliente"):
                 if n[k] not in notas:

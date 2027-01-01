@@ -111,6 +111,7 @@ def procura(con: sqlite3.Connection, tribunais: str = "") -> dict[str, Any]:
     return {
         "cadernos": cadernos(con, tribunais),
         "oabs": alvos["oabs"],
+        "advogados": alvos["advogados"],
         "sal": sal,
         "processos": [hashlib.sha256((sal + n).encode()).hexdigest() for n in alvos["processos"]],
         "textos": [diario_leitor.padrao_da_oab(o) for o in alvos["oabs"]],
@@ -255,7 +256,7 @@ def _receber_radar(
         r["falhas"].append(f"{nome}: {radar.amplo(demais)}.")
         return r
     try:
-        r["processos"] = diario.guardar_radar(banco, quem, nome, itens)
+        r["processos"] = diario.guardar_radar(banco, quem, nome, itens, r)
     except diario.Falhou as erro:
         diario.marcar(banco, chave, erro=str(erro))
         r["falhas"].append(f"{nome}: {erro}.")
@@ -295,7 +296,7 @@ def receber_caderno(
     lidos = []
     for x in itens:
         try:
-            if motivo := peneira.motivo(x):
+            if motivo := peneira.motivos(x):
                 lidos.append((x, motivo))
         except (AttributeError, TypeError, ValueError):
             lidos.append((x, chave))  # `guardar` tenta e, se não der, põe para conferir (R-279)
