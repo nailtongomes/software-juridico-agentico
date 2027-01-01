@@ -409,7 +409,18 @@ def confere_a_data(con: sqlite3.Connection, ator: Ator, prazo_id: str, c: dict[s
     return ator.papel in ("socio", "controladoria") or ator.pessoa_id == c["responsavel"]
 
 
-def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list[dict[str, Any]]:
+def minha_data(
+    con: sqlite3.Connection, ator: Ator, prazo: str, campos: dict, controlador: str | None
+) -> bool:
+    """A mesma prioridade pessoal na mesa e na caixa de conferência."""
+    if quem_pos_a_data(con, prazo) == ator.pessoa_id:
+        return bool(campos.get("a_validar"))
+    return ator.pessoa_id in (campos["responsavel"], controlador)
+
+
+def para_conferir(
+    con: sqlite3.Connection, ator: Ator, limite: int = 10, *, foco: str = ""
+) -> list[dict[str, Any]]:
     """Entregas que esperam esta pessoa e datas de prazo que ela pode conferir."""
     if ator.papel == "agente":
         return []
@@ -452,11 +463,7 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
     ).fetchall():
         c = json.loads(x["campos_json"])
         do_caso = json.loads(x["caso_json"] or "{}")
-        meu = ator.pessoa_id in (c["responsavel"], do_caso.get("controlador"))
-        fui_eu = quem_pos_a_data(con, x["id"]) == ator.pessoa_id
-        if fui_eu and c.get("a_validar"):  # a IA pôs, e ninguém validou ainda (R-461)
-            meu, fui_eu = True, False
-        if not meu or fui_eu:
+        if not minha_data(con, ator, x["id"], c, do_caso.get("controlador")):
             continue
         itens.append(
             {
@@ -479,6 +486,8 @@ def para_conferir(con: sqlite3.Connection, ator: Ator, limite: int = 10) -> list
     itens.sort(
         key=lambda x: x["tipo"] not in ("prazo", "dispensa")
     )  # data errada custa mais que peça parada
+    if foco:
+        itens.sort(key=lambda x: x["id"] != foco)
     for x in itens[:limite]:  # João e Maria têm caso com o mesmo nome: o cliente diz qual é
         caso = con.execute("SELECT caso_id FROM nota WHERE id = ?", (x["id"],)).fetchone()
         x["cliente"] = caderno.cliente_do_caso(con, ator, caso["caso_id"] if caso else None)

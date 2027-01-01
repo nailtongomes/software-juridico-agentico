@@ -117,16 +117,28 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
             if c := cargas.get(p["id"]):
                 p["carga"] = dict(hoje=c["minutos_hoje"], semana=c["minutos"], fora=c["fora"])
             p["triagem"] = bool(agentes.get(p["id"], {}).get("triagem"))
+        revisar = {
+            x["trabalho"]: x["id"]
+            for x in con.execute(
+                f"""SELECT n.id, json_extract(n.campos_json, '$.trabalho') AS trabalho
+                FROM nota n WHERE n.tipo='documento' AND {visivel}
+                AND json_extract(n.campos_json, '$.revisor')=:eu
+                AND json_extract(n.campos_json, '$.situacao')='recebido'""",
+                params,
+            )
+        }
         instante = agora()
         notas = {}
         for n in con.execute(
             f"""SELECT n.id,n.titulo,n.tipo,n.caso_id,n.versao,n.criada_em,n.sigiloso,
+                json_extract(caso.campos_json, '$.controlador') AS controlador,
                 primeira.quando AS proposta, primeira.pessoa_id AS autor,
                 json_remove(n.campos_json,'$.teor') AS dados,
                 substr(json_extract(n.campos_json,'$.teor'),1,220) AS trecho,
                 (SELECT e.depois_json FROM evento e WHERE e.nota_id=n.id
                  AND e.acao=:marca ORDER BY e.rowid DESC LIMIT 1) AS marcas
-                FROM nota n LEFT JOIN evento primeira ON primeira.id=(
+                FROM nota n LEFT JOIN nota caso ON caso.id=n.caso_id
+                LEFT JOIN evento primeira ON primeira.id=(
                     SELECT e.id FROM evento e JOIN pessoa a ON a.id=e.pessoa_id
                     WHERE n.tipo='publicacao' AND e.nota_id=n.id
                     AND e.acao='sugeriu' AND a.papel='agente' ORDER BY e.id LIMIT 1
@@ -148,7 +160,16 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                 triadores = [
                     x["nome"] for x in agentes.values() if x["triagem"] and x["id"] not in vistos
                 ]
+            decisao = "Revisar entrega" if n["id"] in revisar else ""
+            if (
+                tipo == "prazo"
+                and estado == "cadastrado"
+                and trabalho.minha_data(con, ator, n["id"], c, n["controlador"])
+            ):
+                decisao = "Conferir data"
             notas[n["id"]] = dict(
+                decisao=decisao,
+                conferir=(n["id"] if decisao == "Conferir data" else revisar.get(n["id"])),
                 id=n["id"],
                 tipo=tipo,
                 titulo=n["titulo"],

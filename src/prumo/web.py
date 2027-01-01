@@ -215,10 +215,11 @@ def renderizar_caixa(
     demo: bool = False,
     buscar: str | None = None,
     base_trabalho: str | None = None,
+    foco: str = "",
 ) -> str:
     """A lista do dia, nos mesmos três blocos que a IA lê (R-439)."""
     with db.leitura(banco) as con:
-        d = conexao.onde_estamos(banco, ator)
+        d = conexao.onde_estamos(banco, ator, foco=foco)
         fixadas = meu_painel.fixadas(con, ator)
         margem = revisao.dias(con, ator)
         passos = primeiros_dias.cartoes(con)
@@ -1382,6 +1383,7 @@ def rotas_web(cfg: Config) -> APIRouter:
                 f"/v/{token}",
                 _abas(token, ator),
                 buscar=f"/diario/{token}",
+                foco=request.query_params.get("conferir", ""),
             )
             views.anotar_abertura(banco(request), token)
         except ErroPrumo as erro:

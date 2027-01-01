@@ -23,7 +23,7 @@
 {% endmacro %}
 {% macro novas(f) %}{% for n in f.novas %}<p class="meta">Novo: {{ n.frase }}{% if n.trecho %}: “{{ n.trecho }}”{% endif %}</p>{% if n.link %}<a class="botao menor" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">Abrir o arquivo</a>{% endif %}{% endfor %}{% endmacro %}
 {% macro conferir(c, pode, base_arquivo, dia_curto) %}
-<div data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}"{{ ' data-rascunho' if c.sigiloso is defined and not c.sigiloso }}>
+<div id="conferir-{{ c.id }}" data-id="{{ c.id }}" data-de="{{ c.de if c.de_ia else c.de.split()[0] }}"{{ ' data-rascunho' if c.sigiloso is defined and not c.sigiloso }}>
   {% if c.tipo == 'prazo' %}
   <p>{{ c.de.split()[0] }} cadastrou este prazo. A data fatal é <b>{{ c.quando }}</b> ({{ dia_curto(c.data_fatal) }}). Está certa?</p>
   {% if c.alem_da_conta %}<p class="atencao">{{ c.alem_da_conta }}</p>{% endif %}

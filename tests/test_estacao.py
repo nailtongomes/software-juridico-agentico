@@ -229,3 +229,21 @@ def test_previsao_do_cadastro(esc):
     equipe = {p["id"]: p for p in mesa["equipe"]}
     assert equipe[esc.bruno.pessoa_id]["carga"] == dict(hoje=45, semana=90, fora="")
     assert all("carga" not in p for p in equipe.values() if p["papel"] == "agente")
+
+
+def test_decisoes_pessoais_acompanham_caixa(tmp_path):
+    from prumo import db, modelo, trabalho
+
+    banco = tmp_path / "modelo.db"
+    equipe = modelo.popular(banco)
+    for nome in ("nailton", "francisco", "adelia"):
+        pessoa = equipe[nome]
+        with db.leitura(banco) as con:
+            caixa = trabalho.para_conferir(con, pessoa, 100)
+        esperado = {
+            x.get("trabalho_id", x["id"]) for x in caixa if x["tipo"] in ("documento", "prazo")
+        }
+        decisoes = {n["id"] for n in estacao.ler(banco, pessoa)["itens"] if n["decisao"]}
+        assert decisoes == esperado
+        if nome == "nailton":
+            assert decisoes

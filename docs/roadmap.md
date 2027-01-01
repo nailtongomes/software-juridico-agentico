@@ -18,7 +18,9 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.57.0 entregue** — [Retomada da fila](canais.md#retomar-uma-fila) pelo responsável mesmo com uma única IA.
 
-**Sequência** — Decisões humanas e piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
+**2.58.0 entregue** — Minha decisão reúne trabalhos com datas e entregas da própria pessoa. A ficha abre a conferência correspondente.
+
+**Próximo passo** — Piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 

@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.57.0",
-    "Se uma IA parar, abra Filas das IAs e escolha Eu assumo. Confira a lista antes "
-    "de confirmar. No MCP, use passar com item fila seguido de dois-pontos e nome "
-    "da IA, e para igual a mim.",
+    "2.58.0",
+    "Em Minha mesa, escolha Minha decisão para ver prazos com data a conferir e "
+    "entregas para sua revisão. Abra um trabalho e escolha Conferir data ou Revisar "
+    "entrega para ir direto à pendência.",
 )
 
 

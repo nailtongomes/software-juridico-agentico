@@ -136,7 +136,7 @@ def _semana_da_equipe(con: sqlite3.Connection, ator: Ator, dia: date) -> list[di
     return cada if len(cada) > 1 else []
 
 
-def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
+def onde_estamos(banco: Path, ator: Ator, *, foco: str = "") -> dict[str, Any]:
     """Primeira chamada de cada conversa: quem sou, o que espera por mim e o que há de novo."""
     eu = ator.pessoa_id
     dia = hoje()
@@ -236,7 +236,10 @@ def onde_estamos(banco: Path, ator: Ator) -> dict[str, Any]:
         )
         for x in (*meus_prazos, *minhas_tarefas):
             x["lados"] = lados.get(x.pop("caso_id"))
-        conferir, a_validar = trabalho.para_conferir(con, ator), esteira.a_validar(con, ator)
+        conferir, a_validar = (
+            trabalho.para_conferir(con, ator, foco=foco),
+            esteira.a_validar(con, ator),
+        )
         chegaram = [x for x in chegou.pendentes(con, ator) if x["meu"]]
         sem_destino = {x["id"] for x in chegaram}
         # pedido e entrega já têm lista própria, com o que fazer: não se repetem embaixo
