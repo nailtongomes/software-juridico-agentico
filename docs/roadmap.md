@@ -16,7 +16,9 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.56.0 entregue** — [Distribuição por especialidade](canais.md#distribuição-de-cadastros). Confirmada a entrega da IA para revisão do autor.
 
-**Sequência** — Recuperação de filas paradas, decisões humanas e piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
+**2.57.0 entregue** — [Retomada da fila](canais.md#retomar-uma-fila) pelo responsável mesmo com uma única IA.
+
+**Sequência** — Decisões humanas e piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 

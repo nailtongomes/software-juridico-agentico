@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.57.0 — Retomar a fila de uma IA
+
+Se uma IA parar, abra Filas das IAs e escolha Eu assumo. Confira a lista antes de confirmar. No MCP, use passar com item fila seguido de dois-pontos e nome da IA, e para igual a mim.
+
 ## 2.56.0 — Distribuição de cadastros
 
 O sócio pode definir a função da IA como Cadastro automático de clientes ou Cadastro automático de processos. Sem caso ou executor indicado, a única especialista habilitada do autor recebe o trabalho para revisão.

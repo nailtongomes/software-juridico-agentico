@@ -1267,3 +1267,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-393 · Captura parcial.** Reutilizar a gravação de trabalho e os recibos entre API e MCP. Calcular a identidade a partir do pedido original, independente da data sugerida.
 
 **D-394 · Especialidade explícita.** Usar a função exata cadastrada pelo sócio. Não inferir especialidade de descrições livres. Resolver a fila depois de verificar o recibo, na transação de cadastro.
+
+**D-395 · Recuperação de trabalhos.** Reutilizar a transferência com validação de versões no painel, API e MCP. O único destino humano permitido é a própria pessoa que responde pela IA.

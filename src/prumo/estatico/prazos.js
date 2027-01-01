@@ -31,7 +31,10 @@
         limpar();
         if (r.confirmar) {
           confirmar = r.confirmar;
-          aviso.textContent = r.de + " → " + r.para + ". Ao confirmar, a nova IA terá acesso aos casos destas entregas. Os prazos e a responsabilidade humana continuam iguais.";
+          const retomar = form.elements.quem.selectedOptions[0].hasAttribute("data-retomar");
+          aviso.textContent = r.de + " → " + r.para + (retomar
+            ? ". Os trabalhos voltam para você. As datas continuam iguais."
+            : ". A nova IA terá acesso aos casos destas entregas. As datas continuam iguais.");
           const lista = document.createElement("ul");
           r.itens.forEach(t => { const li = document.createElement("li"); li.textContent = t; lista.append(li); });
           aviso.append(lista);

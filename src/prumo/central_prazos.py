@@ -351,10 +351,13 @@ def _gravar(
 
 
 def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dict[str, Any]:
-    if p.origem == p.quem or any(
-        equipe.get(i, {}).get("papel") != "agente" for i in (p.origem, p.quem)
+    retomar = p.quem == ator.pessoa_id
+    if (
+        p.origem == p.quem
+        or equipe.get(p.origem, {}).get("papel") != "agente"
+        or (not retomar and equipe.get(p.quem, {}).get("papel") != "agente")
     ):
-        raise Invalido("Escolha duas IAs diferentes sob sua responsabilidade.")
+        raise Invalido("Escolha uma IA sua e transfira para você ou outra IA sua.")
     visivel, params = clausula_visivel(ator)
     fila = con.execute(
         f"""SELECT n.* FROM nota n WHERE {visivel} AND {ias.NA_FILA}
@@ -380,7 +383,11 @@ def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dic
             "itens": [n["titulo"] for n in fila],
             "de": equipe[p.origem]["nome"],
             "para": equipe[p.quem]["nome"],
-            "mensagem": "Mostre os trabalhos e peça autorização. A nova IA terá acesso aos casos.",
+            "mensagem": (
+                "Mostre os trabalhos e peça autorização para devolver a fila ao responsável."
+                if retomar
+                else "Mostre os trabalhos e peça autorização. A nova IA terá acesso aos casos."
+            ),
         }
     if p.confirmar.strip().upper() != codigo:
         raise Conflito("A fila mudou. Confira novamente.")
@@ -397,7 +404,7 @@ def passar_fila(
         p = Pedido(
             tipo="trocar",
             origem=pessoas.resolver(con, de),
-            quem=pessoas.resolver(con, para),
+            quem=pessoas.resolver(con, para, ator.pessoa_id),
             confirmar=confirmar or "",
         )
         return _trocar(con, ator, p, {x["id"]: x for x in _equipe(con, ator)})

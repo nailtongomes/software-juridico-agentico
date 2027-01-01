@@ -48,19 +48,21 @@
 </form>
 {% if not origem %}
 <section id="trocar">
-<h2>⇄ Passar a fila para outra IA</h2>
+<h2>⇄ Retomar ou transferir a fila</h2>
 <p class="meta">Só entram os trabalhos disponíveis das suas IAs. Entregas em revisão e etapas que dependem de outras ficam de fora.</p>
-{% if agentes|length>=2 %}
+{% if agentes %}
 <form class="item" id="fila">
 <input type="hidden" name="tipo" value="trocar">
-{% for chave,rotulo in [('origem','De qual IA?'),('quem','Para qual IA?')] %}
+{% for chave,rotulo in [('origem','De qual IA?'),('quem','Quem assume?')] %}
 <label>{{ rotulo }}<select name="{{ chave }}" required>
-<option value="">Escolha</option>{% for i in agentes %}<option value="{{ i.id }}">◈ IA · {{ i.nome }}</option>{% endfor %}
+<option value="">Escolha</option>
+{% if chave == 'quem' %}<option value="{{ eu }}" data-retomar>Eu assumo</option>{% endif %}
+{% for i in agentes %}<option value="{{ i.id }}">◈ IA · {{ i.nome }}</option>{% endfor %}
 </select></label>{% endfor %}
 <p role="status"></p>
 <button class="botao forte">Conferir trabalhos</button>
 </form>
-{% else %}<p>É preciso ter duas IAs sob sua responsabilidade para trocar a fila.</p>{% endif %}
+{% else %}<p>Você ainda não tem IAs sob sua responsabilidade.</p>{% endif %}
 </section>
 {% endif %}
 </main>

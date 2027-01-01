@@ -133,3 +133,51 @@ def test_publicacao_longa_so_abre_na_integra_quando_pedida(esc):
                 "Manifestação"
                 in c.get(base + "/lista?tipo=prazo&situacao=todas&" + k + "=" + x["id"]).text
             )
+
+
+async def test_retomar_unica_ia_pelo_responsavel(esc):
+    tarefa = caderno.registrar(
+        esc.banco,
+        esc.bruno,
+        "tarefa",
+        dict(
+            o_que="Conferir contrato",
+            quem=esc.robo.pessoa_id,
+            ate_quando=hoje().isoformat(),
+            revisor_padrao=esc.bruno.pessoa_id,
+        ),
+    )
+    base = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].removesuffix("/caixa")
+    pedido = {"de": esc.robo.pessoa_id, "para": "mim"}
+    with TestClient(criar_app(Config(banco=esc.banco))) as api:
+        assert "Eu assumo" in api.get(base + "/prazos").text
+
+        def enviar(perfil, **dados):
+            return api.post(
+                "/v1/fila/transferir",
+                headers={"Authorization": "Bearer " + esc.tokens[perfil]},
+                json=pedido | dados,
+            )
+
+        assert enviar("ana").status_code != 200
+        assert enviar("robo").status_code != 200
+        assert enviar("bruno", para=esc.carla.pessoa_id).status_code != 200
+        previa = enviar("bruno")
+        assert previa.status_code == 200, previa.text
+        assert len(previa.json()["itens"]) == 1
+        assert enviar("bruno", confirmar="errado").status_code == 409
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as c:
+            await c.call_tool(
+                "passar",
+                dict(
+                    item="fila:" + esc.robo.pessoa_id,
+                    para="mim",
+                    confirmar=previa.json()["confirmar"],
+                ),
+            )
+    campos = caderno.ler(esc.banco, esc.bruno, tarefa["id"])["campos"]
+    assert campos["quem"] == esc.bruno.pessoa_id
+    assert campos["ate_quando"] == hoje().isoformat()
+    with db.leitura(esc.banco) as con:
+        assert not ias.na_fila(con, esc.robo.pessoa_id)
