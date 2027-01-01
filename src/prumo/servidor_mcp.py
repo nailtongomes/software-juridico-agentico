@@ -746,18 +746,35 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         ] = None,
         motivo: str = "",
         simular: bool = False,
+        versao: int | None = None,
+        versoes: dict[str, int] | None = None,
     ) -> dict[str, Any] | str:
-        """Triagem. Sem dados, esteira e conta do dia. Dúvida: data mais próxima a confirmar."""
+        """Sem id, fila. Envie versao ou versoes por id."""
         if not id:
             return markdown.ver_esteira(await rodar(chegou.ver_esteira))
         if not destino:
             raise ToolError("Falta o `destino`. Sem `id`, `triar` mostra o que espera.")
         if isinstance(id, list) and len(id) > 1:
+            if versao is not None:
+                raise ToolError("Para várias publicações, envie versoes por id.")
             return markdown.validadas(
-                await rodar(chegou.validar, id, destino, motivo, None, simular)
+                await rodar(chegou.validar, id, destino, motivo, None, simular, versoes=versoes)
             )
         id = id[0] if isinstance(id, list) else id
-        return await rodar(chegou.triar, id, destino, campos, motivo, simular)
+        if versoes is not None:
+            if id not in versoes or versao is not None:
+                raise ToolError("Envie a versão deste item uma vez.")
+            versao = versoes[id]
+        return await rodar(
+            chegou.triar,
+            id,
+            destino,
+            campos,
+            motivo,
+            simular,
+            versao=versao,
+            fila="pendentes" if versao is None else None,
+        )
 
     @mcp.tool(annotations=LEITURA, output_schema=None)
     async def contar_prazo(

@@ -540,7 +540,15 @@ def _rotas_entradas(r: APIRouter, cfg: Config) -> None:
     def triar(request: Request, token: str, corpo: Destino) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chegou.triar(
-            banco(request), ator, corpo.id, corpo.destino, corpo.campos, corpo.motivo
+            banco(request),
+            ator,
+            corpo.id,
+            corpo.destino,
+            corpo.campos,
+            corpo.motivo,
+            corpo.simular,
+            versao=corpo.versao,
+            fila="pendentes",
         )
 
     @r.post("/v/{token}/validar")
@@ -549,7 +557,10 @@ def _rotas_entradas(r: APIRouter, cfg: Config) -> None:
         vistas = {x.id: x.data for x in corpo.itens if x.data}
         ids = [x.id for x in corpo.itens]
         quem = {x.id: x.quem for x in corpo.itens if x.quem}
-        return chegou.validar(banco(request), ator, ids, corpo.destino, "", vistas, quem=quem)
+        versoes = {x.id: x.versao for x in corpo.itens if x.versao is not None}
+        return chegou.validar(
+            banco(request), ator, ids, corpo.destino, "", vistas, quem=quem, versoes=versoes or None
+        )
 
     @r.post("/v/{token}/contar")
     def contar(request: Request, token: str, corpo: Contagem) -> dict[str, Any]:

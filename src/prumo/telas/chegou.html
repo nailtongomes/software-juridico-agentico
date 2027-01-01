@@ -14,7 +14,7 @@
 </select></label>
 {% endmacro %}
 {% macro cartao(x, posicao='') %}
-  <article class="item" id="{{ x.id }}" data-id="{{ x.id }}" data-tipo="{{ x.tipo }}">
+  <article class="item" id="{{ x.id }}" data-id="{{ x.id }}" data-versao="{{ x.versao }}" data-tipo="{{ x.tipo }}">
     {% if posicao %}<p class="meta posicao">{{ posicao }}</p>{% endif %}
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
     <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
@@ -92,7 +92,7 @@
       <label class="marca"><input type="checkbox" name="corridos"> Dias corridos (penal, por exemplo)</label>
       <div class="conta" hidden aria-live="polite"></div>
       <label>Quem faz?{{ pessoas('responsavel', x.responsavel) }}</label>
-      <div class="escolhas"><button class="botao forte" type="submit">Criar o prazo</button><button class="botao" type="button" data-voltar>Voltar</button></div>
+      <div class="escolhas"><button class="botao forte" type="submit">Criar o prazo</button><button type="submit" class="botao" data-simular>Simular sem salvar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     <form data-destino="tarefa" hidden>
       <label>O que fazer?<input type="text" name="o_que" required maxlength="200" placeholder="Ex.: pedir o contrato ao cliente"></label>
@@ -133,7 +133,7 @@
   <div data-bloco="{{ destino }}">
     {% for x in lista[:d.por_ok] %}
     <div class="item validar">
-      <label class="marca"><input type="checkbox" name="id" value="{{ x.id }}" data-vista="{{ x.provavel if destino == 'prazo' }}" checked{{ ' disabled' if not pode }}>
+      <label class="marca"><input type="checkbox" name="id" value="{{ x.id }}" data-versao="{{ x.versao }}" data-vista="{{ x.provavel if destino == 'prazo' }}" checked{{ ' disabled' if not pode }}>
         <span>{% if destino == 'prazo' %}<b class="fatal">{{ dia_curto(x.provavel) }}</b> <b>{{ x.o_que }}</b>{% else %}<b>{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</b>{% endif %}
         <small>{{ x.caso }}{% if destino == 'prazo' %} · com {{ x.responsavel_nome }} · {{ x.opcoes[0].leitura }}{% endif %}{% if x.atraso %} · <b class="atrasado">{{ x.atraso }}</b>{% endif %}</small></span></label>
       <details><summary>Ler ou mudar</summary>

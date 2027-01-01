@@ -95,6 +95,8 @@ class AvisosPorEmail(BaseModel):
 
 
 class Destino(BaseModel):
+    versao: int | None = None
+    simular: bool = False
     id: str
     destino: str
     campos: dict[str, Any] = {}
@@ -102,6 +104,7 @@ class Destino(BaseModel):
 
 
 class Vista(BaseModel):
+    versao: int | None = None
     id: str
     data: str = ""  # a data que a tela mostrou: se mudou, não entra
     quem: str = ""  # o advogado escolhido ali, só para este prazo

@@ -32,6 +32,7 @@ class Pedido(BaseModel):
     cliente: str = ""
     caso: str = ""
     origem: str = ""
+    versao_origem: int | None = None
     confirmar: str = ""
     duracao_min: int | None = Field(None, ge=5, le=1440)
     revisor: str = ""
@@ -126,6 +127,7 @@ def opcoes(
             casos=casos,
             processos=processos,
             origem=origem,
+            versao_origem=pai["versao"] if tipo == "publicacao" else None,
             tipo=tipo,
             titulo=titulo,
             filhos=filhos,
@@ -296,7 +298,15 @@ def _gravar(
                 campos.get("processo") and campos["processo"] != p.processo
             ):
                 raise Invalido("Confira o processo da publicação.")
-            return chegou.triar_em(con, ator, p.origem, "prazo", dados)
+            return chegou.triar_em(
+                con,
+                ator,
+                p.origem,
+                "prazo",
+                dados,
+                versao=p.versao_origem,
+                fila="publicacoes" if p.versao_origem is None else None,
+            )
         return caderno.registrar_em(con, ator, "prazo", dados, servico=False)
     dados = dict(o_que=p.descricao.strip(), quem=p.quem, ate_quando=p.data, **extras)
     if pai:

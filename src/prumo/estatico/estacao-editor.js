@@ -259,10 +259,12 @@ export function criarEditor({
     if ($("#modelo"))
       escolherModelos(contexto, modelo ? colecao.modelos.at(-1) : null);
   }
-  let contexto = "",
+  let versaoOrigem,
+    contexto = "",
     rascunho = false;
   function editor(id = "", modelo = {}) {
     contexto = id;
+    versaoOrigem = mapa.get(id)?.versao;
     detalhe();
     const n = mapa.get(id),
       filho = n && prazo(n),
@@ -489,6 +491,9 @@ export function criarEditor({
       tipo: jud ? "prazo" : "tarefa",
       etapas: $$(".etapa").map(valores),
     };
+    if (contexto && !n)
+      return avisar("O vínculo mudou. Reabra a ficha antes de salvar.");
+    if (n?.tipo === "publicacao") p.versao_origem = versaoOrigem;
     if (n && (prazo(n) || n.tipo === "publicacao")) p.origem = n.id;
     if (jud) p.processo = $("#processo select").value;
     else if ($("#vinculo select")?.value) {
