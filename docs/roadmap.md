@@ -12,7 +12,9 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.54.0 entregue** — [Piloto HTTP local](piloto-http.md). Cadastro sem prova volta à fila com nova publicação. Envios simultâneos geram um só lote de revisão.
 
-**Próximos passos** — Validar o ambiente publicado com dados fictícios, agente agendado, alertas e restauração. Depois, tratar pendências de clientes sem identificação e processos sem número completo, com encaminhamento humano em caso de dúvida.
+**2.55.0 entregue** — [Cadastro parcial por API e MCP](canais.md#cadastro-parcial). Um relato vira trabalho para conferência, sem criar registros judiciais fictícios.
+
+**Sequência** — Delegação por especialidade, recuperação de filas paradas, decisões humanas e piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 

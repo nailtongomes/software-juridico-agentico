@@ -15,9 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.54.0",
-    "No assento Cadastro, uma nova publicação pode recolocar na fila um processo sem prova "
-    "antes de 30 dias. Envie só os campos faltantes com o trecho que os comprova.",
+    "2.55.0",
+    "Se faltarem dados do cliente ou processo, use registrar com tipo cadastro e "
+    "informe assunto, descrição e tentativa em campos. O Prumo abre trabalho "
+    "interno para hoje. Você pode indicar quem vai pesquisar.",
 )
 
 

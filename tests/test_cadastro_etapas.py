@@ -158,3 +158,39 @@ def test_recibo_respeita_perda_de_acesso(esc, api):
     with db.transacao(esc.banco) as con:
         con.execute("UPDATE pessoa SET ve_tudo=0 WHERE id=?", (esc.carla.pessoa_id,))
     assert api.post("/v1/prazos", headers=h, json=dados).status_code == 404
+
+
+async def test_cadastro_parcial_entre_canais(esc):
+    dados = dict(assunto="processo", descricao="Oficina, número começa por 0812")
+    with servir(esc) as url:
+        async with Client(url, auth=esc.tokens["bruno"]) as c:
+            r = await c.call_tool(
+                "registrar", dict(tipo="cadastro", campos=dict(dados, tentativa="conjunto-1"))
+            )
+    with TestClient(criar_app(Config(banco=esc.banco))) as api:
+        resposta = api.post(
+            "/v1/prazos", headers=cabecalho(esc), json=dict(tipo="cadastro", **dados)
+        )
+    assert resposta.json() == dict(id=r.structured_content["id"], etapas=[])
+    nota = caderno.ler(esc.banco, esc.bruno, resposta.json()["id"])
+    assert nota["tipo"] == "tarefa" and dados["descricao"] in nota["titulo"]
+    assert nota["campos"]["quem"] == esc.bruno.pessoa_id
+    assert nota["campos"]["ate_quando"] == hoje().isoformat()
+
+
+def test_cadastro_parcial_com_revisao(esc, api):
+    dados = dict(
+        tipo="cadastro", assunto="cliente", descricao="Identificar Oficina", quem=esc.robo.pessoa_id
+    )
+
+    def criar(**extra):
+        return api.post("/v1/prazos", headers=cabecalho(esc), json=dados | extra)
+
+    assert criar(descricao="  ").status_code == 422
+    assert criar(numero="12").status_code == 422
+    r = criar()
+    assert r.status_code == 200, r.text
+    tarefa = caderno.ler(esc.banco, esc.bruno, r.json()["id"])
+    assert tarefa["campos"]["revisor_padrao"] == esc.bruno.pessoa_id
+    assert caderno.ler(esc.banco, esc.robo, r.json()["id"])["tipo"] == "tarefa"
+    assert criar(descricao="Outra empresa").status_code == 409
