@@ -78,6 +78,8 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
 ## Quando trabalhar fora do Prumo
 Guia público para agentes. No MCP use tipos(tipo="externos") para ver também as regras
 do escritório. Na API autenticada use GET /v1/tipos?tipo=externos.
+Para construir uma extensão, consulte {url}/receitas/miniapp.md
+e revise o exemplo em {url}/receitas/miniapp.py.
 {externos}
 """
 

@@ -1277,3 +1277,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-398 · Mesa e acesso independente.** Usar módulos nativos no painel e manter as preferências por perfil. Para quem abriu o escritório com IA, reutilizar o convite enviado por e-mail e validar seu consumo na mesma transação que cria o acesso pessoal. A entrada web dispensa senha e chave de agente.
 
 **D-399 · Cobertura funcional.** Reutilizar o guia de assuntos via MCP e API para orientar trabalho externo. Publicar apenas o texto comum no llms.txt. Melhorar a busca da mesa sobre os dados já autorizados, sem novo índice no servidor.
+
+**D-400 · Extensões do cliente.** Distribuir um exemplo executável pelas receitas existentes. O agente adapta o programa no ambiente do escritório. O Prumo não executa código do cliente. O escopo de leitura segue a visibilidade do titular e pode incluir outras fichas. A demonstração consulta só uma ficha quando conectada, e a cópia local não se atualiza nem desaparece com a revogação.

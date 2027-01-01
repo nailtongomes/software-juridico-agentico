@@ -74,6 +74,7 @@ FRASES = (
 )
 # palavra do dia a dia que não é tipo nem assunto, e a página que trata dela
 PALAVRAS = {
+    **dict.fromkeys(("miniapp", "mini-app", "extensao", "extensoes"), "receita-miniapp"),
     **dict.fromkeys(("crm", "financeiro", "timesheet", "faturamento"), "externos"),
     **dict.fromkeys(("ciencia", "triagem", "diario", "intimacoes"), "publicacoes"),
     **dict.fromkeys(("protocolo", "conferencia", "comprovante", "revisao"), "trabalho"),

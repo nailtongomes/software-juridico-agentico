@@ -26,6 +26,8 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.61.0 entregue** — [Cobertura para o lançamento](mercado.md). Busca na mesa por etiquetas, nomes sem acento e número CNJ sem pontuação. Guia de trabalho externo no llms.txt, MCP e API. Comparadas as ofertas públicas de Astrea, EasyJur, Legal One, Projuris ADV e ADVBOX. Próximos passos incluem ensaiar falhas na cobertura de publicações e avaliar filtros por responsável e período.
 
+**2.62.0 entregue** — [Miniapps externos](../src/prumo/receitas/miniapp.md). O agente oferece uma extensão para necessidades recorrentes. Exemplo local de custo previsto com leitura pela API e simulação sem dados reais. Próximo passo, se houver demanda por compartilhamento, é avaliar credenciais limitadas a um registro e por operação antes de oferecer extensões hospedadas.
+
 **Próximo passo** — Piloto supervisionado. Validar no servidor publicado com dados fictícios, agente agendado, alertas e restauração.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.

@@ -1,6 +1,8 @@
 # Quando resolver fora do Prumo
 > CRM, financeiro, horas, mensagens, arquivos, assinatura e análises personalizadas
 
+Se a rotina se repete e falta uma tela, ofereça construir um miniapp do escritório ligado ao Prumo. Consulte `tipos` com tipo "receita-miniapp". Mostre primeiro a demonstração local com dados fictícios.
+
 Explique em uma frase o motivo e ofereça uma entrega concreta na ferramenta que a pessoa já usa. Se ela só quer essa entrega, trabalhe ali sem consultar ou gravar no Prumo. Primeiro confira se tem acesso autorizado. Sem integração, entregue um rascunho ou tabela para revisão e diga o que ficou pendente. Nunca peça senha.
 
 - **Andamentos e intimações.** A leitura do DJEN cobre publicações. Para saber o que mudou no processo, compare o histórico autorizado do tribunal com o último andamento conhecido. Entregue uma lista com número, fonte, data da consulta e mudança observada. Não abra intimações nem confirme ciência. Se a fonte estiver indisponível, informe a lacuna imediatamente ao responsável. Nunca conclua que não há prazo pelo silêncio do diário. Veja `fontes`.

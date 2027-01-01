@@ -484,3 +484,63 @@ def test_receita_para_todos_os_escritorios_vai_por_chamado(esc: Escritorio):
             chamados.abrir(esc.banco, esc.bruno, "receita", "Consulta", ruim, **casa)
     with pytest.raises(Invalido, match="link"):  # erro e ideia seguem sem link nenhum
         chamados.abrir(esc.banco, esc.bruno, "ideia", "Consulta", texto, **casa)
+
+
+def test_miniapp_demo_sem_chave(rodar, monkeypatch):
+    monkeypatch.delenv("PRUMO_TOKEN", raising=False)
+    rodar("miniapp", "--demo")
+    arquivo = Path("custo.html")
+    assert "90 minutos" in arquivo.read_text()
+    with pytest.raises(SystemExit, match="outra pasta"):
+        rodar("miniapp", "--demo")
+
+
+def test_miniapp_le_uma_ficha(esc, rodar, monkeypatch):
+    from prumo import chaves, pessoas
+
+    nota = conexao.registrar(
+        esc.banco,
+        esc.bruno,
+        "tarefa",
+        campos={
+            "o_que": "Conteúdo protegido",
+            "quem": "Bruno",
+            "ate_quando": "2099-01-01",
+            "duracao_min": 45,
+        },
+    )
+    chave = pessoas.criar_token(esc.banco, esc.bruno.pessoa_id, "leitura", "Custos")
+    monkeypatch.setenv("PRUMO_URL", "https://prumo.exemplo")
+    monkeypatch.setenv("PRUMO_TOKEN", chave)
+    with TestClient(criar_app(Config(banco=esc.banco))) as api:
+
+        class Conexao:
+            def __init__(self, host, porta, timeout):
+                assert host == "prumo.exemplo"
+
+            def request(self, metodo, caminho, headers):
+                assert metodo == "GET" and caminho == "/v1/notas/" + nota["id"]
+                self.r = api.get(caminho, headers=headers)
+
+            def getresponse(self):
+                self.r.status = self.r.status_code
+                return self.r
+
+            def close(self):
+                pass
+
+        monkeypatch.setattr("http.client.HTTPSConnection", Conexao)
+        rodar("miniapp", nota["id"])
+        html = Path("custo.html").read_text()
+        assert "45 minutos" in html and chave not in html and "Conteúdo protegido" not in html
+        assert pessoas.revogar_token(esc.banco, chaves.comeco(chave)) == 1
+        with pytest.raises(SystemExit, match="401"):
+            rodar("miniapp", nota["id"])
+
+
+def test_miniapp_recusa_http(rodar, monkeypatch):
+    monkeypatch.setenv("PRUMO_URL", "http://prumo.exemplo")
+    monkeypatch.setenv("PRUMO_TOKEN", "exemplo")
+    with pytest.raises(SystemExit, match="HTTPS"):
+        rodar("miniapp", "item")
+    assert not Path("custo.html").exists()
