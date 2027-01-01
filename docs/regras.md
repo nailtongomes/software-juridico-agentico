@@ -1864,3 +1864,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-565 · Passos configuráveis.** Nos passos internos, preservar zero em dias e antecedência. Validar textos, números e opções booleanas antes de gravar. Manter os fluxos já salvos até revisão pelo escritório.
 
 **R-566 · Acesso pessoal.** Entregar a recuperação somente ao e-mail cadastrado. Abrir a página do convite preserva o link. A confirmação pelo navegador consome um convite pessoal de escopo total e abre a caixa por 24 horas, respeitando o papel da pessoa. Preservar conexões já estabelecidas.
+
+**R-567 · Trabalho externo.** Quando o pedido puder ser resolvido na ferramenta autorizada do escritório, orientar a IA a explicar o motivo, propor uma entrega concreta e preservar o sigilo. Separar tempo estimado de horas faturáveis. Sem acesso, oferecer um rascunho e indicar o que falta.

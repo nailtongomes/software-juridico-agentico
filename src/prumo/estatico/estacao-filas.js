@@ -8,6 +8,32 @@ import {
   todos,
   mapa,
 } from "./estacao-dados.js";
+function normalizar(valor) {
+  return valor.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function filtroDeBusca(consulta) {
+  const texto = normalizar(consulta.trim());
+  if (!texto) return () => true;
+  const digitos = texto.replace(/[.\s-]/g, "");
+  const cnj = /^\d{20}$/.test(digitos);
+  return (n) => {
+    const campos = [
+      n.titulo,
+      n.quem,
+      n.trecho,
+      cliente(n),
+      mapa.get(n.processo)?.titulo,
+      ...marcas(n),
+    ];
+    if (cnj)
+      return campos.some(
+        (campo) => campo && campo.replace(/[.\s-]/g, "").includes(digitos),
+      );
+    return normalizar(campos.join(" ")).includes(texto);
+  };
+}
+
 export function renderizarFilas({
   $,
   $$,
@@ -119,7 +145,7 @@ export function renderizarFilas({
       "</section>"
     );
   }
-  const texto = $("#busca").value.trim().toLocaleLowerCase(),
+  const corresponde = filtroDeBusca($("#busca").value),
     filtro = $("#filtro").value;
   const relacionados = new Set();
   if (filtro)
@@ -131,11 +157,7 @@ export function renderizarFilas({
   const itens = todos.filter(
     (n) =>
       (!filtro || relacionados.has(n.id) || marcas(n).includes(filtro)) &&
-      (!texto ||
-        [n.titulo, n.quem, n.trecho, cliente(n), mapa.get(n.processo)?.titulo]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(texto)),
+      corresponde(n),
   );
   const abertos = itens.filter((n) => prazo(n) && n.aberto);
   const novas = itens.filter(

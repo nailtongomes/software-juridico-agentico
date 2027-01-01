@@ -119,6 +119,7 @@ A ordem do que falta está no [roadmap](docs/roadmap.md).
 | "O que a gente fez da outra vez?" | `buscar(parecida_com=id)` | as publicações parecidas da casa, no que deram e as peças |
 | "Traz meus dados do Astrea e acompanha o que mudar" | `importar(sistema=…)`, `decidir` | um pedido pronto para uma IA com navegador entrar lá, trazer tudo e voltar para o que mudar; você confere os cadastros e é avisado se ela parar |
 | "Leva os casos da Construtora Sol para o sistema dela" | `importar(sistema=…, levar=…)` | um pedido pronto para uma IA estudar o outro sistema, tirar daqui no formato dele e lançar lá com o seu ok |
+| "Organize as propostas e as horas faturáveis" | `tipos(tipo="externos")` | [como resolver na ferramenta já usada pelo escritório](src/prumo/paginas/externos.md), com acesso autorizado e revisão |
 | "O que você sabe fazer?" | `tipos ideias` | frases prontas para pedir, por problema |
 | "Tenho uma planilha do outro sistema" | `importar`, `decidir` | dá o link para a planilha, ajuda a acertar as colunas e mostra os números antes de gravar |
 | "Quero que o Claude Code leia minha pasta e traga os dados" | `link_da_tela`, `decidir` | cria um endereço para a outra IA, com o que ela alcança; nada entra sem um sócio gravar |

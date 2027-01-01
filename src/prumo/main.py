@@ -74,6 +74,11 @@ Software livre sob AGPL-3.0. Código-fonte: {codigo}
   A IA precisa de token total válido. O autor revisa. Com caso, informe quem explicitamente.
 {instrucoes}
 {fontes}
+
+## Quando trabalhar fora do Prumo
+Guia público para agentes. No MCP use tipos(tipo="externos") para ver também as regras
+do escritório. Na API autenticada use GET /v1/tipos?tipo=externos.
+{externos}
 """
 
 
@@ -132,6 +137,7 @@ def criar_app(
             codigo=CODIGO_FONTE,
             conta=(conta := porta_contas.para_a_ia(cfg) if com_mestre else ""),
             sem_conta=" A pessoa ainda não tem escritório aqui? Veja abaixo." if conta else "",
+            externos=wiki.texto("externos").replace("# ", "### ", 1),
             fontes=wiki.texto("fontes").replace("# ", "## ", 1),
         )
 

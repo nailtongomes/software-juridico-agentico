@@ -212,6 +212,14 @@ def conferir_filas(p, base):
         assert botao.get_attribute("aria-pressed") == "true"
         assert mesa.locator("#lista .row").count() == total
     busca = mesa.locator("#busca")
+    mesa.locator("[data-vista=processo]").first.click()
+    for consulta in ("08012347620268205001", "0801234-76.2026.8.20.5001", "petrobras (simulacao)"):
+        busca.fill(consulta)
+        assert mesa.locator("#lista .row").count() == 1
+        assert "0801234-76.2026.8.20.5001" in mesa.locator("#lista").inner_text()
+    busca.fill("")
+    mesa.locator("[data-vista=hoje]").first.click()
+    mesa.locator("#fluxo [data-fila=revisao]").click()
     busca.fill("nenhum-resultado-173")
     assert mesa.locator("#lista .row").count() == 0
     assert mesa.locator("#lista .vazio").is_visible()

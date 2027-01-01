@@ -1275,3 +1275,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-397 · Extensões do escritório.** Separar contratos, renderização, apresentação aos agentes e validação de fluxos. O modelo do Word e seus estilos pertencem à geração de um documento. Manter o inventário de riscos em [manutenção](manutencao.md).
 
 **D-398 · Mesa e acesso independente.** Usar módulos nativos no painel e manter as preferências por perfil. Para quem abriu o escritório com IA, reutilizar o convite enviado por e-mail e validar seu consumo na mesma transação que cria o acesso pessoal. A entrada web dispensa senha e chave de agente.
+
+**D-399 · Cobertura funcional.** Reutilizar o guia de assuntos via MCP e API para orientar trabalho externo. Publicar apenas o texto comum no llms.txt. Melhorar a busca da mesa sobre os dados já autorizados, sem novo índice no servidor.
