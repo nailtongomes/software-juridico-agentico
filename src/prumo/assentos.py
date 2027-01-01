@@ -34,7 +34,7 @@ from prumo.plural import conta
 from prumo.relogio import agora, hoje, local, minutos_decorridos
 
 LOTE = 10
-DESCANSO = 30  # dias: o que ela não achou, ou alguém recusou, só volta depois
+DESCANSO = 30  # dias: pausa para recusas ou falta de prova
 SUMIU = 10  # dias sem aparecer, com trabalho esperando
 MINIMO = 10  # respostas para a conta valer
 META = 0.8
@@ -87,16 +87,31 @@ def _em_espera(con: sqlite3.Connection) -> set[str]:
     return r
 
 
-def _descansando(con: sqlite3.Connection) -> set[str]:
+def _descansando(con: sqlite3.Connection, ator: Ator) -> set[str]:
+    """Uma nova publicação pode resolver a falta de prova. Respeitar recusas humanas."""
     desde = convites.daqui_a(-timedelta(days=DESCANSO))
-    return {
-        x["processo"]
+    pausas = {
+        x["processo"]: x["ultimo"]
         for x in con.execute(
-            "SELECT json_extract(depois_json, '$.processo') AS processo FROM evento "
-            "WHERE quando >= ? AND acao IN (?, ?)",
-            (desde, NAO_ACHOU, importacao.RECUSOU),
+            "SELECT json_extract(depois_json, '$.processo') AS processo, "
+            "CASE WHEN sum(acao = ?) THEN NULL ELSE max(id) END AS ultimo FROM evento "
+            "WHERE quando >= ? AND acao IN (?, ?) GROUP BY processo",
+            (importacao.RECUSOU, desde, NAO_ACHOU, importacao.RECUSOU),
         )
     }
+    if not any(pausas.values()):
+        return set(pausas)
+    clausula, p = clausula_visivel(ator)
+    for x in con.execute(
+        "SELECT e.id, json_extract(n.campos_json, '$.processo') AS processo "
+        "FROM evento e JOIN nota n ON n.id = e.nota_id "
+        "WHERE e.id > :inicio AND e.acao = 'registrou' AND n.tipo = 'publicacao' "
+        f"AND n.visibilidade = 'escritorio' AND n.sigiloso = 0 AND {clausula}",
+        {**p, "inicio": min(i for i in pausas.values() if i)},
+    ):
+        if (ultimo := pausas.get(x["processo"])) and x["id"] > ultimo:
+            del pausas[x["processo"]]
+    return set(pausas)
 
 
 def sem_cadastro(
@@ -113,7 +128,7 @@ def sem_cadastro(
         "orgao": vazio("n", "orgao"),
         "classe": vazio("n", "classe"),
     }
-    fora = _em_espera(con) | _descansando(con)
+    fora = _em_espera(con) | _descansando(con, ator)
     r = []
     for x in con.execute(
         "SELECT n.id, n.versao, n.caso_id, c.versao AS do_caso, "
@@ -147,16 +162,19 @@ def sem_cadastro(
 def _provas(con: sqlite3.Connection, ator: Ator, processo_id: str) -> list[str]:
     """Onde procurar: o começo das publicações mais novas deste processo."""
     clausula, p = clausula_visivel(ator)
+
+    def trecho(x):
+        teor = textos.inteiro(con, x["id"], json.loads(x["c"]))["teor"]
+        return f"{x['dia'] or 'data não informada'}: {' '.join(teor.split())}"[:TRECHO]
+
     return [
-        f"{x['dia']}: {' '.join(textos.inteiro(con, x['id'], json.loads(x['c']))['teor'].split())}"[
-            :TRECHO
-        ]
+        trecho(x)
         for x in con.execute(
             "SELECT n.id, n.campos_json AS c, "
             "json_extract(n.campos_json, '$.disponibilizada_em') AS dia "
             "FROM nota n WHERE n.tipo = 'publicacao' "
             f"AND json_extract(n.campos_json, '$.processo') = :i AND {clausula} "
-            "ORDER BY dia DESC LIMIT 2",
+            "AND n.visibilidade = 'escritorio' AND n.sigiloso = 0 ORDER BY n.rowid DESC LIMIT 2",
             {**p, "i": processo_id},
         )
     ]
@@ -715,50 +733,59 @@ def _guia_tribunal(con: sqlite3.Connection, x: agentes.Acesso, socio: Ator) -> l
 
 def sugerir(banco: Path, x: agentes.Acesso, linhas: list[dict[str, Any]]) -> dict[str, Any]:
     """O que a IA do Cadastro achou. Espera uma pessoa conferir o lote (R-492)."""
-    with db.leitura(banco) as con:
+    if not linhas or len(linhas) > LOTE:
+        raise Invalido(f"Mande de 1 a {LOTE} linhas, uma por processo.")
+    agentes.gastar(banco, x, "enviou")
+    with db.transacao(banco) as con:
         socio = _exigir(con, x, "cadastro")
         faltam = {
             colunas.digitos(y["numero"]): y for y in sem_cadastro(con, socio, so_abertos=True)
         }
-    if not linhas or len(linhas) > LOTE:
-        raise Invalido(f"Mande de 1 a {LOTE} linhas, uma por processo.")
-    agentes.gastar(banco, x, "enviou")
-    boas, nao_achou, fora, vistos = [], [], [], set()
-    for n, y in enumerate(linhas, 1):
-        try:
-            processo = faltam.get(colunas.digitos(str(y.get("processo") or "")))
-            if not processo or processo["id"] in vistos:
-                raise Invalido("Este processo não está no lote.", "Leia o endereço de novo.")
-            if motivo := " ".join(str(y.get("nao_achei") or "").split())[:200]:
-                nao_achou.append((processo, motivo))
-            else:
-                boas.append((processo, _linha(y, processo)))
-            vistos.add(processo["id"])
-        except Invalido as erro:
-            fora.append({"linha": n, "motivo": erro.mensagem, "como": erro.proximo_passo})
-    quem = agentes.de_fora(socio, x)
-    r = None
-    if boas:
-        r = importacao.receber(
-            banco,
-            socio,
-            f"Assento {ASSENTOS['cadastro']['nome']}",
-            "processos",
-            [{"processo.numero": p["numero"], **y} for p, y in boas],
-            x.ator.pessoa_id,
-            arquivo=importacao.SUGESTOES,
-        )
-    with db.transacao(banco) as con:
+        boas, nao_achou, fora, vistos = [], [], [], set()
+        for n, y in enumerate(linhas, 1):
+            try:
+                processo = faltam.get(colunas.digitos(str(y.get("processo") or "")))
+                if not processo or processo["id"] in vistos:
+                    raise Invalido("Este processo não está no lote.", "Leia o endereço de novo.")
+                if motivo := " ".join(str(y.get("nao_achei") or "").split())[:200]:
+                    nao_achou.append((processo, motivo))
+                else:
+                    boas.append((processo, _linha(y, processo)))
+                vistos.add(processo["id"])
+            except Invalido as erro:
+                fora.append({"linha": n, "motivo": erro.mensagem, "como": erro.proximo_passo})
+        quem = agentes.de_fora(socio, x)
+        lote = None
+        if boas:
+            rotulo, tabela = importacao.preparar_linhas(
+                socio,
+                f"Assento {ASSENTOS['cadastro']['nome']}",
+                "processos",
+                [{"processo.numero": p["numero"], **y} for p, y in boas],
+            )
+            lote = importacao.inserir_em(
+                con,
+                socio,
+                rotulo,
+                importacao.SUGESTOES,
+                tabela,
+                "processos",
+                ia_id=x.ator.pessoa_id,
+            )
         for p, motivo in nao_achou:
             dito = {"processo": p["id"], "porque": motivo}
             caderno.evento(con, quem, NAO_ACHOU, None, None, dito)
         for p, y in boas:  # a prova fica, mesmo depois de o lote ser gravado
             caderno.evento(con, quem, SUGERIU, None, None, {"processo": p["id"], **y})
-        if r:
-            trouxe = {"importacao": r["id"], "assunto": "processos", "de": "sugestões de cadastro"}
+        if lote:
+            trouxe = {"importacao": lote, "assunto": "processos", "de": "sugestões de cadastro"}
             caderno.evento(con, quem, "trouxe dados", None, None, trouxe)
         resta = len(sem_cadastro(con, socio, so_abertos=True))
+    if lote:
+        importacao.conferir_lote(banco, socio, lote)
     passo = "Diga à pessoa: as sugestões esperam o ok de um sócio em “Trazer ou levar dados”."
+    if not lote:
+        passo = "Nenhuma sugestão nova para aprovar. Consulte a fila antes de tentar novamente."
     return {
         "sugestoes": len(boas),
         "nao_achados": len(nao_achou),

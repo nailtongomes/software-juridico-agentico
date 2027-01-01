@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.54.0 — Cadastro em segundo plano
+
+No assento Cadastro, uma nova publicação do escritório reabre a pesquisa quando a IA não encontrou prova. A recusa do sócio mantém a pausa de 30 dias. O envio simultâneo da mesma sugestão gera uma só revisão. Veja o [piloto](piloto-http.md).
+
 ## 2.53.0 — Origem da data fatal
 
 Em novos prazos de publicação pela API ou MCP, o aviso distingue uma data informada da contagem automática de cinco dias. Confira a data no processo. Os registros anteriores permanecem iguais. Veja o [ensaio do escritório](ensaio-escritorios.md).

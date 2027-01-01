@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
 ## Sequência aprovada após a auditoria de canais
 
@@ -10,7 +10,9 @@ Atualizado em 31/12/2026. Este arquivo muda em todo PR: se algo aqui estiver vel
 4. **2.52.0 entregue** — No desktop, filtre a mesa pelos totais de triagem, IAs e revisão. Abra as revisões da equipe na lateral. No celular, use Decidir agora quando houver pendências. Validado com a demonstração local em Chromium.
 5. **2.53.0 entregue** — [Ensaio solo e em equipe](ensaio-escritorios.md). Quatro cenários, 14 reenvios sem duplicatas. Corrigido o aviso de data fatal informada.
 
-**Próximo passo sugerido** — Piloto com advogado e agente externo em dados fictícios. Medir tempo, pedidos de ajuda e correções antes de ampliar a triagem ou a administração.
+**2.54.0 entregue** — [Piloto HTTP local](piloto-http.md). Cadastro sem prova volta à fila com nova publicação. Envios simultâneos geram um só lote de revisão.
+
+**Próximos passos** — Validar o ambiente publicado com dados fictícios, agente agendado, alertas e restauração. Depois, tratar pendências de clientes sem identificação e processos sem número completo, com encaminhamento humano em caso de dúvida.
 
 A [matriz de canais](canais.md) acompanha o OpenAPI de /v1 e as ferramentas MCP. Validar em cópias autorizadas antes de substituir a gravação legada e retirar o cadastro de caso.
 
