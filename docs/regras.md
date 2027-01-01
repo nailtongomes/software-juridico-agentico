@@ -1854,3 +1854,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-560 · Pendências do Cadastro.** Após uma busca sem prova, uma publicação nova, visível e compartilhada com o escritório, sem sigilo e vinculada ao processo, permite buscar de novo. Manter a pausa da recusa humana. Evitar duas sugestões pendentes para o mesmo processo.
 
 **R-561 · Cadastro parcial.** Guardar o relato incompleto como trabalho administrativo. Respeitar autorização, vínculo e revisão. Separar a identificação da criação da ficha definitiva.
+
+**R-562 · Especialista de cadastro.** Atribuir automaticamente apenas relatos sem caso e sem executor, com uma única especialista ativa do autor e credencial total válida. Preservar a revisão humana e as atribuições anteriores.

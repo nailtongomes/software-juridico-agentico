@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.56.0 — Distribuição de cadastros
+
+O sócio pode definir a função da IA como Cadastro automático de clientes ou Cadastro automático de processos. Sem caso ou executor indicado, a única especialista habilitada do autor recebe o trabalho para revisão.
+
 ## 2.55.0 — Cadastro parcial
 
 Se faltarem dados do cliente ou processo, use registrar com tipo cadastro e informe assunto, descrição e tentativa em campos. O Prumo abre trabalho interno para hoje. Você pode indicar quem vai pesquisar.

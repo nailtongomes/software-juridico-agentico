@@ -209,8 +209,13 @@ def criar(banco: Path, ator: Ator, cadastro: Cadastro | Rascunho, tentativa: str
                 if item:
                     caderno.nota_visivel(con, ator, item)
             return {"id": ja["principal"], "etapas": ids}
-        if isinstance(cadastro, Rascunho) and ias.ficha(con, pedido.quem):
-            pedido.revisor = ator.pessoa_id
+        if isinstance(cadastro, Rascunho):
+            if not cadastro.quem and not cadastro.caso:
+                destino = ias.especialista_cadastro(con, ator, cadastro.assunto)
+                if destino:
+                    pedido.quem = destino
+            if ias.ficha(con, pedido.quem):
+                pedido.revisor = ator.pessoa_id
         r, ids = _conjunto(con, ator, pedido, novo=True)
         con.execute(
             "INSERT INTO recibo_prazo (pessoa_id,tentativa,conteudo,principal,etapas) "

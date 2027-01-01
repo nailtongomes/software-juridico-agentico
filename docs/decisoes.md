@@ -1265,3 +1265,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-392 · Fila de Cadastro.** Derivar o trabalho das lacunas do processo. Verificar a fila, inserir o lote e registrar a evidência na mesma transação. Rodar a prévia após a gravação. Comparar a ordem dos eventos para reconhecer publicações posteriores à última busca sem prova.
 
 **D-393 · Captura parcial.** Reutilizar a gravação de trabalho e os recibos entre API e MCP. Calcular a identidade a partir do pedido original, independente da data sugerida.
+
+**D-394 · Especialidade explícita.** Usar a função exata cadastrada pelo sócio. Não inferir especialidade de descrições livres. Resolver a fila depois de verificar o recibo, na transação de cadastro.

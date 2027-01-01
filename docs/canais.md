@@ -123,4 +123,10 @@ Para guardar dados insuficientes, envie a `POST /v1/prazos` com Bearer e `Idempo
 
 No MCP, use `registrar(tipo="cadastro", campos={"assunto":"processo","descricao":"Oficina Lagoa Azul, número começa por 0812","tentativa":"entrada-17"})`. Use a mesma chave ao repetir entre canais.
 
-Escolha `cliente` ou `processo`. Informe até 240 caracteres, sem dados sensíveis no título. Se já há assunto no escritório, informe o ID em `caso` para aplicar o acesso correspondente. Sem vínculo, o trabalho é do escritório. Opcionais incluem `quem` (ID) e `data` (AAAA-MM-DD). Por padrão o autor recebe o trabalho para hoje. Ao delegar a uma IA própria, o autor revisa. Depois da identificação, pesquise duplicatas e registre ou complete a ficha correta. Uma entrega sozinha não cria cliente, processo ou prazo judicial.
+Escolha `cliente` ou `processo`. Informe até 240 caracteres, sem dados sensíveis no título. Se já há assunto no escritório, informe o ID em `caso` para aplicar o acesso correspondente. Sem vínculo, o trabalho é do escritório. Opcionais incluem `quem` (ID) e `data` (AAAA-MM-DD). A data padrão é hoje. Na ausência de especialista habilitada, o autor recebe o trabalho. Ao delegar a uma IA própria, o autor revisa. Depois da identificação, pesquise duplicatas e registre ou complete a ficha correta. Uma entrega sozinha não cria cliente, processo ou prazo judicial.
+
+### Distribuição de cadastros
+
+Peça à sua IA “Configure Dot para receber meus cadastros incompletos de clientes e deixe a revisão comigo”. O sócio define o campo `faz` da IA na equipe exatamente como **Cadastro automático de clientes** ou **Cadastro automático de processos**. Para desligar, altere a função. O assento Cadastro continua pesquisando processos com número completo em seu próprio canal.
+
+Apenas relatos sem `caso` e sem `quem` entram nessa distribuição. Só vale uma IA ativa do autor com a especialidade exata e um token total válido, limitado pelo papel de agente. Se houver empate ou nenhuma elegível, o trabalho permanece com o autor. Para escolher outra pessoa ou IA própria, informe `quem`. Uma repetição com a mesma chave preserva o destino, mesmo depois de reconfigurar a equipe. A IA consulta a fila e entrega a proposta ao autor pelo fluxo de minutas.
