@@ -34,9 +34,11 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.64.1 entregue** — [Diretriz para agentes e colaboradores](../AGENTS.md). WhatsApp, financeiro, timesheet e outras personalizações ficam em ferramentas externas. Antes de ampliar o núcleo, verificar se basta orientar o agente a criar um miniapp ou uma extensão de navegador.
 
+**2.65.0 entregue** — Cobertura do DJEN por fonte na mesa, no MCP e na API. O resumo das OABs usa a data comum a todas as inscrições ativas. Ensaiamos falha parcial e recuperação com dados simulados.
+
 ### Próximas entregas de continuidade
 
-1. **Falhas de cobertura e abandono.** Complementar os alertas da mesa com última leitura válida por fonte e responsável pela conferência. Ensaiar indisponibilidade no piloto.
+1. **Falhas de cobertura e abandono.** No piloto, comparar o painel com o DJEN e ensaiar indisponibilidade. Validar quem assume a conferência e como registra a conclusão antes de automatizar a delegação.
 2. **Retomada compacta.** Estender a consulta compacta da coordenadora aos demais executores, incluindo origem visível. Medir o tamanho e as chamadas até a primeira ação com duas ferramentas externas.
 3. **Reserva temporária.** Após validar abandono com dados fictícios, ensaiar renovação, expiração e rejeição de envio tardio. Manter a transferência manual enquanto houver risco de duplicar trabalho ou expor um caso.
 4. **Substitutos autorizados.** Permitir uma ordem de substituição por especialidade e acesso, com aviso ao responsável. Antes de ativar, provar isolamento, revogação e entrega única. Reservar protocolo e decisões à pessoa.

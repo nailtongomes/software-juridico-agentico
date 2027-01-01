@@ -112,6 +112,7 @@ def criar_app(
     )
     app.state.banco, app.state.freio = banco, freio
     app.state.modelo_peca = cfg.modelo_peca
+    app.state.diario_tribunais = cfg.diario_tribunais
     app.state.entrada = banco  # onde nasce o pedido de conexão da IA
     if cfg.mestre and (com_mestre or not cfg.escritorios):
         _ligar_mestre(app, cfg)

@@ -1,3 +1,4 @@
+import { mostrarCobertura } from "./estacao-cobertura.js";
 import { esc, br, tipo, duracao } from "./estacao-formato.js";
 import {
   dados,
@@ -87,7 +88,8 @@ import { montarGestao } from "./estacao-equipe.js";
       salvar,
     });
   }
-  function mostrarAlertas({ diario, sem_contato, etapas }) {
+  function mostrarAlertas({ diario, sem_contato, etapas, cobertura }) {
+    mostrarCobertura($("#cobertura"), cobertura);
     const painel = $("#supervisao");
     const total = diario.length + sem_contato.length + etapas.length;
     painel.hidden = !total;

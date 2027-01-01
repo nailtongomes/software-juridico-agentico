@@ -410,3 +410,76 @@ def test_a_oab_da_demonstracao_nunca_e_procurada(tmp_path):
     with db.leitura(banco) as con:
         assert any(p["oab"] == "RN 13092" for p in pessoas.listar(con))
         assert diario.alvos(con)["oabs"] == []
+
+
+def test_cobertura_por_oab_preserva_sucesso_e_restringe_acesso(esc, dia):
+    from fastapi.testclient import TestClient
+
+    from prumo import captura, estacao, markdown, mesa
+    from prumo.config import Config
+    from prumo.main import criar_app
+
+    oab(esc, esc.ana, "RN 1001")
+    oab(esc, esc.bruno, "RN 2002")
+    diario.cobrir(esc.banco, "OAB RN 9999", HOJE)
+    diario.cobrir(esc.banco, "OAB RN 1001", HOJE)
+    diario.marcar(esc.banco, "OAB RN 1001")
+
+    def ler():
+        return diario.situacao(esc.banco, esc.ana, "nenhum")["cobertura"]
+
+    def resumo():
+        blocos = mesa.ver(esc.banco, esc.ana)["blocos"]
+        return next(
+            i["nota"] for b in blocos for i in b["itens"] if i["titulo"] == "Diário de Justiça"
+        )
+
+    assert resumo() == "OAB sem cobertura"
+    bruno, ana = ler()["fontes"]
+    assert bruno["estado"] == "sem cobertura"
+    assert bruno["conferente_sugerido"] == "Bruno Costa"
+    assert ana["estado"] == "em dia"
+    chave = "OAB RN 2002"
+    diario.cobrir(esc.banco, chave, HOJE - timedelta(days=5))
+    diario.marcar(esc.banco, chave)
+    assert resumo() == "OABs lidas até 07/03"
+    anterior = ler()["fontes"][0]
+    assert anterior["estado"] == "atrasada"
+    assert anterior["ultima_leitura"]
+    diario.marcar(esc.banco, chave, erro="indisponível")
+    dados = ler()
+    assert dados["pendentes"] == 1
+    assert dados["fontes"][0] == {**anterior, "estado": "falha"}
+    assert estacao.ler(esc.banco, esc.bruno)["supervisao"]["cobertura"] is None
+    assert estacao.ler(esc.banco, esc.dora, "nenhum")["supervisao"]["cobertura"] == dados
+    assert "OAB RN 2002 · falha" in markdown.diario(captura.situacao(esc.banco, esc.ana, "nenhum"))
+    with TestClient(
+        criar_app(Config(banco=esc.banco, diario_tribunais="nenhum", _env_file=None))
+    ) as client:
+
+        def consultar(pessoa):
+            return client.get(
+                "/v1/diario/cobertura", headers={"Authorization": "Bearer " + esc.tokens[pessoa]}
+            )
+
+        assert consultar("bruno").status_code == 403
+        assert consultar("ana").json() == dados
+    diario.cobrir(esc.banco, chave, HOJE)
+    diario.marcar(esc.banco, chave)
+    assert ler()["pendentes"] == 0
+
+
+def test_cobertura_de_cadernos_sem_tolerancia_e_sem_fontes(esc, dia):
+    def consultar(tribunais):
+        return diario.situacao(esc.banco, esc.dora, tribunais)["cobertura"]
+
+    assert consultar("nenhum") == {"fontes": [], "pendentes": 0}
+    chave = "caderno TJRN"
+    diario.cobrir(esc.banco, chave, HOJE - timedelta(days=2))
+    diario.marcar(esc.banco, chave)
+    (fonte,) = consultar("TJRN,TJRN")["fontes"]
+    assert fonte["estado"] == "atrasada"
+    assert fonte["conferente_sugerido"] == "Dora Melo"
+    diario.cobrir(esc.banco, chave, HOJE)
+    diario.marcar(esc.banco, chave, aviso="conferir")
+    assert consultar("TJRN")["fontes"][0]["estado"] == "aviso"

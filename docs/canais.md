@@ -32,6 +32,7 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Rotinas e pendências | Listas | Lista do dia | `fluxos`, `pendencias` | — | Priorizar os comandos já usados por agentes. Verificar demanda antes de criar novos endpoints. |
 | Pedir documentos | Link de envio | Link de envio | `link_para_cliente` | — | Sócio, advogado ou secretaria com decisão. Preservar acesso limitado do destinatário. |
 | Reiniciar laboratório | Demonstração isolada | Demonstração | `recomecar` | — | Ferramenta restrita a sócio em laboratório, com confirmação. Reiniciar visita de demonstração é outra operação. |
+| Cobertura do DJEN | Mesa | Mesa rápida | `diario` | `GET /diario/cobertura` | Sócios e controladoria consultam as fontes atuais sem iniciar coleta. |
 
 ### Porta exclusiva do executor de tribunal
 

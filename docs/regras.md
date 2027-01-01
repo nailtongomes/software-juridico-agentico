@@ -1874,3 +1874,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-570 · Coordenação externa.** Só uma IA da equipe com responsável ativo inicia o lote de etapas próprias e liberadas. Exigir versões atuais e autorização de escrita. Um erro desfaz o lote inteiro. A coordenadora responde pelos resultados e mantém a credencial fora dos subagentes.
 
 **R-571 · Supervisão.** Restringir alertas do DJEN aos papéis responsáveis e avisos de contato ao titular da IA. Destacar as etapas visíveis em atraso ou em execução sem atualização há pelo menos 24 horas. Inatividade é um sinal para conferir, sem transferência automática.
+
+**R-572 · Cobertura do DJEN.** Sócios e controladoria consultam cada fonte configurada, inclusive sem registro. Distinguir a data coberta da última leitura bem-sucedida. Usar o último dia útil como referência, sem a tolerância do alerta geral. Uma OAB sem cobertura impede afirmar uma data comum. Sugerir o titular da OAB ou, na falta dele, uma pessoa da controladoria ou da sociedade. A sugestão não atribui trabalho.
