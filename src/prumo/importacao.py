@@ -1258,7 +1258,7 @@ def _sem_o_que_nao_ve(
     return limpo
 
 
-def _conferir(banco: Path, ator: Ator, importacao_id: str) -> None:
+def conferir_lote(banco: Path, ator: Ator, importacao_id: str) -> None:
     with db.copia_descartavel(banco) as copia:
         imp = _ler(copia, importacao_id, "espera")
         linhas = _linhas(copia, importacao_id)
@@ -1329,6 +1329,21 @@ def receber(
     """Os mesmos dados, em lista de campos, de uma IA que leu uma pasta ou outro sistema (R-230).
 
     O que não cabe é recusado com a linha: cortar um texto calado seria pior."""
+    rotulo, tabela = preparar_linhas(ator, sistema, assunto, linhas)
+    return _por_na_espera(
+        banco,
+        ator,
+        rotulo,
+        arquivo or f"{assunto}, enviado por uma IA",
+        tabela,
+        assunto,
+        ia_id=ia_id,
+    )
+
+
+def preparar_linhas(
+    ator: Ator, sistema: str, assunto: str, linhas: list[dict[str, Any]]
+) -> tuple[str, dict[str, Any]]:
     exigir_socio(ator)
     rotulo = _de_onde(sistema, assunto)
     if not linhas:
@@ -1352,15 +1367,7 @@ def receber(
             tabela.append([n, [limpa.get(c, "") for c in nomes]])
     if not tabela:
         raise Invalido("As linhas vieram todas vazias.")
-    return _por_na_espera(
-        banco,
-        ator,
-        rotulo,
-        arquivo or f"{assunto}, enviado por uma IA",
-        {"colunas": nomes, "linhas": tabela, "avisos": []},
-        assunto,
-        ia_id=ia_id,
-    )
+    return rotulo, {"colunas": nomes, "linhas": tabela, "avisos": []}
 
 
 def _celula(valor: Any) -> str:
@@ -1385,60 +1392,74 @@ def _por_na_espera(
     avisos: tuple[str, ...] = (),
     ia_id: str | None = None,
 ) -> dict[str, Any]:
+    with db.transacao(banco) as con:
+        importacao_id = inserir_em(con, ator, rotulo, arquivo, tabela, assunto, avisos, ia_id)
+    conferir_lote(banco, ator, importacao_id)
+    return ver(banco, ator, importacao_id)
+
+
+def inserir_em(
+    con: sqlite3.Connection,
+    ator: Ator,
+    rotulo: str,
+    arquivo: str,
+    tabela: dict[str, Any],
+    assunto: str | None,
+    avisos: tuple[str, ...] = (),
+    ia_id: str | None = None,
+) -> str:
     tabela, das_senhas = _sem_senhas(tabela)
     nomes = tabela["colunas"]
     assunto = assunto or colunas.adivinhar_assunto(nomes, arquivo)
     chave = normalizar(rotulo)
     importacao_id = novo_id("imp")
-    with db.transacao(banco) as con:
-        limites.exigir_espaco(con)
-        antes = con.execute(
-            "SELECT mapa, ajustes, assunto FROM importacao WHERE sistema = ? "
-            "AND situacao IN ('espera', 'gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",
-            (chave,),
-        ).fetchall()
-        mapa = colunas.sugerir(nomes, assunto, [v for _, v in tabela["linhas"]])
-        for x in antes:  # o mesmo relatório de novo: vale o que a pessoa já ensinou
-            aprendido = json.loads(x["mapa"])
-            if x["assunto"] == assunto and set(nomes) & set(aprendido):
-                usados = {d for c, d in aprendido.items() if c in nomes and "." in d}
-                mapa = {c: aprendido.get(c, GUARDAR if d in usados else d) for c, d in mapa.items()}
-                break
-        ajustes = json.loads(antes[0]["ajustes"]) if antes else {}
-        # quem é o cliente vale só para o arquivo em que foi dito
-        for so_deste in ("cliente", "clientes"):
-            ajustes.pop(so_deste, None)
-        gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
-        controladoria = [p["id"] for p in gente if p["papel"] == "controladoria" or len(gente) == 1]
-        if "controlador" not in ajustes and len(controladoria) == 1:
-            ajustes["controlador"] = controladoria[0]
-        if "responsavel" not in ajustes and len(gente) == 1:  # quem está só cuida de tudo
-            ajustes["responsavel"] = gente[0]["id"]
-        con.execute(
-            "INSERT INTO importacao (id, sistema, rotulo, arquivo, assunto, colunas, mapa, "
-            "ajustes, avisos, criada_por, criada_em, ia_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                importacao_id,
-                chave,
-                rotulo,
-                arquivo,
-                assunto,
-                json.dumps(nomes, ensure_ascii=False),
-                json.dumps(mapa, ensure_ascii=False),
-                json.dumps(ajustes, ensure_ascii=False),
-                json.dumps([*das_senhas, *avisos, *tabela["avisos"]], ensure_ascii=False),
-                ator.pessoa_id,
-                agora(),
-                ia_id,
-            ),
-        )
-        con.executemany(
-            "INSERT INTO importacao_linha (importacao_id, numero, dados) VALUES (?, ?, ?)",
-            [(importacao_id, n, json.dumps(v, ensure_ascii=False)) for n, v in tabela["linhas"]],
-        )
-    _conferir(banco, ator, importacao_id)
-    return ver(banco, ator, importacao_id)
+    limites.exigir_espaco(con)
+    antes = con.execute(
+        "SELECT mapa, ajustes, assunto FROM importacao WHERE sistema = ? "
+        "AND situacao IN ('espera', 'gravada', 'desfeita') ORDER BY criada_em DESC, rowid DESC",
+        (chave,),
+    ).fetchall()
+    mapa = colunas.sugerir(nomes, assunto, [v for _, v in tabela["linhas"]])
+    for x in antes:  # o mesmo relatório de novo: vale o que a pessoa já ensinou
+        aprendido = json.loads(x["mapa"])
+        if x["assunto"] == assunto and set(nomes) & set(aprendido):
+            usados = {d for c, d in aprendido.items() if c in nomes and "." in d}
+            mapa = {c: aprendido.get(c, GUARDAR if d in usados else d) for c, d in mapa.items()}
+            break
+    ajustes = json.loads(antes[0]["ajustes"]) if antes else {}
+    # quem é o cliente vale só para o arquivo em que foi dito
+    for so_deste in ("cliente", "clientes"):
+        ajustes.pop(so_deste, None)
+    gente = [p for p in pessoas.listar(con) if p["papel"] != "agente"]
+    controladoria = [p["id"] for p in gente if p["papel"] == "controladoria" or len(gente) == 1]
+    if "controlador" not in ajustes and len(controladoria) == 1:
+        ajustes["controlador"] = controladoria[0]
+    if "responsavel" not in ajustes and len(gente) == 1:  # quem está só cuida de tudo
+        ajustes["responsavel"] = gente[0]["id"]
+    con.execute(
+        "INSERT INTO importacao (id, sistema, rotulo, arquivo, assunto, colunas, mapa, "
+        "ajustes, avisos, criada_por, criada_em, ia_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            importacao_id,
+            chave,
+            rotulo,
+            arquivo,
+            assunto,
+            json.dumps(nomes, ensure_ascii=False),
+            json.dumps(mapa, ensure_ascii=False),
+            json.dumps(ajustes, ensure_ascii=False),
+            json.dumps([*das_senhas, *avisos, *tabela["avisos"]], ensure_ascii=False),
+            ator.pessoa_id,
+            agora(),
+            ia_id,
+        ),
+    )
+    con.executemany(
+        "INSERT INTO importacao_linha (importacao_id, numero, dados) VALUES (?, ?, ?)",
+        [(importacao_id, n, json.dumps(v, ensure_ascii=False)) for n, v in tabela["linhas"]],
+    )
+    return importacao_id
 
 
 def _sem_senhas(tabela: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
@@ -1541,7 +1562,7 @@ def ver(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
     confere de novo com os olhos do sócio, e o do sócio não mostra a ela o caso sigiloso (R-514)."""
     exigir_quem_prepara(ator)
     if _ensaiado_por_outro(banco, ator, importacao_id):
-        _conferir(banco, ator, importacao_id)
+        conferir_lote(banco, ator, importacao_id)
     with db.leitura(banco) as con:
         imp = _ler(con, importacao_id, ator=ator)
         mapa = json.loads(imp["mapa"])
@@ -1727,7 +1748,7 @@ def ajustar(
                 importacao_id,
             ),
         )
-    _conferir(banco, ator, importacao_id)
+    conferir_lote(banco, ator, importacao_id)
     return ver(banco, ator, importacao_id)
 
 
@@ -1762,7 +1783,7 @@ def gravar(banco: Path, ator: Ator, importacao_id: str) -> dict[str, Any]:
             caderno.evento(con, ator, "importou_arquivo", None, depois=_do_evento(imp, r))
             ligadas = chegou.ligar_ao_processo(con, ator)
     except _Mudou:
-        _conferir(banco, ator, importacao_id)
+        conferir_lote(banco, ator, importacao_id)
         raise Conflito(
             "O Prumo mudou desde a conferência, e o resultado não seria o que você viu.",
             "Nada foi gravado. Já conferi de novo: veja os números e confirme outra vez.",

@@ -15,9 +15,9 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.53.0",
-    "Na triagem de publicações pela API ou MCP, uma data fatal informada no cadastro fica "
-    "identificada para conferência no processo.",
+    "2.54.0",
+    "No assento Cadastro, uma nova publicação pode recolocar na fila um processo sem prova "
+    "antes de 30 dias. Envie só os campos faltantes com o trecho que os comprova.",
 )
 
 

@@ -1261,3 +1261,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-390 · Navegação das filas.** Reutilizar os mesmos registros da estação para contagem e lista. O filtro de fila dura até a troca de vista. Reutilizar a seção de decisões do celular e manter os controles de autorização das ações.
 
 **D-391 · Origem da data fatal.** Identificar a data explícita antes de completar os campos com a proposta da publicação. Ajustar o aviso de conferência sem mudar o calendário ou reescrever registros anteriores.
+
+**D-392 · Fila de Cadastro.** Derivar o trabalho das lacunas do processo. Verificar a fila, inserir o lote e registrar a evidência na mesma transação. Rodar a prévia após a gravação. Comparar a ordem dos eventos para reconhecer publicações posteriores à última busca sem prova.

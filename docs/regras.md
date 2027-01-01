@@ -1703,7 +1703,7 @@ Na incerteza, o monte é Dúvida: errar para lá custa um minuto; errar para os 
 
 **R-492 · Assento é um trabalho pronto, e não uma lista de permissões.** O sócio escolhe o trabalho e diz qual IA o faz. O Prumo separa até 10 processos por vez e já diz o que falta. **Cadastro** devolve o campo e o trecho que prova: sem trecho, não entra; campo já preenchido não se troca. **Tribunal** traz andamentos e diz o que olhou. O que vem do Cadastro espera o ok de um sócio, num lote, com desfazer. A chave do assento não abre outra coisa, vale 30 dias e tem um responsável. Caso sigiloso não sai.
 
-**R-493 · O assento para sozinho quando erra.** Com 10 respostas ou mais, menos de 8 em 10 aceitas fecham a porta e avisam o sócio. Renovar ou trocar a IA zera a conta. O que ela não achou, ou alguém recusou, descansa 30 dias. Sumiu por mais de 10 dias com trabalho esperando, o Prumo avisa.
+**R-493 · O assento para sozinho quando erra.** Com 10 respostas ou mais, menos de 8 em 10 aceitas fecham a porta e avisam o sócio. Renovar ou trocar a IA zera a conta. O que ela não achou descansa até 30 dias, salvo nova publicação elegível (R-560). Recusas humanas descansam 30 dias. Sumiu por mais de 10 dias com trabalho esperando, o Prumo avisa.
 
 **R-494 · A IA da própria pessoa pode assumir o trabalho por um momento.** `pegar_trabalho` “cadastro” ou “tribunal” traz o lote do que aquela pessoa vê. Ela confirma na conversa, a IA grava no nome dela e larga o papel.
 
@@ -1850,3 +1850,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-558 · Filas da mesa.** Cada contador mostra os itens da fila com a busca e a etiqueta atuais. A troca de fila preserva o rascunho. A lateral mostra até quatro revisões das seções visíveis. No celular, o atalho de decisão aponta para a seção existente.
 
 **R-559 · Conferência da data fatal.** Na triagem pela API ou MCP, identificar a data fatal fornecida diretamente no cadastro e preservar a conferência humana. Só anunciar a contagem padrão quando usada.
+
+**R-560 · Pendências do Cadastro.** Após uma busca sem prova, uma publicação nova, visível e compartilhada com o escritório, sem sigilo e vinculada ao processo, permite buscar de novo. Manter a pausa da recusa humana. Evitar duas sugestões pendentes para o mesmo processo.

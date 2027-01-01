@@ -192,6 +192,12 @@ def test_o_que_nao_achou_e_o_recusado_descansam(esc: Escritorio, site):
     d = importacao.ajustar(esc.banco, esc.ana, imp["id"], None, {"tirar": [2]})
     d = importacao.ajustar(esc.banco, esc.ana, imp["id"], None, {"tirar": [1]})
     assert d["sugestoes"] == []
+    caderno.registrar(
+        esc.banco,
+        esc.dora,
+        "publicacao",
+        {"processo": dois["id"], "data": hoje().isoformat(), "teor": TRECHO},
+    )
     with db.leitura(esc.banco) as con:
         assert assentos.sem_cadastro(con, esc.ana) == []
         assert assentos.medida(con, assentos.listar(esc.banco, esc.ana)[0]["ia_id"])["total"] == 1
@@ -474,3 +480,37 @@ def test_conta_solta_usa_o_calendario_do_tribunal(esc: Escritorio):
 def test_assento_que_nao_existe(esc: Escritorio):
     with pytest.raises(NaoEncontrado):
         assentos.pegar(esc.banco, esc.bruno, "tar_naoexist")
+
+
+def test_publicacao_nova_reabre_cadastro_sem_prova(esc: Escritorio, site):
+    _, _, processo = esc.caso_completo()
+    base = ocupar(esc, "cadastro")
+    dados = {"linhas": [{"processo": NUMERO, "nao_achei": "Sem prova"}]}
+    assert site.post(base + "/cadastro", json=dados).json()["faltam"] == 0
+    assert NUMERO not in site.get(base).text
+    caderno.registrar(
+        esc.banco,
+        esc.dora,
+        "publicacao",
+        {"processo": processo["id"], "data": hoje().isoformat(), "teor": TRECHO},
+    )
+    guia = site.get(base).text
+    assert NUMERO in guia and TRECHO in guia and "Publicação de None" not in guia
+    assert site.post(base + "/cadastro", json=dados).json()["faltam"] == 0
+
+
+def test_cadastro_simultaneo_gera_um_lote(esc: Escritorio, site):
+    from concurrent.futures import ThreadPoolExecutor
+
+    esc.caso_completo()
+    base = ocupar(esc, "cadastro")
+    dados = {
+        "linhas": [{"processo": NUMERO, "parte_contraria": "Banco Exemplo S.A.", "trecho": TRECHO}]
+    }
+
+    def enviar(_):
+        return site.post(base + "/cadastro", json=dados).json()["sugestoes"]
+
+    with ThreadPoolExecutor(8) as pool:
+        assert sum(pool.map(enviar, range(8))) == 1
+    assert len(importacao.listar(esc.banco, esc.ana)) == 1
