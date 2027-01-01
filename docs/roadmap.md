@@ -36,7 +36,22 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.65.0 entregue** — Cobertura do DJEN por fonte na mesa, no MCP e na API. O resumo das OABs usa a data comum a todas as inscrições ativas. Ensaiamos falha parcial e recuperação com dados simulados.
 
-### Próximas entregas de continuidade
+## Prioridade proposta após 2.65.0 — primeiro escritório com quatro advogados
+
+O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa, comandos disponíveis, lacunas e critérios de aceite. As entregas abaixo estão planejadas. O piloto começa em paralelo com a conferência oficial. A autonomia aumenta por operação validada.
+
+| Ordem de PR | Entrega proposta | Como demonstrar que funciona |
+|---|---|---|
+| 1 | Acesso individual e mesa do dia. Delegar conferência e triagem à dupla sem mudar o papel profissional. Separar agenda pessoal de exceções do escritório. | Quatro contas e suas IAs. Cada sócio acha o que vence hoje. A dupla recebe publicações autorizadas. Um processo restrito não vaza por busca, sugestão ou histórico. |
+| 2 | Cobertura por OAB, nome de advogado e cliente. Confrontar consultas e cadernos com amostra oficial. Unificar ocorrências com origem preservada. | Reproduzir o teste de seis ocorrências e três atos, falha parcial e retorno da coleta. Sinalizar pesquisas sem suporte. |
+| 3 | Triagem compartilhada na web, MCP e API. Reutilizar a simulação e validação atuais. Ampliar a documentação de `tipos` com roteiro por papel, pré-requisitos e decisões humanas. | Um agente encontra o guia, lista chegadas e simula. Duas advogadas decidem simultaneamente e só uma gravação prevalece. Outra sessão retoma com a origem visível. |
+| 4 | Regras editáveis de distribuição por processo, cliente e histórico. Explicar a escolha e manter dúvidas com a dupla. | Simular conflito, resposta pontual, regra aprovada, revogação e responsável ausente. Nenhuma resposta pontual altera a regra. |
+| 5 | Aplicar fluxo na própria triagem e acompanhar até o comprovante. Reutilizar cadastro conjunto, revisão e entrega. | Reenvio entre canais não duplica etapas. Falha no fluxo mantém o ato pendente e visível. Minuta entregue não encerra prazo judicial. |
+| 6 | Fechamento diário e piloto assistido. Medir divergências, abandono, cobertura e tempo de resposta. | Conferência independente, recuperação de backup e ausência de uma pessoa ou IA ensaiadas. Sócios decidem se ampliam a autonomia. |
+
+## Continuidade no piloto e após a validação
+
+Os itens 1 e 2 abaixo alimentam os PRs 2, 3 e 6 do piloto. Reservas e substituição automática dependem dos ensaios de concorrência e sigilo.
 
 1. **Falhas de cobertura e abandono.** No piloto, comparar o painel com o DJEN e ensaiar indisponibilidade. Validar quem assume a conferência e como registra a conclusão antes de automatizar a delegação.
 2. **Retomada compacta.** Estender a consulta compacta da coordenadora aos demais executores, incluindo origem visível. Medir o tamanho e as chamadas até a primeira ação com duas ferramentas externas.
