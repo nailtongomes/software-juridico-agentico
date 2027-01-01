@@ -570,8 +570,8 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         corpo_md: str = "",
         visibilidade: Annotated[str, Field(description="ou 'privado'")] = "escritorio",
     ) -> dict[str, Any]:
-        """Registra uma nota. Busque antes. Para prazo ou tarefa com etapas, use IDs em
-        campos={tentativa,descricao,quem,data,etapas:[{descricao,quem,data}]}."""
+        """Busque antes. Campos para tipo cadastro: tentativa, descricao, assunto (cliente ou
+        processo). Para prazo com etapas: tentativa, descricao, quem, data, etapas."""
         campos = _juntar(
             campos,
             quem=quem,
@@ -585,6 +585,17 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
             dias=dias,
             a_partir_de=a_partir_de,
         )
+        if tipo == "cadastro":
+            if titulo or corpo_md or visibilidade != "escritorio" or "tipo" in (campos or {}):
+                raise Recusa("Use apenas tipo e campos para cadastro parcial.", uso.PARAMETRO)
+            try:
+                parcial = central_prazos.RascunhoMCP.model_validate(
+                    {"tipo": tipo, **(campos or {})}
+                )
+            except ErroDeParametro as erro:
+                local = ".".join(map(str, erro.errors()[0]["loc"]))
+                raise Recusa(f"Confira {local} no cadastro parcial.", uso.PARAMETRO) from None
+            return await rodar(central_prazos.criar, parcial, parcial.tentativa)
         if campos and ("etapas" in campos or "tentativa" in campos) and tipo in ("tarefa", "prazo"):
             if titulo or corpo_md or visibilidade != "escritorio" or "tipo" in campos:
                 raise Recusa("Use tipo e campos para cadastrar com etapas.", uso.PARAMETRO)

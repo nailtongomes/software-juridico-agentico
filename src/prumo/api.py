@@ -200,8 +200,8 @@ def enviar_minuta(
 def criar_prazo(
     banco: Banco,
     quem: Quem,
-    cadastro: central_prazos.Cadastro,
+    cadastro: central_prazos.Cadastro | central_prazos.Rascunho,
     tentativa: Annotated[central_prazos.Chave, Header(alias="Idempotency-Key")],
 ) -> dict[str, Any]:
-    """Cria o principal e as etapas em conjunto. Repita a chave para recuperar os ids."""
+    """Cria prazo com etapas ou trabalho de cadastro parcial. Repita a chave para obter os ids."""
     return central_prazos.criar(banco, quem, cadastro, tentativa)

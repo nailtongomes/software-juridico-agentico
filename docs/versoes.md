@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.55.0 — Cadastro parcial
+
+Se faltarem dados do cliente ou processo, use registrar com tipo cadastro e informe assunto, descrição e tentativa em campos. O Prumo abre trabalho interno para hoje. Você pode indicar quem vai pesquisar.
+
 ## 2.54.0 — Cadastro em segundo plano
 
 No assento Cadastro, uma nova publicação do escritório reabre a pesquisa quando a IA não encontrou prova. A recusa do sócio mantém a pausa de 30 dias. O envio simultâneo da mesma sugestão gera uma só revisão. Veja o [piloto](piloto-http.md).

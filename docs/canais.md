@@ -112,3 +112,15 @@ O escritório configura papéis, filas e modelos reutilizáveis. A pessoa escolh
 - [MCP](../src/prumo/servidor_mcp.py) filtra por papel, escopo e instalação. [API geral](../src/prumo/api.py) autentica por Bearer. [Porta do executor](../src/prumo/portas.py) tem autenticação própria. A autorização precisa valer no serviço, inclusive quando a ferramenta está oculta.
 - [Testes de distribuição](../tests/test_plano_prazo.py) cobrem prévia MCP confirmada via HTTP, concorrência e repetição pelo celular. [Testes de equipe](../tests/test_equipe_processo.py) cobrem mudança de carga e reversão de repasses.
 - [Teste de inventário](../tests/test_canais.py) compara nomes e métodos. Mudanças de parâmetros, permissões e efeitos exigem revisão funcional. A auditoria não certifica equivalência de comportamento nem repetição segura de todos os comandos.
+
+## Cadastro parcial
+
+Para guardar dados insuficientes, envie a `POST /v1/prazos` com Bearer e `Idempotency-Key` o seguinte corpo.
+
+```json
+{"tipo":"cadastro","assunto":"processo","descricao":"Oficina Lagoa Azul, número começa por 0812"}
+```
+
+No MCP, use `registrar(tipo="cadastro", campos={"assunto":"processo","descricao":"Oficina Lagoa Azul, número começa por 0812","tentativa":"entrada-17"})`. Use a mesma chave ao repetir entre canais.
+
+Escolha `cliente` ou `processo`. Informe até 240 caracteres, sem dados sensíveis no título. Se já há assunto no escritório, informe o ID em `caso` para aplicar o acesso correspondente. Sem vínculo, o trabalho é do escritório. Opcionais incluem `quem` (ID) e `data` (AAAA-MM-DD). Por padrão o autor recebe o trabalho para hoje. Ao delegar a uma IA própria, o autor revisa. Depois da identificação, pesquise duplicatas e registre ou complete a ficha correta. Uma entrega sozinha não cria cliente, processo ou prazo judicial.

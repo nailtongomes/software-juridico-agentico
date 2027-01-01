@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from prumo import caderno, chaves, chegou, db, ias, pessoas, revisao, trabalho
 from prumo.acesso import Ator, clausula_visivel, exigir_decisao
 from prumo.erros import Conflito, Invalido, SemPermissao
+from prumo.relogio import hoje
 
 
 class Etapa(BaseModel):
@@ -149,18 +150,45 @@ class Cadastro(EtapaNova):
 Chave = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._:-]{1,128}$")]
 
 
+class Rascunho(BaseModel, extra="forbid"):
+    """Dados parciais para conferência. Não cria uma identidade nem um prazo judicial."""
+
+    tipo: Literal["cadastro"]
+    assunto: Literal["cliente", "processo"]
+    descricao: str = Field(min_length=1, max_length=240, pattern=r"\S")
+    quem: str = ""
+    data: str = Field("", pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    caso: str = ""
+
+
+class RascunhoMCP(Rascunho):
+    tentativa: Chave
+
+
 class CadastroMCP(Cadastro):
     tentativa: Chave
 
 
-def criar(banco: Path, ator: Ator, cadastro: Cadastro, tentativa: str) -> dict[str, Any]:
+def criar(banco: Path, ator: Ator, cadastro: Cadastro | Rascunho, tentativa: str) -> dict[str, Any]:
     """Compartilha recibos entre API e MCP. Revalidar acesso antes de devolver os ids."""
     _autorizar(ator)
     if cadastro.tipo == "prazo" and (cadastro.cliente or cadastro.caso):
         raise Invalido("Para prazo judicial, vincule apenas o processo.")
-    pedido = Pedido.model_validate(cadastro.model_dump(exclude={"tentativa"}))
+    if isinstance(cadastro, Rascunho):
+        pedido = Pedido(
+            tipo="tarefa",
+            descricao=f"Completar cadastro de {cadastro.assunto} — {cadastro.descricao.strip()}",
+            quem=cadastro.quem or ator.pessoa_id,
+            data=cadastro.data or hoje().isoformat(),
+            caso=cadastro.caso,
+        )
+        # O dia sugerido pode mudar entre a gravação e o reenvio.
+        original = cadastro.model_dump_json(exclude={"tentativa"})
+    else:
+        pedido = Pedido.model_validate(cadastro.model_dump(exclude={"tentativa"}))
+        original = pedido.model_dump_json()
     chave = hashlib.sha256(tentativa.encode()).hexdigest()
-    conteudo = hashlib.sha256(pedido.model_dump_json().encode()).hexdigest()
+    conteudo = hashlib.sha256(original.encode()).hexdigest()
     with db.transacao(banco) as con:
         ja = con.execute(
             "SELECT * FROM recibo_prazo WHERE pessoa_id=? AND tentativa=?", (ator.pessoa_id, chave)
@@ -181,6 +209,8 @@ def criar(banco: Path, ator: Ator, cadastro: Cadastro, tentativa: str) -> dict[s
                 if item:
                     caderno.nota_visivel(con, ator, item)
             return {"id": ja["principal"], "etapas": ids}
+        if isinstance(cadastro, Rascunho) and ias.ficha(con, pedido.quem):
+            pedido.revisor = ator.pessoa_id
         r, ids = _conjunto(con, ator, pedido, novo=True)
         con.execute(
             "INSERT INTO recibo_prazo (pessoa_id,tentativa,conteudo,principal,etapas) "

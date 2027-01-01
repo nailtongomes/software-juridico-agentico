@@ -1263,3 +1263,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-391 · Origem da data fatal.** Identificar a data explícita antes de completar os campos com a proposta da publicação. Ajustar o aviso de conferência sem mudar o calendário ou reescrever registros anteriores.
 
 **D-392 · Fila de Cadastro.** Derivar o trabalho das lacunas do processo. Verificar a fila, inserir o lote e registrar a evidência na mesma transação. Rodar a prévia após a gravação. Comparar a ordem dos eventos para reconhecer publicações posteriores à última busca sem prova.
+
+**D-393 · Captura parcial.** Reutilizar a gravação de trabalho e os recibos entre API e MCP. Calcular a identidade a partir do pedido original, independente da data sugerida.
