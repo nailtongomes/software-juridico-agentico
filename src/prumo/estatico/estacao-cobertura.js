@@ -17,7 +17,7 @@ export function mostrarCobertura(painel, dados) {
       ? `${pendentes} a conferir`
       : "Fontes em dia";
   painel.classList.toggle("pendente", !!pendentes || !fontes.length);
-  painel.innerHTML = `<summary>Cobertura do DJEN · ${resumo}</summary>
+  painel.innerHTML = `<summary>Cobertura do DJEN · ${dados.escopo === "oabs" ? "Somente OABs · " : ""}${resumo}</summary>
     ${!fontes.length ? "<p>Confira o cadastro da OAB e os tribunais monitorados.</p>" : ""}
     ${pendentes ? "<p>Consulte a fonte original. Uma lacuna na leitura pode esconder publicações.</p>" : ""}
     ${fontes

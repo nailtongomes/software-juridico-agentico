@@ -1690,7 +1690,31 @@ def montagem(d: dict[str, Any], falta: list[Any] = ()) -> str:
     return "\n".join(linhas)
 
 
+def _fontes_djen(d: dict[str, Any]) -> list[str]:
+    linhas: list[str] = []
+    if cobertura := d.get("cobertura"):
+        linhas += ["", "## Cobertura das fontes atuais"]
+        if not cobertura["fontes"]:
+            linhas.append("Nenhuma fonte configurada. Confira a OAB e os tribunais.")
+        detalhes = {x["chave"]: x["erro"] or x["aviso"] for x in d.get("fontes", [])}
+        for f in cobertura["fontes"]:
+            leitura = data_br(local(f["ultima_leitura"])) if f["ultima_leitura"] else "sem registro"
+            linhas.append(
+                f"- {f['chave']} · {f['estado']} · até {data_br(f['coberta_ate'])} · "
+                f"última leitura {leitura} · conferência sugerida: {f['conferente_sugerido']}"
+            )
+            if detalhe := detalhes.get(f["chave"]):
+                linhas.append(f"  Motivo registrado: {detalhe}")
+        if cobertura["pendentes"]:
+            linhas.append("Confira a fonte original. Uma lacuna não significa ausência de prazos.")
+    return linhas
+
+
 def diario(d: dict[str, Any]) -> str:
+    if d.get("cobertura", {}).get("escopo") == "oabs":
+        return "\n".join(
+            ["# DJEN · somente OABs. Confira as demais fontes com um sócio.", *_fontes_djen(d)]
+        )
     linhas = ["# Diário (DJEN)", *(f"**Atenção:** {a}" for a in d["alertas"]), ""]
     linhas.append(f"Procura por: {', '.join(f'OAB {o}' for o in d['oabs']) or 'nenhuma OAB'}")
     onde = f", nos cadernos de: {', '.join(d['tribunais'])}" if d["tribunais"] else ""
@@ -1719,21 +1743,7 @@ def diario(d: dict[str, Any]) -> str:
     linhas += _da_conta(d)
     linhas += ["", "## Buscas do escritório"]
     linhas += [f"- {p['nome']}: `{p['padrao']}`" for p in d["padroes"]] or ["Nenhuma."]
-    if cobertura := d.get("cobertura"):
-        linhas += ["", "## Cobertura das fontes atuais"]
-        if not cobertura["fontes"]:
-            linhas.append("Nenhuma fonte configurada. Confira a OAB e os tribunais.")
-        detalhes = {x["chave"]: x["erro"] or x["aviso"] for x in d["fontes"]}
-        for f in cobertura["fontes"]:
-            leitura = data_br(local(f["ultima_leitura"])) if f["ultima_leitura"] else "sem registro"
-            linhas.append(
-                f"- {f['chave']} · {f['estado']} · até {data_br(f['coberta_ate'])} · "
-                f"última leitura {leitura} · conferência sugerida: {f['conferente_sugerido']}"
-            )
-            if detalhe := detalhes.get(f["chave"]):
-                linhas.append(f"  Motivo registrado: {detalhe}")
-        if cobertura["pendentes"]:
-            linhas.append("Confira a fonte original. Uma lacuna não significa ausência de prazos.")
+    linhas += _fontes_djen(d)
     linhas += [
         "",
         "Para vigiar algo no texto dos cadernos: `diario` com `vigiar`: `nome`, `padrao` (RE2, "

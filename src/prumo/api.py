@@ -72,10 +72,9 @@ rotas = APIRouter(prefix="/v1")
 
 @rotas.get("/diario/cobertura")
 def cobertura_diario(request: Request, banco: Banco, quem: Quem) -> dict[str, Any]:
-    """Sócio ou controladoria. Consulta local das fontes configuradas, sem iniciar coleta."""
-    diario.exigir_papel(quem)
+    """Cobertura local. Advogados designados consultam apenas as OABs."""
     with db.leitura(banco) as con:
-        return diario.cobertura(con, diario.alvos(con, request.app.state.diario_tribunais))
+        return diario.consultar_cobertura(con, quem, request.app.state.diario_tribunais)
 
 
 @rotas.get("/fila")

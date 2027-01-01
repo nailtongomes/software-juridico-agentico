@@ -27,7 +27,11 @@ Começar por `tipos()` no MCP. Essa é a ferramenta de documentação. Consultar
 | Consultar e organizar trabalho | Agenda e ficha | `agenda`, `pegar_trabalho`, `passar` | `GET /v1/fila` traz até dez trabalhos próprios. Não usar como agenda completa. |
 | Criar principal com etapas | Editor de prazo | `registrar` com etapas | `POST /v1/prazos` |
 
-A cobertura exige sócio ou controladoria. Até validar delegação restrita, um sócio confere a cobertura com a dupla. Usar identidades individuais e testar a visibilidade de cada caso. Nunca emprestar o token de sócio. Para uma publicação já tratada, conferir o vínculo e distribuir o prazo existente. Criar outro principal por fora da triagem pode duplicar a obrigação.
+**Como ativar o plantão na 2.66.0.** Na Minha mesa, um sócio abre Triagem do DJEN e escolhe Incluir para cada advogada em Plantão de advogados. Para encerrar, usa Retirar. Cada advogada atualiza a mesa. A seção Triagem compartilhada mostra publicações novas visíveis sem controlador específico. Nenhum prazo muda de responsável. A autorização amplia a leitura apenas para entradas comuns novas sem vínculo e para a cobertura das OABs. Um sócio ou a controladoria ainda precisa verificar os cadernos, o radar de clientes e as demais buscas. Para processo restrito, conferir a equipe do caso separadamente. A fila não reserva itens. Combinar a divisão e atualizar antes de decidir.
+
+**Agenda pessoal.** Conferir Meus prazos de hoje e atrasados e Meus próximos prazos. A data de trabalho pode antecipar a providência. A data fatal continua indicada. Para consultar todos, abrir Agenda do escritório.
+
+Usar identidades individuais e testar a visibilidade de cada caso. Nunca emprestar o token de sócio. Para uma publicação já tratada, conferir o vínculo e distribuir o prazo existente. Criar outro principal por fora da triagem pode duplicar a obrigação.
 
 **Pedido de exemplo para a IA da triagem**
 

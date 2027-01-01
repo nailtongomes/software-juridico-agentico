@@ -17,3 +17,5 @@ Não achar não é não haver: diga onde procurou e até que dia. Prazo se confe
 ## Antes de afirmar que não há publicações
 
 Com acesso de sócio ou controladoria, consulte `diario` ou `GET /v1/diario/cobertura`. Verifique as datas de cada fonte. Lista vazia significa ausência de fontes configuradas. Se houver lacuna, peça conferência no DJEN e indique o período a verificar. Confirme quem assumiu antes de considerar a conferência delegada. Uma leitura recente pode abranger só parte do período.
+
+No plantão de advogados, a consulta de cobertura mostra somente OABs. Peça ao sócio ou à controladoria que confira também cadernos e radar de clientes. Use `triar` sem argumentos para consultar as entradas visíveis e atualize antes de decidir com a colega. Para mudar a escala, oriente o sócio a abrir Minha mesa → Triagem do DJEN → Plantão de advogados. A escala não abre casos restritos nem reserva uma publicação.

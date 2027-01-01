@@ -160,6 +160,9 @@ def _historico(con: sqlite3.Connection) -> dict[str, Any]:
 
 
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
+    if ator.papel == "advogado":
+        with db.leitura(banco) as con:
+            return {"cobertura": diario.consultar_cobertura(con, ator, tribunais)}
     d = diario.situacao(banco, ator, tribunais)
     with db.leitura(banco) as con:
         return {

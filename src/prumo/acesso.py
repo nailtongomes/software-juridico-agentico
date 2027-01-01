@@ -382,6 +382,15 @@ def clausula_visivel(
         regra_caso = f"({a}.caso_id IS NULL OR {_CASO_ABERTO.format(a=a)})"
     else:
         regra_caso = _SO_OS_MEUS.format(a=a, dia=(dia or hoje()).isoformat())
+    if ator.papel == "advogado" and not tirada:
+        # Só entradas comuns ainda sem vínculo. Casos continuam sob a política normal.
+        regra_caso = f"""({regra_caso} OR ({a}.tipo='publicacao' AND {a}.caso_id IS NULL
+            AND {a}.sigiloso=0 AND json_extract({a}.campos_json,'$.destino')='nova'
+            AND json_extract({a}.campos_json,'$.caso_sugerido') IS NULL
+            AND json_extract({a}.campos_json,'$.cliente') IS NULL
+            AND json_extract({a}.campos_json,'$.processo') IS NULL
+            AND EXISTS (SELECT 1 FROM pessoa plantao WHERE plantao.id=:eu
+              AND plantao.ativo=1 AND plantao.papel='advogado' AND plantao.triagem_humana=1)))"""
     if ator.papel != "socio":
         regra_caso = f"({regra_caso} AND NOT {_SO_SIGILOSO.format(a=a)})"
     if ator.papel not in ("socio", "controladoria"):  # risco: do responsável pelo caso (R-325)

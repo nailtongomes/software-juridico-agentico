@@ -205,6 +205,13 @@ def conferir_filas(p, base):
     p.goto(base + "/demonstracao")
     mesa = p.frame_locator("iframe")
     mesa.locator("#resumo-mesa").wait_for()
+    assert "Meus prazos" in mesa.locator("[data-bloco=pessoais] summary").inner_text()
+    mesa.locator("#configurar").first.click()
+    for depois in ("Retirar", "Incluir"):
+        p.once("dialog", lambda dialogo: dialogo.accept())
+        mesa.locator("[data-plantao]").first.click()
+        mesa.locator("[data-plantao]", has_text=depois).wait_for()
+    mesa.locator("#ficha [data-voltar]").click()
     mesa.locator("#cobertura summary").click()
     assert "Conferência sugerida" in mesa.locator("#cobertura").inner_text()
     mesa.locator("#cobertura summary").click()

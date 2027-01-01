@@ -37,6 +37,7 @@ from prumo import (
     limites,
     maquinas,
     pessoas,
+    plantao,
     radar,
     vigiados,
 )
@@ -832,6 +833,15 @@ def cobertura(con: sqlite3.Connection, procura: dict[str, Any]) -> dict[str, Any
         )
     fontes.sort(key=lambda x: x["estado"] == "em dia")
     return {"fontes": fontes, "pendentes": sum(x["estado"] != "em dia" for x in fontes)}
+
+
+def consultar_cobertura(con: sqlite3.Connection, ator: Ator, tribunais: str) -> dict[str, Any]:
+    if ator.papel == "advogado" and ator.pessoa_id in plantao.ativos(con):
+        exigir_decisao(ator)
+        procura = {"oabs": oabs_ativas(con), "tribunais": [], "radar": []}
+        return {**cobertura(con, procura), "escopo": "oabs"}
+    exigir_papel(ator)
+    return cobertura(con, alvos(con, tribunais))
 
 
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
