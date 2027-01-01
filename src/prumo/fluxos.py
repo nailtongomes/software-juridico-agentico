@@ -22,25 +22,16 @@ from prumo.acesso import PODEM_VER_TUDO, Ator, clausula_visivel, exigir_decisao
 from prumo.diario_leitor import compilar, sem_acento
 from prumo.erros import ErroPrumo, Invalido, NaoEncontrado, SemPermissao
 from prumo.ids import novo_id
+from prumo.passos_fluxo import CONTROLADOR, DA_EQUIPE, abreviar, legiveis, linhas_de, preparar
+from prumo.passos_fluxo import quem_confere as resolver_revisor
 from prumo.relogio import agora, dizer_dia, hoje, local
 
-DA_EQUIPE = ("socio", "controladoria")  # os demais criam só para si, por data
 MAX_FLUXOS = 60
-MAX_PASSOS = 12
 MAX_POR_DIA = 30  # publicações por fluxo: acima disso o filtro está amplo demais
 POR_PESSOA = 3  # silêncio: tarefas novas por dia, para não despejar a carteira inteira
 DIAS_RECENTES = 10  # publicação mais velha, trazida na carga inicial, não dispara
 DIAS_DO_ENSAIO = 90
 NAO_RODOU = "fluxo não rodou"
-# quanto se tem para fazer, se ninguém disser
-DIAS = {"data": 0, "silencio": 3, "caso": 5, "prazo": 2, "publicacao": 2}
-DO_PASSO = {
-    *("o_que", "instrucoes", "quem", "dias", "antes_do_fatal", "prazo", "corridos"),
-    *("em_dobro", "depois"),
-}
-CONTROLADOR = "controlador"
-_RESPONSAVEL = {"responsavel", "o responsavel", "responsavel pelo caso", "o responsavel pelo caso"}
-_CONTROLADOR = {CONTROLADOR, "quem controla", "controlador do caso", "quem controla o caso"}
 # bom ou ruim depende de quem é o cliente, e isso o texto da publicação não diz (R-269)
 _LADO = re2.compile(r"(?i)\b(?:(?:des)?favor[aá]ve(?:l|is))\b")
 log = logging.getLogger(__name__)
@@ -68,7 +59,7 @@ def salvar(
     r = gatilhos.entender(quando) or {"tipo": "publicacao"}
     _exigir(ator, r)
     lado = _LADO.search(quando) if r["tipo"] == "publicacao" else None
-    nome = _ate(80, nome or _nome_de(r, quando, instrucoes, passos))
+    nome = abreviar(80, nome or _nome_de(r, quando, instrucoes, passos))
     if lado:
         quando = " ".join(_LADO.sub("", quando).split())
     if not quando:
@@ -78,13 +69,13 @@ def salvar(
     if r["tipo"] == "publicacao":
         _exigir_filtro(quando)
     with db.transacao(banco) as con:
-        certos = _passos(con, ator, r, passos, instrucoes, quem, dias, nome)
+        certos = preparar(con, ator, r, passos, instrucoes, quem, dias, nome)
         if lado:
             certos[0]["instrucoes"] = (
                 f"Primeiro diga se é {lado[0].lower()} ao nosso cliente. Se não for, encerre a "
                 f"prazo interno dizendo isso. Se for:\n{certos[0].get('instrucoes') or ''}"
             ).strip()
-        confere = _quem_confere(con, ator, quem_confere, certos)
+        confere = resolver_revisor(con, ator, quem_confere, certos)
         antigo = con.execute("SELECT * FROM fluxo WHERE nome = ?", (nome,)).fetchone()
         if antigo and antigo["criado_por"] != ator.pessoa_id and ator.papel not in DA_EQUIPE:
             raise Invalido("Já há um fluxo com este nome.", "Escolha outro `nome`.")
@@ -95,7 +86,7 @@ def salvar(
             "quando": quando,
             "tipo": r["tipo"],
             "dito": _dito(r, quando),
-            "passos": _legiveis(con, certos),
+            "passos": legiveis(con, certos),
             "quem_confere": confere.nome
             if confere
             else ("" if r["tipo"] == "data" else "o responsável pelo caso"),
@@ -157,15 +148,7 @@ def _nome_de(r: dict[str, Any], quando: str, instrucoes: str, passos: Any) -> st
         return f"Lista: {quando}"
     if r["tipo"] in ("publicacao", "prazo") or passos or not instrucoes:
         return quando
-    return _linhas(instrucoes)[0]
-
-
-def _ate(letras: int, texto: str) -> str:
-    """O título inteiro, ou cortado entre palavras: no meio delas, parece defeito."""
-    texto = " ".join(texto.split())
-    if len(texto) <= letras:
-        return texto
-    return texto[: letras - 1].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+    return linhas_de(instrucoes)[0]
 
 
 _DA_CARGA = re.compile(
@@ -191,171 +174,6 @@ def _dito(r: dict[str, Any], quando: str) -> str:
     if r["tipo"] == "publicacao":
         return f"ao chegar, num caso, publicação “{quando}”"
     return gatilhos.dizer(r)
-
-
-def _linhas(texto: str) -> list[str]:
-    limpas = (re.sub(r"^\s*(?:[-*•]|\d+[.)])\s*", "", x).strip() for x in texto.splitlines())
-    return [x[:200] for x in limpas if x]
-
-
-# ---------------------------------------------------------------- os passos
-
-
-def _passos(
-    con: sqlite3.Connection,
-    ator: Ator,
-    r: dict[str, Any],
-    passos: list[dict[str, Any]] | None,
-    instrucoes: str,
-    quem: str | None,
-    dias: int | None,
-    nome: str,
-) -> list[dict[str, Any]]:
-    """Os passos como ficam guardados: quem já é o id, e o que não se disse fica de fora."""
-    if not passos:
-        linhas = _linhas(instrucoes)
-        if not linhas:
-            raise Invalido("Falta o que fazer.", "Escreva em `instrucoes`, ou mande os `passos`.")
-        if r["tipo"] == "caso":  # uma lista: cada linha é uma tarefa
-            passos = [{"o_que": x} for x in linhas]
-        else:
-            passos = [{"o_que": nome, "instrucoes": "" if instrucoes == nome else instrucoes}]
-    if len(passos) > MAX_PASSOS:
-        raise Invalido(f"São mais de {MAX_PASSOS} passos.", "Junte os parecidos.")
-    certos: list[dict[str, Any]] = []
-    for n, bruto in enumerate(passos, 1):
-        p = {"o_que": bruto} if isinstance(bruto, str) else dict(bruto)
-        if estranhos := set(p) - DO_PASSO:
-            raise Invalido(
-                f"Passo {n}: não conheço {', '.join(sorted(estranhos))}.",
-                f"Cada passo aceita: {', '.join(sorted(DO_PASSO))}.",
-            )
-        p = {k: v for k, v in p.items() if v not in (None, "", False)}
-        if not str(p.get("o_que") or "").strip():
-            raise Invalido(f"Passo {n}: falta `o_que`.")
-        p["o_que"] = _ate(200, str(p["o_que"]))
-        if not p.get("prazo") and "antes_do_fatal" not in p:
-            p.setdefault("dias", DIAS[r["tipo"]] if dias is None else dias)
-        _conferir_passo(n, p, r, certos)
-        if escolhido := _de_quem(con, ator, r, p.get("quem") or quem):
-            p["quem"] = escolhido
-        else:
-            p.pop("quem", None)
-        if p.get("prazo") and p.get("quem") and _papel(con, p["quem"]) == "agente":
-            raise Invalido(
-                f"Passo {n}: prazo fica com uma pessoa.",
-                "Dê à IA um prazo interno, como a minuta.",
-                regra="R-06",
-            )
-        certos.append(p)
-    return certos
-
-
-def _conferir_passo(n: int, p: dict[str, Any], r: dict[str, Any], antes: list[Any]) -> None:
-    for campo, teto in (("dias", 60), ("antes_do_fatal", 30)):
-        v = p.get(campo, 0)
-        if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= teto:
-            raise Invalido(f"Passo {n}: `{campo}` vai de 0 a {teto} dias.")
-    if len(p.get("instrucoes") or "") > 4_000:
-        raise Invalido(f"Passo {n}: ficou longo demais.", "Instruções até 4.000 letras.")
-    if p.get("prazo"):
-        if r["tipo"] != "publicacao":
-            raise Invalido(
-                f"Passo {n}: prazo só nasce de publicação, que diz quando ele começa.",
-                "Nos outros gatilhos, use um prazo interno com `dias`.",
-                regra="R-304",
-            )
-        if "antes_do_fatal" in p or p.get("depois"):
-            raise Invalido(f"Passo {n}: o prazo não espera outro passo nem conta para trás.")
-        return
-    if p.get("corridos") or p.get("em_dobro"):
-        raise Invalido(f"Passo {n}: `corridos` e `em_dobro` são de passo com `prazo`.")
-    if "antes_do_fatal" in p and r["tipo"] != "prazo" and not any(x.get("prazo") for x in antes):
-        raise Invalido(
-            f"Passo {n}: antes de qual prazo?",
-            "`antes_do_fatal` pede um passo anterior com `prazo`, ou `quando` de prazo novo.",
-        )
-    if p.get("depois") and not any(not x.get("prazo") for x in antes):
-        raise Invalido(f"Passo {n}: `depois` espera um prazo interno que venha antes dele.")
-
-
-def _de_quem(con: sqlite3.Connection, ator: Ator, r: dict[str, Any], quem: Any) -> str | None:
-    """O id de quem faz, `controlador`, ou None: o responsável pelo caso."""
-    dito = pessoas.normalizar(str(quem or ""))
-    papel = dito in _CONTROLADOR or dito in _RESPONSAVEL
-    if r["tipo"] == "data":
-        if papel:
-            raise Invalido("Por data, não há caso.", "Diga o nome de quem faz.")
-        if not quem:
-            return ator.pessoa_id
-    if papel or not quem:
-        return CONTROLADOR if dito in _CONTROLADOR else None
-    faz = avisos.como_ator(con, pessoas.resolver(con, str(quem), ator.pessoa_id))
-    if faz.pessoa_id != ator.pessoa_id and ator.papel not in DA_EQUIPE:
-        raise SemPermissao(
-            "Você cria fluxo para si. Para um colega, é a controladoria ou um sócio.",
-            "Deixe `quem` vazio, ou peça a um deles.",
-            regra="R-274",
-        )
-    if faz.papel == "agente" and not ias.ficha(con, faz.pessoa_id):
-        raise Invalido(f"Ninguém responde pela IA {faz.nome}.", regra="R-134")
-    return faz.pessoa_id
-
-
-def _papel(con: sqlite3.Connection, pessoa_id: str) -> str:
-    x = con.execute("SELECT papel FROM pessoa WHERE id = ?", (pessoa_id,)).fetchone()
-    return x["papel"] if x else ""
-
-
-def _quem_confere(
-    con: sqlite3.Connection, ator: Ator, quem: str | None, passos: list[dict[str, Any]]
-) -> Ator | None:
-    if not quem:
-        return None
-    confere = avisos.como_ator(con, pessoas.resolver(con, quem, ator.pessoa_id))
-    if confere.papel == "agente":
-        raise Invalido("Quem confere é uma pessoa.", regra="R-106")
-    if any(p.get("quem") == confere.pessoa_id for p in passos):
-        raise Invalido(
-            "Quem faz não confere o próprio trabalho.",
-            "Deixe `quem_confere` vazio: confere o responsável pelo caso.",
-            regra="R-04",
-        )
-    return confere
-
-
-def _legiveis(con: sqlite3.Connection, passos: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Para a pessoa ler: nome no lugar do id e o prazo por extenso."""
-    nomes, r = pessoas.nomes(con), []
-    for p in passos:
-        quem = p.get("quem")
-        de = {None: "o responsável pelo caso", CONTROLADOR: "quem controla o caso"}
-        r.append(
-            {
-                "o_que": p["o_que"],
-                "instrucoes": p.get("instrucoes") or "",
-                "quem": de.get(quem) or nomes.get(quem, "alguém que saiu"),
-                "ate": _dizer_ate(p),
-                "prazo": bool(p.get("prazo")),
-                "depois": bool(p.get("depois")),
-            }
-        )
-    return r
-
-
-def _dizer_ate(p: dict[str, Any]) -> str:
-    if p.get("prazo"):
-        if not p.get("dias"):
-            return "prazo com os dias que o texto trouxer"
-        return f"prazo de {contagem.dizer_leitura(p['dias'], p.get('corridos'), p.get('em_dobro'))}"
-    if n := p.get("antes_do_fatal"):
-        return f"{n} dia{'s' * (n > 1)} úte{'is' if n > 1 else 'l'} antes do fatal".replace(
-            "útel", "útil"
-        )
-    if "antes_do_fatal" in p:
-        return "no dia do fatal"
-    n = p["dias"]
-    return f"em {n} dia{'s' * (n > 1)}" if n else "no mesmo dia"
 
 
 # ---------------------------------------------------------------- ensaio
@@ -474,7 +292,7 @@ def listar(banco: Path, ator: Ator) -> dict[str, Any]:
                     "quando": x["quando"],
                     "tipo": r["tipo"],
                     "dito": _dito(r, x["quando"]),
-                    "passos": _legiveis(con, json.loads(x["passos_json"])),
+                    "passos": legiveis(con, json.loads(x["passos_json"])),
                     "quem_confere": x["quem_confere"],
                     "ativo": bool(x["ativo"]),
                     "do_prumo": not x["criado_por"],

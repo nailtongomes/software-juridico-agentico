@@ -38,9 +38,10 @@ def montar(texto: str, modelo: Path | None = None) -> io.BytesIO:
         s.top_margin = s.left_margin = Cm(3)
         s.bottom_margin = s.right_margin = Cm(2)
 
+    # Cada escritório pode ter estilos diferentes. Consulte uma vez por documento.
+    nomes = {e.name for e in d.styles}
+
     def paragrafo(conteudo: str, recuo: float = 0, primeira: float = 0, estilo: str | None = None):
-        # o modelo do escritório pode não ter o estilo de lista
-        nomes = {e.name for e in d.styles}
         p = d.add_paragraph(style=estilo if estilo in nomes else None)
         p.paragraph_format.line_spacing = 1.5
         p.paragraph_format.space_after = Pt(8)

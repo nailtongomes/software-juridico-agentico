@@ -413,3 +413,41 @@ def test_feriados_por_planilha_sem_repetir_e_com_os_prazos_que_mudam(esc: Escrit
 )
 def test_sigla_do_tribunal(dito, sigla):
     assert colunas.tribunal(dito) == sigla
+
+
+def test_zero_explicito_na_previa_e_na_execucao(esc):
+    _, _, processo = esc.caso_completo()
+    passos = [
+        {"o_que": "Conferir agora", "dias": 0},
+        {"o_que": "Última conferência", "antes_do_fatal": 0},
+    ]
+    for confirmar in (False, True):
+        resultado = fluxos.salvar(
+            esc.banco, esc.ana, "prazo novo", passos=passos, confirmar=confirmar
+        )
+        assert [x["ate"] for x in resultado["passos"]] == ["no mesmo dia", "no dia do fatal"]
+    p = prazo(esc, processo)
+    ultima = tarefas(esc)["Última conferência"]
+    assert ultima["origem"] == p["id"]
+    assert ultima["antes_do_fatal"] == 0
+    assert ultima["ate_quando"] == f"{hoje().year + 1}-06-15"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"dias": False},
+        {"antes_do_fatal": False},
+        {"prazo": "false"},
+        {"instrucoes": ["texto"]},
+        {"depois": 1},
+        {"o_que": {"texto": "A"}},
+    ],
+)
+def test_fluxo_recusa_tipos_ambiguos_sem_gravar(esc, extra):
+    antes = fluxos.listar(esc.banco, esc.ana)
+    with pytest.raises(Invalido, match="Passo 1"):
+        fluxos.salvar(
+            esc.banco, esc.ana, "prazo novo", passos=[{"o_que": "Ver"} | extra], confirmar=True
+        )
+    assert fluxos.listar(esc.banco, esc.ana) == antes

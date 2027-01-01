@@ -1271,3 +1271,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-395 · Recuperação de trabalhos.** Reutilizar a transferência com validação de versões no painel, API e MCP. O único destino humano permitido é a própria pessoa que responde pela IA.
 
 **D-396 · Conferência pessoal.** Identificar documentos recebidos pelo revisor real e datas pelo mesmo critério da caixa. Dar prioridade ao alvo visível antes do limite da lista e abrir a conferência pelo identificador.
+
+**D-397 · Extensões do escritório.** Separar contratos, renderização, apresentação aos agentes e validação de fluxos. O modelo do Word e seus estilos pertencem à geração de um documento. Manter o inventário de riscos em [manutenção](manutencao.md).
