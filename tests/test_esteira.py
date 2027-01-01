@@ -321,7 +321,10 @@ def test_a_conta_fecha_e_diz_a_repetida(esc: Escritorio):
         item(3, "Juntem-se aos autos os documentos.", **saiu)
     )  # o mesmo texto e dia, com outro código
     r = diario.coletar(esc.banco, Falso({"2002": itens}).cnj())
-    assert r["novas"] == 0
+    assert r["novas"] == 1
+    with db.leitura(esc.banco) as con:
+        (nova,) = [x for x in chegou.pendentes(con, esc.dora) if x.get("possivel_igual")]
+    chegou.triar(esc.banco, esc.dora, nova["id"], "juntar")
     d = chegou.ver_esteira(esc.banco, esc.dora)
     (hoje_,) = d["conta"]
     assert hoje_["lidas"] == 4 and hoje_["validar"] == 2

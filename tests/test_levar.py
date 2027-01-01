@@ -137,14 +137,16 @@ def test_tabela_nova_com_chave_precisa_entrar_na_lista(esc: Escritorio):
         tabelas = [
             x["name"] for x in con.execute("SELECT name FROM sqlite_master WHERE type='table'")
         ]
+        # Identificadores dos atos, sem poder de acesso. Outros campos continuam sob teste.
+        codigos_de_publicacao = {("publicacao_externa", "codigo"), ("origem_djen", "codigo")}
         com_chave = {
             t
             for t in tabelas
             for c in con.execute(f'PRAGMA table_info("{t}")')
-            if re.search(r"hash|token|senha|segredo|^codigo$", c["name"])
+            if (t, c["name"]) not in codigos_de_publicacao
+            and re.search(r"hash|token|senha|segredo|^codigo$", c["name"])
         }
-    # nesta não é chave: é a impressão do texto da publicação
-    assert com_chave - {"publicacao_externa"} <= {
+    assert com_chave <= {
         *levar.CHAVES,
         *levar.DO_SERVIDOR,
         "extensao",

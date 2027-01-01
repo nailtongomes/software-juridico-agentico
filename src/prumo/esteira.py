@@ -392,6 +392,9 @@ def conta(con: sqlite3.Connection, desde: str, ate: str = "") -> list[dict[str, 
         "json_extract(n.campos_json, '$.data')) AS dia, NULL, n.id, n.arquivada, "
         "json_extract(n.campos_json, '$.destino') FROM nota n WHERE n.tipo = 'publicacao' "
         "AND json_extract(n.campos_json, '$.data') >= :de "
+        # A publicação absorvida já conta pelo código transferido à que ficou.
+        "AND NOT (json_extract(n.campos_json, '$.destino') = 'descartada' AND EXISTS "
+        "(SELECT 1 FROM evento ev WHERE ev.nota_id=n.id AND ev.acao='juntou a outra')) "
         "AND NOT EXISTS (SELECT 1 FROM publicacao_externa e WHERE e.nota_id = n.id "
         "AND e.porque IS NULL) AND dia BETWEEN :de AND :ate",
         {"de": desde, "ate": ate},

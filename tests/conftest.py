@@ -106,6 +106,8 @@ def soltar_historico(con) -> None:
 
 
 def voltar_a_41(con) -> None:
+    con.execute("DROP TABLE origem_djen")
+    con.execute("ALTER TABLE publicacao_externa DROP COLUMN conteudo")
     for nome in ("politica_criada", "politica_atualizada", "politica_removida"):
         con.execute(f"DROP TRIGGER {nome}")
     con.execute("DROP TABLE politica_acesso")

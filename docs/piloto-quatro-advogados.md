@@ -72,3 +72,13 @@ Proposta de piloto assistido por dez dias úteis, mantendo o controle atual em p
 Antes de ampliar a autonomia, exigir conciliação de todos os atos da amostra, nenhuma omissão ou duplicação inexplicada, prazos conferidos pelo advogado, zero acesso indevido e recuperação demonstrada após indisponibilidade, reenvio e decisão simultânea. Ensaiar restauração de backup em ambiente isolado e troca de responsável durante ausência. Fabiano e João devem conseguir localizar e concluir um prazo sem ajuda técnica.
 
 Se faltar cobertura, suspender a automação afetada, manter o trabalho manual, avisar o plantão e reconciliar o intervalo antes de retomar. Em exposição indevida, interromper o acesso afetado e revisar permissões. Os dois sócios decidem a ampliação com base nas divergências registradas. O período de observação não garante ausência de perdas futuras.
+
+## Ensaio da coleta na 2.67.0
+
+1. Atualizar o servidor e baixar novamente o coletor pessoal no computador do escritório. Uma cópia antiga pode deixar de enviar atos encontrados apenas pelo nome. Conferir os quatro nomes completos, as OABs, os tribunais e as variações autorizadas no radar de clientes.
+2. Com sócio ou controladoria, abrir Cobertura do DJEN. Comparar as datas de cada caderno com o período esperado. A lista de nomes é a configuração atual. Ela não comprova pesquisa retroativa. Para grafias alternativas, configurar uma busca de texto com exemplo ou conferir manualmente.
+3. Abrir a publicação na mesa, chamar `ler` no MCP ou consultar `GET /v1/notas/{nota_id}`. O campo `origens_djen` lista código, via e instante da primeira ocorrência por via. O plantão mantém as restrições de acesso aos casos. O radar aparece como “Radar de cliente” para evitar expor a lista pesquisada.
+4. Conferir um ato por OAB, outro encontrado apenas pelo nome e um de cliente em processo da carteira. Repetir a coleta e verificar que a quantidade de atos não cresce. Comparar republicações, retificações e cancelamentos no site oficial. Se houver alteração do mesmo código, procurar a pendência em Chegou e reavaliar prazos já distribuídos.
+5. No teste automatizado com dados fictícios, duas OABs, o radar e o caderno encontram A. Somente o nome localiza B. A OAB encontra C no mesmo processo de A. Seis evidências, três atos. Registrar divergências da amostra real antes de habilitar automação.
+
+A busca por nome de advogado ocorre no texto e nos destinatários dos cadernos lidos, sem garantia nacional. O radar pelo nome da parte mantém o tratamento específico de possíveis processos novos contra o cliente. Um nome isolado fora da carteira não comprova representação. Manter a consulta oficial em paralelo.

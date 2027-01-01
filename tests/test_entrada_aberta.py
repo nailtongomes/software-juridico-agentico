@@ -173,6 +173,11 @@ def test_o_que_o_diario_ja_leu_nao_repete(esc: Escritorio, porta):
     diario.coletar(esc.banco, Falso({"2002": [item(4321)]}).cnj(), com_cadernos=False)
     igual = {**PUB, "processo": "0809999-11.2025.8.20.0001", "codigo": "4321"}
     assert tres(porta("tribunal")("publicacoes", igual, sistema="DJEN")) == (0, 1, 0)
+    with db.leitura(esc.banco) as con:
+        assert {x[0] for x in con.execute("SELECT via FROM origem_djen WHERE codigo='4321'")} == {
+            "OAB RN 2002",
+            "Coletor externo",
+        }
 
 
 # ---------------------------------------------------------------- processos novos

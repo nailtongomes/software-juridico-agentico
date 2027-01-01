@@ -112,6 +112,10 @@ def nota(dados: dict[str, Any], pagina: int = 1) -> str:
         + (f" · código: {dados['codigo']}" if dados.get("codigo") else ""),
         "",
     ]
+    if len({o["codigo"] for o in dados.get("origens_djen", [])}) > 1:
+        linhas.append("Mais de um código DJEN. Compare os atos antes de decidir.")
+    for origem in dados.get("origens_djen", []):
+        linhas.append(f"- DJEN {origem['codigo']} · {origem['via']}")
     if dados["campos"]:
         for campo, valor in dados["campos"].items():
             if campo == catalogo.OUTROS:
@@ -1696,6 +1700,12 @@ def _fontes_djen(d: dict[str, Any]) -> list[str]:
         linhas += ["", "## Cobertura das fontes atuais"]
         if not cobertura["fontes"]:
             linhas.append("Nenhuma fonte configurada. Confira a OAB e os tribunais.")
+        if cobertura.get("nomes_nos_cadernos") == []:
+            linhas.append("Sem cadernos configurados. Confira os nomes de advogados no DJEN.")
+        if nomes := cobertura.get("nomes_nos_cadernos"):
+            linhas.append(
+                "Nomes configurados nos cadernos (confira homônimos): " + ", ".join(nomes)
+            )
         detalhes = {x["chave"]: x["erro"] or x["aviso"] for x in d.get("fontes", [])}
         for f in cobertura["fontes"]:
             leitura = data_br(local(f["ultima_leitura"])) if f["ultima_leitura"] else "sem registro"

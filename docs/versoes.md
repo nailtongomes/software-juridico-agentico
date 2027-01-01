@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.67.0 — Origens das publicações do DJEN
+
+Veja na ficha como cada publicação foi encontrada. Atualize o coletor do escritório para buscar também nomes de advogados nos cadernos. Compare atos com códigos diferentes antes de juntá-los.
+
 ## 2.66.0 — Agenda pessoal e plantão de publicações
 
 Minha mesa separa os seus prazos dos colegas. Em Triagem do DJEN, um sócio pode incluir advogados no plantão para conferir OABs e dividir publicações sem vínculo.

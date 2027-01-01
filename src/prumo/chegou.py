@@ -68,6 +68,8 @@ def registrar_publicacao_em(
     ator: Ator,
     campos: dict[str, Any] | None = None,
     numero: str = "",
+    *,
+    codigo_djen: str = "",
     **dados: Any,
 ) -> dict[str, Any]:
     """O mesmo, dentro de uma transação que já existe."""
@@ -80,7 +82,7 @@ def registrar_publicacao_em(
         if ator.via != "extensao":  # o que alguém digitou; o diário não erra o próprio dia
             alertas += cuidados.da_publicacao(con, campos["disponibilizada_em"])
     da_equipe = dados.get("visibilidade", "escritorio") == "escritorio"
-    _recusar_repetida(con, ator, campos, processo, da_equipe)
+    outro_codigo = _recusar_repetida(con, ator, campos, processo, da_equipe, codigo_djen)
     visivel = bool(achado and avisos.enxerga(con, ator.pessoa_id, achado["id"]))
     for x in (*mesmo_ato.SERVICO, "motivo", "sugestao", "sugestoes"):
         if x in campos:
@@ -90,7 +92,9 @@ def registrar_publicacao_em(
                 regra="R-92",
             )
     parecida = None
-    if da_equipe:
+    if outro_codigo:
+        parecida = (outro_codigo, False, [])
+    elif da_equipe:
         parecida = mesmo_ato.procurar(con, campos, processo, numero)
     if parecida and parecida[1]:
         return _mesma(con, ator, parecida[0], campos)
@@ -201,7 +205,8 @@ def _recusar_repetida(
     campos: dict[str, Any],
     processo: str | None,
     da_equipe: bool,
-) -> None:
+    codigo_djen: str,
+) -> sqlite3.Row | None:
     """Repetida é mesma fonte, mesmo dia, mesmo processo e mesmo texto. Na dúvida, entra: perder é
     pior. Veio por outra fonte, quem compara é `mesmo_ato`: recusar o diário porque já havia o aviso
     do tribunal some com uma publicação (R-280)."""
@@ -211,7 +216,7 @@ def _recusar_repetida(
     if not processo and len(novo) < 80:  # "Intime-se." de dois processos não é repetição
         return
     for x in con.execute(
-        "SELECT id, campos_json FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
+        "SELECT id, titulo, campos_json FROM nota WHERE tipo = 'publicacao' AND arquivada = 0 "
         "AND (visibilidade = 'escritorio' OR dono_id = ?) "  # a particular de um colega não conta
         "AND (json_extract(campos_json, '$.data') = ? "
         "OR instr(json_extract(campos_json, '$.evidencias'), ?))",
@@ -227,6 +232,16 @@ def _recusar_repetida(
                 continue
             if _so_letras(c["teor"]) != novo:
                 continue
+            # Códigos oficiais diferentes exigem comparação, mesmo com texto igual.
+            if (
+                codigo_djen
+                and con.execute(
+                    "SELECT 1 FROM publicacao_externa WHERE nota_id=? AND codigo<>? "
+                    "AND codigo NOT LIKE '%:%'",
+                    (x["id"], codigo_djen),
+                ).fetchone()
+            ):
+                return x
             qual = f" ({x['id']})" if avisos.enxerga(con, ator.pessoa_id, x["id"]) else ""
             recusa = JaExiste(
                 f"Esta publicação já foi registrada{qual}, com a data {contagem.dizer(c['data'])}.",

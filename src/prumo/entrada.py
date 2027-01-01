@@ -19,6 +19,7 @@ from prumo import (
     contagem,
     diario,
     diario_leitor,
+    origens_djen,
     pessoas,
     radar,
     vigiados,
@@ -282,7 +283,10 @@ class _Publicacoes(_Lote):
         codigo = x.get("codigo") or _marca(numero, dia, x["teor"])
         codigo = codigo if do_diario else f"{pessoas.normalizar(self.sistema)}:{codigo}"
         ja = "SELECT 1 FROM publicacao_externa WHERE codigo = ?"
+        oficial = do_diario and bool(x.get("codigo"))
         if self.con.execute(ja, (codigo,)).fetchone():
+            if oficial:
+                origens_djen.registrar(self.con, codigo, ["Coletor externo"], None)
             return "repetido"
         nota, r = None, "novo"
         try:
@@ -297,6 +301,7 @@ class _Publicacoes(_Lote):
                     "achada_por": f"trazida por {self.ator.agente or self.ator.nome}",
                 },
                 numero,
+                codigo_djen=codigo if oficial else "",
             )
             nota, r = feita["id"], "repetido" if feita.get("juntou") else "novo"
         except JaExiste as ja_estava:
@@ -313,6 +318,8 @@ class _Publicacoes(_Lote):
                 "repetida" if r != "novo" else None,
             ),
         )
+        if oficial:
+            origens_djen.registrar(self.con, codigo, ["Coletor externo"], None)
         return r
 
 
