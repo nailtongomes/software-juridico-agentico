@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.59.0",
-    "Em passos internos, dias igual a zero respeita o calendário útil e "
-    "antes_do_fatal igual a zero mantém a data fatal. Revise fluxos antigos que "
-    "deveriam usar zero.",
+    "2.60.0",
+    "Na página inicial, escolha Entrar e informe a OAB ou o e-mail de quem abriu o "
+    "escritório. O link chega pelo e-mail cadastrado. Escolha Abrir meu escritório "
+    "para entrar sem IA.",
 )
 
 

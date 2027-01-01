@@ -135,22 +135,7 @@ def gerar(
         raise SemPermissao("O painel é de pessoa.", "O seu trabalho está em `onde_estamos`.")
     expira = datetime.now(UTC) + timedelta(hours=validade_horas)
     with db.transacao(banco, sem_teto=True) as con:
-        token = chaves.nova(con)
-        con.execute(
-            "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
-            "expira_em, max_usos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                _hash(token),
-                chaves.comeco(token),
-                modelo,
-                ator.pessoa_id,
-                ator.escopo,
-                json.dumps(parametros, ensure_ascii=False),
-                agora(),
-                expira.isoformat(timespec="seconds"),
-                max_usos,
-            ),
-        )
+        token = _guardar_link(con, ator, modelo, parametros, expira, max_usos)
     caminho = MODELOS[modelo].format(token=token)
     return {
         "modelo": modelo,
@@ -160,6 +145,40 @@ def gerar(
         "prefixo": chaves.comeco(token),
         **({"envio": COMO_ENVIAR} if modelo == "trabalho" else {}),
     }
+
+
+def _guardar_link(
+    con: sqlite3.Connection,
+    ator: Ator,
+    modelo: str,
+    parametros: dict[str, Any],
+    expira: datetime,
+    max_usos: int | None,
+) -> str:
+    token = chaves.nova(con)
+    con.execute(
+        "INSERT INTO link (hash, prefixo, modelo, pessoa_id, escopo, parametros, criado_em, "
+        "expira_em, max_usos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            _hash(token),
+            chaves.comeco(token),
+            modelo,
+            ator.pessoa_id,
+            ator.escopo,
+            json.dumps(parametros, ensure_ascii=False),
+            agora(),
+            expira.isoformat(timespec="seconds"),
+            max_usos,
+        ),
+    )
+    return token
+
+
+def caixa_pessoal_em(con: sqlite3.Connection, ator: Ator) -> str:
+    if ator.papel == "agente" or ator.escopo != "total":
+        raise SemPermissao("A entrada pelo navegador exige um convite pessoal completo.")
+    token = _guardar_link(con, ator, "caixa", {}, datetime.now(UTC) + timedelta(hours=24), None)
+    return MODELOS["caixa"].format(token=token)
 
 
 # a entrada fixa: vence sem uso, e de tempos em tempos a pessoa confirma que o aparelho é dela
@@ -202,11 +221,15 @@ def sair(banco: Path, token: str) -> None:
 def abrir(banco: Path, token: str, *modelos: str) -> tuple[Ator, dict[str, Any]]:
     """Confere o link e devolve quem o gerou (como ator, via 'link') e os parâmetros."""
     with db.leitura(banco) as con:
-        linha = con.execute(
-            "SELECT l.*, p.nome, p.papel, p.ativo FROM link l JOIN pessoa p ON p.id = l.pessoa_id "
-            "WHERE l.hash = ?",
-            (_hash(token),),
-        ).fetchone()
+        return abrir_em(con, token, *modelos)
+
+
+def abrir_em(con: sqlite3.Connection, token: str, *modelos: str) -> tuple[Ator, dict[str, Any]]:
+    linha = con.execute(
+        "SELECT l.*, p.nome, p.papel, p.ativo FROM link l JOIN pessoa p ON p.id = l.pessoa_id "
+        "WHERE l.hash = ?",
+        (_hash(token),),
+    ).fetchone()
     invalido = NaoEncontrado(
         "Este link não vale mais (expirou, foi revogado ou nunca existiu).",
         "Peça um link novo a quem enviou.",

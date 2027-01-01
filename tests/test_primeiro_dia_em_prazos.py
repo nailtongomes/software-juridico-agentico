@@ -341,3 +341,72 @@ def test_cada_ia_ouve_uma_vez(esc: Escritorio, monkeypatch):
     assert not conexao.onde_estamos(esc.banco, esc.bruno)["versao_nova"]
     tela = Ator(esc.bruno.pessoa_id, esc.bruno.nome, "advogado", "total", "link")
     assert not conexao.onde_estamos(esc.banco, tela)["versao_nova"]
+
+
+@pytest.mark.parametrize("identificacao", ["RN 1234", "IRIS@prado.example"])
+def test_voltar_pelo_navegador(cfg, monkeypatch, identificacao):  # noqa: F811
+    from prumo import correio, predio
+
+    em_uso(cfg)
+    enviados = []
+    monkeypatch.setattr(correio, "por_smtp", lambda *args: enviados.append(args[1:]) or "")
+    com = cfg.model_copy(update={"email_servidor": "smtp.example"})
+    with TestClient(predio.criar(com), follow_redirects=False) as cliente:
+        assert 'href="/entrar"' in cliente.get("/").text
+        assert "Receber link" in cliente.get("/entrar").text
+        ok = cliente.post("/entrar", data={"conta": identificacao})
+        outro = cliente.post("/entrar", data={"conta": "outra@example.org"})
+        assert ok.status_code == 200 and ok.text == outro.text
+        assert "/convite/" not in ok.text and "iris@" not in ok.text
+        ((para, _, mensagem),) = enviados
+        assert para == "iris@prado.example"
+        caminho = re.search(r"/convite/(\S+)", mensagem)[0]
+        for _ in range(2):
+            assert "Abrir meu escritório" in cliente.get(caminho).text
+        abriu = cliente.post(caminho + "/abrir")
+        assert abriu.status_code == 303
+        destino = abriu.headers["location"]
+        assert destino.endswith("/caixa") and cliente.get(destino).status_code == 200
+        assert cliente.post(caminho + "/abrir").status_code == 404
+        assert cliente.post(caminho + "/token", json={}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "campo,valor",
+    [
+        ("escopo", "leitura"),
+        ("escopo", "prepara"),
+        ("expira_em", "2001-01-01T00:00:00+00:00"),
+        ("papel", "agente"),
+    ],
+)
+def test_convite_sem_acesso_pessoal(cfg, site, campo, valor):  # noqa: F811
+    um = contas.criar(cfg, pedido())
+    banco = escritorios.config_de(cfg, um["codigo"]).banco
+    with db.transacao(banco) as con:
+        if campo == "papel":
+            con.execute("UPDATE pessoa SET papel = ?", (valor,))
+        elif campo == "escopo":
+            con.execute("UPDATE link SET escopo = ?", (valor,))
+        else:
+            con.execute("UPDATE link SET expira_em = ?", (valor,))
+    caminho = urlsplit(um["convite"]).path
+    assert "Abrir meu escritório" not in site.get(caminho).text
+    assert site.post(caminho + "/abrir").status_code in (403, 404)
+
+
+def test_convite_so_entra_uma_vez_entre_ia_e_web(cfg):  # noqa: F811
+    from concurrent.futures import ThreadPoolExecutor
+
+    from prumo.erros import NaoEncontrado
+
+    um = contas.criar(cfg, pedido())
+    banco = escritorios.config_de(cfg, um["codigo"]).banco
+    chave = um["convite"].rsplit("/", 1)[1]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        resultados = [
+            pool.submit(acao, banco, chave)
+            for acao in (convites.entrar_na_web, convites.token_direto)
+        ]
+    erros = [r.exception() for r in resultados if r.exception()]
+    assert len(erros) == 1 and isinstance(erros[0], NaoEncontrado)

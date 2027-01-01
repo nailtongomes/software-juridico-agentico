@@ -6,7 +6,7 @@ import json
 from typing import Any
 from urllib.parse import quote
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks, Form
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -191,6 +191,40 @@ def rotas_das_contas(cfg: Config) -> APIRouter:
         if ENTRADA in request.cookies:  # a entrada fixa de um escritório que não existe mais
             resposta.delete_cookie(ENTRADA)
         return resposta
+
+    def pagina_entrada(pedido: bool = False) -> HTMLResponse:
+        html = telas.get_template("acesso_pessoal.html").render(
+            estatico="/estatico", contato=cfg.contato, pedido=pedido
+        )
+        return HTMLResponse(html, headers=DE_ACESSO)
+
+    @r.get("/entrar", response_class=HTMLResponse)
+    def entrar() -> HTMLResponse:
+        return pagina_entrada()
+
+    def enviar_acesso(conta: str) -> None:
+        try:
+            if "@" in conta:
+                contas.voltar(cfg, "", conta)
+            else:
+                contas.voltar(cfg, conta, "")
+        except ErroPrumo:
+            # Quem pede o link não pode descobrir se o escritório existe.
+            return
+
+    @r.post("/entrar", response_class=HTMLResponse)
+    def pedir_acesso(
+        request: Request, tarefas: BackgroundTasks, conta: str = Form("")
+    ) -> HTMLResponse:
+        de = request.client.host if request.client else ""
+        if not porteiro.cabe(de):
+            return erro_html(
+                Conflito("Pedidos demais deste endereço.", "Tente de novo em uma hora.")
+            )
+        porteiro.contar(de)
+        if 0 < len(conta.strip()) <= 254:
+            tarefas.add_task(enviar_acesso, conta.strip())
+        return pagina_entrada(True)
 
     @r.get("/termos", response_class=HTMLResponse)
     def termos() -> HTMLResponse:

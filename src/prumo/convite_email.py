@@ -173,12 +173,12 @@ def de_novo(
     url = cfg.url_publica.rstrip("/") + views.MODELOS["convite"].format(token=token)
     texto = (
         f"Oi, {so_nome(p['nome']).split()[0]}!\n\n"
-        "Pediram para ligar de novo a sua IA ao Prumo. Foi você? Abra este link no aparelho em que "
-        f"você usa a sua IA, e siga o passo a passo:\n{url}\n\n"
+        "Pediram um novo acesso ao Prumo. Foi você? Abra o link e escolha Abrir meu escritório "
+        f"para entrar pelo navegador ou siga as instruções para conectar sua IA.\n{url}\n\n"
         "O link é só seu e vale 7 dias. Não encaminhe: quem abrir entra como você.\n"
         "Não foi você? Não abra e não responda: sem este link, ninguém entra."
     )
-    if erro := (enviar or correio.por_smtp)(cfg, p["email"], "Ligar a sua IA ao Prumo", texto):
+    if erro := (enviar or correio.por_smtp)(cfg, p["email"], "Seu acesso ao Prumo", texto):
         return erro
     with db.transacao(cfg.banco) as con:
         convites.abrir(con, p["id"], token)

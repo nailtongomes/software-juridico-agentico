@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.60.0 — Mesa modular e entrada pelo navegador
+
+Na página inicial, escolha Entrar e informe a OAB ou o e-mail de quem abriu o escritório. O link chega pelo e-mail cadastrado. Escolha Abrir meu escritório para entrar sem IA.
+
 ## 2.59.0 — Fluxos e modelos do escritório
 
 Em passos internos, dias igual a zero respeita o calendário útil e antes_do_fatal igual a zero mantém a data fatal. Revise fluxos antigos que deveriam usar zero. O Prumo recusa tipos inválidos nos passos. A geração do Word reaproveita a lista de estilos do documento. Veja o [inventário de manutenção](manutencao.md).

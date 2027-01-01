@@ -181,9 +181,9 @@ def _nivel(ator: Ator, pedido: str) -> str:
 
 def novo_codigo(banco: Path, convite: str, nivel: str = "") -> str:
     """Código que a pessoa digita ao conectar a IA. Pedir outro invalida o anterior."""
-    ator, _ = views.abrir(banco, convite, "convite")
-    nivel = _nivel(ator, nivel)
     with db.transacao(banco) as con:
+        ator, _ = views.abrir_em(con, convite, "convite")
+        nivel = _nivel(ator, nivel)
         codigo = chaves.novo_codigo(con)
         con.execute("DELETE FROM codigo_acesso WHERE pessoa_id = ?", (ator.pessoa_id,))
         con.execute(
@@ -214,6 +214,16 @@ def usar_codigo(con: sqlite3.Connection, codigo: str) -> tuple[str, str]:
         )
     _usar(con, x["pessoa_id"], x["convite"])
     return x["pessoa_id"], x["escopo"]
+
+
+def entrar_na_web(banco: Path, convite: str) -> str:
+    """Só o POST troca o convite pela caixa, uma vez, sem emitir chave de IA."""
+    with db.transacao(banco, sem_teto=True) as con:
+        ator, _ = views.abrir_em(con, convite, "convite")
+        caminho = views.caixa_pessoal_em(con, ator)
+        _usar(con, ator.pessoa_id, sha(convite))
+        caderno.evento(con, ator, "entrou pelo navegador", None, None, {})
+        return caminho
 
 
 def _usar(con: sqlite3.Connection, pessoa_id: str, convite: str) -> None:
@@ -281,8 +291,8 @@ def recado_para_ia(url_publica: str, codigo: str) -> str:
 
 def token_direto(banco: Path, convite: str, nivel: str = "") -> str:
     """Para programa que só aceita token em cabeçalho (Claude Code, integrações)."""
-    ator, _ = views.abrir(banco, convite, "convite")
     with db.transacao(banco) as con:
+        ator, _ = views.abrir_em(con, convite, "convite")
         token = pessoas.criar_token_em(con, ator.pessoa_id, _nivel(ator, nivel), "convite")
         _usar(con, ator.pessoa_id, sha(convite))
         entrou(con, ator, "token", sha(token))

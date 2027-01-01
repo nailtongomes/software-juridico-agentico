@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar no Prumo{% endblock %}
+{% block corpo %}
+<header class="topo"><h1>Entrar no Prumo</h1></header>
+<main class="caixa-entrada">
+  {% if pedido %}
+  <section class="item">
+    <h2>Confira seu e-mail</h2>
+    <p>Se a conta tiver um e-mail cadastrado e o envio estiver disponível, você receberá um link. Veja também a pasta de spam.</p>
+    <p>Abra o link e toque em <b>Abrir meu escritório</b>. Nunca compartilhe esse link.</p>
+    <a href="/entrar">Tentar com outro dado</a>
+  </section>
+  {% else %}
+  <form class="item" method="post" action="/entrar">
+    <p>Você pode entrar sem senha, mesmo que uma IA tenha criado o escritório.</p>
+    <label>E-mail ou OAB de quem abriu o escritório
+      <input name="conta" required maxlength="254" autocomplete="username" autocapitalize="none" placeholder="Exemplo · RN 12345">
+    </label>
+    <p class="meta">O link vai somente para o e-mail já cadastrado.</p>
+    <button class="botao forte" type="submit">Receber link de acesso</button>
+  </form>
+  {% endif %}
+  <section class="item">
+    <h2>Precisa de ajuda?</h2>
+    <p>Entrou por convite? Peça um novo a um sócio na tela Equipe.</p>
+    {% if contato %}<p>Sem e-mail cadastrado ou sem acesso a ele? Fale com {{ contato }}.</p>{% endif %}
+    <a href="/">Voltar ao início</a>
+  </section>
+</main>
+{% endblock %}

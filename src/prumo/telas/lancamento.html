@@ -23,7 +23,7 @@
 <header class="mesa">
   <div class="faixa-larga barra">
     <span class="marca"><img src="{{ estatico }}/marca.svg" alt="" width="28" height="28">Prumo</span>
-    <nav aria-label="Atalhos"><a href="#duvidas">Dúvidas</a><a href="#ja-tenho">Já tenho conta</a><a class="para-ia" href="/llms.txt">Sou uma IA</a></nav>
+    <nav aria-label="Atalhos"><a href="#duvidas">Dúvidas</a><a href="/entrar">Entrar</a><a class="para-ia" href="/llms.txt">Sou uma IA</a></nav>
   </div>
   <div class="faixa-larga abertura">
     <div class="tese">
@@ -112,9 +112,8 @@
   <section class="faixa-larga dupla" id="ja-tenho">
     <h2>Já tenho conta</h2>
     <div>
-      <p>Pergunte à sua IA: “me manda o link da minha caixa”. No fim da caixa, toque em “Entrar sem pedir link todo dia”, e este endereço passa a abrir nela.</p>
-      <p>Recebeu um convite? Abra o link que o seu colega mandou. Venceu? Peça outro a um sócio.</p>
-      {% if aberta %}<p>A IA perdeu a ligação? Preencha os mesmos dados em <a href="/conta">criar a conta</a>. Nada é criado de novo: o link vai para o e-mail do seu cadastro.</p>{% endif %}
+      <p><a href="/entrar">Entrar no meu escritório</a> com um link por e-mail. Funciona mesmo se uma IA criou a conta para você.</p>
+      <p>Entrou por convite de um colega? Peça outro a um sócio na tela Equipe.</p>
     </div>
   </section>
 </main>

@@ -1020,6 +1020,14 @@ def _rotas_acesso(r: APIRouter, cfg: Config) -> None:
         )
         return HTMLResponse(html, headers=DE_ACESSO)
 
+    @r.post("/convite/{token}/abrir")
+    def entrar_na_web(request: Request, token: str) -> Response:
+        try:
+            caminho = convites.entrar_na_web(banco(request), token)
+        except ErroPrumo as erro:
+            return erro_html(erro)
+        return RedirectResponse(caminho, status_code=303, headers=DE_ACESSO)
+
     @r.get("/volta/{token}", response_class=HTMLResponse)
     def ver_volta(request: Request, token: str) -> HTMLResponse:
         """Do e-mail antigo. Abrir não faz nada: o leitor de e-mail abre sozinho (R-391)."""
