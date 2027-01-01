@@ -28,6 +28,7 @@ from prumo import (
     contexto,
     copia,
     db,
+    diario,
     distribuicao,
     minimo,
     organizacao,
@@ -251,13 +252,20 @@ def _escritorio(x: Dados) -> list[Item]:
         for p in primeiros_dias.ver(x.con).values()
         if not p.feito
     ][:2]
-    lido = x.con.execute(
-        "SELECT max(coberta_ate) AS ate FROM diario_fonte WHERE chave LIKE 'OAB %'"
-    ).fetchone()["ate"]
+    datas = {
+        f["chave"]: f["coberta_ate"]
+        for f in x.con.execute(
+            "SELECT chave,coberta_ate FROM diario_fonte WHERE chave LIKE 'OAB %'"
+        )
+    }
+    oabs = diario.oabs_ativas(x.con)
+    lido = min((datas.get(f"OAB {o}") or "" for o in oabs), default="")
     r.append(
         _item(
             "Diário de Justiça",
-            f"lido até {_foi(lido)}" if lido else "ainda não lido",
+            f"OABs lidas até {_foi(lido)}"
+            if lido
+            else ("OAB sem cobertura" if oabs else "Sem OAB monitorada"),
             ir="buscar",
             alerta=not lido or x.dia["diario_parado"],
         )

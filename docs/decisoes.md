@@ -1285,3 +1285,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-402 · Subagentes.** Manter execução, escolha de modelos e agendamento no cliente. Reutilizar a transição de início, o progresso versionado e a entrega protegida por chave de tentativa. O lote não concede reserva temporária nem identidade independente aos subagentes. O MCP mantém o fluxo individual.
 
 **D-403 · Escopo de produto.** Manter as instruções de contribuição em [AGENTS.md](../AGENTS.md) alinhadas aos guias dos agentes dos escritórios. Personalizações de canal, finanças e horas reais ficam em extensões externas. A equipe preserva no Prumo os compromissos jurídicos compartilhados.
+
+**D-404 · Conferência do DJEN.** Uma leitura local compartilhada permite que outra pessoa ou ferramenta retome a conferência sem refazer a coleta. Uma receita sozinha não recupera fontes que nunca responderam. A API expõe o estado de cada fonte sem o texto das publicações. O agente autorizado pode organizar a conferência externa. O escritório valida a fonte original.

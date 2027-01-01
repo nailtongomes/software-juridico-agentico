@@ -107,7 +107,7 @@ class Acao(BaseModel):
     ativa: bool = False
 
 
-def ler(banco: Path, ator: Ator) -> dict[str, Any]:
+def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
     central_prazos._autorizar(ator)
     with db.leitura(banco) as con:
         visivel, params = clausula_visivel(ator)
@@ -262,6 +262,9 @@ def ler(banco: Path, ator: Ator) -> dict[str, Any]:
                     break
         return dict(
             supervisao={
+                "cobertura": diario.cobertura(con, diario.alvos(con, tribunais))
+                if ator.papel in diario.PAPEIS
+                else None,
                 "diario": diario.alertas(con) if ator.papel in diario.PAPEIS else [],
                 "sem_contato": sorted(sem_contato),
                 "etapas": sorted(atencao, key=lambda x: x["ate"] or "9999"),

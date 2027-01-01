@@ -277,7 +277,9 @@ def _rotas_mesa(r: APIRouter, cfg: Config) -> None:
     @r.get("/v/{token}/estacao")
     def indice(request: Request, token: str) -> JSONResponse:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
-        return JSONResponse(estacao.ler(banco(request), ator), headers=SEM_CACHE)
+        return JSONResponse(
+            estacao.ler(banco(request), ator, cfg.diario_tribunais), headers=SEM_CACHE
+        )
 
     @r.get("/v/{token}/estacao/{nota}/leitores")
     def leitores(request: Request, token: str, nota: str) -> JSONResponse:

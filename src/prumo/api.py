@@ -14,6 +14,7 @@ from prumo import (
     conexao,
     coordenacao,
     db,
+    diario,
     limites,
     markdown,
     novidades,
@@ -67,6 +68,14 @@ class NovoVinculo(BaseModel):
 
 
 rotas = APIRouter(prefix="/v1")
+
+
+@rotas.get("/diario/cobertura")
+def cobertura_diario(request: Request, banco: Banco, quem: Quem) -> dict[str, Any]:
+    """Sócio ou controladoria. Consulta local das fontes configuradas, sem iniciar coleta."""
+    diario.exigir_papel(quem)
+    with db.leitura(banco) as con:
+        return diario.cobertura(con, diario.alvos(con, request.app.state.diario_tribunais))
 
 
 @rotas.get("/fila")

@@ -13,3 +13,7 @@
 Pergunta → fonte: “saiu publicação?” DJEN; “fomos citados?” Domicílio; “o que houve hoje?” sistema do tribunal; “de que vara é este processo antigo?” DataJud.
 
 Não achar não é não haver: diga onde procurou e até que dia. Prazo se confere no ato, no tribunal.
+
+## Antes de afirmar que não há publicações
+
+Com acesso de sócio ou controladoria, consulte `diario` ou `GET /v1/diario/cobertura`. Verifique as datas de cada fonte. Lista vazia significa ausência de fontes configuradas. Se houver lacuna, peça conferência no DJEN e indique o período a verificar. Confirme quem assumiu antes de considerar a conferência delegada. Uma leitura recente pode abranger só parte do período.

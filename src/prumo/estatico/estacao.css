@@ -693,11 +693,13 @@ iframe {
   margin-left: 3px;
   vertical-align: baseline;
 }
+#cobertura.pendente,
 #supervisao {
   border-left: 4px solid #b25c1c;
   background: #fff9ee;
   color: #733c16;
 }
+#cobertura p,
 #supervisao p {
   margin: 0 16px 12px;
 }

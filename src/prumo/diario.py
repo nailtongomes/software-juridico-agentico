@@ -239,8 +239,8 @@ def _json(r: httpx.Response) -> dict[str, Any]:
 NO_COMPUTADOR = "computador"
 
 
-def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
-    oabs = sorted(
+def oabs_ativas(con: sqlite3.Connection) -> list[str]:
+    return sorted(
         {
             p["oab"]
             for p in pessoas.listar(con)
@@ -250,6 +250,10 @@ def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
             and not (p["email"] or "").endswith(DEMO)
         }
     )
+
+
+def alvos(con: sqlite3.Connection, escolhidos: str = "") -> dict[str, Any]:
+    oabs = oabs_ativas(con)
     processos, tribunais = set(), Counter()
     for x in con.execute(
         "SELECT json_extract(campos_json, '$.numero') AS numero FROM nota "
@@ -693,13 +697,15 @@ FAZER = (
 HISTORICO_PARADO = timedelta(days=2)
 
 
-def _atrasada(x: sqlite3.Row) -> bool:
+def _atrasada(x: sqlite3.Row, *, tolerar: bool = True) -> bool:
     """Leu até o último dia útil? Sem erro conhecido, dá um dia de folga ao robô."""
     limite = hoje() - timedelta(days=1)
     while contagem.nao_util(limite, []):
         limite -= timedelta(days=1)
     ate = x["coberta_ate"]
-    return not ate or date.fromisoformat(ate) < limite - timedelta(days=0 if x["erro"] else 1)
+    return not ate or date.fromisoformat(ate) < limite - timedelta(
+        days=1 if tolerar and not x["erro"] else 0
+    )
 
 
 def alertas(con: sqlite3.Connection) -> list[str]:
@@ -793,11 +799,47 @@ def exigir_papel(ator: Ator) -> None:
     exigir_decisao(ator)
 
 
+def cobertura(con: sqlite3.Connection, procura: dict[str, Any]) -> dict[str, Any]:
+    """Cobertura das fontes atuais, inclusive as que nunca responderam."""
+    registros = {x["chave"]: x for x in con.execute("SELECT * FROM diario_fonte")}
+    equipe = pessoas.listar(con)
+    titulares = {p["oab"]: p["nome"] for p in equipe if p["oab"]}
+    padrao = next(
+        (p["nome"] for papel in ("controladoria", "socio") for p in equipe if p["papel"] == papel),
+        "Controladoria",
+    )
+    fontes = []
+    for chave in dict.fromkeys(_chaves(procura)):
+        f = registros.get(chave)
+        if f and f["erro"]:
+            estado = "falha"
+        elif not f or not f["coberta_ate"]:
+            estado = "sem cobertura"
+        elif _atrasada(f, tolerar=False):
+            estado = "atrasada"
+        elif f["aviso"]:
+            estado = "aviso"
+        else:
+            estado = "em dia"
+        fontes.append(
+            {
+                "chave": chave,
+                "estado": estado,
+                "coberta_ate": f["coberta_ate"] if f else None,
+                "ultima_leitura": f["lida_em"] if f else None,
+                "conferente_sugerido": titulares.get(chave.removeprefix("OAB "), padrao),
+            }
+        )
+    fontes.sort(key=lambda x: x["estado"] == "em dia")
+    return {"fontes": fontes, "pendentes": sum(x["estado"] != "em dia" for x in fontes)}
+
+
 def situacao(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
     exigir_papel(ator)
     with db.leitura(banco) as con:
         procura = alvos(con, tribunais)
         return {
+            "cobertura": cobertura(con, procura),
             "oabs": procura["oabs"],
             "processos": len(procura["processos"]),
             "tribunais": procura["tribunais"],
