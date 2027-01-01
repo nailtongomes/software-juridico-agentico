@@ -685,14 +685,14 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     ) -> dict[str, Any] | str:
         """Transfere caso, prazo ou carteira. item=clientes lista donos.
         Dividir: item e plano {o_que, quem? (nome ou lista de IAs), antes_do_fatal?, depois_de?}.
-        IAs: item="fila:Lívia", para="Dot". Mostre antes. Só confirme com o ok."""
+        IAs: item="fila:Lívia", para="Dot" ou "mim". Confirme só com o ok."""
         if item and item.startswith("fila:"):
             if (
                 plano is not None
                 or any((quadro, pendencias, riscos, proximos_passos, cancelar))
                 or not para
             ):
-                raise ToolError("Indique a fila e a IA de destino.")
+                raise ToolError("Indique a fila e o destino.")
             return await rodar(central_prazos.passar_fila, item[5:], para, confirmar)
         if plano is not None:
             if any((para, quadro, pendencias, riscos, proximos_passos, cancelar)):

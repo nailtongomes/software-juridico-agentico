@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.56.0",
-    "O sócio pode definir a função da IA como Cadastro automático de clientes ou "
-    "Cadastro automático de processos. Sem caso ou executor indicado, a única "
-    "especialista habilitada do autor recebe o trabalho para revisão.",
+    "2.57.0",
+    "Se uma IA parar, abra Filas das IAs e escolha Eu assumo. Confira a lista antes "
+    "de confirmar. No MCP, use passar com item fila seguido de dois-pontos e nome "
+    "da IA, e para igual a mim.",
 )
 
 

@@ -17,6 +17,7 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Registrar, alterar e relacionar | Formulários e vínculos | Cadastro rápido | `registrar`, `atualizar` | `POST /notas`, `PATCH /notas/{nota_id}`, `POST /vinculos` | Alteração requer versão. Registro e vínculo são operações distintas. Não presumir repetição segura de criação. |
 | Tratar DJEN e contar prazo | Publicações e triagem | Chegadas | `diario`, `triar`, `contar_prazo` | — | Separar proposta de triagem, validação e decisão jurídica. Implantar contrato específico só após testar permissões. |
 | Criar principal com etapas | Editor com resumo | Criar prazo | `registrar` com etapas | `POST /prazos` | Gravação conjunta em `central_prazos`. Escopo total e papel de revisão. Judicial exige advogado ou sócio como responsável. |
+| Retomar ou transferir fila | Filas das IAs | Filas das IAs | `passar` | `POST /fila/transferir` | Só entre IAs próprias ou de uma delas para o responsável. Prévia e confirmação. |
 | Distribuir prazo existente | Organização de prazo | Organizar meu prazo | `passar` com plano | `POST /prazos/{prazo}/distribuir` | Escopo total. Prévia e código vinculados ao plano. Repetição confirmada pode gerar conflito. Reusar este serviço. |
 | Consultar e assumir | Agendas | Lista | `pegar_trabalho` sem ou com identificador | `GET /fila`, `POST /trabalhos/{item}/assumir` | A consulta traz até dez itens próprios. Assumir inicia prazo ou etapa. |
 | Entregar, revisar e fechar | Ficha e revisão | Ações do trabalho | `entregar`, `conferir`, `encerrar` | `POST /trabalhos/{item}/minutas` | Apenas envio à revisão. Separar entrega para revisão de encerramento por comprovante. A conexão que só prepara não decide. |
@@ -130,3 +131,9 @@ Escolha `cliente` ou `processo`. Informe até 240 caracteres, sem dados sensíve
 Peça à sua IA “Configure Dot para receber meus cadastros incompletos de clientes e deixe a revisão comigo”. O sócio define o campo `faz` da IA na equipe exatamente como **Cadastro automático de clientes** ou **Cadastro automático de processos**. Para desligar, altere a função. O assento Cadastro continua pesquisando processos com número completo em seu próprio canal.
 
 Apenas relatos sem `caso` e sem `quem` entram nessa distribuição. Só vale uma IA ativa do autor com a especialidade exata e um token total válido, limitado pelo papel de agente. Se houver empate ou nenhuma elegível, o trabalho permanece com o autor. Para escolher outra pessoa ou IA própria, informe `quem`. Uma repetição com a mesma chave preserva o destino, mesmo depois de reconfigurar a equipe. A IA consulta a fila e entrega a proposta ao autor pelo fluxo de minutas.
+
+## Retomar uma fila
+
+Em Filas das IAs, escolha a origem e **Eu assumo**. No MCP, use `passar(item="fila:Dot", para="mim")`. Pela API, envie `{"de":"Dot","para":"mim"}` a `POST /v1/fila/transferir`. O destino também pode ser outra IA sob sua responsabilidade.
+
+Mostre os itens ao responsável e aguarde autorização. Repita o pedido com `confirmar` da prévia. A aprovação vale para aquela pessoa, itens, versões e destino. Se a lista mudar, refaça a prévia. A transferência preserva datas. Só entram trabalhos disponíveis e visíveis. Etapas bloqueadas e entregas aguardando revisão permanecem no fluxo original.

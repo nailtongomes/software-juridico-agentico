@@ -135,6 +135,18 @@ def vincular(banco: Banco, quem: Quem, v: NovoVinculo) -> dict[str, Any]:
     return caderno.vincular(banco, quem, v.origem, v.destino, v.rotulo)
 
 
+class Transferencia(BaseModel, extra="forbid"):
+    de: str = Field(min_length=1)
+    para: str = Field(min_length=1)
+    confirmar: str | None = None
+
+
+@rotas.post("/fila/transferir")
+def transferir_fila(banco: Banco, quem: Quem, pedido: Transferencia) -> dict[str, Any]:
+    """Confira os trabalhos antes de confirmar. Use para=mim para retomar a fila."""
+    return central_prazos.passar_fila(banco, quem, pedido.de, pedido.para, pedido.confirmar)
+
+
 class Distribuicao(BaseModel):
     plano: list[plano_prazo.Entrega] = Field(min_length=1, max_length=10)
     confirmar: str | None = None

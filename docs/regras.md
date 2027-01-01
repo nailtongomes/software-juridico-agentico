@@ -1856,3 +1856,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-561 · Cadastro parcial.** Guardar o relato incompleto como trabalho administrativo. Respeitar autorização, vínculo e revisão. Separar a identificação da criação da ficha definitiva.
 
 **R-562 · Especialista de cadastro.** Atribuir automaticamente apenas relatos sem caso e sem executor, com uma única especialista ativa do autor e credencial total válida. Preservar a revisão humana e as atribuições anteriores.
+
+**R-563 · Retomar a própria fila.** O responsável pode assumir os trabalhos disponíveis de sua IA com prévia e confirmação. Preservar datas, entregas em revisão e etapas ainda bloqueadas.
