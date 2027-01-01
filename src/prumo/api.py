@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,7 @@ from prumo import (
     caderno,
     central_prazos,
     conexao,
+    coordenacao,
     db,
     limites,
     markdown,
@@ -72,6 +73,23 @@ rotas = APIRouter(prefix="/v1")
 def fila(banco: Banco, quem: Quem) -> dict[str, Any]:
     """Primeiros dez trabalhos da própria fila, sem iniciar nenhum."""
     return assentos.pegar(banco, quem)
+
+
+@rotas.get("/fila/coordenacao")
+def fila_coordenador(
+    banco: Banco,
+    quem: Quem,
+    em_andamento: bool = False,
+    inicio: Annotated[int, Query(ge=0, le=1000000)] = 0,
+) -> dict[str, Any]:
+    """Etapas próprias liberadas, ou já iniciadas, sem carregar o dossiê do caso."""
+    return coordenacao.listar(banco, quem, em_andamento, inicio)
+
+
+@rotas.post("/fila/coordenacao")
+def iniciar_lote(banco: Banco, quem: Quem, lote: coordenacao.Lote) -> dict[str, Any]:
+    """Inicia de uma a cinco etapas novas na mesma transação. Subagentes rodam fora."""
+    return coordenacao.iniciar(banco, quem, lote)
 
 
 @rotas.get("/eu")

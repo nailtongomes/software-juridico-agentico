@@ -87,12 +87,48 @@ import { montarGestao } from "./estacao-equipe.js";
       salvar,
     });
   }
+  function mostrarAlertas({ diario, sem_contato, etapas }) {
+    const painel = $("#supervisao");
+    const total = diario.length + sem_contato.length + etapas.length;
+    painel.hidden = !total;
+    painel.innerHTML =
+      "<summary><b>Precisa de atenção · " +
+      total +
+      "</b> · Escritório</summary>" +
+      diario.map((t) => "<p><b>DJEN</b> · " + esc(t) + "</p>").join("") +
+      sem_contato
+        .map(
+          (nome) =>
+            "<p><b>" +
+            esc(nome) +
+            "</b> · Sem contato há 24 h ou mais. Confira a conexão ou transfira a fila.</p>",
+        )
+        .join("") +
+      etapas
+        .map((x) => {
+          const n = mapa.get(x.id);
+          return (
+            '<button class="vinculo" data-id="' +
+            esc(x.id) +
+            '"><b>' +
+            esc(x.motivo) +
+            "</b> · " +
+            esc(n.quem) +
+            (x.ate ? " · " + esc(br(x.ate)) : "") +
+            "<br>" +
+            esc(n.titulo) +
+            "</button>"
+          );
+        })
+        .join("");
+  }
   async function carregar() {
     const seq = ++ordem,
       d = await obter("/estacao");
 
     if (seq !== ordem) return;
     atualizarDados(d);
+    mostrarAlertas(d.supervisao);
     editorPrazos.atualizarModelos();
     if (atual && !mapa.has(atual)) atual = "";
     const f = $("#filtro"),

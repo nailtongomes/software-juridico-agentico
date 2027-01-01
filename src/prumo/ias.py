@@ -206,13 +206,17 @@ def _velho(quando: str | None) -> bool:
     return (d if d.tzinfo else d.replace(tzinfo=UTC)) < datetime.fromisoformat(agora()) - PARADA
 
 
+def sem_contato(agente: dict[str, Any]) -> bool:
+    return _velho(agente["uso"]) and _velho(agente["desde"])
+
+
 def alertas(con: sqlite3.Connection, ator: Ator, todas: bool = False) -> list[str]:
     """IA que não aparece há um dia, com trabalho esperando (R-136)."""
     r = []
     for x in listar(con):
         if not (todas or x["responsavel_id"] == ator.pessoa_id) or not x["fila"]:
             continue
-        if not _velho(x["uso"]) or not _velho(x["desde"]):
+        if not sem_contato(x):
             continue
         visto = f"desde {dizer_dia(local(x['uso'])[:10])}" if x["uso"] else "ainda"
         quantas = "1 trabalho" if x["fila"] == 1 else f"{x['fila']} trabalhos"

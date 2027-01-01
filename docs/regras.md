@@ -1870,3 +1870,7 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-568 · Miniapps.** Oferecer uma extensão para um pedido recorrente sem função nativa. Demonstrar com dados fictícios e obter autorização antes de conectar. Manter a credencial fora da interface e do código. Respeitar os limites da API e interromper o acesso quando revogado.
 
 **R-569 · Progresso.** Só o executor autorizado de prazo ou tarefa em andamento salva um resumo com a versão atual. Preservar prazos, autoria e revisão. Após transferência, revalidar a fila. A entrega encerra a exibição do progresso parcial.
+
+**R-570 · Coordenação externa.** Só uma IA da equipe com responsável ativo inicia o lote de etapas próprias e liberadas. Exigir versões atuais e autorização de escrita. Um erro desfaz o lote inteiro. A coordenadora responde pelos resultados e mantém a credencial fora dos subagentes.
+
+**R-571 · Supervisão.** Restringir alertas do DJEN aos papéis responsáveis e avisos de contato ao titular da IA. Destacar as etapas visíveis em atraso ou em execução sem atualização há pelo menos 24 horas. Inatividade é um sinal para conferir, sem transferência automática.

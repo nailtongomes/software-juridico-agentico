@@ -575,11 +575,11 @@ def _exigir_fila(con: sqlite3.Connection, ator: Ator, item: str) -> None:
         raise NaoEncontrado("Este trabalho não está na sua fila.")
 
 
-def _pegar_trabalho(
-    con: sqlite3.Connection, ator: Ator, nota_id: str, link: str
-) -> tuple[dict[str, Any], str | None]:
-    _exigir_fila(con, ator, nota_id)
-    linha, campos = abrir_trabalho(con, ator, nota_id)
+def iniciar_execucao(
+    con: sqlite3.Connection, ator: Ator, linha: sqlite3.Row, campos: dict, link: str
+) -> dict[str, Any]:
+    """Valida o executor e inicia sem montar o contexto completo do caso."""
+    nota_id = linha["id"]
     exigir_aberto(linha, campos)
     exigir_escrita(ator, "documento")  # quem pode entregar pode pegar (estagiário inclusive)
     if ator.papel == "agente" and not ias.ficha(con, ator.pessoa_id):
@@ -619,7 +619,15 @@ def _pegar_trabalho(
             conferir_papel=False,
         )
     avisos.visto(con, ator, nota_id)
-    nota = {"id": nota_id, "tipo": linha["tipo"], "campos": {**campos, **mudancas}}
+    return {"id": nota_id, "tipo": linha["tipo"], "campos": {**campos, **mudancas}}
+
+
+def _pegar_trabalho(
+    con: sqlite3.Connection, ator: Ator, nota_id: str, link: str
+) -> tuple[dict[str, Any], str | None]:
+    _exigir_fila(con, ator, nota_id)
+    linha, campos = abrir_trabalho(con, ator, nota_id)
+    nota = iniciar_execucao(con, ator, linha, campos, link)
     resultado = {
         "versao": nota_visivel(con, ator, nota_id)["versao"],
         "progresso": progresso.ultimo(con, nota_id),

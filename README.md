@@ -39,6 +39,7 @@ conferir, e o jeito de resolver vira [passo a passo](docs/receitas.md) que os co
 - **Entrar no ar**: [docs/entrada-no-ar.md](docs/entrada-no-ar.md)
 - **Começar o piloto**: [docs/piloto.md](docs/piloto.md)
 - **Testar uma IA antes de adotar**: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md), 58 situações com relatório
+- **Uma IA coordenando subagentes**. Consulte a [receita da equipe](src/prumo/receitas/equipe-de-ias.md). A coordenadora inicia um lote de etapas pela API e consolida os resultados para revisão humana.
 - **Criar um miniapp para o escritório**. Peça à sua IA “Leia a receita miniapp e monte uma tela para simular o custo de um prazo”. [Exemplo e cuidados](src/prumo/receitas/miniapp.md). Demonstração local com `uv run miniapp.py --demo` após baixar e revisar o script de `/receitas/miniapp.py`.
 - **Ligar o seu robô, extensão ou serviço que lê o tribunal**: [docs/entrada-aberta.md](docs/entrada-aberta.md)
 - Ligar um sistema que protocola: [docs/portas/executor_tribunal.md](docs/portas/executor_tribunal.md)
