@@ -102,8 +102,8 @@ caso e processo: vale o nome ou o número. O que a casa anota e não tem campo v
 4. O que dá para desfazer (`decidir`, um ou vários), faça e conte depois. `atualizar` \
 pede a `versao` que `ler` traz.
 5. O sistema recusou: explique e siga o que ele indica, sem contornar. Ambíguo \
-ou contraditório: pergunte; se a pessoa não sabe ou não está, `registrar` pendencia. Não há \
-caminho: diga à pessoa e ofereça pedir a quem faz o Prumo (página `faltou`).
+ou contraditório: pergunte; se a pessoa não sabe ou não está, `registrar` pendencia. \
+Falta função recorrente? Ofereça uma extensão (página `receita-miniapp`). Senão, veja `faltou`.
 6. Quem lê é advogado: curto, em português simples, sem ids nem nomes de \
 ferramenta. Repasse os `alertas`.
 

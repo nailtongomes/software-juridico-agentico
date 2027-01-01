@@ -213,6 +213,9 @@ async def test_pela_ia(esc: Escritorio):
             assert "# Até onde ir sozinha" in texto(
                 await dora.call_tool("tipos", {"tipo": "limites"})
             )
+            assert "Construir um miniapp" in texto(
+                await dora.call_tool("tipos", {"tipo": "extensão"})
+            )
             assert "CRM e propostas" in texto(await dora.call_tool("tipos", {"tipo": "externos"}))
             campos = {"assunto": "rotina", "texto": "Às 13h, prazo de hoje sem protocolo."}
             r = await dora.call_tool("registrar", {"tipo": "orientacao", "campos": campos})
@@ -234,6 +237,7 @@ def test_pela_api_e_llms(esc: Escritorio):
         guia = api.get("/v1/tipos", params={"tipo": "financeiro"}, headers=cabecalho)
         assert guia.status_code == 200 and "Honorários e financeiro" in guia.text
         publico = api.get("/llms.txt").text  # aberto a todos: sem nada da casa
+        assert "/receitas/miniapp.md" in publico and "/receitas/miniapp.py" in publico
         assert 'tipos(tipo="externos")' in publico and "Horas e faturamento" in publico
         assert "contar_prazo" in publico and "Domicílio" in publico and REGRA not in publico
 
