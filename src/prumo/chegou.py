@@ -11,7 +11,7 @@ import sqlite3
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from prumo import (
     avisos,
@@ -401,12 +401,15 @@ def triar(
     campos: dict[str, Any] | None = None,
     motivo: str = "",
     simular: bool = False,
+    *,
+    versao: int | None = None,
+    fila: Literal["publicacoes", "pendentes"] | None = None,
 ) -> dict[str, Any]:
     """Dá destino. `prazo`, `tarefa` e `compromisso` criam o item, já ligado ao que chegou.
     `simular`: faz tudo, mostra e volta atrás."""
     with db.transacao(banco) as con:
         con.execute("SAVEPOINT ensaio")
-        r = triar_em(con, ator, nota_id, destino, campos, motivo)
+        r = triar_em(con, ator, nota_id, destino, campos, motivo, versao=versao, fila=fila)
         if simular:
             con.execute("ROLLBACK TO ensaio")
             r = {**r, "id": nota_id, "mensagem": f"{ENSAIO} {r['mensagem']}"}
@@ -435,6 +438,9 @@ def triar_em(
     campos: dict[str, Any] | None = None,
     motivo: str = "",
     dos_montes: tuple[str, ...] = (),
+    *,
+    versao: int | None = None,
+    fila: Literal["publicacoes", "pendentes"] | None = None,
 ) -> dict[str, Any]:
     """O mesmo, dentro de uma transação. `dos_montes`: em bloco, recusa o que já teve destino ou não
     está num destes."""
@@ -446,8 +452,23 @@ def triar_em(
         ditos = ", ".join(map(subtipos.destino_dito, DESTINOS))
         raise Invalido(f"Destino desconhecido. Use: {ditos}.", regra="R-10")
     linha = nota_visivel(con, ator, nota_id)
-    if linha["tipo"] not in ESTADO:
-        raise Invalido("Só publicação ou algo que chegou recebe destino.")
+    if linha["tipo"] not in ESTADO or (fila == "publicacoes" and linha["tipo"] != "publicacao"):
+        raise Invalido(
+            "Escolha uma publicação."
+            if fila
+            else "Só publicação ou algo que chegou recebe destino."
+        )
+    if versao is not None and linha["versao"] != versao:
+        raise Conflito("O item mudou. Atualize a fila e confira o histórico antes de decidir.")
+    if ator.escopo == "leitura":
+        exigir_decisao(ator)
+    if (
+        fila
+        and linha["tipo"] == "publicacao"
+        and destino not in REPETIDA
+        and json.loads(linha["campos_json"])["destino"] != "nova"
+    ):
+        raise Conflito("A publicação já foi tratada. Confira o destino na ficha.")
     if ator.sozinha:
         return _sugerir(con, ator, linha, destino, campos, motivo)
     exigir_escrita(ator, linha["tipo"])
@@ -748,6 +769,7 @@ def validar(
     vistas: dict[str, str] | None = None,
     simular: bool = False,
     quem: dict[str, str] | None = None,
+    versoes: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Várias de uma vez. A IA põe na agenda também as que têm dúvida, pela data mais próxima;
     na tela, o clique já valida, e por isso só as claras. Cada uma é conferida de novo na hora: a
@@ -778,7 +800,11 @@ def validar(
             try:
                 porque = motivo or ("Só andamento, na esteira" if destino == "ciencia" else "")
                 para = {"responsavel": (quem or {}).get(i)} if destino == "prazo" else {}
-                r = triar_em(con, ator, i, destino, para, porque, montes)
+                if versoes is not None and i not in versoes:
+                    raise Invalido("Falta a versão lida. Atualize a fila.")
+                r = triar_em(
+                    con, ator, i, destino, para, porque, montes, versao=(versoes or {}).get(i)
+                )
                 vista = (vistas or {}).get(i)
                 if vista and r.get("data_fatal") != vista:
                     raise Conflito(f"A data mudou: agora é {contagem.dizer(r['data_fatal'])}.")
@@ -1084,7 +1110,8 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     """
     clausula, p = clausula_visivel(ator)
     linhas = con.execute(
-        "SELECT n.id, n.tipo, n.titulo, n.dono_id, n.caso_id, n.campos_json, n.criada_em, "
+        "SELECT n.id, n.versao, n.tipo, n.titulo, n.dono_id, n.caso_id, n.campos_json, "
+        "n.criada_em, "
         "c.titulo AS caso, c.campos_json AS caso_json "
         "FROM nota n LEFT JOIN nota c ON c.id = n.caso_id "
         f"WHERE n.tipo IN ('publicacao', 'chegada') AND {clausula} AND coalesce("
@@ -1137,6 +1164,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
             {
                 **lida,
                 "id": x["id"],
+                "versao": x["versao"],
                 "tipo": x["tipo"],
                 "titulo": x["titulo"],
                 "texto": c.get("teor") or c.get("resumo"),
@@ -1294,6 +1322,36 @@ def conta(con: sqlite3.Connection, ator: Ator) -> dict[str, Any]:
         "conta": [{**x, "dita": esteira.dizer_conta(x)} for x in dias],
         "repetidas": esteira.repetidas(con, ator, desde),
     }
+
+
+def fila_compacta(banco: Path, ator: Ator, inicio: int = 0) -> dict[str, Any]:
+    """Projeção da esteira sem o teor, cadastros vinculados ou o histórico do escritório."""
+    with db.leitura(banco) as con:
+        itens = [
+            x
+            for x in pendentes(con, ator)
+            if x["tipo"] == "publicacao" and (ator.papel != "agente" or x["meu"])
+        ]
+        itens.sort(key=lambda x: (*esteira.na_ordem(x), x["data"], x["id"]))
+        fim = inicio + esteira.MAX_POR_OK
+        campos = (
+            "id",
+            "versao",
+            "data",
+            "monte",
+            "porque",
+            "provavel",
+            "atraso",
+            "meu",
+            "sugestao",
+            "possivel_igual",
+        )
+        return {
+            "total": len(itens),
+            "proximo": fim if fim < len(itens) else None,
+            "somente_proposta": ator.sozinha,
+            "itens": [{k: x[k] for k in campos} for x in itens[inicio:fim]],
+        }
 
 
 def ver_esteira(banco: Path, ator: Ator) -> dict[str, Any]:

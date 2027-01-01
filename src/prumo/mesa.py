@@ -837,6 +837,7 @@ def _esteira(x: Dados, d: dict[str, Any]) -> dict[str, Any]:
             linhas.append(
                 {
                     "id": p["id"],
+                    "versao": p["versao"],
                     "monte": monte,
                     "marcada": monte == "com_voce" and i < d["por_ok"],
                     "cliente": x.de_quem(p["caso_id"], "Processo não cadastrado"),

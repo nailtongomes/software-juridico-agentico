@@ -1,7 +1,7 @@
 # Publicações e prazos
 > "cuida das publicações de hoje", "chegou esta publicação", "quando vence?"
 
-**A esteira.** Toda publicação chega classificada em três montes. Você lê, cadastra, valida e desfaz. Encher a agenda se conserta; esquecer publicação, não.
+**Plantão.** Use `triar` e `ler`. Envie versao (v da fila) ou versoes por id no lote. Simule com simular=true. Se mudou ou a conexão caiu, releia o destino e os vínculos antes de repetir. Se tiver dúvida, pergunte à dupla de plantão. A IA autônoma só sugere.
 
 **Cuidar das publicações do dia**
 1. `triar` sem nada: os montes, com as datas, e a conta do dia. Leia cada uma: de quem é o cliente, o que o juiz decidiu e o que pede de nós.
@@ -31,7 +31,7 @@
 **Publicação que a pessoa colou:** `registrar` tipo publicacao com o teor inteiro, sem resumir, e siga do passo 2.
 
 **Tem publicação nova?** `diario` com ler="agora". O CNJ recusou: `diario` com ler="pelo_computador", com licença da pessoa, e resolva antes de seguir.
-**Falhou algum dia? Dá para ler de novo?** Sim: `diario` com `desde`. A que já está não entra outra vez, e aparece em "Repetidas", com o motivo. `diario` sem nada mostra a conta de cada dia.
+**Falha na leitura?** Use `diario` com `desde` e confira a conta de cada dia com `diario` sem argumentos.
 
 **Acompanhar um nome no diário:** `diario` com `vigiar`. **O que fizemos da outra vez:** `buscar` com `parecida_com`.
 

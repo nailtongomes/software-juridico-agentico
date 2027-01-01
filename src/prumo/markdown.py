@@ -435,7 +435,10 @@ def _do_monte(x: dict[str, Any]) -> str:
 
 def _da_esteira(x: dict[str, Any]) -> str:
     """Uma linha da esteira: o que a pessoa precisa ver para dizer que sim, ou para escolher."""
-    linha = f"- `{x['id']}` {x['caso'] or 'fora da carteira'}, saiu em {data_br(x['data'])}"
+    linha = (
+        f"- `{x['id']}` v{x['versao']} {x['caso'] or 'fora da carteira'}, "
+        f"saiu em {data_br(x['data'])}"
+    )
     if x["atraso"]:
         linha += f" (**{x['atraso']}**)"
     if x["monte"] == esteira.COM_VOCE:

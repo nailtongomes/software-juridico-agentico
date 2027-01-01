@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.68.0 — Triagem compartilhada de publicações
+
+Simule o prazo antes de salvar. Se outra pessoa decidir enquanto você lê a publicação, atualize a fila e confira o destino na ficha.
+
 ## 2.67.0 — Origens das publicações do DJEN
 
 Veja na ficha como cada publicação foi encontrada. Atualize o coletor do escritório para buscar também nomes de advogados nos cadernos. Compare atos com códigos diferentes antes de juntá-los.

@@ -14,10 +14,14 @@
   // a lista junta casos e possíveis clientes
   const onde = (id) => ({ caso: id });
 
-  async function triar(cartao, destino, campos, motivo) {
+  async function triar(cartao, destino, campos, motivo, simular = false) {
     const botoes = $$("button", cartao); botoes.forEach((b) => (b.disabled = true));
     try {
-      const r = await enviar("/triar", { id: cartao.dataset.id, destino, campos, motivo });
+      const r = await enviar("/triar", { id: cartao.dataset.id, versao: Number(cartao.dataset.versao), destino, campos, motivo, simular });
+      if (simular) {
+        botoes.forEach((b) => (b.disabled = false));
+        return avisar([r.mensagem, ...(r.alertas || [])].join(" "));
+      }
       if (r.demo) { cartao.remove(); return avisar("Demonstração: nada foi salvo."); }
       // guardar o que veio por e-mail pode lembrar de completar o cadastro
       recarregar(destino === "guardar" ? [r.mensagem, ...(r.alertas || [])].join(" ") : r.mensagem);
@@ -42,7 +46,7 @@
     $$("form", cartao).forEach((f) => f.addEventListener("submit", (ev) => {
       ev.preventDefault();
       const { motivo, ...campos } = dados(f);
-      triar(cartao, f.dataset.destino, f.dataset.destino === "guardar" ? onde(campos.caso) : campos, motivo || "");
+      triar(cartao, f.dataset.destino, f.dataset.destino === "guardar" ? onde(campos.caso) : campos, motivo || "", !!ev.submitter?.hasAttribute("data-simular"));
     }));
 
     // a conta aparece enquanto a pessoa preenche: ela vê a data antes de criar
@@ -95,7 +99,7 @@
     };
     marcas.forEach((m) => m.addEventListener("change", contar)); contar();
     botao.addEventListener("click", async () => {
-      const itens = marcas.filter((m) => m.checked).map((m) => ({ id: m.value, data: m.dataset.vista || "" }));
+      const itens = marcas.filter((m) => m.checked).map((m) => ({ id: m.value, versao: Number(m.dataset.versao), data: m.dataset.vista || "" }));
       botao.disabled = true;
       try {
         const r = await enviar("/validar", { itens, destino: bloco.dataset.bloco });

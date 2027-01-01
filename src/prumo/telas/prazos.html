@@ -20,6 +20,7 @@
 {% endif %}
 <form class="item" id="criar">
 <input type="hidden" name="origem" value="{{ origem }}">
+{% if versao_origem %}<input type="hidden" name="versao_origem" value="{{ versao_origem }}">{% endif %}
 {% if etapa %}<input type="hidden" name="tipo" value="tarefa"><h2>Adicionar etapa</h2>
 {% elif tipo=='publicacao' %}<input type="hidden" name="tipo" value="prazo">
 {% else %}

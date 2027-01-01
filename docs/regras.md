@@ -1882,3 +1882,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-574 · Origens do DJEN.** Para cada código, registrar a primeira ocorrência por caminho, sem duplicar a publicação ao reler. Códigos oficiais distintos prevalecem sobre a coincidência de texto da R-110. Sinalizar a dúvida e aguardar comparação. Em mudança de conteúdo pelo mesmo código na coleta nativa, preservar o original e gerar uma conferência por versão divergente. Consultar as evidências somente com acesso à publicação.
 
 **R-575 · Nome e cobertura.** Nos cadernos configurados, conferir nomes completos de sócios e advogados ativos com OAB, excluindo contas da demonstração. O nome sugere uma publicação para triagem. A distribuição continua sujeita a conferência. O radar de partes também recupera publicações da carteira ou com OAB da equipe. Para processos desconhecidos, preservar a verificação de homônimos da R-331.
+
+**R-576 · Triagem compartilhada.** Conferir acesso e versão informada dentro da transação de decisão. Na fila de publicações da API, exigir versão e ato novo. Simular por padrão. Em lote, preservar os demais itens válidos se um mudou.

@@ -174,12 +174,12 @@
         if (!r) return avisar("Escolha uma das datas.", { erro: true });
         const o = x.datas[r.value - 1], campos = { escolha: Number(r.value), vista: o.data };
         if (quem[x.id]) campos.responsavel = quem[x.id];
-        agir(b, "/triar", { id: x.id, destino: "prazo", campos });
+        agir(b, "/triar", { id: x.id, versao: x.versao, destino: "prazo", campos });
       }, true), " ");
       f.append(bt("Só ciência", (b) => {
         if ($("textarea", detalhe)) return;
         const l = no("label", "Por que não precisa de nada?", "campo"), t = no("textarea"); t.rows = 2; t.maxLength = 500; l.append(t);
-        b.replaceWith(l); l.after(bt("Registrar ciência", (c) => t.value.trim() ? agir(c, "/triar", { id: x.id, destino: "ciencia", campos: {}, motivo: t.value.trim() }) : t.focus()), " ");
+        b.replaceWith(l); l.after(bt("Registrar ciência", (c) => t.value.trim() ? agir(c, "/triar", { id: x.id, versao: x.versao, destino: "ciencia", campos: {}, motivo: t.value.trim() }) : t.focus()), " ");
         t.focus();
       }), " ");
     }
@@ -202,7 +202,7 @@
   });
   $$("[data-lote]").forEach((b) => b.addEventListener("click", () => {
     const prazo = b.dataset.lote === "prazo";
-    const itens = marcadas(prazo ? "com_voce" : "ciencia").map((m) => { const x = da(m); return { id: x.id, data: prazo ? x.provavel : "", quem: quem[x.id] || "" }; });
+    const itens = marcadas(prazo ? "com_voce" : "ciencia").map((m) => { const x = da(m); return { id: x.id, versao: x.versao, data: prazo ? x.provavel : "", quem: quem[x.id] || "" }; });
     agir(b, "/validar", { itens, destino: b.dataset.lote });
   }));
   contar();

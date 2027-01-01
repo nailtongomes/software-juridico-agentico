@@ -23,7 +23,7 @@ Começar por `tipos()` no MCP. Essa é a ferramenta de documentação. Consultar
 | Trabalho | Web | MCP | API atual |
 |---|---|---|---|
 | Conferir captura | Cobertura do DJEN | `diario` | `GET /v1/diario/cobertura` |
-| Examinar e simular destino | Publicações | `triar` sem argumentos, `ler`, `contar_prazo`, `triar` com `simular=true` | Consulta de notas. Falta operação de triagem equivalente. |
+| Examinar e simular destino | Publicações | `triar` sem argumentos, `ler`, `contar_prazo`, `triar` com `simular=true` | `GET /v1/triagem` e `POST /v1/triagem/{publicacao}`. |
 | Consultar e organizar trabalho | Agenda e ficha | `agenda`, `pegar_trabalho`, `passar` | `GET /v1/fila` traz até dez trabalhos próprios. Não usar como agenda completa. |
 | Criar principal com etapas | Editor de prazo | `registrar` com etapas | `POST /v1/prazos` |
 
@@ -82,3 +82,10 @@ Se faltar cobertura, suspender a automação afetada, manter o trabalho manual, 
 5. No teste automatizado com dados fictícios, duas OABs, o radar e o caderno encontram A. Somente o nome localiza B. A OAB encontra C no mesmo processo de A. Seis evidências, três atos. Registrar divergências da amostra real antes de habilitar automação.
 
 A busca por nome de advogado ocorre no texto e nos destinatários dos cadernos lidos, sem garantia nacional. O radar pelo nome da parte mantém o tratamento específico de possíveis processos novos contra o cliente. Um nome isolado fora da carteira não comprova representação. Manter a consulta oficial em paralelo.
+
+## Conferência em dois aparelhos na 2.68.0
+
+1. Luciana abre Publicações, confere o teor e usa **Simular sem salvar** antes de criar o prazo. Gabriela pode ler a mesma publicação. Simular não reserva o ato.
+2. Pelo MCP, peça ao agente que leia `tipos(tipo="publicacoes")`, liste com `triar()`, abra a ficha com `ler` e use `triar` com a versão lida em `versao` e `simular=true`. Em lote, envie `versoes` por ID e confira os itens que ficaram pendentes. Com dúvida sobre destinatário ou contagem, peça conferência ao plantão.
+3. Pela API, consulte `GET /v1/triagem` e siga `proximo` em `inicio` enquanto houver páginas. Leia o inteiro teor em `GET /v1/notas/{id}`. Para ensaiar uma réplica de 15 dias já conferidos, envie ao POST da tabela `{"versao":1,"destino":"prazo","campos":{"dias":15,"descricao":"Réplica"}}`, substituindo 1 pela versão lida. Para gravar, repita com `"simular":false`. Uma IA autônoma só propõe. Recomece a fila após cada gravação.
+4. Se Luciana confirmar primeiro, Gabriela deve receber conflito ao confirmar a versão antiga (HTTP 409). Abra novamente a ficha, confira o destino e procure o prazo em `citada_por`. Faça o mesmo se a conexão cair durante o envio. Nunca reenvie automaticamente trocando a versão. Se a ficha ficar inacessível (404), peça ao responsável que confira o acesso.

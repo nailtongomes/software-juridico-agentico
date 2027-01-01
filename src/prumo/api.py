@@ -1,7 +1,7 @@
 """API HTTP (/v1) para integrações e telas. Mesmas regras do MCP: chama o caderno."""
 
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import PlainTextResponse
@@ -11,6 +11,7 @@ from prumo import (
     assentos,
     caderno,
     central_prazos,
+    chegou,
     conexao,
     coordenacao,
     db,
@@ -68,6 +69,37 @@ class NovoVinculo(BaseModel):
 
 
 rotas = APIRouter(prefix="/v1")
+
+
+class DecisaoTriagem(BaseModel, extra="forbid"):
+    versao: int = Field(ge=1, strict=True)
+    destino: Literal["prazo", "interno", "compromisso", "ciencia", "descartar"]
+    campos: dict[str, Any] = Field(default_factory=dict)
+    motivo: str = ""
+    simular: bool = Field(default=True, strict=True)
+
+
+@rotas.get("/triagem")
+def fila_de_publicacoes(
+    banco: Banco, quem: Quem, inicio: Annotated[int, Query(ge=0)] = 0
+) -> dict[str, Any]:
+    """Publicações pendentes e visíveis. Após decidir, releia desde o início."""
+    return chegou.fila_compacta(banco, quem, inicio)
+
+
+@rotas.post("/triagem/{publicacao}")
+def decidir_publicacao(
+    publicacao: str, pedido: DecisaoTriagem, banco: Banco, quem: Quem
+) -> dict[str, Any]:
+    """Simula por padrão. Agente autônomo só sugere. Decisão desatualizada retorna 409."""
+    resultado = chegou.triar(banco, quem, publicacao, fila="publicacoes", **pedido.model_dump())
+    return {
+        "simulacao": pedido.simular,
+        "versao_lida": pedido.versao,
+        "somente_proposta": quem.sozinha,
+        "publicacao": publicacao,
+        "resultado": resultado,
+    }
 
 
 @rotas.get("/diario/cobertura")
