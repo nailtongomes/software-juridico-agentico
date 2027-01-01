@@ -221,3 +221,21 @@ def alertas(con: sqlite3.Connection, ator: Ator, todas: bool = False) -> list[st
             "passe o trabalho a outra pessoa."
         )
     return r
+
+
+def especialista_cadastro(con: sqlite3.Connection, ator: Ator, assunto: str) -> str | None:
+    """Só a especialidade expressa autoriza encaminhar um relato sem vínculo."""
+    especialidade = f"cadastro automático de {assunto}s"
+    candidatas = [
+        x["id"]
+        for x in con.execute(
+            """SELECT p.id, i.faz FROM pessoa p JOIN ia i ON i.pessoa_id=p.id
+            WHERE i.responsavel_id=? AND p.ativo=1 AND p.papel='agente'
+            AND EXISTS (SELECT 1 FROM token t WHERE t.pessoa_id=p.id
+                AND t.revogado_em IS NULL AND t.escopo='total'
+                AND (t.expira_em IS NULL OR t.expira_em > ?))""",
+            (ator.pessoa_id, agora()),
+        )
+        if x["faz"].casefold() == especialidade
+    ]
+    return candidatas[0] if len(candidatas) == 1 else None

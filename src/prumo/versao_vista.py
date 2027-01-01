@@ -15,10 +15,10 @@ from prumo.erros import BancoOcupado
 VIU = "viu a versão"
 # troca junto com o número da versão: `tests/test_primeiro_dia_em_prazos.py` cobra
 NOVO = (
-    "2.55.0",
-    "Se faltarem dados do cliente ou processo, use registrar com tipo cadastro e "
-    "informe assunto, descrição e tentativa em campos. O Prumo abre trabalho "
-    "interno para hoje. Você pode indicar quem vai pesquisar.",
+    "2.56.0",
+    "O sócio pode definir a função da IA como Cadastro automático de clientes ou "
+    "Cadastro automático de processos. Sem caso ou executor indicado, a única "
+    "especialista habilitada do autor recebe o trabalho para revisão.",
 )
 
 

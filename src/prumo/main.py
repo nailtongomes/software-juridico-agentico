@@ -67,6 +67,11 @@ num lugar só, e quem opera sou eu. É gratuito, criado por Nailton Gomes, com o
 Software livre sob AGPL-3.0. Código-fonte: {codigo}
 
 ## Como trabalhar
+- Dados incompletos de cliente ou processo? Use registrar com tipo cadastro e campos assunto
+  (cliente ou processo), descricao e tentativa. Pesquise antes de criar a ficha definitiva.
+- Para delegar automaticamente relatos sem caso, o sócio define o campo faz de uma única IA
+  da pessoa como “Cadastro automático de clientes” ou “Cadastro automático de processos”.
+  A IA precisa de token total válido. O autor revisa. Com caso, informe quem explicitamente.
 {instrucoes}
 {fontes}
 """

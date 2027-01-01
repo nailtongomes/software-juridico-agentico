@@ -194,3 +194,96 @@ def test_cadastro_parcial_com_revisao(esc, api):
     assert tarefa["campos"]["revisor_padrao"] == esc.bruno.pessoa_id
     assert caderno.ler(esc.banco, esc.robo, r.json()["id"])["tipo"] == "tarefa"
     assert criar(descricao="Outra empresa").status_code == 409
+
+
+def especializar(esc, assunto="clientes"):
+    from prumo import ias
+
+    with db.transacao(esc.banco) as con:
+        ias.cadastrar(
+            con, esc.ana, dict(id=esc.robo.pessoa_id, faz=f"Cadastro automático de {assunto}"), True
+        )
+
+
+def test_especialidade_respeita_fila_revisao_e_recibo(esc, api):
+    especializar(esc)
+    dados = dict(tipo="cadastro", assunto="cliente", descricao="Confirmar nome da Oficina")
+
+    def criar():
+        r = api.post("/v1/prazos", headers=cabecalho(esc), json=dados)
+        assert r.status_code == 200, r.text
+        return r.json()["id"]
+
+    item = criar()
+    tarefa = caderno.ler(esc.banco, esc.bruno, item)
+    assert tarefa["campos"]["quem"] == esc.robo.pessoa_id
+    assert tarefa["campos"]["revisor_padrao"] == esc.bruno.pessoa_id
+    fila = api.get("/v1/fila", headers={"Authorization": "Bearer " + esc.tokens["robo"]}).json()
+    assert item in {x["id"] for x in fila["fila"]}
+    h = {"Authorization": "Bearer " + esc.tokens["robo"]}
+    rota = f"/v1/trabalhos/{item}"
+    inicio = api.post(rota + "/assumir", headers=h)
+    assert inicio.status_code == 200, inicio.text
+    entrega = api.post(
+        rota + "/minutas",
+        headers=h | {"Idempotency-Key": "resposta"},
+        json=dict(
+            versao=inicio.json()["versao"],
+            texto="Contrato indica Oficina Lagoa Azul. Confirmar CNPJ.",
+        ),
+    )
+    assert entrega.status_code == 200, entrega.text
+    docs = api.get("/v1/eu", headers=cabecalho(esc)).json()["para_conferir"]
+    assert entrega.json()["id"] in {x["id"] for x in docs}
+    especializar(esc, "processos")
+    assert criar() == item
+
+
+@pytest.mark.parametrize(
+    "motivo", ["outro", "expirado", "revogado", "leitura", "empate", "caso", "autor", "manual"]
+)
+def test_sem_especialista_unica_ou_com_escolha(esc, api, motivo):
+    from prumo import ias
+
+    especializar(esc)
+    dados = dict(tipo="cadastro", assunto="cliente", descricao="Identificar cliente")
+    h = cabecalho(esc)
+    esperado = esc.bruno.pessoa_id
+    if motivo == "outro":
+        dados["assunto"] = "processo"
+    if motivo == "caso":
+        dados["caso"] = esc.caso_completo()[1]["id"]
+    if motivo == "manual":
+        dados["quem"] = esperado
+    if motivo == "autor":
+        h["Authorization"] = "Bearer " + esc.tokens["ana"]
+        esperado = esc.ana.pessoa_id
+    if motivo == "empate":
+        with db.transacao(esc.banco) as con:
+            segunda = ias.cadastrar(
+                con,
+                esc.ana,
+                dict(
+                    nome="Segunda",
+                    responsavel=esc.bruno.pessoa_id,
+                    faz="Cadastro automático de clientes",
+                ),
+                True,
+            )
+        pessoas.criar_token(esc.banco, segunda["id"])
+    with db.transacao(esc.banco) as con:
+        if motivo == "revogado":
+            con.execute(
+                "UPDATE token SET revogado_em='2020-01-01' WHERE pessoa_id=?", (esc.robo.pessoa_id,)
+            )
+        if motivo == "expirado":
+            con.execute(
+                "UPDATE token SET expira_em='2020-01-01' WHERE pessoa_id=?", (esc.robo.pessoa_id,)
+            )
+        if motivo == "leitura":
+            con.execute(
+                "UPDATE token SET escopo='leitura' WHERE pessoa_id=?", (esc.robo.pessoa_id,)
+            )
+    r = api.post("/v1/prazos", headers=h, json=dados)
+    assert r.status_code == 200, r.text
+    assert caderno.ler(esc.banco, esc.ana, r.json()["id"])["campos"]["quem"] == esperado
