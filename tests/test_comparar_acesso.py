@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+from conftest import voltar_a_41
 from test_acesso import ausencia, tudo_no_caso
 from test_ias import dar_tarefa, ia
 
@@ -106,15 +107,7 @@ def test_migrar_base_com_sigilo_e_participante(esc):
     antes = leitores()
     assert antes["assunto"]["sigiloso"] and esc.carla.nome in antes["pessoas"]
     with db.transacao(esc.banco) as con:
-        for nome in ("politica_criada", "politica_atualizada", "politica_removida"):
-            con.execute(f"DROP TRIGGER {nome}")
-        con.execute("DROP TABLE politica_acesso")
-        con.execute("DROP TABLE recibo_minuta")
-        con.execute("DROP TABLE recibo_prazo")
-        con.execute("DROP TRIGGER retirar_triagem")
-        con.execute("ALTER TABLE pessoa DROP COLUMN triagem_humana")
-        con.execute("ALTER TABLE pessoa DROP COLUMN versao_triagem")
-        con.execute("PRAGMA user_version = 41")
+        voltar_a_41(con)
     equivalente(esc)
     assert db.versao_escrita(esc.banco) == 41
     db.migrar(esc.banco)

@@ -105,12 +105,22 @@ def soltar_historico(con) -> None:
         con.execute(f"DROP TRIGGER IF EXISTS {trava}")
 
 
-def envelhecer_banco(con) -> None:
-    """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
-    soltar_historico(con)
+def voltar_a_41(con) -> None:
     for nome in ("politica_criada", "politica_atualizada", "politica_removida"):
         con.execute(f"DROP TRIGGER {nome}")
     con.execute("DROP TABLE politica_acesso")
+    con.execute("DROP TABLE recibo_minuta")
+    con.execute("DROP TABLE recibo_prazo")
+    con.execute("DROP TRIGGER retirar_triagem")
+    con.execute("ALTER TABLE pessoa DROP COLUMN triagem_humana")
+    con.execute("ALTER TABLE pessoa DROP COLUMN versao_triagem")
+    con.execute("PRAGMA user_version = 41")
+
+
+def envelhecer_banco(con) -> None:
+    """Volta o banco à versão `ANTIGA`, com as tabelas que ela tinha."""
+    soltar_historico(con)
+    voltar_a_41(con)
     for tabela in ("recado", "espera", "socorro"):
         con.execute(f"DROP TABLE {tabela}")
     base = "".join(sql for n, sql in db._migracoes() if n <= ANTIGA)
@@ -124,6 +134,6 @@ def envelhecer_banco(con) -> None:
         con.execute(f"DROP INDEX {x}")
     for coluna in ("dia", "porque"):
         con.execute(f"ALTER TABLE publicacao_externa DROP COLUMN {coluna}")
-    for tabela in ("texto_guardado", "medida", "modelos_prazo", "recibo_minuta", "recibo_prazo"):
+    for tabela in ("texto_guardado", "medida", "modelos_prazo"):
         con.execute(f"DROP TABLE {tabela}")
     con.execute(f"PRAGMA user_version = {ANTIGA}")
