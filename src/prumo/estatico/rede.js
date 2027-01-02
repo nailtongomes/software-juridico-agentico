@@ -23,8 +23,8 @@
     recarregar((await enviar("/perfil", { campos })).mensagem);
   }));
 
-  $$("[data-rede]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.certeza && !window.confirm(b.dataset.certeza)) return;
+  $$("[data-rede]").forEach((b) => b.addEventListener("click", async () => {
+    if (b.dataset.certeza && !await window.PrumoDialogo.confirmar(b.dataset.certeza)) return;
     const tipo = b.closest("[data-tipo]").dataset.tipo;
     com(b, async () => recarregar((await enviar("/perfil", { campos: { tipo, [b.dataset.rede]: true } })).mensagem));
   }));

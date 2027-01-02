@@ -7,8 +7,20 @@
   {% include "abas.html" %}
 </header>
 <main class="caixa-entrada">
+  {% if d.balanco %}
+  <section class="item">
+    <h2>Fechamento do escritório</h2>
+    {% for grupo in d.balanco.grupos.values() %}
+      {% if grupo.total %}<details><summary>{{ grupo.titulo }} · {{ grupo.total }}</summary>
+      {% for x in grupo.itens %}<p>{{ x.titulo }}</p>{% endfor %}
+      {% if grupo.total > 10 %}<small>Primeiros dez itens</small>{% endif %}</details>
+      {% else %}<p>{{ grupo.titulo }} · 0</p>{% endif %}
+    {% endfor %}
+    <p class="meta">{{ d.balanco.aviso }}</p>
+  </section>
+  {% endif %}
   {% if not d.itens %}
-  <p class="resumo">Tudo respondido por hoje.</p>
+  <p class="resumo">Tudo respondido na sua lista de hoje.</p>
   <p><a class="botao" href="{{ abas.caixa }}">Voltar para o começo</a></p>
   {% else %}
   <p class="resumo">{{ 'Falta uma resposta.' if d.itens|length == 1 else 'Faltam ' ~ d.itens|length ~ ' respostas.' }}</p>
@@ -22,7 +34,7 @@
     {% if pode %}
     <div class="escolhas">
       {% if x.tipo == 'tarefa' %}<button class="botao forte" data-acao="feito">Já fiz</button>
-      {% else %}<a class="botao forte" href="{{ base_trabalho }}/{{ x.id }}">Protocolei: enviar o comprovante</a>{% endif %}
+      {% else %}<a class="botao forte" href="{{ base_trabalho }}/{{ x.id }}">Registrar cumprimento</a>{% endif %}
       {% if x.pode_adiar %}<button class="botao" data-acao="amanha">Fica para {{ seguinte }}</button>{% endif %}
       <button class="botao" data-acao="abrir">{{ 'Continua travado' if x.travou else 'Travou' }}</button>
     </div>

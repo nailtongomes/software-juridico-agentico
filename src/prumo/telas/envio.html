@@ -39,7 +39,7 @@
 </div>
 <script>
   document.getElementById("form").addEventListener("submit", (ev) => {
-    {% if demo %}ev.preventDefault(); alert("Demonstração: nada foi enviado."); return;{% endif %}
+    {% if demo %}ev.preventDefault(); window.PrumoDialogo.avisar("Demonstração: nada foi enviado."); return;{% endif %}
     const b = document.getElementById("enviar"); b.textContent = "Avisando…"; b.disabled = true;
   });
 </script>

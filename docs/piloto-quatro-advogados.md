@@ -136,3 +136,15 @@ Exemplo de argumentos para a ferramenta MCP `fluxos`. Confira a prévia e os nom
   ]
 }
 ```
+
+## Fechamento no piloto a partir da 2.71.0
+
+Fabiano abre **Minha mesa → Fechamento do escritório** ou **Fechar o dia** no celular. Sócios e controladoria podem pedir o mesmo resumo a uma IA pessoal com MCP `agenda(pessoa="fechamento")` ou consultar `GET /v1/fechamento`. A contagem inclui pendências anteriores e mostra até dez exemplos por grupo. O acesso respeita a visibilidade de quem consulta.
+
+1. Luciana e Gabriela confrontam as publicações sem destino com o diário oficial e conferem a cobertura das buscas. Uma fila vazia não certifica a captura.
+2. Os sócios verificam prazos sem advogado ativo e os abertos com data fatal até hoje. Conferem também a agenda interna e as ausências previstas.
+3. Abram as tarefas pendentes das IAs. Uma etapa futura pode estar aguardando a anterior. Se o agente parar, confiram o progresso e transfiram o trabalho.
+4. Verifiquem os cumprimentos sem evidência visível. Para registrar um cumprimento, basta **Registrar cumprimento** e uma frase como “Protocolei a réplica no PJe”. O link continua opcional. A declaração registra autoria e data. Não envia a peça nem confirma o resultado no tribunal. Para corrigir, abra Arquivos e entrega e use Corrigir registro.
+5. No MCP, após confirmação humana, use `entregar(id=..., comprovante=true, texto="Protocolei pelo PJe")`. Na API use `POST /v1/prazos/{prazo}/cumprir` com `{"versao":1,"mensagem":"Protocolei pelo PJe"}`, substituindo a versão pela que leu. Um comentário ou uma minuta não encerram o prazo.
+
+Antes de ampliar a autonomia, registrem em cada dia do piloto o total oficial e capturado, divergências, tempo até a primeira resposta e itens sem continuidade. Reproduzam a ausência de uma pessoa e de um agente e restaurem uma cópia em ambiente isolado. A equipe ainda precisa fazer esses ensaios com a carteira real.

@@ -51,9 +51,9 @@
     ligar: "O endereço de hoje para de funcionar, e você cola o novo na IA. Continuar?",
     cortar: "Esta IA deixa de entrar agora. O que ela já entregou continua. Continuar?",
   };
-  $$("[data-acao]").forEach((b) => b.addEventListener("click", () => {
+  $$("[data-acao]").forEach((b) => b.addEventListener("click", async () => {
     const acao = b.dataset.acao;
-    if (perguntas[acao] && !window.confirm(perguntas[acao])) return;
+    if (perguntas[acao] && !await window.PrumoDialogo.confirmar(perguntas[acao])) return;
     com(b, async () => {
       const f = $("form[data-mudar]", b.closest("[data-id]"));
       const r = await enviar(`/${id(b)}/${acao}`, f ? lido(f) : { pode: [] });
@@ -175,10 +175,10 @@
     ev.preventDefault();
     com($("[type=submit]", f), () => anotar(f.dataset.caderninho, f.texto.value.trim()));
   }));
-  $$("[data-diz]").forEach((b) => b.addEventListener("click", () => {
+  $$("[data-diz]").forEach((b) => b.addEventListener("click", async () => {
     const x = b.closest("[data-ajuste]");
     if (b.dataset.diz !== "mudar") return com(b, () => anotar(x.dataset.ajuste, b.dataset.diz));
-    const novo = window.prompt("Como deve ficar?", $("p", x).textContent.trim());
+    const novo = await window.PrumoDialogo.pedir("Como deve ficar?", $("p", x).textContent.trim());
     if (novo && novo.trim()) com(b, () => anotar(x.dataset.ajuste, `mudar: ${novo.trim()}`));
   }));
   const visita = $("#visita");

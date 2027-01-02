@@ -6,7 +6,7 @@
 **Só levar um trabalho a outra IA e trazer pronto**, sem criar agente:
 1. `link_da_tela` "fora", com `de` igual ao id do prazo ou do trabalho; vários, separados por vírgula; vazio, os 10 mais urgentes dela. Só vai o que está com ela.
 2. Entregue o `recado`: ela cola na outra IA. Nomes e números vão trocados por rótulos; caso sigiloso não vai. Vale 7 dias. Mostre o que ficou, se ficou.
-3. Voltou: a peça vai para conferência. Sem arquivo, o trabalho aparece como “voltou pronto”: mostre à pessoa. Deu o ok, `atualizar` o trabalho para feito; prazo, só com o comprovante.
+3. Voltou: a peça vai para conferência. Sem arquivo, o trabalho aparece como “voltou pronto”: mostre à pessoa. Deu o ok, `atualizar` o trabalho para feito; prazo, com registro explícito por mensagem ou link.
 4. Não voltou em 7 dias: `onde_estamos` mostra. Quer fazer aqui? `pegar_trabalho`.
 
 **Dar um trabalho fixo a uma IA de fora** (completar cadastros, olhar processos no tribunal): `link_da_tela` "agentes". O sócio escolhe o assento, diz qual IA, copia o recado e cola nela. Função, limite e entrega já vêm prontos. Ele confere o lote do Cadastro em `importar`. Menos de 8 em 10 aceitas, o assento para sozinho.

@@ -28,12 +28,12 @@
 
   $("#copiar").addEventListener("click", () => copiar($("#convite").value));
 
-  document.addEventListener("click", (ev) => {
+  document.addEventListener("click", async (ev) => {
     const b = ev.target.closest("button"), espera = b && b.closest("[data-espera]");
     if (espera) {
       const id = espera.dataset.espera;
       if ("liberar" in b.dataset) fazer(b, "/liberar", { id }, (r) => { espera.remove(); mostrar(r); });
-      if ("tirar" in b.dataset && window.confirm("Os dados desta pessoa são apagados da lista. Continuar?")) fazer(b, "/tirar-da-espera", { id }, (r) => recarregar(r.mensagem));
+      if ("tirar" in b.dataset && await window.PrumoDialogo.confirmar("Os dados desta pessoa são apagados da lista. Continuar?")) fazer(b, "/tirar-da-espera", { id }, (r) => recarregar(r.mensagem));
       return;
     }
     const cartao = b && b.closest("[data-codigo]");

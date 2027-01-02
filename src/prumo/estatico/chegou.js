@@ -68,8 +68,8 @@
       b.closest("form").hidden = true; escolhas.forEach((e) => (e.hidden = false));
     }));
     $$("[data-guardar]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, "guardar", onde(b.dataset.guardar), "")));
-    $$("[data-escolha]", cartao).forEach((b) => b.addEventListener("click", () => {
-      if (confirm(`Pôr na agenda, com possível fatal em ${b.dataset.dita}?`)) triar(cartao, "prazo", { escolha: Number(b.dataset.escolha), vista: b.dataset.vista }, "");
+    $$("[data-escolha]", cartao).forEach((b) => b.addEventListener("click", async () => {
+      if (await window.PrumoDialogo.confirmar(`Pôr na agenda, com possível fatal em ${b.dataset.dita}?`)) triar(cartao, "prazo", { escolha: Number(b.dataset.escolha), vista: b.dataset.vista }, "");
     }));
     $$("[data-direto]", cartao).forEach((b) => b.addEventListener("click", () => triar(cartao, b.dataset.direto, b.dataset.com ? { com: b.dataset.com } : {}, "")));
     $$("form", cartao).forEach((f) => f.addEventListener("submit", (ev) => {

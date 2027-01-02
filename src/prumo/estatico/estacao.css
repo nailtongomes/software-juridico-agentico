@@ -700,9 +700,11 @@ iframe {
   color: #733c16;
 }
 #cobertura p,
+#balanco p,
 #supervisao p {
   margin: 0 16px 12px;
 }
+#balanco button,
 #supervisao button {
   width: 100%;
   text-align: left;

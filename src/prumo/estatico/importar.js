@@ -72,8 +72,8 @@
   }));
 
   $$("[data-tirar]").forEach((b) => b.addEventListener("click", () => fazer(b, "/ajustar", { ajustes: { tirar: [Number(b.dataset.tirar)] } })));
-  $$("[data-acao]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.certeza && !window.confirm(b.dataset.certeza)) return;
+  $$("[data-acao]").forEach((b) => b.addEventListener("click", async () => {
+    if (b.dataset.certeza && !await window.PrumoDialogo.confirmar(b.dataset.certeza)) return;
     fazer(b, "/" + b.dataset.acao, b.dataset.ia ? { ia: b.dataset.ia } : {});
   }));
   retomar();

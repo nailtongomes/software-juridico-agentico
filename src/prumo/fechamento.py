@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from prumo import avisos, caderno, conexao, contagem, db, pessoas, trabalho
+from prumo import avisos, balanco, caderno, conexao, contagem, db, pessoas, trabalho
 from prumo.acesso import Ator, exigir_decisao
 from prumo.caderno import nota_visivel
 from prumo.contagem import Feriado
@@ -131,7 +131,7 @@ def _br(d: str) -> str:
 
 def ver(banco: Path, ator: Ator) -> dict[str, Any]:
     with db.leitura(banco) as con:
-        return para_fechar(con, ator)
+        return {**para_fechar(con, ator), "balanco": balanco.resumir(con, ator)}
 
 
 def responder(
@@ -139,6 +139,11 @@ def responder(
 ) -> dict[str, Any]:
     """`feito`, `amanha` (o próximo dia útil) ou `travou`, com o motivo."""
     exigir_decisao(ator)
+    if resposta == "feito" and motivo.strip():
+        with db.leitura(banco) as con:
+            judicial = nota_visivel(con, ator, nota_id)["tipo"] == "prazo"
+        if judicial:
+            return trabalho.entregar(banco, ator, nota_id, comprovante=True, texto=motivo)
     with db.transacao(banco) as con:
         linha = nota_visivel(con, ator, nota_id)
         if linha["tipo"] not in FAZ:
@@ -151,8 +156,8 @@ def responder(
         if resposta == "feito":
             if linha["tipo"] == "prazo":
                 raise Invalido(
-                    "Prazo se encerra com o comprovante de protocolo.",
-                    "Envie o comprovante; ele encerra o prazo sozinho.",
+                    "Registre o cumprimento com uma frase ou o link do comprovante.",
+                    "Exemplo: Protocolei pelo PJe.",
                     regra="R-05",
                 )
             mudar, frase = {"situacao": "feito"}, "Feito."

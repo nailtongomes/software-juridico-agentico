@@ -31,6 +31,7 @@ from prumo import (
     agentes,
     arrumacao,
     assentos,
+    balanco,
     caderno,
     captura,
     catalogo,
@@ -110,7 +111,8 @@ ferramenta. Repasse os `alertas`.
 
 Sempre:
 - Publicação não fica sem destino: na dúvida, agende na mais próxima.
-- Data de prazo vem de `contar_prazo`, nunca de cabeça. Só o comprovante do protocolo o cumpre.
+- Data de prazo vem de `contar_prazo`, nunca de cabeça.
+- Cumprir: comprovante=true e texto ou link.
 - Protocolar, enviar para fora, encerrar: só com a pessoa.
 - Arquivo mora no Drive do escritório; aqui, o link. Nunca "qualquer pessoa com o link".
 - Não achar não é não haver: diga onde procurou.
@@ -1039,11 +1041,9 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
         link: Annotated[str, Field(description="no Drive; vazio: o da minuta")] = "",
         texto: Annotated[
             str,
-            Field(
-                description="sem Drive: a peça em Markdown. Comprovante: o que diz. Pedido: resumo"
-            ),
+            Field(description="peça, mensagem de cumprimento ou resumo do pedido"),
         ] = "",
-        comprovante: Annotated[bool, Field(description="do protocolo: encerra o prazo")] = False,
+        comprovante: Annotated[bool, Field(description="texto ou link: encerra")] = False,
         nome: Annotated[str, Field(description="ex.: Petição inicial")] = "",
         recado: str = "",
         revisor: str | None = None,
@@ -1133,12 +1133,14 @@ def criar_mcp(banco: Path, cfg: Config, freio: limites.Freio | None = None) -> F
     async def ver_agenda(
         pessoa: Annotated[
             str | None,
-            Field(description="'eu' (padrão), 'escritorio' ou alguém"),
+            Field(description="eu, escritorio, fechamento ou nome"),
         ] = None,
         inicio: str | None = None,
         dias: Annotated[int, Field(ge=1, le=agenda.MAX_DIAS)] = 7,
     ) -> str:
         """Compromissos e prazos, dia a dia."""
+        if pessoa == "fechamento":
+            return balanco.relatorio(await rodar(balanco.consultar))
         dados = await rodar(agenda.listar, pessoa, inicio, dias)
         return markdown.agenda(dados)
 
