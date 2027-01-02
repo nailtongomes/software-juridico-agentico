@@ -101,6 +101,34 @@ um número, `2.21.0`, fica parado nele. As versões até a 1.3.0 não têm image
 docker compose pull && docker compose up -d
 ```
 
+**Atualizar com volta automática.** O `atualizar.sh` faz uma cópia, troca a versão e espera ela atender. Se não atender em três minutos, põe a anterior de volta, com os dados, e avisa por
+`PRUMO_AVISO_URL`. Baixe uma vez, na pasta do `compose.yaml`:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/nailtongomes/software-juridico-agentico/main/instalar/atualizar.sh
+```
+
+Só para saber se há versão nova, sem mudar nada:
+
+```bash
+bash atualizar.sh --ver
+```
+
+Para atualizar:
+
+```bash
+bash atualizar.sh
+```
+
+A versão que falhou não é tentada outra vez até sair a próxima, e o motivo fica em `prumo-falha-NÚMERO.log`, que só você lê: pode ter endereço de convite. Para não esquecer, agende para terça às 22h
+com `crontab -e`, trocando a pasta:
+
+```
+0 22 * * 2 bash /opt/prumo/atualizar.sh >> /opt/prumo/atualizar.log 2>&1
+```
+
+Um número fixo em `PRUMO_VERSAO` continua valendo: aí não há o que atualizar. Se você mesmo baixou a imagem nova antes de rodar o script, ele busca a atual pelo número para poder voltar.
+
 ### O HTTPS
 
 O contêiner só atende dentro do servidor, em `127.0.0.1:8000`. Quem põe o HTTPS na frente é o seu proxy.

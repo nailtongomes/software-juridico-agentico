@@ -6,6 +6,7 @@ from conftest import Escritorio
 from test_esteira import prazos, publicar
 
 from prumo import caderno, chegou, db, markdown, minimo, triagem
+from prumo.relogio import hoje
 
 AUDIENCIA = (
     "DESPACHO Designo audiência de instrução para o dia 09/02/2099, às 10:00 horas. Intimem-se."
@@ -114,13 +115,12 @@ def achado(esc: Escritorio, partes="MARIA DE SOUZA (A); BANCO SOL S.A. (P)", **m
     """Uma publicação de processo fora da carteira, como o diário a deixa."""
     x = {"numero": NUMERO, "cliente": None, "provavel": None, "sigiloso": 0, **mais}
     with db.transacao(esc.banco) as con:
-        oab = "RN 2002"
+        oab, dia = "RN 2002", hoje().isoformat()
         con.execute(
             "INSERT INTO processo_achado (numero, tribunal, orgao, classe, partes, cliente, "
             "provavel, oab, oabs, sigiloso, primeira, ultima, publicacoes) VALUES (?, 'TJRN', "
-            "'1ª Vara Cível', 'Procedimento comum cível', ?, ?, ?, ?, ?, ?, '2026-12-01', "
-            "'2026-12-01', 1)",
-            (x["numero"], partes, x["cliente"], x["provavel"], oab, oab, x["sigiloso"]),
+            "'1ª Vara Cível', 'Procedimento comum cível', ?, ?, ?, ?, ?, ?, ?, ?, 1)",
+            (x["numero"], partes, x["cliente"], x["provavel"], oab, oab, x["sigiloso"], dia, dia),
         )
     teor = f"Processo {x['numero']}\nIntime-se a parte autora para réplica em 15 dias."
     return publicar(esc, None, teor)

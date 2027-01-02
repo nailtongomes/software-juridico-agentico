@@ -179,7 +179,7 @@ O sistema antigo continua valendo, então voltar é barato. **Não espere para v
 | “O banco deste escritório apresentou um defeito” | espere dois minutos: ele [se conserta](piloto.md#quando-o-banco-estraga) e avisa. Continua? `docker compose exec prumo prumo socorrer` |
 
 **Voltar à versão anterior.** Os dados ficam: o banco novo só ganha colunas e tabelas, e a versão anterior
-continua abrindo. Escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
+continua abrindo. Cada mudança é testada assim, com ida e volta. O [`atualizar.sh`](instalacao.md#1-servidor-com-docker) volta sozinho. À mão: escolha o número em [versoes.md](versoes.md), ponha no `.env` e ligue de novo:
 
 ```
 PRUMO_VERSAO=2.21.0
@@ -195,5 +195,5 @@ a cópia diária não os leva mais. `prumo conferir` diz quantos são. Leve para
 ## Depois
 
 - **Toda sexta, 15 minutos:** comparar as publicações dos dois sistemas e olhar o Painel.
-- **Não atualize na segunda nem em véspera de prazo.** Prefira terça ou quarta, depois das 18h.
+- **Não atualize na segunda nem em véspera de prazo.** Prefira terça ou quarta, depois das 18h, com o `atualizar.sh`.
 - **Todo mês:** `prumo ensaiar`.

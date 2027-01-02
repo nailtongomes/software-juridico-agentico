@@ -93,7 +93,7 @@ def test_a_conversa_e_a_tela_trazem_os_mesmos_assuntos(tmp_path):
             d = conexao.onde_estamos(banco, quem)
             dito = markdown.onde_estamos(d, "Demo")
             pagina = site.get(views.gerar(banco, quem, "caixa")["caminho"]).text
-            assert re.findall(r"^## (Vence logo|Decidir agora|Mudou)$", dito, re.M) == [
+            assert re.findall(r"^## (Vence logo|Decidir agora|Mudou)\b", dito, re.M) == [
                 *("Vence logo", "Decidir agora", "Mudou")
             ]
             assert len(re.findall(r"^## ", dito, re.M)) <= 4  # a quarta é a montagem do escritório

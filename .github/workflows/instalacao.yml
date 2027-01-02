@@ -27,7 +27,7 @@ jobs:
   # o compose que o escritório usa, com a imagem deste PR no lugar da publicada
   conteiner:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       PRUMO_VERSAO: ensaio
     steps:
@@ -68,6 +68,10 @@ jobs:
           docker compose exec -T prumo prumo ensaiar
       - if: failure()
         run: docker compose logs --tail 50
+      - name: Atualizar com volta, com versões estragadas de propósito
+        run: |
+          docker compose down -v
+          bash tests/instalacao/ensaio_atualizar.sh ghcr.io/nailtongomes/software-juridico-agentico:ensaio
 
   # a parte do Linux dentro do Windows, num Linux comum: instala, liga, desliga e atualiza
   local:
@@ -75,7 +79,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck instalar/*.sh
+      - run: shellcheck instalar/*.sh tests/instalacao/*.sh
       - name: Instala, liga, desliga e atualiza
         run: |
           bash instalar/local.sh --escritorio "Silva & Ávila" --socio "Ana Conceição"

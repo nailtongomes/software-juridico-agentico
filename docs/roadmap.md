@@ -38,7 +38,22 @@ Atualizado em 02/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.72.0 entregue** — Avisos de prazo. Data que já passou só entra por importação. O alerta da data aparece também em Criar prazo. O fechamento separa recibo, declaração e perda do dia.
 
-**2.73.0 pronta para revisão** — [Novo padrão de design](design.md) (D-412). Os prazos no fio, o lugar onde a pessoa parou e uma só aparência no computador e no celular. Falta: testar com gente de verdade os quatro critérios do fim de `design.md`; refazer o painel da semana e o do dia; levar a aparência à página de apresentação. Nunca verificado: leitor de tela, Safari e Firefox.
+**2.73.0 entregue** — [Novo padrão de design](design.md) (D-412). Os prazos no fio, o lugar onde a pessoa parou e uma só aparência no computador e no celular. Falta: testar com gente de verdade os quatro critérios do fim de `design.md`; refazer o painel da semana e o do dia; levar a aparência à página de apresentação. Nunca verificado: leitor de tela, Safari e Firefox.
+
+## Plano aprovado em 02/01/2027: produção, IA zeladora, documentação e preço
+
+Uma fase por PR, nesta ordem. Metas: nenhuma falha descoberta por cliente, volta em até 5 minutos, produção no máximo 7 dias atrás da última versão.
+
+| Fase | O quê | Situação |
+|---|---|---|
+| 1 | O erro aparece antes de chegar a quem usa (D-413): fotos e navegador no PR, ida e volta entre versões, suíte em dias futuros, `atualizar.sh` com volta automática | pronta para revisão na 2.74.0 |
+| 2 | **IA zeladora:** acesso à parte, que só lê saúde, versão, cópias e erros; propõe por issue ou PR; age em três coisas (copiar, ensaiar a volta, atualizar ou voltar), cada uma com o ok de quem hospeda. Sem terminal, banco, segredo nem nome de cliente | a fazer |
+| 3 | **Documentação:** um índice por situação, README de uma página, sumário nos documentos longos, os guias de piloto num só, e um teste contra link quebrado e documento fora do índice | a fazer |
+| 4 | **Preço e oferta na hospedagem:** grátis até 200 processos ativos; R$ 29,90 por mês com cópias automáticas; **operação assistida** a R$ 549 com robôs, scripts especializados e suporte humano, e 50% de desconto no Alfred para peticionar. Uma linha na aba Escritório, só para sócio, acima de 200 processos ativos | a fazer |
+
+**Fora, a pedido (02/01/2027):** segurar a etiqueta `latest` por 24 horas. Ainda se testa direto na última versão; rever quando o primeiro escritório de fora pagar.
+
+**Nunca verificado (2.74.0):** o `atualizar.sh` no servidor de produção, e com vários escritórios de verdade. Foi ensaiado em contêineres, com versões estragadas de propósito.
 
 ## Prioridade após 2.65.0 — primeiro escritório com quatro advogados
 

@@ -92,3 +92,13 @@ def test_endereco_sem_https_nao_serve(esc: Escritorio, capsys, monkeypatch):
         vigia.Vigia(esc.banco, "http://avisos.exemplo/x", "Lima")
     monkeypatch.setattr(cli, "config", lambda: Config(aviso_url=""))
     assert cli.main(["avisar"]) == 1 and "PRUMO_AVISO_URL" in capsys.readouterr().err
+
+
+def test_o_aviso_leva_a_frase_de_quem_chama(capsys, monkeypatch):
+    """O atualizar.sh avisa por aqui que uma versão falhou (D-413)."""
+    foi = []
+    monkeypatch.setattr(cli, "config", lambda: Config(aviso_url="https://ntfy.sh/tema"))
+    monkeypatch.setattr(vigia, "enviar", lambda url, texto: foi.append(texto) or "")
+    assert cli.main(["avisar", "--texto", "A 9.0.0 falhou."]) == 0
+    assert cli.main(["avisar"]) == 0
+    assert foi[0] == "A 9.0.0 falhou." and "teste" in foi[1]

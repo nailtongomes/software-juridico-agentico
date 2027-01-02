@@ -1,0 +1,38 @@
+# A suíte inteira em dias que ainda não chegaram: o erro que só aparece no sábado, no recesso ou na
+# virada do ano aparece aqui antes (D-413). Falhou? O GitHub manda e-mail a quem mudou este arquivo.
+name: calendario
+
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  pull_request:
+    paths: [".github/workflows/calendario.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  noutro-dia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        dia:  # em UTC
+          - "next saturday 15:00"
+          - "2027-12-29 15:00"  # recesso
+          - "2028-01-01 01:30"  # aqui ainda é 31/12, e em UTC já virou o ano
+          - "2 years 15:00"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: sudo apt-get update -q && sudo apt-get install -y -q faketime
+      - env:
+          DIA: ${{ matrix.dia }}
+          FAKE_UTIME: "1"
+        run: |
+          dia=$(date -u -d "$DIA" '+%F %T')
+          echo "Fingindo que é $dia (UTC)"
+          faketime "$dia" .venv/bin/pytest -q -p no:cacheprovider
