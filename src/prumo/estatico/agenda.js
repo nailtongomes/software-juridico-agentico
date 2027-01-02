@@ -109,7 +109,7 @@
     if (acao === "remarcar") corpo.quando = $("#f-quando").value.slice(0, 16);
     if (acao === "para") {
       // quem passa o próprio compromisso não consegue pegar de volta sozinho: confirma antes
-      if (!confirm("Passar “" + c.dataset.titulo + "” para " + b.textContent + "?")) return;
+      if (!await window.PrumoDialogo.confirmar("Passar “" + c.dataset.titulo + "” para " + b.textContent + "?")) return;
       corpo.dono = b.dataset.pessoa;
     }
     if (acao === "remarcar" && !corpo.quando) return avisar("Escolha o dia e a hora.", { erro: true });

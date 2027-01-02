@@ -208,8 +208,8 @@ def conferir_filas(p, base):
     assert "Meus prazos" in mesa.locator("[data-bloco=pessoais] summary").inner_text()
     mesa.locator("#configurar").first.click()
     for depois in ("Retirar", "Incluir"):
-        p.once("dialog", lambda dialogo: dialogo.accept())
         mesa.locator("[data-plantao]").first.click()
+        mesa.locator(".prumo-dialogo [data-aceitar]").click()
         mesa.locator("[data-plantao]", has_text=depois).wait_for()
     mesa.locator("#ficha [data-voltar]").click()
     mesa.locator("#cobertura summary").click()
@@ -466,10 +466,11 @@ def main() -> int:
             p.get_by_role("button", name="Anotar onde está").click()
         p.get_by_role("link", name="Abrir a minuta").wait_for()
         foto(p, "17-prazo", "O prazo: a minuta e a pasta do caso, no Drive do escritório", True)
+        p.get_by_text("Prefiro informar o link do comprovante").click()
         p.locator("form:has([name=comprovante]) [name=link]").fill(
             "https://example.com/drive/recibo"
         )
-        foto(p, "18-comprovante", "Só o comprovante encerra o prazo")
+        foto(p, "18-comprovante", "Registro por mensagem ou link")
         with p.expect_navigation():
             p.get_by_role("button", name="Encerrar com este comprovante").click()
         p.get_by_text("Cumprido.").wait_for()
@@ -650,9 +651,9 @@ def main() -> int:
         cartao = p.locator(f"article[data-id={nova}]")
         cartao.scroll_into_view_if_needed()
         foto(p, "70-escolher-a-data", "Dúvida: o motivo, as datas possíveis e a pessoa escolhe")
-        p.once("dialog", lambda d: d.accept())
         with p.expect_navigation():
             cartao.locator("[data-escolha]").first.click()
+            p.locator(".prumo-dialogo [data-aceitar]").click()
         if caderno.ler(cfg.banco, ana, nova)["campos"]["destino"] != "virou_prazo":
             raise SystemExit("a data escolhida na tela não foi gravada")
         ctx.close()
@@ -812,13 +813,14 @@ def main() -> int:
         p.get_by_text("Listas do escritório").click()
         p.get_by_text("Listas do escritório").scroll_into_view_if_needed()
         foto(p, "68-listas", "A IA escolhe entre estas opções, e o escritório acrescenta as suas")
-        p.on("dialog", lambda d: d.accept())
         for botao, some in (
             (p.locator(f"[data-pares*='{sai}'] [data-juntar]"), "Feito há pouco"),
             (p.get_by_role("button", name="Desfazer").last, "Parecem repetidos"),
         ):
             with p.expect_navigation():
                 botao.first.click()
+                if some == "Feito há pouco":
+                    p.locator(".prumo-dialogo [data-aceitar]").click()
             p.get_by_text(some).first.wait_for()
         if caderno.ler(cfg.banco, ana, sai)["campos"].get("telefone") != tel or not fica:
             raise SystemExit("juntar e desfazer pela tela não devolveu o cadastro")
@@ -832,7 +834,7 @@ def main() -> int:
             p.get_by_role("button", name="Protocolar agora").click()
         p.get_by_text("Na fila para protocolar").wait_for()
         p.wait_for_timeout(4200)  # o aviso some e a situação fica
-        foto(p, "35-na-fila", "O prazo só se encerra quando o comprovante chega")
+        foto(p, "35-na-fila", "O prazo segue aberto até o registro de cumprimento")
         p.goto(base + views.gerar(cfg.banco, ana, "caixa")["caminho"].removesuffix("/caixa"))
         with p.expect_navigation():
             p.get_by_role("button", name="Ver a agenda no calendário do celular").click()

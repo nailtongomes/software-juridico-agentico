@@ -90,7 +90,41 @@ import { montarGestao } from "./estacao-equipe.js";
       salvar,
     });
   }
-  function mostrarAlertas({ diario, sem_contato, etapas, cobertura }) {
+  function mostrarAlertas({ diario, sem_contato, etapas, cobertura, balanco }) {
+    const resumo = $("#balanco");
+    resumo.hidden = !balanco;
+    if (balanco) {
+      resumo.innerHTML =
+        "<summary><b>Fechamento do escritório</b> · " +
+        esc(br(balanco.dia)) +
+        "</summary>" +
+        Object.values(balanco.grupos)
+          .map((g) => {
+            const titulo = esc(g.titulo) + " · " + g.total;
+            if (!g.total) return "<p>" + titulo + "</p>";
+            return (
+              "<details><summary>" +
+              titulo +
+              "</summary>" +
+              g.itens
+                .map(
+                  (x) =>
+                    '<button class="vinculo" data-id="' +
+                    esc(x.id) +
+                    '">' +
+                    esc(x.titulo) +
+                    "</button>",
+                )
+                .join("") +
+              (g.total > 10 ? "<p>Primeiros dez itens</p>" : "") +
+              "</details>"
+            );
+          })
+          .join("") +
+        "<p>" +
+        esc(balanco.aviso) +
+        "</p>";
+    }
     mostrarCobertura($("#cobertura"), cobertura);
     const painel = $("#supervisao");
     const total = diario.length + sem_contato.length + etapas.length;
@@ -231,7 +265,8 @@ import { montarGestao } from "./estacao-equipe.js";
     if (vivo && n.tipo === "tarefa" && n.estado !== "aguardando")
       a += '<button data-acao="feito">Concluir</button>';
     if (vivo && n.tipo === "prazo")
-      a += '<button data-acao="dispensar">Dispensar</button>';
+      a +=
+        '<button class="forte" id="cumprir">Registrar cumprimento</button><button data-acao="dispensar">Dispensar</button>';
     if (prazo(n))
       a +=
         '<button data-abrir="/trabalho/' + id + '">Arquivos e entrega</button>';
@@ -438,7 +473,7 @@ import { montarGestao } from "./estacao-equipe.js";
   }
   async function agir(acao, extra = {}) {
     const n = mapa.get(atual);
-    await enviar("/estacao", {
+    const resultado = await enviar("/estacao", {
       id: atual,
       versao: n?.versao || 0,
       acao,
@@ -447,7 +482,12 @@ import { montarGestao } from "./estacao-equipe.js";
     await carregar();
     if (acao === "triagem" || acao === "plantao") configurar();
     else if (mapa.has(atual)) escolher(atual);
-    avisar("Alteração registrada.");
+    avisar(
+      [
+        resultado.mensagem || "Alteração registrada.",
+        ...(resultado.alertas || []),
+      ].join(" "),
+    );
   }
   function preferencias() {
     const caixa = $("#opcoes");
@@ -545,11 +585,11 @@ import { montarGestao } from "./estacao-equipe.js";
     }
     if (d.apagar) {
       if (
-        !confirm(
+        !(await window.PrumoDialogo.confirmar(
           "Excluir o modelo “" +
             d.apagar +
             "” do seu perfil em todos os aparelhos?",
-        )
+        ))
       )
         return;
       await alterarModelo("excluir_modelo", d.apagar);
@@ -557,7 +597,12 @@ import { montarGestao } from "./estacao-equipe.js";
       return preferencias();
     }
     if (d.excluir !== undefined) {
-      if (!confirm("Excluir este modelo do navegador?")) return;
+      if (
+        !(await window.PrumoDialogo.confirmar(
+          "Excluir este modelo do navegador?",
+        ))
+      )
+        return;
       modelos.splice(Number(d.excluir), 1);
       salvar("modelos", modelos);
       editorPrazos.atualizarModelos();
@@ -567,7 +612,7 @@ import { montarGestao } from "./estacao-equipe.js";
     if (d.plantao) {
       const p = pessoa(d.plantao);
       if (
-        confirm(
+        await window.PrumoDialogo.confirmar(
           p.plantao
             ? `Retirar ${p.nome} do plantão de publicações?`
             : `Permitir a ${p.nome} conferir as OABs e tratar publicações novas sem vínculo?`,
@@ -583,7 +628,7 @@ import { montarGestao } from "./estacao-equipe.js";
     if (d.triagem) {
       const p = pessoa(d.triagem);
       if (
-        confirm(
+        await window.PrumoDialogo.confirmar(
           (p.triagem ? "Desativar" : "Ativar") +
             " a triagem por " +
             p.nome +
@@ -593,8 +638,24 @@ import { montarGestao } from "./estacao-equipe.js";
         await agir("triagem", { id: p.id, ativa: !p.triagem });
       return;
     }
+    if (b.id === "cumprir") {
+      const n = mapa.get(atual);
+      const mensagem = await window.PrumoDialogo.pedir(
+        n.titulo + " · O que foi feito? Uma frase basta.",
+        "",
+        "Registrar cumprimento",
+        "Marcar como cumprido",
+      );
+      if (mensagem)
+        await agir("cumprir", { mensagem, id: n.id, versao: n.versao });
+      return;
+    }
     if (d.acao) {
-      if (confirm(b.textContent + " · " + mapa.get(atual).titulo + "?"))
+      if (
+        await window.PrumoDialogo.confirmar(
+          b.textContent + " · " + mapa.get(atual).titulo + "?",
+        )
+      )
         await agir(d.acao);
       return;
     }
@@ -606,7 +667,9 @@ import { montarGestao } from "./estacao-equipe.js";
       }
       if (
         editorPrazos.rascunho &&
-        !confirm("Descartar o rascunho e iniciar outro prazo?")
+        !(await window.PrumoDialogo.confirmar(
+          "Descartar o rascunho e iniciar outro prazo?",
+        ))
       )
         return;
       return editor(d.criar || "");

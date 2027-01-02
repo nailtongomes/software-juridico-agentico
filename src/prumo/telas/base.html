@@ -9,6 +9,8 @@
 <title>{% block titulo %}Prumo{% endblock %}</title>
 <link rel="icon" type="image/svg+xml" href="{{ estatico }}/icone.svg">
 <link rel="stylesheet" href="{{ estatico }}/prumo.css">
+<link rel="stylesheet" href="{{ estatico }}/dialogo.css">
+<script src="{{ estatico }}/dialogo.js"></script>
 </head>
 <body>
 {% if abas and abas.caixa and not demo and (aba != 'caixa' or filtro is defined) %}

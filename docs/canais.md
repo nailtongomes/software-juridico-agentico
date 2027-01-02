@@ -25,6 +25,7 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Entregar, revisar e fechar | Ficha e revisão | Ações do trabalho | `entregar`, `conferir`, `encerrar` | `POST /trabalhos/{item}/minutas` | Apenas envio à revisão. Separar entrega para revisão de encerramento por comprovante. A conexão que só prepara não decide. |
 | Protocolar | Configuração do executor | Acompanhamento | `protocolar` | Porta especial abaixo | Advogado ou sócio com decisão e executor habilitado. Não confundir com enviar uma minuta. |
 | Alterar equipe e sigilo do assunto | Quem pode ver? | Mesa | — | — | Sócio com acesso total. Prévia atualizada, repasses e notas na mesma transação. Conservar a espera aplicável ao sigilo. |
+| Fechamento | Minha mesa | Fechar o dia | `agenda` com pessoa fechamento, `entregar` | `GET /fechamento`, `POST /prazos/{prazo}/cumprir` | Sócios e controladoria veem o balanço visível. Para cumprir, mensagem e versão do prazo. |
 | Agenda e carga | Pessoas e IAs separadas | Agenda | `agenda`, `mover_compromisso` | — | Distinguir leitura de alteração. A projeção do rascunho é local e não reserva tempo. |
 | Relatórios e preferências | Painel, histórico e modelos | Mais e mesa | `painel` | `GET /eu/revisao`, `PUT /eu/revisao` | API específica para antecedência pessoal. Não implica suporte aos modelos ou ao histórico completo. |
 | Acompanhar novidades | Avisos | Resumo | `avisos` configura e-mail | `GET /avisos` consulta mudanças | Funções diferentes. Guardar o cursor após processar o lote e evitar reenviar avisos. |

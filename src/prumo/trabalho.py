@@ -667,6 +667,7 @@ def _arquivos(itens: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "situacao": x["campos"]["situacao"],
             "motivo": x["campos"].get("motivo"),
             "link": x["campos"].get("link"),
+            "mensagem": x["campos"].get("mensagem"),
             "word": _tem_word(x["campos"], x["escrito"]),
         }
         for x in itens
@@ -895,13 +896,14 @@ def entregar(
     modelo_peca: Path | None = None,
     url_publica: str = "",
     de_fora: bool = False,
+    versao: int | None = None,
 ) -> dict[str, Any]:
     """Anexa o resultado ao trabalho: o link do arquivo ou o texto (que se baixa em Word).
 
     `trabalho_id` pode ser o caso ou o cliente (id ou nome): vale para o que ninguém tinha
     cadastrado, e o Prumo cria a tarefa já com a entrega (R-169). Sem link nem texto, vale o link
-    da minuta que já está no trabalho. No comprovante, `texto` é o que está escrito nele: serve
-    para conferir o número do processo e não fica guardado."""
+    da minuta que já está no trabalho. Com link, o texto do recibo serve para conferir o processo.
+    Sem link, a mensagem curta é a evidência guardada."""
     if comprovante:
         exigir_decisao(ator)  # antes de pedir o link: quem só prepara não encerra (R-271)
     protocolado = protocolado_em or hoje().isoformat()
@@ -911,6 +913,8 @@ def entregar(
     )
     with db.leitura(banco) as con:
         alvo = caderno.achar(con, ator, trabalho_id, ("caso", "cliente"))
+    if versao is not None and comprovante and alvo["tipo"] != "prazo":
+        raise Invalido("Escolha um prazo judicial.")
     if alvo["tipo"] == "pedido":  # feito por fora: volta o link ou um resumo
         return pedidos.entregar(banco, ator, alvo, d.link, d.texto or recado, comprovante)
     _exigir_conteudo(d)
@@ -924,9 +928,13 @@ def entregar(
         peca = _resolver_peca(con, ator, alvo, d)
     arquivo, corpo = _arquivo_da_entrega(d, peca, modelo_peca)
     with db.transacao(banco) as con:
+        if versao is not None:
+            caderno.conferir_versao(nota_visivel(con, ator, peca.trabalho), versao)
         feito = _gravar_entrega(con, ator, d, peca, arquivo, corpo)
     # a pessoa recebe o arquivo na própria conversa, sem outra chamada
-    abrir = peca.link or (url_publica and link_do_word(banco, ator, feito["id"], url_publica))
+    abrir = peca.link or (
+        not comprovante and url_publica and link_do_word(banco, ator, feito["id"], url_publica)
+    )
     no_drive = peca.link and peca.da_casa and not comprovante
     return {
         "id": feito["id"],
@@ -962,8 +970,8 @@ def _anotar_recado(banco: Path, ator: Ator, alvo: sqlite3.Row, texto: str) -> di
     """O que a pessoa contou fica no trabalho, como comentário, e ele continua aberto (R-382)."""
     caderno.registrar(banco, ator, "comentario", {"sobre": alvo["id"]}, corpo_md=texto)
     falta = {
-        "prazo": "O prazo segue aberto até ter o comprovante: `entregar` com comprovante=true e o "
-        "`link` do recibo do protocolo.",
+        "prazo": "O prazo segue aberto. Para cumprir, use `entregar` com comprovante=true "
+        "e `texto` curto ou `link` do recibo.",
         "tarefa": "O prazo interno segue aberto. Está pronto? `atualizar` a situacao para feito.",
     }.get(alvo["tipo"], "")
     return {
@@ -977,10 +985,9 @@ def _anotar_recado(banco: Path, ator: Ator, alvo: sqlite3.Row, texto: str) -> di
 
 
 def _exigir_conteudo(d: _Pedido) -> None:
-    if d.comprovante and not d.link:
+    if d.comprovante and not d.link and (not d.texto or len(d.texto) > 2000):
         raise Invalido(
-            "Falta o link do comprovante.",
-            "Salve o arquivo na pasta do caso no Drive e mande o `link`.",
+            "Informe o cumprimento em até 2.000 caracteres ou envie o link do comprovante.",
             regra="R-05",
         )
     if d.texto and d.link and not d.comprovante:
@@ -1032,6 +1039,8 @@ def _arquivo_da_entrega(
     if peca.link:
         padrao = "Comprovante do protocolo" if d.comprovante else peca.titulo
         return {"arquivo": d.nome.strip()[:200] or padrao, "link": peca.link}, ""
+    if d.comprovante:
+        return {"arquivo": "Cumprimento informado"}, ""
     if not d.texto:
         raise Invalido(
             "Falta o que entregar.",
@@ -1064,7 +1073,11 @@ def _gravar_entrega(
     doc = _registrar_documento(con, ator, d, peca.pasta, linha, revisor, arquivo, corpo)
     if d.comprovante:
         situacao = "cumprido" if linha["tipo"] == "prazo" else "feito"
-        mensagem = f"Encerrado com comprovante: {sem_prefixo(linha)}."
+        mensagem = (
+            f"Cumprimento registrado. {sem_prefixo(linha)}."
+            if not d.link
+            else f"Encerrado com comprovante: {sem_prefixo(linha)}."
+        )
         alertas = _alertas_do_comprovante(con, ator, linha, campos, d)
     else:
         situacao, mensagem = _depois_da_entrega(con, ator, linha, campos, revisor)
@@ -1103,6 +1116,8 @@ def _registrar_documento(
     }
     if d.comprovante:
         novo["protocolado_em"] = d.protocolado
+        if not d.link:
+            novo["mensagem"] = d.texto
     else:
         novo["rodada"] = 1 + len(entregas_de(con, ator, linha["id"], "entrega"))
         novo["revisor"] = revisor
@@ -1116,7 +1131,7 @@ def _alertas_do_comprovante(
 ) -> list[str]:
     alertas = _conferir_comprovante(con, linha, campos, d.texto, d.protocolado)
     alertas += _sinal_de_risco(d.recado, d.nome, d.texto)
-    if linha["tipo"] == "prazo" and not contagem.CNJ.search(d.texto):
+    if d.link and linha["tipo"] == "prazo" and not contagem.CNJ.search(d.texto):
         alertas.append("O Prumo não abre links: confira se o comprovante é deste processo.")
     alertas += protocolos.ao_comprovar(con, ator, linha["id"])
     return alertas + propositura.falta_numero(con, linha["caso_id"], d.texto)
@@ -1183,6 +1198,7 @@ def _ja_entregue(
         "AND json_extract(n.campos_json, '$.papel') = :papel "
         "AND json_extract(n.campos_json, '$.situacao') != 'recusado' "
         "AND coalesce(json_extract(n.campos_json, '$.link'), '') = :link AND n.corpo_md = :texto "
+        "AND (:registro IS NULL OR json_extract(n.campos_json,'$.mensagem')=:registro) "
         "AND (json_extract(n.campos_json, '$.trabalho') = :alvo OR n.caso_id = :alvo "
         "OR (n.caso_id IS NULL AND json_extract(n.campos_json, '$.cliente') = :alvo)) "
         f"AND {clausula} ORDER BY n.criada_em DESC LIMIT 1",
@@ -1192,7 +1208,8 @@ def _ja_entregue(
             "desde": caderno.ha_pouco(),
             "papel": "comprovante" if comprovante else "entrega",
             "link": link,
-            "texto": "" if link else texto,
+            "texto": "" if link or comprovante else texto,
+            "registro": texto if comprovante and not link else None,
             "alvo": alvo["id"],
         },
     ).fetchone()

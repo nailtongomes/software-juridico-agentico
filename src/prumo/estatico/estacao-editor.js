@@ -462,12 +462,12 @@ export function criarEditor({
       (x) => x.nome.toLowerCase() === m.nome.toLowerCase(),
     );
     if (
-      !confirm(
+      !(await window.PrumoDialogo.confirmar(
         (existe ? "Substituir" : "Salvar") +
           " o modelo “" +
           m.nome +
           "” no seu perfil? Guarde apenas descrições genéricas. Clientes, processos e datas ficam de fora.",
-      )
+      ))
     )
       return;
     await alterarModelo("salvar_modelo", m.nome, m);

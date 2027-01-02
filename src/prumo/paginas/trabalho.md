@@ -19,13 +19,13 @@ Não acessa o Drive: mande a peça em `texto`, em Markdown.
 
 **Peça sem nada cadastrado** (inicial, parecer, contrato): escreva e `entregar` com o caso ou o cliente em `id` e, em `nome`, o que é. Cliente novo: `registrar` antes.
 
-**"Já mandei a peça"** é recado, e não a peça: `entregar` com a frase em `texto` anota no prazo, que segue aberto até o comprovante.
+**"Já mandei a peça"** é recado, e não a peça: `entregar` com a frase em `texto` anota no prazo, que segue aberto até o registro explícito de cumprimento.
 
 **Conferir:** "a data está certa", "a peça está boa" → `conferir`. Só com a palavra da pessoa, e nunca o que ela mesma fez.
 
 **Protocolei**
-1. O prazo só se encerra com o comprovante. Salve-o na pasta do caso.
-2. `entregar` com comprovante=true, `link` e, em `texto`, o que está escrito nele.
+1. Confirme com a pessoa. Uma frase basta, como “Protocolei pelo PJe”.
+2. `entregar` com comprovante=true e `texto` curto ou `link` do recibo.
 3. Não acessa o arquivo: `link_da_tela` "trabalho", e a pessoa envia por lá.
 Se você tem `protocolar`: a primeira chamada só mostra o que iria e traz um código. Mostre à pessoa; com a ordem expressa dela, repita com o código em `confirmar`.
 

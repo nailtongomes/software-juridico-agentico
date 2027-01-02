@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from prumo import (
     assentos,
+    balanco,
     caderno,
     central_prazos,
     chegou,
@@ -117,6 +118,25 @@ def cobertura_diario(request: Request, banco: Banco, quem: Quem) -> dict[str, An
     """Cobertura local. Advogados designados consultam apenas as OABs."""
     with db.leitura(banco) as con:
         return diario.consultar_cobertura(con, quem, request.app.state.diario_tribunais)
+
+
+@rotas.get("/fechamento")
+def fechamento(banco: Banco, quem: Quem) -> dict[str, Any]:
+    """Totais e até dez exemplos visíveis por grupo, incluindo pendências anteriores."""
+    return balanco.consultar(banco, quem)
+
+
+class Cumprimento(BaseModel, extra="forbid"):
+    versao: int = Field(ge=1, strict=True)
+    mensagem: str = Field(min_length=1, max_length=2000)
+
+
+@rotas.post("/prazos/{prazo}/cumprir")
+def cumprir(banco: Banco, quem: Quem, prazo: str, pedido: Cumprimento) -> dict[str, Any]:
+    """Registra a declaração de cumprimento de um prazo judicial."""
+    return trabalho.entregar(
+        banco, quem, prazo, comprovante=True, texto=pedido.mensagem, versao=pedido.versao
+    )
 
 
 @rotas.get("/fila")

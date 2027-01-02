@@ -10,6 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="{{ estatico }}/icone.svg">
 <link rel="stylesheet" href="{{ estatico }}/mesa.css">
 {% if not demo %}<script>if (matchMedia("(max-width: 1023px)").matches && !location.search.includes("rapido")) location.replace("{{ base_acoes }}/caixa?ver=lista");</script>{% endif %}
+<link rel="stylesheet" href="{{ estatico }}/dialogo.css">
+<script src="{{ estatico }}/dialogo.js"></script>
 </head>
 {% macro linha(i) %}
 <li class="{{ 'alerta' if i.alerta }}">

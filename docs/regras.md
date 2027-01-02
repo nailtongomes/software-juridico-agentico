@@ -31,9 +31,10 @@ responsável pelo prazo ou pelo caso; em tarefa, quem pediu; em peça feita por 
 pelo caso. Quem entrega pode indicar outra pessoa. Se o próprio responsável fez a peça e não indicou
 ninguém, ela fica guardada sem revisão. Aprovar a minuta não encerra o prazo.
 
-**R-05 · Fechamento com evidência.** `cumprido` exige um comprovante de protocolo, vindo de
-uma extensão na porta `executor_tribunal` (por exemplo, o Alfred) ou anexado como link ou arquivo.
-A palavra da pessoa não basta. A justificativa para `dispensado` e `perdido` é opcional. `perdido`
+**R-05 · Fechamento com evidência.** A partir da 2.71.0, uma frase de uma pessoa autorizada,
+registrada como cumprimento, basta como evidência interna. Também valem o link do recibo
+ou o comprovante enviado por uma extensão na porta `executor_tribunal`. A mensagem registra
+quem declarou e quando, sem atestar a aceitação pelo tribunal. A justificativa para `dispensado` e `perdido` é opcional. `perdido`
 avisa os sócios na hora. Comprovante recusado reabre o prazo como estava. O sistema avisa se o
 comprovante citar outro processo, se o protocolo for depois da data fatal ou se a data nunca foi
 conferida; avisa, mas não impede.
@@ -1888,3 +1889,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-577 · Distribuição do plantão.** Regras de processo e cliente com pessoas distintas exigem decisão pontual. Histórico só por adesão, na ausência de regra do cliente. Conferir papel, atividade, ausência do dia e acesso ao processo. Guardar revisões, autor e fundamento da distribuição. Uma resposta pontual não altera o cadastro.
 
 **R-578 · Etapas da triagem.** A confirmação, o prazo e as etapas dos fluxos de prazo aplicáveis formam uma gravação por publicação. Se um passo falhar, o ato permanece pendente. Usar o responsável do prazo nos passos sem executor explícito. Manter o vínculo com o principal inclusive nas metas imediatas. O comprovante continua sendo registrado no prazo judicial.
+
+**R-579 · Balanço diário.** Sócios e controladoria consultam o estoque visível, inclusive de dias anteriores, com até dez exemplos por grupo. Recusa não vale como evidência. Ausência de pendências não substitui conferência oficial.

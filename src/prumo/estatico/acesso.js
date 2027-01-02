@@ -34,7 +34,7 @@
   const token = $("#token");
   if (token) token.addEventListener("click", () => {
     com(token, async () => {
-      if (!window.confirm("O token aparece uma vez só, e este convite se encerra. Continuar?")) return;
+      if (!await window.PrumoDialogo.confirmar("O token aparece uma vez só, e este convite se encerra. Continuar?")) return;
       const r = await enviar("/token", {});
       const v = $("#token-valor");
       v.textContent = r.demo ? "prumo_exemplo" : r.token; v.hidden = false; token.hidden = true;
@@ -62,7 +62,7 @@
   if (chamar) chamar.addEventListener("submit", (ev) => {
     ev.preventDefault();
     com($("[type=submit]", chamar), async () => {
-      if (chamar.papel.value === "socio" && !window.confirm(
+      if (chamar.papel.value === "socio" && !await window.PrumoDialogo.confirmar(
         `Convidar ${chamar.nome.value} como sócio, com acesso aos casos sigilosos e à administração?`
       )) return;
       const r = await enviar("/incluir", { nome: chamar.nome.value, papel: chamar.papel.value });
@@ -79,7 +79,7 @@
     com($("[type=submit]", f), async () => {
       const pessoa = f.closest("[data-id]").querySelector("summary b").textContent;
       const opcao = f.papel.selectedOptions[0];
-      if (!window.confirm(`Alterar a função de ${pessoa} para ${opcao.textContent}? ${opcao.dataset.pode}`)) return;
+      if (!await window.PrumoDialogo.confirmar(`Alterar a função de ${pessoa} para ${opcao.textContent}? ${opcao.dataset.pode}`)) return;
       const r = await enviar("/funcao", { id: f.closest("[data-id]").dataset.id, papel: f.papel.value });
       if (r.demo) return avisar("Demonstração: nada foi salvo.");
       recarregar(r.mensagem);
@@ -114,8 +114,8 @@
     recarregar(r.mensagem);
   })));
 
-  $$("[data-tirar]").forEach((b) => b.addEventListener("click", () => {
-    if (!window.confirm(`${b.dataset.tirar} deixa de entrar agora, em todos os aparelhos. Continuar?`)) return;
+  $$("[data-tirar]").forEach((b) => b.addEventListener("click", async () => {
+    if (!await window.PrumoDialogo.confirmar(`${b.dataset.tirar} deixa de entrar agora, em todos os aparelhos. Continuar?`)) return;
     com(b, async () => {
       const r = await enviar("/tirar", { id: b.closest(".item").dataset.id });
       if (r.demo) return avisar("Demonstração: nada foi salvo.");
@@ -124,8 +124,8 @@
   }));
 
   const minha = $("#minha-chave");
-  if (minha) minha.addEventListener("click", () => {
-    if (!window.confirm("Param agora todas as suas IAs e links, em todos os aparelhos, e as IAs por quem você responde. Em seguida abre o seu convite novo, para ligar a sua IA de novo. Continuar?")) return;
+  if (minha) minha.addEventListener("click", async () => {
+    if (!await window.PrumoDialogo.confirmar("Param agora todas as suas IAs e links, em todos os aparelhos, e as IAs por quem você responde. Em seguida abre o seu convite novo, para ligar a sua IA de novo. Continuar?")) return;
     com(minha, async () => {
       const r = await enviar("/minha-chave", {});
       if (r.demo) return avisar("Demonstração: nada foi salvo.");
@@ -134,11 +134,11 @@
   });
 
   const saida = $("#saida");
-  if (saida) saida.addEventListener("submit", (ev) => {
+  if (saida) saida.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const { id, nome, ativo } = saida.dataset, para = saida.para ? saida.para.value : "";
     if (!ativo && !para) return avisar("Escolha quem recebe.");
-    if (ativo && !window.confirm(`${nome} deixa de fazer parte da equipe agora.${saida.para && !para ? " Prazos e casos ficam sem ninguém cuidando." : ""} Continuar?`)) return;
+    if (ativo && !await window.PrumoDialogo.confirmar(`${nome} deixa de fazer parte da equipe agora.${saida.para && !para ? " Prazos e casos ficam sem ninguém cuidando." : ""} Continuar?`)) return;
     com($("[type=submit]", saida), async () => {
       const r = await enviar("/saida", { id, para, so_passar: !ativo });
       if (r.demo) return avisar("Demonstração: nada foi salvo.");
@@ -156,12 +156,12 @@
     });
   });
 
-  $$("[data-acesso]").forEach((b) => b.addEventListener("click", () => {
+  $$("[data-acesso]").forEach((b) => b.addEventListener("click", async () => {
     const todos = Boolean(b.dataset.acesso);
     const pergunta = todos
       ? `${b.dataset.nome} passa a ver todos os casos e clientes, menos os sigilosos. Continuar?`
       : `${b.dataset.nome} passa a ver só os casos em que está. Continuar?`;
-    if (!window.confirm(pergunta)) return;
+    if (!await window.PrumoDialogo.confirmar(pergunta)) return;
     com(b, async () => {
       const r = await enviar("/acesso", { id: b.closest("[data-id]").dataset.id, sim: todos });
       if (r.demo) return avisar("Demonstração: nada foi salvo.");
@@ -197,8 +197,8 @@
     setTimeout(() => { b.disabled = false; b.textContent = "Baixar de novo"; }, 15000);
   });
   const desligar = $("#desligar");
-  if (desligar) desligar.addEventListener("click", () => {
-    if (!window.confirm("O sistema para de protocolar agora. Continuar?")) return;
+  if (desligar) desligar.addEventListener("click", async () => {
+    if (!await window.PrumoDialogo.confirmar("O sistema para de protocolar agora. Continuar?")) return;
     com(desligar, async () => {
       const r = await enviar("/executor", { desligar: true });
       recarregar(r.mensagem || "Demonstração: nada foi salvo.");
@@ -207,8 +207,8 @@
 
   // calendário: a página nova traz o endereço novo
   const trocar = $("#trocar");
-  if (trocar) trocar.addEventListener("click", () => {
-    if (!window.confirm("O endereço atual para de funcionar, e você precisa assinar de novo. Continuar?")) return;
+  if (trocar) trocar.addEventListener("click", async () => {
+    if (!await window.PrumoDialogo.confirmar("O endereço atual para de funcionar, e você precisa assinar de novo. Continuar?")) return;
     com(trocar, async () => {
       const r = await enviar("/trocar", {});
       if (r.demo) return avisar("Demonstração: nada foi salvo.");

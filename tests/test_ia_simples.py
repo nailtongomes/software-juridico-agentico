@@ -309,7 +309,7 @@ async def test_o_essencial_vem_com_a_nota(esc: Escritorio):
 
             lida = await dito("ler", id=p)
             assert "**Antes de agir:**" in lida and "`tipos` com publicacoes" in lida
-            assert "o prazo segue aberto até `entregar` com o comprovante" in lida
+            assert "`entregar` com comprovante=true e mensagem curta ou link" in lida
             assert "`tipos` com clientes" in await dito("buscar", tipo="cliente")
             # assuntos misturados, ou nada achado: sem regra
             assert "Antes de agir" not in await dito("buscar", texto="Silva 0801234 Réplica FIES")

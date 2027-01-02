@@ -21,7 +21,7 @@
       throw new Error(p.fora.map((x) => `${x.motivo} ${x.como}`).join(" "));
     }
     const fora = p.fora.map((x) => `Não dá para juntar “${x.titulo}”: ${x.motivo}`);
-    if (!window.confirm([...linhas, ...fora, "Dá para desfazer. Continuar?"].join("\n\n"))) {
+    if (!await window.PrumoDialogo.confirmar([...linhas, ...fora, "Dá para desfazer. Continuar?"].join("\n\n"))) {
       return enviar("/descartar", { id: p.id });
     }
     const r = await enviar("/fazer", { id: p.id });

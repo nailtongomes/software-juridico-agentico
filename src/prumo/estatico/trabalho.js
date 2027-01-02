@@ -8,7 +8,7 @@
     const botao = $("[type=submit]", f), texto = botao.textContent, c = Object.fromEntries(new FormData(f));
     botao.disabled = true; botao.textContent = "Um momento…";
     try {
-      const r = await enviar("", { link: c.link, comprovante: !!c.comprovante, rascunho: !!c.rascunho });
+      const r = await enviar("", { link: c.link || "", texto: c.texto || "", comprovante: !!c.comprovante, rascunho: !!c.rascunho });
       if (r.demo) { avisar("Demonstração: nada foi salvo."); }
       else { sessionStorage.setItem(window.Tela.chaveAba("prumo-alertas"), JSON.stringify(r.alertas || [])); return recarregar(r.mensagem); }
     } catch (e) { avisar(e.message, { erro: true }); }
@@ -16,7 +16,7 @@
   }));
 
   $$("[data-engano]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm("Este comprovante foi colado por engano? O trabalho volta a ficar em aberto.")) return;
+    if (!await window.PrumoDialogo.confirmar("Desfazer este registro de cumprimento? O trabalho volta a ficar em aberto.")) return;
     try { const r = await enviar("/engano", { id: b.dataset.engano }); recarregar(r.mensagem || "Demonstração: nada foi salvo."); }
     catch (e) { avisar(e.message, { erro: true }); }
   }));
@@ -48,7 +48,7 @@
     });
   }
   $$("[data-desistir]").forEach((b) => b.addEventListener("click", async () => {
-    if (!confirm(b.dataset.desistir)) return;
+    if (!await window.PrumoDialogo.confirmar(b.dataset.desistir)) return;
     try { const r = await enviar("/protocolar", { desistir: true }); recarregar(r.mensagem || "Demonstração: nada foi salvo."); }
     catch (e) { avisar(e.message, { erro: true }); }
   }));

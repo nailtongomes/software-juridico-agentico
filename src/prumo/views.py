@@ -51,7 +51,7 @@ MAX_ENVIOS = 20  # por link: um link vazado não enche a lista de ninguém
 
 COMO_ENVIAR = (
     "A pessoa abre e cola o link do arquivo. Uma IA com acesso à internet envia por POST, em JSON, "
-    "no mesmo endereço: `link`; `comprovante` true e `texto` (o que ele diz), se for o protocolo."
+    "no mesmo endereço. Para cumprir, use `comprovante` true e `texto` curto ou `link`."
 )
 
 

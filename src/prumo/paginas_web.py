@@ -199,6 +199,7 @@ def renderizar_caixa(
         base_trabalho=base_trabalho or f"{base}/trabalho",
         base_arquivo="#" if demo else f"{base}/arquivo",
         buscar=buscar,
+        balanco=ator.papel in ("socio", "controladoria"),
         base_fechar="fechar.html" if demo else f"{base}/fechar",
         noticias=noticias.dizer(d["noticias"]),
         relatorio_de=lambda f: "relatorio.html" if demo else f"{base}/relatorio?{na_url(f)}",

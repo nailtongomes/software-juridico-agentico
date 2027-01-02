@@ -146,11 +146,11 @@ ESSENCIAL = {
     "publicacoes": (
         "Data de prazo só por `contar_prazo`, e a pessoa escolhe. Falta de tempo não a muda.",
         "Destino, com o ok dela: `triar`.",
-        "Já fez ou já mandou: o prazo segue aberto até `entregar` com o comprovante.",
+        "Cumprir: `entregar` com comprovante=true e mensagem curta ou link.",
     ),
     "trabalho": (
         "Fazer: `pegar_trabalho`. Pronto: `entregar`. Quem fez não confere.",
-        "“Já mandei” é recado, e não a peça. Prazo só se encerra com o comprovante.",
+        "Cumprir: comprovante=true e texto curto ou link. Recado comum não encerra.",
     ),
     "colegas": (
         "O pedido chega na caixa do colega, aqui: não diga que mandou WhatsApp ou e-mail.",

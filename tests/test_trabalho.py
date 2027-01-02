@@ -254,7 +254,7 @@ def test_prazo_so_se_cumpre_com_comprovante(esc: Escritorio):
     with pytest.raises(EstadoProtegido):
         caderno.atualizar(esc.banco, esc.bruno, prazo["id"], 1, {"situacao": "cumprido"})
     with pytest.raises(Invalido, match="link do comprovante"):
-        enviar(esc.bruno, texto="Protocolei.")
+        enviar(esc.bruno, texto="   ")
     with pytest.raises(SemPermissao):
         enviar(esc.carla, **RECIBO)
     with pytest.raises(Invalido, match="futuro"):

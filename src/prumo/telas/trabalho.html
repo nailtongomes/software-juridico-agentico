@@ -59,14 +59,15 @@
   {% endif %}
   {% if pode and not t.encerrado %}
   <section class="item">
-    <h3>Já protocolou?</h3>
-    <p class="meta">{{ 'O prazo só se encerra com o comprovante.' if t.tipo == 'prazo' else 'O comprovante encerra o prazo interno.' }}</p>
-    <ol class="passos">
-      <li>Salve o comprovante na pasta do caso.{% if t.pasta %} {{ externo(t.pasta, 'Abrir a pasta') }}{% endif %}</li>
-      <li>{% if t.processo %}Confira se ele é do processo <b class="junto">{{ t.processo }}</b>.{% else %}Confira se ele é deste caso.{% endif %}</li>
-      <li>Copie o link do arquivo e cole aqui.</li>
-    </ol>
+    <h3>Registrar cumprimento</h3>
+    <form data-envio>
+      <input type="hidden" name="comprovante" value="1">
+      <label>O que foi feito?<input name="texto" required maxlength="2000" placeholder="Ex.: Protocolei a réplica pelo PJe"></label>
+      <button class="botao forte" type="submit">Marcar como cumprido</button>
+    </form>
+    <details><summary>Prefiro informar o link do comprovante</summary>
     {{ por_link('Encerrar com este comprovante', true, false, '') }}
+    </details>
   </section>
   <section class="item">
     {% if t.minuta %}
@@ -95,10 +96,10 @@
   <ul class="lista-simples">
     {% for e in t.entregas %}
     <li><small>{{ 'Comprovante' if e.papel == 'comprovante' else 'Peça' }}, por {{ e.de }}{% if e.protocolado_em %} · protocolo {{ dia_curto(e.protocolado_em) }}{% endif %}</small>
-      <b>{{ e.titulo }}</b>
+      <b>{{ e.titulo }}</b>{% if e.mensagem %}<p>{{ e.mensagem }}</p>{% endif %}
       {% if e.situacao == 'conferido' %}<small>Conferido</small>{% elif e.situacao == 'recusado' %}<span class="quando atrasado">Devolvido: {{ e.motivo }}</span>{% endif %}
       {{ baixar(e) }}
-      {% if pode and e.meu and e.papel == 'comprovante' and e.situacao == 'recebido' %}<button class="botao menor" data-engano="{{ e.id }}">Colei o link errado</button>{% endif %}
+      {% if pode and e.meu and e.papel == 'comprovante' and e.situacao == 'recebido' %}<button class="botao menor" data-engano="{{ e.id }}">Corrigir registro</button>{% endif %}
     </li>
     {% endfor %}
   </ul>

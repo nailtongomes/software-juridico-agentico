@@ -6,7 +6,7 @@
     const b = ev.target.closest("[data-painel]");
     if (!b) return;
     const oque = b.dataset.painel;
-    if (oque === "cancelar" && !confirm("Cancelar os seus links? Esta página também deixa de abrir.")) return;
+    if (oque === "cancelar" && !await window.PrumoDialogo.confirmar("Cancelar os seus links? Esta página também deixa de abrir.")) return;
     if (P.demo) return avisar("Demonstração: nada foi salvo.");
     b.disabled = true;
     try {

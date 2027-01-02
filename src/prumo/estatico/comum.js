@@ -160,7 +160,7 @@ window.Tela = (function () {
   // mudança grande e "entraram no seu nome": aparecem na lista e em "Para decidir"
   document.addEventListener("click", async (ev) => {
     const b = ev.target.closest("[data-cuidado]");
-    if (!b || (b.dataset.certeza && !window.confirm(b.dataset.certeza))) return;
+    if (!b || (b.dataset.certeza && !await window.PrumoDialogo.confirmar(b.dataset.certeza))) return;
     const cartao = b.closest("article"), botoes = $$("button", cartao);
     botoes.forEach((x) => (x.disabled = true));
     try {

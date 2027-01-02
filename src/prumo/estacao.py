@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from prumo import (
     avisos,
+    balanco,
     caderno,
     central_prazos,
     chegou,
@@ -97,6 +98,7 @@ class Acao(BaseModel):
         "adiar",
         "equipe",
         "feito",
+        "cumprir",
         "dispensar",
         "etiquetas",
         "triagem",
@@ -105,6 +107,7 @@ class Acao(BaseModel):
         "salvar_modelo",
         "excluir_modelo",
     ]
+    mensagem: str = Field("", max_length=2000)
     data: str = ""
     etiquetas: list[str] = Field(default_factory=list, max_length=12)
     ativa: bool = False
@@ -279,6 +282,7 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
         return dict(
             plantao=designado,
             supervisao={
+                "balanco": balanco.resumir(con, ator),
                 "cobertura": diario.consultar_cobertura(con, ator, tribunais)
                 if ator.papel in diario.PAPEIS or designado
                 else None,
@@ -298,6 +302,10 @@ def ler(banco: Path, ator: Ator, tribunais: str = "") -> dict[str, Any]:
 
 def agir(banco: Path, ator: Ator, p: Acao) -> dict[str, Any]:
     central_prazos._autorizar(ator)
+    if p.acao == "cumprir":
+        return trabalho.entregar(
+            banco, ator, p.id, comprovante=True, texto=p.mensagem, versao=p.versao
+        )
     if p.acao == "dispensar":
         return trabalho.encerrar_prazo(banco, ator, p.id, "dispensado", "", versao=p.versao)
     with db.transacao(banco) as con:

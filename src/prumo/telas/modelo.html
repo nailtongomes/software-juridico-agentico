@@ -20,6 +20,8 @@ iframe{width:100%;flex:1;border:0;background:#fff}
 @media(max-width:760px){header{padding:8px;gap:6px;font-size:13px}nav{width:100%;justify-content:space-between}a,button{padding:10px 5px}form{margin-left:auto}small{font-size:11px}}
 @media(max-width:355px){nav{flex-wrap:wrap}}
 </style>
+<link rel="stylesheet" href="/estatico/dialogo.css">
+<script src="/estatico/dialogo.js"></script>
 </head>
 <body>
 <header>
@@ -29,7 +31,7 @@ iframe{width:100%;flex:1;border:0;background:#fff}
 {% for chave, (pessoa, papel, cargo) in perfis.items() %}
 <a href="?perfil={{ chave }}" title="{{ cargo }}" {% if chave==perfil %}aria-current="page"{% endif %}>{{ 'Solo' if chave=='solo' else pessoa.split()[0] }}</a>
 {% endfor %}
-<form method="post" action="/demonstracao/reiniciar" onsubmit="return confirm('Apagar suas alterações na equipe e no modo solo?')"><button>Reiniciar</button></form>
+<form method="post" action="/demonstracao/reiniciar" data-reiniciar="Apagar suas alterações na equipe e no modo solo?"><button>Reiniciar</button></form>
 </nav>
 <small>{{ perfis[perfil][2] }} · {{ "Experimente criar um prazo ou passar a fila da Lívia para a Dot." if perfil in ("solo","nailton") else "Confira os documentos e as publicações." if perfil=="adelia" else "Abra a defesa da Oficina Lagoa Azul." }}</small>
 </header>
