@@ -1891,3 +1891,9 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-578 · Etapas da triagem.** A confirmação, o prazo e as etapas dos fluxos de prazo aplicáveis formam uma gravação por publicação. Se um passo falhar, o ato permanece pendente. Usar o responsável do prazo nos passos sem executor explícito. Manter o vínculo com o principal inclusive nas metas imediatas. O comprovante continua sendo registrado no prazo judicial.
 
 **R-579 · Balanço diário.** Sócios e controladoria consultam o estoque visível, inclusive de dias anteriores, com até dez exemplos por grupo. Recusa não vale como evidência. Ausência de pendências não substitui conferência oficial.
+
+**R-580 · Prazo antigo só por importação.** Data fatal ou data interna anterior a hoje não se digita: a tela, o MCP e a API recusam e pedem para conferir o dia e o ano. A importação aceita e lista os vencidos pelo nome (R-434). Duas exceções gravam com alerta, porque recusar esconderia o problema: o prazo que nasce de uma publicação lida tarde e a correção da data de um prazo que já existe.
+
+**R-581 · O alerta da data fica à vista.** O alerta devolvido ao gravar aparece na página seguinte e permanece até a pessoa sair, em todas as telas que criam ou mudam prazo.
+
+**R-582 · Como o dia fechou.** O balanço (R-579) separa os cumpridos hoje com recibo, os cumpridos hoje só com declaração e os perdidos hoje. A declaração continua bastando para encerrar (R-05). “Foram avisados” só se diz quando havia a quem avisar.

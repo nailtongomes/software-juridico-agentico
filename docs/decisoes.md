@@ -1299,3 +1299,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-409 · Confirmação do fluxo.** A captura do ato permanece independente. Na confirmação, propagar falhas dos fluxos de prazo novo e dos passos vinculados à validação para a transação do ato. Reutilizar fluxo_item, os vínculos e a ficha com filtro de visibilidade. A extensão executa o trabalho e consulta o progresso sem manter uma segunda agenda.
 
 **D-410 · Fechamento e evidência.** O registro curto é uma declaração humana identificada. Preservar revisão, recusa e reabertura na operação existente. O resumo compartilhado é calculado na leitura, respeita sigilo e não implica confirmação do tribunal. Aplicações externas podem acompanhar e cobrar pendências pelo mesmo contrato.
+
+**D-411 · Recusar a data passada na porta, e não no caderno.** A recusa vale onde alguém digita. Importação, fluxos e rotinas gravam pelo mesmo caminho de antes. Publicação atrasada ficou de fora da recusa: o ato existe, e deixá-lo sem prazo é o erro que o sistema existe para evitar. Rever se aparecerem prazos vencidos vindos de publicação em volume, sinal de captura atrasada.

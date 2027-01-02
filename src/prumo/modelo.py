@@ -71,7 +71,9 @@ def popular(banco: Path, solo: bool = False) -> dict[str, Ator]:
     ):
 
         def reg(tipo: str, /, **campos: str) -> str:
-            return caderno.registrar(banco, dono, tipo, campos)["id"]
+            # a cena traz etapa já atrasada, que pela tela ninguém cria (R-580)
+            with db.transacao(banco) as con:
+                return caderno.registrar_em(con, dono, tipo, campos, servico=False)["id"]
 
         cliente = reg("cliente", nome=nome, responsavel=adv.pessoa_id)
         caso = reg(

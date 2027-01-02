@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from conftest import Escritorio
+from conftest import Escritorio, trazer
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
@@ -55,7 +55,7 @@ def dia(n: int) -> str:
 
 
 def reg(esc, autor, tipo, /, **campos) -> str:
-    return caderno.registrar(esc.banco, autor, tipo, campos)["id"]
+    return trazer(esc.banco, autor, tipo, campos)["id"]
 
 
 def prazo(esc, processo, quem: Ator, n: int, descricao="Contestação") -> str:

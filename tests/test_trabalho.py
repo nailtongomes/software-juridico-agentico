@@ -6,7 +6,7 @@ from datetime import timedelta
 import docx
 import httpx
 import pytest
-from conftest import Escritorio
+from conftest import Escritorio, trazer
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
@@ -29,7 +29,7 @@ def web(esc: Escritorio):
 
 def prazo_de(esc: Escritorio, responsavel="Bruno", quem=None, dias=10, **caso):
     _, c, p = esc.caso_completo(**caso)
-    r = caderno.registrar(
+    r = trazer(
         esc.banco,
         quem or esc.dora,
         "prazo",

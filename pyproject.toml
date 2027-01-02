@@ -1,6 +1,6 @@
 [project]
 name = "prumo"
-version = "2.71.0"
+version = "2.72.0"
 description = "Motor de conhecimento do escritório de advocacia, operado pela IA de cada advogado via MCP"
 readme = "README.md"
 license = "AGPL-3.0-only"

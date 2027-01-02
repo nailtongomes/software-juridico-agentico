@@ -1792,9 +1792,11 @@ def _encerrar_em(
     )
     if situacao == "perdido":
         socios = {p["id"] for p in pessoas.listar(con) if p["papel"] == "socio"}
-        for p in socios | {dele}:
+        outros = (socios | {dele}) - {ator.pessoa_id}
+        for p in outros:
             avisos.avisar(con, ator, p, "perdido", prazo_id)
-        return " Os sócios foram avisados."
+        dito = " Fica no fechamento de hoje."  # quem trabalha só não tem a quem avisar
+        return dito + (" Os outros sócios e o responsável foram avisados." if outros else "")
     if situacao == "reaberto":
         if quem := campos.get("dispensado_por"):
             avisos.avisar(con, ator, quem, "reaberto", prazo_id)

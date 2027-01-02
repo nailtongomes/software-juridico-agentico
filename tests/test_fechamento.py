@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 
 import httpx
 import pytest
+from conftest import trazer
 from fastapi.testclient import TestClient
 
 from prumo import caderno, conexao, db, fechamento, markdown, painel, trabalho, views, vigia
@@ -23,7 +24,7 @@ def quinta(monkeypatch):
 def tarefa(esc, quem, ate=QUINTA, **campos):
     campos = {"o_que": "Pedir os boletos", "quem": quem.pessoa_id, "ate_quando": ate, **campos}
     campos = {k: v for k, v in campos.items() if v is not None}
-    return caderno.registrar(esc.banco, esc.ana, "tarefa", campos)["id"]
+    return trazer(esc.banco, esc.ana, "tarefa", campos)["id"]
 
 
 def prazo(esc, fatal, processo=None, **campos):

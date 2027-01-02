@@ -827,7 +827,9 @@ def registrar(
 ) -> dict[str, Any]:
     _so_pela_ferramenta(catalogo.tipo(tipo))
     with db.transacao(banco) as con:
-        r = registrar_em(con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False)
+        r = registrar_em(
+            con, ator, tipo, campos, titulo, corpo_md, visibilidade, servico=False, passado=False
+        )
         novo_caso = r["tipo"] == "caso" and not r.get("repetida")
         if novo_caso and (dito := fluxos.ao_abrir(con, r["id"])):
             r["alertas"] = [*r.get("alertas", []), *dito]
@@ -921,6 +923,7 @@ def registrar_em(
     avisar: bool = True,
     validado: dict[str, str] | None = None,
     conferir_papel: bool = True,
+    passado: bool = True,
 ) -> dict[str, Any]:
     """Registro dentro de uma transação aberta (outros serviços compõem várias gravações).
 
@@ -928,6 +931,7 @@ def registrar_em(
     `avisar=False`: carga em massa, em que um aviso por nota só faria barulho.
     `validado`: o que a esteira assina no prazo que uma pessoa acabou de validar (R-453).
     `conferir_papel=False`: o serviço já autorizou o ato de que este registro é consequência.
+    `passado=False`: alguém digitou a data, e prazo já vencido só entra por importação (R-580).
     """
     t = catalogo.tipo(tipo)
     if conferir_papel:
@@ -984,9 +988,13 @@ def registrar_em(
     t.validar(campos)
     alvos = _resolver_refs(con, ator, t, campos)
     _regras_do_tipo(con, ator, t, campos, None)
+    if not passado:
+        cuidados.recusar_passado(t.nome, campos)
     avisou: list[str] = []
     if t.nome == "prazo":
         avisou = cuidados.da_data(con, campos, escritas)
+        if avisar:  # a importação diz os vencidos por ela (R-434)
+            avisou = [*cuidados.ja_passou(campos), *avisou]
     elif t.nome == "compromisso" and avisar:  # na carga em massa, seria a agenda toda por linha
         avisou = cuidados.da_agenda(con, ator, campos)
     da_conta = [*da_conta, *avisou]
@@ -1695,6 +1703,8 @@ def aplicar_mudanca(
         escritas = tuple(c for c in ("data_fatal", "data_interna") if c in mudou)
         if escritas:
             avisou = cuidados.da_data(con, novos, escritas)
+            if "data_fatal" in mudou:
+                avisou = [*cuidados.ja_passou(novos), *avisou]
         vencido = cuidados.venceu(antigos, novos)
         if vencido:
             marca["_venceu"] = antigos["data_fatal"]

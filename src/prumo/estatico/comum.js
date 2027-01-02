@@ -110,12 +110,21 @@ window.Tela = (function () {
       if (!r.ok) throw new Error(typeof d.mensagem === "string" ? d.mensagem : "Não foi possível enviar. Tente de novo.");
       esquecer([...corpo.values()]);
       if (d.ir) { location.href = d.ir; return; }
-      sessionStorage.setItem(chaveAba("prumo-alertas"), JSON.stringify(d.alertas || []));
+      levarAlertas(d.alertas);
       recarregar(d.mensagem);
     } catch (e) {
       botao.disabled = false; botao.textContent = texto;
       avisar(e.message, { erro: true });
     }
+  }
+
+  // O alerta atravessa a troca de página e fica à vista até a pessoa sair: aviso que some não avisa.
+  const levarAlertas = (lista) => sessionStorage.setItem(chaveAba("prumo-alertas"), JSON.stringify(lista || []));
+  function mostrarAlertas() {
+    JSON.parse(sessionStorage.getItem(chaveAba("prumo-alertas")) || "[]").forEach((a) => {
+      const p = document.createElement("p"); p.className = "atencao"; p.textContent = "Atenção: " + a; $("main").prepend(p);
+    });
+    sessionStorage.removeItem(chaveAba("prumo-alertas"));
   }
 
   function recarregar(texto, desfazer) {
@@ -176,5 +185,5 @@ window.Tela = (function () {
   if (P.demo) document.addEventListener("click", (ev) => {
     if (ev.target.closest("a[download]")) { ev.preventDefault(); avisar("Demonstração: aqui o arquivo seria baixado."); }
   });
-  return { pedidoIA, chaveAba, $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
+  return { pedidoIA, chaveAba, levarAlertas, mostrarAlertas, $, $$, avisar, enviar, mandar, subir, recarregar, copiar, retomar };
 })();

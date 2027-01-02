@@ -10,7 +10,7 @@
     try {
       const r = await enviar("", { link: c.link || "", texto: c.texto || "", comprovante: !!c.comprovante, rascunho: !!c.rascunho });
       if (r.demo) { avisar("Demonstração: nada foi salvo."); }
-      else { sessionStorage.setItem(window.Tela.chaveAba("prumo-alertas"), JSON.stringify(r.alertas || [])); return recarregar(r.mensagem); }
+      else { window.Tela.levarAlertas(r.alertas); return recarregar(r.mensagem); }
     } catch (e) { avisar(e.message, { erro: true }); }
     botao.disabled = false; botao.textContent = texto;
   }));
@@ -54,10 +54,6 @@
   }));
 
   // o alerta do envio fica na página até a pessoa sair: não some como um aviso
-  JSON.parse(sessionStorage.getItem(window.Tela.chaveAba("prumo-alertas")) || "[]").forEach((a) => {
-    const p = document.createElement("p"); p.className = "atencao"; p.textContent = "Atenção: " + a;
-    $("main").prepend(p);
-  });
-  sessionStorage.removeItem(window.Tela.chaveAba("prumo-alertas"));
+  window.Tela.mostrarAlertas();
   retomar();
 })();

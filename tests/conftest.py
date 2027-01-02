@@ -141,3 +141,9 @@ def envelhecer_banco(con) -> None:
     for tabela in ("texto_guardado", "medida", "modelos_prazo"):
         con.execute(f"DROP TABLE {tabela}")
     con.execute(f"PRAGMA user_version = {ANTIGA}")
+
+
+def trazer(banco: Path, ator: Ator, tipo: str, campos: dict) -> dict:
+    """Como a importação: aceita a data que já passou, que a tela e a IA não digitam (R-580)."""
+    with db.transacao(banco) as con:
+        return caderno.registrar_em(con, ator, tipo, campos, servico=False)
