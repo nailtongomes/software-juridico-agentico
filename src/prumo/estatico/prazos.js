@@ -15,6 +15,7 @@
   }
   criar.elements.tipo.addEventListener("change", mostrar);
   mostrar();
+  window.Tela.mostrarAlertas();
   for (const form of [criar, $("#fila")].filter(Boolean)) {
     const b = $("button", form), aviso = $('[role="status"]', form);
     const inicial = b.textContent;
@@ -41,6 +42,7 @@
           b.textContent = "Confirmar transferência";
         } else if (form === criar) {
           const alvo = dados.tipo === "tarefa" && dados.origem ? dados.origem : r.id;
+          window.Tela.levarAlertas(r.alertas);
           location.replace(window.PRUMO.base + "/prazos?origem=" + encodeURIComponent(alvo));
         } else {
           aviso.textContent = r.mensagem;

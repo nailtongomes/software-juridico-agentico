@@ -14,6 +14,7 @@ from typing import Any
 
 from prumo import contagem, pessoas
 from prumo.acesso import Ator, clausula_visivel
+from prumo.erros import Invalido
 from prumo.relogio import hoje, local
 
 SEM_DURACAO = 60  # minutos, quando ninguém disse quanto o compromisso demora
@@ -51,6 +52,29 @@ def _seguinte(d: date, feriados: list[contagem.Feriado]) -> date:
     while sem_expediente(d, feriados):
         d += timedelta(days=1)
     return d
+
+
+def recusar_passado(tipo: str, campos: dict[str, Any]) -> None:
+    """Prazo que já nasce vencido é erro de digitação ou histórico, e histórico entra pela
+    importação, que lista os vencidos um a um (R-580). O que veio de publicação não passa aqui."""
+    campo = {"prazo": "data_fatal", "tarefa": "ate_quando"}.get(tipo)
+    dita = str(campos.get(campo) or "")[:10] if campo else ""
+    if dita and dita < hoje().isoformat() and not campos.get("publicacao"):
+        raise Invalido(
+            f"Esta data já passou: {contagem.dizer(dita)}. Confira o dia e o ano.",
+            "Prazo antigo só entra por `importar`.",
+            regra="R-580",
+        )
+
+
+def ja_passou(campos: dict[str, Any]) -> list[str]:
+    """Publicação lida tarde ou data corrigida: grava, porque esconder seria pior, e diz alto."""
+    if campos["data_fatal"] >= hoje().isoformat():
+        return []
+    return [
+        f"A data fatal já passou: {contagem.dizer(campos['data_fatal'])}. Abra este prazo agora e "
+        "veja com o advogado o que ainda cabe."
+    ]
 
 
 def da_data(con: sqlite3.Connection, campos: dict[str, Any], quais: tuple[str, ...]) -> list[str]:

@@ -1,6 +1,6 @@
 # Roadmap: onde estamos e o que falta
 
-Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
+Atualizado em 02/01/2027. Este arquivo muda em todo PR: se algo aqui estiver velho, é defeito. O porquê de cada virada está em [progressao.md](progressao.md).
 
 ## Sequência aprovada após a auditoria de canais
 
@@ -35,6 +35,8 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 **2.64.1 entregue** — [Diretriz para agentes e colaboradores](../AGENTS.md). WhatsApp, financeiro, timesheet e outras personalizações ficam em ferramentas externas. Antes de ampliar o núcleo, verificar se basta orientar o agente a criar um miniapp ou uma extensão de navegador.
 
 **2.65.0 entregue** — Cobertura do DJEN por fonte na mesa, no MCP e na API. O resumo das OABs usa a data comum a todas as inscrições ativas. Ensaiamos falha parcial e recuperação com dados simulados.
+
+**2.72.0 entregue** — Avisos de prazo. Data que já passou só entra por importação. O alerta da data aparece também em Criar prazo. O fechamento separa recibo, declaração e perda do dia.
 
 ## Prioridade após 2.65.0 — primeiro escritório com quatro advogados
 

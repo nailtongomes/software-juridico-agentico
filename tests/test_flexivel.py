@@ -150,10 +150,10 @@ def test_prazo_continua_rigido(esc: Escritorio):
 
 
 def test_data_com_hora_e_opcao_escrita_de_outro_jeito(esc: Escritorio):
-    campos = {"o_que": "Ligar", "quem": "Bruno", "ate_quando": "2026-03-12T18:00:00"}
+    campos = {"o_que": "Ligar", "quem": "Bruno", "ate_quando": "2036-03-12T18:00:00"}
     r = caderno.registrar(esc.banco, esc.bruno, "tarefa", {**campos, "situacao": "A fazer"})
     lida = caderno.ler(esc.banco, esc.bruno, r["id"])["campos"]
-    assert lida["ate_quando"] == "2026-03-12" and lida["situacao"] == "a_fazer"
+    assert lida["ate_quando"] == "2036-03-12" and lida["situacao"] == "a_fazer"
     assert "guarda só o dia" in r["alertas"][0]
 
 
@@ -201,7 +201,7 @@ def test_data_e_ligacao_nao_somem_em_outros(esc: Escritorio):
     with pytest.raises(Invalido, match="ligar_a"):
         cliente(esc, caso="Reclamatória")
     # com a data no lugar certo, outra data é anotação da casa
-    caderno.registrar(esc.banco, esc.bruno, "tarefa", {**campos, "ate_quando": "2026-03-10"})
+    caderno.registrar(esc.banco, esc.bruno, "tarefa", {**campos, "ate_quando": "2036-03-10"})
 
 
 def test_o_nome_que_a_pessoa_usa_acha_o_tipo(esc: Escritorio):

@@ -37,7 +37,7 @@
 {% for id,nome in casos.items() %}<option value="{{ id }}">{{ nome }}</option>{% endfor %}</select></label>
 {% endif %}
 <label>O que precisa ser feito?<input name="descricao" required maxlength="300" placeholder="{{ 'Ex. Recolher documentos' if etapa else 'Ex. Preparar petição inicial' }}"></label>
-<label><span data-judicial>Data fatal a conferir</span><span data-interno>Entregar até</span><input required type="date" name="data" {% if limite %}max="{{ limite }}"{% endif %}></label>
+<label><span data-judicial>Data fatal a conferir</span><span data-interno>Entregar até</span><input required type="date" name="data" {% if tipo != 'publicacao' %}min="{{ hoje }}"{% endif %} {% if limite %}max="{{ limite }}"{% endif %}></label>
 <label>Quem vai fazer?<select name="quem" required>
 <option value="">Escolha uma pessoa</option>
 {% for p in equipe %}<option value="{{ p.id }}" data-papel="{{ p.papel }}" {{ 'selected' if p.id==eu }}>{{ '◈ IA · ' if p.papel=='agente' }}{{ p.nome }}{{ ' (eu)' if p.id==eu }}</option>{% endfor %}

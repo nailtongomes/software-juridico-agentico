@@ -88,3 +88,28 @@ async def test_mcp_exige_intencao_e_mostra_evidencia_faltante(esc):
         con.execute("UPDATE nota SET arquivada=1 WHERE id=?", (doc["id"],))
     grupo = balanco.consultar(esc.banco, esc.ana)["grupos"]["sem_evidencia"]
     assert grupo["total"] == 1 and grupo["itens"][0]["id"] == id
+
+
+def test_fechamento_separa_recibo_declaracao_e_perda(esc):
+    _, a = prazo_de(esc)
+    _, b = prazo_de(esc)
+    _, c = prazo_de(esc)
+    trabalho.entregar(esc.banco, esc.bruno, a["id"], comprovante=True, texto="Protocolei.")
+    recibo = {"link": "https://example.com/recibo"}
+    trabalho.entregar(esc.banco, esc.bruno, b["id"], comprovante=True, **recibo)
+    dito = trabalho.encerrar_prazo(esc.banco, esc.bruno, c["id"], "perdido", "")["mensagem"]
+    assert "foram avisados" in dito
+    grupos = balanco.consultar(esc.banco, esc.ana)["grupos"]
+    ids = {k: [x["id"] for x in g["itens"]] for k, g in grupos.items()}
+    assert ids["declarados"] == [a["id"]] and ids["com_recibo"] == [b["id"]]
+    assert ids["perdidos"] == [c["id"]] and not ids["sem_evidencia"] and not ids["vencendo"]
+
+
+def test_quem_trabalha_so_nao_ouve_que_outros_foram_avisados(tmp_path):
+    from prumo import modelo
+
+    banco = tmp_path / "solo.db"
+    eu = modelo.popular(banco, solo=True)["nailton"]
+    prazo = next(x["id"] for x in estacao.ler(banco, eu)["itens"] if x["tipo"] == "prazo")
+    dito = trabalho.encerrar_prazo(banco, eu, prazo, "perdido", "")["mensagem"]
+    assert "avisados" not in dito and "fechamento de hoje" in dito

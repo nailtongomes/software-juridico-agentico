@@ -5,11 +5,12 @@ import io
 from datetime import timedelta
 
 import pytest
+from conftest import trazer
 from fastapi.testclient import TestClient
 from fastmcp import Client
 from test_mcp import servir, texto
 
-from prumo import caderno, conexao, consultas, db, markdown, relatorios, trabalho, views
+from prumo import conexao, consultas, db, markdown, relatorios, trabalho, views
 from prumo.config import Config
 from prumo.erros import Invalido, NaoEncontrado, SemPermissao
 from prumo.main import criar_app
@@ -25,7 +26,7 @@ def br(n: int) -> str:
 
 
 def reg(esc, quem, tipo, /, **campos):
-    return caderno.registrar(esc.banco, quem, tipo, campos)
+    return trazer(esc.banco, quem, tipo, campos)
 
 
 def rel(esc, quem, tipo="andamento", /, **p) -> dict:

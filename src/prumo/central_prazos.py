@@ -307,7 +307,7 @@ def _gravar(
                 versao=p.versao_origem,
                 fila="publicacoes" if p.versao_origem is None else None,
             )
-        return caderno.registrar_em(con, ator, "prazo", dados, servico=False)
+        return caderno.registrar_em(con, ator, "prazo", dados, servico=False, passado=False)
     dados = dict(o_que=p.descricao.strip(), quem=p.quem, ate_quando=p.data, **extras)
     if pai:
         if pai["tipo"] not in ("prazo", "tarefa"):
@@ -357,7 +357,7 @@ def _gravar(
         if caderno.nota_visivel(con, ator, caso)["tipo"] != "caso":
             raise Invalido("Confira o caso.")
         dados["caso"] = caso
-    return caderno.registrar_em(con, ator, "tarefa", dados, servico=False)
+    return caderno.registrar_em(con, ator, "tarefa", dados, servico=False, passado=False)
 
 
 def _trocar(con: sqlite3.Connection, ator: Ator, p: Pedido, equipe: dict) -> dict[str, Any]:

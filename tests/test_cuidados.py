@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from conftest import trazer
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
 from test_mcp import servir, texto
@@ -43,7 +44,7 @@ def prazo(esc, fatal: str, quem=None, **extra) -> dict:
         "responsavel": esc.bruno.pessoa_id,
         **extra,
     }
-    return caderno.registrar(esc.banco, quem or esc.dora, "prazo", campos)
+    return trazer(esc.banco, quem or esc.dora, "prazo", campos)
 
 
 def vencido(esc, monkeypatch) -> dict:
@@ -430,3 +431,41 @@ def test_encerrar_caso_sem_prazo_nao_fala_em_prazo(esc):
     n = caderno.ler(esc.banco, esc.bruno, caso["id"])
     r = caderno.atualizar(esc.banco, esc.bruno, caso["id"], n["versao"], {"situacao": "encerrado"})
     assert "prazo correndo" not in " ".join(r.get("alertas", []))
+
+
+# ---------------------------------------------------------- prazo antigo só por importação (R-580)
+
+
+def test_prazo_ja_vencido_nao_se_digita(esc):
+    from prumo import central_prazos, chegou
+    from prumo.erros import Invalido
+
+    _, caso, processo = esc.caso_completo()
+    campos = {"descricao": "Réplica", "processo": processo["id"], "responsavel": "Bruno"}
+    for fatal in ("2027-03-09", "2020-01-01"):
+        with pytest.raises(Invalido, match="já passou"):
+            caderno.registrar(esc.banco, esc.ana, "prazo", {**campos, "data_fatal": fatal})
+    for tipo, vinculo in (("prazo", "processo"), ("tarefa", "caso")):
+        alvo = {"processo": processo["id"], "caso": caso["id"]}[vinculo]
+        pedido = central_prazos.Pedido(
+            tipo=tipo, descricao="Réplica", data="2020-01-01", quem=esc.ana.pessoa_id,
+            **{vinculo: alvo},
+        )  # fmt: skip
+        with pytest.raises(Invalido, match="já passou"):
+            central_prazos.executar(esc.banco, esc.ana, pedido)
+    # o de hoje entra
+    caderno.registrar(esc.banco, esc.ana, "prazo", {**campos, "data_fatal": "2027-03-10"})
+    # a publicação lida tarde entra, e diz alto: recusar seria esconder
+    pub = chegou.registrar_publicacao(
+        esc.banco, esc.ana, campos={"processo": processo["id"], "teor": "Intime-se para réplica.",
+                                    "data": "2027-02-01"},
+    )  # fmt: skip
+    r = chegou.triar(esc.banco, esc.ana, pub["id"], "prazo",
+                     {"descricao": "Réplica", "data_fatal": "2027-03-01"})  # fmt: skip
+    assert "data fatal já passou" in " ".join(r["alertas"])
+
+
+def test_corrigir_para_uma_data_passada_avisa(esc):
+    p = prazo(esc, "2027-03-17")
+    r = mudar(esc, esc.ana, p, data_fatal="2027-03-08", data_interna="2027-03-08")
+    assert "data fatal já passou" in " ".join(r["alertas"])

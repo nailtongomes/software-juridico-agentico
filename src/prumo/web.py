@@ -219,7 +219,7 @@ def pagina_prazos(
         banco, ator, *(q.get(k, "") for k in ("origem", "caso", "processo", "cliente"))
     )
     html = telas.get_template("prazos.html").render(
-        **dados, base=base, escritorio=escritorio, estatico="/estatico"
+        **dados, base=base, escritorio=escritorio, estatico="/estatico", hoje=hoje().isoformat()
     )
     return HTMLResponse(html, headers=SEM_CACHE)
 
