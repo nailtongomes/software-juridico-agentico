@@ -116,11 +116,11 @@
       <label class="marca"><input type="checkbox" name="corridos"> Dias corridos (penal, por exemplo)</label>
       <div class="conta" hidden aria-live="polite"></div>
       {% if not (dist and dist.regras) %}<label>Quem faz?{{ pessoas('responsavel', x.responsavel) }}</label>{% endif %}
-      <section data-previa-fluxo hidden aria-live="polite">
+      <div data-previa-fluxo hidden aria-live="polite">
         <b>Etapas previstas</b>
         <ol></ol>
         <p class="meta">A entrega da minuta ainda exige revisão. Para cumprir o prazo judicial, registre o comprovante.</p>
-      </section>
+      </div>
       <div class="escolhas"><button class="botao forte" type="submit">Criar o prazo</button><button type="submit" class="botao" data-simular>Simular sem salvar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     <form data-destino="tarefa" hidden>
