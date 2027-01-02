@@ -21,6 +21,7 @@ from prumo import (
     db,
     espera,
     esteira,
+    etapas_triagem,
     fio,
     fluxos,
     limites,
@@ -413,6 +414,7 @@ def triar(
         r = triar_em(con, ator, nota_id, destino, campos, motivo, versao=versao, fila=fila)
         if simular:
             con.execute("ROLLBACK TO ensaio")
+            etapas_triagem.simular(r)
             r = {**r, "id": nota_id, "mensagem": f"{ENSAIO} {r['mensagem']}"}
         con.execute("RELEASE ensaio")
         return r
@@ -520,6 +522,8 @@ def triar_em(
             campos["responsavel"] = regra["quem"]
         perto = esteira.para_a_agenda(con, atuais, lida) if pela_ia else None
         campos = _com_a_proposta(lida, campos, perto)
+        if isinstance(campos.get("descricao"), str):
+            etapas_triagem.conferir_providencia(con, nota_id, campos["descricao"])
     aberto: dict[str, Any] = {}
     if destino == "caso":  # o radar achou, ou chegou uma citação: caso, processo e tarefa
         radar.exigir_chegada(linha["tipo"])
@@ -633,6 +637,14 @@ def triar_em(
                 else "Falta outra pessoa conferir a data."
             )
         )
+        etapas = etapas_triagem.listar(con, ator, criado["id"], feito["data_fatal"])
+        if etapas:
+            r["etapas_fluxo"] = etapas
+            r["mensagem"] += f" Etapas do fluxo: {len(etapas)}."
+            if any(e["ajustar"] for e in etapas):
+                r["mensagem"] += (
+                    " Ajuste já as metas internas fora do período. A data judicial foi mantida."
+                )
     return r
 
 
@@ -841,6 +853,7 @@ def validar(
         if simular:
             con.execute("ROLLBACK TO ensaio")
             for r in feitas:
+                etapas_triagem.simular(r)
                 r["id"] = r.get("origem", r["id"])
         con.execute("RELEASE ensaio")
     n = len(feitas)

@@ -246,7 +246,7 @@ def _conjunto(
     r = _gravar(con, ator, p)
     if novo and r.get("repetida"):
         raise Conflito("Prazo já cadastrado. Confira o histórico ou repita a chave original.")
-    ids = []
+    ids = [e["id"] for e in r.get("etapas_fluxo", [])]
     for etapa in p.etapas:
         filha = _gravar(
             con,

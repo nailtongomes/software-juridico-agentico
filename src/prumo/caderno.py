@@ -20,6 +20,7 @@ from prumo import (
     cuidados,
     db,
     espera,
+    etapas_triagem,
     fio,
     fluxos,
     limites,
@@ -1070,7 +1071,7 @@ def registrar_em(
         da_conta = da_conta + _depois_do_fatal(con, ator, caso_id, campos, {})
     alertas = da_casa + da_conta
     if t.nome == "prazo" and avisar:  # na carga em massa, cada prazo abriria tarefas
-        alertas = alertas + fluxos.ao_registrar_prazo(con, nota_id)
+        alertas = alertas + fluxos.ao_registrar_prazo(con, nota_id, triando=bool(validado))
     if t.nome == "feriado" and avisar:
         alertas = alertas + fluxos.dia_sem_expediente(con, ator, nota_id)
     if avisar:
@@ -1891,6 +1892,11 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         origem_campos = _proveniencia(con, nota_id, quem)
         campos = textos.inteiro(con, nota_id, json.loads(linha["campos_json"]))
         passos = fio.fio(con, ator, nota_id)
+        etapas = (
+            etapas_triagem.listar(con, ator, nota_id, campos["data_fatal"])
+            if linha["tipo"] == "prazo"
+            else []
+        )
         origens = origens_djen.da_nota(con, nota_id) if linha["tipo"] == "publicacao" else []
         codigo = codigos.de(con, nota_id)
     return {
@@ -1920,6 +1926,7 @@ def ler(banco: Path, ator: Ator, nota_id: str, eventos: int = 10) -> dict[str, A
         ],
         "origem_campos": origem_campos,
         "fio": passos,
+        **({"etapas_fluxo": etapas} if etapas else {}),
         "_nomes": quem,
     }
 

@@ -38,7 +38,7 @@ Atualizado em 01/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 ## Prioridade após 2.65.0 — primeiro escritório com quatro advogados
 
-O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa, comandos disponíveis, lacunas e critérios de aceite. As quatro primeiras entregas estão nas versões 2.66.0 a 2.69.0. A validação com amostra real segue pendente. O piloto começa em paralelo com a conferência oficial. A autonomia aumenta por operação validada.
+O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa, comandos disponíveis, lacunas e critérios de aceite. As cinco primeiras entregas estão nas versões 2.66.0 a 2.70.0. A validação com amostra real segue pendente. O piloto começa em paralelo com a conferência oficial. A autonomia aumenta por operação validada.
 
 | Ordem de PR | Entrega proposta | Como demonstrar que funciona |
 |---|---|---|
@@ -46,7 +46,7 @@ O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa
 | 2 · 2.67.0 | Conciliação por código, busca de advogado nos cadernos e radar de clientes da carteira. Origens na ficha, API e MCP. | Reproduzir o teste de seis ocorrências e três atos, falha parcial e retorno da coleta. Sinalizar pesquisas sem suporte. |
 | 3 · 2.68.0 | Triagem compartilhada na web, MCP e API. Reutilizar a simulação e validação atuais. Ampliar a documentação de `tipos` com roteiro por papel, pré-requisitos e decisões humanas. | Um agente encontra o guia, lista chegadas e simula. Duas advogadas decidem simultaneamente e só uma gravação prevalece. Outra sessão retoma com a origem visível. |
 | 4 · 2.69.0 | Regras editáveis de distribuição por processo, cliente e histórico. Explicar a escolha e manter dúvidas com a dupla. | Simular conflito, resposta pontual, regra aprovada, revogação e responsável ausente. Nenhuma resposta pontual altera a regra. |
-| 5 | Aplicar fluxo na própria triagem e acompanhar até o comprovante. Reutilizar cadastro conjunto, revisão e entrega. | Reenvio entre canais não duplica etapas. Falha no fluxo mantém o ato pendente e visível. Minuta entregue não encerra prazo judicial. |
+| 5 · 2.70.0 | Aplicar fluxo na própria triagem e acompanhar até o comprovante. Reutilizar cadastro conjunto, revisão e entrega. | Reenvio entre canais não duplica etapas. Falha no fluxo mantém o ato pendente e visível. Minuta entregue não encerra prazo judicial. |
 | 6 | Fechamento diário e piloto assistido. Medir divergências, abandono, cobertura e tempo de resposta. | Conferência independente, recuperação de backup e ausência de uma pessoa ou IA ensaiadas. Sócios decidem se ampliam a autonomia. |
 
 ## Continuidade no piloto e após a validação
