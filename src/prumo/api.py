@@ -22,11 +22,13 @@ from prumo import (
     pessoas,
     plano_prazo,
     progresso,
+    regras_plantao,
     revisao,
     trabalho,
     wiki,
 )
 from prumo.acesso import Ator
+from prumo.formularios_web import RegraPlantao
 
 
 def _banco(request: Request) -> Path:
@@ -77,6 +79,14 @@ class DecisaoTriagem(BaseModel, extra="forbid"):
     campos: dict[str, Any] = Field(default_factory=dict)
     motivo: str = ""
     simular: bool = Field(default=True, strict=True)
+
+
+@rotas.post("/triagem/{publicacao}/regra")
+def regra_plantao(
+    publicacao: str, pedido: RegraPlantao, banco: Banco, quem: Quem
+) -> dict[str, Any]:
+    """Simula por padrão. Para revogar, escolha vazia."""
+    return regras_plantao.mudar(banco, quem, publicacao, **pedido.model_dump())
 
 
 @rotas.get("/triagem")

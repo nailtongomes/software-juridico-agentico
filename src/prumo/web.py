@@ -61,6 +61,7 @@ from prumo import (
     planilha,
     plano_prazo,
     protocolos,
+    regras_plantao,
     relatorios,
     remessas,
     saida,
@@ -107,6 +108,7 @@ from prumo.formularios_web import (
     PlanoPessoal,
     Protocolo,
     QuemEntra,
+    RegraPlantao,
     Reorganizar,
     Resposta,
     RespostaDaPendencia,
@@ -535,6 +537,13 @@ def _rotas_entradas(r: APIRouter, cfg: Config) -> None:
     def guardar_que_chegou(request: Request, token: str, corpo: Chegada) -> dict[str, Any]:
         ator, _ = views.abrir(banco(request), token, *PESSOAL)
         return chegou.guardar(banco(request), ator, corpo.resumo, corpo.de, corpo.link)
+
+    @r.post("/v/{token}/regra-plantao/{publicacao}")
+    def regra_plantao(
+        request: Request, token: str, publicacao: str, corpo: RegraPlantao
+    ) -> dict[str, Any]:
+        ator, _ = views.abrir(banco(request), token, *PESSOAL)
+        return regras_plantao.mudar(banco(request), ator, publicacao, **corpo.model_dump())
 
     @r.post("/v/{token}/triar")
     def triar(request: Request, token: str, corpo: Destino) -> dict[str, Any]:
