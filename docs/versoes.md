@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.74.0 — Atualizar com volta automática
+
+Para quem cuida do servidor: o `atualizar.sh` copia o banco, troca a versão e, se ela não atender, volta à anterior sozinho. Para quem usa, nada muda.
+
 ## 2.73.0 — Os prazos no centro, e o lugar onde você parou
 
 A tela agora abre nos prazos, pendurados numa linha do tempo que marca onde você parou. Letra maior, e o que falta ligar a cada prazo fica à vista. Publicação, processo e cliente aparecem junto do prazo. Entregas para revisar, fechamento e IAs ficam em Escritório. A busca procura em tudo de uma vez.

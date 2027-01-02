@@ -2,17 +2,17 @@ name: telas
 
 # Gera as capturas de tela (iPhone emulado) e publica o site de acompanhamento.
 # A cada merge na main: as fotos ficam como artefato da execução ("telas") e o site vai para o
-# GitHub Pages (ative em Settings → Pages → GitHub Actions). Noutra branch, só à mão: gera e não publica.
+# GitHub Pages (ative em Settings → Pages → GitHub Actions). No PR e noutra branch: gera e não publica,
+# para que tela quebrada apareça antes do merge (D-413).
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: telas-${{ github.ref }}
@@ -39,6 +39,9 @@ jobs:
   publicar:
     if: github.ref == 'refs/heads/main'
     needs: gerar
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

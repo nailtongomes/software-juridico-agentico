@@ -354,13 +354,15 @@ def _maquina(args: argparse.Namespace) -> int:
     return 0
 
 
-def _avisar() -> int:
+def _avisar(texto: str = "") -> int:
     from prumo import vigia
 
     cfg = config()
     if not cfg.aviso_url:
         raise Invalido("PRUMO_AVISO_URL está vazio.", "Veja docs/entrada-no-ar.md, “Avisos”.")
-    texto = f"Prumo, {cfg.escritorio}: teste. É por aqui que chega o aviso quando algo falhar."
+    texto = texto or (
+        f"Prumo, {cfg.escritorio}: teste. É por aqui que chega o aviso quando algo falhar."
+    )
     if erro := vigia.enviar(vigia.conferir_url(cfg.aviso_url), texto):
         raise Invalido(f"O aviso não saiu: {erro}.", "Confira o endereço em PRUMO_AVISO_URL.")
     print("Aviso enviado. Confira se chegou no celular ou no grupo.")
@@ -390,7 +392,7 @@ def _de_todos(args: argparse.Namespace) -> int:
     elif args.comando == "medidas":
         return _medidas(args)
     elif args.comando == "avisar":
-        return _avisar()
+        return _avisar(args.texto)
     elif args.comando == "copiar" and not args.repetir:
         return _copiar_todos(cfg)
     elif args.comando == "copiar":
@@ -480,7 +482,8 @@ def main(argv: list[str] | None = None) -> int:
 
     medir = sub.add_parser("uso", help="em quais ferramentas as IAs erram")
     medir.add_argument("--dias", type=int, default=30)
-    sub.add_parser("avisar", help="manda um aviso de teste para PRUMO_AVISO_URL")
+    dizer = sub.add_parser("avisar", help="manda um aviso de teste para PRUMO_AVISO_URL")
+    dizer.add_argument("--texto", default="", help="outra frase; sem cliente nem processo")
 
     pessoa = sub.add_parser("pessoa").add_subparsers(dest="acao", required=True)
     criar = pessoa.add_parser("criar")
@@ -531,7 +534,7 @@ def _rodar(args: argparse.Namespace) -> int:
     if args.comando == "plano":
         return _plano(banco, args)
     if args.comando == "avisar":
-        return _avisar()
+        return _avisar(args.texto)
     if args.comando == "mestre":
         return _mestre(args.cortar)
     if args.comando == "medidas":

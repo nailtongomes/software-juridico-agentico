@@ -4,11 +4,17 @@
 import pytest
 from conftest import Escritorio
 from test_diario import item
-from test_guia import antigo, clientes, historico, n
+from test_guia import HOJE, antigo, clientes, historico, n
 
 from prumo import captura, chegou, db, diario, markdown, partes
 from prumo.erros import Invalido
 from prumo.plural import conta
+
+
+@pytest.fixture(autouse=True)
+def no_dia_das_publicacoes(monkeypatch):
+    """As publicações de exemplo têm data fixa, e depois de dois anos contariam como paradas."""
+    monkeypatch.setenv("PRUMO_HOJE", HOJE)
 
 
 @pytest.mark.parametrize(
