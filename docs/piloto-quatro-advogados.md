@@ -99,3 +99,40 @@ Em **Publicações**, abra **Regras de distribuição**. Em **Chegou**, expanda 
 - Com plantão designado, a falta de regra em processo vinculado e acessível pede escolha. Sem plantão e sem regra, continuam os padrões do caso e do fluxo. Uma publicação ainda sem processo precisa primeiro de identificação.
 - No MCP use `triar()` e leia o motivo. Se houver dúvida, pergunte à dupla e informe `campos.responsavel` só para aquele prazo. A IA autônoma apenas sugere. Para alterar a política, encaminhe a pessoa ao painel ou use a API com autorização individual.
 - A API retorna `distribuicao` em `GET /v1/triagem`. Para testar uma regra, envie a `POST /v1/triagem/{publicacao}/regra` os campos `alvo` (processo ou cliente), `versoes` (copie o mapa recebido) e `escolha` (ID da equipe, `historico` no processo ou string vazia para revogar). Confira o resultado e repita com `simular=false` para aprovar. Após 409 releia e simule novamente. A simulação usa o processo aberto, sem projetar o impacto sobre toda a carteira. A triagem reavalia as regras vigentes ao gravar.
+
+## Ensaio do fluxo na 2.70.0
+
+Antes de usar dados reais, configure um fluxo de publicação para “réplica” com o comando de fluxo do escritório. Ensaie antes de confirmar. Substitua os nomes pelos cadastros exatos. O advogado responsável pelo principal continua respondendo pela data judicial.
+
+| Passo | Executor | Meta | Dependência |
+|---|---|---|---|
+| Réplica com `prazo=true` | Advogado escolhido na triagem | Conferir no ato | Confirmação do plantão |
+| Reunir documentos | Luciana | Hoje ou próximo dia útil | Nenhuma |
+| Preparar minuta | IA autorizada pelo escritório | `antes_do_fatal=3` | `depois=true` |
+| Revisar a peça | João | `antes_do_fatal=2` | `depois=true` |
+| Protocolar | Responsável pelo prazo, omitindo `quem` | `antes_do_fatal=1` | `depois=true` |
+
+1. Em Chegou, abra o formulário de prazo e use **Simular sem salvar**. Confira responsáveis, metas, revisão e prazo fatal. Se uma meta já passou ou excede a data judicial, ajuste o fluxo antes da confirmação ou reorganize as etapas imediatamente após cadastrar. O alerta não altera a data judicial. Para conferir entregas com um revisor fixo, escolha outra pessoa com acesso ao caso, diferente dos executores.
+2. No MCP, use `triar` com a versão da publicação e `simular=true`. Na API, `POST /v1/triagem/{publicacao}` já simula por padrão. A prévia em `resultado.etapas_fluxo` não contém IDs provisórios das tarefas. Depois de conferir, confirme com `simular=false`. Uma IA autônoma continua limitada à proposta.
+3. Desative um executor em ambiente de teste. Confirme que a publicação fica pendente, sem etapas parciais. Corrija ou pause o fluxo e repita a triagem. Em lote, os demais atos válidos podem entrar normalmente.
+4. Interrompa a sessão. Reabra a publicação, siga o vínculo até o prazo e leia a ficha com `ler` ou `GET /v1/notas/{id}`. Confira `etapas_fluxo` e `fio`. O reenvio com versão antiga é recusado. Para o mesmo ato, a mesma descrição de providência, ignorando caixa e espaços repetidos, também é recusada. Não mude a descrição para repetir um envio. Uma obrigação realmente distinta precisa de descrição própria.
+5. Marque a coleta como feita e confira se a minuta aparece na fila da IA. Revise o que ela entregar. A etapa de protocolo integra a organização interna. Para cumprir o prazo judicial, registre o comprovante no principal e confira o recibo na ficha. A validação jurídica do protocolo cabe à equipe.
+
+O fluxo de publicação abre uma vez por ato. Os fluxos de prazo novo obedecem ao gatilho de cada prazo. A alteração não recria etapas para prazos antigos. Execute o ensaio com dados fictícios antes da conferência paralela com o diário oficial.
+
+Exemplo de argumentos para a ferramenta MCP `fluxos`. Confira a prévia e os nomes com a pessoa autorizada. Só depois altere `confirmar` para `true`.
+
+```json
+{
+  "nome": "Réplica cível",
+  "quando": "réplica",
+  "confirmar": false,
+  "passos": [
+    {"o_que": "Réplica", "prazo": true},
+    {"o_que": "Reunir documentos", "quem": "Luciana"},
+    {"o_que": "Preparar minuta", "quem": "IA do escritório", "antes_do_fatal": 3, "depois": true},
+    {"o_que": "Revisar a peça", "quem": "João", "antes_do_fatal": 2, "depois": true},
+    {"o_que": "Protocolar", "antes_do_fatal": 1, "depois": true}
+  ]
+}
+```

@@ -20,6 +20,20 @@
       const r = await enviar("/triar", { id: cartao.dataset.id, versao: Number(cartao.dataset.versao), destino, campos, motivo, simular });
       if (simular) {
         botoes.forEach((b) => (b.disabled = false));
+        const previa = $("[data-previa-fluxo]", cartao);
+        if (previa && r.etapas_fluxo?.length) {
+          const lista = $("ol", previa);
+          lista.replaceChildren();
+          for (const etapa of r.etapas_fluxo) {
+            const item = document.createElement("li");
+            const dia = etapa.ate.split("-").reverse().join("/");
+            const revisao = etapa.revisor ? " · revisão por " + etapa.revisor : "";
+            item.textContent = (etapa.ajustar ? "Ajuste a data · " : "") +
+              etapa.descricao + " · " + etapa.responsavel + " · " + dia + revisao;
+            lista.append(item);
+          }
+          previa.hidden = false;
+        }
         return avisar([r.mensagem, ...(r.alertas || [])].join(" "));
       }
       if (r.demo) { cartao.remove(); return avisar("Demonstração: nada foi salvo."); }
@@ -67,6 +81,11 @@
     // a conta aparece enquanto a pessoa preenche: ela vê a data antes de criar
     const prazo = $("form[data-destino=prazo]", cartao);
     if (!prazo) return;
+    const previa = $("[data-previa-fluxo]", prazo);
+    prazo.addEventListener("input", () => { previa.hidden = true; });
+    prazo.addEventListener("click", ev => {
+      if (ev.target.closest("[data-dias], [data-voltar], [type=submit]")) previa.hidden = true;
+    });
     const conta = $(".conta", prazo);
     let pedido = 0;
     const nomes = [["inicial", "Começar", "providências iniciais"], ["interna", "Deixar pronto", "prazo interno para cumprir"], ["fatal", "Possível fatal", "se não houver feriado local"]];

@@ -1886,3 +1886,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-576 · Triagem compartilhada.** Conferir acesso e versão informada dentro da transação de decisão. Na fila de publicações da API, exigir versão e ato novo. Simular por padrão. Em lote, preservar os demais itens válidos se um mudou.
 
 **R-577 · Distribuição do plantão.** Regras de processo e cliente com pessoas distintas exigem decisão pontual. Histórico só por adesão, na ausência de regra do cliente. Conferir papel, atividade, ausência do dia e acesso ao processo. Guardar revisões, autor e fundamento da distribuição. Uma resposta pontual não altera o cadastro.
+
+**R-578 · Etapas da triagem.** A confirmação, o prazo e as etapas dos fluxos de prazo aplicáveis formam uma gravação por publicação. Se um passo falhar, o ato permanece pendente. Usar o responsável do prazo nos passos sem executor explícito. Manter o vínculo com o principal inclusive nas metas imediatas. O comprovante continua sendo registrado no prazo judicial.

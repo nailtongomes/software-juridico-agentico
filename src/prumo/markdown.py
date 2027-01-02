@@ -133,6 +133,17 @@ def nota(dados: dict[str, Any], pagina: int = 1) -> str:
         linhas += [*(de_fora(parte) if externo else [parte]), ""]
         if pagina < total:
             linhas += [f"_Continua: `ler` com pagina={pagina + 1} (de {total})._", ""]
+    if etapas := dados.get("etapas_fluxo"):
+        linhas.append("## Etapas do fluxo")
+        for e in etapas:
+            aviso = "Ajustar data · " if e["ajustar"] else ""
+            revisor = f" · revisão por {e['revisor']}" if e["revisor"] else ""
+            linhas.append(
+                f"- {aviso}{e['descricao']} · {e['responsavel']} · "
+                f"{data_br(e['ate']) if e['ate'] else 'sem data'}"
+                f" · {e['situacao']}{revisor} `{e['id']}`"
+            )
+        linhas.append("")
     if dados.get("fio"):
         linhas.append("## Do que chegou ao que saiu")
         linhas += [

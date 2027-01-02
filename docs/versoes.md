@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.70.0 — Do ato ao comprovante
+
+Simule o prazo para ver as etapas, datas e responsáveis. Se uma etapa do fluxo falhar, a publicação continua na fila para correção.
+
 ## 2.69.0 — Regras de distribuição do plantão
 
 Em Publicações, simule quem recebe os próximos prazos do processo ou do cliente. Se as regras divergirem, escolha quem assume só aquele prazo.

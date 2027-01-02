@@ -1295,3 +1295,5 @@ O ensaio D-380 atualiza somente a cópia em memória de uma base anterior à 42.
 **D-407 · Decisão concorrente.** A fila pertence ao núcleo porque só o Prumo pode verificar sigilo, destino e versão na mesma transação que cria o prazo. A extensão pode organizar o trabalho. Uma reserva exclusiva deixaria a fila bloqueada quando o agente parasse. Reutilizar a ficha e os vínculos para retomar.
 
 **D-408 · Distribuição de prazos.** A escolha do destinatário precisa sobreviver à troca de agente. A migração 47 registra as versões das regras e a decisão aplicada ao criar o prazo. O serviço compartilha essa avaliação entre os canais. A extensão pode sugerir critérios, sem guardar uma cópia concorrente da política. Simular alterações por padrão e exigir acesso pessoal do plantão, controladoria ou sócio para gravar.
+
+**D-409 · Confirmação do fluxo.** A captura do ato permanece independente. Na confirmação, propagar falhas dos fluxos de prazo novo e dos passos vinculados à validação para a transação do ato. Reutilizar fluxo_item, os vínculos e a ficha com filtro de visibilidade. A extensão executa o trabalho e consulta o progresso sem manter uma segunda agenda.

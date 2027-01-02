@@ -1,7 +1,7 @@
 # Publicações e prazos
 > "cuida das publicações de hoje", "chegou esta publicação", "quando vence?"
 
-**Plantão.** Use `triar` e `ler`. Envie versao (v da fila) ou versoes por id no lote. Simule com simular=true. Se mudou ou a conexão caiu, releia o destino e os vínculos antes de repetir. Sem regra ou em conflito, pergunte ao plantão. campos.responsavel vale só uma vez. A IA autônoma só sugere.
+**Plantão.** Use `triar` e `ler`. Envie versao (v da fila) ou versoes por id no lote. Simule com simular=true. Se cair, releia o destino e as etapas do prazo. Minuta não é comprovante. Sem regra ou em conflito, pergunte ao plantão. campos.responsavel vale só uma vez. A IA autônoma só sugere.
 
 **Cuidar das publicações do dia**
 1. `triar` sem nada: os montes, com as datas, e a conta do dia. Leia cada uma: de quem é o cliente, o que o juiz decidiu e o que pede de nós.

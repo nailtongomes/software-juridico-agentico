@@ -473,7 +473,9 @@ def ao_abrir(con: sqlite3.Connection, caso_id: str) -> list[str]:
     return ditos
 
 
-def ao_registrar_prazo(con: sqlite3.Connection, prazo_id: str) -> list[str]:
+def ao_registrar_prazo(
+    con: sqlite3.Connection, prazo_id: str, *, triando: bool = False
+) -> list[str]:
     """Prazo novo, ou que agora se sabe ter preparo. O fluxo mais específico substitui o geral."""
     prazo = con.execute("SELECT caso_id FROM nota WHERE id = ?", (prazo_id,)).fetchone()
     campos, ditos = _campos(con, prazo_id), []
@@ -483,6 +485,9 @@ def ao_registrar_prazo(con: sqlite3.Connection, prazo_id: str) -> list[str]:
         if (r["preparo"] and not r["de"] and proprio) or _ja(con, x["id"], prazo_id):
             continue
         onde = {"caso": prazo["caso_id"], "fatal_de": prazo_id}
+        if triando:
+            ditos += _na_triagem(con, x, prazo_id, onde)
+            continue
         ditos += _tentar(
             con, x, lambda x=x, onde=onde: _abrir(con, x, prazo_id, onde, hoje()), prazo_id
         )
@@ -495,6 +500,19 @@ def ao_registrar_prazo(con: sqlite3.Connection, prazo_id: str) -> list[str]:
     elif campos.get("preparo") == "exigido" and not any(r["preparo"] for _, r in servem):
         ditos.append("O fluxo do preparo está parado: ninguém recebeu o prazo interno da guia.")
     return ditos
+
+
+def _na_triagem(
+    con: sqlite3.Connection, x: sqlite3.Row, chave: str, onde: dict[str, Any]
+) -> list[str]:
+    """A confirmação inteira volta atrás se faltar um passo. A captura já está salva."""
+    try:
+        feitos = _abrir(con, x, chave, {**onde, "triagem": True}, hoje())
+    except ErroPrumo as erro:
+        raise Invalido(
+            f"Publicação pendente. Confira o fluxo “{x['nome']}”. {erro.mensagem}"
+        ) from erro
+    return [f"Fluxo “{x['nome']}” abriu {len(feitos)} etapa(s)."] if feitos else []
 
 
 def _tentar(con: sqlite3.Connection, x: sqlite3.Row, abrir: Any, nota_id: str) -> list[str]:
@@ -529,12 +547,26 @@ def _abrir(
     `onde`: caso, origem, fatal_de (o prazo de que se conta), sobre e obs."""
     onde = _do_caso(con, onde)
     ditos, ultima, validado = [], None, onde.get("fatal_de")
+    if onde.get("triagem"):
+        onde["origem"] = validado
+        onde["responsavel"] = _campos(con, validado)["responsavel"]
+        if x["revisor_id"]:
+            revisor = _na_equipe(con, x["revisor_id"])
+            if revisor.papel == "agente" or not avisos.enxerga(
+                con, revisor.pessoa_id, onde["caso"]
+            ):
+                raise Invalido("Escolha um revisor humano com acesso ao caso.")
     for n, p in enumerate(json.loads(x["passos_json"])):
         if p.get("prazo") and validado:  # é o que a pessoa acabou de validar
             _marcar(con, x["id"], chave, n, validado)
             validado = None
             continue
         quem, obs = _a_quem(con, p, onde)
+        if onde.get("triagem"):
+            if obs:
+                raise Invalido("Confira o acesso de quem executa a etapa.")
+            if x["revisor_id"] == quem.pessoa_id:
+                raise Invalido("Quem faz não pode revisar a própria etapa.")
         if p.get("prazo"):  # um segundo prazo no mesmo fluxo: alguém valida, não o servidor
             falta = {
                 "o_que": f"Definir o prazo: {p['o_que']}",
@@ -623,6 +655,8 @@ def _abrir_tarefa(
         "origem": onde.get("origem"),
         "depois_de": ultima if p.get("depois") else None,
     }
+    if onde.get("triagem") and x["revisor_id"]:
+        campos["revisor_padrao"] = x["revisor_id"]
     if "antes_do_fatal" in p and onde.get("fatal_de"):
         campos |= {"antes_do_fatal": p["antes_do_fatal"], "origem": onde["fatal_de"]}
     else:  # sem prazo de que contar, o passo não some: fica para já
@@ -680,9 +714,7 @@ def validado(con: sqlite3.Connection, pub_id: str, prazo_id: str) -> list[str]:
         if _ja(con, x["id"], pub_id):
             continue
         onde = {"caso": pub["caso_id"], "origem": pub_id, "fatal_de": prazo_id}
-        ditos += _tentar(
-            con, x, lambda x=x, onde=onde: _abrir(con, x, pub_id, onde, hoje()), pub_id
-        )
+        ditos += _na_triagem(con, x, pub_id, onde)
     return ditos
 
 
