@@ -1,44 +1,49 @@
 <template id="vista-estacao">
 <link rel="stylesheet" href="{{ estatico }}/estacao.css">
 <header>
-  <button id="inicio" aria-label="Início"><svg viewBox="0 0 26 34" width="22" height="30" fill="none"><path d="M13 1V16M4 16H22L13 31Z" stroke="currentColor" stroke-width="2.6"/><path d="M8 19H18L13 28Z" fill="#ba7426"/></svg>Prumo</button>
-  <span id="firma">{{ escritorio }}</span>
-  <button id="personalizar">Personalizar</button>
+  <button id="inicio" aria-label="Prumo: voltar aos meus prazos"><svg viewBox="0 0 20 30" width="18" height="27" aria-hidden="true"><path d="M10 0v12" stroke="var(--latao)" stroke-width="2.4"/><path d="M3 12h14l-7 17z" fill="var(--latao)"/></svg>Prumo</button>
+  <nav aria-label="Principal">
+    <button data-vista="prazo">Prazos</button>
+    <button data-vista="publicacao">Publicações <b id="np"></b></button>
+    <button data-vista="processo">Processos</button>
+    <button data-vista="cliente">Clientes</button>
+    <button data-vista="escritorio">Escritório</button>
+  </nav>
+  <input id="busca" type="search" placeholder="Buscar nome ou número" aria-label="Buscar prazo, publicação, processo ou cliente">
+  <button id="ligar-ia">Minha IA</button>
   <button id="mais">Mais</button>
-  <b id="usuario">{{ d.eu.nome }}</b>
 </header>
-<nav aria-label="Mesa">
-  <button data-vista="hoje">Minha mesa</button>
-  <button data-vista="publicacao">Publicações <b id="np"></b></button>
-  <button data-vista="cliente">Clientes</button>
-  <button data-vista="prazo">Prazos</button>
-  <button data-vista="processo">Processos</button>
-  <button data-vista="agenda">Agenda do escritório</button>
-  <button data-vista="ia">Agenda das IAs</button>
-  <button id="novo" class="forte">＋ Novo prazo</button>
-</nav>
 <div id="corpo">
   <main>
-    <div id="opcoes" hidden></div>
-    <details id="balanco" hidden></details>
-    <details id="supervisao" hidden></details>
-    <details id="cobertura" hidden></details>
-    <div id="fluxo" role="group" aria-label="Filtrar a mesa por fila" hidden></div>
-    <div class="linha"><h1 id="titulo">Minha mesa</h1><button id="atualizar" title="Atualizar a mesa" aria-label="Atualizar">↻</button>
-    <input id="busca" type="search" placeholder="Nome, nº, prazo ou etiqueta" aria-label="Buscar"><select id="filtro" aria-label="Etiqueta"><option>Todas as etiquetas</option></select></div>
-    <div id="lista">Carregando a agenda…</div>
+    <p class="linha"><span id="hoje"></span><button id="atualizar">Atualizar</button></p>
+    <h1 id="titulo">Abrindo os seus prazos…</h1>
+    <button id="atencao" data-vista="escritorio" hidden></button>
+    <div class="linha barra"><div id="recortes" role="group" aria-label="De quem são os prazos"></div><button id="novo" class="forte">Novo prazo</button></div>
+    <div id="supervisao-escritorio" hidden>
+      <details id="supervisao" hidden></details>
+      <details id="cobertura" hidden></details>
+      <details id="balanco" hidden></details>
+    </div>
+    <div id="quadro"><div id="fio" aria-hidden="true"><svg viewBox="0 0 20 24" width="20" height="24"><path d="M1 2h18l-9 21z"/></svg></div><div id="lista"></div></div>
   </main>
-  <aside>
+  <aside aria-label="O item aberto">
     <div id="ficha"></div>
     <div id="editor" hidden></div>
-    <section id="conectar">
-      <div class="linha"><strong>Trabalhar com minha IA</strong><a target="_blank" rel="noreferrer" href="/llms.txt">Guia MCP<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 10L10 2M3 2H10V9"/></svg></a></div>
-      <button id="copiar">Copiar instruções de conexão</button>
-      <div id="apps">{% for nome,site in [('ChatGPT','chatgpt.com'),('Claude','claude.ai'),('Gemini','gemini.google.com'),('DeepSeek','chat.deepseek.com'),('Grok','grok.com')] %}<a target="_blank" rel="noreferrer" href="https://{{ site }}/">{{ nome }}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 10L10 2M3 2H10V9"/></svg></a>{% endfor %}</div>
+    <section id="conectar" hidden>
+      <button data-voltar class="retorno">‹ Voltar</button>
+      <h2>Use o Prumo na sua IA</h2>
+      <p>Ela lê e registra aqui, com as suas permissões. Você continua decidindo.</p>
+      <ol>
+        <li>Abra a IA que você já usa e procure por “conectores” ou “MCP”.</li>
+        <li>Cole este endereço:<code id="endereco"></code><button data-copiar-endereco>Copiar o endereço</button></li>
+        <li>Mande esta primeira mensagem:<q>Me diz o que eu tenho hoje no Prumo, começando pelo mais urgente.</q><button id="primeira">Copiar a mensagem</button></li>
+      </ol>
+      <p>A sua IA não tem conectores? <button id="copiar" class="ligado">Copie estas instruções</button> e cole na conversa.</p>
+      <p>Ela também trabalha com o seu e-mail, a sua agenda e os seus arquivos. Peça tudo na mesma conversa. <a target="_blank" rel="noreferrer" href="/llms.txt">Guia para IAs e sistemas</a></p>
     </section>
   </aside>
 </div>
-<dialog><div class="linha"><strong id="janela"></strong><button id="fechar">Voltar à mesa ×</button></div><iframe title="Ferramenta do escritório"></iframe></dialog>
-<div id="aviso-mesa" role="status" hidden></div>
+<dialog><div class="linha"><strong id="janela"></strong><button id="fechar">Fechar e voltar</button></div><iframe title="Ferramenta do escritório"></iframe></dialog>
+<div id="aviso-mesa" hidden><span role="status"></span><button id="fechar-aviso">Fechar</button></div>
 </template>
 <script type="module" src="{{ estatico }}/estacao.js"></script>

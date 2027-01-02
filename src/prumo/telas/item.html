@@ -12,7 +12,7 @@
   {% if ir and not demo %}
     {% set raiz=base_trabalho.removesuffix('/trabalho') %}
     {% if i.tipo in ('caso','cliente','processo','publicacao') %}
-      <span class="chips">{% if organizar %}<a class="chip" href="{{ raiz }}/prazos?{{ 'origem' if i.tipo=='publicacao' else i.tipo }}={{ i.id }}">＋ Criar prazo</a>{% endif %}
+      <span class="chips">{% if organizar %}<a class="chip" href="{{ raiz }}/prazos?{{ 'origem' if i.tipo=='publicacao' else i.tipo }}={{ i.id }}">Criar prazo</a>{% endif %}
       {% if i.tipo=='processo' %}<a class="chip" href="{{ ir('prazo', processo=i.id, situacao='todas') }}">Histórico de prazos</a>
       {% elif i.id_do_cliente or i.tipo=='cliente' %}<a class="chip" href="{{ ir('prazo', cliente=i.id_do_cliente or i.id, situacao='todas') }}">Histórico do cliente</a>{% endif %}</span>
     {% elif organizar and i.tipo in ('prazo','tarefa') %}<a class="chip" href="{{ raiz }}/prazos?origem={{ i.id }}">Etapas e delegação</a>{% endif %}

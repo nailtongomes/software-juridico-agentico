@@ -1,20 +1,25 @@
-import { esc, br, tipo, vistas, duracao } from "./estacao-formato.js";
 import {
-  cliente,
-  marcas,
-  dados,
-  prazo,
-  rotulo,
-  todos,
-  mapa,
-} from "./estacao-dados.js";
+  esc,
+  tipo,
+  vistas,
+  duracao,
+  curta,
+  diaSemana,
+  falar,
+  falta,
+  nome,
+  fimDaSemana,
+  somar,
+} from "./estacao-formato.js";
+import { cliente, marcas, dados, prazo, todos, mapa } from "./estacao-dados.js";
+
+/* A lista da esquerda. Prazo vem primeiro; publicação, processo e cliente levam a ele. */
 function normalizar(valor) {
   return valor.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 function filtroDeBusca(consulta) {
   const texto = normalizar(consulta.trim());
-  if (!texto) return () => true;
   const digitos = texto.replace(/[.\s-]/g, "");
   const cnj = /^\d{20}$/.test(digitos);
   return (n) => {
@@ -34,304 +39,352 @@ function filtroDeBusca(consulta) {
   };
 }
 
-export function renderizarFilas({
-  $,
-  $$,
-  atual,
-  vista,
-  foco,
-  ocultas,
-  secoes,
-  ler,
-  salvar,
-}) {
-  const dia = (s) => (s === dados.hoje ? "Hoje" : br(s).slice(0, 5));
-  function linha(n) {
-    const tri = n.tipo === "publicacao",
-      pessoal = vista === "hoje" && prazo(n) && n.executor === dados.eu,
-      data = tri ? n.entrada : pessoal ? n.trabalhar_em : n.data;
-    const contexto = tri
-      ? n.trecho
-      : [
-          pessoal && n.tipo === "prazo" ? "Fatal · " + br(n.data) : "",
-          cliente(n),
-          n.revisor ? "Revisão · " + n.revisor : "",
-          n.minutos ? n.minutos + " min" : "",
-          ...marcas(n).map((t) => "#" + t),
-        ]
-          .filter(Boolean)
-          .join(" · ");
-    const nome = tri
-      ? n.triagem.join(", ") || n.primeira_ia || "Equipe"
-      : n.quem;
-    let estado = n.estado;
-    if (tri && n.estado === "nova") {
-      if (n.resposta_min != null)
-        estado = "Proposta em " + duracao(n.resposta_min);
-      else if (n.triagem.length) estado = "Espera · " + duracao(n.espera_min);
-      else estado = n.sugestao ? "Sugestão recebida" : "Sem IA na fila";
-    }
-    const atraso = data && data < dados.hoje && prazo(n) && n.aberto;
-    return (
-      '<button class="row' +
-      (n.id === atual ? " selecionada" : "") +
-      '" data-id="' +
-      esc(n.id) +
-      '"><span class="data ' +
-      (atraso ? "atraso" : "") +
-      '">' +
-      esc(dia(data) || "—") +
-      "<small>" +
-      esc(pessoal && n.data !== data ? "Trabalhar" : n.hora || tipo[n.tipo]) +
-      "</small></span><span><b>" +
-      esc(rotulo(n)) +
-      "</b><small>" +
-      esc(contexto) +
-      '</small></span><span><b class="' +
-      (n.ia || n.triagem.length || n.primeira_ia ? "ia" : "") +
-      '">' +
-      (n.ia || n.triagem.length || n.primeira_ia ? "◇ IA · " : "") +
-      esc(nome || "—") +
-      "</b><small>" +
-      esc(n.decisao || estado.replaceAll("_", " ")) +
-      "</small></span></button>"
-    );
-  }
-  function bloco(id, nome, lista) {
-    return (
-      '<details data-bloco="' +
-      id +
-      '" ' +
-      (ler("fechado:" + id, false) ? "" : "open") +
-      "><summary>" +
-      esc(nome) +
-      " <small>" +
-      lista.length +
-      "</small></summary>" +
-      (lista.map(linha).join("") ||
-        '<p class="vazio">Nada nesta seção agora.</p>') +
-      "</details>"
-    );
-  }
-  function resumoTriagem(itens, espera) {
-    const tempos = itens
-      .filter((n) => n.tipo === "publicacao" && n.resposta_min != null)
-      .map((n) => n.resposta_min)
-      .sort((a, b) => a - b);
-    const total = tempos.length;
-    if (!total && !espera.length) return "";
-    const meio = Math.floor(total / 2);
-    const mediana = total
-      ? Math.round((tempos[meio] + tempos[Math.floor((total - 1) / 2)]) / 2)
-      : null;
-    const antiga = espera[0];
-    return (
-      '<section class="tempos"><div><strong>Primeira proposta da IA</strong><small>' +
-      (total
-        ? "Tempo mediano · " +
-          duracao(mediana) +
-          " · " +
-          total +
-          (total === 1 ? " publicação" : " publicações")
-        : "Ainda sem respostas") +
-      "</small></div>" +
-      (antiga
-        ? '<button data-id="' +
-          esc(antiga.id) +
-          '"><strong>' +
-          espera.length +
-          " sem resposta</strong><small>Abrir a mais antiga · " +
-          duracao(antiga.espera_min) +
-          "</small></button>"
-        : "<small>Sem espera na fila de IAs</small>") +
-      "</section>"
-    );
-  }
-  const corresponde = filtroDeBusca($("#busca").value),
-    filtro = $("#filtro").value;
-  const relacionados = new Set();
-  if (filtro)
-    for (const n of todos)
-      if (n.etiquetas.includes(filtro)) {
-        for (const id of [n.origem, n.processo, n.cliente])
-          if (id) relacionados.add(id);
-      }
-  const itens = todos.filter(
-    (n) =>
-      (!filtro || relacionados.has(n.id) || marcas(n).includes(filtro)) &&
-      corresponde(n),
-  );
-  const abertos = itens.filter((n) => prazo(n) && n.aberto);
-  const novas = itens.filter(
-    (n) => n.tipo === "publicacao" && n.estado === "nova",
-  );
-  const meus = abertos
-    .filter((n) => n.executor === dados.eu)
-    .sort((a, b) =>
-      (a.trabalhar_em || "9999").localeCompare(b.trabalhar_em || "9999"),
-    );
-  const grupos = {
-    pessoais: meus.filter(
-      (n) => n.trabalhar_em && n.trabalhar_em <= dados.hoje,
-    ),
-    proximos: meus.filter(
-      (n) => !n.trabalhar_em || n.trabalhar_em > dados.hoje,
-    ),
-    prioridade: abertos.filter((n) => !n.ia && n.executor !== dados.eu),
-    decidir: abertos.filter((n) => n.estado === "aguardando"),
-    entradas: novas.filter((n) => !n.plantao),
-    maquinas: abertos.filter((n) => n.ia && n.estado !== "aguardando"),
-    encontros: itens.filter(
-      (n) => n.tipo === "compromisso" && n.data >= dados.hoje,
-    ),
-  };
-  $("#fluxo").hidden = vista !== "hoje";
-  const fila = novas
+const conta = (n, um, muitos) => n + " " + (n === 1 ? um : muitos);
+const novas = () =>
+  todos.filter((n) => n.tipo === "publicacao" && n.estado === "nova");
+const abertos = () => todos.filter((n) => prazo(n) && n.aberto);
+const agendados = () =>
+  todos.filter((n) => n.tipo === "compromisso" && n.data >= dados.hoje);
+const atrasado = (n) => prazo(n) && n.aberto && n.data && n.data < dados.hoje;
+export const comecar = (n) =>
+  n.trabalhar_em && n.trabalhar_em < n.data ? n.trabalhar_em : "";
+export const naTriagem = () =>
+  novas()
     .filter((n) => n.triagem.length)
     .sort(
       (a, b) =>
         Date.parse(a.entrada_utc) - Date.parse(b.entrada_utc) ||
         b.ordem_entrada - a.ordem_entrada,
     );
-  const espera = fila.filter((n) => n.resposta_min == null);
-  const propostas = novas.filter((n) => n.resposta_min != null && n.sugestao);
-  const revisoes = [...propostas, ...grupos.decidir];
-  const minhas = itens
-    .filter((n) => n.decisao)
-    .sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
-  const filas = {
-    minha: ["Minha decisão", minhas],
-    triagem: ["Na triagem", espera],
-    ia: ["Com IAs", grupos.maquinas],
-    revisao: ["Para revisar", revisoes],
-  };
-  $("#fluxo").innerHTML = Object.entries(filas)
-    .map(
-      ([chave, [nome, lista]]) =>
-        '<button data-fila="' +
-        chave +
-        '" aria-pressed="' +
-        (foco === chave) +
-        '"><b>' +
-        lista.length +
-        "</b>" +
-        nome +
-        "</button>",
-    )
-    .join("");
-  if (!atual && !$("#ficha #configuracao")) {
-    const visiveis = revisoes.filter(
-      (n) =>
-        !ocultas.includes(n.tipo === "publicacao" ? "entradas" : "decidir"),
-    );
-    $("#ficha").innerHTML =
-      '<section id="resumo-mesa"><small>' +
-      esc(br(dados.hoje)) +
-      "</small><h2>Revisões da equipe</h2>" +
-      (visiveis
-        .slice(0, 4)
-        .map(
-          (n) =>
-            '<button data-id="' +
-            esc(n.id) +
-            '"><small>' +
-            esc(
-              n.tipo === "publicacao"
-                ? ["Proposta de triagem", n.primeira_ia]
-                    .filter(Boolean)
-                    .join(" · ")
-                : [(n.ia ? "IA · " : "") + (n.quem || "Entrega"), cliente(n)]
-                    .filter(Boolean)
-                    .join(" · "),
-            ) +
-            "</small><strong>" +
-            esc(rotulo(n)) +
-            "</strong></button>",
-        )
-        .join("") || "<p>Nenhuma revisão nas seções e filtros atuais.</p>") +
-      (visiveis.length > 4 && foco !== "revisao"
-        ? '<button data-fila="revisao">Ver todas as revisões</button>'
-        : "") +
-      (vista === "ia"
-        ? ""
-        : '<div class="acoes"><button data-vista="ia">Filas das IAs</button><button id="configurar">Triagem do DJEN</button></div>') +
-      "</section>";
-  }
-  $("#titulo").textContent = vistas[vista];
-  $("#np").textContent =
-    todos.filter((n) => n.tipo === "publicacao" && n.estado === "nova")
-      .length || "";
-  $$("[data-vista]").forEach((b) =>
-    b.toggleAttribute("aria-current", b.dataset.vista === vista),
+
+/* De quem são os prazos à vista. Compromisso tem data: entra na mesma linha do tempo. */
+export const recortes = {
+  meus: [
+    "Meus",
+    () => [...abertos(), ...agendados()].filter((n) => n.executor === dados.eu),
+  ],
+  todos: [
+    "De todos",
+    () => [...abertos(), ...agendados()],
+  ],
+  ias: ["Com as IAs", () => abertos().filter((n) => n.ia)],
+  decidir: ["Para eu decidir", () => todos.filter((n) => n.decisao)],
+};
+
+function linha(n, atual, extra = "") {
+  const pub = n.tipo === "publicacao",
+    data = pub ? n.entrada : n.data;
+  const quem = pub ? "" : n.quem;
+  const contexto = [
+    n.decisao,
+    extra,
+    atrasado(n) ? "Venceu " + falta(n.data, dados.hoje) : "",
+    pub
+      ? n.estado === "nova"
+        ? n.sugestao
+          ? "Com sugestão"
+          : ""
+        : n.estado.replaceAll("_", " ")
+      : "",
+    n.tipo === "compromisso" ? n.hora : "",
+    n.estado === "aguardando" ? "Espera revisão" : "",
+    pub ? n.trecho.slice(0, 110).trim() : cliente(n),
+    quem && n.executor !== dados.eu ? "Com " + quem : "",
+  ].filter(Boolean);
+  return (
+    '<button class="row' +
+    (n.id === atual ? " selecionada" : "") +
+    '" data-id="' +
+    esc(n.id) +
+    '"><span class="data' +
+    (atrasado(n) ? " atraso" : "") +
+    '">' +
+    (data
+      ? esc(curta(data, dados.hoje)) +
+        "<small>" +
+        esc(diaSemana(data)) +
+        "</small>"
+      : "Sem data") +
+    '</span><span class="oque"><b>' +
+    esc((pub && cliente(n)) || nome(n, dados.hoje)) +
+    "</b><small>" +
+    (n.ia ? '<i class="ia">IA</i> ' : "") +
+    esc(contexto.join(" · ")) +
+    "</small></span></button>"
   );
-  let corpo = "";
-  if (vista === "hoje" && foco) {
-    const [nome, lista] = filas[foco];
-    corpo =
-      '<div class="linha fila-ativa"><h2>' +
-      nome +
-      '</h2><button data-fila="">Ver toda a mesa</button></div>' +
-      (lista.map(linha).join("") ||
-        '<p class="vazio">Nenhum item nesta fila com os filtros atuais.</p>');
-  } else if (vista === "hoje") {
-    corpo =
-      (dados.plantao && !ocultas.includes("entradas")
-        ? bloco(
-            "plantao",
-            "Triagem compartilhada",
-            novas.filter((n) => n.plantao),
-          )
+}
+
+/* Processo e cliente: o nome e o prazo mais próximo. */
+function cadastro(n, atual) {
+  const seus = abertos().filter((x) => x[n.tipo] === n.id);
+  const perto = seus.find((x) => x.data);
+  return (
+    '<button class="row cadastro' +
+    (n.id === atual ? " selecionada" : "") +
+    '" data-id="' +
+    esc(n.id) +
+    '"><span class="oque"><b>' +
+    esc(n.titulo) +
+    "</b><small>" +
+    esc(
+      [
+        n.tipo === "processo" ? cliente(n) : "",
+        perto
+          ? "Próximo prazo " + curta(perto.data, dados.hoje)
+          : seus.length
+            ? conta(seus.length, "prazo sem data", "prazos sem data")
+            : "Nenhum prazo aberto",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ) +
+    "</small></span></button>"
+  );
+}
+
+const grupo = (rotulo, corpo, classe = "") =>
+  corpo ? '<h2 class="' + classe + '">' + esc(rotulo) + "</h2>" + corpo : "";
+const guardados = (nome, lista, desenho) =>
+  lista.length
+    ? "<details><summary>" +
+      esc(nome) +
+      " · " +
+      lista.length +
+      "</summary>" +
+      lista.slice(0, 200).map(desenho).join("") +
+      (lista.length > 200
+        ? '<p class="vazio">Estes são os 200 primeiros. Use a busca para achar os outros.</p>'
         : "") +
-        Object.entries(secoes)
-          .filter(([k]) => !ocultas.includes(k))
-          .map(([k, t]) => bloco(k, t, grupos[k]))
-          .join("") || "Escolha as seções em Personalizar.";
-  } else if (vista === "ia") {
-    corpo =
-      '<div class="acoes"><button data-abrir="/prazos#trocar">Retomar ou transferir fila</button><button id="configurar">Configurar triagem</button></div>' +
-      resumoTriagem(itens, espera) +
-      bloco("triagem", "Triagem automática", fila) +
-      bloco("propostas", "Propostas para conferir", propostas) +
-      bloco("delegados", "Em execução", grupos.maquinas) +
-      bloco(
-        "revisar",
-        "Aguardando revisão",
-        grupos.decidir.filter((n) => n.ia),
+      "</details>"
+    : "";
+
+/* O fio: vencido, hoje e para a frente. Quem manda é a data fatal; o dia de começar só antecipa. */
+function noFio(lista, atual) {
+  const h = dados.hoje,
+    domingo = fimDaSemana(h);
+  const faixas = [
+    ["Atrasados", atrasado],
+    ["Hoje", (n) => n.data && (comecar(n) || n.data) <= h],
+    ["Amanhã", (n) => n.data === somar(h, 1)],
+    ["Esta semana", (n) => n.data && n.data <= domingo],
+    ["Semana que vem", (n) => n.data && n.data <= somar(domingo, 7)],
+    ["Depois", (n) => n.data],
+    ["Sem data", () => true],
+  ];
+  const resto = new Set(
+    [...lista].sort((a, b) =>
+      ((a.data || "9999") + a.hora).localeCompare((b.data || "9999") + b.hora),
+    ),
+  );
+  return faixas
+    .map(([nome, cabe]) => {
+      const aqui = [...resto].filter(cabe);
+      aqui.forEach((n) => resto.delete(n));
+      return grupo(
+        nome,
+        aqui
+          .map((n) =>
+            linha(
+              n,
+              atual,
+              nome === "Hoje" && n.data > h ? "Começar hoje" : "",
+            ),
+          )
+          .join(""),
+        nome === "Atrasados" ? "atraso" : "",
       );
-  } else if (vista === "agenda") {
-    corpo =
-      bloco("compromissos", "Atendimentos e audiências", grupos.encontros) +
-      bloco(
-        "escritorio",
-        "Prazos das pessoas",
-        abertos.filter((n) => !n.ia),
+    })
+    .join("");
+}
+
+/* A frase do dia: diz como está, sem quadro de números. */
+function frase(lista, quem) {
+  const h = dados.hoje;
+  if (quem === "decidir")
+    return lista.length
+      ? conta(lista.length, "decisão espera", "decisões esperam") + " por você."
+      : "Nada espera a sua decisão.";
+  const venceu = lista.filter(atrasado).length,
+    agora = lista.filter((n) => n.data === h).length,
+    perto = lista.find((n) => n.data > h);
+  const atrasos = venceu ? conta(venceu, "atrasado", "atrasados") : "";
+  if (agora)
+    return (
+      (atrasos ? atrasos + " e " : "") + agora + " para hoje."
+    );
+  if (atrasos) return atrasos + ". Nada mais para hoje.";
+  return perto
+    ? "Nada vence hoje. O próximo é " + falar(perto.data, h) + "."
+    : "Nenhum prazo à vista.";
+}
+
+function escritorio(atual) {
+  const fila = naTriagem(),
+    espera = fila.filter((n) => n.resposta_min == null),
+    tempos = novas()
+      .filter((n) => n.resposta_min != null)
+      .map((n) => n.resposta_min)
+      .sort((a, b) => a - b),
+    revisar = [
+      ...novas().filter((n) => n.resposta_min != null && n.sugestao),
+      ...abertos().filter((n) => n.estado === "aguardando"),
+    ];
+  const meio = Math.floor(tempos.length / 2);
+  return (
+    grupo(
+      "Entregas e propostas para revisar",
+      revisar.map((n) => linha(n, atual)).join("") ||
+        '<p class="vazio">Nada espera revisão.</p>',
+    ) +
+    grupo(
+      "Triagem das publicações pelas IAs",
+      (tempos.length
+        ? '<p class="vazio">A primeira proposta costuma sair em ' +
+          duracao(
+            Math.round(
+              (tempos[meio] + tempos[Math.floor((tempos.length - 1) / 2)]) / 2,
+            ),
+          ) +
+          ".</p>"
+        : "") +
+        (espera
+          .map((n) =>
+            linha(n, atual, "Espera há " + duracao(n.espera_min)),
+          )
+          .join("") || '<p class="vazio">Nenhuma publicação na espera.</p>'),
+    ) +
+    '<div class="acoes"><button id="configurar">Escolher quem faz a triagem</button>' +
+    '<button data-abrir="/prazos#trocar">Passar a fila de uma IA</button></div>'
+  );
+}
+
+export function renderizarFilas({ $, $$, atual, vista, quem }) {
+  const busca = $("#busca").value.trim();
+  $$("nav [data-vista]").forEach((b) =>
+    b.dataset.vista === vista && !busca
+      ? b.setAttribute("aria-current", "page")
+      : b.removeAttribute("aria-current"),
+  );
+  $("#np").textContent = novas().length || "";
+  $("#recortes").hidden = vista !== "prazo" || !!busca;
+  $("#atencao").classList.toggle("fora", vista === "escritorio");
+  $("#supervisao-escritorio").hidden = vista !== "escritorio" || !!busca;
+  $("#hoje").textContent = falar(dados.hoje, dados.hoje);
+  let titulo = vistas[vista],
+    corpo = "",
+    fio = false;
+  const desenho = (n) =>
+    ["processo", "cliente"].includes(n.tipo)
+      ? cadastro(n, atual)
+      : linha(n, atual);
+  if (busca) {
+    const achados = todos.filter(filtroDeBusca(busca));
+    titulo = achados.length
+      ? conta(achados.length, "resultado", "resultados") + " para “" + busca + "”"
+      : "Nada encontrado para “" + busca + "”";
+    const bloco = (nome, teste) => {
+      const lista = achados.filter(teste);
+      return grupo(
+        nome,
+        lista.slice(0, 50).map(desenho).join("") +
+          (lista.length > 50
+            ? '<p class="vazio">Estes são os 50 primeiros. Escreva mais um pouco para achar o seu.</p>'
+            : ""),
       );
+    };
+    corpo =
+      (achados.length
+        ? ""
+        : '<p class="vazio">Tente o nome do cliente, parte do título ou o número do processo.</p>') +
+      (achados.length &&
+        bloco("Prazos", (n) => prazo(n) && n.aberto) +
+          bloco("Compromissos", (n) => n.tipo === "compromisso") +
+          bloco("Publicações", (n) => n.tipo === "publicacao") +
+          bloco("Processos", (n) => n.tipo === "processo") +
+          bloco("Clientes", (n) => n.tipo === "cliente") +
+          bloco("Prazos encerrados", (n) => prazo(n) && !n.aberto) || "");
   } else if (vista === "prazo") {
+    const lista = recortes[quem][1]();
+    titulo = frase(
+      [...lista].sort((a, b) =>
+        (a.data || "9999").localeCompare(b.data || "9999"),
+      ),
+      quem,
+    );
+    $("#recortes").innerHTML = Object.entries(recortes)
+      .map(([k, [nome, itens]]) => {
+        const n = itens().length;
+        return (
+          '<button data-recorte="' +
+          k +
+          '" aria-pressed="' +
+          (k === quem) +
+          '">' +
+          nome +
+          (k !== "todos" && n ? " <b>" + n + "</b>" : "") +
+          "</button>"
+        );
+      })
+      .join("");
+    fio = lista.length > 0;
     corpo =
-      bloco("abertos", "Em aberto", abertos) +
-      bloco(
-        "encerrados",
+      noFio(lista, atual) ||
+      '<p class="vazio">' +
+        (quem === "meus"
+          ? "Nenhum prazo com você. Crie um em “Novo prazo” ou peça à sua IA."
+          : "Nada aqui agora.") +
+        "</p>";
+    if (quem === "todos")
+      corpo += guardados(
         "Encerrados",
-        itens.filter((n) => prazo(n) && !n.aberto),
+        todos.filter((n) => prazo(n) && !n.aberto).reverse(),
+        desenho,
       );
   } else if (vista === "publicacao") {
+    const lista = novas();
+    titulo = lista.length
+      ? conta(lista.length, "publicação espera", "publicações esperam") +
+        " destino."
+      : "Todas as publicações têm destino.";
     corpo =
-      resumoTriagem(itens, espera) +
-      bloco("novas", "A tratar", novas) +
-      bloco(
-        "tratadas",
-        "Tratadas",
-        itens.filter((n) => n.tipo === "publicacao" && n.estado !== "nova"),
+      grupo(
+        "Do plantão",
+        lista
+          .filter((n) => n.plantao)
+          .map(desenho)
+          .join(""),
+      ) +
+      grupo(
+        "Para dar destino",
+        lista
+          .filter((n) => !n.plantao)
+          .map(desenho)
+          .join(""),
+      ) +
+      guardados(
+        "Já tratadas",
+        todos.filter((n) => n.tipo === "publicacao" && n.estado !== "nova"),
+        desenho,
       );
-  } else
-    corpo = bloco(
-      vista,
-      vistas[vista],
-      itens.filter((n) => n.tipo === vista),
-    );
+  } else if (vista === "escritorio") corpo = escritorio(atual);
+  else {
+    const lista = todos
+      .filter((n) => n.tipo === vista)
+      .sort((a, b) => a.titulo.localeCompare(b.titulo, "pt-BR"));
+    titulo = lista.length
+      ? conta(
+          lista.length,
+          vista === "processo" ? "processo" : "cliente",
+          vistas[vista].toLowerCase(),
+        )
+      : "Nenhum " + vista + " ainda.";
+    corpo =
+      lista.slice(0, 200).map(desenho).join("") +
+      (lista.length > 200
+        ? '<p class="vazio">Estes são os 200 primeiros. Use a busca para achar os outros.</p>'
+        : "");
+  }
+  $("#titulo").textContent = titulo;
+  $("#quadro").classList.toggle("com-fio", fio);
   $("#lista").innerHTML = corpo;
-  $$("details[data-bloco]").forEach(
-    (el) =>
-      (el.ontoggle = () => salvar("fechado:" + el.dataset.bloco, !el.open)),
-  );
 }

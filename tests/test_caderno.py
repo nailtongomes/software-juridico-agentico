@@ -59,7 +59,7 @@ def test_caso_herdado_pelo_que_pende_do_processo(esc: Escritorio):
             "descricao": "Contestação",
             "processo": processo["id"],
             "responsavel": "Bruno",
-            "data_fatal": "2027-01-15",
+            "data_fatal": "2038-01-15",
         },
     )
     assert prazo["caso_id"] == caso["id"]
@@ -143,7 +143,7 @@ def test_prazo_nasce_cadastrado_e_nao_aceita_outro_estado(esc: Escritorio):
         "descricao": "Recurso",
         "processo": processo["id"],
         "responsavel": "Bruno",
-        "data_fatal": "2027-02-01",
+        "data_fatal": "2038-02-01",
     }
     with pytest.raises(EstadoProtegido) as erro:
         caderno.registrar(esc.banco, esc.bruno, "prazo", {**base, "situacao": "conferido"})
@@ -162,7 +162,7 @@ def test_atualizar_nao_muda_estado_protegido(esc: Escritorio):
             "descricao": "Recurso",
             "processo": processo["id"],
             "responsavel": "Bruno",
-            "data_fatal": "2027-02-01",
+            "data_fatal": "2038-02-01",
         },
     )
     with pytest.raises(EstadoProtegido) as erro:
@@ -179,7 +179,7 @@ def test_atualizar_nao_muda_estado_protegido(esc: Escritorio):
         esc.bruno,
         prazo["id"],
         1,
-        {"responsavel": "Bruno Costa", "data_interna": "2027-01-27"},
+        {"responsavel": "Bruno Costa", "data_interna": "2038-01-27"},
     )
     assert r["versao"] == 2 and r["mudou"] == ["data_interna"]
 
@@ -205,7 +205,7 @@ def test_papel_limita_o_que_se_registra(esc: Escritorio):
                 "descricao": "x",
                 "processo": processo["id"],
                 "responsavel": "Bruno",
-                "data_fatal": "2027-01-01",
+                "data_fatal": "2038-01-01",
             },
         )
     with pytest.raises(SemPermissao):
@@ -298,7 +298,7 @@ def test_processo_que_muda_de_caso_leva_os_prazos(esc: Escritorio):
             "descricao": "x",
             "processo": processo["id"],
             "responsavel": "Bruno",
-            "data_fatal": "2027-01-01",
+            "data_fatal": "2038-01-01",
         },
     )
     caderno.atualizar(esc.banco, esc.bruno, processo["id"], 1, {"caso": caso_b["id"]})
@@ -345,7 +345,7 @@ def test_onde_estamos_mostra_o_que_e_meu(esc: Escritorio):
             "descricao": "Réplica",
             "processo": processo["id"],
             "responsavel": "Bruno",
-            "data_fatal": "2027-03-01",
+            "data_fatal": "2038-03-01",
         },
     )
     caderno.registrar(esc.banco, esc.carla, "pedido", {"o_que": "Revisar minuta", "para": "Bruno"})

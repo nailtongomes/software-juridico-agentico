@@ -1,20 +1,19 @@
 dialog.prumo-dialogo {
-  color: #162a49;
+  color: var(--tinta);
   background: #fff;
   width: min(26rem, calc(100vw - 2rem));
   max-height: 85dvh;
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 16px;
-  box-shadow: 0 18px 72px #09172e42;
+  border-radius: var(--canto);
+  box-shadow: none;
   font:
-    1rem/1.5 system-ui,
-    sans-serif;
+    var(--corpo)/1.45 var(--letra);
   text-align: left;
 }
 .prumo-dialogo::backdrop {
-  background: rgb(11 28 55 / 55%);
+  background: rgb(23 32 43 / 62%);
 }
 .prumo-dialogo form {
   display: block;
@@ -23,12 +22,12 @@ dialog.prumo-dialogo {
 }
 .prumo-dialogo h2 {
   color: inherit;
-  font: 650 1.25rem/1.25 system-ui;
+  font: 700 var(--frase)/1.25 var(--letra);
   margin: 0;
   letter-spacing: -0.02em;
 }
 .prumo-dialogo p {
-  color: #40536c;
+  color: var(--grafite);
   margin: 12px 0 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -39,8 +38,8 @@ dialog.prumo-dialogo {
   font: inherit;
   color: inherit;
   padding: 10px;
-  border: 1px solid #899ab0;
-  border-radius: 8px;
+  border: 1px solid var(--contorno);
+  border-radius: var(--canto);
   margin-top: 12px;
   resize: vertical;
 }
@@ -55,21 +54,21 @@ dialog.prumo-dialogo {
   width: auto;
   min-height: 44px;
   padding: 10px 16px;
-  font: 600 0.94rem/1.3 system-ui;
-  color: #243b59;
-  background: #eff3f7;
-  border: none;
-  border-radius: 9px;
+  font: 600 var(--menor)/1.3 var(--letra);
+  color: var(--tinta);
+  background: var(--papel);
+  border: 1.5px solid var(--contorno);
+  border-radius: var(--canto);
   cursor: pointer;
 }
 .prumo-dialogo form button[data-aceitar] {
   color: white;
-  background: #153e65;
+  background: var(--giz);
 }
 .prumo-dialogo form button:hover {
   filter: brightness(0.94);
 }
 .prumo-dialogo :focus-visible {
-  outline: 3px solid #bc7616;
+  outline: 3px solid var(--giz);
   outline-offset: 2px;
 }

@@ -1,5 +1,13 @@
 import { mostrarCobertura } from "./estacao-cobertura.js";
-import { esc, br, tipo, duracao } from "./estacao-formato.js";
+import {
+  esc,
+  br,
+  tipo,
+  duracao,
+  falar,
+  falta,
+  nome,
+} from "./estacao-formato.js";
 import {
   dados,
   mapa,
@@ -10,7 +18,7 @@ import {
   cliente,
 } from "./estacao-dados.js";
 import { preferenciasDoPerfil } from "./estacao-preferencias.js";
-import { renderizarFilas } from "./estacao-filas.js";
+import { renderizarFilas, recortes, comecar } from "./estacao-filas.js";
 import { criarEditor } from "./estacao-editor.js";
 import { montarGestao } from "./estacao-equipe.js";
 /* A mesa continua montada durante a consulta de um registro e a preparação de um prazo. */
@@ -25,23 +33,17 @@ import { montarGestao } from "./estacao-equipe.js";
     $$ = (s) => [...root.querySelectorAll(s)];
   const mobile = () => matchMedia("(max-width:900px)").matches;
   const { enviar } = window.Tela;
-  const tela = matchMedia("(max-width:900px)");
-  const posicionar = () =>
-    $(tela.matches ? "header" : "nav").append($("#novo"));
-  posicionar();
-  tela.addEventListener("change", posicionar);
-  let vista = "hoje",
-    foco = "",
+  let vista = "prazo",
+    quem = "",
     atual = "",
-    relogio,
+    trilha = [],
+    parada = null,
     ordem = 0;
   const { ler, salvar } = preferenciasDoPerfil(P.perfil, avisar);
+  /* O aviso fica até a pessoa fechar ou fazer outra coisa: quem foi interrompido não o perde. */
   function avisar(t) {
-    const a = $("#aviso-mesa");
-    a.textContent = t;
-    a.hidden = false;
-    clearTimeout(relogio);
-    relogio = setTimeout(() => (a.hidden = true), 5500);
+    $("#aviso-mesa span").textContent = t;
+    $("#aviso-mesa").hidden = false;
   }
   async function obter(rota) {
     const r = await fetch(P.base + rota, { cache: "no-store" });
@@ -51,21 +53,12 @@ import { montarGestao } from "./estacao-equipe.js";
       );
     return r.json();
   }
-  const secoes = {
-    pessoais: "Meus prazos de hoje e atrasados",
-    proximos: "Meus próximos prazos",
-    prioridade: "Prazos dos colegas",
-    decidir: "Entregas para revisar",
-    entradas: "Publicações novas",
-    maquinas: "Trabalho delegado às IAs",
-    encontros: "Compromissos",
-  };
-  let ocultas = ler("ocultas", []),
-    modelos = ler("modelos", []);
+  let modelos = ler("modelos", []);
   const editorPrazos = criarEditor({
     $,
     $$,
     modelos,
+    salvar,
     enviar,
     detalhe,
     avisar,
@@ -75,20 +68,31 @@ import { montarGestao } from "./estacao-equipe.js";
     navegar,
     escolher,
   });
-  const { editor, preverCarga, alterarModelo, etapa, memorizar, descartar } =
-    editorPrazos;
+  const { editor, preverCarga, etapa, memorizar, descartar } = editorPrazos;
   function listar() {
-    renderizarFilas({
-      $,
-      $$,
-      atual,
-      vista,
-      foco,
-      ocultas,
-      secoes,
-      ler,
-      salvar,
-    });
+    renderizarFilas({ $, $$, atual, vista, quem });
+    marcar();
+  }
+  const linhas = () =>
+    $$("#lista .row").filter((x) => x.getClientRects().length);
+  /* O prumo para no item aberto: é o lugar para onde a pessoa volta. */
+  function marcar() {
+    let aqui;
+    const ponto = trilha[0] || atual;
+    for (const x of linhas()) {
+      const eu = x.dataset.id === ponto;
+      if (eu && !aqui) aqui = x;
+      x.classList.toggle("selecionada", eu);
+      x.classList.toggle("parou", eu && parada?.id === ponto);
+      if (eu) x.setAttribute("aria-current", "true");
+      else x.removeAttribute("aria-current");
+    }
+    const fio = $("#fio");
+    fio.style.height = aqui
+      ? aqui.offsetTop + Math.min(38, aqui.offsetHeight / 2) + "px"
+      : 0;
+    fio.hidden = !aqui;
+    return aqui;
   }
   function mostrarAlertas({ diario, sem_contato, etapas, cobertura, balanco }) {
     const resumo = $("#balanco");
@@ -127,8 +131,36 @@ import { montarGestao } from "./estacao-equipe.js";
     }
     mostrarCobertura($("#cobertura"), cobertura);
     const painel = $("#supervisao");
+    const lacuna =
+      cobertura &&
+      (cobertura.pendentes ||
+        !cobertura.fontes.length ||
+        cobertura.nomes_nos_cadernos?.length === 0);
     const total = diario.length + sem_contato.length + etapas.length;
     painel.hidden = !total;
+    $("#atencao").hidden = !total && !lacuna;
+    $("#atencao").textContent = [
+      lacuna || diario.length
+        ? "Confira a leitura do Diário"
+        : "",
+      sem_contato.length + etapas.length
+        ? (sem_contato.length || "") +
+          (sem_contato.length
+            ? sem_contato.length === 1
+              ? " IA parada"
+              : " IAs paradas"
+            : "") +
+          (sem_contato.length && etapas.length ? " e " : "") +
+          (etapas.length
+            ? etapas.length +
+              (etapas.length === 1
+                ? " trabalho de IA parado"
+                : " trabalhos de IA parados")
+            : "")
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     painel.innerHTML =
       "<summary><b>Precisa de atenção · " +
       total +
@@ -168,17 +200,38 @@ import { montarGestao } from "./estacao-equipe.js";
     atualizarDados(d);
     mostrarAlertas(d.supervisao);
     editorPrazos.atualizarModelos();
-    if (atual && !mapa.has(atual)) atual = "";
-    const f = $("#filtro"),
-      t = f.value;
-    f.innerHTML =
-      '<option value="">Todas as etiquetas</option>' +
-      [...new Set(todos.flatMap((n) => n.etiquetas))]
-        .sort()
-        .map((x) => "<option>" + esc(x) + "</option>")
-        .join("");
-    if ([...f.options].some((o) => o.value === t)) f.value = t;
+    if (atual && !mapa.has(atual)) {
+      atual = "";
+      $("#ficha").replaceChildren();
+    }
+    quem ||= ler("quem", "");
+    if (!recortes[quem]) quem = recortes.meus[1]().length ? "meus" : "todos";
     listar();
+  }
+  /* No computador há sempre um item aberto. No celular, só quando a pessoa toca. */
+  function abrirPrimeiro() {
+    if (mobile() || !$("#editor").hidden) return;
+    const primeiro = linhas()[0];
+    if (primeiro) escolher(primeiro.dataset.id, { sozinho: true });
+  }
+  function retomar() {
+    const guardado = ler("parou", null),
+      n = guardado && mapa.get(guardado.id);
+    if (!n || (prazo(n) && !n.aberto)) return false;
+    parada = guardado;
+    if (!recortes[quem][1]().includes(n)) {
+      if (recortes.todos[1]().includes(n)) quem = "todos";
+      else {
+        vista = n.tipo;
+        parada = null;
+        if (!["publicacao", "processo", "cliente"].includes(vista))
+          vista = "prazo";
+      }
+    }
+    listar();
+    escolher(n.id, { sozinho: true });
+    marcar()?.scrollIntoView({ block: "center" });
+    return true;
   }
   function detalhe() {
     $("#corpo").classList.add("detalhando");
@@ -188,191 +241,283 @@ import { montarGestao } from "./estacao-equipe.js";
   function voltar() {
     $("#corpo").classList.remove("detalhando");
     $("#editor").hidden = true;
+    $("#conectar").hidden = true;
     $("#ficha").hidden = false;
   }
   function navegar(k) {
     vista = k;
-    foco = "";
     atual = "";
+    trilha = [];
+    parada = null;
     $("#ficha").replaceChildren();
-    if ($("#editor").hidden) $("aside").scrollTop = 0;
     $("#busca").value = "";
-    $("#opcoes").hidden = true;
     $("#corpo").classList.remove("detalhando");
     $("main").scrollTop = 0;
     listar();
+    if (k !== "escritorio") abrirPrimeiro();
+    else if ($("#editor").hidden && !mobile()) ligarIA();
   }
-  const retorno = '<button data-voltar class="retorno">‹ Voltar</button>';
-  function escolher(id) {
-    atual = id;
-    listar();
+  function ligarIA() {
     voltar();
     detalhe();
+    $("#ficha").hidden = true;
+    $("#conectar").hidden = false;
+    $("#endereco").textContent = location.origin + "/mcp";
+  }
+  const retorno = (para) =>
+    '<button data-voltar class="retorno' +
+    (para ? "" : " so-celular") +
+    '">‹ Voltar' +
+    (para ? " para " + esc(para) : "") +
+    "</button>";
+  const lista = (rotulo, itens) =>
+    itens.length
+      ? "<h3>" +
+        rotulo +
+        "</h3>" +
+        itens
+          .map(
+            (x) =>
+              '<button class="vinculo" data-id="' +
+              x.id +
+              '">' +
+              esc(nome(x, dados.hoje)) +
+              "<br><small>" +
+              [
+                br(x.data || x.entrada),
+                x.quem,
+                prazo(x) && !x.aberto ? x.estado.replaceAll("_", " ") : "",
+              ]
+                .filter(Boolean)
+                .map(esc)
+                .join(" · ") +
+              "</small></button>",
+          )
+          .join("")
+      : "";
+  const situacao = {
+    aguardando: "espera revisão",
+    cadastrado: "data a conferir",
+    validado: "data conferida",
+    fazendo: "em andamento",
+  };
+  /* O trio do advogado: nenhum é obrigatório, e o que falta aparece sem alarme. */
+  const ligacoes = (n) =>
+    '<div class="ligacoes">' +
+    [
+      [
+        "Publicação",
+        mapa.get(n.origem)?.tipo === "publicacao" && mapa.get(n.origem),
+        "Sem publicação",
+      ],
+      ["Processo", mapa.get(n.processo), "Sem processo"],
+      ["Cliente", mapa.get(n.cliente), "Sem cliente"],
+    ]
+      .filter(([qual]) => !(n.tipo === "publicacao" && qual === "Publicação"))
+      .filter(([qual]) => !(n.tipo === "processo" && qual !== "Cliente"))
+      .map(([qual, x, nada]) =>
+        x
+          ? '<button data-id="' +
+            esc(x.id) +
+            '"><small>' +
+            qual +
+            "</small>" +
+            esc(nome(x, dados.hoje)) +
+            "</button>"
+          : "<div><small>" + qual + "</small>" + nada + "</div>",
+      )
+      .join("") +
+    "</div>";
+  function escolher(id, { sozinho = false } = {}) {
     const n = mapa.get(id);
     if (!n) return;
+    if (!sozinho) {
+      parada = null;
+      salvar("parou", { id, quando: Date.now() });
+    }
+    atual = id;
+    marcar()?.scrollIntoView({ block: "nearest" });
+    voltar();
+    if (!sozinho || !mobile()) detalhe();
     const pub = n.tipo === "publicacao",
-      vivo = prazo(n) && n.aberto;
-    const proc = n.tipo === "processo" ? n.id : n.processo;
-    const cli = n.tipo === "cliente" ? n.id : n.cliente;
+      vivo = prazo(n) && n.aberto,
+      cadastro = ["cliente", "processo"].includes(n.tipo),
+      nova = pub && n.estado === "nova";
     const liga = todos.filter(
       (x) =>
         x.id !== id &&
         (x.origem === id ||
-          x.id === n.origem ||
-          x.id === cli ||
-          x.id === proc ||
-          (n.tipo === "cliente" && x.cliente === id) ||
-          (n.tipo === "processo" && x.processo === id)),
+          (x.id === n.origem && x.tipo !== "publicacao") ||
+          (cadastro && x[n.tipo] === id)),
     );
-    const resumo = ["cliente", "processo"].includes(n.tipo)
-      ? '<div class="atalhos-vinculos">' +
-        [
-          ["Prazos abertos", (x) => prazo(x) && x.aberto],
-          [
-            "Publicações novas",
-            (x) => x.tipo === "publicacao" && x.estado === "nova",
-          ],
-          ["Processos", (x) => x.tipo === "processo"],
-        ]
-          .map(([nome, teste]) => {
-            const lista = liga.filter(teste);
-            return lista.length
-              ? '<button data-id="' +
-                  esc(lista[0].id) +
-                  '">' +
-                  nome +
-                  " · " +
-                  lista.length +
-                  "</button>"
-              : "";
-          })
-          .join("") +
-        "</div>"
-      : "";
-    let a = "";
-    if (
-      vivo ||
-      ["cliente", "processo"].includes(n.tipo) ||
-      (pub && n.estado === "nova")
-    )
-      a +=
-        '<button class="forte" data-criar="' +
-        id +
-        '">' +
-        (vivo ? "＋ Adicionar etapa" : "＋ Criar prazo") +
-        "</button>";
-    if (vivo) a += '<button id="adiar">Adiar</button>';
-    if (vivo && n.tipo === "tarefa" && n.estado !== "aguardando")
-      a += '<button data-acao="feito">Concluir</button>';
-    if (vivo && n.tipo === "prazo")
-      a +=
-        '<button class="forte" id="cumprir">Registrar cumprimento</button><button data-acao="dispensar">Dispensar</button>';
-    if (prazo(n))
-      a +=
-        '<button data-abrir="/trabalho/' + id + '">Arquivos e entrega</button>';
-    if (n.decisao)
-      a =
-        '<button class="forte" data-abrir="/caixa?ver=lista&amp;conferir=' +
+    const principal = n.decisao
+      ? '<button class="forte" data-abrir="/caixa?ver=lista&amp;conferir=' +
         encodeURIComponent(n.conferir) +
         "#conferir-" +
         encodeURIComponent(n.conferir) +
         '">' +
         esc(n.decisao) +
-        "</button>" +
-        a;
-    if (pub && n.estado === "nova")
-      a +=
-        '<button data-acao="ciencia">Só ciência</button><button data-abrir="/chegou#' +
-        id +
-        '">Outros destinos</button>';
-    const contexto = [
-      n.sigiloso ? "Sigiloso" : "",
-      cliente(n),
-      mapa.get(n.processo)?.titulo,
-      n.quem,
-      br(n.data),
-      n.interna ? "Interna " + br(n.interna) : "",
-      n.revisor ? "Revisão · " + n.revisor : "",
-      n.minutos ? n.minutos + " min" : "",
-    ].filter(Boolean);
+        "</button>"
+      : vivo && n.tipo === "prazo"
+        ? '<button class="forte" id="cumprir">Marcar como cumprido</button>'
+        : vivo && n.estado !== "aguardando"
+          ? '<button class="forte" data-acao="feito">Concluir</button>'
+          : nova || cadastro
+            ? '<button class="forte" data-criar="' + id + '">Criar prazo</button>'
+            : "";
+    const outras = [
+      vivo && n.decisao && n.tipo === "prazo"
+        ? '<button id="cumprir">Marcar como cumprido</button>'
+        : "",
+      vivo && n.decisao && n.tipo === "tarefa" && n.estado !== "aguardando"
+        ? '<button data-acao="feito">Concluir</button>'
+        : "",
+      prazo(n)
+        ? '<button data-abrir="/trabalho/' +
+          id +
+          '">Arquivos e entrega</button>'
+        : "",
+      vivo ? '<button id="adiar">Mudar a data interna</button>' : "",
+      vivo
+        ? '<button data-criar="' + id + '">Dividir em etapas</button>'
+        : "",
+      vivo && n.tipo === "prazo"
+        ? '<button data-acao="dispensar">Não precisa cumprir</button>'
+        : "",
+      nova
+        ? '<button data-abrir="/chegou#' + id + '">Outros destinos</button>'
+        : "",
+    ].join("");
+    const dizer = (x) => (x <= dados.hoje ? "hoje" : falar(x, dados.hoje)),
+      comeca = vivo && comecar(n),
+      preparo = [
+        comeca && comeca !== n.interna ? "Comece " + dizer(comeca) : "",
+        vivo && n.interna ? "Deixe pronto até " + falar(n.interna, dados.hoje) : "",
+      ]
+        .filter(Boolean)
+        .join(". ");
+    const pessoas = [
+      n.quem ? "Com " + (n.executor === dados.eu ? "você" : n.quem) : "",
+      n.revisor ? "revisão de " + n.revisor : "",
+      n.minutos ? duracao(n.minutos) + " de trabalho" : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const antes = trilha.length && mapa.get(trilha.at(-1)),
+      veio = antes && nome(antes, dados.hoje);
     $("#ficha").innerHTML =
-      "<section>" +
-      retorno +
+      (parada?.id === id
+        ? '<div class="retomada" role="status"><span><b>Você parou aqui.</b> ' +
+          esc(haQuanto(parada.quando)) +
+          "</span></div>"
+        : "") +
+      retorno(veio) +
       "<small>" +
       esc(tipo[n.tipo]) +
-      (n.estado ? " · " + esc(n.estado.replaceAll("_", " ")) : "") +
+      (n.estado && !(vivo && n.estado === "a_fazer") && !nova
+        ? " · " + esc(situacao[n.estado] || n.estado.replaceAll("_", " "))
+        : "") +
+      (n.sigiloso ? " · Sigiloso" : "") +
       "</small><h2>" +
-      esc(n.titulo) +
-      "</h2><p>" +
-      esc(contexto.join(" · ")) +
-      "</p>" +
-      (vivo ? '<div id="progresso" aria-live="polite"></div>' : "") +
-      (pub
-        ? "<p>Entrada · " +
-          br(n.entrada) +
-          " às " +
-          esc(n.chegada.slice(11)) +
-          (new Set(n.origens_djen.map((o) => o.codigo)).size > 1
-            ? "<br><strong>Confira os atos antes de decidir. Há mais de um código DJEN.</strong>"
-            : "") +
-          n.origens_djen
-            .map((o) => "<br>DJEN " + esc(o.codigo) + " · " + esc(o.via))
-            .join("") +
-          '</p><p class="ia">' +
-          (n.resposta_min != null
-            ? "Primeira proposta · " +
-              esc(n.primeira_ia || "IA") +
-              " em " +
-              duracao(n.resposta_min) +
-              "<br>"
-            : n.triagem.length
-              ? "Aguardando há " + duracao(n.espera_min) + "<br>"
-              : "") +
-          esc(
-            (n.estado !== "nova" ? "Tratamento registrado" : n.sugestao) ||
-              (n.triagem.length
-                ? "Triagem até " + br(n.entrada) + " · " + n.triagem.join(", ")
-                : "Aguardando a equipe"),
-          ) +
-          '</p><p class="ler" id="integra">' +
-          esc(n.trecho) +
+      esc(nome(n, dados.hoje)) +
+      "</h2>" +
+      (n.data && !cadastro
+        ? '<p class="quando' +
+          (vivo && n.data < dados.hoje ? " atraso" : "") +
+          '">' +
+          (vivo
+            ? (n.data < dados.hoje ? "Venceu " : "Até ") +
+              "<b>" +
+              esc(falar(n.data, dados.hoje)) +
+              "</b>, " +
+              falta(n.data, dados.hoje)
+            : "<b>" + esc(falar(n.data, dados.hoje)) + "</b>") +
+          (n.hora ? ", às " + esc(n.hora) : "") +
           "</p>"
         : "") +
-      resumo +
-      '<div class="acoes">' +
-      a +
-      '</div><div id="acao"></div>' +
+      (preparo ? "<p>" + esc(preparo) + ".</p>" : "") +
+      (pessoas ? "<p>" + esc(pessoas) + ".</p>" : "") +
+      (pub
+        ? "<p>Chegou " +
+          esc(falar(n.entrada, dados.hoje)) +
+          ", às " +
+          esc(n.chegada.slice(11)) +
+          ".</p>" +
+          (new Set(n.origens_djen.map((o) => o.codigo)).size > 1
+            ? "<p><strong>Há mais de um código no Diário. Confira os atos antes de decidir.</strong></p>"
+            : "") +
+          (n.sugestao && nova
+            ? '<p><b class="ia">A IA sugere:</b> ' + esc(n.sugestao) + "</p>"
+            : nova && n.triagem.length
+              ? '<p class="ia">' +
+                esc(n.triagem.join(", ")) +
+                " ainda não respondeu. Espera há " +
+                duracao(n.espera_min) +
+                ".</p>"
+              : "")
+        : "") +
+      (cadastro && n.tipo === "cliente" ? "" : ligacoes(n)) +
+      (vivo ? '<div id="progresso" aria-live="polite"></div>' : "") +
+      (pub ? '<p id="integra">' + esc(n.trecho) + "</p>" : "") +
+      '<div class="agir">' +
+      principal +
+      (nova ? '<button data-acao="ciencia">Só ciência</button>' : "") +
+      '<button id="pedir">Levar para a minha IA</button></div><div id="acao"></div>' +
+      lista(
+        "Faz parte de",
+        liga.filter((x) => prazo(x) && x.id === n.origem),
+      ) +
+      lista(
+        vivo ? "Etapas" : "Prazos abertos",
+        liga.filter((x) => prazo(x) && x.aberto && x.id !== n.origem),
+      ) +
+      lista(
+        "Publicações",
+        liga.filter((x) => x.tipo === "publicacao"),
+      ) +
+      lista(
+        "Processos",
+        liga.filter((x) => x.tipo === "processo"),
+      ) +
+      lista(
+        "Compromissos",
+        liga.filter((x) => x.tipo === "compromisso"),
+      ) +
+      lista(
+        "Já encerrados",
+        liga.filter((x) => prazo(x) && !x.aberto && x.id !== n.origem),
+      ) +
       (n.tipo !== "compromisso"
-        ? '<form id="rotular"><label>Etiquetas compartilhadas<input name="tags" placeholder="Ex. contratos, urgente" value="' +
+        ? "<details><summary>Mais opções</summary>" +
+          (outras ? '<div class="acoes">' + outras + "</div>" : "") +
+          '<form id="rotular"><label>Etiquetas da equipe<input name="tags" placeholder="Ex.: contratos, urgente" value="' +
           esc(n.etiquetas.join(", ")) +
-          '"></label><button>Salvar etiquetas</button></form>'
-        : "") +
-      (dados.socio && n.tipo !== "compromisso"
-        ? '<button id="leitores" aria-expanded="false">Quem pode ver?' +
-          (n.tipo === "processo" ? " · Gerir equipe e sigilo" : "") +
-          '</button><div id="perfis" aria-live="polite" hidden></div>'
-        : "") +
-      '<button id="pedir">Copiar pedido para IA</button></section>' +
-      (liga.length
-        ? "<section><h3>Histórico e vínculos</h3>" +
-          liga
-            .map(
-              (x) =>
-                '<button class="vinculo" data-id="' +
-                x.id +
-                '"><small>' +
-                esc(tipo[x.tipo]) +
-                " · " +
-                [br(x.data), x.quem, x.estado?.replaceAll("_", " ")]
-                  .filter(Boolean)
-                  .map(esc)
-                  .join(" · ") +
-                "</small><br>" +
-                esc(x.titulo) +
-                "</button>",
-            )
-            .join("") +
-          "</section>"
+          '"></label><button>Salvar etiquetas</button></form>' +
+          (pub
+            ? n.origens_djen
+                .map(
+                  (o) =>
+                    "<p><small>Diário " +
+                    esc(o.codigo) +
+                    " · " +
+                    esc(o.via) +
+                    "</small></p>",
+                )
+                .join("") +
+              (n.resposta_min != null
+                ? "<p><small>Primeira proposta de " +
+                  esc(n.primeira_ia || "IA") +
+                  " em " +
+                  duracao(n.resposta_min) +
+                  ".</small></p>"
+                : "")
+            : "") +
+          (dados.socio
+            ? '<p><button id="leitores" aria-expanded="false">Quem pode ver?' +
+              (n.tipo === "processo" ? " Gerir equipe e sigilo" : "") +
+              '</button></p><div id="perfis" aria-live="polite" hidden></div>'
+            : "") +
+          "</details>"
         : "");
     if (vivo && n.tem_progresso) {
       const bloco = $("#progresso");
@@ -380,21 +525,21 @@ import { montarGestao } from "./estacao-equipe.js";
         .then(({ progresso: p }) => {
           if (!p || !bloco.isConnected) return;
           bloco.innerHTML =
-            "<h3>Onde parou</h3><small>" +
+            "<h3>Onde o trabalho parou</h3><small>" +
             esc(p.autor) +
             " · " +
             esc(br(p.quando.slice(0, 10)) + " às " + p.quando.slice(11, 16)) +
-            " · Sem revisão</small><p>" +
+            " · ainda sem revisão</small><p>" +
             esc(p.feito) +
-            "</p><p><b>Próximo passo</b> " +
+            "</p><p><b>Próximo passo:</b> " +
             esc(p.proximo) +
             "</p>" +
             (p.pendencia
-              ? "<p><b>Pendência</b> " + esc(p.pendencia) + "</p>"
+              ? "<p><b>Falta:</b> " + esc(p.pendencia) + "</p>"
               : "");
         })
         .catch(() => {
-          bloco.textContent = "Não foi possível consultar o progresso.";
+          bloco.textContent = "Não consegui consultar o andamento. Use Atualizar.";
         });
     }
     if (pub)
@@ -405,6 +550,10 @@ import { montarGestao } from "./estacao-equipe.js";
         .catch(() =>
           avisar("Falha ao buscar a íntegra. Abra novamente antes de decidir."),
         );
+  }
+  function haQuanto(quando) {
+    const min = Math.round((Date.now() - quando) / 6e4);
+    return min < 1 ? "" : "Há " + (min < 2880 ? duracao(min) : Math.floor(min / 1440) + " dias") + ".";
   }
   function guia() {
     return P.base.startsWith("/demonstracao/")
@@ -417,7 +566,7 @@ import { montarGestao } from "./estacao-equipe.js";
   }
   async function copiar(texto) {
     await navigator.clipboard.writeText(texto);
-    avisar("Copiado. Cole na IA de sua escolha.");
+    avisar("Copiado. Agora cole na conversa com a sua IA.");
   }
   function configurar() {
     voltar();
@@ -439,11 +588,10 @@ import { montarGestao } from "./estacao-equipe.js";
       }`
       : "";
     $("#ficha").innerHTML =
-      "<section>" +
-      retorno +
-      '<h2 id="configuracao">Triagem das publicações</h2>' +
+      retorno() +
+      '<h2 id="configuracao">Quem faz a triagem</h2>' +
       escala +
-      "<h3>Agentes de IA</h3><p>Ao ativar, a IA vê as publicações novas e os cadastros permitidos para identificar cliente e processo. A proposta fica para conferência humana.</p>" +
+      "<h3>IAs da equipe</h3><p>A IA ligada lê as publicações novas e propõe cliente, processo e destino. Uma pessoa confere.</p>" +
       agentes
         .map(
           (p) =>
@@ -462,8 +610,8 @@ import { montarGestao } from "./estacao-equipe.js";
             "</p>",
         )
         .join("") +
-      (!agentes.length ? "Cadastre uma IA da equipe em Mais." : "") +
-      "</section>";
+      (!agentes.length ? "<p>Cadastre uma IA da equipe em Mais.</p>" : "");
+    marcar();
   }
   function secundario(rota) {
     $("#janela").textContent =
@@ -489,54 +637,6 @@ import { montarGestao } from "./estacao-equipe.js";
       ].join(" "),
     );
   }
-  function preferencias() {
-    const caixa = $("#opcoes");
-    caixa.hidden = !caixa.hidden;
-    caixa.innerHTML =
-      "<h3>Seções da minha mesa</h3>" +
-      Object.entries(secoes)
-        .map(
-          ([k, t]) =>
-            '<label><input type="checkbox" data-secao="' +
-            k +
-            '" ' +
-            (!ocultas.includes(k) ? "checked" : "") +
-            ">" +
-            t +
-            "</label>",
-        )
-        .join("") +
-      '<div class="acoes"><button id="restaurar">Mostrar e expandir todas</button>' +
-      dados.colecao.modelos
-        .map(
-          (m) =>
-            '<button data-apagar="' +
-            esc(m.nome) +
-            '">Excluir do perfil · ' +
-            esc(m.nome) +
-            "</button>",
-        )
-        .join("") +
-      modelos
-        .map(
-          (m, i) =>
-            '<button data-excluir="' +
-            i +
-            '">Excluir deste navegador · ' +
-            esc(m.nome) +
-            "</button>",
-        )
-        .join("") +
-      "</div>";
-  }
-  root.addEventListener("change", (e) => {
-    const k = e.target.dataset.secao;
-    if (k) {
-      ocultas = $$("[data-secao]:not(:checked)").map((c) => c.dataset.secao);
-      salvar("ocultas", ocultas);
-      listar();
-    }
-  });
   root.addEventListener("submit", (e) => {
     if (e.target.id === "rotular") {
       e.preventDefault();
@@ -547,67 +647,39 @@ import { montarGestao } from "./estacao-equipe.js";
   });
   async function clique(b) {
     const d = b.dataset;
-    if (d.fila !== undefined) {
-      const anterior = foco;
-      foco = foco === d.fila && b.closest("#fluxo") ? "" : d.fila;
-      vista = "hoje";
-      $("#opcoes").hidden = true;
-      if ($("#editor").hidden) {
-        atual = "";
-        $("#ficha").replaceChildren();
-        voltar();
-        $("aside").scrollTop = 0;
-      }
-      $("main").scrollTop = 0;
-      listar();
-      $("#fluxo [data-fila=" + (foco || anterior || "revisao") + "]").focus();
-      return;
+    if (d.recorte) {
+      quem = d.recorte;
+      salvar("quem", quem);
+      navegar("prazo");
+      return $('[data-recorte="' + quem + '"]').focus();
     }
     if (d.vista) return navegar(d.vista);
-    if (d.id) return escolher(d.id);
-    if (d.abrir) return secundario(d.abrir);
-    if (d.voltar !== undefined) {
-      const anterior = atual;
-      atual = "";
-      $("#ficha").replaceChildren();
-      voltar();
-      listar();
-      $("aside").scrollTop = 0;
-      const origem = $$("#lista [data-id],#resumo-mesa [data-id]").find(
-        (x) => x.dataset.id === anterior && x.getClientRects().length,
-      );
-      (origem || $("#inicio")).focus({ preventScroll: true });
+    if (d.id) {
+      if (b.closest("aside") && atual) trilha.push(atual);
+      else trilha = [];
+      escolher(d.id);
+      if (b.closest("aside")) $(".retorno").focus({ preventScroll: true });
       return;
     }
+    if (d.abrir) return secundario(d.abrir);
+    if (d.voltar !== undefined) {
+      if ($("#conectar").hidden && trilha.length)
+        return escolher(trilha.pop());
+      const anterior = atual;
+      voltar();
+      if (!mobile()) return atual ? undefined : abrirPrimeiro();
+      atual = "";
+      marcar();
+      linhas()
+        .find((x) => x.dataset.id === anterior)
+        ?.focus();
+      return;
+    }
+    if (d.copiarEndereco !== undefined)
+      return copiar($("#endereco").textContent);
     if (d.remover !== undefined) {
       b.closest(".etapa").remove();
       return preverCarga();
-    }
-    if (d.apagar) {
-      if (
-        !(await window.PrumoDialogo.confirmar(
-          "Excluir o modelo “" +
-            d.apagar +
-            "” do seu perfil em todos os aparelhos?",
-        ))
-      )
-        return;
-      await alterarModelo("excluir_modelo", d.apagar);
-      $("#opcoes").hidden = true;
-      return preferencias();
-    }
-    if (d.excluir !== undefined) {
-      if (
-        !(await window.PrumoDialogo.confirmar(
-          "Excluir este modelo do navegador?",
-        ))
-      )
-        return;
-      modelos.splice(Number(d.excluir), 1);
-      salvar("modelos", modelos);
-      editorPrazos.atualizarModelos();
-      $("#opcoes").hidden = true;
-      return preferencias();
     }
     if (d.plantao) {
       const p = pessoa(d.plantao);
@@ -641,9 +713,9 @@ import { montarGestao } from "./estacao-equipe.js";
     if (b.id === "cumprir") {
       const n = mapa.get(atual);
       const mensagem = await window.PrumoDialogo.pedir(
-        n.titulo + " · O que foi feito? Uma frase basta.",
+        n.titulo + ". O que foi feito? Uma frase basta.",
         "",
-        "Registrar cumprimento",
+        "Marcar como cumprido",
         "Marcar como cumprido",
       );
       if (mensagem)
@@ -653,7 +725,7 @@ import { montarGestao } from "./estacao-equipe.js";
     if (d.acao) {
       if (
         await window.PrumoDialogo.confirmar(
-          b.textContent + " · " + mapa.get(atual).titulo + "?",
+          b.textContent + ": " + mapa.get(atual).titulo + "?",
         )
       )
         await agir(d.acao);
@@ -676,7 +748,7 @@ import { montarGestao } from "./estacao-equipe.js";
     }
     switch (b.id) {
       case "inicio":
-        return navegar("hoje");
+        return navegar("prazo");
       case "mais":
         return secundario("/mais");
       case "fechar":
@@ -686,7 +758,13 @@ import { montarGestao } from "./estacao-equipe.js";
       case "atualizar":
         await carregar();
         if (atual && mapa.has(atual) && $("#editor").hidden) escolher(atual);
-        return avisar("Mesa atualizada.");
+        return avisar("Atualizado agora.");
+      case "ligar-ia":
+        return ligarIA();
+      case "fechar-aviso":
+        return;
+      case "primeira":
+        return copiar($("#conectar q").textContent);
       case "copiar":
         return copiar(guia());
       case "leitores": {
@@ -746,9 +824,11 @@ import { montarGestao } from "./estacao-equipe.js";
       case "pedir":
         return copiar(
           guia() +
-            "\nConsulte o item " +
+            "\nAbra no Prumo “" +
+            mapa.get(atual).titulo +
+            "” (" +
             atual +
-            " e proponha os próximos passos. Aguarde minha confirmação.",
+            "). Veja o que já foi feito e sugira o próximo passo. Espere o meu ok antes de gravar.",
         );
       case "incluir":
         if ($$(".etapa").length < 10) {
@@ -763,21 +843,11 @@ import { montarGestao } from "./estacao-equipe.js";
         return voltar();
       case "cancelar":
         return descartar();
-      case "personalizar":
-        if (vista !== "hoje" || foco) navegar("hoje");
-        voltar();
-        return preferencias();
-      case "restaurar":
-        ocultas = [];
-        salvar("ocultas", []);
-        Object.keys(secoes).forEach((k) => salvar("fechado:" + k, false));
-        listar();
-        return preferencias();
       case "adiar":
         $("#acao").innerHTML =
-          '<label>Nova data interna<input type="date" id="nova-data" min="' +
+          '<label>Deixar pronto até<input type="date" id="nova-data" min="' +
           dados.hoje +
-          '"></label><button id="mover">Salvar data interna</button>';
+          '"></label><button id="mover">Salvar a data</button>';
         return;
       case "mover":
         return agir("adiar", { data: $("#nova-data").value });
@@ -786,21 +856,52 @@ import { montarGestao } from "./estacao-equipe.js";
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    $("#aviso-mesa").hidden = true;
+    $("#fio").classList.add("pronto");
     clique(b).catch((err) => avisar(err.message));
   });
   $("dialog").onclose = () => {
     $("iframe").removeAttribute("src");
     carregar().catch((err) => avisar(err.message));
   };
-  $("#busca").oninput = listar;
-  $("#filtro").onchange = listar;
+  $("#busca").oninput = () => {
+    listar();
+    $("main").scrollTop = 0;
+  };
+  addEventListener("resize", marcar);
+  root.addEventListener("toggle", marcar, true);
+  /* Voltou depois de uma interrupção: dados novos e o prumo onde estava. */
+  let saiu = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return (saiu = Date.now());
+    if (!saiu || Date.now() - saiu < 3e5) return;
+    const quando = saiu;
+    saiu = 0;
+    carregar()
+      .then(() => {
+        if (!atual || !$("#editor").hidden || !$("#conectar").hidden) return;
+        parada = { id: atual, quando };
+        escolher(atual, { sozinho: true });
+      })
+      .catch((err) => avisar(err.message));
+  });
   try {
-    await carregar();
+    const estilo = new Promise((ok) => {
+      const folha = $("link");
+      folha.onload = folha.onerror = ok;
+    });
+    document.body.dataset.fio = "sim"; /* a mesa antiga deixa de recarregar a página */
     document.body.append(host);
+    await Promise.all([carregar(), estilo]);
     for (const el of document.body.children)
       if (el !== host && el.matches("nav,main,aside")) el.hidden = true;
+    document.fonts?.ready.then(marcar);
     if (url.searchParams.get("rapido") === "novo") editor();
+    else if (!editorPrazos.recuperar() && !retomar()) abrirPrimeiro();
+    marcar();
   } catch (err) {
+    host.remove();
+    delete document.body.dataset.fio;
     window.Tela.avisar(err.message);
   }
 })();

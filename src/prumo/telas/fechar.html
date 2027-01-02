@@ -34,7 +34,7 @@
     {% if pode %}
     <div class="escolhas">
       {% if x.tipo == 'tarefa' %}<button class="botao forte" data-acao="feito">Já fiz</button>
-      {% else %}<a class="botao forte" href="{{ base_trabalho }}/{{ x.id }}">Registrar cumprimento</a>{% endif %}
+      {% else %}<a class="botao forte" href="{{ base_trabalho }}/{{ x.id }}">Marcar como cumprido</a>{% endif %}
       {% if x.pode_adiar %}<button class="botao" data-acao="amanha">Fica para {{ seguinte }}</button>{% endif %}
       <button class="botao" data-acao="abrir">{{ 'Continua travado' if x.travou else 'Travou' }}</button>
     </div>

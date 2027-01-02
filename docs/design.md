@@ -1,75 +1,110 @@
 # Padrão de design
 
-Decisão de 30/12/2026 ([D-355](decisoes.md)). Celular e computador servem a momentos diferentes, e cada um tem a sua regra. Quem cria ou muda uma tela parte daqui.
+Decisão de 02/01/2027 ([D-412](decisoes.md)), que substitui a de 30/12/2026. Quem cria ou muda uma tela parte daqui. `tests/test_celular.py` confere o que dá para conferir sozinho.
 
-| | No celular | No computador, no painel |
-|---|---|---|
-| Momento | entre uma audiência e outra, com uma mão | sentado, começando o dia ou cobrando a equipe |
-| Pergunta | “o que eu faço agora?” | “como está o escritório?” |
-| Forma | **cartões que deslizam para o lado**, um assunto em cada | **tudo organizado e visível numa página só**, sem rolar |
-| Efeito | resolver em segundos | impressionar: a pessoa abre e entende o escritório inteiro |
+## Para quem é
 
-## Celular: cartões que deslizam
+Profissional do Direito, em geral com mais de 40 anos, com pouca intimidade com tecnologia, **interrompido o tempo todo** e sem tempo de ficar numa tela. A tela resolve três perguntas, nesta ordem:
 
-Página comprida cansa e esconde o que está embaixo. Blocos do mesmo nível viram cartões lado a lado.
+1. **Onde eu parei?**
+2. **O que vence primeiro?**
+3. **O que eu faço agora com isto?**
 
-**Usar** quando são de 2 a 8 blocos que se resolvem um por vez, sem comparar: decisões que esperam a pessoa, publicações a validar, os passos do primeiro dia, resumos por assunto.
+O trabalho longo acontece na IA da pessoa, pelo MCP ou pela API. O Prumo não coloca IA dentro da tela: mostra o que é certo, recebe a decisão e entrega o pedido pronto para levar.
 
-**Não usar** em:
-- lista que se percorre com os olhos ou se busca (processos, clientes, prazos do mês): essa continua na vertical;
-- formulário: campo escondido ao lado parece que não existe;
-- **fatal, atrasado e alarme:** ficam no alto, sempre à vista, fora do carrossel. Nada que vence pode depender de um gesto.
+## A ideia: o fio de prumo
 
-**Como é:**
-1. O cartão ocupa 88% da largura. A ponta do próximo aparece, e é ela que diz “tem mais”.
-2. Cada cartão diz onde está: “2 de 5”. Mais de 8, os primeiros e um “ver todos” em lista.
-3. Um assunto e uma ação principal por cartão, com botão de pelo menos 44 pontos.
-4. O cartão cabe na tela. O que não couber vai para “ver mais”, nunca para uma rolagem dentro dele.
-5. Resolveu, o próximo ocupa o lugar. Não anda sozinho.
-6. Funciona sem o gesto: pelo teclado e pelo leitor de tela, na ordem em que aparecem.
+O prumo é a ferramenta que mostra a linha certa e sempre volta ao mesmo lugar. Aqui ele é a linha do tempo.
 
-**Sem cartão:** o que se valida junto, com um ok só, fica em lista (D-364).
+- **O fio é o tempo.** Os prazos ficam pendurados nele: atrasados, hoje, amanhã, esta semana, depois.
+- **O peso marca onde a pessoa está.** Ele para no prazo aberto. O fio é de latão até ali e cinza dali em diante.
+- **Quem sai e volta acha o peso no mesmo prazo**, com “Você parou aqui”.
 
-No código, a classe é `deslizam`, em `prumo.css`: só CSS, sem biblioteca. No computador os mesmos cartões ficam lado a lado, sozinhos.
+É o único enfeite permitido, e ele trabalha. Latão não aparece em mais nada.
 
-## A cara do Prumo, e o que não entra
+## As regras
 
-O nome já diz: a referência é o fio de prumo e a pauta de audiências, e não um aplicativo qualquer.
+### 1. O prazo é o centro
+- A tela abre nos prazos. Publicação, processo e cliente são **ligações opcionais**, sempre na mesma ordem, e o que falta aparece como “Sem processo”, sem alarme.
+- Um prazo se lê como frase: “Réplica à contestação. Até **segunda, 4 de janeiro**, em 2 dias. Com Francisco.”
+- **Quem manda na posição é a data fatal.** O dia de começar só antecipa o item para “Hoje”; nunca muda a data mostrada.
+- Compromisso tem data: entra no mesmo fio.
 
-- **O fio de latão** desce do cabeçalho e separa o dia (ou a hora) do que fazer. Só onde há tempo. Latão não se usa para mais nada.
-- **O alto da tela é uma frase** que diz como está o dia, e não o nome da página.
-- **As quatro telas ficam embaixo,** em palavras.
-- **O que separa é espaço, tamanho de letra e uma linha fina.** Caixa com borda, só no cartão que desliza, no campo de digitar e no comando para copiar.
-- **Diga o que fazer, e entregue o comando.** Em vez de “diga à sua IA que…”, o texto pronto com “Copiar” (R-532).
-- **Um botão cheio por assunto.** Os outros têm só o contorno.
+### 2. Aguentar a interrupção
+- O último item aberto fica marcado neste aparelho. Guarda-se só o código do item, nunca nome nem texto.
+- Rascunho de prazo sobrevive a recarregar a página e some quando a aba fecha.
+- Aviso fica até a pessoa fechar ou fazer outra coisa. **Nada some por tempo.**
+- Voltou depois de cinco minutos, a tela se atualiza sozinha e mantém o lugar.
+- Nenhuma tarefa exige memória: o que a pessoa precisa para decidir está à vista na hora.
 
-**Não entra**, porque é o que toda tela feita em série tem: caixa branca arredondada em volta de tudo, caixa dentro de caixa, botão em pílula, fundo pastel para cada aviso, tarja colorida na lateral, etiqueta em maiúsculas, círculo com iniciais, quadro de número grande, sombra, degradê, ícone de enfeite e emoji.
+### 3. Um caminho por vez
+- **Um botão cheio por tela**, com verbo: “Marcar como cumprido”. O segundo é “Levar para a minha IA”. O resto fica em “Mais opções”.
+- Cinco lugares, em palavras: Prazos, Publicações, Processos, Clientes, Escritório. No celular: Hoje, Chegou, Agenda, Mais.
+- Uma busca só, que procura em tudo.
+- Não se pergunta duas vezes. O que dá para preencher já vem preenchido, e o opcional fica fechado.
+- Sempre há um jeito de voltar, e ele diz para onde.
 
-## Computador: o painel numa página só
-
-1. **Cabe em 1440 × 900 sem rolar a página.** Lista grande rola dentro da própria coluna, com o total no alto.
-2. **Nada de carrossel** nem de aba que esconda número importante.
-3. **Uma resposta em cinco segundos:** o que vence, quem está com o quê e o que espera decisão.
-4. **O “uau” vem da ordem e do dado vivo:** a semana inteira da equipe numa grade, o que mudou desde ontem, tudo levando ao item com um toque. Não vem de enfeite, animação nem gráfico que não decide nada.
-5. **O item abre ao lado,** e a pessoa não perde o lugar.
-6. **Cada papel tem o seu:** sócio, controladoria, secretaria e quem executa (advogado e estagiário). Sem ranking de pessoas.
-7. **Escritório vazio também impressiona:** com pouco dado, o painel mostra o que falta e como preencher, e não quadros em branco.
-
-As outras telas, no computador, seguem o painel quando mostram o conjunto. Formulário e leitura continuam numa coluna estreita, que se lê melhor.
-
-## Vale para as duas
-
-Marinho para gente, verde-azulado só para o que uma IA fez, vermelho só para risco de prazo. Letra do sistema, nunca menor que 14 pontos; o texto que se lê tem 16 ou 17. Frase curta, na língua do advogado. A tela é o apoio: o caminho principal é pedir à IA.
-
-## Onde aplicar
-
-| Tela | Situação |
+### 4. Ler sem esforço
+| | Medida |
 |---|---|
-| Listas do escritório e de quem hospeda | já deslizam (2.28.0) |
-| Painel de sócio, controladoria, secretaria e operacional no computador | pronto (2.29.0), em `mesa.html` |
-| Página do cliente | processos deslizam no celular e ficam ao lado das notícias no computador (2.29.0) |
-| Para decidir; publicações em dúvida; outras coisas que chegaram; primeiros dias; pedidos para trazer e levar dados | deslizam (2.30.0) |
-| Publicações sem dúvida, com um ok só | lista na vertical (D-364) |
-| Processos, clientes, agenda, formulários | na vertical, com a cara nova (2.30.0) |
+| Texto que se lê | 18 px (`--corpo`), em `rem`, para obedecer ao tamanho escolhido no navegador |
+| Menor letra | 16 px (`--menor`) |
+| Contraste de texto | 7:1 ou mais |
+| Alvo de toque | 44 px ou mais; botão principal, 54 |
+| Data | dia da semana e mês por extenso; o ano aparece quando não é o corrente |
 
-**Como saber se deu certo:** no celular, 8 em 10 pessoas chegam ao último cartão sem ajuda; no computador, a pessoa responde “o que vence amanhã e com quem está” em cinco segundos.
+- Letra **Atkinson Hyperlegible Next**, do Braille Institute, feita para que nenhuma letra se confunda com outra. Vai junto com o Prumo, com a licença, e não busca nada fora.
+- Cor nunca é o único sinal: atraso é vermelho **e** diz “Venceu ontem”.
+
+### 5. Poucas cores, cada uma com um serviço
+Só se declaram em `src/prumo/estatico/traco.css`.
+
+| Nome | Cor | Serve para |
+|---|---|---|
+| Bancada | `#e9edf0` | o fundo onde ficam as listas e o alto da página |
+| Papel | `#ffffff` | a folha do item aberto e o que está selecionado |
+| Tinta | `#17202b` | texto e lugar atual |
+| Giz | `#1f4a94` | o que se toca: a linha de giz azul que marca onde cortar |
+| Latão | `#a9761f` | só o fio e o peso |
+| Risco | `#96190f` | só atraso e falha |
+| Máquina | `#07524b` | só o que uma IA fez |
+
+### 6. Não entra
+Cartão arredondado em volta de tudo, caixa dentro de caixa, botão em pílula, fundo pastel para cada aviso, etiqueta em maiúsculas, círculo com iniciais, quadro de números, sombra, degradê, ícone de enfeite, emoji, conversa com IA dentro da tela. Número só quando leva a uma decisão, e dentro de uma frase.
+
+## Computador
+Duas metades: à esquerda o fio, à direita a folha do item aberto. Cabe em 1440 × 900; cada lado rola sozinho. Há sempre um item aberto, e trocar não faz perder o lugar. O estado do escritório (fechamento, leitura do Diário, filas das IAs) fica em Escritório; havendo problema, uma linha vermelha aparece nos prazos e leva até lá.
+
+## Celular
+Uma coluna, com uma mão.
+- O alto diz como está o dia. Logo abaixo, o fio. No máximo dois atalhos antes dele.
+- As quatro telas ficam embaixo, ao alcance do polegar.
+- **Cartões que deslizam** só para 2 a 8 blocos que se resolvem um por vez: cada um com 88% da largura, “2 de 5” e uma ação. A classe é `deslizam`.
+- Nunca em carrossel: lista que se busca, formulário, fatal, atrasado e alarme. O que se valida junto fica em lista (D-364).
+
+## Palavras
+Frase curta, na língua do advogado, com verbo na ação. O botão e o aviso dizem a mesma coisa: “Marcar como cumprido” responde “Cumprido”. Erro diz o que houve e o que fazer. Em vez de “diga à sua IA que…”, o texto pronto com “Copiar” (R-532).
+
+## De onde vêm as regras
+
+| Regra | Fonte |
+|---|---|
+| Não há um “design para mais velhos”; há telas que respeitam quem perde cerca de 0,8% de velocidade por ano a partir dos 25 | Nielsen Norman Group, [usuários de meia-idade](https://www.nngroup.com/articles/middle-aged-web-users/) |
+| 16 px no mínimo, e mais para quem passou dos 40 | US ODPHP, [Health Literacy Online](https://odphp.health.gov/healthliteracyonline/2016/display/section-3-3/) |
+| Retomar leva cerca do dobro do tempo entre ações comuns (3,8 s contra 1,9 s), e o sinal visto antes da pausa ajuda a voltar | Altmann e Trafton, *Task interruption: resumption lag and the role of cues* (2004) |
+| O que continua visível na tela serve de lembrete | Iqbal e Horvitz, [CHI 2007](https://www.erichorvitz.com/CHI_2007_Iqbal_Horvitz.pdf) |
+| Contraste 7:1, alvo de 44 px, não pedir de novo o que já se informou | [WCAG 2.2](https://www.w3.org/TR/WCAG22/), 1.4.6, 2.5.5 e 3.3.7 |
+| Perguntar só o necessário, aceitar o “não sei”, começar tarefa com verbo | [GOV.UK Design System](https://design-system.service.gov.uk/patterns/) |
+
+São estudos gerais, e não com advogados brasileiros. O piloto confirma ou derruba.
+
+## Como saber se deu certo
+Com cinco pessoas do piloto, sem ajuda:
+1. Em cinco segundos, dizer o que vence primeiro.
+2. Interromper por dez minutos: voltar ao mesmo prazo em até dez segundos.
+3. Criar um prazo interno em menos de um minuto.
+4. Ninguém precisar aumentar a letra do navegador.
+
+## O que ainda não segue o padrão
+- O painel da semana e o do dia (`mesa.html`, pelo menu antigo) têm as cores e a letra novas, com letra de 15 px e cartões.
+- A página de apresentação do site e as imagens de divulgação seguem o azul-marinho antigo.

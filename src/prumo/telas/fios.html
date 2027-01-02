@@ -8,7 +8,7 @@
 </dl>
 {% endmacro %}
 {% macro frase(t) %}{{ t[:1]|upper }}{{ t[1:] }}{% endmacro %}
-{% macro abre(f, ir='Ver', aberto=False) %}<details class="fio{{ ' primeiro' if f.primeiro }}" data-fio="{{ f.id }}"{{ ' open' if aberto }}>{% endmacro %}
+{% macro abre(f, ir='Ver', aberto=False) %}<details class="fio{{ ' primeiro aqui' if f.primeiro }}" data-fio="{{ f.id }}"{{ ' open' if aberto }}>{% endmacro %}
 {% macro linha(titulo, subs, ir='') %}<span class="o-que"><b>{{ titulo }}</b>{% for s in subs if s %}<small>{{ s }}</small>{% endfor %}</span>{% if ir %}<span class="ir">{% if ir == 'Ver' %}<span class="sr">Ver</span>{% else %}{{ ir }}{% endif %}</span>{% endif %}{% endmacro %}
 {% macro atalho(id, titulo, subs, ir, href) %}<a class="fio" data-fio="{{ id }}" href="{{ href }}">{{ linha(titulo, subs, ir) }}</a>{% endmacro %}
 {% macro responder(pergunta, para, link=False) %}

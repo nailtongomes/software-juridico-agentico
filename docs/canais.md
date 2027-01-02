@@ -17,15 +17,15 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Registrar, alterar e relacionar | Formulários e vínculos | Cadastro rápido | `registrar`, `atualizar` | `POST /notas`, `PATCH /notas/{nota_id}`, `POST /vinculos` | Alteração requer versão. Registro e vínculo são operações distintas. Não presumir repetição segura de criação. |
 | Tratar DJEN e contar prazo | Publicações e triagem | Chegadas | `diario`, `triar`, `contar_prazo` | `GET /triagem`, `POST /triagem/{publicacao}`, `POST /triagem/{publicacao}/regra` | A API simula por padrão. A versão lida protege a decisão. Agente autônomo só sugere. | |
 | Criar principal com etapas | Editor com resumo | Criar prazo | `registrar` com etapas | `POST /prazos` | Gravação conjunta em `central_prazos`. Escopo total e papel de revisão. Judicial exige advogado ou sócio como responsável. |
-| Retomar ou transferir fila | Filas das IAs | Filas das IAs | `passar` | `POST /fila/transferir` | Só entre IAs próprias ou de uma delas para o responsável. Prévia e confirmação. |
+| Retomar ou transferir fila | Escritório, Passar a fila de uma IA | Passar a fila de uma IA | `passar` | `POST /fila/transferir` | Só entre IAs próprias ou de uma delas para o responsável. Prévia e confirmação. |
 | Distribuir prazo existente | Organização de prazo | Organizar meu prazo | `passar` com plano | `POST /prazos/{prazo}/distribuir` | Escopo total. Prévia e código vinculados ao plano. Repetição confirmada pode gerar conflito. Reusar este serviço. |
-| Coordenar subagentes | Alertas na mesa | Mesa rápida | `tipos` com subagentes e execução individual | `GET /fila/coordenacao`, `POST /fila/coordenacao` | Início atômico de até cinco etapas novas da própria IA. Execução no cliente. |
+| Coordenar subagentes | Linha nos prazos e Escritório | Todos os prazos do escritório | `tipos` com subagentes e execução individual | `GET /fila/coordenacao`, `POST /fila/coordenacao` | Início atômico de até cinco etapas novas da própria IA. Execução no cliente. |
 | Consultar e assumir | Agendas | Lista | `pegar_trabalho` sem ou com identificador | `GET /fila`, `POST /trabalhos/{item}/assumir` | A consulta traz até dez itens próprios. Assumir inicia prazo ou etapa. |
-| Salvar progresso | Onde parou na ficha | Mesa rápida | `pegar_trabalho` com id e parcial | `POST /trabalhos/{item}/progresso` | Só o executor em andamento pode gravar. Atualizar a versão antes de entregar. |
+| Salvar progresso | Onde o trabalho parou, na ficha | Todos os prazos do escritório | `pegar_trabalho` com id e parcial | `POST /trabalhos/{item}/progresso` | Só o executor em andamento pode gravar. Atualizar a versão antes de entregar. |
 | Entregar, revisar e fechar | Ficha e revisão | Ações do trabalho | `entregar`, `conferir`, `encerrar` | `POST /trabalhos/{item}/minutas` | Apenas envio à revisão. Separar entrega para revisão de encerramento por comprovante. A conexão que só prepara não decide. |
 | Protocolar | Configuração do executor | Acompanhamento | `protocolar` | Porta especial abaixo | Advogado ou sócio com decisão e executor habilitado. Não confundir com enviar uma minuta. |
 | Alterar equipe e sigilo do assunto | Quem pode ver? | Mesa | — | — | Sócio com acesso total. Prévia atualizada, repasses e notas na mesma transação. Conservar a espera aplicável ao sigilo. |
-| Fechamento | Minha mesa | Fechar o dia | `agenda` com pessoa fechamento, `entregar` | `GET /fechamento`, `POST /prazos/{prazo}/cumprir` | Sócios e controladoria veem o balanço visível. Para cumprir, mensagem e versão do prazo. |
+| Fechamento | Escritório | Fechar o dia | `agenda` com pessoa fechamento, `entregar` | `GET /fechamento`, `POST /prazos/{prazo}/cumprir` | Sócios e controladoria veem o balanço visível. Para cumprir, mensagem e versão do prazo. |
 | Agenda e carga | Pessoas e IAs separadas | Agenda | `agenda`, `mover_compromisso` | — | Distinguir leitura de alteração. A projeção do rascunho é local e não reserva tempo. |
 | Relatórios e preferências | Painel, histórico e modelos | Mais e mesa | `painel` | `GET /eu/revisao`, `PUT /eu/revisao` | API específica para antecedência pessoal. Não implica suporte aos modelos ou ao histórico completo. |
 | Acompanhar novidades | Avisos | Resumo | `avisos` configura e-mail | `GET /avisos` consulta mudanças | Funções diferentes. Guardar o cursor após processar o lote e evitar reenviar avisos. |
@@ -33,7 +33,7 @@ As rotas da API abaixo têm prefixo `/v1`. Links de tela com token, acessos espe
 | Rotinas e pendências | Listas | Lista do dia | `fluxos`, `pendencias` | — | Priorizar os comandos já usados por agentes. Verificar demanda antes de criar novos endpoints. |
 | Pedir documentos | Link de envio | Link de envio | `link_para_cliente` | — | Sócio, advogado ou secretaria com decisão. Preservar acesso limitado do destinatário. |
 | Reiniciar laboratório | Demonstração isolada | Demonstração | `recomecar` | — | Ferramenta restrita a sócio em laboratório, com confirmação. Reiniciar visita de demonstração é outra operação. |
-| Cobertura do DJEN | Mesa | Mesa rápida | `diario` | `GET /diario/cobertura` | Sócios e controladoria consultam as fontes atuais. Advogado no plantão recebe apenas OABs, com `escopo=oabs`. A escala é administrada por sócio na mesa. |
+| Cobertura do DJEN | Escritório | Todos os prazos do escritório | `diario` | `GET /diario/cobertura` | Sócios e controladoria consultam as fontes atuais. Advogado no plantão recebe apenas OABs, com `escopo=oabs`. A escala é administrada por sócio na mesa. |
 
 ### Porta exclusiva do executor de tribunal
 

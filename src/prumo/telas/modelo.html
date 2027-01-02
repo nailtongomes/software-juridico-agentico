@@ -9,17 +9,18 @@
 <title>Escritório-modelo · Prumo</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:15px/1.4 system-ui;color:white;background:#142843}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:1rem/1.4 var(--letra);color:white;background:var(--tinta)}
 header,nav{display:flex;align-items:center;gap:12px}
 header{padding:12px 3vw;justify-content:space-between;flex-wrap:wrap}
-small{display:block;color:#c8d7ea;margin-top:3px}
+small{display:block;color:#d3dae1;margin-top:3px}
 nav{gap:4px}
-a,button{font:inherit;text-decoration:none;color:inherit;background:transparent;border:1px solid #657c96;border-radius:8px;padding:9px 12px;cursor:pointer}
-a[aria-current],a:hover,button:hover{background:#e3f3ef;color:#143b37}
+a,button{font:inherit;text-decoration:none;color:inherit;background:transparent;border:1px solid var(--contorno);border-radius:var(--canto);padding:9px 12px;cursor:pointer}
+a[aria-current],a:hover,button:hover{background:var(--papel);color:var(--tinta)}
 iframe{width:100%;flex:1;border:0;background:#fff}
-@media(max-width:760px){header{padding:8px;gap:6px;font-size:13px}nav{width:100%;justify-content:space-between}a,button{padding:10px 5px}form{margin-left:auto}small{font-size:11px}}
+@media(max-width:760px){header{padding:8px;gap:6px;font-size:1rem}nav{width:100%;justify-content:space-between}a,button{padding:10px 5px}form{margin-left:auto}small{font-size:.875rem}}
 @media(max-width:355px){nav{flex-wrap:wrap}}
 </style>
+<link rel="stylesheet" href="/estatico/traco.css">
 <link rel="stylesheet" href="/estatico/dialogo.css">
 <script src="/estatico/dialogo.js"></script>
 </head>

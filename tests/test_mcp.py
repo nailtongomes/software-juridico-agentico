@@ -166,7 +166,7 @@ async def test_estado_protegido_explicado_para_a_ia(esc: Escritorio, url: str):
                         "descricao": "Contestação",
                         "processo": processo["id"],
                         "responsavel": "Bruno",
-                        "data_fatal": "2027-01-15",
+                        "data_fatal": "2038-01-15",
                     },
                 },
             )

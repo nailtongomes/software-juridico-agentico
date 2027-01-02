@@ -222,16 +222,16 @@ def test_desfazer_nao_devolve_a_conferencia_do_prazo(esc):
             "processo": processo["id"],
             "descricao": "Réplica",
             "responsavel": "Bruno Costa",
-            "data_fatal": "2027-03-10",
+            "data_fatal": "2038-03-10",
         },
     )
     trabalho.conferir(esc.banco, esc.dora, p["id"], True)
     v = caderno.ler(esc.banco, esc.bruno, p["id"])["versao"]
-    muda = {**CONTA_REFEITA, "data_fatal": "2027-03-20"}
+    muda = {**CONTA_REFEITA, "data_fatal": "2038-03-20"}
     caderno.atualizar(esc.banco, esc.bruno, p["id"], v, muda)
     voltar.itens(esc.banco, esc.bruno, [p["id"]])
     campos = caderno.ler(esc.banco, esc.bruno, p["id"])["campos"]
-    assert campos["data_fatal"] == "2027-03-10" and campos["situacao"] == "cadastrado"
+    assert campos["data_fatal"] == "2038-03-10" and campos["situacao"] == "cadastrado"
 
 
 def test_so_desfaz_quem_poderia_mudar(esc):

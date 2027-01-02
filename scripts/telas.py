@@ -202,58 +202,48 @@ def abrir(p, *textos: str):
 
 
 def conferir_filas(p, base):
+    """O fio, a busca e o lugar onde a pessoa parou (R-583, R-584)."""
     p.goto(base + "/demonstracao")
     mesa = p.frame_locator("iframe")
-    mesa.locator("#resumo-mesa").wait_for()
-    assert "Meus prazos" in mesa.locator("[data-bloco=pessoais] summary").inner_text()
-    mesa.locator("#configurar").first.click()
-    for depois in ("Retirar", "Incluir"):
-        mesa.locator("[data-plantao]").first.click()
-        mesa.locator(".prumo-dialogo [data-aceitar]").click()
-        mesa.locator("[data-plantao]", has_text=depois).wait_for()
-    mesa.locator("#ficha [data-voltar]").click()
-    mesa.locator("#cobertura summary").click()
-    assert "Conferência sugerida" in mesa.locator("#cobertura").inner_text()
-    mesa.locator("#cobertura summary").click()
-    mesa.locator("#supervisao summary").click()
-    mesa.locator("#supervisao button", has_text="Atlas").click()
-    assert "Pesquisar juros abusivos" in mesa.locator("#ficha h2").inner_text()
-    mesa.locator("#ficha [data-voltar]").click()
-    mesa.locator("#supervisao summary").click()
-    for fila in ("minha", "triagem", "ia", "revisao"):
-        botao = mesa.locator(f"#fluxo [data-fila={fila}]")
+    linhas = mesa.locator("#lista .row")
+    linhas.first.wait_for()
+    for quem in ("meus", "ias", "decidir"):
+        botao = mesa.locator(f"[data-recorte={quem}]")
         total = int(botao.locator("b").inner_text())
         botao.click()
         assert botao.get_attribute("aria-pressed") == "true"
-        assert mesa.locator("#lista .row").count() == total
-    mesa.locator("#fluxo [data-fila=ia]").click()
+        assert linhas.count() == total
+    mesa.locator("[data-recorte=ias]").click()
     mesa.locator("#lista .row", has_text="Comparar contratos").click()
     mesa.locator("#progresso h3").wait_for()
     assert "Falta o anexo de preços" in mesa.locator("#progresso").inner_text()
+    mesa.locator(".ligacoes [data-id]").last.click()
     mesa.locator("#ficha [data-voltar]").click()
+    assert mesa.locator("#ficha h2").inner_text() == "Comparar contratos"
     busca = mesa.locator("#busca")
-    mesa.locator("[data-vista=processo]").first.click()
     for consulta in ("08012347620268205001", "0801234-76.2026.8.20.5001", "petrobras (simulacao)"):
         busca.fill(consulta)
-        assert mesa.locator("#lista .row").count() == 1
-        assert "0801234-76.2026.8.20.5001" in mesa.locator("#lista").inner_text()
-    busca.fill("")
-    mesa.locator("[data-vista=hoje]").first.click()
-    mesa.locator("#fluxo [data-fila=revisao]").click()
+        assert "0801234-76.2026.8.20.5001" in mesa.locator("#lista .cadastro").first.inner_text()
     busca.fill("nenhum-resultado-173")
-    assert mesa.locator("#lista .row").count() == 0
-    assert mesa.locator("#lista .vazio").is_visible()
+    assert linhas.count() == 0 and mesa.locator("#lista .vazio").is_visible()
     busca.fill("")
-    mesa.locator("#lista .row").first.click()
-    mesa.locator("#ficha [data-voltar]").click()
-    mesa.locator(".fila-ativa button").click()
-    mesa.locator("#resumo-mesa [data-id]").first.click()
-    mesa.locator("#ficha [data-voltar]").click()
+    mesa.locator("nav [data-vista=escritorio]").click()
+    mesa.locator("#configurar").click()
+    for depois in ("Retirar", "Incluir"):
+        mesa.locator("[data-plantao]").first.click()
+        mesa.locator(".prumo-dialogo [data-aceitar]").click()
+        mesa.locator("[data-plantao]", has_text=depois).first.wait_for()
     mesa.locator("#novo").click()
     campo = mesa.locator("#principal [name=descricao]")
     campo.fill("Conferir documentos")
-    mesa.locator("#fluxo [data-fila=ia]").click()
+    mesa.locator("nav [data-vista=publicacao]").click()
     assert campo.input_value() == "Conferir documentos"
+    p.reload()
+    campo.wait_for()
+    assert campo.input_value() == "Conferir documentos"
+    mesa.locator("#cancelar").click()
+    p.reload()
+    mesa.locator(".retomada").wait_for()
     assert mesa.locator("#corpo").evaluate("e=>e.scrollWidth<=e.clientWidth")
 
 
@@ -265,6 +255,9 @@ def conferir_distribuicao(p, base):
     mesa.locator('a[href$="/painel?rapido=novo"]').click()
     resumo = mesa.locator("#distribuicao")
     assert resumo.is_hidden()
+    mesa.locator("#formulario").wait_for()
+    for bloco in mesa.locator("#formulario details.mais > summary").all():
+        bloco.click()
     mesa.locator("#principal [name=minutos]").fill("90")
     mesa.locator("#incluir").click()
     etapa = mesa.locator(".etapa")
@@ -273,6 +266,7 @@ def conferir_distribuicao(p, base):
     etapa.locator("[name=quem]").select_option(label="◇ IA · Dot")
     assert resumo.locator("h4 b").all_text_contents() == ["1 h 30 min", "30 min"]
     assert resumo.evaluate("e => e.scrollWidth <= e.clientWidth")
+    etapa.locator("details.mais > summary").click()
     etapa.locator("[name=minutos]").fill("0")
     assert "Rever minutos" in resumo.inner_text()
     resumo.locator("summary", has_text="Dot").click()
@@ -1061,7 +1055,8 @@ def main() -> int:
         for o_que, dias in (("Ligar para o perito", 0), ("Pedir a certidão de matrícula", 1)):
             campos = {"o_que": o_que, "quem": nailton.pessoa_id, "caso": fies}
             campos["ate_quando"] = (date.fromisoformat(DIA_FIXO) - timedelta(days=dias)).isoformat()
-            caderno.registrar(cfg.banco, ana, "tarefa", campos)
+            with db.transacao(cfg.banco) as con:  # vencido de propósito, como vem da importação
+                caderno.registrar_em(con, ana, "tarefa", campos)
         ctx, p = nova_pagina()
         p.goto(base + link_caixa)
         abrir(p, "Fechar o dia").click()

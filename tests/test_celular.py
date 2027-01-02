@@ -78,11 +78,35 @@ def test_ate_oito_cartoes_e_o_resto_em_lista(esc):
     assert "8 de 10" in deslizam
 
 
+def _luz(cor):
+    partes = [int(cor[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in partes)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
 def test_o_estilo_segue_o_padrao():
-    """docs/design.md: letra de 14 para cima, sem pílula e sem tarja colorida na lateral."""
-    css = CSS.read_text().split("@media print")[0]
-    assert min(int(n) for n in re.findall(r"font-size: (\d+)px", css)) >= 14
-    assert "999px" not in css and not re.search(r"border-left: [3-9]px", css)
+    """docs/design.md: letra de 16 para cima, contraste de 7:1, cor só em traco.css."""
+    pasta = CSS.parent
+    traco = (pasta / "traco.css").read_text()
+    cores = dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{6})", traco))
+    for texto in ("tinta", "grafite", "giz", "risco", "maquina"):
+        for fundo in ("#ffffff", cores["bancada"]):
+            claro, escuro = sorted((_luz(cores[texto]), _luz(fundo)), reverse=True)
+            assert (claro + 0.05) / (escuro + 0.05) >= 7, (texto, fundo)
+    for nome in ("prumo.css", "estacao.css"):
+        css = (pasta / nome).read_text().split("@media print")[0]
+        assert min(float(n) for n in re.findall(r"font-size: ([\d.]+)rem", css)) >= 1, nome
+        assert not re.search(r"font-size: \d+px|999px", css), nome
+    mesa = (pasta / "estacao.css").read_text()
+    assert set(re.findall(r"#[0-9a-f]{6}\b", mesa)) <= {"#8c98a5"}  # a borda sobre a tinta
+    assert "latao" not in re.sub(r"#fio[^}]*}|\.com-fio[^}]*}|\.retomada[^}]*}", "", mesa)
+
+
+def test_a_letra_vai_junto_com_a_licenca():
+    pasta = CSS.parent / "fontes"
+    assert (pasta / "hyperlegible.woff2").stat().st_size < 60_000
+    assert "SIL Open Font License" in (pasta / "LICENCA-OFL.txt").read_text()
+    assert "http" not in (CSS.parent / "traco.css").read_text()
 
 
 def test_o_comando_leva_o_codigo_do_item(esc):
