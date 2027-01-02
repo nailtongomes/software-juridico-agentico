@@ -29,6 +29,21 @@
   }
 
   $$("article[data-id]").forEach((cartao) => {
+    $$("[data-regra]", cartao).forEach((botao) => botao.addEventListener("click", async () => {
+      const painel = botao.closest("[data-regras]");
+      const alvo = botao.dataset.regra;
+      const escolha = $(`[data-alvo="${alvo}"]`, painel).value;
+      const simular = !botao.hasAttribute("data-salvar");
+      botao.disabled = true;
+      try {
+        const r = await enviar("/regra-plantao/" + cartao.dataset.id, {
+          alvo, escolha, simular, versoes: JSON.parse(painel.dataset.regras),
+        });
+        if (simular) avisar("Simulação. " + r.mensagem);
+        else recarregar("Regra salva. " + r.mensagem);
+      } catch (e) { avisar(e.message); }
+      finally { botao.disabled = false; }
+    }));
     const escolhas = $$(".escolhas, .datas", cartao).filter((e) => !e.closest("form"));
     $$("[data-abrir]", cartao).forEach((b) => b.addEventListener("click", () => {
       escolhas.forEach((e) => (e.hidden = true));
@@ -124,4 +139,14 @@
     });
   }
   retomar();
+  if (new URLSearchParams(location.search).has("regras")) {
+    const cartao = document.getElementById(location.hash.slice(1));
+    const painel = cartao?.querySelector("[data-regras]");
+    if (painel) {
+      const bloco = cartao.closest("details");
+      if (bloco) bloco.open = true;
+      painel.open = true;
+      painel.scrollIntoView({ block: "center" });
+    } else avisar("Atualize a fila e confira se a publicação ainda está disponível.");
+  }
 })();

@@ -19,6 +19,25 @@
     <div class="linha"><span>{{ 'Publicação' if x.tipo == 'publicacao' else 'Chegou' }}{% if x.de %} · {{ x.de }}{% endif %}</span><span class="quando {{ 'atrasado' if x.atraso }}">{{ x.atraso or dia_curto(x.data) }}</span></div>
     <h3>{{ 'Processo novo contra ' ~ x.novo.cliente.rstrip('.') ~ '?' if x.processo_novo else x.caso or ('Processo não identificado' if x.tipo == 'publicacao' else 'Ainda sem caso') }}</h3>
     {% if organizar and not demo and pode and x.tipo=='publicacao' %}<a class="botao menor" href="{{ base_acoes }}/prazos?origem={{ x.id }}">Criar prazo</a>{% endif %}
+    {% set dist=x.distribuicao %}
+    {% if dist and dist.motivo %}<p><b>{{ dist.motivo }}</b></p>{% endif %}
+    {% if dist and dist.regras and pode and not demo %}
+    <details class="teor" data-regras='{{ dist.versoes|tojson }}'>
+      <summary>Quem recebe os próximos prazos?</summary>
+      <p>Vale para a triagem futura. A regra de {{ dist.cliente }} alcança todos os processos desse cliente.</p>
+      {% for alvo,regra in dist.regras.items() %}
+      <label>{{ 'Neste processo' if alvo=='processo' else 'Para este cliente' }}
+      <select data-alvo="{{ alvo }}">
+        <option value="">Sem regra</option>
+        {% if alvo=='processo' %}<option value="historico" {{ 'selected' if regra.escolha=='historico' }}>Último cumprimento, se o cliente não tiver regra</option>{% endif %}
+        {% if regra.escolha and regra.escolha!='historico' and regra.escolha not in dist.equipe %}<option selected disabled value="{{ regra.escolha }}">Indisponível</option>{% endif %}
+        {% for id,nome in dist.equipe.items() %}<option value="{{ id }}" {{ 'selected' if regra.escolha==id }}>{{ nome }} · {{ id[-4:] }}</option>{% endfor %}
+      </select></label>
+      <button class="botao menor" type="button" data-regra="{{ alvo }}">Simular</button>
+      <button class="botao menor" type="button" data-regra="{{ alvo }}" data-salvar>Salvar regra</button>
+      {% endfor %}
+    </details>
+    {% endif %}
     {% if x.texto|length > 190 %}<details class="teor"><summary>{{ x.texto[:170] }}… <b>Ler tudo</b></summary><p>{{ x.texto }}</p></details>
     {% else %}<p class="teor">{{ x.texto }}</p>{% endif %}
     {% if x.tipo == 'publicacao' %}<p class="sinal">{{ x.sinal[0]|upper }}{{ x.sinal[1:] }}</p>{% endif %}
@@ -52,7 +71,7 @@
     <div class="datas">
       <p><b>{{ 'Corre prazo? Qual destas datas vale?' if x.opcoes|length > 1 else 'Corre prazo? Esta é a data:' }}</b> {{ x.o_que }}{% if x.responsavel_nome %}, com {{ x.responsavel_nome }}{% endif %}.</p>
       {% for o in x.opcoes %}<div class="data-possivel">
-        <button class="botao" type="button" data-escolha="{{ loop.index }}" data-vista="{{ o.data_fatal }}" data-dita="{{ dia_curto(o.data_fatal) }}">Usar {{ dia_curto(o.data_fatal) }}<small>{{ o.leitura }}</small></button>
+        <button class="botao" type="button" {{ 'disabled' if dist and dist.duvida }} data-escolha="{{ loop.index }}" data-vista="{{ o.data_fatal }}" data-dita="{{ dia_curto(o.data_fatal) }}">Usar {{ dia_curto(o.data_fatal) }}<small>{{ o.leitura }}</small></button>
       </div>{% endfor %}
       <details><summary>Como contei</summary>{% for o in x.opcoes %}<p>{{ o.conta }}</p>{% for a in o.avisos %}<p class="meta">{{ a }}</p>{% endfor %}{% endfor %}</details>
     </div>
@@ -81,6 +100,11 @@
     {% endif %}
 
     <form data-destino="prazo" hidden>
+      {% if dist and dist.regras %}<label>Responsável só neste prazo
+        <select name="responsavel" {{ 'required' if dist.duvida }}>
+          <option value="">{{ 'Escolha um advogado' if dist.duvida else 'Usar a indicação atual' }}</option>
+          {% for id,nome in dist.equipe.items() %}<option value="{{ id }}">{{ nome }} · {{ id[-4:] }}</option>{% endfor %}
+        </select></label>{% endif %}
       <label>O que fazer?<input type="text" name="descricao" required maxlength="200" placeholder="Ex.: contestação"></label>
       {% if not x.processo %}{{ processos() }}{% endif %}
       {% if x.tipo == 'chegada' %}<label>Dia em que o cliente foi intimado<input type="date" name="a_partir_de" required></label><input type="hidden" name="contado_de" value="intimacao">{% endif %}
@@ -91,7 +115,7 @@
       <label class="marca"><input type="checkbox" name="em_dobro"> Prazo em dobro</label>
       <label class="marca"><input type="checkbox" name="corridos"> Dias corridos (penal, por exemplo)</label>
       <div class="conta" hidden aria-live="polite"></div>
-      <label>Quem faz?{{ pessoas('responsavel', x.responsavel) }}</label>
+      {% if not (dist and dist.regras) %}<label>Quem faz?{{ pessoas('responsavel', x.responsavel) }}</label>{% endif %}
       <div class="escolhas"><button class="botao forte" type="submit">Criar o prazo</button><button type="submit" class="botao" data-simular>Simular sem salvar</button><button class="botao" type="button" data-voltar>Voltar</button></div>
     </form>
     <form data-destino="tarefa" hidden>

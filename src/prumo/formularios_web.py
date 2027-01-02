@@ -94,6 +94,13 @@ class AvisosPorEmail(BaseModel):
     resumo: str = Field("", max_length=10)
 
 
+class RegraPlantao(BaseModel, extra="forbid"):
+    alvo: Literal["processo", "cliente"]
+    escolha: str
+    versoes: dict[str, int]
+    simular: bool = Field(default=True, strict=True)
+
+
 class Destino(BaseModel):
     versao: int | None = None
     simular: bool = False

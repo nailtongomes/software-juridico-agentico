@@ -459,6 +459,8 @@ def _da_esteira(x: dict[str, Any]) -> str:
         linha += f". IA sugeriu: {_resumir(x['sugestao'])}"
     if x["igual_a_de"]:
         linha += f". Saiu igual em {data_br(x['igual_a_de'])}: outro prazo"
+    if motivo := x.get("distribuicao", {}).get("motivo"):
+        linha += f". {motivo}"
     return f"{linha}. “{_resumo_curto(x)}”"
 
 

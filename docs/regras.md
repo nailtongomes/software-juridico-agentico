@@ -1884,3 +1884,5 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-575 · Nome e cobertura.** Nos cadernos configurados, conferir nomes completos de sócios e advogados ativos com OAB, excluindo contas da demonstração. O nome sugere uma publicação para triagem. A distribuição continua sujeita a conferência. O radar de partes também recupera publicações da carteira ou com OAB da equipe. Para processos desconhecidos, preservar a verificação de homônimos da R-331.
 
 **R-576 · Triagem compartilhada.** Conferir acesso e versão informada dentro da transação de decisão. Na fila de publicações da API, exigir versão e ato novo. Simular por padrão. Em lote, preservar os demais itens válidos se um mudou.
+
+**R-577 · Distribuição do plantão.** Regras de processo e cliente com pessoas distintas exigem decisão pontual. Histórico só por adesão, na ausência de regra do cliente. Conferir papel, atividade, ausência do dia e acesso ao processo. Guardar revisões, autor e fundamento da distribuição. Uma resposta pontual não altera o cadastro.

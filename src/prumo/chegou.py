@@ -31,6 +31,7 @@ from prumo import (
     pessoas,
     plantao,
     radar,
+    regras_plantao,
     subtipos,
     triagem,
 )
@@ -506,6 +507,17 @@ def triar_em(
             destino, campos, marcada = "compromisso", marcada, {}
     data_informada = bool(campos.get("data_fatal")) and campos.get("escolha") is None
     if de_publicacao and destino == "prazo":
+        regra = lida.get("distribuicao", {})
+        if regra.get("duvida") and not campos.get("responsavel"):
+            raise Invalido(regra["motivo"])
+        if regra.get("motivo") and campos.get("responsavel"):
+            referido = campos["responsavel"]
+            if not isinstance(referido, str) or pessoas.resolver(
+                con, referido, ator.pessoa_id
+            ) not in regras_plantao.disponiveis(con, atuais["processo"]):
+                raise Invalido("Escolha um advogado disponível para o processo.")
+        if regra.get("quem") and not campos.get("responsavel"):
+            campos["responsavel"] = regra["quem"]
         perto = esteira.para_a_agenda(con, atuais, lida) if pela_ia else None
         campos = _com_a_proposta(lida, campos, perto)
     aberto: dict[str, Any] = {}
@@ -576,6 +588,10 @@ def triar_em(
     if validado:
         pedidos = [*pedidos, *fluxos.validado(con, nota_id, criado["id"])]
     feito = _campos_de(con, criado["id"])
+    if destino == "prazo":
+        regras_plantao.registrar(
+            con, ator, nota_id, criado["id"], lida.get("distribuicao", {}), feito["responsavel"]
+        )
     r = {**criado, "origem": nota_id}
     if cadastrei:
         r["cadastrei"] = cadastrei["titulo"]
@@ -688,7 +704,9 @@ def _classificar(
     classificar = esteira.classificador(con, regras, pessoas.nomes(con))
     leitura, do_caso = triagem.ler(c["teor"], regras), _campos_de(con, linha["caso_id"])
     pergunta = linha["id"] in pendencias.por_item(con, ator)
-    return classificar(c, linha["caso_id"], do_caso, leitura, pergunta)
+    lida = classificar(c, linha["caso_id"], do_caso, leitura, pergunta)
+    regras_plantao.aplicar(con, ator, c, do_caso, lida)
+    return lida
 
 
 def _com_a_proposta(
@@ -1127,6 +1145,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
     nomes = pessoas.nomes(con)
     classificar = esteira.classificador(con, regras, nomes)
     itens = []
+    distribuicoes = {}
     for x in linhas:
         c, do_caso = json.loads(x["campos_json"]), json.loads(x["caso_json"] or "{}")
         dia = date.fromisoformat(local(x["criada_em"])[:10])
@@ -1159,6 +1178,7 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
         lida = {"monte": "", "porque": "", "opcoes": [], "o_que": "", "quem": None, "provavel": ""}
         if leitura:
             lida = classificar(c, x["caso_id"], do_caso, leitura, x["id"] in perguntas)
+            regras_plantao.aplicar(con, ator, c, do_caso, lida, distribuicoes)
         ditas = c.get("sugestoes") or []
         itens.append(
             {
@@ -1195,8 +1215,13 @@ def pendentes(con: sqlite3.Connection, ator: Ator) -> list[dict[str, Any]]:
                 "processo_novo": c.get("processo_novo"),
                 "caso_sugerido": sugerido,
                 "caso_sugerido_titulo": _titulo(con, sugerido),
-                "responsavel": do_caso.get("responsavel"),
-                "responsavel_nome": nomes.get(lida["quem"] or do_caso.get("responsavel"), ""),
+                "distribuicao": lida.get("distribuicao", {}),
+                "responsavel": None
+                if lida.get("distribuicao", {}).get("duvida")
+                else lida.get("distribuicao", {}).get("quem") or do_caso.get("responsavel"),
+                "responsavel_nome": ""
+                if lida.get("distribuicao", {}).get("duvida")
+                else nomes.get(lida["quem"] or do_caso.get("responsavel"), ""),
                 # cada IA da triagem cuida do que ela ainda não olhou: duas valem mais que uma
                 "meu": (
                     not any(s["por"] == ator.pessoa_id for s in ditas)
@@ -1345,6 +1370,7 @@ def fila_compacta(banco: Path, ator: Ator, inicio: int = 0) -> dict[str, Any]:
             "meu",
             "sugestao",
             "possivel_igual",
+            "distribuicao",
         )
         return {
             "total": len(itens),

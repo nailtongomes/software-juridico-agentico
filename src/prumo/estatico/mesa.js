@@ -138,6 +138,12 @@
     const x = da(tr), f = document.createDocumentFragment();
     linhas.forEach((t) => t.setAttribute("aria-selected", t === tr));
     f.append(no("h2", `${x.cliente}: ${x.monte === "ciencia" ? "só ciência" : x.o_que}`));
+    if (x.regra && x.regra !== x.porque) f.append(no("p", x.regra));
+    if (x.editar_regra && !P.demo && P.pode) {
+      const regras = no("a", "Regras de distribuição", "bt");
+      regras.href = P.base + "/chegou?regras=1#" + x.id;
+      f.append(regras, " ");
+    }
     if (x.porque) f.append(no("p", `Por que está em dúvida: ${x.porque}.`, "porque"));
     f.append(comDestaque(no("p", "", "teor"), x));
     if (x.longo) {

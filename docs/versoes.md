@@ -3,6 +3,10 @@
 O número está em `/saude` e no fim de cada pedido a quem faz o Prumo. Um escritório instala e atualiza por versão publicada, nunca pelo que está em obra:
 [como atualizar](instalacao.md#1-servidor-com-docker).
 
+## 2.69.0 — Regras de distribuição do plantão
+
+Em Publicações, simule quem recebe os próximos prazos do processo ou do cliente. Se as regras divergirem, escolha quem assume só aquele prazo.
+
 ## 2.68.0 — Triagem compartilhada de publicações
 
 Simule o prazo antes de salvar. Se outra pessoa decidir enquanto você lê a publicação, atualize a fila e confira o destino na ficha.

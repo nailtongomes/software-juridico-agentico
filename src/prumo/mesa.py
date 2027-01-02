@@ -847,6 +847,8 @@ def _esteira(x: Dados, d: dict[str, Any]) -> dict[str, Any]:
                     "sinal": p["sinal"],
                     "comando": comandos.do_item("publicacao", p["id"], p["caso"] or ""),
                     "porque": p["porque"],
+                    "regra": p["distribuicao"].get("motivo", ""),
+                    "editar_regra": "regras" in p["distribuicao"],
                     "o_que": p["o_que"],
                     "datas": datas,
                     "provavel": p["provavel"],
