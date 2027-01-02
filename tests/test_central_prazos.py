@@ -75,7 +75,7 @@ def test_tela_e_prazo_filho(esc):
     base = views.gerar(esc.banco, esc.bruno, "caixa")["caminho"].removesuffix("/caixa")
     assert len(central.opcoes(esc.banco, esc.bruno, caso=caso["id"])["processos"]) == 1
     with TestClient(criar_app(Config(banco=esc.banco))) as c:
-        assert "Criar prazo" in c.get(base + "/painel").text
+        assert "Novo prazo" in c.get(base + "/painel").text
         assert "Histórico de prazos" in c.get(base + "/lista?tipo=processo").text
         dados = {
             "tipo": "tarefa",

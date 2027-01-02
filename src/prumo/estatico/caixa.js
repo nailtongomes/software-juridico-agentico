@@ -3,6 +3,19 @@
   const { $, $$, avisar, enviar, recarregar, copiar, retomar } = window.Tela;
   const demo = window.PRUMO.demo;
 
+  /* O prumo marca onde a pessoa parou: o último prazo que ela abriu neste aparelho. */
+  const PAROU = "prumo-parou", fios = $$("#vence [data-fio]");
+  let antes = null;
+  try { antes = localStorage.getItem(PAROU); } catch { /* sem armazenamento, fica no primeiro */ }
+  const aqui = (x) => fios.forEach((y) => y.classList.toggle("aqui", y === x));
+  const volta = fios.find((x) => x.dataset.fio === antes && !x.closest(".dobra"));
+  if (volta) { aqui(volta); volta.classList.add("parou"); }
+  fios.forEach((x) => x.addEventListener("toggle", () => {
+    if (!x.open) return;
+    aqui(x);
+    try { localStorage.setItem(PAROU, x.dataset.fio); } catch { /* idem */ }
+  }));
+
   const revisao = $("#minha-revisao");
   if (revisao) {
     $$('a[href="#minha-revisao"]').forEach(a => a.addEventListener("click", () => {

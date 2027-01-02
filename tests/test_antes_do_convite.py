@@ -49,12 +49,12 @@ def campos(esc: Escritorio, nota_id: str) -> dict:
 @pytest.mark.parametrize(
     ("veio", "fica"),
     [
-        ("10/02/2027", "2027-02-10"),
-        ("1/2/2027", "2027-02-01"),
-        ("10/02/2027 15:30", "2027-02-10T15:30"),
-        ("10/02/2027 às 15h", "2027-02-10T15:00"),
-        ("10/02/2027, 9h05", "2027-02-10T09:05"),
-        ("2027-02-10", "2027-02-10"),
+        ("10/02/2038", "2038-02-10"),
+        ("1/2/2038", "2038-02-01"),
+        ("10/02/2038 15:30", "2038-02-10T15:30"),
+        ("10/02/2038 às 15h", "2038-02-10T15:00"),
+        ("10/02/2038, 9h05", "2038-02-10T09:05"),
+        ("2038-02-10", "2038-02-10"),
         ("sexta", "sexta"),
         ("10/02/27", "10/02/27"),
     ],
@@ -65,10 +65,10 @@ def test_data_do_brasil(veio, fica):
 
 def test_tarefa_e_compromisso_entendem_a_data_brasileira(esc: Escritorio):
     t = caderno.registrar(
-        esc.banco, esc.bruno, "tarefa", {"o_que": "Ligar", "ate_quando": "10/02/2027"}
+        esc.banco, esc.bruno, "tarefa", {"o_que": "Ligar", "ate_quando": "10/02/2038"}
     )
-    assert campos(esc, t["id"])["ate_quando"] == "2027-02-10"
-    assert "Li 10/02/2027 como 10 de fevereiro de 2027." in t["alertas"]
+    assert campos(esc, t["id"])["ate_quando"] == "2038-02-10"
+    assert "Li 10/02/2038 como 10 de fevereiro de 2038." in t["alertas"]
     c = caderno.registrar(
         esc.banco, esc.bruno, "compromisso", {"o_que": "Reunião", "quando": "28/12/2026 às 15h"}
     )
@@ -76,7 +76,7 @@ def test_tarefa_e_compromisso_entendem_a_data_brasileira(esc: Escritorio):
     assert "Li 28/12" not in str(c)  # dia 28 só se lê de um jeito
     with pytest.raises(Invalido, match="ate_quando"):
         caderno.registrar(
-            esc.banco, esc.bruno, "tarefa", {"o_que": "Ligar", "ate_quando": "31/02/2027"}
+            esc.banco, esc.bruno, "tarefa", {"o_que": "Ligar", "ate_quando": "31/02/2038"}
         )
 
 
@@ -88,19 +88,19 @@ def test_prazo_continua_exigindo_o_formato_do_sistema(esc: Escritorio):
             esc.banco,
             esc.bruno,
             "prazo",
-            {"descricao": "Réplica", "processo": p["id"], "data_fatal": "10/02/2027"},
+            {"descricao": "Réplica", "processo": p["id"], "data_fatal": "10/02/2038"},
         )
 
 
 @pytest.mark.parametrize(
     ("tipo", "extra", "diz"),
     [
-        ("tarefa", {"ate": "10/02/2027"}, r"ate \(é ate_quando\)"),
+        ("tarefa", {"ate": "10/02/2038"}, r"ate \(é ate_quando\)"),
         ("tarefa", {"prazo": "sexta"}, r"prazo \(é ate_quando\)"),
         ("tarefa", {"responsavel": "Caio Nunes"}, r"responsavel \(é quem\)"),
-        ("tarefa", {"entregar_em": "10/02/2027"}, "data vai em ate_quando"),
+        ("tarefa", {"entregar_em": "10/02/2038"}, "data vai em ate_quando"),
         ("tarefa", {"publicacao": "pub_12345678"}, "o id vai em origem"),
-        ("compromisso", {"quando": "2027-03-10T10:00", "pessoa": "Ana"}, r"pessoa \(é dono\)"),
+        ("compromisso", {"quando": "2038-03-10T10:00", "pessoa": "Ana"}, r"pessoa \(é dono\)"),
     ],
 )
 def test_campo_com_outro_nome_e_recusado_com_o_nome_certo(esc: Escritorio, tipo, extra, diz):
@@ -110,7 +110,7 @@ def test_campo_com_outro_nome_e_recusado_com_o_nome_certo(esc: Escritorio, tipo,
 
 
 def test_anotacao_da_casa_continua_indo_para_outros(esc: Escritorio):
-    dados = {"o_que": "Ligar", "ate_quando": "2027-02-10", "prazo": "o do juiz", "sala": "3"}
+    dados = {"o_que": "Ligar", "ate_quando": "2038-02-10", "prazo": "o do juiz", "sala": "3"}
     t = caderno.registrar(esc.banco, esc.bruno, "tarefa", dados)
     assert campos(esc, t["id"])["outros"] == {"prazo": "o do juiz", "sala": "3"}
 

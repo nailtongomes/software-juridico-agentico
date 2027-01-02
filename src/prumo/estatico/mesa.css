@@ -1,11 +1,11 @@
 /* O painel do computador: tudo numa página, sem rolar (docs/design.md). */
-:root { --fundo: #f3f5f8; --cartao: #fff; --tinta: #17202f; --suave: #58657a; --linha: #dce2ea; --marca: #1b2f55;
-  --funda: #111f3b; --clara: #e8edf6; --latao: #c9a35c; --ia: #176b72; --iac: #e1f0f0; --alerta: #ab3128; --alc: #fbecea;
-  --aud: #6d3a86; --audc: #f2eaf6; --duv: #fbf3e1; }
+:root { --fundo: var(--bancada); --cartao: var(--papel); --suave: var(--grafite); --linha: var(--sulco); --marca: var(--giz);
+  --funda: var(--tinta); --clara: var(--giz-claro); --ia: var(--maquina); --iac: var(--maquina-claro); --alerta: var(--risco); --alc: var(--risco-claro);
+  --aud: #5c2f73; --audc: #f0e8f4; --duv: #f8efd9; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; height: 100vh; min-height: 640px; display: grid; grid-template-columns: 200px minmax(0, 1fr); overflow: hidden;
-  background: var(--fundo); color: var(--tinta); font: 14px/1.38 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  background: var(--fundo); color: var(--tinta); font: 15px/1.38 var(--letra); }
 button, select, input { font: inherit; color: inherit; } button { cursor: pointer; } button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--latao); outline-offset: 1px; }
 a { color: var(--marca); }
@@ -16,7 +16,7 @@ nav { background: var(--funda); color: #fff; padding: 20px 12px 14px; display: f
 nav .logo { display: flex; gap: 10px; align-items: center; font-size: 19px; font-weight: 680; padding: 0 10px 18px; }
 nav > a { display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 8px; color: #cfd8e8; text-decoration: none; }
 nav > a b { color: #fff; } nav > a:hover { background: rgba(255, 255, 255, .07); }
-nav > a[aria-current] { background: var(--latao); color: var(--funda); font-weight: 650; } nav > a[aria-current] b { color: var(--funda); }
+nav > a[aria-current] { background: var(--papel); color: var(--funda); font-weight: 650; } nav > a[aria-current] b { color: var(--funda); }
 nav hr { width: calc(100% - 20px); border: 0; border-top: 1px solid rgba(255, 255, 255, .16); margin: 10px; }
 nav .pe { margin-top: auto; padding: 14px 10px 0; color: #b4c1d6; } nav .pe > * { display: block; } nav .pe b { color: #fff; }
 nav .pe small { font-size: 14px; margin-top: 6px; } nav .pe a { color: inherit; }
@@ -92,7 +92,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0 0 
 @media (max-width: 1280px) { body { grid-template-columns: 176px minmax(0, 1fr); } .com-lado { grid-template-columns: minmax(0, 1fr) 300px; } header input[type=search] { width: 220px; } }
 @media (max-width: 1023px) { body { display: block; height: auto; overflow: auto; } .grade, .baixo { display: block; } .c { margin-bottom: 14px; } .dia { min-height: 560px; } }
 @media print { nav, .lote, header form { display: none; } body { display: block; height: auto; overflow: visible; } }
-nav .novo { background:#244667; color:white; font-weight:650 }
+nav .novo { background:var(--giz); color:white; font-weight:650 }
 nav .logo { color:white; justify-content:flex-start }
 .semana .quem b .robo { display:inline-block; font-size:11px; color:var(--ia); background:var(--iac); padding:1px 4px; border-radius:5px }
 .c h2 .bt { margin:0 0 0 auto; padding:0 7px; min-height:24px; flex:none }

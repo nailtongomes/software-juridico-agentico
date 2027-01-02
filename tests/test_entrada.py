@@ -129,9 +129,9 @@ async def test_os_tipos_de_todo_dia_se_gravam_sem_perguntar_os_campos(esc: Escri
             caso = await gravar("caso", titulo="Revisional", cliente=cliente)
             proc = await gravar("processo", numero="0801234-56.2025.8.20.0001", caso=caso)
             await gravar("tarefa", o_que="Pedir o contrato")
-            await gravar("compromisso", o_que="Reunião", quando="2027-03-10T14:00")
-            await gravar("prazo", descricao="Réplica", processo=proc, data_fatal="2027-03-10")
-            conta = {"dias": 15, "a_partir_de": "2027-03-10"}
+            await gravar("compromisso", o_que="Reunião", quando="2038-03-10T14:00")
+            await gravar("prazo", descricao="Réplica", processo=proc, data_fatal="2038-03-10")
+            conta = {"dias": 15, "a_partir_de": "2038-03-10"}
             await gravar("prazo", descricao="Contestação", processo=proc, **conta)
 
 

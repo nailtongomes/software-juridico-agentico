@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#111f3b">
+<meta name="theme-color" content="#e9edf0">
 <title>{{ d.vistas|selectattr('chave', 'equalto', d.vista)|map(attribute='nome')|first }} · {{ escritorio }}</title>
 <link rel="icon" type="image/svg+xml" href="{{ estatico }}/icone.svg">
+<link rel="stylesheet" href="{{ estatico }}/traco.css">
 <link rel="stylesheet" href="{{ estatico }}/mesa.css">
 {% if not demo %}<script>if (matchMedia("(max-width: 1023px)").matches && !location.search.includes("rapido")) location.replace("{{ base_acoes }}/caixa?ver=lista");</script>{% endif %}
 <link rel="stylesheet" href="{{ estatico }}/dialogo.css">
@@ -50,8 +51,8 @@
   {% for v in d.vistas %}<a href="{{ ir('painel:' ~ v.chave) }}"{% if v.chave == d.vista %} aria-current="page"{% endif %}>{{ v.nome }}{% if v.chave == 'publicacoes' and d.totais.publicacoes %} <b>{{ d.totais.publicacoes }}</b>{% endif %}</a>
   {% endfor %}
   {% if not demo and pode and d.eu.papel in ('advogado','socio','controladoria') %}
-  <a class="novo" href="{{ base_acoes }}/prazos">＋ Criar prazo</a>
-  <a href="{{ base_acoes }}/prazos#trocar">⇄ Filas das IAs</a>
+  <a class="novo" href="{{ base_acoes }}/prazos">Novo prazo</a>
+  <a href="{{ base_acoes }}/prazos#trocar">Filas das IAs</a>
   {% endif %}
   <hr>
   <a href="{{ ir('pendencias') }}">Para decidir{% if d.totais.decidir %} <b>{{ d.totais.decidir }}</b>{% endif %}</a>

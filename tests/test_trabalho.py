@@ -165,12 +165,12 @@ def test_data_interna_padrao(esc: Escritorio):
             "descricao": "Recurso",
             "processo": proc["id"],
             "responsavel": "Bruno",
-            "data_fatal": "2027-02-01",  # segunda-feira
+            "data_fatal": "2038-02-01",  # segunda-feira
         },
     )
-    assert campos(esc, r["id"])["data_interna"] == "2027-01-28"
+    assert campos(esc, r["id"])["data_interna"] == "2038-01-28"
     with pytest.raises(Invalido):
-        caderno.atualizar(esc.banco, esc.dora, r["id"], 1, {"data_interna": "2027-02-02"})
+        caderno.atualizar(esc.banco, esc.dora, r["id"], 1, {"data_interna": "2038-02-02"})
 
 
 def test_quem_pos_a_data_nao_confere(esc: Escritorio):

@@ -1822,7 +1822,7 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 
 **R-544 · Entrada.** Cada IA habilitada para triagem recebe na fila as publicações novas visíveis, com data interna de chegada. Sua proposta ou a decisão humana retira o item dessa fila. O prazo judicial exige conferência.
 
-**R-545 · Meus modelos.** Cada pessoa pode salvar até 50 modelos no perfil do escritório. Em Novo prazo, escolher o modelo, conferir os nomes e preencher as datas. Em Personalizar, excluir do perfil ou do navegador. Os textos devem ser genéricos. A autorização para delegar é conferida ao salvar o modelo e ao criar cada prazo.
+**R-545 · Meus modelos.** Cada pessoa pode salvar até 50 modelos no perfil do escritório. Em Novo prazo, escolher o modelo, conferir os nomes e preencher as datas. Em Etapas e modelos, apagar o modelo escolhido. Os textos devem ser genéricos. A autorização para delegar é conferida ao salvar o modelo e ao criar cada prazo.
 
 **R-546 · Tempo de triagem.** Contar minutos corridos desde a entrada no Prumo até a primeira sugestão de um agente registrado. A mediana usa as publicações visíveis com resposta, inclusive tratadas, conforme a busca e a etiqueta. Contar na espera apenas entradas novas sem resposta com IA na fila. Mostrar os tempos da última atualização da mesa. A data judicial permanece independente.
 
@@ -1860,7 +1860,7 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 
 **R-563 · Retomar a própria fila.** O responsável pode assumir os trabalhos disponíveis de sua IA com prévia e confirmação. Preservar datas, entregas em revisão e etapas ainda bloqueadas.
 
-**R-564 · Minha decisão.** Mostrar trabalhos com data a conferir ou entrega para revisão da pessoa, sob as mesmas regras da caixa. Aplicar busca e etiquetas antes da contagem.
+**R-564 · Para eu decidir.** Mostrar trabalhos com data a conferir ou entrega para revisão da pessoa, sob as mesmas regras da caixa. Aplicar busca e etiquetas antes da contagem.
 
 **R-565 · Passos configuráveis.** Nos passos internos, preservar zero em dias e antecedência. Validar textos, números e opções booleanas antes de gravar. Manter os fluxos já salvos até revisão pelo escritório.
 
@@ -1897,3 +1897,9 @@ Daqui em diante, “tarefa” se diz **prazo interno**. Nas regras de cima, onde
 **R-581 · O alerta da data fica à vista.** O alerta devolvido ao gravar aparece na página seguinte e permanece até a pessoa sair, em todas as telas que criam ou mudam prazo.
 
 **R-582 · Como o dia fechou.** O balanço (R-579) separa os cumpridos hoje com recibo, os cumpridos hoje só com declaração e os perdidos hoje. A declaração continua bastando para encerrar (R-05). “Foram avisados” só se diz quando havia a quem avisar.
+
+**R-583 · Os prazos numa linha do tempo.** A tela do computador abre nos prazos da pessoa: atrasados, hoje, amanhã, esta semana, semana que vem, depois e sem data. A posição vem da data fatal. O dia de começar só antecipa o item para hoje e nunca troca a data mostrada. Compromissos entram na mesma linha. Nenhum prazo aberto fica sem grupo.
+
+**R-584 · Você parou aqui.** O último item aberto fica marcado no aparelho, só pelo código. Ao voltar, a tela reabre nele se ainda estiver visível para a pessoa e em aberto. O rascunho de prazo sobrevive a recarregar a página e some ao fechar a aba. Os avisos ficam até a pessoa fechar ou fazer outra coisa.
+
+**R-585 · Problema do escritório aparece nos prazos.** Leitura do Diário a conferir, IA sem contato e trabalho de IA parado viram uma linha nos prazos, que leva a Escritório. O detalhe, o fechamento e as entregas para revisar ficam lá.

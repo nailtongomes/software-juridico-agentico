@@ -218,6 +218,6 @@
 
   // quem volta à página depois de um tempo vê o que há agora, e não o de antes
   const aberta = Date.now();
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !P.demo && gaveta.hidden && !$("textarea") && Date.now() - aberta > 300000) location.reload(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.body.dataset.fio && !P.demo && gaveta.hidden && !$("textarea") && Date.now() - aberta > 300000) location.reload(); });
   retomar();
 })();

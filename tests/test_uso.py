@@ -12,7 +12,7 @@ from prumo import caderno, cli, conexao, db, markdown, trabalho, uso
 from prumo.erros import Conflito, Invalido, NaoEncontrado, SemPermissao
 from prumo.relogio import hoje
 
-DIA = "2027-03-10"
+DIA = "2038-03-10"
 
 
 def campos(esc: Escritorio, nota_id: str) -> dict:

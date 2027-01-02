@@ -27,9 +27,9 @@ Começar por `tipos()` no MCP. Essa é a ferramenta de documentação. Consultar
 | Consultar e organizar trabalho | Agenda e ficha | `agenda`, `pegar_trabalho`, `passar` | `GET /v1/fila` traz até dez trabalhos próprios. Não usar como agenda completa. |
 | Criar principal com etapas | Editor de prazo | `registrar` com etapas | `POST /v1/prazos` |
 
-**Como ativar o plantão na 2.66.0.** Na Minha mesa, um sócio abre Triagem do DJEN e escolhe Incluir para cada advogada em Plantão de advogados. Para encerrar, usa Retirar. Cada advogada atualiza a mesa. A seção Triagem compartilhada mostra publicações novas visíveis sem controlador específico. Nenhum prazo muda de responsável. A autorização amplia a leitura apenas para entradas comuns novas sem vínculo e para a cobertura das OABs. Um sócio ou a controladoria ainda precisa verificar os cadernos, o radar de clientes e as demais buscas. Para processo restrito, conferir a equipe do caso separadamente. A fila não reserva itens. Combinar a divisão e atualizar antes de decidir.
+**Como ativar o plantão na 2.66.0.** Em Escritório, um sócio abre Escolher quem faz a triagem e usa Incluir para cada advogada em Plantão de advogados. Para encerrar, usa Retirar. Cada advogada atualiza a mesa. A seção Triagem compartilhada mostra publicações novas visíveis sem controlador específico. Nenhum prazo muda de responsável. A autorização amplia a leitura apenas para entradas comuns novas sem vínculo e para a cobertura das OABs. Um sócio ou a controladoria ainda precisa verificar os cadernos, o radar de clientes e as demais buscas. Para processo restrito, conferir a equipe do caso separadamente. A fila não reserva itens. Combinar a divisão e atualizar antes de decidir.
 
-**Agenda pessoal.** Conferir Meus prazos de hoje e atrasados e Meus próximos prazos. A data de trabalho pode antecipar a providência. A data fatal continua indicada. Para consultar todos, abrir Agenda do escritório.
+**Agenda pessoal.** Em Prazos, conferir a lista Meus, de Atrasados até Depois. A data de trabalho pode antecipar a providência. A data fatal continua indicada. Para consultar todos, tocar em De todos.
 
 Usar identidades individuais e testar a visibilidade de cada caso. Nunca emprestar o token de sócio. Para uma publicação já tratada, conferir o vínculo e distribuir o prazo existente. Criar outro principal por fora da triagem pode duplicar a obrigação.
 
@@ -76,7 +76,7 @@ Se faltar cobertura, suspender a automação afetada, manter o trabalho manual, 
 ## Ensaio da coleta na 2.67.0
 
 1. Atualizar o servidor e baixar novamente o coletor pessoal no computador do escritório. Uma cópia antiga pode deixar de enviar atos encontrados apenas pelo nome. Conferir os quatro nomes completos, as OABs, os tribunais e as variações autorizadas no radar de clientes.
-2. Com sócio ou controladoria, abrir Cobertura do DJEN. Comparar as datas de cada caderno com o período esperado. A lista de nomes é a configuração atual. Ela não comprova pesquisa retroativa. Para grafias alternativas, configurar uma busca de texto com exemplo ou conferir manualmente.
+2. Com sócio ou controladoria, abrir Escritório e depois Cobertura do DJEN. Comparar as datas de cada caderno com o período esperado. A lista de nomes é a configuração atual. Ela não comprova pesquisa retroativa. Para grafias alternativas, configurar uma busca de texto com exemplo ou conferir manualmente.
 3. Abrir a publicação na mesa, chamar `ler` no MCP ou consultar `GET /v1/notas/{nota_id}`. O campo `origens_djen` lista código, via e instante da primeira ocorrência por via. O plantão mantém as restrições de acesso aos casos. O radar aparece como “Radar de cliente” para evitar expor a lista pesquisada.
 4. Conferir um ato por OAB, outro encontrado apenas pelo nome e um de cliente em processo da carteira. Repetir a coleta e verificar que a quantidade de atos não cresce. Comparar republicações, retificações e cancelamentos no site oficial. Se houver alteração do mesmo código, procurar a pendência em Chegou e reavaliar prazos já distribuídos.
 5. No teste automatizado com dados fictícios, duas OABs, o radar e o caderno encontram A. Somente o nome localiza B. A OAB encontra C no mesmo processo de A. Seis evidências, três atos. Registrar divergências da amostra real antes de habilitar automação.
@@ -139,12 +139,12 @@ Exemplo de argumentos para a ferramenta MCP `fluxos`. Confira a prévia e os nom
 
 ## Fechamento no piloto a partir da 2.71.0
 
-Fabiano abre **Minha mesa → Fechamento do escritório** ou **Fechar o dia** no celular. Sócios e controladoria podem pedir o mesmo resumo a uma IA pessoal com MCP `agenda(pessoa="fechamento")` ou consultar `GET /v1/fechamento`. A contagem inclui pendências anteriores e mostra até dez exemplos por grupo. O acesso respeita a visibilidade de quem consulta.
+Fabiano abre **Escritório → Fechamento do escritório** ou **Fechar o dia** no celular. Sócios e controladoria podem pedir o mesmo resumo a uma IA pessoal com MCP `agenda(pessoa="fechamento")` ou consultar `GET /v1/fechamento`. A contagem inclui pendências anteriores e mostra até dez exemplos por grupo. O acesso respeita a visibilidade de quem consulta.
 
 1. Luciana e Gabriela confrontam as publicações sem destino com o diário oficial e conferem a cobertura das buscas. Uma fila vazia não certifica a captura.
 2. Os sócios verificam prazos sem advogado ativo e os abertos com data fatal até hoje. Conferem também a agenda interna e as ausências previstas.
 3. Abram as tarefas pendentes das IAs. Uma etapa futura pode estar aguardando a anterior. Se o agente parar, confiram o progresso e transfiram o trabalho.
-4. Verifiquem os cumprimentos sem evidência visível. Para registrar um cumprimento, basta **Registrar cumprimento** e uma frase como “Protocolei a réplica no PJe”. O link continua opcional. A declaração registra autoria e data. Não envia a peça nem confirma o resultado no tribunal. Para corrigir, abra Arquivos e entrega e use Corrigir registro.
+4. Verifiquem os cumprimentos sem evidência visível. Para registrar um cumprimento, basta **Marcar como cumprido** e uma frase como “Protocolei a réplica no PJe”. O link continua opcional. A declaração registra autoria e data. Não envia a peça nem confirma o resultado no tribunal. Para corrigir, abra Arquivos e entrega e use Corrigir registro.
 5. No MCP, após confirmação humana, use `entregar(id=..., comprovante=true, texto="Protocolei pelo PJe")`. Na API use `POST /v1/prazos/{prazo}/cumprir` com `{"versao":1,"mensagem":"Protocolei pelo PJe"}`, substituindo a versão pela que leu. Um comentário ou uma minuta não encerram o prazo.
 
 Antes de ampliar a autonomia, registrem em cada dia do piloto o total oficial e capturado, divergências, tempo até a primeira resposta e itens sem continuidade. Reproduzam a ausência de uma pessoa e de um agente e restaurem uma cópia em ambiente isolado. A equipe ainda precisa fazer esses ensaios com a carteira real.

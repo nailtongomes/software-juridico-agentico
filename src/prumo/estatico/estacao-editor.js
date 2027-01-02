@@ -1,9 +1,10 @@
-import { duracao, horas, esc, opcoes } from "./estacao-formato.js";
+import { duracao, horas, esc, opcoes, porExtenso } from "./estacao-formato.js";
 import { dados, pessoa, mapa, prazo, todos, cliente } from "./estacao-dados.js";
 export function criarEditor({
   $,
   $$,
   modelos,
+  salvar,
   enviar,
   detalhe,
   avisar,
@@ -13,6 +14,16 @@ export function criarEditor({
   navegar,
   escolher,
 }) {
+  /* O rascunho vive nesta aba: aguenta recarregar a página e some ao fechar. */
+  const gaveta = "prumo:rascunho:" + P.perfil;
+  const guardar = (valor) => {
+    try {
+      if (valor) sessionStorage.setItem(gaveta, JSON.stringify(valor));
+      else sessionStorage.removeItem(gaveta);
+    } catch {
+      /* sem armazenamento, o rascunho segue na tela */
+    }
+  };
   const prontos = [
     {
       nome: "Petição inicial",
@@ -111,6 +122,8 @@ export function criarEditor({
               item.minutos === null
                 ? item.el.querySelector("[name=minutos]")
                 : item.quem;
+            const bloco = alvo.closest("details");
+            if (bloco) bloco.open = true;
             alvo.scrollIntoView({ block: "center" });
             alvo.focus();
           };
@@ -205,15 +218,15 @@ export function criarEditor({
     );
     const executor = x.quem || dados.eu;
     return (
-      '<label>Responsável<select name="quem" required>' +
+      '<label>Quem faz<select name="quem" required>' +
       opcoes(judicial ? adv : lista, executor, "Escolha") +
       '</select></label><small class="previsao" aria-live="polite"></small>' +
-      '<div class="dupla"><label>Revisor<select name="revisor">' +
-      opcoes(revisores, x.revisor, "Automático") +
+      '<details class="mais"><summary>Revisor e tempo de trabalho</summary><div class="dupla"><label>Quem revisa<select name="revisor">' +
+      opcoes(revisores, x.revisor, "Escolha automática") +
       "</select></label>" +
-      '<label>Minutos estimados<input name="minutos" type="number" min="5" max="1440" value="' +
+      '<label>Minutos de trabalho<input name="minutos" type="number" min="5" max="1440" value="' +
       esc(x.min || 30) +
-      '" required></label></div>'
+      '" required></label></div></details>'
     );
   }
   function etapa(x = {}) {
@@ -238,15 +251,37 @@ export function criarEditor({
         nome:
           m.nome +
           (perfil.includes(m)
-            ? " · Meu perfil"
+            ? " (meu)"
             : modelos.includes(m)
-              ? " · Neste navegador"
+              ? " (neste navegador)"
               : ""),
       })),
       lista.indexOf(selecionado),
-      "Em branco",
+      "Sem modelo",
     );
     campo.onchange = () => editor(id, lista[campo.value] || {});
+    const apagar = $("#apagar-modelo"),
+      meu = perfil.includes(selecionado) || modelos.includes(selecionado);
+    apagar.hidden = !meu;
+    apagar.onclick = async () => {
+      if (
+        !(await window.PrumoDialogo.confirmar(
+          "Apagar o modelo “" + selecionado.nome + "”?",
+        ))
+      )
+        return;
+      try {
+        if (perfil.includes(selecionado))
+          await alterarModelo("excluir_modelo", selecionado.nome);
+        else {
+          modelos.splice(modelos.indexOf(selecionado), 1);
+          salvar("modelos", modelos);
+          escolherModelos(id, null);
+        }
+      } catch (err) {
+        avisar(err.message);
+      }
+    };
   }
   async function alterarModelo(acao, id, modelo) {
     const colecao = await enviar("/estacao", {
@@ -314,54 +349,55 @@ export function criarEditor({
     $("#ficha").hidden = true;
     $("#editor").hidden = false;
     $("#editor").innerHTML =
-      '<section><div class="linha"><h2>' +
+      '<div class="linha"><h2>' +
       (filho ? "Nova etapa" : "Novo prazo") +
-      '</h2><button id="minimizar">Minimizar</button></div>' +
+      '</h2><button id="minimizar">Continuar depois</button></div>' +
       (n ? "<p>" + esc(n.titulo) + "</p>" : "") +
-      '<form id="formulario"><label>Começar com um modelo<select id="modelo">' +
-      "</select></label>" +
-      '<div id="principal"><label>O que fazer<input name="descricao" placeholder="Ex. Preparar petição inicial" required maxlength="300" value="' +
+      '<form id="formulario">' +
+      '<div id="principal"><label>O que fazer<input name="descricao" placeholder="Ex.: preparar a petição inicial" required maxlength="300" value="' +
       esc(modelo.nome || "") +
       '"></label>' +
       (!filho && !pub
-        ? '<label>Tipo<select id="tipo"><option value="tarefa">Interno</option><option value="prazo" ' +
+        ? '<label>Que prazo é<select id="tipo"><option value="tarefa">Interno, do escritório</option><option value="prazo" ' +
           (judicial ? "selected" : "") +
-          ">Judicial</option></select></label>"
+          ">Do processo, com data fatal</option></select></label>"
         : "") +
+      '<label><span id="qual-data"></span><input name="data" required type="date" min="' +
+      esc(dados.hoje) +
+      '" value="' +
+      esc(filho ? n.data : dados.hoje) +
+      '"><span id="por-extenso" aria-live="polite"></span></label>' +
       (!filho
         ? '<label id="processo">Processo<select name="processo">' +
           opcoes(
             processos,
             proc ||
               (clienteId && processos.length === 1 ? processos[0].id : ""),
-            "Selecione o processo",
+            "Escolha o processo",
           ) +
-          '</select></label><label id="vinculo">Cliente, assunto ou processo<select name="vinculo"' +
+          '</select></label><label id="vinculo">Cliente ou processo (se houver)<select name="vinculo"' +
           (clienteId ? " required" : "") +
           ">" +
           opcoes(
             vinculos,
             inicial,
-            clienteId ? "Escolha o vínculo" : "Trabalho geral do escritório",
+            clienteId ? "Escolha" : "Nenhum: é do escritório",
           ) +
           "</select></label>"
         : "") +
-      '<label><span id="qual-data"></span><input name="data" required type="date" value="' +
-      esc(filho ? n.data : dados.hoje) +
-      '"></label>' +
       '<div id="pessoas">' +
       campos(modelo, judicial) +
-      '</div></div><div id="etapas"></div>' +
-      '<div class="acoes"><button type="button" id="incluir">＋ Etapa</button><button type="button" id="guardar">Salvar modelo</button></div>' +
-      '<div id="distribuicao" hidden></div>' +
-      '<small>Quem recebe a tarefa pode ganhar acesso a todo o assunto. A IA só acessa assuntos sem sigilo enquanto trabalha.</small><div class="acoes"><button class="forte">Salvar ' +
+      '</div></div><div id="etapas"></div><div id="distribuicao" hidden></div>' +
+      '<details class="mais"><summary>Etapas e modelos</summary><label>Começar de um modelo<select id="modelo"></select></label>' +
+      '<div class="acoes"><button type="button" id="incluir">Acrescentar etapa</button><button type="button" id="guardar">Salvar como modelo</button><button type="button" id="apagar-modelo" hidden>Apagar este modelo</button></div></details>' +
+      '<p><small>Quem recebe o prazo pode ver o assunto inteiro. Uma IA só entra em assunto sem sigilo, e só enquanto trabalha nele.</small></p><div class="acoes"><button class="forte">Salvar ' +
       (filho ? "etapa" : "prazo") +
-      '</button><button type="button" id="cancelar">Descartar</button></div></form></section>';
+      '</button><button type="button" id="cancelar">Descartar</button></div></form>';
     function ajustar() {
       const jud = pub || $("#tipo")?.value === "prazo";
       $("#qual-data").textContent = jud
-        ? "Data fatal a conferir"
-        : "Entregar até";
+        ? "Data fatal"
+        : "Até quando";
       if (!filho) {
         $("#processo").hidden = !jud;
         $("#vinculo").hidden = jud;
@@ -378,6 +414,19 @@ export function criarEditor({
       else if (!data.value) data.value = dados.hoje;
       data.dispatchEvent(new Event("change"));
     }
+    /* Campo inválido dentro de um bloco fechado travaria o botão sem dizer por quê. */
+    $("#formulario").addEventListener(
+      "invalid",
+      (e) => {
+        const d = e.target.closest("details");
+        if (d) d.open = true;
+      },
+      true,
+    );
+    const dizerData = () => {
+      const v = $("#principal [name=data]").value;
+      $("#por-extenso").textContent = v ? porExtenso(v) : "";
+    };
     if ($("#tipo"))
       $("#tipo").onchange = () => {
         const vinculo = $("#vinculo select"),
@@ -392,10 +441,14 @@ export function criarEditor({
     for (const x of modelo.etapas || [])
       etapa(typeof x === "string" ? { nome: x } : x);
     escolherModelos(id, modelo);
-    $("#principal [name=data]").onchange = (e) =>
+    $("#principal [name=data]").oninput = dizerData;
+    $("#principal [name=data]").onchange = (e) => {
+      dizerData();
       $$(".etapa [name=data]").forEach((c) => {
         if (!c.dataset.manual) c.value = e.target.value;
       });
+    };
+    dizerData();
     $("#etapas").onchange = (e) => {
       if (e.target.name === "data") e.target.dataset.manual = "1";
     };
@@ -415,7 +468,46 @@ export function criarEditor({
       gravar(e.submitter).catch((err) => avisar(err.message));
     };
     rascunho = true;
-    $("#novo").textContent = "Retomar prazo";
+    $("#novo").textContent = "Continuar o novo prazo";
+    $("#formulario").addEventListener("input", anotar);
+    $("#formulario").addEventListener("change", anotar);
+  }
+  const preenchiveis = () =>
+    [...$("#formulario").elements].filter(
+      (c) => c.matches("input,select") && c.id !== "modelo",
+    );
+  function anotar() {
+    guardar({
+      contexto,
+      versaoOrigem,
+      etapas: $$(".etapa").length,
+      valores: preenchiveis().map((c) => c.value),
+    });
+  }
+  function recuperar() {
+    let x;
+    try {
+      x = JSON.parse(sessionStorage.getItem(gaveta));
+    } catch {
+      return false;
+    }
+    if (!x || (x.contexto && !mapa.has(x.contexto))) return false;
+    editor(x.contexto, { etapas: Array(x.etapas).fill("") });
+    versaoOrigem = x.versaoOrigem;
+    const tipo = $("#tipo");
+    if (tipo) {
+      tipo.value = x.valores[preenchiveis().indexOf(tipo)];
+      tipo.dispatchEvent(new Event("change"));
+    }
+    preenchiveis().forEach((c, i) => {
+      if (x.valores[i] !== undefined) c.value = x.valores[i];
+    });
+    $("#por-extenso").textContent = $("#principal [name=data]").value
+      ? porExtenso($("#principal [name=data]").value)
+      : "";
+    preverCarga();
+    avisar("Seu rascunho está aqui, como você deixou.");
+    return true;
   }
   function valores(el) {
     const d = (nome) => el.querySelector('[name="' + nome + '"]').value;
@@ -479,7 +571,8 @@ export function criarEditor({
   }
   function descartar() {
     rascunho = false;
-    $("#novo").textContent = "＋ Novo prazo";
+    guardar(null);
+    $("#novo").textContent = "Novo prazo";
     $("#editor").replaceChildren();
     voltar();
   }
@@ -508,12 +601,13 @@ export function criarEditor({
       await carregar();
       navegar("prazo");
       escolher(n && prazo(n) ? n.id : r.id);
-      avisar("Salvo na mesa. " + (r.alertas || []).join(" "));
+      avisar("Prazo salvo. " + (r.alertas || []).join(" "));
     } finally {
       botao.disabled = false;
     }
   }
   return {
+    recuperar,
     editor,
     preverCarga,
     alterarModelo,

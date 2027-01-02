@@ -533,7 +533,8 @@ def test_prazo_que_ninguem_escolheu_volta_para_a_esteira(tmp_path, monkeypatch):
 # ---------------------------------------------------------------- servidor leve (R-460)
 
 
-def test_por_padrao_o_servidor_nao_baixa_cadernos_nem_historico(esc: Escritorio):
+def test_por_padrao_o_servidor_nao_baixa_cadernos_nem_historico(esc: Escritorio, monkeypatch):
+    monkeypatch.setenv("PRUMO_HOJE", "2027-03-10")  # quarta: no fim de semana não há caderno
     oab(esc, esc.bruno, "RN 2002")
     esc.caso_completo()
     cfg = Config(banco=esc.banco, _env_file=None)

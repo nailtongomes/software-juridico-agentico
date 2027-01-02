@@ -1,0 +1,15 @@
+/* O traço do Prumo: letra, cores e medidas de todas as telas (docs/design.md).
+   Cor e tamanho só se declaram aqui. Texto tem contraste de 7:1 ou mais sobre papel e bancada. */
+@font-face { font-family: Hyperlegible; src: url(fontes/hyperlegible.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+:root {
+  --papel: #fff; --bancada: #e9edf0; --sulco: #c8d1d8; --contorno: #75828f;
+  --tinta: #17202b; --grafite: #3b4754;
+  --giz: #1f4a94; --giz-fundo: #173871; --giz-claro: #e4ebf6;
+  --latao: #a9761f; /* só o fio e o prumo */
+  --risco: #96190f; --risco-claro: #f9e4e1;
+  --maquina: #07524b; --maquina-claro: #dcecea; /* só o que uma IA fez */
+  --letra: Hyperlegible, "Segoe UI", system-ui, sans-serif;
+  --numeros: ui-monospace, monospace;
+  --corpo: 1.125rem; --menor: 1rem; --frase: 1.375rem; --titulo: clamp(1.625rem, 1.2rem + 1.2vw, 2.125rem);
+  --toque: 44px; --canto: 4px;
+}

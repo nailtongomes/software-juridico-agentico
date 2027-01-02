@@ -38,6 +38,8 @@ Atualizado em 02/01/2027. Este arquivo muda em todo PR: se algo aqui estiver vel
 
 **2.72.0 entregue** — Avisos de prazo. Data que já passou só entra por importação. O alerta da data aparece também em Criar prazo. O fechamento separa recibo, declaração e perda do dia.
 
+**2.73.0 pronta para revisão** — [Novo padrão de design](design.md) (D-412). Os prazos no fio, o lugar onde a pessoa parou e uma só aparência no computador e no celular. Falta: testar com gente de verdade os quatro critérios do fim de `design.md`; refazer o painel da semana e o do dia; levar a aparência à página de apresentação. Nunca verificado: leitor de tela, Safari e Firefox.
+
 ## Prioridade após 2.65.0 — primeiro escritório com quatro advogados
 
 O [roteiro do piloto](piloto-quatro-advogados.md) define a rotina de cada pessoa, comandos disponíveis, lacunas e critérios de aceite. As seis entregas de software estão nas versões 2.66.0 a 2.71.0. A validação com amostra real segue pendente. O piloto começa em paralelo com a conferência oficial. A autonomia aumenta por operação validada.

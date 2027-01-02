@@ -30,7 +30,7 @@ export function montarGestao(
           "</label>",
       )
       .join("") || "<p>Sem outras pessoas na equipe.</p>") +
-    '<div id="delegacoes"><h4>Tarefas das minhas IAs</h4><small>A IA recebe acesso pelo trabalho. A triagem é configurada na Agenda das IAs.</small>' +
+    '<div id="delegacoes"><h4>Tarefas das minhas IAs</h4><small>A IA recebe acesso pelo trabalho. A triagem se escolhe em Escritório.</small>' +
     (op.tarefas
       .map(
         (t) =>

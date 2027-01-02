@@ -62,7 +62,7 @@ def test_estado_protegido_e_permissao(api, esc: Escritorio):
                 "descricao": "x",
                 "processo": processo["id"],
                 "responsavel": "Bruno",
-                "data_fatal": "2027-01-01",
+                "data_fatal": "2038-01-01",
             },
         },
     ).json()
